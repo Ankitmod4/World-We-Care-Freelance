@@ -16,7 +16,7 @@ export default function AuthLayout() {
       }}
     >
       <Stack.Screen name="login" options={{ headerShown: false }} />
-      <Stack.Screen name="signup" options={{ title: "Create account" }} />
+      <Stack.Screen name="signup" options={{ headerShown: false, title: "Create account" }} />
       <Stack.Screen name="forgot-password" options={{ headerShown: false, title: "Reset password" }} />
     </Stack>
   );

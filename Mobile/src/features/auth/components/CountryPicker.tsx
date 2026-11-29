@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme";
-import { AppText, Button, ErrorView, LoadingView, TextField } from "@/ui";
+import { AppText, Button, ErrorView, Icon, LoadingView, TextField } from "@/ui";
 import { useCountries } from "../hooks/use-auth";
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
   error?: string;
 }
 
+/** Country field styled like TextField; opens a searchable full-screen list. */
 export function CountryPicker({ value, onChange, error }: Props) {
   const { colors, radius, spacing } = useTheme();
   const [open, setOpen] = useState(false);
@@ -25,24 +26,29 @@ export function CountryPicker({ value, onChange, error }: Props) {
   }, [countries.data, search]);
 
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View style={{ gap: spacing.xs + spacing.xxs }}>
       <AppText variant="label">Country</AppText>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={selected ? `Country: ${selected.name}. Change` : "Choose your country"}
         onPress={() => setOpen(true)}
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.sm,
           paddingHorizontal: spacing.md,
-          borderWidth: 1,
-          borderRadius: radius.md,
-          borderColor: error ? colors.danger : colors.borderStrong,
-          backgroundColor: colors.surface,
+          borderWidth: 1.5,
+          borderRadius: radius.lg,
+          borderColor: error ? colors.danger : colors.border,
+          backgroundColor: colors.surfaceMuted,
         }}
       >
-        <AppText tone={selected ? "default" : "subtle"}>
-          {selected ? `${selected.emojiFlag ?? ""} ${selected.name}`.trim() : "Choose your country"}
+        {selected?.emojiFlag ? <AppText>{selected.emojiFlag}</AppText> : <Icon name="public" size={20} />}
+        <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"} numberOfLines={1}>
+          {selected ? selected.name : "Choose your country"}
         </AppText>
+        <Icon name="expand-more" size={22} />
       </Pressable>
       {error ? (
         <AppText variant="caption" tone="danger">
@@ -52,7 +58,14 @@ export function CountryPicker({ value, onChange, error }: Props) {
 
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.ground, padding: spacing.lg, gap: spacing.md }}>
-          <TextField label="Search" value={search} onChangeText={setSearch} autoFocus />
+          <TextField
+            label="Search countries"
+            placeholder="Type a country"
+            value={search}
+            onChangeText={setSearch}
+            leading={<Icon name="search" size={20} />}
+            autoFocus
+          />
           {countries.isPending ? (
             <LoadingView />
           ) : countries.isError ? (
@@ -62,19 +75,33 @@ export function CountryPicker({ value, onChange, error }: Props) {
               data={filtered}
               keyExtractor={(c) => c.id}
               keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => (
-                <Pressable
-                  onPress={() => {
-                    onChange(item.id);
-                    setOpen(false);
-                  }}
-                  style={{ paddingVertical: spacing.md, borderBottomWidth: 1, borderColor: colors.borderSoft }}
-                >
-                  <AppText tone={item.id === value ? "brand" : "default"}>
-                    {`${item.emojiFlag ?? ""} ${item.name}`.trim()}
-                  </AppText>
-                </Pressable>
-              )}
+              renderItem={({ item }) => {
+                const isSelected = item.id === value;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => {
+                      onChange(item.id);
+                      setOpen(false);
+                    }}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: spacing.md,
+                      minHeight: 48,
+                      borderBottomWidth: 1,
+                      borderColor: colors.borderSoft,
+                    }}
+                  >
+                    <AppText>{item.emojiFlag ?? ""}</AppText>
+                    <AppText style={{ flex: 1 }} tone={isSelected ? "brand" : "default"}>
+                      {item.name}
+                    </AppText>
+                    {isSelected ? <Icon name="check" size={20} color={colors.brand} /> : null}
+                  </Pressable>
+                );
+              }}
             />
           )}
           <Button title="Close" variant="secondary" onPress={() => setOpen(false)} />

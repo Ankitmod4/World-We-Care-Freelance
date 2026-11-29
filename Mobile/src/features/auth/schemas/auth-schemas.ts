@@ -28,7 +28,8 @@ export const loginSchema = z.object({
 });
 export type LoginForm = z.infer<typeof loginSchema>;
 
-export const signupSchema = z.object({
+export const signupSchema = z
+  .object({
   displayName: z
     .string()
     .trim()
@@ -37,11 +38,22 @@ export const signupSchema = z.object({
     .max(MAX_NAME, `${MAX_NAME} characters at most.`),
   email,
   password,
+  confirmPassword: z.string().min(1, "Type it once more."),
   countryId: z.string().min(1, "Choose your country."),
   captchaAnswer: z.string().trim().min(1, "Answer the question."),
   acceptedTerms: z.boolean().refine((v) => v, "Please accept the terms to continue."),
-});
+  })
+  .refine((f) => f.password === f.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "These don't match.",
+  });
 export type SignupForm = z.infer<typeof signupSchema>;
+
+/** Fields on each sign-up step, validated before moving on. */
+export const SIGNUP_STEPS = [
+  { label: "Account", fields: ["email", "password", "confirmPassword"] },
+  { label: "Profile", fields: ["displayName", "countryId", "captchaAnswer", "acceptedTerms"] },
+] as const satisfies readonly { label: string; fields: readonly (keyof SignupForm)[] }[];
 
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;

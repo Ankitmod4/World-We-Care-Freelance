@@ -75,6 +75,7 @@ export default function LoginScreen() {
             />
           )}
         />
+        {/* Hidden for now: the reset email can't be sent yet. The route and screen are kept.
         <View style={{ alignItems: "flex-end" }}>
           <Link href="/forgot-password" accessibilityRole="link" style={{ paddingVertical: spacing.xs }}>
             <AppText variant="label" tone="brand">
@@ -82,6 +83,7 @@ export default function LoginScreen() {
             </AppText>
           </Link>
         </View>
+        */}
       </View>
 
       {login.isError ? <FormError message={errorMessage(login.error)} /> : null}

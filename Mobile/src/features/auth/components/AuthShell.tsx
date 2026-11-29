@@ -14,6 +14,8 @@ export interface AuthShellProps {
   subtitle?: string;
   /** Shows a back button on the header. */
   onBack?: () => void;
+  /** Smaller header for long forms (sign up). */
+  compactHero?: boolean;
   children: ReactNode;
 }
 
@@ -21,11 +23,11 @@ export interface AuthShellProps {
  * Layout for signed-out screens: gradient brand header + a rounded form card
  * that overlaps it. Phones: full-bleed. Tablets / desktop web: a centred card.
  */
-export function AuthShell({ title, subtitle, onBack, children }: AuthShellProps) {
+export function AuthShell({ title, subtitle, onBack, compactHero = false, children }: AuthShellProps) {
   const { colors, spacing, radius } = useTheme();
   const { width, height } = useWindowDimensions();
   const wide = width >= WIDE_BREAKPOINT;
-  const compact = height < 720;
+  const compact = compactHero || height < 720;
 
   const card = (
     <View
@@ -40,7 +42,7 @@ export function AuthShell({ title, subtitle, onBack, children }: AuthShellProps)
         overflow: "hidden",
       }}
     >
-      <AuthHero compact={compact} underStatusBar={!wide} minHeight={wide ? undefined : Math.round(height * 0.36)} onBack={onBack} />
+      <AuthHero compact={compact} underStatusBar={!wide} minHeight={wide || compactHero ? undefined : Math.round(height * 0.36)} onBack={onBack} />
       <View
         style={{
           flexGrow: 1,
