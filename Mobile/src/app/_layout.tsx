@@ -48,6 +48,8 @@ function RootNavigator() {
       <Stack.Protected guard={status === "signedOut"}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Staff console: its own admin login, available whatever the member status. */}
+      <Stack.Screen name="admin" />
     </Stack>
   );
 }

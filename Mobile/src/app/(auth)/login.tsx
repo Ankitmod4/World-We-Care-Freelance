@@ -95,6 +95,12 @@ export default function LoginScreen() {
       <Link href="/signup" asChild>
         <Button title="Create an account" variant="secondary" />
       </Link>
+
+      <Link href="/admin" accessibilityRole="link" style={{ alignSelf: "center", paddingVertical: spacing.sm }}>
+        <AppText variant="caption" tone="muted">
+          Staff? Open the admin console
+        </AppText>
+      </Link>
     </AuthShell>
   );
 }

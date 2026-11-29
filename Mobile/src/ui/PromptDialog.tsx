@@ -1,0 +1,106 @@
+import { useEffect, useState } from "react";
+import { Modal, Pressable, TextInput, View } from "react-native";
+import { create } from "zustand";
+import { useTheme } from "@/theme";
+import { AppText } from "./AppText";
+import { Button } from "./Button";
+
+export interface PromptOptions {
+  title: string;
+  message?: string;
+  placeholder?: string;
+  confirmText?: string;
+  /** Require some text before confirming. */
+  required?: boolean;
+  destructive?: boolean;
+  multiline?: boolean;
+  initial?: string;
+}
+
+interface PromptState {
+  open: PromptOptions | null;
+  resolve: ((v: string | null) => void) | null;
+  ask: (o: PromptOptions) => Promise<string | null>;
+  done: (v: string | null) => void;
+}
+
+const usePromptStore = create<PromptState>((set, get) => ({
+  open: null,
+  resolve: null,
+  ask: (o) =>
+    new Promise((resolve) => {
+      get().resolve?.(null);
+      set({ open: o, resolve });
+    }),
+  done: (v) => {
+    get().resolve?.(v);
+    set({ open: null, resolve: null });
+  },
+}));
+
+/**
+ * Ask for a short text (a rejection reason, a note). Resolves with the text
+ * ("" allowed unless `required`), or null when cancelled. Works on web too.
+ */
+export function promptText(o: PromptOptions): Promise<string | null> {
+  return usePromptStore.getState().ask(o);
+}
+
+/** Mounted once in AppProviders. */
+export function PromptHost() {
+  const { colors, spacing, radius, typography } = useTheme();
+  const { open, done } = usePromptStore();
+  const [text, setText] = useState("");
+
+  useEffect(() => setText(open?.initial ?? ""), [open]);
+
+  if (!open) return null;
+  const blocked = !!open.required && !text.trim();
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={() => done(null)}>
+      <Pressable style={{ flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.lg }} onPress={() => done(null)}>
+        <Pressable
+          onPress={() => undefined}
+          style={{ width: "100%", maxWidth: 460, backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.md }}
+        >
+          <AppText variant="section">{open.title}</AppText>
+          {open.message ? <AppText tone="muted">{open.message}</AppText> : null}
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            autoFocus
+            multiline={open.multiline ?? true}
+            placeholder={open.placeholder ?? (open.required ? "Required" : "Optional")}
+            placeholderTextColor={colors.textSubtle}
+            accessibilityLabel={open.title}
+            style={[
+              typography.body,
+              {
+                minHeight: open.multiline === false ? 48 : 96,
+                textAlignVertical: "top",
+                color: colors.text,
+                backgroundColor: colors.surfaceMuted,
+                borderRadius: radius.lg,
+                borderWidth: 1.5,
+                borderColor: colors.border,
+                padding: spacing.md,
+              },
+            ]}
+          />
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <Button title="Cancel" variant="secondary" onPress={() => done(null)} style={{ flex: 1 }} />
+            <Button
+              title={open.confirmText ?? "OK"}
+              variant="primary"
+              color={open.destructive ? colors.danger : undefined}
+              disabled={blocked}
+              onPress={() => done(text.trim())}
+              style={{ flex: 1 }}
+            />
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}

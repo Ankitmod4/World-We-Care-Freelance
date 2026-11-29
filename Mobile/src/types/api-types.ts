@@ -3662,5 +3662,28 @@ export namespace AdminContent {
   export interface AdminDailyReflectionDeleteRequest { kind: "quote" | "question"; id: string }
   export interface AdminDailyReflectionItemResponse { item: AdminDailyQuote | Omit<AdminDailyQuestion, "_count"> }
 
+  /* ── Campaign & petition categories (admin) ───────────── */
+  // GET/POST /api/admin/campaign-categories, PATCH/DELETE /api/admin/campaign-categories/[id]
+  // GET/POST /api/admin/petition-categories, PATCH/DELETE /api/admin/petition-categories/[id]
+  export interface AdminCauseCategory {
+    id: string; name: string; slug: string; description: string | null; emoji: string | null; color: string | null;
+    sortOrder: number; isActive: boolean; itemCount: number;
+  }
+  export interface AdminCauseCategoriesResponse { categories: AdminCauseCategory[] }
+  export type AdminCauseCategoryRequest = AdminTaxonomyCategoryRequest;
+  export type AdminCauseCategoryUpdateRequest = AdminTaxonomyCategoryUpdateRequest;
+
+  /* ── Article comment moderation ───────────────────────── */
+  // GET /api/admin/articles/[id]/comments, POST /api/admin/article-comments/[id]
+  export type AdminArticleCommentStatus = "PUBLISHED" | "REMOVED";
+  export interface AdminArticleComment {
+    id: string; parentId: string | null; authorId: string; authorName: string; authorAvatar: string | null;
+    body: string; isAnonymous: boolean; status: AdminArticleCommentStatus; removedReason: string | null;
+    likeCount: number; createdAt: string;
+  }
+  export interface AdminArticleCommentsResponse { comments: AdminArticleComment[] }
+  export interface AdminArticleCommentActionRequest { action: "remove" | "restore"; reason?: string }
+  export interface AdminArticleCommentActionResponse { ok: true; status: AdminArticleCommentStatus; commentCount: number }
+
 }
 

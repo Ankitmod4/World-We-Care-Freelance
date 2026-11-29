@@ -398,8 +398,8 @@ _Details: [features/admin-content.md](features/admin-content.md)_
 - [ ] ✅ Library: Clip comment moderation
 - [ ] ✅ Live: Categories
 - [ ] ✅ Daily Reflections: Quote & question calendar
-- [ ] ⚠️ Campaign & Petition categories management
-- [ ] ⚠️ Article comment moderation
+- [ ] ✅ Campaign & Petition categories management
+- [ ] ✅ Article comment moderation
 
 
 # 4. Detailed Features

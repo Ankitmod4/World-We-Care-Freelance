@@ -47,8 +47,8 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 30. [Library → Clip comment moderation](#library--clip-comment-moderation)
 31. [Live → Live-stream categories](#live--live-stream-categories)
 32. [Daily Reflections → Quote & question calendar](#daily-reflections--quote--question-calendar)
-33. [Campaign & Petition categories (no admin management)](#campaign--petition-categories-no-admin-management)
-34. [Article comment moderation (no admin API)](#article-comment-moderation-no-admin-api)
+33. [Campaign & Petition categories](#campaign--petition-categories)
+34. [Article comment moderation](#article-comment-moderation)
 
 ## Endpoints in this module
 
@@ -146,8 +146,18 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 | POST | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
 | PUT | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
 | DELETE | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
+| GET | /api/admin/campaign-categories | Campaign categories | Admin (any role) |
+| POST | /api/admin/campaign-categories | Campaign categories | Admin (any role) |
+| PATCH | /api/admin/campaign-categories/[id] | Campaign categories | Admin (any role) |
+| DELETE | /api/admin/campaign-categories/[id] | Campaign categories | Admin (any role) |
+| GET | /api/admin/petition-categories | Petition categories | Admin (any role) |
+| POST | /api/admin/petition-categories | Petition categories | Admin (any role) |
+| PATCH | /api/admin/petition-categories/[id] | Petition categories | Admin (any role) |
+| DELETE | /api/admin/petition-categories/[id] | Petition categories | Admin (any role) |
+| GET | /api/admin/articles/[id]/comments | Article comment moderation | Admin (any role) |
+| POST | /api/admin/article-comments/[id] | Article comment moderation | Admin (any role) |
 
-92 endpoints across 47 route files.
+102 endpoints across 53 route files.
 
 ---
 
@@ -1330,26 +1340,27 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Edge cases / notes for the mobile app:** DELETE carries a JSON body — make sure the HTTP client sends it. Lists are capped at 60 each with no paging. Dates are UTC; format the picker value as `YYYY-MM-DD`.
 - **Status:** ✅ Complete
 
-## Campaign & Petition categories (no admin management)
-- **Description:** Campaigns and petitions are filed under `CampaignCategory` / `PetitionCategory`. The admin console reads them (campaign form uses `GET /api/public/campaign-categories`; the campaigns page calls `src/lib/campaign-categories.ts` directly) but there is **no admin API or page to create, edit or retire them** — rows come from `prisma/seed-campaign-categories.ts` and `prisma/seed-petition-categories.ts`.
-- **Who can use it:** nobody via the app (database/seed only).
-- **Source files:** `src/lib/campaign-categories.ts`, `src/lib/petition-categories.ts` (read-only helpers: `listPublicCategories`, `isSelectableCategory`, `listSelectableCategories`, …), `src/app/api/public/campaign-categories/route.ts`, `src/app/api/public/petition-categories/route.ts`.
-- **User flow:** n/a.
-- **Suggested mobile screen(s):** none until a backend exists; use the public endpoints for pickers.
-- **API(s):** none in the admin namespace.
-- **Form fields:** n/a.
-- **Business rules:** Only `isActive` categories are selectable (campaign create/publish/approve enforce this).
-- **Edge cases / notes for the mobile app:** If a category is deactivated in the DB, campaigns under it cannot be (re)published until moved.
-- **Status:** ⚠️ Partial / Unclear (no admin CRUD; seed-only)
+## Campaign & Petition categories
+- **Description:** Admin CRUD for `CampaignCategory` and `PetitionCategory` (previously seed-only). Mirrors the event-category admin.
+- **Who can use it:** any admin role.
+- **Source files:** `src/lib/cause-categories-admin.ts`, `src/app/api/admin/campaign-categories/route.ts`, `src/app/api/admin/campaign-categories/[id]/route.ts`, `src/app/api/admin/petition-categories/route.ts`, `src/app/api/admin/petition-categories/[id]/route.ts`.
+- **API(s):**
+  - `GET /api/admin/{campaign|petition}-categories` → `AdminCauseCategoriesResponse` (`{ categories: [{ id, name, slug, description, emoji, color, sortOrder, isActive, itemCount }] }`), sorted by `sortOrder` then `name`, inactive included.
+  - `POST /api/admin/{campaign|petition}-categories` — body `{ name, description?, emoji?, color?, sortOrder?, isActive? }` → 201 `{ ok: true, id }`. 400 `Name is required.` / `Keep the name under 80 characters.`
+  - `PATCH /api/admin/{campaign|petition}-categories/[id]` — any of the same fields (`null` clears description/emoji/color; renaming regenerates the slug) → `{ ok: true }`. 400 `Category not found.` / validation message.
+  - `DELETE /api/admin/{campaign|petition}-categories/[id]` → `{ ok: true }`; 400 `N campaigns/petitions still use this category. Hide it instead, or move them first.`
+- **Form fields:** Name (≤80, required), Description (≤300), Emoji (first character kept), Colour (`#rgb`/`#rrggbb`, otherwise dropped), Sort order (int), Active.
+- **Business rules:** Only `isActive` categories are selectable (campaign create/publish/approve enforce this) and only active ones appear in the public lists. Delete is refused while items use the category — hide it instead. Reserved slugs (`all`, `category`, `new`, `mine`) get a `-campaigns`/`-petitions` suffix.
+- **Mobile:** Admin console → Campaign categories / Petition categories (shared category manager).
+- **Status:** ✅ Complete
 
-## Article comment moderation (no admin API)
-- **Description:** `src/lib/articles-admin.ts` contains `listArticleComments` (admin view including removed comments) and `setArticleCommentStatus` (remove/restore with reason, recounting `commentCount`), but no route under `/api/admin/**` calls them and no admin page uses them.
-- **Who can use it:** nobody (helpers are unused by any admin route).
-- **Source files:** `src/lib/articles-admin.ts`.
-- **User flow:** n/a.
-- **Suggested mobile screen(s):** none until an API exists.
-- **API(s):** none.
-- **Form fields:** n/a.
-- **Business rules:** (as written in the lib) remove stores `removedReason`; restore clears it; `Article.commentCount` = PUBLISHED comments.
-- **Edge cases / notes for the mobile app:** Article comment moderation may be handled by another module's report queue — check the moderation docs.
-- **Status:** ⚠️ Partial / Unclear (lib helpers exist, no route)
+## Article comment moderation
+- **Description:** Admin list and remove/restore of article comments, using the existing `listArticleComments` / `setArticleCommentStatus` helpers.
+- **Who can use it:** any admin role.
+- **Source files:** `src/lib/articles-admin.ts`, `src/app/api/admin/articles/[id]/comments/route.ts`, `src/app/api/admin/article-comments/[id]/route.ts`.
+- **API(s):**
+  - `GET /api/admin/articles/[id]/comments` → `AdminArticleCommentsResponse` (`{ comments: [{ id, parentId, authorId, authorName, authorAvatar, body, isAnonymous, status, removedReason, likeCount, createdAt }] }`), newest first, removed comments included. Admins see the real author on anonymous comments.
+  - `POST /api/admin/article-comments/[id]` — body `{ action: "remove" | "restore", reason? }` → `{ ok: true, status, commentCount }`. 400 `Unknown action`; 404 `Comment not found`.
+- **Business rules:** Remove stores `removedReason` and hides the comment from members; restore clears it; `Article.commentCount` is recounted from PUBLISHED comments. Members are not notified.
+- **Mobile:** Admin console → Articles → an article → comments button.
+- **Status:** ✅ Complete

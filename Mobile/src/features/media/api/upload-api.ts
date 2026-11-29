@@ -38,9 +38,15 @@ export async function pickImage(aspect: [number, number]): Promise<PickedImage |
   return { uri: asset.uri, name: asset.fileName ?? `photo.${ext}`, mimeType };
 }
 
+export interface UploadOptions {
+  /** Admin uploads go to /api/admin/upload with a category (e.g. "articles"). */
+  admin?: { category: string };
+}
+
 /** Uploads one picked image and returns its URL (relative "/uploads/…"). */
-export async function uploadImage(image: PickedImage): Promise<string> {
+export async function uploadImage(image: PickedImage, opts: UploadOptions = {}): Promise<string> {
   const form = new FormData();
+  if (opts.admin) form.append("category", opts.admin.category);
   if (Platform.OS === "web") {
     const blob = await (await fetch(image.uri)).blob();
     form.append("file", blob, image.name);
@@ -48,7 +54,7 @@ export async function uploadImage(image: PickedImage): Promise<string> {
     // React Native's FormData accepts { uri, name, type } for files.
     form.append("file", { uri: image.uri, name: image.name, type: image.mimeType } as unknown as Blob);
   }
-  const res = await request<UploadResponse>("/api/user/upload", { method: "POST", body: form });
+  const res = await request<UploadResponse>(opts.admin ? "/api/admin/upload" : "/api/user/upload", { method: "POST", body: form });
   if (!res.ok || !res.url) throw new Error(res.error ?? "Couldn't upload that photo.");
   return res.url;
 }

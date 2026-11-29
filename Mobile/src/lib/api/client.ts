@@ -84,7 +84,9 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     const errBody = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
     const message = typeof errBody?.error === "string" ? errBody.error : `Request failed (${res.status})`;
     const error = new ApiError(res.status, message, errBody);
-    if (error.isUnauthorized) onUnauthorized?.();
+    // A 401 from the admin API means the *admin* cookie is missing or expired;
+    // it must not sign the member out (separate sessions, see admin-content.md).
+    if (error.isUnauthorized && !path.startsWith("/api/admin")) onUnauthorized?.();
     throw error;
   }
 
@@ -96,5 +98,6 @@ export const api = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal) => request<T>(path, { query, signal }),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body }),
+  put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body }),
   delete: <T>(path: string, body?: unknown) => request<T>(path, { method: "DELETE", body }),
 };

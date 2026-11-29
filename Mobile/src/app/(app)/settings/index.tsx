@@ -95,6 +95,9 @@ export default function SettingsScreen() {
               <View style={divider}>
                 <ListRow title="Contact us" icon="support-agent" color={a.color} onPress={() => openOnWeb("/contact")} />
               </View>
+              <View style={divider}>
+                <ListRow title="Admin console" subtitle="For the World We Care team (separate sign-in)" icon="admin-panel-settings" color={areas.admin.color} onPress={() => router.push("/admin")} />
+              </View>
             </Card>
             <AppText variant="caption" tone="muted" align="center">
               Member since {new Date(s.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}

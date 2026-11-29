@@ -134,6 +134,13 @@ export const areas = {
   search: { color: "#06B6D4", strong: "#0E7490", deep: "#155E75", second: "#6366F1", emoji: "🔎" },
   settings: { color: "#64748B", strong: "#475569", deep: "#334155", second: "#0EA5E9", emoji: "⚙️" },
   danger: { color: "#EF4444", strong: "#DC2626", deep: "#991B1B", second: "#F97316", emoji: "⚠️" },
+  // Admin console + catalog areas (admin-content.md)
+  admin: { color: "#6366F1", strong: "#4338CA", deep: "#312E81", second: "#0EA5E9", emoji: "🛠️" },
+  events: { color: "#14B8A6", strong: "#0F766E", deep: "#115E59", second: "#FB7185", emoji: "📅" },
+  live: { color: "#FB7185", strong: "#E11D48", deep: "#9F1239", second: "#8B5CF6", emoji: "🎥" },
+  places: { color: "#22C55E", strong: "#15803D", deep: "#166534", second: "#0EA5E9", emoji: "📍" },
+  campaigns: { color: "#EC4899", strong: "#BE185D", deep: "#831843", second: "#F59E0B", emoji: "📣" },
+  petitions: { color: "#F59E0B", strong: "#B45309", deep: "#78350F", second: "#EF4444", emoji: "📜" },
 } as const satisfies Record<string, AreaPalette>;
 
 export type AreaName = keyof typeof areas;

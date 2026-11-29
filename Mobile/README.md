@@ -98,9 +98,12 @@ Any 401 from any endpoint signs the user out (`setUnauthorizedHandler`). Login a
 | Architecture, API client, theming, UI kit | ✅ Design.md components (`src/ui`): Page/PageHeader wash, buttons, chips, segmented control, cards, stat tiles, status pills, empty states, avatars, list rows, toasts, sticky bar |
 | Auth (account.md): login, 2-step signup, verify-email gate (resend + fix address), forgot + reset password | ✅ |
 | Account (account.md): my profile, edit profile (photo/cover upload), public profile, followers/following, members + who to follow, block/unblock, notifications inbox, search, saved, progress + streaks + badges, journal + share + daily reflection, all settings (email, password, preferences, appearance, digest, blocked, deactivate/delete) | ✅ |
+| Admin console (admin-content.md), `src/app/admin`: staff sign-in (separate admin cookie), dashboard with review queues, articles, campaigns (+review, attachments), events (+review/cancel), petitions, places (+review, geocode, reports), geography, gratitude queue, town heroes, library (themes, clips with embed/upload, reorder, comment moderation), 5 category managers, daily reflections | ✅ |
 | Feed list | basic card; reactions, comments, compose, video still to do |
 | Messages | placeholder |
 | Everything else in FEATURES.md | to do, module by module |
+
+Admin calls go through `features/admin`; a 401 from `/api/admin/*` signs the *admin* out, never the member (see `lib/api/client.ts`).
 
 Area colours live in `src/theme/tokens.ts` (`areas`); screens pick one with `useArea("journal")`.
 

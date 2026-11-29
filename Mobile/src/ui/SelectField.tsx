@@ -1,0 +1,186 @@
+import { useMemo, useState } from "react";
+import { FlatList, Modal, Pressable, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, useTheme } from "@/theme";
+import { AppText } from "./AppText";
+import { Icon } from "./Icon";
+import { SearchField } from "./SearchField";
+
+export interface SelectOption<T extends string> {
+  value: T;
+  label: string;
+  emoji?: string | null;
+  hint?: string | null;
+}
+
+export interface SelectFieldProps<T extends string> {
+  label: string;
+  value: T | "" | null | undefined;
+  options: readonly SelectOption<T>[];
+  onChange: (value: T) => void;
+  placeholder?: string;
+  /** Adds a "None" row that clears the value. */
+  onClear?: () => void;
+  clearLabel?: string;
+  error?: string;
+  hint?: string;
+  /** Show a search box (long lists such as countries). */
+  searchable?: boolean;
+  disabled?: boolean;
+}
+
+/** Dropdown for choosing one of several options in a form (Design.md §6). Opens a sheet. */
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = "Choose…",
+  onClear,
+  clearLabel = "None",
+  error,
+  hint,
+  searchable,
+  disabled,
+}: SelectFieldProps<T>) {
+  const { colors, spacing, radius } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const selected = options.find((o) => o.value === value);
+  const wide = width >= 640;
+
+  const filtered = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? options.filter((o) => o.label.toLowerCase().includes(t)) : options;
+  }, [options, q]);
+
+  const close = () => {
+    setOpen(false);
+    setQ("");
+  };
+
+  return (
+    <View style={{ gap: spacing.xs + spacing.xxs }}>
+      <AppText variant="label">{label}</AppText>
+      <Pressable
+        disabled={disabled}
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+        style={{
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.sm,
+          paddingHorizontal: spacing.md,
+          borderWidth: 1.5,
+          borderRadius: radius.lg,
+          borderColor: error ? colors.danger : colors.border,
+          backgroundColor: colors.surfaceMuted,
+          opacity: disabled ? 0.55 : 1,
+        }}
+      >
+        {selected?.emoji ? <AppText>{selected.emoji}</AppText> : null}
+        <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"} numberOfLines={1}>
+          {selected?.label ?? placeholder}
+        </AppText>
+        <Icon name="expand-more" size={22} />
+      </Pressable>
+      {error ? (
+        <AppText variant="caption" tone="danger">
+          {error}
+        </AppText>
+      ) : hint ? (
+        <AppText variant="caption" tone="muted">
+          {hint}
+        </AppText>
+      ) : null}
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: wide ? "center" : "flex-end", alignItems: "center" }} onPress={close} accessibilityLabel="Close">
+          <Pressable
+            onPress={() => undefined}
+            style={{
+              width: "100%",
+              maxWidth: 520,
+              maxHeight: "80%",
+              backgroundColor: colors.surface,
+              borderTopLeftRadius: radius.xxl,
+              borderTopRightRadius: radius.xxl,
+              borderBottomLeftRadius: wide ? radius.xxl : 0,
+              borderBottomRightRadius: wide ? radius.xxl : 0,
+              padding: spacing.lg,
+              paddingBottom: (wide ? 0 : insets.bottom) + spacing.lg,
+              gap: spacing.md,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <AppText variant="section" style={{ flex: 1 }}>
+                {label}
+              </AppText>
+              <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={spacing.md}>
+                <Icon name="close" size={22} />
+              </Pressable>
+            </View>
+            {searchable ? <SearchField value={q} onChangeText={setQ} label={`Search ${label}`} placeholder="Search" /> : null}
+            <FlatList
+              data={filtered}
+              keyExtractor={(o) => o.value}
+              keyboardShouldPersistTaps="handled"
+              ListHeaderComponent={
+                onClear ? (
+                  <Pressable
+                    onPress={() => {
+                      onClear();
+                      close();
+                    }}
+                    accessibilityRole="button"
+                    style={{ minHeight: 48, justifyContent: "center", borderBottomWidth: 1, borderColor: colors.borderSoft }}
+                  >
+                    <AppText tone="muted">{clearLabel}</AppText>
+                  </Pressable>
+                ) : undefined
+              }
+              renderItem={({ item }) => {
+                const active = item.value === value;
+                return (
+                  <Pressable
+                    onPress={() => {
+                      onChange(item.value);
+                      close();
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    style={{
+                      minHeight: 52,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: spacing.md,
+                      paddingHorizontal: spacing.sm,
+                      borderRadius: radius.md,
+                      backgroundColor: active ? alpha(colors.brand, "14") : "transparent",
+                    }}
+                  >
+                    {item.emoji ? <AppText style={{ fontSize: 18 }}>{item.emoji}</AppText> : null}
+                    <View style={{ flex: 1 }}>
+                      <AppText style={{ fontWeight: active ? "700" : "400" }}>{item.label}</AppText>
+                      {item.hint ? (
+                        <AppText variant="caption" tone="muted" numberOfLines={1}>
+                          {item.hint}
+                        </AppText>
+                      ) : null}
+                    </View>
+                    {active ? <Icon name="check" size={20} color={colors.brand} /> : null}
+                  </Pressable>
+                );
+              }}
+              ListEmptyComponent={<AppText tone="muted">No matches.</AppText>}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}

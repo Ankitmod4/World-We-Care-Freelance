@@ -4,7 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { bindAppFocus, queryClient } from "@/lib/api";
 import { useColorSchemeResolved } from "@/theme";
-import { ToastHost, WebGlobalStyles } from "@/ui";
+import { PromptHost, ToastHost, WebGlobalStyles } from "@/ui";
 
 /** Every app-wide provider, in one place. The root layout wraps everything in this. */
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -19,6 +19,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <WebGlobalStyles />
         {children}
         <ToastHost />
+        <PromptHost />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

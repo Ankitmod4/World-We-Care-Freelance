@@ -1,0 +1,78 @@
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { router } from "expo-router";
+import { AuthShell, FormError } from "@/features/auth";
+import { errorMessage } from "@/lib/api";
+import { useArea, useTheme } from "@/theme";
+import { AppText, GradientButton, Icon, TextField } from "@/ui";
+import { useAdminSession } from "../store/admin-session";
+
+/** Staff sign-in (POST /api/admin/auth/login). Separate from the member account. */
+export function AdminLogin() {
+  const { spacing } = useTheme();
+  const a = useArea("admin");
+  const login = useAdminSession((s) => s.login);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    if (!email.trim() || !password) {
+      setError("Email and password are required.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await login(email, password);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell
+      title="Staff sign in 🛠️"
+      subtitle="The admin console is for the World We Care team. Your member account isn't affected."
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      compactHero
+    >
+      <TextField
+        label="Admin email"
+        placeholder="you@worldwecare.org"
+        value={email}
+        onChangeText={setEmail}
+        leading={<Icon name="mail-outline" size={20} />}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+      <TextField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        leading={<Icon name="lock-outline" size={20} />}
+        trailing={
+          <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"} hitSlop={spacing.md}>
+            <Icon name={show ? "visibility-off" : "visibility"} size={20} />
+          </Pressable>
+        }
+        secureTextEntry={!show}
+        autoComplete="current-password"
+        returnKeyType="go"
+        onSubmitEditing={() => void submit()}
+      />
+      {error ? <FormError message={error} /> : null}
+      <GradientButton title="Sign in to the console" loadingTitle="Signing in…" loading={busy} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
+      <View style={{ alignItems: "center" }}>
+        <AppText variant="caption" tone="muted" align="center">
+          Admin accounts are created by an owner in the admin team settings.
+        </AppText>
+      </View>
+    </AuthShell>
+  );
+}

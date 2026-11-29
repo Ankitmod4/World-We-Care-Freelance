@@ -1,1 +1,1 @@
-export { pickImage, uploadImage, type PickedImage } from "./api/upload-api";
+export { pickImage, uploadImage, type PickedImage, type UploadOptions } from "./api/upload-api";
