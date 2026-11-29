@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { env } from "@/config/env";
 import { isApiError } from "@/lib/api";
 import { timeAgo } from "@/lib/utils/time-ago";
+import { DonateButton } from "@/features/money";
 import { liveWebPath, LiveChat, LivePlayer, LivePill, StreamStatusPill, useLiveChat, useLiveStream, useLiveViewers } from "@/features/live";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Button, EmptyState, ErrorView, IconButton, LoadingView, usePageGutter } from "@/ui";
@@ -125,6 +126,7 @@ export default function WatchStreamScreen() {
           </View>
         </Pressable>
         {s.isMine && s.status !== "ENDED" ? <Button title="Studio" size="sm" variant="tonal" icon="tune" color={a.strong} onPress={() => router.push(`/live/studio/${s.slug}`)} /> : null}
+        <DonateButton kind="live" id={s.id} name={s.ownerName} slug={s.slug} when={s.status === "LIVE" && !s.isMine} variant="tonal" />
       </View>
       {s.summary ? (
         <AppText variant="caption" tone="muted" numberOfLines={wide ? 6 : 2}>

@@ -27,6 +27,8 @@ const TILES: readonly Tile[] = [
   { area: "chat", title: "Chat rooms", blurb: "Talk it through together", icon: "forum", href: "/chatrooms" },
   { area: "petitions", title: "Petitions", blurb: "Sign for change", icon: "how-to-vote", href: "/petitions" },
   { area: "campaigns", title: "Campaigns", blurb: "Causes to back", icon: "campaign", href: "/campaigns" },
+  { area: "places", title: "Places", blurb: "Support near you", icon: "place", href: "/places" },
+  { area: "heroes", title: "Town heroes", blurb: "Celebrate local kindness", icon: "emoji-people", href: "/town-heroes" },
 ];
 
 const AreaTile = memo(function AreaTile({ tile }: { tile: Tile }) {

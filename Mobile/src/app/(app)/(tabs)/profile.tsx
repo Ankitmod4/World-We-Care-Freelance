@@ -26,6 +26,7 @@ const SHORTCUTS: readonly { title: string; subtitle: string; icon: IconName; col
   { title: "My events", subtitle: "Events you host and are going to", icon: "event-available", color: areas.events.color, href: "/events/mine" },
   { title: "My petitions", subtitle: "Petitions you started", icon: "how-to-vote", color: areas.petitions.color, href: "/petitions/mine" },
   { title: "My campaigns", subtitle: "Submitted and supported causes", icon: "campaign", color: areas.campaigns.color, href: "/campaigns/mine" },
+  { title: "Donations & payouts", subtitle: "Your giving, balance and withdrawals", icon: "volunteer-activism", color: areas.money.color, href: "/money" },
   { title: "Search", subtitle: "Members, rooms, articles, events…", icon: "search", color: areas.search.color, href: "/search" },
   { title: "Settings", subtitle: "Account, privacy and appearance", icon: "settings", color: areas.settings.color, href: "/settings" },
 ];

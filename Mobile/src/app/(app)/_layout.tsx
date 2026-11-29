@@ -21,6 +21,8 @@ export default function AppLayout() {
       <Stack.Screen name="gratitude/new" options={{ presentation: "modal" }} />
       <Stack.Screen name="messages/[userId]" />
       <Stack.Screen name="messages/new" options={{ presentation: "modal" }} />
+      <Stack.Screen name="places/new" options={{ presentation: "modal" }} />
+      <Stack.Screen name="town-heroes/new" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

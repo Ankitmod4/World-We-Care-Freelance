@@ -74,6 +74,9 @@ Conventions in this module:
 | POST | `/api/user/payouts/methods` | Payouts → Payout methods | Member |
 | PATCH | `/api/user/payouts/methods/[id]` | Payouts → Payout methods | Member |
 | DELETE | `/api/user/payouts/methods/[id]` | Payouts → Payout methods | Member |
+| GET | `/api/user/places/[slug]` | Places → Place detail (app) | Member |
+| GET | `/api/user/town-heroes/[slug]` | Town Heroes → Hero detail (app) | Member |
+| GET | `/api/user/donations/session/[sessionId]` | Donations → Thanks / cancelled return (app) | Optional (session id is the secret) |
 
 "Member" means a signed-in member with a verified email who is not banned or deactivated. That is what `requireUser` accepts.
 
@@ -228,11 +231,11 @@ Conventions in this module:
   2. A missing or not-approved slug → 404 page.
   3. The page offers Save (`POST /api/user/places/[id]/save`), Report (`POST /api/user/places/[id]/report`), Directions (OSM), and the chat room link.
 - **Suggested mobile screen(s):** `PlaceDetail`: cover and gallery carousel, name, type badge, donor badge, summary, about, an hours table (Sun–Sat, "closed"), needs, Call / Website / Email / Directions buttons, a Save heart with count, a "Report a problem" link, and a "Join chat" button.
-- **API(s):** ⚠️ **None.** No JSON endpoint returns a single place. The page reads the DB directly with `getPlaceBySlug(slug, viewerId)`. Data shape (for a future API) is in `PlaceDetail` in `places-money.ts`: the card fields plus `photos [{url, alt}]`, `about`, `email`, `hours [{day 0-6, opens "HH:MM", closes, closed}]`, `stateId`, `viewCount`, `chatRoomId`, `geocodedAt`, `createdAt`, `room {id, slug, name, memberCount} | null`, `country {name, emojiFlag} | null`, `saved`.
+- **API(s):** `GET /api/user/places/[slug]` (folder `[id]`, takes the slug) → `{ place: PlaceDetail }` from `getPlaceBySlug(slug, viewerId)`; APPROVED only, 404 otherwise; counts a view. Types: `PlacesMoney.PlaceDetailResponse`.
 - **Form fields:** n/a
 - **Business rules:** Hours are parsed defensively. Malformed entries are dropped, and `day` must be 0..6 (0 = Sunday). The view count increment is fire-and-forget.
 - **Edge cases / notes for the mobile app:** Until a detail API exists, mobile can show only the card fields from the list endpoint. Or it can open the web page in a WebView.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Places → Submit a place
 - **Description:** A member suggests a new place. The address is geocoded on the way in (OpenStreetMap Nominatim) so the reviewing admin sees a pin. The place is created `PENDING` and all admins are notified.
@@ -455,11 +458,11 @@ Conventions in this module:
 - **Source files:** `src/app/town-heroes/[slug]/page.tsx`, `src/lib/town-heroes.ts` (`getTownHero`), `src/components/site/hero-thanks.tsx` (heart button)
 - **User flow:** Tap a card → the web renders `/town-heroes/<slug>` on the server → a 404 if it is missing or not visible. The heart button calls `POST /api/user/town-heroes/[id]/heart`.
 - **Suggested mobile screen(s):** `TownHeroDetail`: a hero photo, name, town, category chip, "Nominated by X" (hidden if anonymous), the Markdown story, and a heart button with count.
-- **API(s):** ⚠️ **None for reading.** `getTownHero(slug, viewerId)` is only called from the server page. Its shape is `TownHero` plus `body: string`.
+- **API(s):** `GET /api/user/town-heroes/[slug]` (folder `[id]`, takes the slug) → `{ hero: TownHero & { body } }` from `getTownHero(slug, viewerId)`; same visibility rules as the list (nominator sees own PENDING/REJECTED). Types: `PlacesMoney.TownHeroDetailResponse`.
 - **Form fields:** n/a
 - **Business rules:** The same visibility rules as the list. The slug lookup is case-insensitive (lower-cased).
 - **Edge cases / notes for the mobile app:** The list response has no `body`. Mobile needs a new endpoint, or a WebView of the web page, to show the story. Exception: the `POST /api/user/town-heroes` response includes `body` for the hero just nominated.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Town Heroes → Home highlights
 - **Description:** A small strip of approved heroes (featured first) for the home page. Works when signed out.
@@ -657,9 +660,9 @@ Conventions in this module:
   - Statuses: `PENDING → SUCCEEDED | FAILED`, `SUCCEEDED → REFUNDED | DISPUTED`, `DISPUTED → SUCCEEDED/REFUNDED` (dispute won). See the webhook.
 - **Edge cases / notes for the mobile app:**
   - ⚠️ The return URLs are fixed web URLs built from the request origin (`APP_URL` env, or forwarded headers). The client cannot pass a deep link. To detect completion in the app, close the browser when its URL matches `/donate/thanks` or `/donate/cancelled`, then refetch `GET /api/user/donations` (signed in only).
-  - ⚠️ `appBaseUrl()` returns the origin with a trailing `/`, and the route then appends `/donate/...`, so the URL contains `//donate/thanks`. It probably still resolves, but check it.
+  - ✅ Fixed: the trailing `/` from `appBaseUrl()` is stripped before `/donate/...` is appended (was `//donate/thanks`).
   - The amount must be integer cents. Never send a float.
-- **Status:** ⚠️ Partial. It works on the web, but the redirect/return flow is web-only and needs mobile deep-link support.
+- **Status:** ✅ Complete. The app opens Checkout with `openAuthSessionAsync`, closes on the `/donate/thanks` or `/donate/cancelled` redirect, and reads the result from `GET /api/user/donations/session/[sessionId]`.
 
 ## Donations → Thanks / cancelled return pages
 - **Description:** The server-rendered pages Stripe sends the donor back to. `/donate/thanks?session_id=` reads the donation by its Stripe session id and shows the amount and cause, and either "has gone through" (SUCCEEDED) or "is being confirmed" (still PENDING). `/donate/cancelled?d=<donationId>` says "No donation was made". Both show a "Back to the campaign/event/WorldWeCare" link worked out by `donationReturnTo()`, and the thanks page also links to "See your donations" when signed in.
@@ -667,11 +670,11 @@ Conventions in this module:
 - **Source files:** `src/app/donate/thanks/page.tsx`, `src/app/donate/cancelled/page.tsx`, `src/lib/donation-return.ts`
 - **User flow:** Stripe redirect → page. The cancelled page changes nothing. The abandoned PENDING row becomes FAILED later through the `checkout.session.expired` webhook.
 - **Suggested mobile screen(s):** `DonationResult` (success: check icon, "Thank you", amount and cause, a pending note; cancel: "No donation was made"; buttons: My donations, Back to cause).
-- **API(s):** ⚠️ **None.** There is no endpoint to look up a donation by session id. The return link rules are: a campaign still `PUBLISHED` → `/campaigns/<slug>`; otherwise an event still `APPROVED` → `/events/<slug>`; otherwise `/`. Live-stream donations always go home.
+- **API(s):** `GET /api/user/donations/session/[sessionId]` → `{ donation: { id, status, amountCents, currency, recipientName, createdAt }, returnTo: { href, kind } }` — the app opens Checkout with `openAuthSessionAsync`, reads `session_id` from the `/donate/thanks` redirect and polls this while `status` is PENDING. Only non-identifying fields are returned (the Stripe session id is the secret). Types: `PlacesMoney.DonationSessionResponse`.
 - **Form fields:** n/a
 - **Business rules:** The thanks page shows only `grossCents`, `currency`, `status`, and the cause or recipient name. The cancelled page reads only `campaignId` and `eventId`.
 - **Edge cases / notes for the mobile app:** The mobile app should build its own result screen. It already knows the cause it started from, so it can choose the back link itself.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Donations → Giving & receiving history
 - **Description:** The member's donations given and received, plus their current balance (the same balance object as Payouts).

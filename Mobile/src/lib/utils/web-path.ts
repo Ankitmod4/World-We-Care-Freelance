@@ -23,6 +23,16 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/saved") return "/saved";
   if (p === "/members") return "/members";
   if (p === "/notifications") return "/notifications";
+  // Places & money (places-money.md)
+  if (p === "/places") return "/places";
+  if (p === "/places/new" || p === "/places/submit") return "/places/new";
+  const place = p.match(/^\/places\/([^/]+)$/);
+  if (place?.[1]) return `/places/${place[1]}`;
+  if (p === "/town-heroes") return "/town-heroes";
+  if (p === "/town-heroes/new" || p === "/town-heroes/nominate") return "/town-heroes/new";
+  const hero = p.match(/^\/town-heroes\/([^/]+)$/);
+  if (hero?.[1]) return `/town-heroes/${hero[1]}`;
+  if (p === "/donations" || p === "/payouts" || p === "/wallet") return "/money";
   // Messaging & live (messaging-live.md)
   if (p === "/chatrooms") return "/chatrooms";
   const room = p.match(/^\/chatrooms\/([^/]+)$/);

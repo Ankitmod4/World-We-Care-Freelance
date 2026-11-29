@@ -2730,6 +2730,31 @@ export namespace PlacesMoney {
 
   export interface PlacesMoneyError { error: string; needsVerification?: boolean }
 
+
+  /* ── app endpoints added for mobile ─────────────────────── */
+
+  /** GET /api/user/places/[slug] — APPROVED only; counts a view. */
+  export interface PlaceDetailResponse {
+    place: PlaceDetail;
+  }
+
+  /** GET /api/user/town-heroes/[slug] — APPROVED, or the nominator's own PENDING/REJECTED. */
+  export interface TownHeroDetailResponse {
+    hero: TownHero & { body: string };
+  }
+
+  /** GET /api/user/donations/session/[sessionId] — outcome of a Checkout session (PENDING until the webhook lands). */
+  export interface DonationSessionResponse {
+    donation: {
+      id: string;
+      status: DonationStatus;
+      amountCents: number;
+      currency: string;
+      recipientName: string | null;
+      createdAt: string;
+    };
+    returnTo: { href: string; kind: "campaign" | "event" | "home" };
+  }
 }
 
 // ════════════════════════════════════════════════════════════

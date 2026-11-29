@@ -8,6 +8,7 @@ import { env } from "@/config/env";
 import { campaignsApi, compact, contentKeys, Cover, eventWhen, longDate, useCampaign, useOptimisticToggle } from "@/features/content";
 import { campaignStatusMeta } from "@/features/content/components/CampaignCard";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
+import { DonateButton } from "@/features/money";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
 import { alpha, areas, statusColors, useArea, useTheme } from "@/theme";
@@ -187,6 +188,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
             accessibilityState={{ selected: support.on, busy: support.pending }}
             accessibilityLabel={support.on ? "Supporting. Tap to stop supporting" : "Support this campaign"}
           />
+          <DonateButton kind="campaign" id={c.id} name={c.title} slug={c.slug} when={published} />
           {ctaUrl && ctaOk ? (
             <Button title={c.callToAction?.trim() || "Take action"} icon="open-in-new" variant="secondary" color={a.color} textColor={a.text} onPress={() => openCta(ctaUrl)} />
           ) : c.callToAction ? (

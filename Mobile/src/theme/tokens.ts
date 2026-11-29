@@ -151,6 +151,9 @@ export const areas = {
   // Messaging & live (messaging-live.md)
   chat: { color: "#10B981", strong: "#047857", deep: "#064E3B", second: "#0EA5E9", emoji: "💬" },
   messages: { color: "#6366F1", strong: "#4338CA", deep: "#312E81", second: "#EC4899", emoji: "✉️" },
+  // Places & money (places-money.md)
+  heroes: { color: "#F97316", strong: "#C2410C", deep: "#7C2D12", second: "#EAB308", emoji: "🦸" },
+  money: { color: "#16A34A", strong: "#15803D", deep: "#14532D", second: "#0EA5E9", emoji: "💚" },
 } as const satisfies Record<string, AreaPalette>;
 
 export type AreaName = keyof typeof areas;

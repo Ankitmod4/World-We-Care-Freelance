@@ -8,6 +8,7 @@ import { compact, contentKeys, Cover, eventsApi, eventWhen, useEvent, useOptimis
 import { EventDateBadge, eventCategoryColor, eventIsFull } from "@/features/content/components/EventCard";
 import { eventIsPast, zoneLabel } from "@/features/content/components/EventZone";
 import { env } from "@/config/env";
+import { DonateButton } from "@/features/money";
 import { isApiError } from "@/lib/api";
 import { mediaUrl } from "@/lib/utils/media";
 import { openWebPath } from "@/lib/utils/web-path";
@@ -267,6 +268,8 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
           </View>
         </Card>
       ) : null}
+
+      <DonateButton kind="event" id={e.id} name={e.title} slug={e.slug} when={e.status === "APPROVED" && !past} />
 
       {e.hostNameSnapshot ? (
         <Pressable
