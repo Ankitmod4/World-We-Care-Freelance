@@ -23,6 +23,19 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/saved") return "/saved";
   if (p === "/members") return "/members";
   if (p === "/notifications") return "/notifications";
+  // Messaging & live (messaging-live.md)
+  if (p === "/chatrooms") return "/chatrooms";
+  const room = p.match(/^\/chatrooms\/([^/]+)$/);
+  if (room?.[1]) return `/chatrooms/${room[1]}`;
+  if (p === "/messages") return "/messages";
+  const dm = p.match(/^\/messages\/([^/]+)$/);
+  if (dm?.[1]) return `/messages/${dm[1]}`;
+  if (p === "/live") return "/live";
+  if (p === "/live/new") return "/live/new";
+  const broadcast = p.match(/^\/live\/([^/]+)\/broadcast$/);
+  if (broadcast?.[1]) return `/live/studio/${broadcast[1]}`;
+  const live = p.match(/^\/live\/([^/]+)$/);
+  if (live?.[1]) return `/live/${live[1]}`;
   // Feed module (feed.md)
   const post = p.match(/^\/post\/([^/]+)$/);
   if (post?.[1]) return `/post/${post[1]}`;

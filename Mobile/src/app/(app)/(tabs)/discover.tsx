@@ -23,6 +23,8 @@ const TILES: readonly Tile[] = [
   { area: "articles", title: "Magazine", blurb: "Stories & ideas", icon: "auto-stories", href: "/articles" },
   { area: "library", title: "Video library", blurb: "Short, kind clips", icon: "smart-display", href: "/library" },
   { area: "events", title: "Events", blurb: "Meet up, online or near", icon: "event", href: "/events" },
+  { area: "live", title: "Live now", blurb: "Watch & go live", icon: "live-tv", href: "/live" },
+  { area: "chat", title: "Chat rooms", blurb: "Talk it through together", icon: "forum", href: "/chatrooms" },
   { area: "petitions", title: "Petitions", blurb: "Sign for change", icon: "how-to-vote", href: "/petitions" },
   { area: "campaigns", title: "Campaigns", blurb: "Causes to back", icon: "campaign", href: "/campaigns" },
 ];

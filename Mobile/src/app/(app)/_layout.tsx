@@ -19,6 +19,8 @@ export default function AppLayout() {
       <Stack.Screen name="progress/streak" options={{ presentation: "modal" }} />
       <Stack.Screen name="post/new" options={{ presentation: "modal" }} />
       <Stack.Screen name="gratitude/new" options={{ presentation: "modal" }} />
+      <Stack.Screen name="messages/[userId]" />
+      <Stack.Screen name="messages/new" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

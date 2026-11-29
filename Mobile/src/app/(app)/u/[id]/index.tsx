@@ -80,6 +80,15 @@ export default function PublicProfileScreen() {
           ) : (
             <>
               {isFollowing !== undefined ? <FollowButton userId={p.id} name={p.displayName} following={isFollowing} /> : null}
+              <Button
+                title="Message"
+                icon="chat-bubble-outline"
+                variant="secondary"
+                size="sm"
+                color={areas.messages.color}
+                accessibilityLabel={`Message ${p.displayName}`}
+                onPress={() => router.push({ pathname: "/messages/[userId]", params: { userId: p.id, name: p.displayName } })}
+              />
               <Button title="Block" icon="block" variant="danger" size="sm" onPress={() => void toggleBlock()} disabled={block.isPending} />
             </>
           )

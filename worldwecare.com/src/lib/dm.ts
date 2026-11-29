@@ -215,6 +215,10 @@ export async function sendMessage(
   });
 
   if (!convo) {
+    // The recipient must be a real, active, unbanned member. Without this a
+    // made-up id created a conversation with nobody on the other side.
+    const recipient = await prisma.user.findUnique({ where: { id: otherId }, select: { isActive: true, bannedAt: true } });
+    if (!recipient || !recipient.isActive || recipient.bannedAt) throw new Error("This member isn't available.");
     // First-ever message: recipient's thread is a request unless they
     // already follow the sender.
     const recipientFollowsSender = await isFollowing(otherId, viewerId);

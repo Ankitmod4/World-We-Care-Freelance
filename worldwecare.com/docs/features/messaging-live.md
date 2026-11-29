@@ -648,7 +648,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   6. Scroll up: if `nextCursor` is set, call `GET …/thread/<userId>?cursor=<nextCursor>` and prepend.
   7. Send: optionally upload an image first (`POST /api/user/upload` returns `url`), then `POST …/thread/<userId> { body, imageUrl }`. On 201, append the message. If the thread had no `conversationId`, store the returned one and open the stream.
   8. While typing, call `POST …/typing` at most once every 3 s (the web client's throttle).
-  9. Failure (400): `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`
+  9. Failure (400): `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`, `This member isn't available.`
 - **Suggested mobile screen(s):** `DmThread`: header (avatar, name → profile), request banner, inverted message list (own messages on the right), "Seen" under your last message when `otherLastReadAt >= its createdAt`, typing dots, "This message was deleted" placeholder, composer with a photo button (one image), emoji and send.
 - **API(s):**
   - `GET /api/user/messages/thread/[userId]`
@@ -696,7 +696,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     ```json
     { "conversationId": "cv1", "message": { "id": "dm2", "senderId": "u1", "body": "Hi Ben!", "imageUrl": null, "deleted": false, "isOwn": true, "createdAt": "2026-11-20T09:02:00.000Z" } }
     ```
-  - Errors: 400 `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`, or a DB error message (for example when the user id does not exist).
+  - Errors: 400 `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`, `This member isn't available.` (the first message to an id that doesn't exist, or to a deactivated or banned member — previously this created a conversation with nobody on the other side).
 - **Form fields:**
 
   | Label | Type | Required | Validation | Allowed values |

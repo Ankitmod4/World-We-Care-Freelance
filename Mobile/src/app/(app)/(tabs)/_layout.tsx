@@ -1,5 +1,6 @@
 import type { ColorValue } from "react-native";
 import { Tabs } from "expo-router";
+import { useDmUnread } from "@/features/messages";
 import { useUnreadCount } from "@/features/notifications";
 import { useTheme } from "@/theme";
 import { Icon, type IconName } from "@/ui";
@@ -12,6 +13,7 @@ function tabIcon(name: IconName) {
 export default function TabsLayout() {
   const { colors } = useTheme();
   const unread = useUnreadCount();
+  const dmUnread = useDmUnread();
 
   return (
     <Tabs
@@ -26,7 +28,16 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Feed", tabBarIcon: tabIcon("home") }} />
       <Tabs.Screen name="discover" options={{ title: "Discover", headerShown: false, tabBarIcon: tabIcon("explore") }} />
-      <Tabs.Screen name="messages" options={{ title: "Messages", tabBarIcon: tabIcon("chat-bubble-outline") }} />
+      <Tabs.Screen
+        name="messages"
+        options={{
+          title: "Messages",
+          tabBarIcon: tabIcon("chat-bubble-outline"),
+          tabBarBadge: dmUnread > 0 ? (dmUnread > 99 ? "99+" : dmUnread) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger, color: colors.onDanger },
+          tabBarAccessibilityLabel: dmUnread > 0 ? `Messages, ${dmUnread} unread` : "Messages",
+        }}
+      />
       <Tabs.Screen
         name="notifications"
         options={{
