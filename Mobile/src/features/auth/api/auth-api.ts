@@ -39,6 +39,14 @@ export const authApi = {
   forgotPassword: (body: Account.AccountForgotPasswordRequest) =>
     api.post<Account.AccountForgotPasswordResponse>("/api/user/auth/forgot-password", body),
 
+  /** POST /api/user/auth/pending-email: fix a mistyped address while unverified (sends a new link). */
+  pendingEmail: (body: Account.AccountPendingEmailRequest) =>
+    api.post<Account.AccountEmailChangeResponse>("/api/user/auth/pending-email", body),
+
+  /** POST /api/user/auth/reset-password: token from the emailed link; signs every session out. */
+  resetPassword: (body: Account.AccountResetPasswordRequest) =>
+    api.post<Account.AccountResetPasswordResponse>("/api/user/auth/reset-password", body),
+
   /** GET /api/user/profile: the signed-in member; 401 signed out, 403 needsVerification unverified. */
   me: () => api.get<Account.AccountMyProfileResponse>("/api/user/profile"),
 

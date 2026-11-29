@@ -1,0 +1,78 @@
+import { View } from "react-native";
+import { Image } from "expo-image";
+import { mediaUrl } from "@/lib/utils/media";
+import { alpha, useTheme } from "@/theme";
+import { AppText } from "./AppText";
+import { Icon } from "./Icon";
+
+export interface AvatarProps {
+  uri?: string | null;
+  name?: string | null;
+  size?: number;
+  /** Coloured ring (e.g. host/author). */
+  ringColor?: string;
+  /** Anonymous: never show a photo or initials. */
+  anonymous?: boolean;
+  /** Tint for the initials fallback. */
+  color?: string;
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  return (first + last).toUpperCase() || "?";
+}
+
+/** Round avatar: photo → initials on a tinted disc → anonymous glyph. Decorative for screen readers. */
+export function Avatar({ uri, name, size = 40, ringColor, anonymous = false, color }: AvatarProps) {
+  const { colors } = useTheme();
+  const tint = color ?? colors.brand;
+  const src = anonymous ? undefined : mediaUrl(uri);
+  const ring = ringColor ? 2 : 0;
+
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: size + ring * 2,
+        height: size + ring * 2,
+        borderRadius: size,
+        borderWidth: ring,
+        borderColor: ringColor,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {src ? (
+        <Image
+          source={src}
+          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceMuted }}
+          contentFit="cover"
+          transition={150}
+          cachePolicy="memory-disk"
+        />
+      ) : (
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: alpha(tint, "26"),
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {anonymous || !name ? (
+            <Icon name="person" size={size * 0.55} color={tint} />
+          ) : (
+            <AppText style={{ fontSize: size * 0.38, lineHeight: size * 0.48, fontWeight: "700", color: tint }}>
+              {initials(name)}
+            </AppText>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}

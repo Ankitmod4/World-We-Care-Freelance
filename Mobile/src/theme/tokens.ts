@@ -39,6 +39,10 @@ const sky = {
     onHero: "#ffffff",
     onHeroMuted: "rgba(255,255,255,0.86)",
     onHeroSoft: "rgba(255,255,255,0.2)",
+    // Floating circle buttons on header washes (Design.md §4) and on photos.
+    glass: "rgba(255,255,255,0.75)",
+    glassOnMedia: "rgba(0,0,0,0.32)",
+    scrim: "rgba(0,0,0,0.55)",
   },
   dark: {
     brand: "#5ca5e1",
@@ -74,6 +78,9 @@ const sky = {
     onHero: "#ffffff",
     onHeroMuted: "rgba(255,255,255,0.86)",
     onHeroSoft: "rgba(255,255,255,0.2)",
+    glass: "rgba(255,255,255,0.08)",
+    glassOnMedia: "rgba(0,0,0,0.32)",
+    scrim: "rgba(0,0,0,0.6)",
   },
 } as const;
 
@@ -88,10 +95,61 @@ export const radius = { sm: 6, md: 10, lg: 14, xl: 20, xxl: 28, pill: 999 } as c
 
 export const typography = {
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
+  /** Page title (Design.md §3): 24/30 bold, ends with an emoji. */
+  page: { fontSize: 24, lineHeight: 30, fontWeight: "700" },
   heading: { fontSize: 20, lineHeight: 26, fontWeight: "600" },
+  /** Section title: 18/23 bold. */
+  section: { fontSize: 18, lineHeight: 23, fontWeight: "700" },
+  /** Card title: 16/21 bold. */
+  cardTitle: { fontSize: 16, lineHeight: 21, fontWeight: "700" },
   body: { fontSize: 16, lineHeight: 23, fontWeight: "400" },
   label: { fontSize: 14, lineHeight: 19, fontWeight: "600" },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: "400" },
+  /** Micro label: 11 bold, used UPPERCASE with letter spacing. */
+  micro: { fontSize: 11, lineHeight: 14, fontWeight: "700", letterSpacing: 0.7 },
 } as const;
+
+/**
+ * Feature-area palettes (Design.md §2), in World We Care colours.
+ *  - color:  vivid tone for washes, chips, icons and tints (+ alpha suffixes)
+ *  - strong: fill behind white text (≥ 4.5:1 with white)
+ *  - deep:   end of the button gradient
+ *  - second: second colour of the header wash
+ */
+export interface AreaPalette {
+  color: string;
+  strong: string;
+  deep: string;
+  second: string;
+  emoji: string;
+}
+
+export const areas = {
+  profile: { color: "#0EA5E9", strong: "#0369A1", deep: "#075985", second: "#8B5CF6", emoji: "🙂" },
+  social: { color: "#8B5CF6", strong: "#7C3AED", deep: "#5B21B6", second: "#EC4899", emoji: "🤝" },
+  notifications: { color: "#F59E0B", strong: "#B45309", deep: "#92400E", second: "#FB7185", emoji: "🔔" },
+  progress: { color: "#22C55E", strong: "#15803D", deep: "#166534", second: "#14B8A6", emoji: "🌱" },
+  journal: { color: "#6366F1", strong: "#4F46E5", deep: "#3730A3", second: "#F59E0B", emoji: "📓" },
+  saved: { color: "#F43F5E", strong: "#E11D48", deep: "#9F1239", second: "#8B5CF6", emoji: "🔖" },
+  search: { color: "#06B6D4", strong: "#0E7490", deep: "#155E75", second: "#6366F1", emoji: "🔎" },
+  settings: { color: "#64748B", strong: "#475569", deep: "#334155", second: "#0EA5E9", emoji: "⚙️" },
+  danger: { color: "#EF4444", strong: "#DC2626", deep: "#991B1B", second: "#F97316", emoji: "⚠️" },
+} as const satisfies Record<string, AreaPalette>;
+
+export type AreaName = keyof typeof areas;
+
+/** Status colours (Design.md §2), shown as text/dots on a "22" tint. */
+export const statusColors = {
+  success: "#16A34A",
+  warning: "#D97706",
+  danger: "#DC2626",
+  neutral: "#64748B",
+  gold: "#B45309",
+} as const;
+
+/** Appends a two-digit hex alpha to a #RRGGBB colour, e.g. alpha(c, "1F"). */
+export function alpha(hex: string, suffix: string): string {
+  return `${hex}${suffix}`;
+}
 
 export type TypographyVariant = keyof typeof typography;

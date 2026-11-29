@@ -1,0 +1,104 @@
+import { useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { router } from "expo-router";
+import { SEARCH_KINDS, useSearch } from "@/features/search";
+import { openWebPath } from "@/lib/utils/web-path";
+import { alpha, useArea, useTheme } from "@/theme";
+import { AppText, Avatar, EmptyState, ErrorView, GroupHeading, Icon, PageList, SearchField } from "@/ui";
+import type { Account } from "@/types/api-types";
+
+type Row = { kind: "heading"; label: string; count: number } | { kind: "hit"; hit: Account.AccountSearchHit };
+
+function HitRow({ hit }: { hit: Account.AccountSearchHit }) {
+  const { colors, spacing, radius } = useTheme();
+  const a = useArea("search");
+  const open = () => (hit.kind === "member" ? router.push(`/u/${hit.id}`) : openWebPath(hit.href));
+  const subtitle = hit.onlineLabel ? "Online" : hit.subtitle;
+
+  return (
+    <Pressable
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={[hit.title, subtitle].filter(Boolean).join(". ")}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, opacity: pressed ? 0.7 : 1 })}
+    >
+      {hit.kind === "member" ? (
+        <Avatar uri={hit.avatarUrl} name={hit.title} size={40} color={a.color} />
+      ) : (
+        <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: alpha(a.color, "1F") }}>
+          <AppText style={{ fontSize: 20, lineHeight: 26 }}>{hit.emoji}</AppText>
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        <AppText variant="cardTitle" numberOfLines={1}>
+          {hit.title}
+        </AppText>
+        {subtitle ? (
+          <AppText variant="caption" tone="muted" numberOfLines={1}>
+            {subtitle}
+          </AppText>
+        ) : null}
+      </View>
+      <Icon name={hit.kind === "member" ? "chevron-right" : "open-in-new"} size={18} color={colors.textSubtle} />
+    </Pressable>
+  );
+}
+
+export default function SearchScreen() {
+  const { spacing } = useTheme();
+  const a = useArea("search");
+  const [text, setText] = useState("");
+  const search = useSearch(text);
+
+  const rows = useMemo<Row[]>(() => {
+    const hits = search.data?.hits ?? [];
+    const out: Row[] = [];
+    for (const k of SEARCH_KINDS) {
+      const group = hits.filter((h) => h.kind === k.kind);
+      if (!group.length) continue;
+      out.push({ kind: "heading", label: `${k.emoji} ${k.label}`, count: search.data?.counts[k.kind] ?? group.length });
+      group.forEach((hit) => out.push({ kind: "hit", hit }));
+    }
+    return out;
+  }, [search.data]);
+
+  const waiting = search.enabled && search.isFetching && !search.data;
+
+  return (
+    <PageList<Row>
+      area="search"
+      title="Search 🔎"
+      subtitle="Members, rooms, articles, events, campaigns and places."
+      controls={<SearchField value={text} onChangeText={setText} label="Search World We Care" placeholder="What are you looking for?" autoFocus />}
+      data={search.enabled ? rows : []}
+      keyExtractor={(r) => (r.kind === "heading" ? `h-${r.label}` : `${r.hit.kind}-${r.hit.id}`)}
+      renderItem={({ item }) =>
+        item.kind === "heading" ? (
+          <View style={{ paddingTop: spacing.md }}>
+            <GroupHeading label={item.label} count={item.count} color={a.text} />
+          </View>
+        ) : (
+          <HitRow hit={item.hit} />
+        )
+      }
+      ListEmptyComponent={
+        !search.enabled ? (
+          <EmptyState emoji="🔎" title="Search the whole community" message="Type at least two letters." color={a.color} />
+        ) : waiting ? (
+          <ActivityIndicator color={a.color} style={{ margin: spacing.xl }} />
+        ) : search.isError ? (
+          <ErrorView error={search.error} onRetry={() => search.refetch()} />
+        ) : (
+          <EmptyState emoji="🌫️" title={`Nothing for “${search.q}”`} message="Try a different word or a shorter search." color={a.color} actionLabel="Clear search" onAction={() => setText("")} />
+        )
+      }
+      ListFooterComponent={
+        search.data?.truncated && rows.length ? (
+          <AppText variant="caption" tone="muted" align="center" style={{ marginTop: spacing.lg }}>
+            Showing the top results for each kind. Add more words to narrow it down.
+          </AppText>
+        ) : undefined
+      }
+    />
+  );
+}

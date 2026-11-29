@@ -51,6 +51,17 @@ export function useForgotPassword() {
   return useMutation({ mutationFn: (email: string) => authApi.forgotPassword({ email: email.trim().toLowerCase() }) });
 }
 
+export function usePendingEmail() {
+  return useMutation({
+    mutationFn: (body: { email: string; currentPassword: string }) =>
+      authApi.pendingEmail({ email: body.email.trim().toLowerCase(), currentPassword: body.currentPassword }),
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({ mutationFn: authApi.resetPassword });
+}
+
 export function useResendVerification() {
   return useMutation({ mutationFn: authApi.resendVerification });
 }

@@ -95,12 +95,14 @@ Any 401 from any endpoint signs the user out (`setUnauthorizedHandler`). Login a
 
 | Area | State |
 |---|---|
-| Architecture, API client, theming, UI kit | ✅ |
-| Login, signup (captcha + country picker), forgot password, verify-email gate, sign out | ✅ |
-| Feed list (infinite scroll, pull to refresh) | ✅ basic card: reactions, comments, compose, video still to do |
-| Profile (header + journey stats), settings (appearance, sign out) | ✅ basic |
-| Messages, notifications | placeholder screens linked to their specs |
-| Everything else in FEATURES.md (241 features) | to do, module by module |
+| Architecture, API client, theming, UI kit | ✅ Design.md components (`src/ui`): Page/PageHeader wash, buttons, chips, segmented control, cards, stat tiles, status pills, empty states, avatars, list rows, toasts, sticky bar |
+| Auth (account.md): login, 2-step signup, verify-email gate (resend + fix address), forgot + reset password | ✅ |
+| Account (account.md): my profile, edit profile (photo/cover upload), public profile, followers/following, members + who to follow, block/unblock, notifications inbox, search, saved, progress + streaks + badges, journal + share + daily reflection, all settings (email, password, preferences, appearance, digest, blocked, deactivate/delete) | ✅ |
+| Feed list | basic card; reactions, comments, compose, video still to do |
+| Messages | placeholder |
+| Everything else in FEATURES.md | to do, module by module |
+
+Area colours live in `src/theme/tokens.ts` (`areas`); screens pick one with `useArea("journal")`.
 
 Suggested build order: feed actions and comments → notifications → messaging (DMs, rooms) → content (articles, clips, events) → places and donations → settings.
 

@@ -1,0 +1,119 @@
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Pressable, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import {
+  AuthShell,
+  FormError,
+  MIN_PASSWORD,
+  resetPasswordSchema,
+  useResetPassword,
+  type ResetPasswordForm,
+} from "@/features/auth";
+import { errorMessage, isApiError } from "@/lib/api";
+import { queryClient } from "@/lib/api";
+import { useTheme } from "@/theme";
+import { AppText, Button, GradientButton, Icon, TextField } from "@/ui";
+
+const TOKEN_RE = /^[a-f0-9]{64}$/;
+
+/**
+ * Opened from the emailed link: /reset-password?token=<64 hex>
+ * (needs universal / app links for the site domain to open in the app).
+ * The link lasts 10 minutes and works once. Success signs every session out.
+ */
+export default function ResetPasswordScreen() {
+  const { colors, spacing, radius } = useTheme();
+  const { token = "" } = useLocalSearchParams<{ token?: string }>();
+  const reset = useResetPassword();
+  const [show, setShow] = useState(false);
+  const { control, handleSubmit, formState } = useForm<ResetPasswordForm>({
+    resolver: zodResolver(resetPasswordSchema),
+    mode: "onTouched",
+    defaultValues: { password: "", confirm: "" },
+  });
+
+  const validToken = TOKEN_RE.test(token.trim());
+  const linkDead = isApiError(reset.error) && reset.error.status === 400 && /link/i.test(reset.error.message);
+  const goLogin = () => router.replace("/login");
+
+  if (!validToken || linkDead) {
+    return (
+      <AuthShell title="That link doesn't work 🔗" subtitle={linkDead ? errorMessage(reset.error) : "It looks incomplete. Reset links expire after 10 minutes and work once."} onBack={goLogin}>
+        <GradientButton title="Send me a new link" icon="mail-outline" onPress={() => router.replace("/forgot-password")} />
+        <Button title="Back to sign in" variant="secondary" onPress={goLogin} />
+      </AuthShell>
+    );
+  }
+
+  if (reset.isSuccess) {
+    return (
+      <AuthShell title="Password changed 🎉" subtitle="You're all set. Sign in with your new password." onBack={goLogin}>
+        <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
+          <Icon name="verified-user" size={24} color={colors.success} />
+          <AppText style={{ flex: 1 }}>For your safety, every device was signed out.</AppText>
+        </View>
+        <GradientButton title="Sign in" onPress={goLogin} />
+      </AuthShell>
+    );
+  }
+
+  const submit = handleSubmit((f) =>
+    reset.mutate(
+      { token: token.trim(), password: f.password, confirm: f.confirm },
+      { onSuccess: () => queryClient.clear() },
+    ),
+  );
+
+  const eye = (
+    <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? "Hide passwords" : "Show passwords"} hitSlop={spacing.md}>
+      <Icon name={show ? "visibility-off" : "visibility"} size={20} />
+    </Pressable>
+  );
+
+  return (
+    <AuthShell title="Choose a new password 🔑" subtitle="Make it something you haven't used here before." onBack={goLogin}>
+      <Controller
+        control={control}
+        name="password"
+        render={({ field }) => (
+          <TextField
+            label="New password"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={formState.errors.password?.message}
+            hint={`At least ${MIN_PASSWORD} characters.`}
+            leading={<Icon name="lock-outline" size={20} />}
+            trailing={eye}
+            secureTextEntry={!show}
+            autoComplete="new-password"
+            textContentType="newPassword"
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="confirm"
+        render={({ field }) => (
+          <TextField
+            label="Confirm new password"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={formState.errors.confirm?.message}
+            leading={<Icon name="lock-outline" size={20} />}
+            secureTextEntry={!show}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onSubmitEditing={() => void submit()}
+          />
+        )}
+      />
+      {reset.isError ? <FormError message={errorMessage(reset.error)} /> : null}
+      <GradientButton title="Save new password" loadingTitle="Saving…" loading={reset.isPending} onPress={() => void submit()} />
+    </AuthShell>
+  );
+}

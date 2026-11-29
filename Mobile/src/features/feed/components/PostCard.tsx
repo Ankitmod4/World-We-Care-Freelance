@@ -12,7 +12,13 @@ import type { Feed } from "@/types/api-types";
  * reactions, save and the overflow menu are listed in docs/features/feed.md
  * and are the next pieces to build here.
  */
-export const PostCard = memo(function PostCard({ post }: { post: Feed.FeedPost }) {
+/** The fields PostCard reads. Feed posts, profile posts and saved posts all fit. */
+export type PostCardPost = Pick<
+  Feed.FeedPost,
+  "id" | "authorName" | "authorAvatar" | "isAnonymous" | "images" | "body" | "likeCount" | "commentCount" | "countryName" | "createdAt"
+>;
+
+export const PostCard = memo(function PostCard({ post }: { post: PostCardPost }) {
   const { colors, radius, spacing } = useTheme();
   const name = post.isAnonymous ? "Anonymous member" : post.authorName;
   const avatar = post.isAnonymous ? undefined : mediaUrl(post.authorAvatar);

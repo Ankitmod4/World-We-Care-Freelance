@@ -1,66 +1,111 @@
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from "react-native";
-import { useTheme } from "@/theme";
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from "react-native";
+import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Icon, type IconName } from "./Icon";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+/**
+ * Design.md §5:
+ *  - primary:   solid fill, white text
+ *  - secondary: 1.5px tinted outline (color + "55"), transparent, plain text
+ *  - tonal:     small action pill look (color + "1A" fill, coloured text)
+ *  - ghost:     text only
+ *  - danger:    red outline (always confirm first)
+ */
+type Variant = "primary" | "secondary" | "tonal" | "ghost" | "danger";
 
 export interface ButtonProps extends Omit<PressableProps, "children"> {
   title: string;
   variant?: Variant;
   loading?: boolean;
+  /** Label while busy ("Saving…"). Defaults to a spinner. */
+  loadingTitle?: string;
+  icon?: IconName;
+  /** Area tint (#RRGGBB). Defaults to the brand colour. */
+  color?: string;
+  /** Text colour for tonal/ghost/secondary when `color` is too light to read. */
+  textColor?: string;
+  size?: "md" | "sm";
 }
 
-export function Button({ title, variant = "primary", loading, disabled, style, ...rest }: ButtonProps) {
+export function Button({
+  title,
+  variant = "primary",
+  loading,
+  loadingTitle,
+  icon,
+  color,
+  textColor,
+  size = "md",
+  disabled,
+  style,
+  ...rest
+}: ButtonProps) {
   const { colors, radius, spacing } = useTheme();
   const isDisabled = disabled || loading;
+  const tint = color ?? colors.brand;
 
   const bg = {
-    primary: colors.brand,
-    secondary: colors.surfaceMuted,
+    primary: tint,
+    secondary: "transparent",
+    tonal: alpha(tint, "1A"),
     ghost: "transparent",
-    danger: colors.danger,
+    danger: "transparent",
+  }[variant];
+  const border = {
+    primary: "transparent",
+    secondary: alpha(tint, "55"),
+    tonal: "transparent",
+    ghost: "transparent",
+    danger: alpha(colors.danger, "88"),
   }[variant];
   const fg = {
-    primary: colors.onBrand,
-    secondary: colors.text,
-    ghost: colors.brand,
-    danger: colors.onDanger,
+    primary: color ? colors.onHero : colors.onBrand,
+    secondary: textColor ?? colors.text,
+    tonal: textColor ?? tint,
+    ghost: textColor ?? tint,
+    danger: colors.danger,
   }[variant];
+
+  const small = size === "sm";
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}
+      hitSlop={small ? spacing.xs : undefined}
       style={(state) => [
         styles.base,
         {
+          minHeight: small ? 36 : 48,
           backgroundColor: bg,
-          borderRadius: radius.md,
-          paddingHorizontal: spacing.lg,
-          borderColor: variant === "secondary" ? colors.border : "transparent",
-          opacity: isDisabled ? 0.6 : state.pressed ? 0.85 : 1,
+          borderColor: border,
+          borderWidth: variant === "secondary" || variant === "danger" ? 1.5 : 0,
+          borderRadius: small ? radius.pill : radius.lg,
+          paddingHorizontal: small ? spacing.md : spacing.lg,
+          opacity: isDisabled ? 0.55 : 1,
+          transform: [{ scale: state.pressed && !isDisabled ? 0.98 : 1 }],
         },
         typeof style === "function" ? style(state) : style,
       ]}
       {...rest}
     >
-      {loading ? (
+      {loading && !loadingTitle ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <AppText variant="label" style={{ color: fg }}>
-          {title}
-        </AppText>
+        <View style={styles.row}>
+          {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
+          <AppText variant="label" style={{ color: fg, fontWeight: "700", fontSize: small ? 13 : 15 }}>
+            {loading && loadingTitle ? loadingTitle : title}
+          </AppText>
+        </View>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: {
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  base: { alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

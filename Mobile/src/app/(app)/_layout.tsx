@@ -1,6 +1,8 @@
 /**
  * Signed-in area. Tabs live in (tabs); every other signed-in screen
- * (post detail, settings, chat room…) is pushed on top of them from here.
+ * (profile, settings, journal…) is pushed on top of them from here.
+ * Screens draw their own Design.md header (PageHeader), so the native
+ * stack header is hidden.
  */
 import { Stack } from "expo-router";
 import { useTheme } from "@/theme";
@@ -10,15 +12,11 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
 export default function AppLayout() {
   const { colors } = useTheme();
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.text,
-        contentStyle: { backgroundColor: colors.ground },
-      }}
-    >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="settings" options={{ title: "Settings" }} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="profile-edit" options={{ presentation: "modal" }} />
+      <Stack.Screen name="journal/entry" options={{ presentation: "modal" }} />
+      <Stack.Screen name="progress/streak" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

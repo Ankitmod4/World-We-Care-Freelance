@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Pressable } from "react-native";
+import { router } from "expo-router";
+import { changePasswordSchema, FormError, MIN_PASSWORD, type ChangePasswordForm } from "@/features/auth";
+import { useChangePassword } from "@/features/settings";
+import { errorMessage } from "@/lib/api";
+import { useArea, useTheme } from "@/theme";
+import { AppText, Card, GradientButton, Icon, Page, TextField, toast } from "@/ui";
+
+export default function ChangePasswordScreen() {
+  const { spacing } = useTheme();
+  const a = useArea("profile");
+  const change = useChangePassword();
+  const [show, setShow] = useState(false);
+  const { control, handleSubmit, formState } = useForm<ChangePasswordForm>({
+    resolver: zodResolver(changePasswordSchema),
+    mode: "onTouched",
+    defaultValues: { currentPassword: "", password: "", confirm: "" },
+  });
+
+  const submit = handleSubmit((f) =>
+    change.mutate(f, {
+      onSuccess: () => {
+        toast("Password changed. Other devices were signed out 🔒", "success");
+        router.back();
+      },
+    }),
+  );
+
+  const eye = (
+    <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? "Hide passwords" : "Show passwords"} hitSlop={spacing.md}>
+      <Icon name={show ? "visibility-off" : "visibility"} size={20} />
+    </Pressable>
+  );
+
+  const fields: { name: keyof ChangePasswordForm; label: string; hint?: string; auto: "current-password" | "new-password" }[] = [
+    { name: "currentPassword", label: "Current password", auto: "current-password" },
+    { name: "password", label: "New password", hint: `At least ${MIN_PASSWORD} characters.`, auto: "new-password" },
+    { name: "confirm", label: "Confirm new password", auto: "new-password" },
+  ];
+
+  return (
+    <Page area="profile" title="Password 🔒" subtitle="Changing it signs you out everywhere else.">
+      <Card padding={spacing.lg}>
+        {fields.map((f, i) => (
+          <Controller
+            key={f.name}
+            control={control}
+            name={f.name}
+            render={({ field }) => (
+              <TextField
+                label={f.label}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={formState.errors[f.name]?.message}
+                hint={f.hint}
+                leading={<Icon name="lock-outline" size={20} />}
+                trailing={i === 0 ? eye : undefined}
+                secureTextEntry={!show}
+                autoComplete={f.auto}
+                textContentType={f.auto === "new-password" ? "newPassword" : "password"}
+              />
+            )}
+          />
+        ))}
+        {change.isError ? <FormError message={errorMessage(change.error)} /> : null}
+        <GradientButton title="Change password" loadingTitle="Saving…" loading={change.isPending} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
+        <AppText variant="caption" tone="muted" align="center">
+          We'll email you to confirm the change.
+        </AppText>
+      </Card>
+    </Page>
+  );
+}

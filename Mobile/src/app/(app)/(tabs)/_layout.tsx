@@ -1,12 +1,18 @@
+import type { ColorValue } from "react-native";
 import { Tabs } from "expo-router";
+import { useUnreadCount } from "@/features/notifications";
 import { useTheme } from "@/theme";
+import { Icon, type IconName } from "@/ui";
 
-/**
- * Main tabs. Icons are still to come: @expo/vector-icons currently has a
- * peer-dependency conflict with React 19.3 on SDK 58 (see README → Known issues).
- */
+function tabIcon(name: IconName) {
+  return ({ color, size }: { color: ColorValue; size: number }) => <Icon name={name} size={size} color={typeof color === "string" ? color : undefined} />;
+}
+
+/** Main tabs. Alerts and Profile draw their own Design.md headers. */
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const unread = useUnreadCount();
+
   return (
     <Tabs
       screenOptions={{
@@ -15,14 +21,23 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarIconStyle: { display: "none" },
-        tabBarLabelStyle: { fontSize: 14, fontWeight: "600" },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Feed" }} />
-      <Tabs.Screen name="messages" options={{ title: "Messages" }} />
-      <Tabs.Screen name="notifications" options={{ title: "Alerts" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="index" options={{ title: "Feed", tabBarIcon: tabIcon("home") }} />
+      <Tabs.Screen name="messages" options={{ title: "Messages", tabBarIcon: tabIcon("chat-bubble-outline") }} />
+      <Tabs.Screen
+        name="notifications"
+        options={{
+          title: "Alerts",
+          headerShown: false,
+          tabBarIcon: tabIcon("notifications-none"),
+          tabBarBadge: unread > 0 ? (unread > 99 ? "99+" : unread) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger, color: colors.onDanger },
+          tabBarAccessibilityLabel: unread > 0 ? `Alerts, ${unread} unread` : "Alerts",
+        }}
+      />
+      <Tabs.Screen name="profile" options={{ title: "Profile", headerShown: false, tabBarIcon: tabIcon("person-outline") }} />
     </Tabs>
   );
 }

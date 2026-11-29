@@ -9,7 +9,7 @@ export interface IconProps {
   name: IconName;
   size?: number;
   /** Defaults to the muted text colour from the theme. */
-  color?: string;
+  color?: ComponentProps<typeof MaterialIcons>["color"];
 }
 
 /**

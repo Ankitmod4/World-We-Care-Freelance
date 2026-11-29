@@ -8,6 +8,8 @@ export {
   useCountries,
   useForgotPassword,
   useResendVerification,
+  usePendingEmail,
+  useResetPassword,
   useVerificationPolling,
 } from "./hooks/use-auth";
 export * from "./schemas/auth-schemas";

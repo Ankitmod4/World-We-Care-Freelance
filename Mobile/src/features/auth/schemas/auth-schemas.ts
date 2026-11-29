@@ -57,3 +57,38 @@ export const SIGNUP_STEPS = [
 
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
+
+/** New password + confirmation (reset password, change password). */
+const newPasswordPair = {
+  password,
+  confirm: z.string().min(1, "Type it once more."),
+};
+
+export const resetPasswordSchema = z
+  .object(newPasswordPair)
+  .refine((f) => f.password === f.confirm, { path: ["confirm"], message: "These don't match." });
+export type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
+
+export const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1, "Enter your current password."), ...newPasswordPair })
+  .refine((f) => f.password === f.confirm, { path: ["confirm"], message: "These don't match." })
+  .refine((f) => f.password !== f.currentPassword, { path: ["password"], message: "That's the password you already have." });
+export type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
+
+export const emailChangeSchema = z.object({
+  email,
+  currentPassword: z.string().min(1, "Enter your current password."),
+});
+export type EmailChangeForm = z.infer<typeof emailChangeSchema>;
+
+/** Profile edit uses the signup name rule (2–40) everywhere in the app. */
+export const profileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(MIN_NAME, `At least ${MIN_NAME} characters.`)
+    .max(MAX_NAME, `${MAX_NAME} characters at most.`),
+  bio: z.string().max(600, "Bio is too long (max 600)."),
+  location: z.string().max(100, "Location is too long."),
+});
+export type ProfileForm = z.infer<typeof profileSchema>;
