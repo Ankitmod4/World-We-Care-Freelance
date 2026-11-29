@@ -24,4 +24,4 @@ export { FormSection, type FormSectionProps } from "./FormSection";
 export { promptText, PromptHost, type PromptOptions } from "./PromptDialog";
 export { Pager } from "./Pager";
 export { TitleInput, LedeInput } from "./TitleInput";
-export { Markdown, readMinutes, type MarkdownProps } from "./Markdown";
+export { Markdown, RichText, readMinutes, type MarkdownProps, type RichTextProps } from "./Markdown";

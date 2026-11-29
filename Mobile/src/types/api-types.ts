@@ -1035,6 +1035,43 @@ export namespace Feed {
     retryAfter: number;
   }
 
+
+  /* ── app endpoints added for mobile ─────────────────────── */
+
+  /** GET /api/user/posts/[id] — one PUBLISHED post; 404 "Post not found" otherwise. */
+  export interface FeedPostDetailResponse {
+    post: FeedPost;
+  }
+
+  /** GET /api/user/gratitude/[id] — APPROVED, or the viewer's own at any status. */
+  export interface FeedGratitudeDetailResponse {
+    entry: FeedGratitudeItem;
+  }
+
+  /** GET /api/public/gratitude-categories — active categories with APPROVED entry counts. */
+  export interface FeedGratitudeCategoryTile {
+    id: string;
+    name: string;
+    slug: string;
+    emoji: string | null;
+    description: string | null;
+    count: number;
+  }
+  export interface FeedGratitudeCategoryTilesResponse {
+    categories: FeedGratitudeCategoryTile[];
+  }
+
+  /** GET /api/public/locales — enabled languages (source "en" first). Send the
+   *  chosen code as the `x-wwc-locale` header on POST /api/user/translate-content. */
+  export interface FeedLocale {
+    code: string;
+    name: string;
+    nativeName: string;
+    direction: "LTR" | "RTL";
+  }
+  export interface FeedLocalesResponse {
+    locales: FeedLocale[];
+  }
 }
 
 // ════════════════════════════════════════════════════════════

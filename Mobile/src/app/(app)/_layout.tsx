@@ -17,6 +17,8 @@ export default function AppLayout() {
       <Stack.Screen name="profile-edit" options={{ presentation: "modal" }} />
       <Stack.Screen name="journal/entry" options={{ presentation: "modal" }} />
       <Stack.Screen name="progress/streak" options={{ presentation: "modal" }} />
+      <Stack.Screen name="post/new" options={{ presentation: "modal" }} />
+      <Stack.Screen name="gratitude/new" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

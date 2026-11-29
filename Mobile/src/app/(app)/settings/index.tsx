@@ -80,6 +80,9 @@ export default function SettingsScreen() {
             <Card padding={spacing.sm}>
               <ListRow title="Appearance" subtitle={MODE_LABEL[mode]} icon="palette" color={areas.journal.color} onPress={() => router.push("/settings/appearance")} />
               <View style={divider}>
+                <ListRow title="Translate into" subtitle="Language for translating posts and comments" icon="translate" color={areas.search.color} onPress={() => router.push("/settings/language")} />
+              </View>
+              <View style={divider}>
                 <ListRow title="Daily digest email" subtitle="A morning note with today's reflection" icon="mark-email-unread" color={areas.notifications.color} onPress={() => router.push("/settings/digest")} />
               </View>
             </Card>

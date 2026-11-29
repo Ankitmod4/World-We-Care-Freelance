@@ -23,6 +23,12 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/saved") return "/saved";
   if (p === "/members") return "/members";
   if (p === "/notifications") return "/notifications";
+  // Feed module (feed.md)
+  const post = p.match(/^\/post\/([^/]+)$/);
+  if (post?.[1]) return `/post/${post[1]}`;
+  if (p === "/gratitude") return "/gratitude";
+  const grat = p.match(/^\/gratitude\/([^/]+)$/);
+  if (grat?.[1] && grat[1] !== "category") return `/gratitude/${grat[1]}`;
   // Content module (content.md)
   if (p === "/discover") return "/discover";
   if (p === "/articles") return "/articles";

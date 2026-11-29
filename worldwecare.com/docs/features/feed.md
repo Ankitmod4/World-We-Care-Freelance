@@ -71,6 +71,10 @@ Common rules (see the shared brief): auth is cookie-based (`wwc-user-session`). 
 | DELETE | `/api/user/upload/video/[id]` | Uploads → Video discard | Member (owner) |
 | GET | `/api/user/link-preview` | Utilities → Link preview | Member |
 | POST | `/api/user/translate-content` | Utilities → Translate content | Optional (signed out: 60 requests/min per IP) |
+| GET | `/api/user/posts/[id]` | Feed → Post detail (app) | Member |
+| GET | `/api/user/gratitude/[id]` | Gratitude → Entry detail (app) | Member |
+| GET | `/api/public/gratitude-categories` | Gratitude → Category tiles (app) | Public |
+| GET | `/api/public/locales` | Utilities → Translate content (app language list) | Public |
 
 Related endpoint documented in another module but used here: `GET /api/public/categories?kind=gratitude` (gratitude category picker). `GET /api/user/saved` (the list of saved posts, built on `listSaved` in `src/lib/posts-feed.ts`) belongs to the saved/profile module.
 
@@ -446,7 +450,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Form fields:** Same as Report post.
 - **Business rules:** The report is stored with `targetType=COMMENT` and `openKey="COMMENT:<commentId>"`. `PostComment.reportCount` goes up by 1. All admins get a `POST_REPORTED` notification: "Comment reported (<reason>)" / "A comment by <name | an anonymous member> on <author>'s post was flagged."
 - **Edge cases / notes for the mobile app:** The web UI never calls this endpoint (there is no Report option on comments in `comment-thread.tsx`). The API works.
-- **Status:** ⚠️ Partial / Unclear (API complete, but no web UI uses it)
+- **Status:** ✅ Complete (used by the app's post detail screen)
 
 ## Feed → Post detail (single post)
 - **Description:** The permalink `/post/[id]` (the link target of `POST_LIKE`/`POST_COMMENT` notifications) shows one post and its comments. It is a server-rendered page that calls `getPost()` directly. **There is no JSON endpoint for one post.**
@@ -454,11 +458,11 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Source files:** `src/app/post/[id]/page.tsx`, `src/lib/posts-feed.ts` (`getPost`), `src/components/site/post-detail.tsx`
 - **User flow:** 1. The user taps a notification or a shared link. 2. The web page loads the post (404 if it is missing or not PUBLISHED). 3. Comments load through `GET /api/user/posts/{id}/comments`.
 - **Suggested mobile screen(s):** `PostDetail`: a full PostCard plus the comment thread.
-- **API(s):** None for the post itself. Mobile workaround: none reliable. The feed cannot fetch one post by id. A backend `GET /api/user/posts/[id]` is needed (see Gaps).
+- **API(s):** `GET /api/user/posts/[id]` → `{ post: FeedPost }` (same shape as the feed, from `getPost()`); 404 "Post not found" when missing or not PUBLISHED. Comments: `GET /api/user/posts/{id}/comments`. Types: `Feed.FeedPostDetailResponse`.
 - **Form fields:** None.
 - **Business rules:** `getPost` returns the same `FeedPost` shape as the feed, with banned-word masking and the current author name and avatar.
 - **Edge cases / notes for the mobile app:** To deep link `/post/<id>`, the app needs the new endpoint.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Gratitude → List wall
 - **Description:** The moderated gratitude wall. It shows APPROVED entries plus the viewer's own entries at any status, newest first, with cursor paging and an optional category filter.
@@ -700,11 +704,11 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Source files:** `src/lib/post-categories.ts` (`listPublicCategories`, `listCategoryTiles`, `validCategoryId`, `categoryIdForSlug`, `hasCategories`), `src/app/api/public/categories/route.ts` (other module), `src/app/gratitude/page.tsx`, `src/app/gratitude/category/[slug]/page.tsx`
 - **User flow:** 1. Load `GET /api/public/categories?kind=gratitude` → `{ categories: [{id,name,slug,emoji}] }` (active only, sorted by `sortOrder` then `name`, cached for 60 s). 2. Use it for the tabs and the composer. 3. The old URL `/gratitude/category/<slug>` permanently redirects to `/gratitude?category=<slug>`.
 - **Suggested mobile screen(s):** Category tabs on GratitudeWall; chip picker in ComposeGratitude.
-- **API(s):** None in this module's scope (the public categories endpoint is documented with public endpoints). The **per-category counts** (`listCategoryTiles`: APPROVED entries per active category, empty categories included) are only shown on the server-rendered `/gratitude` page and have **no API**.
+- **API(s):** `GET /api/public/categories?kind=gratitude` (picker) and `GET /api/public/gratitude-categories` → `{ categories: { id, name, slug, emoji, description, count }[] }` — `listCategoryTiles("gratitude")`, APPROVED counts, empty categories included. Types: `Feed.FeedGratitudeCategoryTilesResponse`.
 - **Form fields:** None.
 - **Business rules:** Retired (`isActive=false`) categories are not offered, but entries already filed under them keep the category. Deleting a category leaves its entries with no category. When no active category exists, entries can be posted without one.
 - **Edge cases / notes for the mobile app:** If the tile counts are wanted, the backend needs to expose `listCategoryTiles`.
-- **Status:** ⚠️ Partial / Unclear (the category list is available via API, but tile counts are web-only)
+- **Status:** ✅ Complete (tiles API added for the app)
 
 ## Gratitude → Entry detail (single entry)
 - **Description:** `/gratitude/[id]` shows one entry and its comment thread. It is server-rendered with `getGratitudeEntry()`, and **there is no JSON endpoint** for one entry.
@@ -712,11 +716,11 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Source files:** `src/app/gratitude/[id]/page.tsx`, `src/lib/gratitude.ts` (`getGratitudeEntry`), `src/components/site/gratitude-detail-client.tsx`
 - **User flow:** 1. The user opens an entry from the wall. 2. The page renders the entry. 3. Comments load through `GET /api/user/gratitude/{id}/comments`.
 - **Suggested mobile screen(s):** `GratitudeDetail`. On mobile it can be opened from the already-loaded wall item. A deep link needs a new `GET /api/user/gratitude/[id]`.
-- **API(s):** None for the entry itself.
+- **API(s):** `GET /api/user/gratitude/[id]` → `{ entry: GratitudeItem }` from `getGratitudeEntry()` (APPROVED, or the viewer's own at any status; blocked authors hidden; 404 otherwise). Types: `Feed.FeedGratitudeDetailResponse`.
 - **Form fields:** None.
 - **Business rules:** The entry has the same `GratitudeItem` shape as in the wall list.
 - **Edge cases / notes for the mobile app:** Notifications for gratitude link to `/gratitude`, not to the entry.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Confessions → Confession wall (removed)
 - **Description:** An anonymous-first wall where every confession was held for admin approval. **The feature has been removed from the product.** The directories `src/app/confessions/`, `src/app/confessions/[id]/` and `src/app/confessions/category/[slug]/` exist but contain **no files**. There is no API route, no lib module (`confessions.ts` does not exist) and no admin screen. Only the database tables are left, and the media sweeper still reads them so the files they reference are not deleted (`src/lib/media.ts` ~line 297: "The confession wall and the page-banner system have been removed from the product… DELETE THESE TWO QUERIES IN THE SAME COMMIT that drops `Confession`"). `src/lib/post-categories.ts` also says: "The confession wall is gone."
@@ -947,7 +951,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   - Limits per request: at most 400 references are looked up, and at most 40 items and 20,000 characters are sent to Google for texts not already cached. A single text over 6000 characters is never translated. When any limit is hit, `partial: true`, and the next request picks up the rest.
   - Translations are cached in the `content_translations` table, keyed by kind, id, field and locale, with a hash of the source text, so an edited text is translated again.
   - The Google API key comes from the setting `translation.googleApiKey` or the env var `GOOGLE_TRANSLATE_API_KEY`. If neither is set, the response is `partial: true` with nothing translated.
-- **Edge cases / notes for the mobile app:** The mobile app must set the `wwc-locale` cookie to choose the target language (there is no body or header option). Make one request per page of content.
+- **Edge cases / notes for the mobile app:** The web uses the `wwc-locale` cookie. The app sends the same choice as the **`x-wwc-locale` header** (cookie wins when both exist); either way it is resolved against the enabled languages only. The enabled list comes from `GET /api/public/locales` → `{ locales: { code, name, nativeName, direction }[] }`. Make one request per page of content.
 - **Status:** ✅ Complete
 
 ## Reference: reaction types & report reasons

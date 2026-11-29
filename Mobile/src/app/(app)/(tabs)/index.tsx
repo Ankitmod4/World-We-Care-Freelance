@@ -1,35 +1,232 @@
-import { FlatList, RefreshControl, View } from "react-native";
+/**
+ * Community feed (feed.md → Feed → List posts): wash header, composer prompt,
+ * country filter, Gratitude wall tile, then the infinite list of PostCards.
+ * GET /api/user/posts/feed (cursor pages, newest first, optional countryId).
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSession } from "@/features/auth";
 import { PostCard, useFeed } from "@/features/feed";
-import { useTheme } from "@/theme";
-import { EmptyView, ErrorView, LoadingView } from "@/ui";
+import { CountryFilter } from "@/features/feed/components/CountryFilter";
+import { PostSkeleton } from "@/features/feed/components/PostSkeleton";
+import { alpha, useArea, useTheme } from "@/theme";
+import { AppText, Avatar, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
+import type { Feed } from "@/types/api-types";
+
+function QuickButton({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
+  const { spacing, radius } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: open the composer`}
+      style={({ pressed }) => ({
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: spacing.xs,
+        minHeight: 44,
+        borderRadius: radius.pill,
+        backgroundColor: alpha(color, "1A"),
+        transform: [{ scale: pressed ? 0.97 : 1 }],
+      })}
+    >
+      <Icon name={icon} size={18} color={color} />
+      <AppText variant="label" style={{ color, fontWeight: "700" }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+function ComposerPrompt() {
+  const { colors, spacing, radius } = useTheme();
+  const a = useArea("feed");
+  const g = useArea("gratitude");
+  const live = useArea("live");
+  const user = useSession((s) => s.user);
+  return (
+    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: alpha(a.color, "40"), borderRadius: radius.xl, padding: spacing.md, gap: spacing.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        <Avatar uri={user?.avatarUrl} name={user?.displayName} size={40} color={a.color} />
+        <Pressable
+          onPress={() => router.push("/post/new")}
+          accessibilityRole="button"
+          accessibilityLabel="What's on your mind? Write a post"
+          style={({ pressed }) => ({
+            flex: 1,
+            minHeight: 44,
+            justifyContent: "center",
+            paddingHorizontal: spacing.lg,
+            borderRadius: radius.pill,
+            backgroundColor: pressed ? colors.surfaceHover : colors.surfaceMuted,
+            borderWidth: 1,
+            borderColor: colors.border,
+          })}
+        >
+          <AppText tone="subtle">What's on your mind?</AppText>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+        <QuickButton icon="photo-library" label="Photo" color={a.text} onPress={() => router.push({ pathname: "/post/new", params: { attach: "photo" } })} />
+        <QuickButton icon="videocam" label="Video" color={live.text} onPress={() => router.push({ pathname: "/post/new", params: { attach: "video" } })} />
+        <QuickButton icon="emoji-emotions" label="Feeling" color={g.text} onPress={() => router.push("/post/new")} />
+      </View>
+    </View>
+  );
+}
+
+function GratitudeTile() {
+  const { colors, spacing, radius } = useTheme();
+  const g = useArea("gratitude");
+  return (
+    <Pressable
+      onPress={() => router.push("/gratitude")}
+      accessibilityRole="link"
+      accessibilityLabel="Gratitude wall. Read and share thank-yous"
+      style={({ pressed }) => ({ borderRadius: radius.xl, overflow: "hidden", transform: [{ scale: pressed ? 0.985 : 1 }] })}
+    >
+      <LinearGradient colors={[g.strong, g.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.onHeroSoft }}>
+          <AppText style={{ fontSize: 22, lineHeight: 28 }} accessibilityElementsHidden importantForAccessibility="no">
+            🙏
+          </AppText>
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
+            Gratitude wall
+          </AppText>
+          <AppText variant="caption" style={{ color: colors.onHeroMuted }} numberOfLines={1}>
+            Notice something good? Say thank you ✨
+          </AppText>
+        </View>
+        <Icon name="chevron-right" size={24} color={colors.onHero} />
+      </LinearGradient>
+    </Pressable>
+  );
+}
 
 export default function FeedScreen() {
-  const { colors, spacing } = useTheme();
-  const feed = useFeed();
+  const { colors, spacing, radius } = useTheme();
+  const a = useArea("feed");
+  const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
+  const [countryId, setCountryId] = useState("");
+  const feed = useFeed(countryId || undefined);
+  const listRef = useRef<FlatList<Feed.FeedPost>>(null);
 
-  if (feed.isPending) return <LoadingView />;
-  if (feed.isError) return <ErrorView error={feed.error} onRetry={() => feed.refetch()} />;
+  /* "New posts" pill: the top post changed while you were scrolled down. */
+  const offset = useRef(0);
+  const topId = useRef<string | null>(null);
+  const [fresh, setFresh] = useState(false);
+  const first = feed.posts[0]?.id ?? null;
+  useEffect(() => {
+    if (topId.current && first && first !== topId.current && offset.current > 400) setFresh(true);
+    topId.current = first;
+  }, [first]);
+  useEffect(() => {
+    topId.current = null;
+    setFresh(false);
+  }, [countryId]);
+
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offset.current = e.nativeEvent.contentOffset.y;
+    if (offset.current < 200) setFresh(false);
+  }, []);
+
+  const toTop = () => {
+    setFresh(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+
+  const renderItem = useCallback(({ item }: { item: Feed.FeedPost }) => <PostCard post={item} />, []);
+
+  const empty = feed.isPending ? (
+    <View style={{ gap: spacing.md }}>
+      <PostSkeleton />
+      <PostSkeleton photo />
+      <PostSkeleton />
+    </View>
+  ) : feed.isError ? (
+    <ErrorView error={feed.error} onRetry={() => void feed.refetch()} />
+  ) : (
+    <EmptyState
+      emoji="🌱"
+      title="Be the first to share"
+      message={countryId ? "No posts from this country yet. Start the conversation, or look everywhere." : "The feed is quiet right now. How are you doing today?"}
+      color={a.color}
+      actionLabel="Write a post"
+      onAction={() => router.push("/post/new")}
+    />
+  );
 
   return (
-    <FlatList
-      data={feed.posts}
-      keyExtractor={(p) => p.id}
-      renderItem={({ item }) => <PostCard post={item} />}
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
-      ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
-      ListEmptyComponent={<EmptyView title="No posts yet" message="Be the first to share something." />}
-      onEndReachedThreshold={0.5}
-      onEndReached={() => {
-        if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
-      }}
-      ListFooterComponent={feed.isFetchingNextPage ? <LoadingView /> : undefined}
-      refreshControl={
-        <RefreshControl
-          refreshing={feed.isRefetching && !feed.isFetchingNextPage}
-          onRefresh={() => void feed.refetch()}
-          tintColor={colors.brand}
-        />
-      }
-    />
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <FlatList
+        ref={listRef}
+        data={feed.posts}
+        keyExtractor={(p) => p.id}
+        renderItem={renderItem}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <View style={{ marginHorizontal: -gutter, gap: spacing.lg, paddingBottom: spacing.lg }}>
+            <PageHeader area="feed" title="Community 💬" subtitle="Share how you're doing. Kindness only, always." back={false} action={{ label: "Post", icon: "add", onPress: () => router.push("/post/new") }}>
+              <CountryFilter value={countryId} onChange={setCountryId} />
+            </PageHeader>
+            <View style={{ paddingHorizontal: gutter, gap: spacing.md }}>
+              <ComposerPrompt />
+              <GratitudeTile />
+            </View>
+          </View>
+        }
+        ListEmptyComponent={empty}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+        contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.xxl, flexGrow: 1 }}
+        onEndReachedThreshold={0.6}
+        onEndReached={() => {
+          if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
+        }}
+        ListFooterComponent={
+          feed.isFetchingNextPage ? (
+            <View style={{ paddingVertical: spacing.xl }}>
+              <ActivityIndicator color={a.color} />
+            </View>
+          ) : feed.posts.length > 0 && !feed.hasNextPage ? (
+            <AppText variant="caption" tone="muted" align="center" style={{ paddingVertical: spacing.xl }}>
+              You're all caught up 🌿
+            </AppText>
+          ) : undefined
+        }
+        refreshControl={<RefreshControl refreshing={feed.isRefetching && !feed.isFetchingNextPage} onRefresh={() => void feed.refetch()} tintColor={a.color} colors={[a.strong]} />}
+      />
+      {fresh ? (
+        <Pressable
+          onPress={toTop}
+          accessibilityRole="button"
+          accessibilityLabel="New posts. Scroll to the top"
+          style={({ pressed }) => ({
+            position: "absolute",
+            top: insets.top + spacing.sm,
+            alignSelf: "center",
+            borderRadius: radius.pill,
+            overflow: "hidden",
+            transform: [{ scale: pressed ? 0.97 : 1 }],
+          })}
+        >
+          <LinearGradient colors={[a.strong, a.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg, minHeight: 44 }}>
+            <Icon name="arrow-upward" size={18} color={colors.onHero} />
+            <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
+              New posts ✨
+            </AppText>
+          </LinearGradient>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }

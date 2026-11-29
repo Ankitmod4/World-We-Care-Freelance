@@ -145,6 +145,9 @@ export const areas = {
   articles: { color: "#3B82F6", strong: "#1D4ED8", deep: "#1E3A8A", second: "#14B8A6", emoji: "📰" },
   library: { color: "#A855F7", strong: "#7E22CE", deep: "#581C87", second: "#F43F5E", emoji: "🎬" },
   discover: { color: "#F97316", strong: "#C2410C", deep: "#9A3412", second: "#EC4899", emoji: "🧭" },
+  // Community feed (feed.md)
+  feed: { color: "#0EA5E9", strong: "#0369A1", deep: "#0C4A6E", second: "#22C55E", emoji: "💬" },
+  gratitude: { color: "#EAB308", strong: "#A16207", deep: "#713F12", second: "#F97316", emoji: "🙏" },
 } as const satisfies Record<string, AreaPalette>;
 
 export type AreaName = keyof typeof areas;

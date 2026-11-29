@@ -19,6 +19,7 @@ interface Tile {
 }
 
 const TILES: readonly Tile[] = [
+  { area: "gratitude", title: "Gratitude wall", blurb: "Share what lifts you", icon: "volunteer-activism", href: "/gratitude" },
   { area: "articles", title: "Magazine", blurb: "Stories & ideas", icon: "auto-stories", href: "/articles" },
   { area: "library", title: "Video library", blurb: "Short, kind clips", icon: "smart-display", href: "/library" },
   { area: "events", title: "Events", blurb: "Meet up, online or near", icon: "event", href: "/events" },

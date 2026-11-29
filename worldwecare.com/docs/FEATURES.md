@@ -185,8 +185,8 @@ _Details: [features/feed.md](features/feed.md)_
 - [ ] ✅ Feed: Post comments (list + add)
 - [ ] ✅ Feed: Delete own comment
 - [ ] ✅ Feed: React to comment
-- [ ] ⚠️ Feed: Report comment
-- [ ] 🌐 Feed: Post detail (single post)
+- [ ] ✅ Feed: Report comment
+- [ ] ✅ Feed: Post detail (single post)
 - [ ] ✅ Gratitude: List wall
 - [ ] ✅ Gratitude: Create entry
 - [ ] ✅ Gratitude: Delete own entry
@@ -194,8 +194,8 @@ _Details: [features/feed.md](features/feed.md)_
 - [ ] ✅ Gratitude: Comments (list + add, one-level replies)
 - [ ] ✅ Gratitude: Delete own comment
 - [ ] ✅ Gratitude: React to comment
-- [ ] ⚠️ Gratitude: Categories & category tiles
-- [ ] 🌐 Gratitude: Entry detail (single entry)
+- [ ] ✅ Gratitude: Categories & category tiles
+- [ ] ✅ Gratitude: Entry detail (single entry)
 - [ ] 🌐 Confessions wall (REMOVED: DB tables only, no API, no pages)
 - [ ] ✅ Uploads: Image upload
 - [ ] ✅ Uploads: Video upload + limits

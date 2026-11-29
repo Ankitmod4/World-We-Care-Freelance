@@ -264,3 +264,56 @@ export function readMinutes(body: string): number {
   const words = body.replace(/[#>*_~`-]/g, " ").split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
 }
+
+const COMPACT_RULES: { re: RegExp; style: object }[] = [
+  { re: /\*\*([^*]+)\*\*|__([^_]+)__/, style: { fontWeight: "700" } },
+  { re: /~~([^~]+)~~/, style: { textDecorationLine: "line-through", opacity: 0.8 } },
+  { re: /\*([^*\n]+)\*|_([^_\n]+)_/, style: { fontStyle: "italic" } },
+];
+
+function compactInline(text: string, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let rest = text;
+  let i = 0;
+  let guard = 0;
+  while (rest.length && guard++ < 5000) {
+    let best: { start: number; m: RegExpExecArray; style: object } | null = null;
+    for (const r of COMPACT_RULES) {
+      const m = r.re.exec(rest);
+      if (m && (best === null || m.index < best.start)) best = { start: m.index, m, style: r.style };
+    }
+    if (!best) {
+      out.push(rest);
+      break;
+    }
+    if (best.start > 0) out.push(rest.slice(0, best.start));
+    const k = `${key}-${i++}`;
+    out.push(
+      <AppText key={k} style={best.style}>
+        {compactInline(best.m[1] ?? best.m[2] ?? "", k)}
+      </AppText>,
+    );
+    rest = rest.slice(best.start + best.m[0].length);
+  }
+  return out;
+}
+
+export interface RichTextProps {
+  text: string;
+  numberOfLines?: number;
+  selectable?: boolean;
+}
+
+/** Posts, comments and gratitude: **bold**, *italic*, ~~strike~~ and line breaks only (website RichText). */
+export const RichText = memo(function RichText({ text, numberOfLines, selectable }: RichTextProps) {
+  return (
+    <AppText numberOfLines={numberOfLines} selectable={selectable}>
+      {text.split("\n").map((line, n, all) => (
+        <Fragment key={n}>
+          {compactInline(line, `l${n}`)}
+          {n < all.length - 1 ? "\n" : null}
+        </Fragment>
+      ))}
+    </AppText>
+  );
+});

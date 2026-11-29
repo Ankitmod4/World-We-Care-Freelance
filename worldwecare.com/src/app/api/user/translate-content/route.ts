@@ -29,8 +29,9 @@
  * enough that real browsing never meets it — a page is one request —
  * and small enough that a script cannot sit on it.
  *
- * THE LOCALE COMES FROM THE COOKIE, not the body, so nobody can make
- * the platform pay to translate into a language nobody has enabled.
+ * THE LOCALE COMES FROM THE COOKIE (or the app's x-wwc-locale header),
+ * never free text, and is resolved against the ENABLED languages, so nobody
+ * can make the platform pay to translate into a language nobody has enabled.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -74,7 +75,10 @@ export async function POST(request: NextRequest) {
     refs.push({ kind: r.kind, id: r.id, field: r.field });
   }
 
-  const locale = await resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value);
+  // Cookie first (web). The app has no cookie it can set, so it sends the
+  // same choice as `x-wwc-locale`. Both go through resolveLocale, which
+  // only ever answers with an ENABLED language — the spend guard holds.
+  const locale = await resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value ?? request.headers.get("x-wwc-locale"));
   try {
     const { values, partial } = await translateContent(refs, locale.code, viewer?.id ?? null);
     return NextResponse.json({ locale: locale.code, values, partial });
