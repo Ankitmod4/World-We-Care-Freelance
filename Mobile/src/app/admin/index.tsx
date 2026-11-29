@@ -2,7 +2,9 @@ import { Pressable, View, useWindowDimensions } from "react-native";
 import { router, type Href } from "expo-router";
 import {
   adminKey,
+  useAdminBell,
   campaignsAdmin,
+  postsAdmin,
   eventsAdmin,
   gratitudeAdmin,
   heroesAdmin,
@@ -24,6 +26,35 @@ interface Tile {
 }
 
 const GROUPS: readonly { label: string; tiles: readonly Tile[] }[] = [
+  {
+    label: "People & safety",
+    tiles: [
+      { title: "Members", hint: "Accounts, bans, activity", emoji: "👥", area: "social", href: "/admin/users" },
+      { title: "Post moderation", hint: "Wall posts & comments", emoji: "🧹", area: "profile", href: "/admin/posts" },
+      { title: "Reports", hint: "Flagged posts & comments", emoji: "🚩", area: "danger", href: "/admin/reports" },
+      { title: "Banned words", hint: "Masked automatically", emoji: "🤐", area: "settings", href: "/admin/banned-words" },
+      { title: "Chat rooms", hint: "Rooms, members, messages", emoji: "💬", area: "search", href: "/admin/chat" },
+      { title: "Live", hint: "Broadcast moderation", emoji: "🎥", area: "live", href: "/admin/live" },
+      { title: "Admin team", hint: "Staff accounts & roles", emoji: "🛡️", area: "admin", href: "/admin/team" },
+    ],
+  },
+  {
+    label: "Money",
+    tiles: [
+      { title: "Payouts", hint: "Withdrawal requests", emoji: "💸", area: "progress", href: "/admin/payouts" },
+      { title: "Donations", hint: "Ledger & totals", emoji: "💝", area: "campaigns", href: "/admin/donations" },
+      { title: "Payment settings", hint: "Stripe, fees, limits", emoji: "💳", area: "settings", href: "/admin/payments" },
+    ],
+  },
+  {
+    label: "System",
+    tiles: [
+      { title: "Settings", hint: "Site, email, storage, cache, streaming", emoji: "⚙️", area: "settings", href: "/admin/settings" },
+      { title: "Email templates", hint: "What members receive", emoji: "✉️", area: "notifications", href: "/admin/email-templates" },
+      { title: "Translations", hint: "Languages & strings", emoji: "🌐", area: "search", href: "/admin/translations" },
+      { title: "Media tools", hint: "Video processing (ffmpeg)", emoji: "🎞️", area: "saved", href: "/admin/media" },
+    ],
+  },
   {
     label: "Content",
     tiles: [
@@ -107,8 +138,10 @@ export default function AdminHome() {
   const heroes = useAdminQuery(adminKey("heroes", "PENDING", ""), () => heroesAdmin.list({ status: "PENDING" }));
   const campaigns = useAdminQuery(adminKey("campaigns", "PENDING"), () => campaignsAdmin.list("PENDING"));
   const petitions = useAdminQuery(adminKey("petitions", "PENDING", ""), () => petitionsAdmin.list({ status: "PENDING" }));
+  const postReports = useAdminQuery(adminKey("reports", "count"), postsAdmin.reportCount, true, 20_000);
+  const bell = useAdminBell();
 
-  const refetchAll = () => [events, places, reports, gratitude, heroes, campaigns, petitions].forEach((q) => void q.refetch());
+  const refetchAll = () => [events, places, reports, gratitude, heroes, campaigns, petitions, postReports, bell].forEach((q) => void q.refetch());
 
   const signOut = async () => {
     if (await confirmAction({ title: "Sign out of the console?", message: "Your member account stays signed in.", confirmText: "Sign out" })) await logout();
@@ -120,13 +153,19 @@ export default function AdminHome() {
       title="Admin console 🛠️"
       subtitle={email ? `Signed in as ${email}` : "Content & catalog"}
       back={router.canGoBack()}
-      right={<IconButton icon="logout" label="Sign out of the console" tone="glass" onPress={() => void signOut()} />}
+      right={
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <IconButton icon="notifications-none" label="Admin alerts" tone="glass" badge={bell.data?.unread || undefined} onPress={() => router.push("/admin/notifications")} />
+          <IconButton icon="logout" label="Sign out of the console" tone="glass" onPress={() => void signOut()} />
+        </View>
+      }
       refreshing={events.isRefetching}
       onRefresh={refetchAll}
     >
       <View style={{ gap: spacing.md }}>
         <SectionHeader title="Needs review ⏳" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          <QueueCard label="Reported posts" emoji="🚩" count={postReports.data?.openCount} href="/admin/reports" color={statusColors.danger} />
           <QueueCard label="Events" emoji="📅" count={events.data?.pendingCount} href="/admin/events" color={areas.events.strong} />
           <QueueCard label="Places" emoji="📍" count={places.data?.pending} href="/admin/places" color={areas.places.strong} />
           <QueueCard label="Place reports" emoji="🚩" count={reports.data?.open} href="/admin/places/reports" color={statusColors.danger} />

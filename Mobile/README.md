@@ -99,6 +99,7 @@ Any 401 from any endpoint signs the user out (`setUnauthorizedHandler`). Login a
 | Auth (account.md): login, 2-step signup, verify-email gate (resend + fix address), forgot + reset password | ✅ |
 | Account (account.md): my profile, edit profile (photo/cover upload), public profile, followers/following, members + who to follow, block/unblock, notifications inbox, search, saved, progress + streaks + badges, journal + share + daily reflection, all settings (email, password, preferences, appearance, digest, blocked, deactivate/delete) | ✅ |
 | Admin console (admin-content.md), `src/app/admin`: staff sign-in (separate admin cookie), dashboard with review queues, articles, campaigns (+review, attachments), events (+review/cancel), petitions, places (+review, geocode, reports), geography, gratitude queue, town heroes, library (themes, clips with embed/upload, reorder, comment moderation), 5 category managers, daily reflections | ✅ |
+| Admin console part 2 (admin-core.md): members (ban/deactivate/activity/emails), admin team (roles, invites), post moderation + reports + banned words, chat rooms (members, messages), live moderation, admin bell (SSE on web, polling on phones), settings (general, email, storage, cache, streaming), email templates (+test send), payments, payouts, donations, ffmpeg, translations | ✅ |
 | Feed list | basic card; reactions, comments, compose, video still to do |
 | Messages | placeholder |
 | Everything else in FEATURES.md | to do, module by module |

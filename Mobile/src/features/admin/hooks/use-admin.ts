@@ -22,8 +22,8 @@ function useExpireOn401(error: unknown) {
 }
 
 /** useQuery for admin data: keeps previous data while filters change; a 401 signs the admin out. */
-export function useAdminQuery<T>(key: QueryKey, fn: () => Promise<T>, enabled = true) {
-  const q = useQuery({ queryKey: key, queryFn: fn, enabled, placeholderData: keepPreviousData });
+export function useAdminQuery<T>(key: QueryKey, fn: () => Promise<T>, enabled = true, refetchIntervalMs?: number) {
+  const q = useQuery({ queryKey: key, queryFn: fn, enabled, placeholderData: keepPreviousData, refetchInterval: refetchIntervalMs });
   useExpireOn401(q.error);
   return q;
 }

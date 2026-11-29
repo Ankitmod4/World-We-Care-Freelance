@@ -11,7 +11,7 @@ export interface ListRowProps {
   icon?: IconName;
   /** Custom leading element instead of `icon` (avatar, emoji…). */
   leading?: ReactNode;
-  /** Tint for the icon square. */
+  /** Tint for the icon square. */   
   color?: string;
   /** Right side: value text, switch, button… Defaults to a chevron when tappable. */
   trailing?: ReactNode;

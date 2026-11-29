@@ -21,6 +21,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** "json" (default) parses the body; "none" ignores it (e.g. logout's 303 redirect). */
   parse?: "json" | "none";
+  /** Override the default timeout (long admin jobs: ffmpeg install, translate). */
+  timeoutMs?: number;
 }
 
 type UnauthorizedListener = () => void;
@@ -42,11 +44,11 @@ export function buildUrl(path: string, query?: Query): string {
 }
 
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, body, headers, signal, parse = "json" } = opts;
+  const { method = "GET", query, body, headers, signal, parse = "json", timeoutMs } = opts;
 
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), env.requestTimeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs ?? env.requestTimeoutMs);
   signal?.addEventListener("abort", () => controller.abort());
 
   let res: Response;
