@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
@@ -7,34 +7,52 @@ export interface TextFieldProps extends TextInputProps {
   label: string;
   error?: string;
   hint?: string;
+  /** Shown inside the field, before the text (e.g. an icon). */
+  leading?: ReactNode;
+  /** Shown inside the field, after the text (e.g. a show-password toggle). */
+  trailing?: ReactNode;
   /** React 19: ref is a normal prop, no forwardRef needed. */
   ref?: ComponentProps<typeof TextInput>["ref"];
 }
 
-export function TextField({ label, error, hint, style, ref, ...rest }: TextFieldProps) {
+export function TextField({ label, error, hint, leading, trailing, style, ref, onFocus, onBlur, ...rest }: TextFieldProps) {
   const { colors, radius, spacing, typography } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const borderColor = error ? colors.danger : focused ? colors.brand : colors.border;
 
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View style={{ gap: spacing.xs + spacing.xxs }}>
       <AppText variant="label">{label}</AppText>
-      <TextInput
-        ref={ref}
-        accessibilityLabel={label}
-        placeholderTextColor={colors.textSubtle}
+      <View
         style={[
-          styles.input,
-          typography.body,
+          styles.box,
           {
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.borderStrong,
-            borderRadius: radius.md,
+            backgroundColor: colors.surfaceMuted,
+            borderColor,
+            borderRadius: radius.lg,
             paddingHorizontal: spacing.md,
+            gap: spacing.sm,
           },
-          style,
         ]}
-        {...rest}
-      />
+      >
+        {leading}
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.textSubtle}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[styles.input, typography.body, { color: colors.text }, style]}
+          {...rest}
+        />
+        {trailing}
+      </View>
       {error ? (
         <AppText variant="caption" tone="danger">
           {error}
@@ -49,5 +67,6 @@ export function TextField({ label, error, hint, style, ref, ...rest }: TextField
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 48, borderWidth: 1 },
+  box: { minHeight: 52, flexDirection: "row", alignItems: "center", borderWidth: 1.5 },
+  input: { flex: 1, minHeight: 48, paddingVertical: 0 },
 });

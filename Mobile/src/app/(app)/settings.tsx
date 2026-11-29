@@ -1,5 +1,6 @@
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { useSession } from "@/features/auth";
+import { confirmAction } from "@/lib/utils/confirm";
 import { useTheme, useThemeStore, type AppearanceMode } from "@/theme";
 import { AppText, Button, Screen } from "@/ui";
 
@@ -20,11 +21,10 @@ export default function SettingsScreen() {
   const mode = useThemeStore((s) => s.mode);
   const setMode = useThemeStore((s) => s.setMode);
 
-  const confirmSignOut = () =>
-    Alert.alert("Sign out?", undefined, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign out", style: "destructive", onPress: () => void signOut() },
-    ]);
+  const confirmSignOut = async () => {
+    const ok = await confirmAction({ title: "Sign out?", confirmText: "Sign out", destructive: true });
+    if (ok) await signOut();
+  };
 
   return (
     <Screen scroll edges={["bottom"]}>
@@ -42,7 +42,7 @@ export default function SettingsScreen() {
       </View>
 
       <View style={{ flex: 1 }} />
-      <Button title="Sign out" variant="danger" onPress={confirmSignOut} />
+      <Button title="Sign out" variant="danger" onPress={() => void confirmSignOut()} />
     </Screen>
   );
 }

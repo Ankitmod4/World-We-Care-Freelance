@@ -12,3 +12,6 @@ export {
 } from "./hooks/use-auth";
 export * from "./schemas/auth-schemas";
 export { CountryPicker } from "./components/CountryPicker";
+export { AuthShell, type AuthShellProps } from "./components/AuthShell";
+export { AuthHero } from "./components/AuthHero";
+export { FormError } from "./components/FormError";

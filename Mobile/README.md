@@ -106,7 +106,7 @@ Suggested build order: feed actions and comments → notifications → messaging
 
 ## Known issues and next steps
 
-- **Tab icons:** `@expo/vector-icons` and `eslint-config-expo` can't be installed yet. The SDK 58 template pins `react@19.3.0`, but `react-dom@19.3.1` wants `19.3.1` (npm ERESOLVE). Re-try with `npx expo install --fix` after the next Expo patch. Tabs are text-only until then. Don't use `--force`.
+- **Icons:** `@expo/vector-icons` now installs cleanly. Use `<Icon name="…" />` from `@/ui` (Material icons, the same set as MUI). Tab icons are still to be added.
 - **Lint:** not set up for the same reason (`npx expo lint` once the conflict is fixed).
 - **Deep links:** the email confirm/reset links open the website. Add universal links / app links (`scheme: "worldwecare"` is set) plus the backend endpoints listed in FEATURES.md.
 - **Real-time:** the backend uses Server-Sent Events. That needs an SSE client (e.g. `react-native-sse`) when messaging is built.
