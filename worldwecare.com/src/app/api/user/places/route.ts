@@ -26,9 +26,15 @@ export async function GET(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
 
   const sp = request.nextUrl.searchParams;
-  const lat = Number(sp.get("lat"));
-  const lng = Number(sp.get("lng"));
-  const km = Number(sp.get("km"));
+  // Number(null) is 0, which is "finite" — so an absent param must stay NaN,
+  // or every list without a location was measured from 0,0.
+  const num = (k: string) => {
+    const v = sp.get(k);
+    return v === null || v.trim() === "" ? Number.NaN : Number(v);
+  };
+  const lat = num("lat");
+  const lng = num("lng");
+  const km = num("km");
 
   return NextResponse.json(
     await listPlaces({
