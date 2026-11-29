@@ -1,0 +1,88 @@
+/** Magazine: search, category chips, a featured hero and the rest as cards (infinite). */
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { router } from "expo-router";
+import { CategoryChips, useArticleCategoryTiles, useArticles } from "@/features/content";
+import { ArticleCard, ArticleHeroCard } from "@/features/content/components/ArticleCard";
+import { useArea, useTheme } from "@/theme";
+import { EmptyState, ErrorView, LoadingView, PageList, SearchField } from "@/ui";
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+const open = (slug: string) => router.push({ pathname: "/articles/[slug]", params: { slug } });
+
+export default function ArticlesScreen() {
+  const { spacing } = useTheme();
+  const a = useArea("articles");
+  const [text, setText] = useState("");
+  const [category, setCategory] = useState("");
+  const q = useDebounced(text.trim().slice(0, 120), 350);
+  const list = useArticles(category, q);
+  // Tiles carry the emoji and list every category; fall back to the list response's chips.
+  const tiles = useArticleCategoryTiles();
+  const chipOptions = tiles.data?.length ? tiles.data.map((t) => ({ slug: t.slug, name: t.name, emoji: t.emoji, count: t.count })) : list.categories;
+
+  const [featured, ...rest] = list.articles;
+  const filtered = !!q || !!category;
+  const categoryName = (tiles.data ?? list.categories).find((c) => c.slug === category)?.name;
+
+  const subtitle = list.isPending
+    ? "Stories, ideas and kind advice."
+    : `${list.total} ${list.total === 1 ? "story" : "stories"}${categoryName ? ` in ${categoryName}` : ""}${q ? ` matching “${q}”` : ""}`;
+
+  const clear = () => {
+    setText("");
+    setCategory("");
+  };
+
+  return (
+    <PageList
+      area="articles"
+      title="Magazine 📰"
+      subtitle={subtitle}
+      controls={
+        <View style={{ gap: spacing.md }}>
+          <SearchField value={text} onChangeText={setText} label="Search articles" placeholder="Search stories…" />
+          <CategoryChips options={chipOptions} value={category} onChange={setCategory} palette={a} />
+        </View>
+      }
+      intro={featured ? <ArticleHeroCard article={featured} onPress={() => open(featured.slug)} /> : undefined}
+      data={featured ? rest : []}
+      keyExtractor={(x) => x.id}
+      renderItem={({ item }) => <ArticleCard article={item} onPress={() => open(item.slug)} />}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+      ListEmptyComponent={
+        list.isPending ? (
+          <LoadingView />
+        ) : list.isError ? (
+          <ErrorView error={list.error} onRetry={() => void list.refetch()} />
+        ) : featured ? undefined : filtered ? (
+          <EmptyState
+            emoji="🔍"
+            title={q ? `Nothing for “${q}”` : "Nothing in this category yet"}
+            message="Try another word or browse every story."
+            color={a.color}
+            actionLabel="Clear filters"
+            onAction={clear}
+          />
+        ) : (
+          <EmptyState emoji="📰" title="No articles yet" message="Fresh stories from the community land here soon." color={a.color} />
+        )
+      }
+      onEndReachedThreshold={0.5}
+      onEndReached={() => {
+        if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+      }}
+      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      refreshing={list.isRefetching && !list.isFetchingNextPage}
+      onRefresh={() => void list.refetch()}
+    />
+  );
+}

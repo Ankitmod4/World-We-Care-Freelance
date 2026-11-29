@@ -23,6 +23,30 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/saved") return "/saved";
   if (p === "/members") return "/members";
   if (p === "/notifications") return "/notifications";
+  // Content module (content.md)
+  if (p === "/discover") return "/discover";
+  if (p === "/articles") return "/articles";
+  const article = p.match(/^\/articles\/([^/]+)$/);
+  if (article?.[1]) return `/articles/${article[1]}`;
+  if (p === "/library") return "/library";
+  const clip = p.match(/^\/library\/([^/]+)\/([^/]+)$/);
+  if (clip?.[1] && clip[2]) return { pathname: "/library/clip/[id]", params: { id: clip[2], theme: clip[1] } };
+  const theme = p.match(/^\/library\/([^/]+)$/);
+  if (theme?.[1]) return `/library/${theme[1]}`;
+  if (p === "/events") return "/events";
+  if (p === "/events/new" || p === "/events/submit") return "/events/new";
+  const event = p.match(/^\/events\/([^/]+)$/);
+  if (event?.[1]) return `/events/${event[1]}`;
+  if (p === "/petitions") return "/petitions";
+  if (p === "/petitions/new" || p === "/petitions/start") return "/petitions/new";
+  if (p === "/petitions/mine") return "/petitions/mine";
+  const petition = p.match(/^\/petitions\/([^/]+)$/);
+  if (petition?.[1]) return `/petitions/${petition[1]}`;
+  if (p === "/campaigns") return "/campaigns";
+  if (p === "/campaigns/new" || p === "/campaigns/submit") return "/campaigns/new";
+  if (p === "/campaigns/mine") return "/campaigns/mine";
+  const campaign = p.match(/^\/campaigns\/([^/]+)$/);
+  if (campaign?.[1]) return `/campaigns/${campaign[1]}`;
   if (p === "/" || p === "/feed") return "/";
   return null;
 }

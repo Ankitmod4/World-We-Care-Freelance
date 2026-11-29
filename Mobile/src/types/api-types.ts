@@ -1648,7 +1648,7 @@ export namespace Content {
   export interface ArticleComment {
     id: string;
     parentId: string | null;
-    /** NOT masked when isAnonymous — client must hide it */
+    /** "" (with name "Anonymous member", no photo) for someone else's anonymous comment. */
     authorId: string;
     authorNameSnapshot: string;
     authorAvatarSnapshot: string | null;
@@ -1658,6 +1658,8 @@ export namespace Content {
     createdAt: string;
     liked: boolean;
     myReaction: ContentReactionType | null;
+    /** The viewer wrote this comment. */
+    isOwn: boolean;
   }
 
   export interface ArticleCommentsResponse {
@@ -2158,6 +2160,147 @@ export namespace Content {
   export interface PublicCategoriesResponse {
     categories: PublicCategory[];
   }
+
+  /* ── detail & "mine" (app endpoints added for mobile) ───── */
+
+  /** GET /api/public/article-categories — every category as a tile, empty ones included. */
+  export interface ArticleCategoryTile {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    emoji: string | null;
+    color: string | null;
+    count: number;
+    latestAt: string | null;
+  }
+  export interface ArticleCategoryTilesResponse {
+    categories: ArticleCategoryTile[];
+  }
+
+  /** GET /api/user/articles/[slug] — PUBLISHED only; counts a view. */
+  export interface ArticleDetail extends ArticleCard {
+    body: string;
+    photos: { url: string; alt?: string | null }[] | null;
+    liked: boolean;
+    myReaction: ContentReactionType | null;
+    saved: boolean;
+  }
+  export interface ArticleDetailResponse {
+    article: ArticleDetail;
+    related: ArticleCard[];
+  }
+
+  /** GET /api/user/library/[slug] — one active theme with its long text. */
+  export interface LibraryThemeDetail extends LibraryTheme {
+    about: string | null;
+  }
+  export interface LibraryThemeDetailResponse {
+    theme: LibraryThemeDetail;
+  }
+
+  /** GET /api/user/library/clips/[id]?theme=<slug> — counts a view. */
+  export interface ClipBrief {
+    id: string;
+    title: string;
+    posterUrl: string | null;
+  }
+  export interface ClipPageResponse {
+    theme: { id: string; slug: string; name: string; emoji: string | null; tagline: string | null };
+    clip: LibraryClip;
+    prev: ClipBrief | null;
+    next: ClipBrief | null;
+    position: number;
+    total: number;
+    more: LibraryClip[];
+  }
+
+  /** GET /api/user/events/[slug] — APPROVED or CANCELLED events. */
+  export interface EventDetail extends EventCard {
+    description: string;
+    photos: { url: string; alt?: string | null }[] | null;
+    addressLine: string | null;
+    joinUrl: string | null;
+    chatRoomId: string | null;
+    hostUserId: string | null;
+    createdAt: string;
+    going: boolean;
+    room: { slug: string; name: string } | null;
+  }
+  export interface EventAttendee {
+    userId: string;
+    name: string;
+    avatar: string | null;
+  }
+  export interface EventDetailResponse {
+    event: EventDetail;
+    attendees: EventAttendee[];
+  }
+
+  /** GET /api/user/events/mine */
+  export interface MyHostedEvent {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string | null;
+    coverUrl: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    timezone: string;
+    isOnline: boolean;
+    venueName: string | null;
+    city: string | null;
+    rsvpCount: number;
+    capacity: number | null;
+    status: EventStatus;
+    rejectionReason: string | null;
+    createdAt: string;
+    category: { id: string; name: string; slug: string; emoji: string | null; color: string | null } | null;
+  }
+  export interface MyEventsResponse {
+    hosted: MyHostedEvent[];
+    going: EventCard[];
+  }
+
+  /** GET /api/user/campaigns/[slug] — PUBLISHED, or the submitter's own PENDING/REJECTED. */
+  export interface CampaignDetail extends CampaignCard {
+    body: string;
+    reviewNote: string | null;
+    photos: { url: string; alt?: string | null }[] | null;
+    callToAction: string | null;
+    ctaUrl: string | null;
+    chatRoomId: string | null;
+    petitionId: string | null;
+    createdAt: string;
+    articles: { id: string; slug: string; title: string; excerpt: string | null; coverUrl: string | null }[];
+    events: { id: string; slug: string; title: string; startsAt: string; city: string | null; isOnline: boolean }[];
+    room: { slug: string; name: string } | null;
+    petition: { slug: string; title: string; signatureCount: number } | null;
+    [extra: string]: unknown;
+  }
+  export interface CampaignDetailResponse {
+    campaign: CampaignDetail;
+  }
+
+  /** GET /api/user/campaigns/mine */
+  export interface MySubmittedCampaign {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string | null;
+    coverUrl: string | null;
+    status: CampaignStatus;
+    reviewNote: string | null;
+    createdAt: string;
+    category: { id: string; name: string; slug: string; emoji: string | null; color: string | null } | null;
+  }
+  export interface MyCampaignsResponse {
+    submitted: MySubmittedCampaign[];
+    supported: CampaignCard[];
+  }
+
+  /** GET /api/user/petitions/mine — petitions the member started, any status. */
+  export type MyPetitionsResponse = PetitionsListResponse;
 
 }
 

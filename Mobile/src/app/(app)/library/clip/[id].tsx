@@ -1,0 +1,202 @@
+/** Clip player: video, title, caption, theme chip, react/save, "3 of 12" with prev/next, Next up, comments. */
+import { useCallback, useMemo } from "react";
+import { ScrollView, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ActionPill, CommentThread, contentKeys, libraryApi, ReactionButton, useClipPage, useOptimisticReaction, useOptimisticToggle, VideoPlayer, type ThreadComment } from "@/features/content";
+import { ClipTile } from "@/features/content/components/ClipTile";
+import { isApiError, queryKeys } from "@/lib/api";
+import { timeAgo } from "@/lib/utils/time-ago";
+import { useArea, useTheme } from "@/theme";
+import { AppText, Button, Chip, EmptyState, ErrorView, LoadingView, Page, SectionHeader, toast, usePageGutter } from "@/ui";
+import type { Content as C } from "@/types/api-types";
+
+const go = (id: string, theme: string) => router.replace({ pathname: "/library/clip/[id]", params: { id, theme } });
+
+function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageResponse; themeSlug: string; refreshing: boolean; onRefresh: () => void }) {
+  const { spacing } = useTheme();
+  const a = useArea("library");
+  const gutter = usePageGutter();
+  const qc = useQueryClient();
+  const { clip, theme, prev, next, position, total, more } = data;
+  const emoji = theme.emoji ?? a.emoji;
+
+  const patchClip = useCallback(
+    (patch: Partial<C.LibraryClip>) => qc.setQueryData<C.ClipPageResponse>(contentKeys.library.clip(clip.id, themeSlug), (d) => (d ? { ...d, clip: { ...d.clip, ...patch } } : d)),
+    [qc, clip.id, themeSlug],
+  );
+  const refreshGrids = useCallback(() => {
+    void qc.invalidateQueries({ queryKey: contentKeys.library.clips(clip.themeId) });
+    void qc.invalidateQueries({ queryKey: contentKeys.library.following });
+  }, [qc, clip.themeId]);
+
+  const reaction = useOptimisticReaction(
+    { reaction: clip.myReaction, count: clip.likeCount },
+    async (type) => {
+      const r = await libraryApi.like(clip.id, type);
+      patchClip({ liked: r.liked, myReaction: r.myReaction, likeCount: r.likeCount });
+      return { reaction: r.myReaction, count: r.likeCount };
+    },
+    refreshGrids,
+  );
+
+  const save = useOptimisticToggle(
+    { on: clip.saved, count: clip.saveCount },
+    async () => {
+      const r = await libraryApi.save(clip.id);
+      patchClip({ saved: r.saved, saveCount: r.saveCount });
+      toast(r.saved ? "Saved for later 🔖" : "Removed from Saved.", "success");
+      return { on: r.saved, count: r.saveCount };
+    },
+    () => void qc.invalidateQueries({ queryKey: queryKeys.saved.clips }),
+  );
+
+  const comments = useQuery({ queryKey: contentKeys.library.comments(clip.id), queryFn: async () => (await libraryApi.comments(clip.id)).comments });
+  const thread = useMemo<ThreadComment[] | undefined>(
+    () =>
+      comments.data?.map((c) => ({
+        id: c.id,
+        parentId: c.parentId,
+        authorName: c.isAnonymous ? "Anonymous member" : c.authorName,
+        authorAvatar: c.isAnonymous ? null : c.authorAvatar,
+        body: c.body,
+        isAnonymous: c.isAnonymous,
+        likeCount: c.likeCount,
+        myReaction: c.myReaction,
+        isOwn: c.isOwn,
+        createdAt: c.createdAt,
+      })),
+    [comments.data],
+  );
+  const refreshComments = () => qc.invalidateQueries({ queryKey: contentKeys.library.comments(clip.id) });
+
+  const ratio = clip.width && clip.height ? clip.width / clip.height : 16 / 9;
+  const when = clip.publishedAt ?? clip.createdAt;
+
+  return (
+    <Page
+      area="library"
+      title={`${theme.name} ${emoji}`}
+      subtitle={`Clip ${position} of ${total}`}
+      back
+      refreshing={refreshing}
+      onRefresh={() => {
+        onRefresh();
+        void comments.refetch();
+      }}
+    >
+      <View style={{ gap: spacing.md }}>
+        <VideoPlayer videoUrl={clip.videoUrl} embedUrl={clip.embedUrl} posterUrl={clip.posterUrl} aspectRatio={ratio} title={clip.title} color={a.color} />
+        <AppText variant="heading" accessibilityRole="header" style={{ fontWeight: "700" }} selectable>
+          {clip.title}
+        </AppText>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
+          <Chip
+            label={theme.name}
+            emoji={emoji}
+            color={a.color}
+            textColor={a.text}
+            onPress={() => router.push({ pathname: "/library/[slug]", params: { slug: theme.slug } })}
+          />
+          <AppText variant="caption" tone="muted">
+            {timeAgo(when)}
+          </AppText>
+        </View>
+        {clip.caption ? <AppText selectable>{clip.caption}</AppText> : null}
+      </View>
+
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm }}>
+        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(t) => void reaction.react(t)} color={a.text} />
+        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? "Saved" : "Save"} active={save.on} onPress={() => void save.toggle()} color={a.text} />
+      </View>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <Button
+          title="Prev"
+          icon="chevron-left"
+          variant="secondary"
+          size="sm"
+          color={a.color}
+          disabled={!prev}
+          onPress={() => prev && go(prev.id, themeSlug)}
+          accessibilityLabel={prev ? `Previous clip: ${prev.title}` : "No previous clip"}
+        />
+        <AppText variant="label" align="center" style={{ flex: 1, color: a.text, fontWeight: "700", fontVariant: ["tabular-nums"] }} accessibilityLabel={`Clip ${position} of ${total}`}>
+          {position} of {total}
+        </AppText>
+        <Button
+          title="Next"
+          icon="chevron-right"
+          variant="secondary"
+          size="sm"
+          color={a.color}
+          disabled={!next}
+          onPress={() => next && go(next.id, themeSlug)}
+          accessibilityLabel={next ? `Next clip: ${next.title}` : "No next clip"}
+        />
+      </View>
+
+      {more.length ? (
+        <View style={{ gap: spacing.md }}>
+          <SectionHeader title="▶️ Next up" actionLabel="All clips" onAction={() => router.push({ pathname: "/library/[slug]", params: { slug: theme.slug } })} color={a.text} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
+            {more.map((m) => (
+              <ClipTile key={m.id} clip={m} width={150} onPress={() => go(m.id, themeSlug)} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      <CommentThread
+        comments={thread}
+        isPending={comments.isPending}
+        error={comments.error}
+        onRetry={() => void comments.refetch()}
+        color={a.text}
+        max={4000}
+        onPost={async (body, isAnonymous, parentId) => {
+          const r = await libraryApi.comment(clip.id, { body, isAnonymous, parentId });
+          patchClip({ commentCount: r.commentCount });
+          await refreshComments();
+        }}
+        onDelete={async (cid) => {
+          const r = await libraryApi.deleteComment(cid);
+          patchClip({ commentCount: r.commentCount });
+          await refreshComments();
+        }}
+        onReact={async (cid, type) => {
+          const r = await libraryApi.likeComment(cid, type);
+          return { reaction: r.myReaction, count: r.likeCount };
+        }}
+      />
+    </Page>
+  );
+}
+
+export default function ClipScreen() {
+  const { id = "", theme = "" } = useLocalSearchParams<{ id: string; theme: string }>();
+  const a = useArea("library");
+  const q = useClipPage(id, theme);
+
+  if (q.data) return <Player key={q.data.clip.id} data={q.data} themeSlug={theme} refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />;
+
+  const missing = !theme || (isApiError(q.error) && q.error.status === 404);
+  return (
+    <Page area="library" title="Video library 🎬" back>
+      {missing ? (
+        <EmptyState
+          emoji="🎞️"
+          title="This clip isn't here"
+          message="It may have been unpublished or moved to another theme."
+          color={a.color}
+          actionLabel="Back to the library"
+          onAction={() => (router.canGoBack() ? router.back() : router.replace("/library"))}
+        />
+      ) : q.isPending ? (
+        <LoadingView />
+      ) : (
+        <ErrorView error={q.error} onRetry={() => void q.refetch()} />
+      )}
+    </Page>
+  );
+}

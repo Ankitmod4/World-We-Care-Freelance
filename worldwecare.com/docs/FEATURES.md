@@ -246,17 +246,17 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 _Details: [features/content.md](features/content.md)_
 
 - [ ] ✅ Articles: Browse & search magazine
-- [ ] 🌐 Articles: Category tiles
-- [ ] 🌐 Articles: Article detail (body, gallery, related, view count)
+- [ ] ✅ Articles: Category tiles
+- [ ] ✅ Articles: Article detail (body, gallery, related, view count)
 - [ ] ✅ Articles: React to article
 - [ ] ✅ Articles: Save (bookmark)
-- [ ] ⚠️ Articles: Comments
+- [ ] ✅ Articles: Comments
 - [ ] ✅ Articles: Delete own comment
 - [ ] ✅ Articles: React to comment
 - [ ] ✅ Library: Themes & clip feeds
 - [ ] ✅ Library: Follow theme
-- [ ] 🌐 Library: Theme detail page
-- [ ] 🌐 Library: Clip detail page
+- [ ] ✅ Library: Theme detail page
+- [ ] ✅ Library: Clip detail page
 - [ ] ✅ Library: React to clip
 - [ ] ✅ Library: Save clip
 - [ ] ✅ Library: Clip comments
@@ -264,10 +264,10 @@ _Details: [features/content.md](features/content.md)_
 - [ ] ✅ Library: React to clip comment
 - [ ] ✅ Events: Categories
 - [ ] ✅ Events: Browse calendar
-- [ ] 🌐 Events: Event detail & attendees
+- [ ] ✅ Events: Event detail & attendees
 - [ ] ✅ Events: Submit an event
 - [ ] ✅ Events: RSVP
-- [ ] ⚠️ Events: My submissions & moderation status
+- [ ] ✅ Events: My submissions & moderation status
 - [ ] ✅ Petitions: Categories
 - [ ] ✅ Petitions: Browse
 - [ ] ✅ Petitions: Detail & signers
@@ -275,13 +275,13 @@ _Details: [features/content.md](features/content.md)_
 - [ ] ✅ Petitions: Sign / withdraw
 - [ ] ✅ Petitions: React
 - [ ] ✅ Petitions: Close own petition
-- [ ] ⚠️ Petitions: My petitions
+- [ ] ✅ Petitions: My petitions
 - [ ] ✅ Campaigns: Categories
 - [ ] ✅ Campaigns: Browse
-- [ ] 🌐 Campaigns: Campaign detail
+- [ ] ✅ Campaigns: Campaign detail
 - [ ] ✅ Campaigns: Submit a campaign
 - [ ] ✅ Campaigns: Support
-- [ ] 🌐 Campaigns: My submitted campaigns
+- [ ] ✅ Campaigns: My submitted campaigns
 - [ ] ✅ Shared: Gratitude categories
 
 ### Places Directory, Town Heroes, Geography, Donations & Payouts

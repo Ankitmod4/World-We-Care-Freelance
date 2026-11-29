@@ -1,6 +1,7 @@
 /**
  * Form fields shared by the admin editors: image upload, gallery, opening hours.
- * Images go to POST /api/admin/upload (multipart: file + category).
+ * Images go to POST /api/admin/upload (multipart: file + category), or to the
+ * member endpoint POST /api/user/upload when no category is given.
  */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -12,18 +13,19 @@ import { alpha, useTheme } from "@/theme";
 import { AppText, Button, Checkbox, Icon, TextField, toast } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
-async function pickAndUpload(category: string, aspect: [number, number]): Promise<string | null> {
+/** With a category it's an admin upload; without one it goes to the member endpoint. */
+async function pickAndUpload(category: string | undefined, aspect: [number, number]): Promise<string | null> {
   const img = await pickImage(aspect);
   if (!img) return null;
-  return uploadImage(img, { admin: { category } });
+  return uploadImage(img, category ? { admin: { category } } : {});
 }
 
 export interface ImageFieldProps {
   label: string;
   value: string | null;
   onChange: (url: string | null) => void;
-  /** Upload folder on the server, e.g. "articles", "events", "places". */
-  category: string;
+  /** Admin upload folder, e.g. "articles", "events", "places". Omit for a member upload. */
+  category?: string;
   color: string;
   aspect?: [number, number];
   hint?: string;
@@ -103,7 +105,7 @@ export interface GalleryImage {
 }
 
 /** Up to `max` extra photos with alt text. */
-export function GalleryField({ value, onChange, category, color, max = 10 }: { value: GalleryImage[]; onChange: (v: GalleryImage[]) => void; category: string; color: string; max?: number }) {
+export function GalleryField({ value, onChange, category, color, max = 10 }: { value: GalleryImage[]; onChange: (v: GalleryImage[]) => void; category?: string; color: string; max?: number }) {
   const { colors, spacing, radius } = useTheme();
   const [busy, setBusy] = useState(false);
 

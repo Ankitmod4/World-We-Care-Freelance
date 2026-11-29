@@ -25,6 +25,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Feed", tabBarIcon: tabIcon("home") }} />
+      <Tabs.Screen name="discover" options={{ title: "Discover", headerShown: false, tabBarIcon: tabIcon("explore") }} />
       <Tabs.Screen name="messages" options={{ title: "Messages", tabBarIcon: tabIcon("chat-bubble-outline") }} />
       <Tabs.Screen
         name="notifications"

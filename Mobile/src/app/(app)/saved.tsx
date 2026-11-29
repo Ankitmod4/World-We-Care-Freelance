@@ -7,7 +7,6 @@ import { PostCard } from "@/features/feed";
 import { useSavedArticles, useSavedClips, useSavedPosts } from "@/features/saved";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { openOnWeb } from "@/lib/utils/web-path";
 import { areas, useArea, useTheme } from "@/theme";
 import { AppText, Card, EmptyState, ErrorView, Icon, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
 import type { Account } from "@/types/api-types";
@@ -31,7 +30,7 @@ function ArticleRow({ article }: { article: Account.AccountSavedArticle }) {
   const { spacing } = useTheme();
   const a = useArea("saved");
   return (
-    <Card onPress={() => openOnWeb(`/articles/${article.slug}`)} accessibilityLabel={`${article.title}. Opens the article`} color={a.color}>
+    <Card onPress={() => router.push(`/articles/${article.slug}`)} accessibilityLabel={`${article.title}. Opens the article`} color={a.color}>
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <Thumb uri={article.coverUrl} emoji="📄" colors={[areas.journal.color, areas.journal.deep]} />
         <View style={{ flex: 1, gap: spacing.xs }}>
@@ -52,7 +51,7 @@ function ClipRow({ clip }: { clip: Account.AccountSavedClip }) {
   const { spacing } = useTheme();
   const a = useArea("saved");
   return (
-    <Card onPress={() => openOnWeb(`/library/${clip.theme.slug}/${clip.id}`)} accessibilityLabel={`${clip.title}. Opens the clip`} color={a.color}>
+    <Card onPress={() => router.push({ pathname: "/library/clip/[id]", params: { id: clip.id, theme: clip.theme.slug } })} accessibilityLabel={`${clip.title}. Opens the clip`} color={a.color}>
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <Thumb uri={clip.posterUrl} emoji={clip.theme.emoji ?? "🎬"} colors={[areas.saved.color, areas.saved.deep]} />
         <View style={{ flex: 1, gap: spacing.xs }}>
@@ -82,8 +81,8 @@ export default function SavedScreen() {
 
   const empty = {
     posts: { emoji: "🔖", title: "No saved posts", message: "Tap the bookmark on a post to keep it here.", action: "Browse the feed" },
-    articles: { emoji: "📄", title: "No saved articles", message: "Articles you bookmark will show up here.", action: undefined },
-    clips: { emoji: "🎬", title: "No saved clips", message: "Clips you save from the library will show up here.", action: undefined },
+    articles: { emoji: "📄", title: "No saved articles", message: "Articles you bookmark will show up here.", action: "Open the magazine" },
+    clips: { emoji: "🎬", title: "No saved clips", message: "Clips you save from the library will show up here.", action: "Open the library" },
   }[tab];
 
   const segmented = (
@@ -112,7 +111,7 @@ export default function SavedScreen() {
       message={empty.message}
       color={a.color}
       actionLabel={empty.action}
-      onAction={empty.action ? () => router.push("/") : undefined}
+      onAction={empty.action ? () => router.push(tab === "articles" ? "/articles" : tab === "clips" ? "/library" : "/") : undefined}
     />
   );
 

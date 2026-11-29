@@ -93,6 +93,15 @@ Shared conventions in this module:
 | POST | /api/user/campaigns | Campaigns → Submit a campaign | Member |
 | POST | /api/user/campaigns/[id]/support | Campaigns → Support | Member |
 | GET | /api/public/categories | Shared → Gratitude categories | Public |
+| GET | /api/public/article-categories | Articles → Category tiles (app) | Public |
+| GET | /api/user/articles/[slug] | Articles → Article detail (app) | Optional |
+| GET | /api/user/library/[slug] | Library → Theme detail (app) | Member |
+| GET | /api/user/library/clips/[id]?theme=<slug> | Library → Clip detail (app) | Member |
+| GET | /api/user/events/[slug] | Events → Event detail & attendees (app) | Optional |
+| GET | /api/user/events/mine | Events → My submissions (app) | Member |
+| GET | /api/user/petitions/mine | Petitions → My petitions (app) | Member |
+| GET | /api/user/campaigns/[slug] | Campaigns → Campaign detail (app) | Optional |
+| GET | /api/user/campaigns/mine | Campaigns → My submitted campaigns (app) | Member |
 
 ---
 
@@ -168,11 +177,11 @@ Shared conventions in this module:
   1. The server component calls `listCategoryTiles()` directly and renders the tiles.
   2. Tapping a tile goes to `/articles?category=<slug>`.
 - **Suggested mobile screen(s):** `ArticleCategories` grid (emoji, name, description, count, "updated X ago").
-- **API(s):** None. The closest is `categories` in `GET /api/user/articles`, which has only `id, name, slug, count` and omits empty categories.
+- **API(s):** `GET /api/public/article-categories` → `{ categories: { id, name, slug, description, emoji, color, count, latestAt }[] }` (added for the app; same data as `listCategoryTiles()`, empty categories included).
 - **Form fields:** none
 - **Business rules:** Sorted by `sortOrder`, then name. `count` = published articles. `latestAt` = max `publishedAt` (ISO) or null.
 - **Edge cases / notes for the mobile app:** Mobile can build a simpler chip row from the list endpoint. Full tiles need a new endpoint (e.g. `GET /api/public/article-categories`).
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Articles → Article detail
 - **Description:** The full article: markdown `body`, photo gallery, embedded video, the viewer's `liked`/`myReaction`/`saved` state, three related articles, and a view counter that goes up once per page view.
@@ -183,11 +192,11 @@ Shared conventions in this module:
   2. The view count goes up (fire-and-forget, not deduplicated).
   3. The engagement bar and comments call the APIs in the sections below.
 - **Suggested mobile screen(s):** `ArticleDetail`: cover, title, category, author, read time, markdown body, gallery carousel, video player, reaction button, save button, comment count → `ArticleComments`, and a "Related" row.
-- **API(s):** **None for fetching a single article.** Reactions, save and comments have APIs, but they need the article `id`, which mobile can only get from the list endpoint.
+- **API(s):** `GET /api/user/articles/[slug]` (folder `[id]`, takes the slug) → `{ article: ArticleCard & { body, photos, liked, myReaction, saved }, related: ArticleCard[] }`. PUBLISHED only, 404 otherwise; counts a view; viewer flags when signed in. Types: `Content.ArticleDetailResponse`.
 - **Form fields:** none
 - **Business rules:** Only `PUBLISHED`. `photos` is JSON `[{url, alt?}]`. The related list has 3 items: same category first, then the newest from anywhere, excluding the current article.
 - **Edge cases / notes for the mobile app:** Until an API exists, mobile can show only card data (no `body`). Suggested backend: `GET /api/user/articles/[slug]`.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Articles → React to article
 - **Description:** Leave, change or take back a reaction on an article.
@@ -258,60 +267,7 @@ Shared conventions in this module:
   3. To reply, send `parentId` = the comment's id. A reply to a reply is re-attached to its top-level parent.
   4. Failure: empty body → 400 "Comment cannot be empty". Article missing or unpublished → 404 "Article not found". Parent missing, removed or on another article → 400 "Comment not found".
 - **Suggested mobile screen(s):** `ArticleComments`: list of top-level comments with indented replies, author avatar and name ("Anonymous member" when `isAnonymous`), relative time, reaction button + count, Reply, Delete (own only), and a composer with an anonymous toggle.
-- **API(s):**
-  - `GET /api/user/articles/[id]/comments`
-  - Auth required: no (a signed-in viewer gets `liked`/`myReaction`, and authors they blocked are hidden)
-  - Request — path `id` (article id).
-  - Response (success) 200:
-    ```ts
-    interface ArticleCommentsResponse { comments: ArticleComment[] }
-    interface ArticleComment {
-      id: string; parentId: string | null;
-      authorId: string; authorNameSnapshot: string; authorAvatarSnapshot: string | null;
-      body: string; isAnonymous: boolean; likeCount: number; createdAt: string;
-      liked: boolean; myReaction: ReactionType | null;
-    }
-    ```
-    ```json
-    { "comments": [
-      { "id": "clxcm01", "parentId": null, "authorId": "clxusr01", "authorNameSnapshot": "Priya",
-        "authorAvatarSnapshot": "/uploads/avatars/p.jpg", "body": "This helped me a lot.", "isAnonymous": false,
-        "likeCount": 2, "createdAt": "2026-11-21T10:02:00.000Z", "liked": true, "myReaction": "HEART" },
-      { "id": "clxcm02", "parentId": "clxcm01", "authorId": "clxusr02", "authorNameSnapshot": "Sam",
-        "authorAvatarSnapshot": null, "body": "Same here.", "isAnonymous": true,
-        "likeCount": 0, "createdAt": "2026-11-21T11:15:00.000Z", "liked": false, "myReaction": null }
-    ] }
-    ```
-  - Errors: 403 — verification (middleware, signed-in unverified only). An unknown article id returns `{ comments: [] }`.
-
-  - `POST /api/user/articles/[id]/comments`
-  - Auth required: yes (member)
-  - Request — body:
-
-    | Field | Type | Required | Validation / Rules | Default | Example |
-    |---|---|---|---|---|---|
-    | body | string | yes | non-empty after trim; silently cut to 4000 chars | — | `"Thank you for this."` |
-    | isAnonymous | boolean | no | only literal `true` counts | false | `true` |
-    | parentId | string | no | must be a PUBLISHED comment on this article | null | `"clxcm01"` |
-
-  - Response (success) 201:
-    ```ts
-    interface CreateArticleCommentResponse {
-      ok: true;
-      comment: { id: string; articleId: string; authorId: string; authorNameSnapshot: string;
-        authorAvatarSnapshot: string | null; body: string; isAnonymous: boolean;
-        status: "PUBLISHED" | "REMOVED"; removedReason: string | null; parentId: string | null;
-        likeCount: number; createdAt: string };
-      commentCount: number;
-    }
-    ```
-    ```json
-    { "ok": true, "comment": { "id": "clxcm03", "articleId": "clx1art0001", "authorId": "clxusr01",
-      "authorNameSnapshot": "Priya", "authorAvatarSnapshot": null, "body": "Thank you for this.",
-      "isAnonymous": false, "status": "PUBLISHED", "removedReason": null, "parentId": null,
-      "likeCount": 0, "createdAt": "2026-11-26T08:00:00.000Z" }, "commentCount": 6 }
-    ```
-  - Errors: 401 — "Unauthorized". 400 — "Comment cannot be empty" — missing or blank body. 404 — "Article not found" — not published. 400 — "Comment not found" — bad `parentId`.
+- **API(s):** As above. Anonymous comments are now **masked by the API**: for someone else's anonymous comment `authorId` is `""`, `authorNameSnapshot` is "Anonymous member" and `authorAvatarSnapshot` is null. Every comment carries `isOwn`.
 - **Form fields:**
 
   | Label | Type | Required | Validation | Allowed values |
@@ -321,7 +277,7 @@ Shared conventions in this module:
 
 - **Business rules:** Only `PUBLISHED` comments are listed (admins can set `REMOVED`). Order is `createdAt asc`. `commentCount` on the article is recounted after each write. Author name and avatar are snapshots taken at posting time. No notification goes to the author or the parent commenter.
 - **Edge cases / notes for the mobile app:** ⚠️ **Anonymous comments are not masked by the server.** `authorId`, `authorNameSnapshot` and `authorAvatarSnapshot` are real even when `isAnonymous` is true. The app MUST hide them, as the web does. There is no `isOwn` field: compare `authorId` with the signed-in user's id. No pagination: the whole thread comes back in one response.
-- **Status:** ⚠️ Partial / Unclear (anonymous author identity is exposed in the API response; see gaps)
+- **Status:** ✅ Complete (anonymous authors masked server-side; `isOwn` added)
 
 ## Articles → Delete own comment
 - **Description:** The author removes their own article comment. This is a hard delete, and replies under it are deleted too (DB cascade).
@@ -480,11 +436,11 @@ Shared conventions in this module:
   1. The server reads the theme by slug from the DB. An inactive or missing theme gives 404.
   2. The clip grid then calls `GET /api/user/library?scope=clips&themeId=<id>`.
 - **Suggested mobile screen(s):** `ThemeClips` header with name, emoji, tagline, about text and Follow.
-- **API(s):** None for the theme itself. Mobile can use the `themes` entry from `GET /api/user/library` (no `about`) and then the clips call.
+- **API(s):** `GET /api/user/library/[slug]` (folder `[id]`, takes the slug) → `{ theme: LibraryTheme & { about } }`. Active themes only, 404 otherwise. Types: `Content.LibraryThemeDetailResponse`.
 - **Form fields:** none
 - **Business rules:** Only active themes.
 - **Edge cases / notes for the mobile app:** Deep links like `/library/<slug>` need a slug → id lookup. Fetch the theme list and match on `slug`.
-- **Status:** ⚠️ Web-only (no API) — partly covered by the theme list (missing `about`)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Library → Clip detail page
 - **Description:** A clip on its own page `/library/<themeSlug>/<clipId>`: the player, the viewer's reaction and save state, the position ("3 of 12"), prev/next arrows, a "next up" strip of 6 clips (wrapping around the theme), comments, and a view counter.
@@ -495,11 +451,11 @@ Shared conventions in this module:
   2. `viewCount` goes up (not deduplicated).
   3. Reactions, save and comments use the APIs in this module.
 - **Suggested mobile screen(s):** `ClipPlayer`: full-width or vertical player, title, caption, theme chip, react/save buttons, "3 of 12" with prev/next, a "Next up" carousel, and comments.
-- **API(s):** None for one clip or its neighbours. Mobile can do the paging itself from the theme clip list (same ordering), but cannot increment `viewCount`.
+- **API(s):** `GET /api/user/library/clips/[id]?theme=<themeSlug>` → `{ theme, clip, prev, next, position, total, more }` — same as `getClipPage()`; 400 without `theme`, 404 if the clip isn't in that theme; counts a view. Types: `Content.ClipPageResponse`.
 - **Form fields:** none
 - **Business rules:** The arrows do not wrap. The "more" strip does wrap.
 - **Edge cases / notes for the mobile app:** Build prev/next from the already-loaded `ThemeClips` list (same sort). View counting needs a new endpoint.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Library → React to clip
 - **Description:** Leave, change or take back a reaction on a clip.
@@ -780,11 +736,11 @@ Shared conventions in this module:
   2. The RSVP button calls `POST /api/user/events/{id}/rsvp`.
   3. "Join the chat" links to the chat room (`room.slug`).
 - **Suggested mobile screen(s):** `EventDetail`: cover, title, date/time in the event zone, venue, address and map, or a join link for online events, capacity bar, RSVP button, attendee avatars, a chat room button, host, description and gallery. Show a "Cancelled" banner when `status = CANCELLED`.
-- **API(s):** **None.** There is no API to fetch one event, its description, address, join link, chat room or attendees.
+- **API(s):** `GET /api/user/events/[slug]` (folder `[id]`, takes the slug) → `{ event: EventCard & { description, photos, addressLine, joinUrl, chatRoomId, hostUserId, createdAt, going, room }, attendees: { userId, name, avatar }[] }` (first 24). APPROVED or CANCELLED only. Types: `Content.EventDetailResponse`.
 - **Form fields:** none
 - **Business rules:** `joinUrl` and `addressLine` are only available here. The chat room is created when an admin approves the event.
 - **Edge cases / notes for the mobile app:** Mobile can show only card data from the list until `GET /api/user/events/[slug]` exists.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Events → Submit an event
 - **Description:** A member submits a gathering. It lands **PENDING** and goes to the admin queue. It appears on the calendar only after approval.
@@ -886,11 +842,11 @@ Shared conventions in this module:
   2. Wait for an in-app notification: `EVENT_APPROVED` (actionUrl `/events/<slug>`) or `EVENT_REJECTED` (body "Reason: …", actionUrl `/events`).
   3. There is no screen or API listing "my submitted events", and a pending event cannot be fetched by its creator.
 - **Suggested mobile screen(s):** `MySubmissions` (would need a backend change). For now, rely on the Notifications screen.
-- **API(s):** None specific. Notifications come through the notifications module.
+- **API(s):** `GET /api/user/events/mine` → `{ hosted: (card fields + status, rejectionReason, createdAt)[], going: EventCard[] }` — the member's own events in any status (newest 30) and approved events they RSVP'd to. Types: `Content.MyEventsResponse`.
 - **Form fields:** none
 - **Business rules:** Statuses are `PENDING | APPROVED | REJECTED | CANCELLED`. Only `APPROVED` is listed. `APPROVED` and `CANCELLED` are viewable on the web detail page.
 - **Edge cases / notes for the mobile app:** The rejection reason reaches the member only inside the notification body.
-- **Status:** ⚠️ Partial / Unclear (no API or page shows a member their own pending/rejected events)
+- **Status:** ✅ Complete (API added for the app)
 
 ---
 
@@ -1181,11 +1137,11 @@ Shared conventions in this module:
   1. After submitting, the member is taken to the petition by slug, so they can see it then.
   2. Later, the only way back is the in-app notification (`PETITION_APPROVED`/`PETITION_REJECTED`) or the slug. The `isMine` flag appears on approved petitions in the public list.
 - **Suggested mobile screen(s):** `MyPetitions` list (needs a backend endpoint).
-- **API(s):** None. `listMyPetitions` exists in the lib but no endpoint uses it.
+- **API(s):** `GET /api/user/petitions/mine` → `{ petitions: PetitionCard[] }` — `listMyPetitions()`, any status, newest 30. Types: `Content.MyPetitionsResponse`.
 - **Form fields:** none
 - **Business rules:** Statuses: `PENDING → APPROVED | REJECTED`, `APPROVED → CLOSED` (by the creator, an admin, or implicitly once past `closesAt`, which shows as `open: false`).
 - **Edge cases / notes for the mobile app:** Store slugs of submitted petitions locally as a stopgap.
-- **Status:** ⚠️ Partial / Unclear (lib function exists but is never exposed)
+- **Status:** ✅ Complete (API added for the app)
 
 ---
 
@@ -1279,11 +1235,11 @@ Shared conventions in this module:
   2. The Support button calls `POST /api/user/campaigns/{id}/support`.
   3. Attached items link to articles, events, the chat room and the petition.
 - **Suggested mobile screen(s):** `CampaignDetail`: cover, title, category, supporter count, Support button, CTA button, body, gallery, "Read" (articles), "Join" (events), chat room card, petition card with progress, and a status banner for the submitter.
-- **API(s):** **None.**
+- **API(s):** `GET /api/user/campaigns/[slug]` (folder `[id]`, takes the slug) → `{ campaign }` from `getCampaignBySlug()`: PUBLISHED for everyone, plus the submitter's own PENDING/REJECTED with `reviewNote`. Types: `Content.CampaignDetailResponse`.
 - **Form fields:** none
 - **Business rules:** Attachments are resolved at read time. Drafted articles, unapproved or cancelled events and non-approved petitions are dropped.
 - **Edge cases / notes for the mobile app:** Needs `GET /api/user/campaigns/[slug]`.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Campaigns → Submit a campaign
 - **Description:** A member sends in a campaign (title, summary, body, category, country, photos). It lands **PENDING**. Members cannot set status, dates, the CTA link, chat room, petition or attachments. Those are admin curation at review time.
@@ -1366,11 +1322,11 @@ Shared conventions in this module:
   1. The server reads the member's submissions and passes them to the page.
   2. Tap one to open its detail page (also web-only).
 - **Suggested mobile screen(s):** "Your submissions" section on `CampaignsList` with status chips (Pending / Rejected + note / Live).
-- **API(s):** None.
+- **API(s):** `GET /api/user/campaigns/mine` → `{ submitted: (id, slug, title, summary, coverUrl, status, reviewNote, createdAt, category)[], supported: CampaignCard[] }`. Types: `Content.MyCampaignsResponse`.
 - **Form fields:** none
 - **Business rules:** Scoped to `submittedByUserId`, so it never shows other members' pending work.
 - **Edge cases / notes for the mobile app:** Needs `GET /api/user/campaigns/mine`.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ---
 
