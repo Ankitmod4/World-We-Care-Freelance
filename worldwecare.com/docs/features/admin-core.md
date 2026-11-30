@@ -627,7 +627,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 ## Users → Send password-reset email
 - **Description:** Emails the member the `password_reset` template.
 - **Who can use it:** OWNER, ADMIN, MODERATOR.
-- **Source files:** `src/app/api/admin/users/[id]/reset-password/route.ts`, `src/lib/email.ts` (`sendEmail`), `src/lib/app-url.ts`
+- **Source files:** `src/app/api/admin/users/[id]/reset-password/route.ts`, `src/lib/verification.ts` (`sendPasswordResetEmail`), `src/lib/app-url.ts`
 - **User flow:** 1. Tap "Send reset email". 2. `{ok:true}` → show a toast. 3. Send failure → 400 `{ok:false, error}`.
 - **Suggested mobile screen(s):** Action on `AdminUserDetail`, with a confirm step and a toast.
 - **API(s):**
@@ -638,8 +638,8 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Errors: 401 · 404 — `Not found` · 400 — `{ ok:false, error }`, where error is one of `Template not found`, `Template is disabled`, `Email delivery is turned off in settings`, `Email API key is not configured`, `From address is not configured`, or a provider message
 - **Form fields:** none
 - **Business rules:** Template variables are `name`, `siteName` (setting `general.siteName`, default "WorldWeCare"), `appUrl` and `resetLink`. The attempt is recorded in `email_logs`. Audit `USER_PASSWORD_RESET_SENT` (meta {status, providerId}) is written even when the send fails. The member's feed gets "An admin triggered a password reset email."
-- **Edge cases / notes for the mobile app:** ⚠️ `resetLink` is a hard-coded placeholder (`<appUrl>reset/admin-triggered`), not a real reset token. The email's link does not work.
-- **Status:** ⚠️ Partial (placeholder reset link; no real token generation)
+- **Edge cases / notes for the mobile app:** Uses `sendPasswordResetEmail` (`src/lib/verification.ts`): a real single-use token valid for 10 minutes, the same link as "Forgot password". Minting it invalidates any earlier reset link.
+- **Status:** ✅ Complete
 
 ## Users → Send template email
 - **Description:** Sends any email template (by slug) to the member. Default variables are filled in, and the admin can override any of them.
