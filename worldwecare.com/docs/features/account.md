@@ -261,7 +261,7 @@ Total: 51 endpoints (42 route files).
 - **Status:** ✅ Complete
 
 ## Auth → Confirm email link (/verify)
-- **Description:** The link in the `email_confirm` email opens `/verify?token=…`. This is a **server-rendered page** that consumes the token, sets `emailVerifiedAt` (idempotent), logs `EMAIL_VERIFIED` and shows "Email confirmed". Its "Go home" button goes through `/api/user/auth/refresh-verified?next=/` to mint the cookie. **No API endpoint does this.**
+- **Description:** The link in the `email_confirm` email opens `/verify?token=…`. This is a **server-rendered page** that consumes the token, sets `emailVerifiedAt` (idempotent), logs `EMAIL_VERIFIED` and shows "Email confirmed". Its "Go home" button goes through `/api/user/auth/refresh-verified?next=/` to mint the cookie. The app does the same through `POST /api/user/auth/verify-email {token}` → `{ ok, signedInAsThisUser }` (400 `{error}` with the messages below); when the caller is signed in as that member it also mints the verified cookie. The first confirmation sends the `welcome` email.
 - **Who can use it:** Whoever holds the link (no session needed; it does not sign anyone in).
 - **Source files:** `src/app/verify/page.tsx`, `src/lib/verification.ts` (`consumeToken`)
 - **User flow:**
@@ -269,15 +269,14 @@ Total: 51 endpoints (42 route files).
   2. Success shows "Email confirmed". Failure shows "Invalid or expired link." / "This link has already been used." / "This link has expired. Please request a new one."
   3. In the app, the gate's polling of `POST refresh-verified` then succeeds.
 - **Suggested mobile screen(s):** Either open the link in the system browser and keep the app's gate polling, or (after a backend change) handle it as a universal link with a **ConfirmEmailResult** screen.
-- **API(s):** none. ⚠️ The token can only be consumed by the web page.
+- **API(s):** `POST /api/user/auth/verify-email` (`src/app/api/user/auth/verify-email/route.ts`).
 - **Form fields:** none.
 - **Business rules:**
   - The token is 64 hex characters, single-use and purpose-scoped.
   - Consuming a token also stops any other outstanding token of that purpose from being reused.
 - **Edge cases / notes for the mobile app:**
   - Email security scanners that pre-fetch links would consume the token (the page consumes it on GET).
-  - Suggested backend change: `POST /api/user/auth/verify-email {token}`.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Web page + API (mobile screen `app/verify.tsx`)
 
 ## Auth → Log in
 - **Description:** Email and password login. It sets `wwc-user-session`, and also `wwc-user-verified` if the email is confirmed. It gives specific messages for banned and deactivated accounts and a generic message for a wrong email or password (timing-safe for unknown emails).
@@ -472,13 +471,12 @@ Total: 51 endpoints (42 route files).
   1. The user taps the link and the web page consumes the token on GET.
   2. Success shows "Email updated" with the new address. Failure shows "Invalid or expired link." / "This link has already been used." / "This link has expired. Please request a new one." / "There's no pending email change on this account." / "That address is no longer available."
 - **Suggested mobile screen(s):** Open the link in the browser, then refresh Settings when the app resumes.
-- **API(s):** none. ⚠️
+- **API(s):** `POST /api/user/auth/confirm-email-change {token}` → `{ ok, email }` or 400 `{ error }` (works signed out, like the link).
 - **Form fields:** none.
 - **Business rules:**
   - The session is not revoked; the user stays signed in.
 - **Edge cases / notes for the mobile app:**
-  - Suggested backend change: `POST /api/user/settings/email/confirm {token}`.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Web page + API (mobile screen `app/verify-email-change.tsx`)
 
 ## Settings → Change password
 - **Description:** Changes the password from inside the account. It signs out every **other** device (`sessionsValidFrom`) and re-issues a fresh session cookie to the device making the request. It sends a security email.

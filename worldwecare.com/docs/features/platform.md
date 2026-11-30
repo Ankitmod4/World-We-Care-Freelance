@@ -201,13 +201,13 @@ Mobile: send both cookies (`wwc-user-session`, `wwc-user-verified`). Treat `need
 
 ---
 ## E. Email templates
-Templates live in the `EmailTemplate` table. Admins edit them at `/admin/settings/email-templates` (`/api/admin/email-templates*`). The first four slugs are protected from deletion (`PROTECTED_SLUGS` in `src/app/api/admin/email-templates/[id]/route.ts`). Seeds only create missing templates, so admin edits are never overwritten. Links in emails point at **web** URLs, so a mobile app needs deep links or universal links for `/verify`, `/reset-password` and `/verify-email-change`.
+Templates live in the `EmailTemplate` table. Admins edit them at `/admin/settings/email-templates` (`/api/admin/email-templates*`). The first four slugs are protected from deletion (`PROTECTED_SLUGS` in `src/app/api/admin/email-templates/[id]/route.ts`). Seeds only create missing templates, so admin edits are never overwritten. Links in emails point at **web** URLs. The app has matching screens (`/verify`, `/verify-email-change`, `/reset-password`) backed by `POST /api/user/auth/verify-email`, `POST /api/user/auth/confirm-email-change` and `POST /api/user/auth/reset-password`; they open from `worldwecare://…` links, and from the website URLs once iOS universal links / Android app links are configured for the production domain.
 
 | Slug | Seeded by | Trigger (sender) | Recipient | Variables | Subject (seed) |
 |---|---|---|---|---|---|
-| `welcome` | `prisma/seed.ts` | ⚠️ **Never sent by code.** Only available through admin "send email" or "test" | — | name, email, siteName, appUrl | "Welcome to {{siteName}}, {{name}}" |
+| `welcome` | `prisma/seed.ts` | Once, right after a member first confirms their email (`confirmEmailToken` in `src/lib/verification.ts`, used by `/verify` and `POST /api/user/auth/verify-email`). Best-effort. Also available through admin "send email" or "test" | Member | name, email, siteName, appUrl | "Welcome to {{siteName}}, {{name}}" |
 | `email_confirm` | `prisma/seed.ts` | Signup and `POST /api/user/auth/resend-verification` (`sendConfirmationEmail`). Also reused for an email-change request (`sendEmailChangeEmail`, sent to the **new** address) | Member | name, siteName, appUrl, confirmLink (`<app>/verify?token=…`, 24 h; email change: `<app>/verify-email-change?token=…`, 1 h) | "Confirm your email on {{siteName}}" |
-| `password_reset` | `prisma/seed.ts` | `POST /api/user/auth/forgot-password` (`sendPasswordResetEmail`). Also admin `POST /api/admin/users/[id]/reset-password` (⚠️ placeholder link `<app>reset/admin-triggered`, no token) | Member | name, siteName, appUrl, resetLink (`<app>/reset-password?token=…`), minutes (=10) | "Reset your {{siteName}} password" |
+| `password_reset` | `prisma/seed.ts` | `POST /api/user/auth/forgot-password` (`sendPasswordResetEmail`). Also admin `POST /api/admin/users/[id]/reset-password` (same real 10-minute token) | Member | name, siteName, appUrl, resetLink (`<app>/reset-password?token=…`), minutes (=10) | "Reset your {{siteName}} password" |
 | `password_reset_confirmed` | `prisma/seed.ts` | After a password reset (`/api/user/auth/reset-password`) and after a settings password change (`/api/user/settings/password`), via `sendPasswordChangedEmail` | Member | name, supportEmail, siteName, appUrl | "Your {{siteName}} password was changed" |
 | `donation_receipt` | `prisma/seed-payment-emails.ts` | Stripe webhook, on a donation's first transition to SUCCEEDED (`src/lib/payment-notify.ts#sendDonationReceipt`) | Donor email from Stripe | name, amount (formatted gross), cause, date, siteName, appUrl | "Your {{amount}} donation to {{cause}}" |
 | `daily_digest` | `prisma/seed-digest-email.ts` | Hourly digest runner (`src/lib/digest.ts#runDigest`) | Opted-in members at their local hour | name, siteName, appUrl, quote, attribution, question, streakLine, suggestion, settingsUrl | "{{siteName}} — your morning" (preview text `{{suggestion}}`) |
@@ -272,7 +272,7 @@ No notifications are sent for confession moderation, confession comments, articl
 |---|---|---|
 | Body | `multipart/form-data`, field `file` | `file` + `category` (e.g. `logos`, `favicons`, `avatars`; default `misc`) |
 | Category | always `posts` | from the form |
-| Response | `{ ok: true, url }` or 400 `{ ok:false, error }` | `{ ok, url, thumbUrl?, width?, height? }` |
+| Response | `{ ok: true, url, thumbUrl, width, height }` or 400 `{ ok:false, error }` | `{ ok, url, thumbUrl?, width?, height? }` |
 
 - **Allowed MIME:** `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `image/x-icon`, `image/vnd.microsoft.icon`. Anything else returns "Unsupported file type: <mime>".
 - **Size limit:** `storage.maxFileMB` (default 8 MB, admin range 1–1024). It is checked against the uploaded bytes.
@@ -296,7 +296,7 @@ Source: `src/lib/video-upload.ts`, `src/lib/video.ts`, `src/lib/video-status.ts`
 - **Locales:** the `Locale` table (BCP-47 `code`, `name`, `nativeName`, `direction` LTR/RTL, `isEnabled`, `sortOrder`). English (`en`, `DEFAULT_LOCALE`) is the source language and always enabled.
 - **UI strings:** `TranslationString` (dotted `key`, `english`, `sourceHash`, `context`) and `Translation` (per locale; `source` GOOGLE/HUMAN; `reviewedAt`). `scripts/extract-strings.ts` (`i18n:extract`) loads keys from the source code. Admins manage them under `/api/admin/translations/*` (locales, strings, extract, translate, content). Machine translation uses Google.
 - **How clients get them:** `src/app/layout.tsx` reads the `wwc-locale` cookie, resolves it to an enabled locale (unknown codes fall back to `en`), loads that locale's messages with `getMessages()` (per-process cache, 60 s TTL, cleared on admin save), and passes them to `<LocaleProvider>`. The web picker sets the cookie client-side (`max-age` 1 year). The picker is shown only when `translation.showPicker` is on.
-- ⚠️ **Web-only (no API).** There is **no** public endpoint that returns the enabled locales or a locale's message catalogue. A mobile app cannot fetch UI translations today.
+- **API for apps:** `GET /api/public/locales` lists the enabled locales; `GET /api/public/i18n/<code>` returns `{ locale, direction, messages }` for one (unknown or disabled codes fall back to `en`; missing keys are absent, so fall back to English). Cached 60 s.
 - **Member content:** `POST /api/user/translate-content` `{ refs:[{kind,id,field}] }` translates content on demand into the viewer's locale. It works signed out, is rate-limited per IP, and caches results in `ContentTranslation`.
 
 ---
@@ -308,11 +308,11 @@ Source: `src/lib/video-upload.ts`, `src/lib/video.ts`, `src/lib/video-status.ts`
 3. No push notifications and no device-token model; member notifications must be polled.
 4. Unused enum values: `UserNotifType.DIRECT_MESSAGE`; `AdminNotifType` `USER_EMAIL_VERIFIED`, `USER_BANNED`, `USER_DELETED`, `POST_REMOVED`, `CONFESSION_PENDING`. New confessions and gratitude posts do not alert admins.
 5. Gratitude notifications use the `SYSTEM` type.
-6. No API for the UI translation catalogue or the locale list.
-7. The admin reset-password email carries a placeholder link with no token.
-8. The `welcome` template is never sent.
+6. ~~No API for the UI translation catalogue or the locale list.~~ Fixed: `GET /api/public/locales`, `GET /api/public/i18n/[locale]`.
+7. ~~The admin reset-password email carries a placeholder link with no token.~~ Fixed: it now sends the same real reset link as "Forgot password".
+8. ~~The `welcome` template is never sent.~~ Fixed: sent once after the first email confirmation.
 9. `general.appUrl` is read but cannot be edited or seeded.
-10. The member image upload response drops `thumbUrl`, `width` and `height`.
+10. ~~The member image upload response drops `thumbUrl`, `width` and `height`.~~ Fixed.
 11. The verification-token cleanup job referenced in the schema does not exist.
 
 **Questions**

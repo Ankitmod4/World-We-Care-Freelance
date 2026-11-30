@@ -109,8 +109,15 @@ export type PlatformImageMime =
 
 /** POST /api/user/upload (multipart: file). Category is always "posts". */
 export type PlatformUserUploadResponse =
-  | { ok: true; url: string }
+  | { ok: true; url: string; thumbUrl: string | null; width: number | null; height: number | null }
   | { ok: false; error: string };
+
+/** GET /api/public/i18n/[locale] — UI strings for one enabled locale (unknown → en). Missing keys are absent. */
+export interface PlatformI18nCatalogue {
+  locale: string;
+  direction: "LTR" | "RTL";
+  messages: Record<string, string>;
+}
 
 /** POST /api/admin/upload (multipart: file, category). */
 export interface PlatformAdminUploadResponse {
@@ -247,6 +254,14 @@ export namespace Account {
   export type AccountResendVerificationResponse = { ok: true } | { ok: true; alreadyVerified: true };
   export interface AccountRefreshVerifiedResponse { verified: boolean }
   export interface AccountRefreshVerifiedQuery { next?: string }
+
+  /** POST /api/user/auth/verify-email — the app's /verify deep link. 400 { error } on a bad/used/expired token. */
+  export interface AccountVerifyEmailRequest { token: string }
+  export interface AccountVerifyEmailResponse { ok: true; signedInAsThisUser: boolean }
+
+  /** POST /api/user/auth/confirm-email-change — the app's /verify-email-change deep link. */
+  export interface AccountConfirmEmailChangeRequest { token: string }
+  export interface AccountConfirmEmailChangeResponse { ok: true; email: string }
 
   export interface AccountPendingEmailRequest { email: string; currentPassword: string }
   export interface AccountEmailChangeResponse { ok: true; pendingEmail: string }
@@ -911,6 +926,10 @@ export namespace Feed {
   export interface FeedImageUploadSuccess {
     ok: true;
     url: string;
+    /** ≤480px thumbnail (null for SVG/ICO). */
+    thumbUrl?: string | null;
+    width?: number | null;
+    height?: number | null;
   }
 
   export interface FeedImageUploadFailure {

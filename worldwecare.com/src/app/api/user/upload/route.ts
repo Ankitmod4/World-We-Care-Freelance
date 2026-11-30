@@ -2,7 +2,7 @@
  * POST /api/user/upload
  *
  * multipart/form-data: { file: File }
- * Response: { ok, url } | { ok: false, error }
+ * Response: { ok, url, thumbUrl?, width?, height? } | { ok: false, error }
  *
  * Signed-in users only. Images land under the "posts" category
  * (public/uploads/posts/...). Type + size validation lives in
@@ -44,5 +44,11 @@ export async function POST(request: NextRequest) {
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: result.error }, { status: 400 });
   }
-  return NextResponse.json({ ok: true, url: result.url });
+  return NextResponse.json({
+    ok: true,
+    url: result.url,
+    thumbUrl: result.thumbUrl ?? null,
+    width: result.width ?? null,
+    height: result.height ?? null,
+  });
 }

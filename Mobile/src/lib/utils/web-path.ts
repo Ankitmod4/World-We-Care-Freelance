@@ -10,8 +10,14 @@ import { env } from "@/config/env";
 /** App route for a website path, or null when the app has no screen for it yet. */
 export function appRouteFor(path: string): Href | null {
   const clean = path.split("#")[0] ?? path;
-  const [pathname] = clean.split("?");
+  const [pathname, search = ""] = clean.split("?");
   const p = (pathname ?? "").replace(/\/+$/, "") || "/";
+  const token = new URLSearchParams(search).get("token") ?? "";
+
+  // Emailed links (platform.md § E): handled in-app.
+  if (p === "/verify") return { pathname: "/verify", params: { token } };
+  if (p === "/verify-email-change") return { pathname: "/verify-email-change", params: { token } };
+  if (p === "/reset-password") return { pathname: "/reset-password", params: { token } };
 
   const user = p.match(/^\/u\/([^/]+)$/);
   if (user?.[1]) return `/u/${user[1]}`;
@@ -32,7 +38,8 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/town-heroes/new" || p === "/town-heroes/nominate") return "/town-heroes/new";
   const hero = p.match(/^\/town-heroes\/([^/]+)$/);
   if (hero?.[1]) return `/town-heroes/${hero[1]}`;
-  if (p === "/donations" || p === "/payouts" || p === "/wallet") return "/money";
+  // Notification actionUrls for money use /settings/donations and /settings/payouts (platform.md § F.1).
+  if (p === "/donations" || p === "/payouts" || p === "/wallet" || p === "/settings/donations" || p === "/settings/payouts") return "/money";
   // Messaging & live (messaging-live.md)
   if (p === "/chatrooms") return "/chatrooms";
   const room = p.match(/^\/chatrooms\/([^/]+)$/);

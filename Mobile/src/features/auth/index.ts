@@ -11,6 +11,8 @@ export {
   usePendingEmail,
   useResetPassword,
   useVerificationPolling,
+  useVerifyEmailLink,
+  useConfirmEmailChangeLink,
 } from "./hooks/use-auth";
 export * from "./schemas/auth-schemas";
 export { CountryPicker } from "./components/CountryPicker";

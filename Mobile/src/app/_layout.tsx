@@ -48,6 +48,9 @@ function RootNavigator() {
       <Stack.Protected guard={status === "signedOut"}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Emailed links (deep links): work whatever the session status. */}
+      <Stack.Screen name="verify" />
+      <Stack.Screen name="verify-email-change" />
       {/* Staff console: its own admin login, available whatever the member status. */}
       <Stack.Screen name="admin" />
     </Stack>
