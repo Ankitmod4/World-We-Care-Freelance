@@ -52,6 +52,8 @@ const POST_BODY_MAX = 5000;
 
 export interface PostCardProps {
   post: PostCardPost;
+  /** False when the card is scrolled out of view: pauses its video. */
+  visible?: boolean;
   /** Post detail: never collapse the body, and the body isn't a link. */
   full?: boolean;
   /** Called after the author deleted the post. */
@@ -65,7 +67,7 @@ const COLLAPSE_LINES = 6;
 
 export const toReaction = (v: string | null | undefined): C.ContentReactionType | null => REACTIONS.find((r) => r.type === v)?.type ?? null;
 
-export const PostCard = memo(function PostCard({ post, full = false, onDeleted, onComments }: PostCardProps) {
+export const PostCard = memo(function PostCard({ post, full = false, onDeleted, onComments, visible = true }: PostCardProps) {
   const { colors, radius, spacing } = useTheme();
   const a = useArea("feed");
   const qc = useQueryClient();
@@ -255,6 +257,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
           aspectRatio={post.video.width && post.video.height ? post.video.width / post.video.height : undefined}
           title={`Video from ${name}`}
           color={a.color}
+          paused={!visible}
         />
       ) : null}
       {link ? <LinkPreviewCard url={link} color={a.color} /> : null}

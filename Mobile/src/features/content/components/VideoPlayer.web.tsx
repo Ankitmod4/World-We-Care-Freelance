@@ -1,22 +1,29 @@
 /** Web: inline <video> for uploads, a sandboxed iframe for whitelisted embeds. */
+import { useEffect, useRef } from "react";
 import { Pressable, View } from "react-native";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
 import { AppText, Icon } from "@/ui";
-import { type VideoPlayerProps, videoSource } from "./VideoPlayer";
+import { type VideoPlayerProps, useMediaBackdrop, videoSource } from "./video-source";
 
-export { videoSource, type VideoPlayerProps } from "./VideoPlayer";
+export { videoSource, useMediaBackdrop, type VideoPlayerProps } from "./video-source";
 
-export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 9, title }: VideoPlayerProps) {
+export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 9, title, paused = false }: VideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = videoRef.current;
+    if (paused && v && !v.paused && document.pictureInPictureElement !== v) v.pause();
+  }, [paused]);
   const { colors, radius, spacing } = useTheme();
+  const backdrop = useMediaBackdrop();
   const src = videoSource(videoUrl, embedUrl);
   const ratio = src.embed?.kind === "audio" ? undefined : Math.max(9 / 16, Math.min(aspectRatio, 21 / 9));
-  const box = { width: "100%" as const, aspectRatio: ratio, height: src.embed?.kind === "audio" ? src.embed.height : undefined, maxHeight: 560, borderRadius: radius.lg, overflow: "hidden" as const, backgroundColor: colors.text };
+  const box = { width: "100%" as const, aspectRatio: ratio, height: src.embed?.kind === "audio" ? src.embed.height : undefined, maxHeight: 560, borderRadius: radius.lg, overflow: "hidden" as const, backgroundColor: backdrop };
 
   if (src.file) {
     return (
       <View style={box}>
-        <video src={src.file} poster={mediaUrl(posterUrl)} controls playsInline preload="metadata" aria-label={title} style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />
+        <video ref={videoRef} src={src.file} poster={mediaUrl(posterUrl)} controls playsInline preload="metadata" aria-label={title} style={{ width: "100%", height: "100%", objectFit: "contain", background: backdrop }} />
       </View>
     );
   }

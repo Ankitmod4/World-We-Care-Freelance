@@ -1,11 +1,11 @@
 /**
- * Watch a stream: player (inline HLS on the web where supported, otherwise
- * the website player), LIVE pill + viewers (polled), host, category, status
+ * Watch a stream: inline HLS player (expo-video on native; native HLS or
+ * hls.js on the web), LIVE pill + viewers (polled), host, category, status
  * and the live chat (SSE on the web, polling on native). Works for PUBLIC and
  * UNLISTED streams; ended streams keep a read-only chat and, when the
  * broadcast was recorded, a "Watch recording" card
  * (GET /api/user/live/[slug]/recordings → signed MP4 links, played with the
- * shared VideoPlayer: inline on the web, in-app browser on native).
+ * shared VideoPlayer, inline on every platform).
  */
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";

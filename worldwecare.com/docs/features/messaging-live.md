@@ -6,7 +6,7 @@ This module covers the three real-time social features of WorldWeCare:
 
 1. **Chat rooms**: themed group rooms in four tiers (`PUBLIC`, `SUPPORT`, `CRISIS`, `CAVALRY`). Rooms have optional categories and a country scope. They support membership, per-room moderators, slow mode, replies, image attachments, @mentions, anonymous posting, curated emoji reactions, pinned messages, reports, a crisis "panic" button and unread counts. Live updates arrive over Server-Sent Events (SSE).
 2. **Direct messages (DMs)**: 1:1 threads. A first message from someone the recipient does not follow goes into a "requests" box. DMs also have seen receipts, typing indicators, unread counts, soft delete and an SSE stream.
-3. **Live streaming**: any permitted member can broadcast from the browser. The browser publishes over **WebRTC WHIP** to a self-hosted **MediaMTX** media server. Viewers watch over **HLS** (`index.m3u8`). The module also covers categories, PUBLIC/UNLISTED visibility, a live chat with its own SSE stream, server-counted viewers, optional recording, and a server-to-server auth hook (`/api/mediamtx/auth`) that MediaMTX calls before every publish and read.
+3. **Live streaming**: any permitted member can broadcast from the browser or from the iOS/Android app. The broadcaster publishes over **WebRTC WHIP** to a self-hosted **MediaMTX** media server. Viewers watch over **HLS** (`index.m3u8`). The module also covers categories, PUBLIC/UNLISTED visibility, a live chat with its own SSE stream, server-counted viewers, optional recording, and a server-to-server auth hook (`/api/mediamtx/auth`) that MediaMTX calls before every publish and read.
 
 All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-session` cookie. `requireUser` (`src/lib/user-auth.ts`) returns `401 { "error": "Unauthorized" }` when there is no valid session. Live routes that use `getCurrentUser()` return `401 { "error": "Sign in to watch." }` or `{ "error": "Unauthorized" }`. Middleware returns 403 `{ error: "Confirm your email address first.", needsVerification: true }` to unverified members. All timestamps are ISO 8601 UTC strings. Message bodies are masked with the admin banned-word list at read time (`src/lib/banned-words.ts`, `getMasker`). The author's own view is masked too.
 
@@ -972,14 +972,17 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Member recording playback.** `GET /api/user/live/[slug]/recordings` lists the recorded segments (from the Control API's `/v3/recordings/get/<path>`) as MediaMTX playback-server links (`<playbackUrl>/get?path=…&start=…&duration=…&format=mp4&wwc=<exp>.<hmac>`). The auth hook allows `playback` only with a valid, unexpired `wwc` signature for that stream (HMAC-SHA256 keyed from `USER_SESSION_SECRET`, 6 h) read from the `query` field MediaMTX sends, and never for a stream with `recordingDeletedAt`. ⚠️ Verified against the code and MediaMTX's documented auth-hook body (`query` is included); not exercised against a running MediaMTX in this environment (streaming isn't configured locally). `stream.playbackUrl` must be set and port 9996 reachable from viewers.
 - **Edge cases / notes for the mobile app:**
   - **Watching on mobile is easy.** Play `watchUrl` with a native HLS player: `react-native-video` or `expo-video` (AVPlayer on iOS, ExoPlayer on Android). Native players are not subject to the CORS rule in `hlsAllowOrigins`. No token is needed for the manifest. Low-latency HLS works best on iOS AVPlayer and ExoPlayer.
-  - **Broadcasting from mobile needs WebRTC (web-only today).** Publishing is implemented only in browser JavaScript (`src/lib/whip.ts`). A React Native broadcaster would need:
-    1. `react-native-webrtc`: camera via `mediaDevices.getUserMedia`, an `RTCPeerConnection` with sendonly transceivers, and H.264 placed first (via `setCodecPreferences` if available, or by SDP munging). Mobile hardware encoders usually support H.264 baseline.
-    2. A hand-written WHIP exchange: `POST publishUrl` with `Content-Type: application/sdp` and `Authorization: Bearer <token>`, read the answer SDP, keep the `Location` header for the `DELETE`.
-    3. Outbound UDP 8189 reachable from mobile networks. Only STUN is configured; with no TURN server, some carrier NATs will fail.
-    4. The same start → confirm loop (`/start`, then poll `/live`) and `/end`.
+  - **Broadcasting from the phone (built).** The app publishes natively with `react-native-webrtc` (`Mobile/src/features/live/whip-native.ts` + `components/WhipBroadcaster.tsx`):
+    1. Camera/mic permission is explained first, then requested; a refusal shows **Open Settings** (`Linking.openSettings()`) and is re-checked when the app returns to the foreground.
+    2. `mediaDevices.getUserMedia` (front camera by default, ideal 1280×720 @ 30 fps, audio), previewed with `RTCView` (mirrored for the front camera). Controls: mute mic, camera off, flip camera (`applyConstraints({ facingMode })`, no renegotiation), Go live / Reconnect, and the studio's End.
+    3. An `RTCPeerConnection` with sendonly transceivers and **H.264 first** via `setCodecPreferences` (same ranking as `whip.ts`: packetization-mode=1, `42e01f` first). Mobile hardware encoders support H.264 baseline.
+    4. The same WHIP exchange as the web: wait up to 3 s for ICE gathering, `POST publishUrl` with `Content-Type: application/sdp` and `Authorization: Bearer <token>`, set the answer, keep the `Location` (resolved by hand: RN's `URL` doesn't resolve relative paths) for the `DELETE`.
+    5. The same start → confirm loop (`/start`, then poll `/live`) and `/end`. If the peer connection goes `failed` (or stays `disconnected` for 8 s) while live, WHIP is torn down and the member is offered **Reconnect** (a fresh `/start` resumes the same stream). Leaving the screen sends the WHIP `DELETE` and stops the camera.
+    6. Requires the app build (development/store build with the `@config-plugins/react-native-webrtc` plugin). **Expo Go** has no `WebRTCModule`; the package is loaded lazily only when that native module exists, and the studio shows "Going live needs the World We Care app build (not Expo Go)" instead of crashing.
+    7. Outbound UDP 8189 must be reachable from mobile networks. Only STUN is configured; with no TURN server, some carrier NATs will fail.
 
     RTMP, SRT and RTSP ingest are disabled, so off-the-shelf RTMP mobile SDKs or OBS **cannot** be used unless the server config changes.
-- **Status:** ✅ Complete (server side). Publishing from the app is **web-only by design**: the Expo app's web build publishes over WHIP in the browser (`Mobile/src/features/live/components/WhipBroadcaster.web.tsx`); native iOS/Android publishing would need `react-native-webrtc`, a native dependency that is not part of this project, so native members create the stream in the app and broadcast from the website.
+- **Status:** ✅ Complete. Publishing works from the website, the Expo web build (browser WHIP, `Mobile/src/features/live/components/WhipBroadcaster.web.tsx`) and the iOS/Android app (`react-native-webrtc`, `Mobile/src/features/live/components/WhipBroadcaster.tsx`; needs the app build, not Expo Go). ⚠️ Native publishing is type-checked but must be verified on a device with a development build against a running MediaMTX (streaming isn't configured locally).
 
 ## Live Streaming → Browse live now
 - **Description:** What's live right now: PUBLIC streams with status `LIVE`, plus the category list. For signed-in members it also includes the reason, if any, why they can't go live.
@@ -1100,7 +1103,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Any of the member's existing `IDLE` streams (up to 20) are ended as `STALE` with the reason "Replaced by a newer stream."
   - These values are snapshotted onto the new row: owner name and avatar, `countryId` (from the owner), `maxDurationMin` (from current settings) and `recordingEnabled` (from `stream.autoRecord`).
   - The slug is 32 random hex characters. It is unguessable, which is what keeps UNLISTED streams private.
-- **Edge cases / notes for the mobile app:** Creating a stream on mobile is useful even if mobile publishing is not built, but the actual broadcast would then have to happen on the web.
+- **Edge cases / notes for the mobile app:** After creating, the app opens the studio, where the member can go live from the phone (app build) or the web.
 - **Status:** ✅ Complete
 
 ## Live Streaming → My streams
@@ -1167,7 +1170,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     }
     ```
   - Members get recordings once the stream is ENDED; the owner at any time. Reachable like the live stream was: any signed-in member with the slug (UNLISTED included). Links expire after 6 h — refetch for fresh ones.
-  - App: the watch screen shows a **🎬 Watch recording** card for ENDED streams with a recording (part chips when there are several segments), played with the shared `VideoPlayer` — inline `<video>` on web, in-app browser on native (no inline native player without `expo-video`). Nothing is shown when no recording exists.
+  - App: the watch screen shows a **🎬 Watch recording** card for ENDED streams with a recording (part chips when there are several segments), played inline with the shared `VideoPlayer` — `<video>` on web, `expo-video` on native (native controls, fullscreen and Picture in Picture; pauses when the screen loses focus). Nothing is shown when no recording exists.
 - **Status:** ✅ Complete
 
 ## Live Streaming → Start broadcast (publish grant)
@@ -1219,8 +1222,8 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     - 404 = the path is not served.
     - To stop, send `DELETE <Location>` with the same Bearer header.
     - MediaMTX also accepts the token as the Basic-auth password.
-- **Edge cases / notes for the mobile app:** ⚠️ **Web-only tech.** Publishing needs WebRTC. In React Native, use `react-native-webrtc` and implement the WHIP exchange above. Put H.264 first (packetization-mode=1, profile `42e01f` preferred), or viewers will see a black picture. Keep the token in memory only; never persist or log it.
-- **Status:** ✅ Complete — API complete; publishing is web-only by design (browser WHIP, including the Expo web build's `WhipBroadcaster.web.tsx`). Native iOS/Android publishing would require `react-native-webrtc`, which is not a dependency of this project; native members broadcast from the website.
+- **Edge cases / notes for the mobile app:** Publishing needs WebRTC. The app uses `react-native-webrtc` with the WHIP exchange above (`Mobile/src/features/live/whip-native.ts`). H.264 is put first (packetization-mode=1, profile `42e01f` preferred), or viewers would see a black picture. The token is kept in memory only; never persisted or logged.
+- **Status:** ✅ Complete — API complete; publishing works in the browser (website and the Expo web build's `WhipBroadcaster.web.tsx`) and natively on iOS/Android (`WhipBroadcaster.tsx` with `react-native-webrtc`; app build required, not Expo Go).
 
 ## Live Streaming → Confirm go-live
 - **Description:** After the WHIP handshake, the app asks the server to verify with MediaMTX that a publisher is actually sending **playable** video. If it is, the stream flips to `LIVE`.
@@ -1320,7 +1323,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Now:** if the stream is LIVE, the count = signed-in members (not the owner) who polled this endpoint in the last **35 s** + non-HLS readers MediaMTX reports (WebRTC/WHEP sessions; `hlsMuxer` excluded; 0 if MediaMTX is unreachable or not configured). Stored as `viewerCount`, with `viewerPeak = max(peak, count)`; returns `live: true`.
   - Otherwise (not LIVE): returns the stored `viewerCount` and `live: status === "LIVE"`.
   - Each member adds at most one, so it can't be inflated by a client; watching needs an account, so no signed-out viewer is missed. Presence is kept in process memory: behind several Node instances each instance counts only the polls it served (use sticky routing or a shared store if the app is scaled out).
-- **Edge cases / notes for the mobile app:** Keep polling while the watch screen is open — that is what counts the viewer. Members watching natively in the in-app browser (website player) are counted by the website's own 10 s poll when they are signed in there.
+- **Edge cases / notes for the mobile app:** Keep polling while the watch screen is open — that is what counts the viewer. The app plays the stream inline on every platform (`LivePlayer`: `expo-video` on iOS/Android; on web native HLS where `canPlayType('application/vnd.apple.mpegurl')` is supported, otherwise `hls.js` loaded on demand), so the app's own poll counts the viewer. Player errors show "Stream offline — retrying" and reload with backoff (2 s doubling to 30 s) while the stream is refetched to catch an ended broadcast.
 - **Status:** ✅ Complete
 
 ## Live Streaming → Chat comments

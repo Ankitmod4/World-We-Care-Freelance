@@ -33,7 +33,7 @@
 
 ## What the app does
 
-**WorldWeCare** is an online wellbeing and mutual-support community. Members create an account (with a captcha and email verification), then share posts in a community feed — optionally **anonymously** — react, comment, save and report content, and follow other members. Beyond the feed, the platform offers topic and **support chat rooms** (including crisis rooms with a "panic" alert to moderators), **private direct messages** (with message requests), a private **journal** and **streaks/progress** tracking, a **gratitude wall**, a magazine of **articles**, a **video library** of clips organised in themes, **live video broadcasting** (members broadcast from the browser via WHIP to a MediaMTX server; viewers watch over HLS with a live comment chat), **events** with RSVP, **petitions** that members sign, **campaigns** that members support, a **map/directory of places** (support services, donors), and **"town heroes"** nominations.
+**WorldWeCare** is an online wellbeing and mutual-support community. Members create an account (with a captcha and email verification), then share posts in a community feed — optionally **anonymously** — react, comment, save and report content, and follow other members. Beyond the feed, the platform offers topic and **support chat rooms** (including crisis rooms with a "panic" alert to moderators), **private direct messages** (with message requests), a private **journal** and **streaks/progress** tracking, a **gratitude wall**, a magazine of **articles**, a **video library** of clips organised in themes, **live video broadcasting** (members broadcast from the browser or the phone app via WHIP to a MediaMTX server; viewers watch over HLS with a live comment chat), **events** with RSVP, **petitions** that members sign, **campaigns** that members support, a **map/directory of places** (support services, donors), and **"town heroes"** nominations.
 
 Money flows through **donations** (Stripe Checkout) to campaigns, event hosts, live broadcasters and the charity itself. Members who receive donations can register a **payout method** and request **withdrawals**, which admins process. Content is **multi-language**: UI strings and user content can be machine-translated with Google Translate. Everything is run by staff through an **admin dashboard** with three roles (Owner, Admin, Moderator) for moderation, content management, settings, email templates, payments and payouts.
 
@@ -233,7 +233,7 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Live: Create stream
 - [ ] ✅ Live: My streams
 - [ ] ✅ Live: Watch stream
-- [ ] ✅ Live: Start broadcast (publish grant) (publishing from a phone stays web-only: needs react-native-webrtc)
+- [ ] ✅ Live: Start broadcast (publish grant) (phones publish natively with react-native-webrtc; app build, not Expo Go)
 - [ ] ✅ Live: Confirm go-live
 - [ ] ✅ Live: Recording toggle
 - [ ] ✅ Live: End broadcast
@@ -242,7 +242,7 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Live: Remove comment
 - [ ] ✅ Live: Comments stream (SSE)
 - [ ] ✅ Live: MediaMTX auth hook
-- [ ] ✅ Live: Broadcasting infrastructure (WHIP/HLS/recording) (publishing from a phone stays web-only: needs react-native-webrtc)
+- [ ] ✅ Live: Broadcasting infrastructure (WHIP/HLS/recording) (browser and native app WHIP publishing)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
@@ -1244,7 +1244,7 @@ flowchart TD
 | G5 | **Real-time via Server-Sent Events** | Chat, DMs, live comments use SSE. React Native has no built-in `EventSource`; long-lived HTTP connections die when the app is backgrounded. | Use an SSE library (e.g. `react-native-sse`) short-term; long-term add WebSockets or a hosted realtime service plus push for background delivery. Chat rooms and live comments can fall back to polling their JSON list endpoints; DMs cannot (there is no "messages newer than" endpoint) — see messaging-live.md. |
 | G6 | **Web-only features (server-rendered pages with no API)** | Some features exist only as Next.js pages reading the DB directly (e.g. single post, single gratitude entry, place detail, hero story; see 🌐 items in Section 3). A mobile app cannot call them. | Add JSON API routes for each 🌐 feature (list/detail/create/react), reusing the existing `src/lib` functions. |
 | G7 | **Donations use Stripe Checkout web redirects** | Checkout returns `success`/`cancel` URLs on the website. In an app this means opening a browser and coming back. | Either open Checkout in an in-app browser with deep-link return URLs (backend must accept app-scheme return URLs), or add a PaymentIntent endpoint for the Stripe React Native SDK (PaymentSheet). |
-| G8 | **Live broadcasting uses WHIP/WebRTC from the browser** | Going live is built for a desktop browser. | Use a WebRTC-capable RN library that supports WHIP, or enable RTMP/SRT ingest in MediaMTX with token auth for mobile encoders. Watching (HLS) works natively. |
+| G8 | **Live broadcasting uses WHIP/WebRTC** | ✅ Resolved: the app publishes over WHIP with `react-native-webrtc` (needs the app build; Expo Go shows a note). | Verify on devices against a running MediaMTX; consider a TURN server for strict carrier NATs. Watching (HLS) works natively. |
 | G9 | **Relative media URLs** | Uploaded files are returned as `/uploads/...` paths. | Return absolute URLs (or document the base URL); serve uploads from a CDN. |
 | G10 | **Captcha designed for the web form** | Signup needs the custom captcha challenge (`/api/user/auth/captcha`), which must be rendered and solved in the app. | Render it natively, or replace with an app-attestation / reCAPTCHA Enterprise mobile flow. |
 | G11 | **Email links open the website** | Verification, password reset and email-change links point at website pages (some consume the token on page load). | Support universal links / app links to open these in the app, plus JSON endpoints that accept the token. |

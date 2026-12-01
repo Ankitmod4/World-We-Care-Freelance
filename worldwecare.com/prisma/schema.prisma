@@ -1560,6 +1560,22 @@ model UserNotification {
   @@map("user_notifications")
 }
 
+/// An Expo push token for one installed copy of the app. A member can have
+/// several (phone + tablet). Rows are removed on sign-out, when Expo says
+/// the device is unregistered, or when the token moves to another member.
+/// **Loose id — no relation/FK constraint** (userId → User.id).
+model DevicePushToken {
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique @db.VarChar(255)
+  platform   String   @db.VarChar(16)
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("device_push_tokens")
+}
+
 // ─── Gratitude wall ──────────────────────────────────────────────
 // A lightweight, uplifting feed separate from the main community wall:
 // members post what they're grateful for today; others can react with

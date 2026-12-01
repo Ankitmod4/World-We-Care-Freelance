@@ -1,23 +1,37 @@
 /**
- * Web live player: an inline <video> on browsers that play HLS natively
- * (Safari, iOS). Others can't play .m3u8 without hls.js (a new dependency),
- * so they get "Open the player", which opens the website watch page.
+ * Web live player: an inline <video>. Browsers that play HLS natively
+ * (Safari, iOS) get the manifest as `src`; everywhere else hls.js is loaded on
+ * demand (dynamic import) and attached to the element, then destroyed on
+ * unmount / reload. "Connecting…" shows until playback starts; errors show
+ * "Stream offline — retrying" and reload with backoff, and ask the screen to
+ * refetch the stream (it may have ended). Starts muted (autoplay policy) with
+ * a big unmute toggle; the browser's controls handle pause and fullscreen.
+ * Only a browser with neither native HLS nor Media Source Extensions falls
+ * back to the website's watch page.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import type Hls from "hls.js";
 import { env } from "@/config/env";
+import { useMediaBackdrop } from "@/features/content/components/video-source";
 import { useTheme } from "@/theme";
 import { liveWebPath } from "../api";
 import { StreamThumb } from "./LiveCard";
 import { LivePill, RecordingPill, ViewerPill } from "./LiveBadges";
-import { idleOrEndedNote, StageNote, WatchButton, type LivePlayerProps } from "./StageParts";
+import { LivePhaseOverlay, MediaControl, useLiveRetry } from "./live-playback";
+import { idleOrEndedNote, WatchButton, type LivePlayerProps } from "./StageParts";
 
 export type { LivePlayerProps } from "./StageParts";
 
-function canPlayHls(): boolean {
-  if (typeof document === "undefined") return false;
-  const v = document.createElement("video");
-  return v.canPlayType("application/vnd.apple.mpegurl") !== "" || v.canPlayType("application/x-mpegURL") !== "";
+function nativeHls(video: HTMLVideoElement): boolean {
+  return video.canPlayType("application/vnd.apple.mpegurl") !== "" || video.canPlayType("application/x-mpegURL") !== "";
+}
+
+type HlsClass = typeof Hls;
+async function loadHls(): Promise<HlsClass> {
+  const mod: { default?: HlsClass } | HlsClass = await import("hls.js");
+  // ESM build exposes `default`; the CJS/UMD build may be the class itself.
+  return "default" in mod && mod.default ? mod.default : (mod as HlsClass);
 }
 
 function openPlayer(slug: string) {
@@ -25,44 +39,103 @@ function openPlayer(slug: string) {
 }
 
 export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerProps) {
-  const { colors, radius, spacing } = useTheme();
-  const [hls, setHls] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setHls(canPlayHls()), []);
-  useEffect(() => setFailed(false), [watchUrl]);
+  const [unsupported, setUnsupported] = useState(false);
 
   if (stream.status !== "LIVE") return <StreamThumb stream={stream}>{idleOrEndedNote(stream)}</StreamThumb>;
-
-  if (!watchUrl || !hls || failed) {
+  if (!watchUrl || unsupported) {
     return (
       <StreamThumb stream={stream} viewers={viewers}>
-        <View style={{ alignItems: "center", gap: spacing.sm }}>
-          {failed ? <StageNote emoji="📡" title="The picture dropped" message="It may be reconnecting. Try the player on the website." /> : null}
-          <WatchButton label="Open the player" onPress={() => openPlayer(stream.slug)} />
-        </View>
+        <WatchButton label="Open the player" onPress={() => openPlayer(stream.slug)} />
       </StreamThumb>
     );
   }
+  return <LiveVideo stream={stream} watchUrl={watchUrl} viewers={viewers} onPlaybackError={onPlaybackError} onUnsupported={() => setUnsupported(true)} />;
+}
+
+function LiveVideo({ stream, watchUrl, viewers, onPlaybackError, onUnsupported }: LivePlayerProps & { watchUrl: string; onUnsupported: () => void }) {
+  const { radius, spacing } = useTheme();
+  const backdrop = useMediaBackdrop();
+  const ref = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  const retry = useLiveRetry(watchUrl);
+  const { attempt, fail, playing } = retry;
+  const cbs = useRef({ onPlaybackError, onUnsupported });
+  cbs.current = { onPlaybackError, onUnsupported };
+
+  // (Re)attach the source on mount, URL change and every retry.
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    let cancelled = false;
+    let hls: Hls | null = null;
+    const onFail = () => {
+      if (cancelled) return;
+      fail();
+      cbs.current.onPlaybackError?.();
+    };
+
+    const start = () => void video.play().catch(() => undefined);
+    if (nativeHls(video)) {
+      video.src = watchUrl;
+      start();
+    } else {
+      void loadHls()
+        .then((HlsCtor) => {
+          if (cancelled) return;
+          if (!HlsCtor.isSupported()) {
+            cbs.current.onUnsupported();
+            return;
+          }
+          hls = new HlsCtor({ lowLatencyMode: true, liveDurationInfinity: true });
+          hls.on(HlsCtor.Events.ERROR, (_event, data) => {
+            if (data.fatal) onFail();
+          });
+          hls.loadSource(watchUrl);
+          hls.attachMedia(video);
+          start();
+        })
+        .catch(onFail);
+    }
+
+    return () => {
+      cancelled = true;
+      hls?.destroy();
+      hls = null;
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [watchUrl, attempt, fail]);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (video) video.muted = muted;
+  }, [muted]);
 
   return (
-    <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.text }}>
+    <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: radius.lg, overflow: "hidden", backgroundColor: backdrop }}>
       <video
-        src={watchUrl}
+        ref={ref}
         autoPlay
-        muted
+        muted={muted}
         playsInline
         controls
         aria-label={`${stream.title} — live`}
+        onPlaying={playing}
+        onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
         onError={() => {
-          setFailed(true);
+          fail();
           onPlaybackError?.();
         }}
-        style={{ width: "100%", height: "100%", objectFit: "contain", background: colors.text }}
+        style={{ width: "100%", height: "100%", objectFit: "contain", background: backdrop }}
       />
+      <LivePhaseOverlay phase={retry.phase} />
       <View pointerEvents="none" style={{ position: "absolute", top: spacing.sm, left: spacing.sm, flexDirection: "row", gap: spacing.xs }}>
         <LivePill small />
         <ViewerPill count={viewers ?? stream.viewerCount} />
         {stream.recording ? <RecordingPill /> : null}
+      </View>
+      <View style={{ position: "absolute", top: spacing.sm, right: spacing.sm }}>
+        <MediaControl icon={muted ? "volume-off" : "volume-up"} label={muted ? "Unmute" : "Mute"} onPress={() => setMuted((m) => !m)} />
       </View>
     </View>
   );

@@ -1,6 +1,8 @@
 /**
  * WHIP publishing, by hand — a port of the website's src/lib/whip.ts.
  * Browser-only (RTCPeerConnection / getUserMedia): import it from *.web.tsx.
+ * (`orderVideoCodecs` and `StreamError` are platform-neutral; the native
+ * broadcaster in whip-native.ts reuses them.)
  *
  *  - sendonly transceivers, H.264 first (packetization-mode=1, constrained
  *    baseline 42e01f first) — HLS can't carry VP8/VP9/AV1.
@@ -14,7 +16,13 @@
 const GATHER_TIMEOUT_MS = 3000;
 const H264 = /h264/i;
 
-function rankH264(codec: RTCRtpCodec): number {
+/** The codec fields the ranking reads (DOM RTCRtpCodec and react-native-webrtc's capability objects both fit). */
+export interface CodecLike {
+  mimeType: string;
+  sdpFmtpLine?: string;
+}
+
+function rankH264(codec: CodecLike): number {
   const fmtp = codec.sdpFmtpLine ?? "";
   if (!/packetization-mode=1/.test(fmtp)) return 2;
   if (/profile-level-id=42e01f/i.test(fmtp)) return 0;
@@ -22,7 +30,7 @@ function rankH264(codec: RTCRtpCodec): number {
 }
 
 /** H.264 entries first (ranked), the rest kept after in their original order. */
-export function orderVideoCodecs<T extends RTCRtpCodec>(codecs: readonly T[]): T[] | null {
+export function orderVideoCodecs<T extends CodecLike>(codecs: readonly T[]): T[] | null {
   const h264 = codecs.filter((c) => H264.test(c.mimeType));
   if (h264.length === 0) return null;
   const ranked = h264

@@ -134,11 +134,11 @@ function interleave(posts: readonly Feed.FeedPost[]): FeedRow[] {
   return rows;
 }
 
-const PostRow = memo(function PostRow({ post }: { post: Feed.FeedPost }) {
+const PostRow = memo(function PostRow({ post, visible }: { post: Feed.FeedPost; visible: boolean }) {
   const { spacing } = useTheme();
   return (
     <View style={{ paddingBottom: spacing.md }}>
-      <PostCard post={post} />
+      <PostCard post={post} visible={visible} />
     </View>
   );
 });
@@ -189,10 +189,17 @@ export default function FeedScreen() {
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
+  /* Which posts are on screen: a video in a card scrolled away is paused. */
+  const [visibleKeys, setVisibleKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const viewability = useRef({ itemVisiblePercentThreshold: 30 }).current;
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: readonly { key: string }[] }) => {
+    setVisibleKeys(new Set(viewableItems.map((v) => v.key)));
+  }).current;
+
   const stripStyle = useMemo(() => ({ paddingTop: spacing.xs, paddingBottom: spacing.lg }), [spacing]);
   const renderItem = useCallback(
-    ({ item }: { item: FeedRow }) => (item.kind === "post" ? <PostRow post={item.post} /> : <DiscoveryStrip kind={item.strip} countryId={countryId} style={stripStyle} />),
-    [countryId, stripStyle],
+    ({ item }: { item: FeedRow }) => (item.kind === "post" ? <PostRow post={item.post} visible={visibleKeys.has(item.key)} /> : <DiscoveryStrip kind={item.strip} countryId={countryId} style={stripStyle} />),
+    [countryId, stripStyle, visibleKeys],
   );
 
   const empty = feed.isPending ? (
@@ -225,6 +232,9 @@ export default function FeedScreen() {
         data={rows}
         keyExtractor={keyOf}
         renderItem={renderItem}
+        extraData={visibleKeys}
+        viewabilityConfig={viewability}
+        onViewableItemsChanged={onViewableItemsChanged}
         onScroll={onScroll}
         scrollEventThrottle={100}
         keyboardShouldPersistTaps="handled"

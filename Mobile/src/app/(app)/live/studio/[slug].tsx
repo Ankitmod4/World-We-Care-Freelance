@@ -1,8 +1,9 @@
 /**
- * Broadcaster studio (owner only). Web: camera preview → Go live (POST
- * /start → WHIP publish → confirm POST /live ×6) via WhipBroadcaster.web.
- * Native: camera broadcasting opens the website broadcaster; everything
- * else is here — status, live viewers (polled), recording toggle, End
+ * Broadcaster studio (owner only). Camera preview → Go live (POST /start →
+ * WHIP publish → confirm POST /live ×6) via the platform WhipBroadcaster:
+ * browser WebRTC on web (WhipBroadcaster.web.tsx), react-native-webrtc on
+ * iOS/Android (WhipBroadcaster.tsx — needs the app build, not Expo Go).
+ * Also here: status, live viewers (polled), recording toggle, End
  * (confirm), share link and chat moderation (broadcaster removes any).
  */
 import { useEffect, useRef, useState } from "react";
@@ -64,7 +65,6 @@ export default function StudioScreen() {
   const [recording, setRecording] = useState(false);
   const [recBusy, setRecBusy] = useState(false);
   const [ending, setEnding] = useState(false);
-  const [checking, setChecking] = useState(false);
   const [ticket, setTicket] = useState<L.LiveBroadcastTicket | null>(null);
   const [publishing, setPublishing] = useState(false);
 
@@ -160,24 +160,6 @@ export default function StudioScreen() {
     return true;
   };
 
-  /** Native: ask the server whether the web broadcaster is sending video (POST /live once). */
-  const checkLive = async () => {
-    setChecking(true);
-    try {
-      const r = await liveApi.confirm(s.slug);
-      if (r.live) {
-        toast("You're live 🔴", "success");
-        refreshAll();
-      } else {
-        toast(r.problem ?? "No video yet. Start the camera in the web broadcaster, then check again.", "error");
-      }
-    } catch (err) {
-      toast(errorMessage(err) === "unreachable" ? "The streaming server didn't answer. Try again in a moment." : errorMessage(err), "error");
-    } finally {
-      setChecking(false);
-    }
-  };
-
   const leave = async () => {
     if (publishing && s.status === "LIVE") {
       if (await endBroadcast()) router.replace("/live");
@@ -239,7 +221,6 @@ export default function StudioScreen() {
             </AppText>
           </Pressable>
           <Button title="Share link" size="sm" variant="secondary" icon={Platform.OS === "web" ? "link" : "share"} onPress={share} />
-          {Platform.OS !== "web" && s.status === "IDLE" ? <Button title="I've started on the web" size="sm" variant="secondary" icon="refresh" loading={checking} loadingTitle="Checking…" onPress={() => void checkLive()} /> : null}
           <Button title="End" size="sm" variant="danger" icon="stop-circle" loading={ending} loadingTitle="Ending…" onPress={() => void endBroadcast().then((ok) => ok && router.replace("/live"))} />
         </View>
       ) : (
