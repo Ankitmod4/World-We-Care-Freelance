@@ -3,12 +3,14 @@ import { ActivityIndicator, View } from "react-native";
 import { useCountries } from "@/features/auth";
 import { useSettings } from "@/features/settings";
 import { followReasonText, PersonRow, useFollowSuggestions, useMembers } from "@/features/social";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { Card, Chip, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader } from "@/ui";
 
 export default function MembersScreen() {
   const { colors, spacing } = useTheme();
   const a = useArea("social");
+  const t = useT();
   const [q, setQ] = useState("");
   const [nearMe, setNearMe] = useState(false);
   const settings = useSettings();
@@ -24,14 +26,14 @@ export default function MembersScreen() {
   return (
     <PageList
       area="social"
-      title="Members 🤝"
-      subtitle="Find people who get it."
+      title={t("mobile.social.membersTitle", "Members 🤝")}
+      subtitle={t("mobile.social.membersSubtitle", "Find people who get it.")}
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={setQ} label="Search members" placeholder="Search by name" />
+          <SearchField value={q} onChangeText={setQ} label={t("mobile.social.searchMembers", "Search members")} placeholder={t("mobile.social.searchByName", "Search by name")} />
           {myCountry ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              <Chip label="Everyone" color={a.color} activeColor={a.strong} textColor={a.text} active={!nearMe} onPress={() => setNearMe(false)} />
+              <Chip label={t("mobile.social.everyone", "Everyone")} color={a.color} activeColor={a.strong} textColor={a.text} active={!nearMe} onPress={() => setNearMe(false)} />
               <Chip
                 label={myCountry.name}
                 emoji={myCountry.emojiFlag ?? "📍"}
@@ -48,15 +50,15 @@ export default function MembersScreen() {
       intro={
         !filtered && people.length ? (
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title="Who to follow ✨" />
+            <SectionHeader title={t("mobile.social.whoToFollow", "Who to follow ✨")} />
             <Card color={a.color} tinted>
               {people.map((p, i) => (
                 <View key={p.id} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.borderSoft } : undefined}>
-                  <PersonRow id={p.id} name={p.displayName} avatarUrl={p.avatarUrl} subtitle={followReasonText(p.reason)} following={false} />
+                  <PersonRow id={p.id} name={p.displayName} avatarUrl={p.avatarUrl} subtitle={followReasonText(p.reason, t)} following={false} />
                 </View>
               ))}
             </Card>
-            <SectionHeader title={nearMe && myCountry ? `People in ${myCountry.name}` : "Everyone 🌍"} />
+            <SectionHeader title={nearMe && myCountry ? t("mobile.social.peopleIn", "People in {country}", { country: myCountry.name }) : t("mobile.social.everyoneHeading", "Everyone 🌍")} />
           </View>
         ) : null
       }
@@ -68,7 +70,7 @@ export default function MembersScreen() {
           name={item.displayName}
           avatarUrl={item.avatarUrl}
           subtitle={item.bio}
-          meta={[item.location, `${item.followerCount} follower${item.followerCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+          meta={[item.location, t.plural("mobile.social.followerCount", item.followerCount, { one: "{count} follower", other: "{count} followers" })].filter(Boolean).join(" · ")}
           following={item.isFollowing}
         />
       )}
@@ -81,10 +83,10 @@ export default function MembersScreen() {
         ) : (
           <EmptyState
             emoji="🔍"
-            title={q.trim() ? `Nobody called “${q.trim()}”` : "No members here yet"}
-            message={filtered ? "Try another name or look everywhere." : "Check back soon — the community is growing."}
+            title={q.trim() ? t("mobile.social.nobodyCalled", "Nobody called “{query}”", { query: q.trim() }) : t("mobile.social.noMembers", "No members here yet")}
+            message={filtered ? t("mobile.social.noMembersFiltered", "Try another name or look everywhere.") : t("mobile.social.noMembersMessage", "Check back soon — the community is growing.")}
             color={a.color}
-            actionLabel={filtered ? "Clear filters" : undefined}
+            actionLabel={filtered ? t("mobile.social.clearFilters", "Clear filters") : undefined}
             onAction={
               filtered
                 ? () => {

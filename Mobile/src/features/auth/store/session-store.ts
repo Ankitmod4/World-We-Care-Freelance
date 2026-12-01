@@ -12,6 +12,7 @@
 import { create } from "zustand";
 import { isApiError, queryClient, setUnauthorizedHandler } from "@/lib/api";
 import type { Account } from "@/types/api-types";
+import { forgetPushToken, storedPushToken, unregisterPush } from "@/features/notifications/push";
 import { authApi } from "../api/auth-api";
 
 export type SessionStatus = "loading" | "signedOut" | "unverified" | "signedIn";
@@ -57,8 +58,12 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   signOut: async () => {
+    // Stop pushes to this device first, while the session still exists.
+    // The token also goes to logout as a backstop if the DELETE failed.
+    const pushToken = await storedPushToken();
+    await unregisterPush();
     try {
-      await authApi.logout();
+      await authApi.logout(pushToken);
     } catch {
       // Offline: still sign out locally. The cookie expires on its own.
     }
@@ -66,6 +71,9 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   clearLocal: () => {
+    // Session gone (401, deactivate, delete): the server already dropped or
+    // will move this device's token; just forget it locally.
+    void forgetPushToken();
     queryClient.clear();
     set({ status: "signedOut", user: null });
   },

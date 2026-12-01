@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, placesAdmin, useAdminQuery } from "@/features/admin";
 import { PLACE_TYPES, placeTypeMeta } from "@/features/admin/utils/place-types";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { Button, EmptyState, ErrorView, LoadingView, Pager, PageList, SearchField, SegmentedControl, SelectField, StatusPill } from "@/ui";
@@ -13,6 +14,7 @@ type TypeFilter = AdminContent.AdminPlaceType | "ALL";
 
 export default function AdminPlaces() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("places");
   const [status, setStatus] = useState<Status>("PENDING");
   const [type, setType] = useState<TypeFilter>("ALL");
@@ -24,19 +26,31 @@ export default function AdminPlaces() {
   return (
     <PageList
       area="places"
-      title="Places 📍"
-      subtitle={d ? `${d.pending} waiting for review · ${d.total} shown` : "Support directory"}
-      action={{ label: "New", icon: "add", onPress: () => router.push("/admin/places/new") }}
+      title={t("mobile.admin.placesTitle", "Places 📍")}
+      subtitle={
+        d
+          ? t("mobile.admin.placesSubtitleCounts", "{pending} waiting for review · {total} shown", { pending: t.number(d.pending), total: t.number(d.total) })
+          : t("mobile.admin.placesSubtitle", "Support directory")
+      }
+      action={{ label: t("mobile.admin.placesNew", "New"), icon: "add", onPress: () => router.push("/admin/places/new") }}
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={(t) => { setQ(t); setPage(1); }} label="Search places" placeholder="Search name, city, address" />
+          <SearchField
+            value={q}
+            onChangeText={(v) => {
+              setQ(v);
+              setPage(1);
+            }}
+            label={t("mobile.admin.placesSearchLabel", "Search places")}
+            placeholder={t("mobile.admin.placesSearchPlaceholder", "Search name, city, address")}
+          />
           <SegmentedControl<Status>
             options={[
-              { value: "PENDING", label: "Pending", count: d?.pending },
-              { value: "APPROVED", label: "Live" },
-              { value: "REJECTED", label: "Rejected" },
-              { value: "CLOSED", label: "Closed" },
-              { value: "ALL", label: "All" },
+              { value: "PENDING", label: t("mobile.admin.placesFilterPending", "Pending"), count: d?.pending },
+              { value: "APPROVED", label: t("mobile.admin.placesFilterLive", "Live") },
+              { value: "REJECTED", label: t("mobile.admin.placesFilterRejected", "Rejected") },
+              { value: "CLOSED", label: t("mobile.admin.placesFilterClosed", "Closed") },
+              { value: "ALL", label: t("mobile.admin.placesFilterAll", "All") },
             ]}
             value={status}
             onChange={(s) => { setStatus(s); setPage(1); }}
@@ -45,35 +59,44 @@ export default function AdminPlaces() {
           <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-end" }}>
             <View style={{ flex: 1 }}>
               <SelectField<TypeFilter>
-                label="Type"
+                label={t("mobile.admin.placesType", "Type")}
                 value={type}
-                options={[{ value: "ALL", label: "All types", emoji: "🗂️" }, ...PLACE_TYPES]}
-                onChange={(t) => { setType(t); setPage(1); }}
+                options={[{ value: "ALL", label: t("mobile.admin.placesAllTypes", "All types"), emoji: "🗂️" }, ...PLACE_TYPES.map((x) => ({ ...x, label: t.msg(x.label) }))]}
+                onChange={(v) => {
+                  setType(v);
+                  setPage(1);
+                }}
               />
             </View>
-            <Button title="Reports" icon="flag" variant="secondary" color={a.color} onPress={() => router.push("/admin/places/reports")} />
+            <Button title={t("mobile.admin.placesReports", "Reports")} icon="flag" variant="secondary" color={a.color} onPress={() => router.push("/admin/places/reports")} />
           </View>
         </View>
       }
       data={d?.items ?? []}
       keyExtractor={(x) => x.id}
       renderItem={({ item }) => {
-        const t = placeTypeMeta(item.type);
+        const pt = placeTypeMeta(item.type);
         return (
           <AdminRow
             title={item.name}
-            subtitle={[item.addressLine, item.city].filter(Boolean).join(", ") || "No address"}
+            subtitle={[item.addressLine, item.city].filter(Boolean).join(", ") || t("mobile.admin.placesNoAddress", "No address")}
             status={item.status}
             pills={
               <>
-                <StatusPill label={`${t.emoji} ${t.label}`} color={a.color} />
-                {item.isDonor ? <StatusPill label="🎁 Donor" color={a.second} /> : null}
-                {item.geocodeError || item.latitude === null ? <StatusPill label="Not on map" color={statusColors.warning} /> : null}
+                <StatusPill label={`${pt.emoji} ${t.msg(pt.label)}`} color={a.color} />
+                {item.isDonor ? <StatusPill label={t("mobile.admin.placesDonorPill", "🎁 Donor")} color={a.second} /> : null}
+                {item.geocodeError || item.latitude === null ? <StatusPill label={t("mobile.admin.placesNotOnMap", "Not on map")} color={statusColors.warning} /> : null}
               </>
             }
-            meta={[item.submitterSnapshot ? `Submitted by ${item.submitterSnapshot}` : null, `${item.saveCount} saves`, `updated ${timeAgo(item.updatedAt)}`].filter(Boolean).join(" · ")}
+            meta={[
+              item.submitterSnapshot ? t("mobile.admin.placesSubmittedBy", "Submitted by {name}", { name: item.submitterSnapshot }) : null,
+              t("mobile.admin.placesSaves", "{count} saves", { count: t.number(item.saveCount) }),
+              t("mobile.admin.placesUpdatedAgo", "updated {ago}", { ago: timeAgo(item.updatedAt) }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             imageUrl={item.coverUrl}
-            emoji={t.emoji}
+            emoji={pt.emoji}
             gradient={[a.color, a.deep]}
             onPress={() => router.push({ pathname: "/admin/places/[id]", params: { id: item.id } })}
           />
@@ -88,10 +111,16 @@ export default function AdminPlaces() {
         ) : (
           <EmptyState
             emoji={status === "PENDING" ? "✅" : "📍"}
-            title={status === "PENDING" ? "Nothing waiting for review" : q.trim() ? `Nothing for “${q.trim()}”` : "No places here"}
-            message="Add a place to the support directory."
+            title={
+              status === "PENDING"
+                ? t("mobile.admin.placesEmptyPendingTitle", "Nothing waiting for review")
+                : q.trim()
+                  ? t("mobile.admin.placesNoMatch", "Nothing for “{query}”", { query: q.trim() })
+                  : t("mobile.admin.placesEmptyTitle", "No places here")
+            }
+            message={t("mobile.admin.placesEmptyMessage", "Add a place to the support directory.")}
             color={a.color}
-            actionLabel="New place"
+            actionLabel={t("mobile.admin.placesNewPlace", "New place")}
             onAction={() => router.push("/admin/places/new")}
           />
         )

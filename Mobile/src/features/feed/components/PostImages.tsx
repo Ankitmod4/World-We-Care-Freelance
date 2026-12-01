@@ -6,6 +6,7 @@ import { memo, useState } from "react";
 import { FlatList, Modal, Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
 import { AppText, Icon } from "@/ui";
@@ -39,6 +40,7 @@ function Thumb({ image, useThumb }: { image: PostImage; useThumb: boolean }) {
 
 export const PostImageGrid = memo(function PostImageGrid({ images }: { images: PostImage[] }) {
   const { spacing, radius } = useTheme();
+  const t = useT();
   const [viewer, setViewer] = useState<number | null>(null);
   const list = images.slice(0, 6);
   const layout = ROWS[list.length] ?? [3, 3];
@@ -57,7 +59,11 @@ export const PostImageGrid = memo(function PostImageGrid({ images }: { images: P
                 key={`${img.url}-${at}`}
                 onPress={() => setViewer(at)}
                 accessibilityRole="imagebutton"
-                accessibilityLabel={img.alt ? `Photo ${at + 1} of ${list.length}: ${img.alt}. Open full screen` : `Photo ${at + 1} of ${list.length}. Open full screen`}
+                accessibilityLabel={
+                  img.alt
+                    ? t("mobile.feed.photoOfAltA11y", "Photo {n} of {total}: {alt}. Open full screen", { n: at + 1, total: list.length, alt: img.alt })
+                    : t("mobile.feed.photoOfA11y", "Photo {n} of {total}. Open full screen", { n: at + 1, total: list.length })
+                }
                 style={({ pressed }) => ({ flex: 1, aspectRatio: count === 1 ? (list.length === 1 ? 4 / 3 : 16 / 9) : 1, opacity: pressed ? 0.85 : 1 })}
               >
                 <Thumb image={img} useThumb={list.length > 1} />
@@ -76,6 +82,7 @@ export function ImageViewer({ images, index, onClose }: { images: PostImage[]; i
   const { colors, spacing, radius } = useTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const [current, setCurrent] = useState(0);
 
   return (
@@ -98,7 +105,7 @@ export function ImageViewer({ images, index, onClose }: { images: PostImage[]; i
                     source={mediaUrl(item.url)}
                     style={{ width, height: height - insets.top - insets.bottom - 120 }}
                     contentFit="contain"
-                    accessibilityLabel={item.alt ?? "Photo"}
+                    accessibilityLabel={item.alt ?? t("mobile.feed.photo", "Photo")}
                     accessibilityIgnoresInvertColors
                   />
                 </View>
@@ -119,13 +126,13 @@ export function ImageViewer({ images, index, onClose }: { images: PostImage[]; i
         >
           <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
             <AppText variant="label" style={{ color: colors.onHero }}>
-              {images.length > 1 ? `${current + 1} / ${images.length}` : "Photo"}
+              {images.length > 1 ? `${t.number(current + 1)} / ${t.number(images.length)}` : t("mobile.feed.photo", "Photo")}
             </AppText>
           </View>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Close photo"
+            accessibilityLabel={t("mobile.feed.closePhoto", "Close photo")}
             hitSlop={8}
             style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.glassOnMedia }}
           >

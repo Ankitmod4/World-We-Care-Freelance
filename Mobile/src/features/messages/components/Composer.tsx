@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { pickImage, type PickedImage } from "@/features/media";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Icon, usePageGutter } from "@/ui";
 import { DM_BODY_MAX } from "../api";
@@ -21,6 +22,7 @@ export interface ComposerProps {
 /** Message composer: one photo, multiline text (≤ 4000 chars), gradient send button. */
 export function Composer({ value, onChangeText, onSend, otherName }: ComposerProps) {
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   const a = useArea("messages");
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
@@ -52,12 +54,12 @@ export function Composer({ value, onChangeText, onSend, otherName }: ComposerPro
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Image source={image.uri} style={{ width: 56, height: 56, borderRadius: radius.md }} contentFit="cover" />
           <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-            Photo attached
+            {t("mobile.messages.photoAttached", "Photo attached")}
           </AppText>
           <Pressable
             onPress={() => setImage(null)}
             accessibilityRole="button"
-            accessibilityLabel="Remove photo"
+            accessibilityLabel={t("mobile.messages.removePhoto", "Remove photo")}
             style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
           >
             <Icon name="close" size={20} color={colors.textMuted} />
@@ -72,7 +74,7 @@ export function Composer({ value, onChangeText, onSend, otherName }: ComposerPro
             });
           }}
           accessibilityRole="button"
-          accessibilityLabel={image ? "Change photo" : "Add a photo"}
+          accessibilityLabel={image ? t("mobile.messages.changePhoto", "Change photo") : t("mobile.messages.addPhoto", "Add a photo")}
           style={({ pressed }) => ({
             width: 44,
             height: 44,
@@ -100,9 +102,9 @@ export function Composer({ value, onChangeText, onSend, otherName }: ComposerPro
           <TextInput
             value={value}
             onChangeText={onChangeText}
-            placeholder={`Message ${otherName}…`}
+            placeholder={t("mobile.messages.composerPlaceholder", "Message {name}…", { name: otherName })}
             placeholderTextColor={colors.textSubtle}
-            accessibilityLabel={`Message ${otherName}`}
+            accessibilityLabel={t("mobile.messages.messageA11y", "Message {name}", { name: otherName })}
             multiline
             maxLength={DM_BODY_MAX + 200}
             style={[typography.body, { color: colors.text, paddingVertical: spacing.sm, maxHeight: 130 }]}
@@ -112,7 +114,7 @@ export function Composer({ value, onChangeText, onSend, otherName }: ComposerPro
           onPress={submit}
           disabled={!canSend}
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t("mobile.messages.send", "Send message")}
           accessibilityState={{ disabled: !canSend }}
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, overflow: "hidden", opacity: canSend ? 1 : 0.55, transform: [{ scale: pressed ? 0.94 : 1 }] })}
         >
@@ -123,7 +125,9 @@ export function Composer({ value, onChangeText, onSend, otherName }: ComposerPro
       </View>
       {length >= COUNTER_FROM ? (
         <AppText variant="caption" align="right" style={{ color: over ? colors.danger : colors.textSubtle, fontWeight: over ? "700" : "400" }} accessibilityLiveRegion="polite">
-          {over ? `${length - DM_BODY_MAX} characters over the limit — trim it a little.` : `${DM_BODY_MAX - length} characters left`}
+          {over
+            ? t.plural("mobile.messages.charsOver", length - DM_BODY_MAX, { one: "{count} character over the limit — trim it a little.", other: "{count} characters over the limit — trim it a little." })
+            : t.plural("mobile.messages.charsLeft", DM_BODY_MAX - length, { one: "{count} character left", other: "{count} characters left" })}
         </AppText>
       ) : null}
     </View>

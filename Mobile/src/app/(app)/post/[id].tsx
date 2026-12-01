@@ -14,6 +14,7 @@ import { PostCard, feedApi, feedKeys, usePost, usePostComments } from "@/feature
 import { PostCommentRow } from "@/features/feed/components/PostCommentRow";
 import { patchPost } from "@/features/feed/post-cache";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, PageList, usePageGutter, toast } from "@/ui";
@@ -25,6 +26,7 @@ type CommentData = InfiniteData<Feed.FeedCommentPage, string | undefined>;
 export default function PostDetailScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   const a = useArea("feed");
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
@@ -59,18 +61,23 @@ export default function PostDetailScreen() {
 
   const onDelete = useCallback(
     async (c: Feed.FeedComment) => {
-      const ok = await confirmAction({ title: "Delete this comment?", message: "It's removed for everyone. This can't be undone.", confirmText: "Delete", destructive: true });
+      const ok = await confirmAction({
+        title: t("mobile.post.deleteCommentConfirmTitle", "Delete this comment?"),
+        message: t("mobile.post.deleteCommentConfirmMessage", "It's removed for everyone. This can't be undone."),
+        confirmText: t("mobile.feed.delete", "Delete"),
+        destructive: true,
+      });
       if (!ok) return;
       try {
         await feedApi.removeComment(c.id);
         editComments((items) => items.filter((x) => x.id !== c.id));
         bumpCount(-1);
-        toast("Comment deleted.", "success");
+        toast(t("mobile.post.commentDeleted", "Comment deleted."), "success");
       } catch (e) {
         toast(errorMessage(e), "error");
       }
     },
-    [editComments, bumpCount],
+    [editComments, bumpCount, t],
   );
 
   /** Optimistic edit of your own comment; rolled back if the server refuses. */
@@ -97,7 +104,7 @@ export default function PostDetailScreen() {
     const temp: Feed.FeedComment = {
       id: `temp-${Date.now()}`,
       authorId: user?.id ?? null,
-      authorName: user?.displayName ?? "You",
+      authorName: user?.displayName ?? t("mobile.post.you", "You"),
       authorAvatar: user?.avatarUrl ?? null,
       body: trimmed,
       isAnonymous: anon,
@@ -120,7 +127,7 @@ export default function PostDetailScreen() {
     try {
       const r = await feedApi.comment(id, { body: trimmed, ...(wasAnon ? { isAnonymous: true } : {}) });
       editComments((items) => items.map((c) => (c.id === temp.id ? r.comment : c)));
-      toast("Comment posted 💬", "success");
+      toast(t("mobile.post.commentPosted", "Comment posted 💬"), "success");
     } catch (e) {
       editComments((items) => items.filter((c) => c.id !== temp.id));
       bumpCount(-1);
@@ -139,7 +146,7 @@ export default function PostDetailScreen() {
 
   if (post.isPending) {
     return (
-      <Page area="feed" title="Post 💬" back>
+      <Page area="feed" title={t("mobile.post.detailTitle", "Post 💬")} back>
         <LoadingView />
       </Page>
     );
@@ -147,9 +154,16 @@ export default function PostDetailScreen() {
   if (post.isError || !post.data) {
     const gone = isApiError(post.error) && post.error.status === 404;
     return (
-      <Page area="feed" title="Post 💬" back>
+      <Page area="feed" title={t("mobile.post.detailTitle", "Post 💬")} back>
         {gone || !post.isError ? (
-          <EmptyState emoji="🫥" title="This post isn't available" message="It may have been deleted by its author or removed by a moderator." color={a.color} actionLabel="Back to the feed" onAction={() => router.replace("/")} />
+          <EmptyState
+            emoji="🫥"
+            title={t("mobile.post.unavailableTitle", "This post isn't available")}
+            message={t("mobile.post.unavailableMessage", "It may have been deleted by its author or removed by a moderator.")}
+            color={a.color}
+            actionLabel={t("mobile.post.backToFeed", "Back to the feed")}
+            onAction={() => router.replace("/")}
+          />
         ) : (
           <ErrorView error={post.error} onRetry={() => void post.refetch()} />
         )}
@@ -164,8 +178,8 @@ export default function PostDetailScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <PageList
         area="feed"
-        title="Post 💬"
-        subtitle={count === 1 ? "1 comment" : `${count.toLocaleString()} comments`}
+        title={t("mobile.post.detailTitle", "Post 💬")}
+        subtitle={t.plural("mobile.post.commentsCount", count, { one: "{count} comment", other: "{count} comments" })}
         back
         data={thread.comments}
         keyExtractor={(c) => c.id}
@@ -185,7 +199,7 @@ export default function PostDetailScreen() {
                 else router.replace("/");
               }}
             />
-            <GroupHeading label="Comments · newest first" count={count} color={a.text} />
+            <GroupHeading label={t("mobile.post.commentsNewestFirst", "Comments · newest first")} count={count} color={a.text} />
           </View>
         }
         ListEmptyComponent={
@@ -194,7 +208,7 @@ export default function PostDetailScreen() {
           ) : thread.isError ? (
             <ErrorView error={thread.error} onRetry={() => void thread.refetch()} />
           ) : (
-            <EmptyState emoji="💛" title="No comments yet" message="Be the first to leave a kind word." color={a.color} />
+            <EmptyState emoji="💛" title={t("mobile.post.noComments", "No comments yet")} message={t("mobile.post.noCommentsHint", "Be the first to leave a kind word.")} color={a.color} />
           )
         }
         onEndReachedThreshold={0.5}
@@ -218,11 +232,11 @@ export default function PostDetailScreen() {
           <TextInput
             ref={inputRef}
             value={body}
-            onChangeText={(t) => setBody(t.slice(0, COMMENT_MAX + 100))}
+            onChangeText={(v) => setBody(v.slice(0, COMMENT_MAX + 100))}
             multiline
-            placeholder={anon ? "Comment anonymously…" : "Add a kind comment…"}
+            placeholder={anon ? t("mobile.post.commentAnonPlaceholder", "Comment anonymously…") : t("mobile.post.commentPlaceholder", "Add a kind comment…")}
             placeholderTextColor={colors.textSubtle}
-            accessibilityLabel="Write a comment"
+            accessibilityLabel={t("mobile.post.writeCommentA11y", "Write a comment")}
             style={[
               typography.body,
               {
@@ -244,7 +258,7 @@ export default function PostDetailScreen() {
             onPress={() => void send()}
             disabled={!trimmed || tooLong || sending}
             accessibilityRole="button"
-            accessibilityLabel="Send comment"
+            accessibilityLabel={t("mobile.post.sendComment", "Send comment")}
             accessibilityState={{ disabled: !trimmed || tooLong || sending }}
             style={({ pressed }) => ({
               width: 44,
@@ -261,11 +275,11 @@ export default function PostDetailScreen() {
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <Checkbox checked={anon} onChange={setAnon} label="Comment anonymously" />
+            <Checkbox checked={anon} onChange={setAnon} label={t("mobile.post.commentAnonymously", "Comment anonymously")} />
           </View>
           {trimmed.length > COMMENT_MAX * 0.8 ? (
             <AppText variant="caption" style={{ color: tooLong ? colors.danger : colors.textMuted, fontWeight: "600" }}>
-              {`${trimmed.length}/${COMMENT_MAX}`}
+              {`${t.number(trimmed.length)}/${t.number(COMMENT_MAX)}`}
             </AppText>
           ) : null}
         </View>

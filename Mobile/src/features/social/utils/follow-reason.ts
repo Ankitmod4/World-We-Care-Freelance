@@ -1,19 +1,20 @@
+import { getT, type TFunction } from "@/lib/i18n";
 import type { Account } from "@/types/api-types";
 
 /** Human line for a "who to follow" reason (strings from account.md → Who to follow). */
-export function followReasonText(r: Account.AccountFollowReason): string {
+export function followReasonText(r: Account.AccountFollowReason, t: TFunction = getT()): string {
   switch (r.kind) {
     case "sharedRoom":
-      return `Also in ${r.room}`;
+      return t("mobile.social.reasonSharedRoom", "Also in {room}", { room: r.room });
     case "sharedRooms":
-      return `In ${r.n} of your rooms`;
+      return t("mobile.social.reasonSharedRooms", "In {count} of your rooms", { count: r.n });
     case "followedByOne":
-      return "Followed by someone you follow";
+      return t("mobile.social.reasonFollowedByOne", "Followed by someone you follow");
     case "followedByMany":
-      return `Followed by ${r.n} people you follow`;
+      return t("mobile.social.reasonFollowedByMany", "Followed by {count} people you follow", { count: r.n });
     case "postingThisWeek":
-      return "Posting this week";
+      return t("mobile.social.reasonPostingThisWeek", "Posting this week");
     case "newHere":
-      return "New here too";
+      return t("mobile.social.reasonNewHere", "New here too");
   }
 }

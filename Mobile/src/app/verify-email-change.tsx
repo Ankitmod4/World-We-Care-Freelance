@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { AuthShell, useConfirmEmailChangeLink, useSession } from "@/features/auth";
 import { errorMessage, queryClient } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, GradientButton, Icon } from "@/ui";
 
@@ -15,6 +16,7 @@ const TOKEN_RE = /^[a-f0-9]{64}$/;
  */
 export default function VerifyEmailChangeScreen() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const { token = "" } = useLocalSearchParams<{ token?: string }>();
   const clean = token.trim().toLowerCase();
   const valid = TOKEN_RE.test(clean);
@@ -42,20 +44,20 @@ export default function VerifyEmailChangeScreen() {
   if (!valid || confirm.isError) {
     return (
       <AuthShell
-        title="That link didn't work 🔗"
-        subtitle={confirm.isError ? errorMessage(confirm.error) : "It looks incomplete. Email-change links last an hour and work once."}
+        title={t("mobile.auth.linkDidntWorkTitle", "That link didn't work 🔗")}
+        subtitle={confirm.isError ? errorMessage(confirm.error) : t("mobile.auth.emailChangeLinkIncomplete", "It looks incomplete. Email-change links last an hour and work once.")}
         onBack={goOn}
       >
-        <AppText tone="muted">Ask for a new one from Settings → Email.</AppText>
-        <GradientButton title={signedOut ? "Sign in" : "Back to settings"} onPress={goOn} />
+        <AppText tone="muted">{t("mobile.auth.emailChangeAskNew", "Ask for a new one from Settings → Email.")}</AppText>
+        <GradientButton title={signedOut ? t("mobile.auth.signIn", "Sign in") : t("mobile.auth.backToSettings", "Back to settings")} onPress={goOn} />
       </AuthShell>
     );
   }
 
   if (!confirm.isSuccess) {
     return (
-      <AuthShell title="Updating your email…" subtitle="Just a second.">
-        <View style={{ alignItems: "center", paddingVertical: spacing.xl }} accessibilityLabel="Updating" accessibilityRole="progressbar">
+      <AuthShell title={t("mobile.auth.updatingEmail", "Updating your email…")} subtitle={t("mobile.auth.justASecond", "Just a second.")}>
+        <View style={{ alignItems: "center", paddingVertical: spacing.xl }} accessibilityLabel={t("mobile.auth.updatingA11y", "Updating")} accessibilityRole="progressbar">
           <ActivityIndicator color={colors.brand} size="large" />
         </View>
       </AuthShell>
@@ -63,17 +65,17 @@ export default function VerifyEmailChangeScreen() {
   }
 
   return (
-    <AuthShell title="Email updated ✉️" subtitle="Use the new address from now on.">
+    <AuthShell title={t("mobile.auth.emailUpdatedTitle", "Email updated ✉️")} subtitle={t("mobile.auth.emailUpdatedSubtitle", "Use the new address from now on.")}>
       <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
         <Icon name="mark-email-read" size={24} color={colors.success} />
         <View style={{ flex: 1, gap: spacing.xxs }}>
           <AppText variant="label">{confirm.data.email}</AppText>
           <AppText tone="muted" variant="caption">
-            It's already verified — you confirmed it by opening this link.
+            {t("mobile.auth.emailUpdatedVerified", "It's already verified — you confirmed it by opening this link.")}
           </AppText>
         </View>
       </View>
-      <GradientButton title={signedOut ? "Sign in" : "Back to settings"} onPress={goOn} />
+      <GradientButton title={signedOut ? t("mobile.auth.signIn", "Sign in") : t("mobile.auth.backToSettings", "Back to settings")} onPress={goOn} />
     </AuthShell>
   );
 }

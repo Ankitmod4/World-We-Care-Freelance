@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys, request } from "@/lib/api";
+import { msg, type Msg } from "@/lib/i18n";
 import { getJson, setJson } from "@/lib/utils/storage";
 import { useSession } from "@/features/auth";
 import type { Account } from "@/types/api-types";
@@ -100,28 +101,29 @@ export function useDeleteAccount() {
 
 /* ── Device cache of the appearance / digest choices (shown until the server values load, and offline). ── */
 
-/** The 12 website themes (worldwecare.com/src/lib/theming.ts: id, name, blurb, light-mode brand). */
-export const THEMES: readonly { id: Account.AccountThemeId; name: string; blurb: string; swatch: string }[] = [
-  { id: "sky", name: "Sky", blurb: "The original blue, with a clay accent.", swatch: "#1777b8" },
-  { id: "grounded", name: "Grounded", blurb: "Teal and clay. Steady.", swatch: "#008974" },
-  { id: "dusk", name: "Dusk", blurb: "Indigo and coral. The boldest of the set.", swatch: "#6b64ba" },
-  { id: "meadow", name: "Meadow", blurb: "Green and honey. Growing things.", swatch: "#298646" },
-  { id: "ember", name: "Ember", blurb: "Amber and deep brown. Lamplight.", swatch: "#a75c00" },
-  { id: "plum", name: "Plum", blurb: "Violet and rose. Quiet but not grey.", swatch: "#8e57a5" },
-  { id: "rose", name: "Rose", blurb: "Soft pink and sand. Gentle throughout.", swatch: "#af4c60" },
-  { id: "slate", name: "Slate", blurb: "Nearly no colour, for when you want none.", swatch: "#5c7588" },
-  { id: "apricot", name: "Apricot", blurb: "Warm orange and turquoise. Soft, not loud.", swatch: "#ba6f5c" },
-  { id: "citron", name: "Citron", blurb: "Olive and honey. Late summer.", swatch: "#8e894a" },
-  { id: "lagoon", name: "Lagoon", blurb: "Blue-green, with honey.", swatch: "#1d97a3" },
-  { id: "mulberry", name: "Mulberry", blurb: "Muted berry and turquoise. Quiet, with colour.", swatch: "#af6d97" },
+/** The 12 website themes (worldwecare.com/src/lib/theming.ts: id, name, blurb, light-mode brand). Translate with `t.msg`. */
+export const THEMES: readonly { id: Account.AccountThemeId; name: Msg; blurb: Msg; swatch: string }[] = [
+  { id: "sky", name: msg("mobile.settings.themeSky", "Sky"), blurb: msg("mobile.settings.themeSkyBlurb", "The original blue, with a clay accent."), swatch: "#1777b8" },
+  { id: "grounded", name: msg("mobile.settings.themeGrounded", "Grounded"), blurb: msg("mobile.settings.themeGroundedBlurb", "Teal and clay. Steady."), swatch: "#008974" },
+  { id: "dusk", name: msg("mobile.settings.themeDusk", "Dusk"), blurb: msg("mobile.settings.themeDuskBlurb", "Indigo and coral. The boldest of the set."), swatch: "#6b64ba" },
+  { id: "meadow", name: msg("mobile.settings.themeMeadow", "Meadow"), blurb: msg("mobile.settings.themeMeadowBlurb", "Green and honey. Growing things."), swatch: "#298646" },
+  { id: "ember", name: msg("mobile.settings.themeEmber", "Ember"), blurb: msg("mobile.settings.themeEmberBlurb", "Amber and deep brown. Lamplight."), swatch: "#a75c00" },
+  { id: "plum", name: msg("mobile.settings.themePlum", "Plum"), blurb: msg("mobile.settings.themePlumBlurb", "Violet and rose. Quiet but not grey."), swatch: "#8e57a5" },
+  { id: "rose", name: msg("mobile.settings.themeRose", "Rose"), blurb: msg("mobile.settings.themeRoseBlurb", "Soft pink and sand. Gentle throughout."), swatch: "#af4c60" },
+  { id: "slate", name: msg("mobile.settings.themeSlate", "Slate"), blurb: msg("mobile.settings.themeSlateBlurb", "Nearly no colour, for when you want none."), swatch: "#5c7588" },
+  { id: "apricot", name: msg("mobile.settings.themeApricot", "Apricot"), blurb: msg("mobile.settings.themeApricotBlurb", "Warm orange and turquoise. Soft, not loud."), swatch: "#ba6f5c" },
+  { id: "citron", name: msg("mobile.settings.themeCitron", "Citron"), blurb: msg("mobile.settings.themeCitronBlurb", "Olive and honey. Late summer."), swatch: "#8e894a" },
+  { id: "lagoon", name: msg("mobile.settings.themeLagoon", "Lagoon"), blurb: msg("mobile.settings.themeLagoonBlurb", "Blue-green, with honey."), swatch: "#1d97a3" },
+  { id: "mulberry", name: msg("mobile.settings.themeMulberry", "Mulberry"), blurb: msg("mobile.settings.themeMulberryBlurb", "Muted berry and turquoise. Quiet, with colour."), swatch: "#af6d97" },
 ];
 
-export const TONES: readonly { value: Account.AccountBrandTone; label: string }[] = [
-  { value: 0, label: "Lightest" },
-  { value: 1, label: "Light" },
-  { value: 2, label: "Default" },
-  { value: 3, label: "Deep" },
-  { value: 4, label: "Deepest" },
+/** Translate the label with `t.msg`. */
+export const TONES: readonly { value: Account.AccountBrandTone; label: Msg }[] = [
+  { value: 0, label: msg("mobile.settings.toneLightest", "Lightest") },
+  { value: 1, label: msg("mobile.settings.toneLight", "Light") },
+  { value: 2, label: msg("mobile.settings.toneDefault", "Default") },
+  { value: 3, label: msg("mobile.settings.toneDeep", "Deep") },
+  { value: 4, label: msg("mobile.settings.toneDeepest", "Deepest") },
 ];
 
 export interface LocalAccountPrefs {

@@ -9,6 +9,7 @@ import { campaignsApi, compact, contentKeys, Cover, eventWhen, longDate, useCamp
 import { campaignStatusMeta } from "@/features/content/components/CampaignCard";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
 import { DonateButton } from "@/features/money";
+import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
 import { alpha, areas, statusColors, useArea, useTheme } from "@/theme";
@@ -17,7 +18,8 @@ import type { Content as C } from "@/types/api-types";
 
 function shareCampaign(c: C.CampaignDetail) {
   const url = `${env.apiUrl}/campaigns/${c.slug}`;
-  void Share.share({ title: c.title, message: `Support "${c.title}" — ${url}`, url }).catch(() => undefined);
+  const t = getT();
+  void Share.share({ title: c.title, message: t("mobile.campaigns.shareMessage", "Support \"{title}\" — {url}", { title: c.title, url }), url }).catch(() => undefined);
 }
 
 function openCta(url: string) {
@@ -67,6 +69,7 @@ function LinkRow({ icon, color, title, sub, onPress, label }: { icon: IconName; 
 
 function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.CampaignDetail; refreshing: boolean; onRefresh: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("campaigns");
   const gutter = usePageGutter();
   const qc = useQueryClient();
@@ -81,7 +84,14 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   }, [c.id]);
   const support = useOptimisticToggle({ on: c.supporting, count: c.supporterCount }, send, invalidate);
 
-  const dates = [c.startsAt ? `From ${longDate(c.startsAt)}` : null, c.endsAt ? `${c.finished ? "Ended" : "Until"} ${longDate(c.endsAt)}` : null].filter((x): x is string => !!x);
+  const dates = [
+    c.startsAt ? t("mobile.campaigns.fromDate", "From {date}", { date: longDate(c.startsAt) }) : null,
+    c.endsAt
+      ? c.finished
+        ? t("mobile.campaigns.endedDate", "Ended {date}", { date: longDate(c.endsAt) })
+        : t("mobile.campaigns.untilDate", "Until {date}", { date: longDate(c.endsAt) })
+      : null,
+  ].filter((x): x is string => !!x);
   const ctaUrl = c.ctaUrl?.trim() ?? "";
   const ctaOk = /^https?:\/\//i.test(ctaUrl) || ctaUrl.startsWith("/");
   const photos = (c.photos ?? []).filter((p) => p.url !== c.coverUrl);
@@ -89,10 +99,10 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   return (
     <Page
       area="campaigns"
-      title="Campaign 📣"
+      title={t("mobile.campaigns.detailTitle", "Campaign 📣")}
       subtitle={c.category ? `${c.category.emoji ? `${c.category.emoji} ` : ""}${c.category.name}` : undefined}
       back
-      right={published ? <IconButton icon="share" label="Share this campaign" tone="glass" onPress={() => shareCampaign(c)} /> : undefined}
+      right={published ? <IconButton icon="share" label={t("mobile.campaigns.shareThis", "Share this campaign")} tone="glass" onPress={() => shareCampaign(c)} /> : undefined}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -101,11 +111,13 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
             <Icon name="hourglass-top" size={20} color={statusColors.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              In review ⏳
+              {t("mobile.campaigns.bannerPendingTitle", "In review ⏳")}
             </AppText>
           </View>
-          <AppText tone="muted">Only you can see this for now. Our team will review it and may add dates, a call to action and related stories before it goes live.</AppText>
-          {c.reviewNote ? <AppText tone="muted">Note: {c.reviewNote}</AppText> : null}
+          <AppText tone="muted">
+            {t("mobile.campaigns.bannerPendingMessage", "Only you can see this for now. Our team will review it and may add dates, a call to action and related stories before it goes live.")}
+          </AppText>
+          {c.reviewNote ? <AppText tone="muted">{t("mobile.campaigns.note", "Note: {note}", { note: c.reviewNote })}</AppText> : null}
         </Card>
       ) : null}
       {c.status === "REJECTED" ? (
@@ -113,12 +125,12 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
             <Icon name="error-outline" size={20} color={statusColors.danger} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              Not approved
+              {t("mobile.campaigns.statusRejected", "Not approved")}
             </AppText>
           </View>
-          <AppText tone="muted">{c.reviewNote ? `Reason: ${c.reviewNote}` : "Our team didn't approve this campaign."}</AppText>
+          <AppText tone="muted">{c.reviewNote ? t("mobile.campaigns.reason", "Reason: {note}", { note: c.reviewNote }) : t("mobile.campaigns.rejectedNoReason", "Our team didn't approve this campaign.")}</AppText>
           <View style={{ flexDirection: "row" }}>
-            <Button title="Submit a new one" icon="add" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/campaigns/new")} />
+            <Button title={t("mobile.campaigns.submitNew", "Submit a new one")} icon="add" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/campaigns/new")} />
           </View>
         </Card>
       ) : null}
@@ -160,7 +172,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
           </View>
         ) : published && c.publishedAt ? (
           <AppText variant="caption" tone="muted">
-            Launched {timeAgo(c.publishedAt)}
+            {t("mobile.campaigns.launched", "Launched {time}", { time: timeAgo(c.publishedAt) })}
           </AppText>
         ) : null}
       </View>
@@ -172,25 +184,33 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
             <AppText style={{ fontSize: 30, lineHeight: 36 }} accessibilityElementsHidden importantForAccessibility="no">
               {support.on ? "💖" : "🤝"}
             </AppText>
-            <View style={{ flex: 1 }} accessible accessibilityLabel={`${support.count} supporters`}>
+            <View
+              style={{ flex: 1 }}
+              accessible
+              accessibilityLabel={t.plural("mobile.campaigns.supportersCount", support.count, { one: "{count} supporter", other: "{count} supporters" })}
+            >
               <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>{compact(support.count)}</AppText>
               <AppText variant="caption" tone="muted">
-                {support.on ? (support.count > 1 ? `You and ${compact(support.count - 1)} others support this` : "You're the first supporter 🎉") : support.count === 1 ? "supporter" : "supporters"}
+                {support.on
+                  ? support.count > 1
+                    ? t.plural("mobile.campaigns.youAndOthers", support.count - 1, { one: "You and {count} other support this", other: "You and {count} others support this" }, { count: compact(support.count - 1) })
+                    : t("mobile.campaigns.firstSupporter", "You're the first supporter 🎉")
+                  : t.plural("mobile.campaigns.supporterWord", support.count, { one: "supporter", other: "supporters" })}
               </AppText>
             </View>
           </View>
           <GradientButton
-            title={support.on ? "Supporting ✓" : "I support this"}
+            title={support.on ? t("mobile.campaigns.supportingPill", "Supporting ✓") : t("mobile.campaigns.iSupport", "I support this")}
             icon={support.on ? "favorite" : "favorite-border"}
             gradient={support.on ? [areas.progress.strong, areas.progress.deep] : [a.strong, a.deep]}
             onPress={() => void support.toggle()}
             disabled={support.pending}
             accessibilityState={{ selected: support.on, busy: support.pending }}
-            accessibilityLabel={support.on ? "Supporting. Tap to stop supporting" : "Support this campaign"}
+            accessibilityLabel={support.on ? t("mobile.campaigns.supportingA11y", "Supporting. Tap to stop supporting") : t("mobile.campaigns.supportA11y", "Support this campaign")}
           />
           <DonateButton kind="campaign" id={c.id} name={c.title} slug={c.slug} when={published} />
           {ctaUrl && ctaOk ? (
-            <Button title={c.callToAction?.trim() || "Take action"} icon="open-in-new" variant="secondary" color={a.color} textColor={a.text} onPress={() => openCta(ctaUrl)} />
+            <Button title={c.callToAction?.trim() || t("mobile.campaigns.takeAction", "Take action")} icon="open-in-new" variant="secondary" color={a.color} textColor={a.text} onPress={() => openCta(ctaUrl)} />
           ) : c.callToAction ? (
             <AppText variant="label" style={{ color: a.text }}>
               👉 {c.callToAction}
@@ -200,7 +220,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
       ) : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title="The story 📖" />
+        <SectionHeader title={t("mobile.campaigns.storyHeading", "The story 📖")} />
         <Markdown text={c.body} color={a.text} />
       </View>
 
@@ -208,13 +228,13 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       {c.petition ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title="Sign the petition ✍️" />
+          <SectionHeader title={t("mobile.campaigns.signPetition", "Sign the petition ✍️")} />
           <LinkRow
             icon="draw"
             color={areas.petitions.strong}
             title={c.petition.title}
-            sub={`${c.petition.signatureCount.toLocaleString()} ${c.petition.signatureCount === 1 ? "signature" : "signatures"}`}
-            label={`Petition: ${c.petition.title}. Open to sign`}
+            sub={t.plural("mobile.petitions.signaturesCount", c.petition.signatureCount, { one: "{count} signature", other: "{count} signatures" })}
+            label={t("mobile.campaigns.petitionLinkA11y", "Petition: {title}. Open to sign", { title: c.petition.title })}
             onPress={() => c.petition && router.push(`/petitions/${c.petition.slug}`)}
           />
         </View>
@@ -222,24 +242,30 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       {c.articles.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title="Read 📰" />
+          <SectionHeader title={t("mobile.campaigns.readHeading", "Read 📰")} />
           {c.articles.map((x) => (
-            <LinkRow key={x.id} icon="article" color={areas.articles.strong} title={x.title} sub={x.excerpt ?? undefined} label={`Article: ${x.title}`} onPress={() => router.push(`/articles/${x.slug}`)} />
+            <LinkRow
+              key={x.id}
+              icon="article"
+              color={areas.articles.strong}
+              title={x.title}
+              sub={x.excerpt ?? undefined}
+              label={t("mobile.campaigns.articleLinkA11y", "Article: {title}", { title: x.title })} onPress={() => router.push(`/articles/${x.slug}`)} />
           ))}
         </View>
       ) : null}
 
       {c.events.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title="Join 📅" />
+          <SectionHeader title={t("mobile.campaigns.joinHeading", "Join 📅")} />
           {c.events.map((x) => (
             <LinkRow
               key={x.id}
               icon={x.isOnline ? "videocam" : "place"}
               color={areas.events.strong}
               title={x.title}
-              sub={[eventWhen(x.startsAt), x.isOnline ? "Online" : x.city].filter(Boolean).join(" · ")}
-              label={`Event: ${x.title}`}
+              sub={[eventWhen(x.startsAt), x.isOnline ? t("mobile.events.online", "Online") : x.city].filter(Boolean).join(" · ")}
+              label={t("mobile.campaigns.eventLinkA11y", "Event: {title}", { title: x.title })}
               onPress={() => router.push(`/events/${x.slug}`)}
             />
           ))}
@@ -248,33 +274,34 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       {c.room ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title="Talk about it 💬" />
+          <SectionHeader title={t("mobile.campaigns.talkHeading", "Talk about it 💬")} />
           <LinkRow
             icon="forum"
             color={areas.social.strong}
-            title={`Join the chat · ${c.room.name}`}
-            sub="Meet others working on this"
-            label={`Join the chat room ${c.room.name}`}
+            title={t("mobile.campaigns.joinChat", "Join the chat · {name}", { name: c.room.name })}
+            sub={t("mobile.campaigns.joinChatHint", "Meet others working on this")}
+            label={t("mobile.campaigns.joinChatA11y", "Join the chat room {name}", { name: c.room.name })}
             onPress={() => c.room && openWebPath(`/chatrooms/${c.room.slug}`)}
           />
         </View>
       ) : null}
 
-      {published ? <Button title="Share this campaign" icon="share" variant="tonal" color={a.color} textColor={a.text} onPress={() => shareCampaign(c)} /> : null}
+      {published ? <Button title={t("mobile.campaigns.shareThis", "Share this campaign")} icon="share" variant="tonal" color={a.color} textColor={a.text} onPress={() => shareCampaign(c)} /> : null}
     </Page>
   );
 }
 
 export default function CampaignDetailScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
+  const t = useT();
   const q = useCampaign(slug);
 
   if (q.isPending) return <LoadingView />;
   if (!q.data) {
     return (
-      <Page area="campaigns" title="Campaign 📣" back>
+      <Page area="campaigns" title={t("mobile.campaigns.detailTitle", "Campaign 📣")} back>
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
-        <Button title="Browse campaigns" variant="secondary" onPress={() => router.replace("/campaigns")} />
+        <Button title={t("mobile.campaigns.browse", "Browse campaigns")} variant="secondary" onPress={() => router.replace("/campaigns")} />
       </Page>
     );
   }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, TextInput, View } from "react-native";
 import { create } from "zustand";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
@@ -49,6 +50,7 @@ export function promptText(o: PromptOptions): Promise<string | null> {
 /** Mounted once in AppProviders. */
 export function PromptHost() {
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   const { open, done } = usePromptStore();
   const [text, setText] = useState("");
 
@@ -71,7 +73,7 @@ export function PromptHost() {
             onChangeText={setText}
             autoFocus
             multiline={open.multiline ?? true}
-            placeholder={open.placeholder ?? (open.required ? "Required" : "Optional")}
+            placeholder={open.placeholder ?? (open.required ? t("mobile.ui.required", "Required") : t("mobile.ui.optional", "Optional"))}
             placeholderTextColor={colors.textSubtle}
             accessibilityLabel={open.title}
             style={[
@@ -89,9 +91,9 @@ export function PromptHost() {
             ]}
           />
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            <Button title="Cancel" variant="secondary" onPress={() => done(null)} style={{ flex: 1 }} />
+            <Button title={t("mobile.common.cancel", "Cancel")} variant="secondary" onPress={() => done(null)} style={{ flex: 1 }} />
             <Button
-              title={open.confirmText ?? "OK"}
+              title={open.confirmText ?? t("mobile.common.ok", "OK")}
               variant="primary"
               color={open.destructive ? colors.danger : undefined}
               disabled={blocked}

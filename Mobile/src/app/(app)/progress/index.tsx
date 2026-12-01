@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { BADGE_GROUPS, todayUtc, useProgress, useRemoveStreak, useUpdateStreak } from "@/features/progress";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, statusColors, useArea, useTheme } from "@/theme";
 import {
@@ -23,36 +24,42 @@ import type { Account } from "@/types/api-types";
 function StreakCard({ streak }: { streak: Account.AccountStreak }) {
   const { spacing } = useTheme();
   const a = useArea("progress");
+  const t = useT();
   const update = useUpdateStreak();
   const remove = useRemoveStreak();
   const busy = update.isPending || remove.isPending;
 
   const reset = async () => {
     const ok = await confirmAction({
-      title: "Start again today?",
-      message: `Your best of ${Math.max(streak.bestDays, streak.days)} days is kept. Starting again takes courage. 💚`,
-      confirmText: "Start again",
+      title: t("mobile.progress.resetConfirmTitle", "Start again today?"),
+      message: t.plural("mobile.progress.resetConfirmMessage", Math.max(streak.bestDays, streak.days), {
+        one: "Your best of {count} day is kept. Starting again takes courage. 💚",
+        other: "Your best of {count} days is kept. Starting again takes courage. 💚",
+      }),
+      confirmText: t("mobile.progress.startAgain", "Start again"),
     });
     if (!ok) return;
     update.mutate(
       { id: streak.id, body: { reset: true, startedOn: todayUtc() } },
-      { onSuccess: () => toast("Day 1 again — you've got this 🌱", "success"), onError: (e) => toast(errorMessage(e), "error") },
+      { onSuccess: () => toast(t("mobile.progress.resetDone", "Day 1 again — you've got this 🌱"), "success"), onError: (e) => toast(errorMessage(e), "error") },
     );
   };
 
   const archive = async () => {
     const ok = await confirmAction({
-      title: streak.archived ? "Delete this streak?" : "Archive this streak?",
+      title: streak.archived
+        ? t("mobile.progress.deleteConfirmTitle", "Delete this streak?")
+        : t("mobile.progress.archiveConfirmTitle", "Archive this streak?"),
       message: streak.archived
-        ? "This permanently deletes the streak and its history."
-        : "It stops showing on your profile. Badges you earned are kept.",
-      confirmText: streak.archived ? "Delete" : "Archive",
+        ? t("mobile.progress.deleteConfirmMessage", "This permanently deletes the streak and its history.")
+        : t("mobile.progress.archiveConfirmMessage", "It stops showing on your profile. Badges you earned are kept."),
+      confirmText: streak.archived ? t("mobile.progress.delete", "Delete") : t("mobile.progress.archive", "Archive"),
       destructive: streak.archived,
     });
     if (!ok) return;
     remove.mutate(
       { id: streak.id, archive: !streak.archived },
-      { onSuccess: () => toast(streak.archived ? "Streak deleted." : "Streak archived.", "success"), onError: (e) => toast(errorMessage(e), "error") },
+      { onSuccess: () => toast(streak.archived ? t("mobile.progress.deleted", "Streak deleted.") : t("mobile.progress.archived", "Streak archived."), "success"), onError: (e) => toast(errorMessage(e), "error") },
     );
   };
 
@@ -69,22 +76,29 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
           </AppText>
         </View>
         <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-          {streak.archived ? <StatusPill label="Archived" color={statusColors.neutral} /> : null}
-          <StatusPill label={streak.isPublic ? "Public" : "Private"} color={streak.isPublic ? statusColors.success : statusColors.neutral} />
+          {streak.archived ? <StatusPill label={t("mobile.progress.archivedPill", "Archived")} color={statusColors.neutral} /> : null}
+          <StatusPill label={streak.isPublic ? t("mobile.progress.public", "Public") : t("mobile.progress.private", "Private")} color={streak.isPublic ? statusColors.success : statusColors.neutral} />
         </View>
       </View>
       <AppText variant="caption" tone="muted">
-        Best {Math.max(streak.bestDays, streak.days)} days · started {new Date(`${streak.startedOn}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
-        {streak.resetCount > 0 ? ` · started again ${streak.resetCount}×` : ""}
+        {t.plural(
+          "mobile.progress.bestStarted",
+          Math.max(streak.bestDays, streak.days),
+          { one: "Best {count} day · started {date}", other: "Best {count} days · started {date}" },
+          { date: t.date(`${streak.startedOn}T00:00:00Z`, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) },
+        )}
+        {streak.resetCount > 0
+          ? t("mobile.progress.startedAgainCount", " · started again {count}×", { count: t.number(streak.resetCount) })
+          : ""}
       </AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {!streak.archived ? (
           <>
-            <Button title="Start again" icon="restart-alt" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={busy} onPress={() => void reset()} />
-            <Button title="Edit" icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={busy} onPress={() => router.push({ pathname: "/progress/streak", params: { id: streak.id } })} />
+            <Button title={t("mobile.progress.startAgain", "Start again")} icon="restart-alt" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={busy} onPress={() => void reset()} />
+            <Button title={t("mobile.progress.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={busy} onPress={() => router.push({ pathname: "/progress/streak", params: { id: streak.id } })} />
           </>
         ) : null}
-        <Button title={streak.archived ? "Delete" : "Archive"} icon={streak.archived ? "delete-outline" : "archive"} variant="ghost" size="sm" color={streak.archived ? statusColors.danger : areas.settings.color} disabled={busy} onPress={() => void archive()} />
+        <Button title={streak.archived ? t("mobile.progress.delete", "Delete") : t("mobile.progress.archive", "Archive")} icon={streak.archived ? "delete-outline" : "archive"} variant="ghost" size="sm" color={streak.archived ? statusColors.danger : areas.settings.color} disabled={busy} onPress={() => void archive()} />
       </View>
     </Card>
   );
@@ -93,10 +107,15 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
 function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("progress");
+  const t = useT();
   const earned = !!badge.earnedAt;
   return (
     <View
-      accessibilityLabel={`${badge.name}. ${badge.description}. ${earned ? "Earned" : "Not earned yet"}`}
+      accessibilityLabel={
+        earned
+          ? t("mobile.progress.badgeEarnedA11y", "{name}. {description}. Earned", { name: badge.name, description: badge.description })
+          : t("mobile.progress.badgeNotEarnedA11y", "{name}. {description}. Not earned yet", { name: badge.name, description: badge.description })
+      }
       style={{
         flexBasis: "47%",
         flexGrow: 1,
@@ -116,7 +135,7 @@ function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
       </AppText>
       {earned && badge.earnedAt ? (
         <AppText variant="micro" style={{ color: a.text, letterSpacing: 0 }}>
-          Earned {new Date(badge.earnedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+          {t("mobile.progress.earnedOn", "Earned {date}", { date: t.date(badge.earnedAt, { day: "numeric", month: "short", year: "numeric" }) })}
         </AppText>
       ) : null}
     </View>
@@ -126,6 +145,7 @@ function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
 export default function ProgressScreen() {
   const { spacing } = useTheme();
   const a = useArea("progress");
+  const t = useT();
   const progress = useProgress();
 
   const data = progress.data;
@@ -136,9 +156,9 @@ export default function ProgressScreen() {
   return (
     <Page
       area="progress"
-      title="Your progress 🌱"
-      subtitle="Every day counts. Starting again counts too."
-      action={{ label: "Streak", icon: "add", onPress: () => router.push("/progress/streak") }}
+      title={t("mobile.progress.title", "Your progress 🌱")}
+      subtitle={t("mobile.progress.subtitle", "Every day counts. Starting again counts too.")}
+      action={{ label: t("mobile.progress.addStreak", "Streak"), icon: "add", onPress: () => router.push("/progress/streak") }}
       refreshing={progress.isRefetching}
       onRefresh={() => void progress.refetch()}
     >
@@ -149,20 +169,20 @@ export default function ProgressScreen() {
       ) : (
         <>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            <StatTile emoji="🔥" value={active.length} label="Active streaks" color={a.color} />
-            <StatTile emoji="🏅" value={`${earned}/${data.badges.length}`} label="Badges" color={areas.notifications.color} />
-            <StatTile emoji="📓" value={data.journalDays} label="Journal days" color={areas.journal.color} onPress={() => router.push("/journal")} />
+            <StatTile emoji="🔥" value={t.number(active.length)} label={t("mobile.progress.activeStreaks", "Active streaks")} color={a.color} />
+            <StatTile emoji="🏅" value={t("mobile.progress.badgesValue", "{earned}/{total}", { earned: t.number(earned), total: t.number(data.badges.length) })} label={t("mobile.progress.badges", "Badges")} color={areas.notifications.color} />
+            <StatTile emoji="📓" value={t.number(data.journalDays)} label={t("mobile.progress.journalDays", "Journal days")} color={areas.journal.color} onPress={() => router.push("/journal")} />
           </View>
 
           <View style={{ gap: spacing.md }}>
-            <SectionHeader title="Streaks 🔥" actionLabel="Start one" onAction={() => router.push("/progress/streak")} color={a.text} />
+            <SectionHeader title={t("mobile.progress.streaksHeading", "Streaks 🔥")} actionLabel={t("mobile.progress.startOne", "Start one")} onAction={() => router.push("/progress/streak")} color={a.text} />
             {active.length === 0 ? (
               <EmptyState
                 emoji="🌱"
-                title="Track something that matters to you"
-                message="Sober days, meditation, volunteering — or anything you choose."
+                title={t("mobile.progress.emptyTitle", "Track something that matters to you")}
+                message={t("mobile.progress.emptyMessage", "Sober days, meditation, volunteering — or anything you choose.")}
                 color={a.color}
-                actionLabel="Start a streak"
+                actionLabel={t("mobile.progress.startStreak", "Start a streak")}
                 onAction={() => router.push("/progress/streak")}
               />
             ) : (
@@ -170,7 +190,7 @@ export default function ProgressScreen() {
             )}
             {archived.length ? (
               <>
-                <GroupHeading label="Archived" count={archived.length} color={a.text} />
+                <GroupHeading label={t("mobile.progress.archivedHeading", "Archived")} count={archived.length} color={a.text} />
                 {archived.map((s) => (
                   <StreakCard key={s.id} streak={s} />
                 ))}
@@ -179,13 +199,13 @@ export default function ProgressScreen() {
           </View>
 
           <View style={{ gap: spacing.md }}>
-            <SectionHeader title="Badges 🏅" />
+            <SectionHeader title={t("mobile.progress.badgesHeading", "Badges 🏅")} />
             {BADGE_GROUPS.map((g) => {
               const badges = data.badges.filter((b) => b.group === g.group);
               if (!badges.length) return null;
               return (
                 <View key={g.group} style={{ gap: spacing.sm }}>
-                  <GroupHeading label={`${g.emoji} ${g.label}`} count={badges.filter((b) => b.earnedAt).length} color={a.text} />
+                  <GroupHeading label={`${g.emoji} ${t.msg(g.label)}`} count={badges.filter((b) => b.earnedAt).length} color={a.text} />
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
                     {badges.map((b) => (
                       <BadgeTile key={b.slug} badge={b} />
@@ -197,7 +217,7 @@ export default function ProgressScreen() {
           </View>
 
           <AppText variant="caption" tone="muted" align="center">
-            Days roll over at 00:00 UTC.
+            {t("mobile.progress.rollover", "Days roll over at 00:00 UTC.")}
           </AppText>
         </>
       )}

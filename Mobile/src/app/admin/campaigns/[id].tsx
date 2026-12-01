@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import {
   adminKey,
   campaignsAdmin,
+  humanize,
   fromLocalInput,
   GalleryField,
   ImageField,
@@ -17,6 +18,7 @@ import {
   type GalleryImage,
 } from "@/features/admin";
 import { useCountries } from "@/features/auth";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
@@ -75,17 +77,18 @@ const EMPTY: Form = {
   chatRoomId: "",
 };
 
-const STATUS_OPTIONS: readonly { value: AdminContent.AdminCampaignStatus; label: string }[] = [
-  { value: "DRAFT", label: "Draft" },
-  { value: "PUBLISHED", label: "Published" },
-  { value: "ARCHIVED", label: "Archived" },
-  { value: "PENDING", label: "Pending review" },
-  { value: "REJECTED", label: "Rejected" },
+const STATUS_OPTIONS: readonly { value: AdminContent.AdminCampaignStatus; label: Msg }[] = [
+  { value: "DRAFT", label: msg("mobile.admin.campaignsStatusDraft", "Draft") },
+  { value: "PUBLISHED", label: msg("mobile.admin.campaignsFilterPublished", "Published") },
+  { value: "ARCHIVED", label: msg("mobile.admin.campaignsFilterArchived", "Archived") },
+  { value: "PENDING", label: msg("mobile.admin.campaignsFilterPending", "Pending review") },
+  { value: "REJECTED", label: msg("mobile.admin.campaignsFilterRejected", "Rejected") },
 ];
 
 /** Articles / events attached to the campaign, with move up / down / detach and a search picker. */
 function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("campaigns");
   const [q, setQ] = useState("");
   const picker = useAdminQuery(adminKey("attachables", q.trim()), () => campaignsAdmin.attachables(q.trim()), q.trim().length >= 2);
@@ -95,8 +98,8 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
   });
 
   const groups = [
-    { kind: "articles" as const, label: "Articles 📄", items: campaign.articles.map((x) => ({ id: x.article.id, title: x.article.title, status: x.article.status })) },
-    { kind: "events" as const, label: "Events 📅", items: campaign.events.map((x) => ({ id: x.event.id, title: x.event.title, status: x.event.status })) },
+    { kind: "articles" as const, label: t("mobile.admin.campaignsAttachedArticles", "Articles 📄"), items: campaign.articles.map((x) => ({ id: x.article.id, title: x.article.title, status: x.article.status })) },
+    { kind: "events" as const, label: t("mobile.admin.campaignsAttachedEvents", "Events 📅"), items: campaign.events.map((x) => ({ id: x.event.id, title: x.event.title, status: x.event.status })) },
   ];
 
   const move = (kind: "articles" | "events", ids: string[], from: number, to: number) => {
@@ -111,36 +114,62 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
   const attachedIds = new Set([...campaign.articles.map((x) => x.article.id), ...campaign.events.map((x) => x.event.id)]);
 
   return (
-    <FormSection step={5} title="Attached stories & events" hint="Shown on the campaign page in this order." color={a.strong}>
+    <FormSection
+      step={5}
+      title={t("mobile.admin.campaignsAttachmentsTitle", "Attached stories & events")}
+      hint={t("mobile.admin.campaignsAttachmentsHint", "Shown on the campaign page in this order.")} color={a.strong}>
       {groups.map((g) => (
         <View key={g.kind} style={{ gap: spacing.xs }}>
           <AppText variant="label">{g.label}</AppText>
           {g.items.length === 0 ? (
             <AppText variant="caption" tone="muted">
-              None attached.
+              {t("mobile.admin.campaignsNoneAttached", "None attached.")}
             </AppText>
           ) : (
             g.items.map((it, i) => (
               <View key={it.id} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }}>
                 <AppText style={{ flex: 1 }} numberOfLines={1}>
-                  {i + 1}. {it.title}
+                  {t("mobile.admin.campaignsAttachedItem", "{n}. {title}", { n: i + 1, title: it.title })}
                 </AppText>
-                <StatusPill label={it.status.toLowerCase()} color={it.status === "PUBLISHED" || it.status === "APPROVED" ? statusColors.success : statusColors.neutral} />
-                <Button title="Up" icon="arrow-upward" variant="ghost" size="sm" color={a.text} disabled={i === 0 || act.isPending} onPress={() => move(g.kind, g.items.map((x) => x.id), i, i - 1)} accessibilityLabel={`Move ${it.title} up`} />
-                <Button title="Down" icon="arrow-downward" variant="ghost" size="sm" color={a.text} disabled={i === g.items.length - 1 || act.isPending} onPress={() => move(g.kind, g.items.map((x) => x.id), i, i + 1)} accessibilityLabel={`Move ${it.title} down`} />
-                <Button title="Detach" icon="link-off" variant="ghost" size="sm" color={colors.danger} disabled={act.isPending} onPress={() => act.mutate({ action: "detach", kind: g.kind, targetId: it.id })} />
+                <StatusPill label={humanize(it.status).toLowerCase()} color={it.status === "PUBLISHED" || it.status === "APPROVED" ? statusColors.success : statusColors.neutral} />
+                <Button
+                  title={t("mobile.admin.campaignsMoveUp", "Up")}
+                  icon="arrow-upward"
+                  variant="ghost"
+                  size="sm"
+                  color={a.text}
+                  disabled={i === 0 || act.isPending}
+                  onPress={() => move(g.kind, g.items.map((x) => x.id), i, i - 1)}
+                  accessibilityLabel={t("mobile.admin.campaignsMoveUpA11y", "Move {title} up", { title: it.title })}
+                />
+                <Button
+                  title={t("mobile.admin.campaignsMoveDown", "Down")}
+                  icon="arrow-downward"
+                  variant="ghost"
+                  size="sm"
+                  color={a.text}
+                  disabled={i === g.items.length - 1 || act.isPending}
+                  onPress={() => move(g.kind, g.items.map((x) => x.id), i, i + 1)}
+                  accessibilityLabel={t("mobile.admin.campaignsMoveDownA11y", "Move {title} down", { title: it.title })}
+                />
+                <Button title={t("mobile.admin.campaignsDetach", "Detach")} icon="link-off" variant="ghost" size="sm" color={colors.danger} disabled={act.isPending} onPress={() => act.mutate({ action: "detach", kind: g.kind, targetId: it.id })} />
               </View>
             ))
           )}
         </View>
       ))}
 
-      <SearchField value={q} onChangeText={setQ} label="Find articles or events to attach" placeholder="Search articles and events" />
+      <SearchField
+        value={q}
+        onChangeText={setQ}
+        label={t("mobile.admin.campaignsAttachSearchLabel", "Find articles or events to attach")}
+        placeholder={t("mobile.admin.campaignsAttachSearchPlaceholder", "Search articles and events")}
+      />
       {q.trim().length >= 2 && picker.data ? (
         <View style={{ gap: spacing.xs }}>
           {[
-            ...picker.data.articles.map((x) => ({ kind: "articles" as const, id: x.id, title: x.title, sub: `Article · ${x.status.toLowerCase()}` })),
-            ...picker.data.events.map((x) => ({ kind: "events" as const, id: x.id, title: x.title, sub: `Event · ${readableDateTime(x.startsAt)}` })),
+            ...picker.data.articles.map((x) => ({ kind: "articles" as const, id: x.id, title: x.title, sub: t("mobile.admin.campaignsPickerArticle", "Article · {status}", { status: humanize(x.status).toLowerCase() }) })),
+            ...picker.data.events.map((x) => ({ kind: "events" as const, id: x.id, title: x.title, sub: t("mobile.admin.campaignsPickerEvent", "Event · {date}", { date: readableDateTime(x.startsAt) }) })),
           ]
             .filter((x) => !attachedIds.has(x.id))
             .map((x) => (
@@ -151,12 +180,12 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
                     {x.sub}
                   </AppText>
                 </View>
-                <Button title="Attach" icon="add-link" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={act.isPending} onPress={() => act.mutate({ action: "attach", kind: x.kind, targetId: x.id })} />
+                <Button title={t("mobile.admin.campaignsAttach", "Attach")} icon="add-link" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={act.isPending} onPress={() => act.mutate({ action: "attach", kind: x.kind, targetId: x.id })} />
               </View>
             ))}
           {picker.data.articles.length + picker.data.events.length === 0 ? (
             <AppText variant="caption" tone="muted">
-              Nothing matches “{q.trim()}”.
+              {t("mobile.admin.campaignsAttachNoMatch", "Nothing matches “{query}”.", { query: q.trim() })}
             </AppText>
           ) : null}
         </View>
@@ -167,6 +196,7 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
 
 export default function CampaignEditor() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("campaigns");
   // DELETE refuses MODERATOR (admin-content.md), so the button is hidden for them.
   const canDelete = useAdminCan("deleteContent");
@@ -206,15 +236,15 @@ export default function CampaignEditor() {
   const endsIso = f.endsAt ? fromLocalInput(f.endsAt) : null;
   const blocker =
     !f.title.trim()
-      ? "Add a title."
+      ? t("mobile.admin.campaignsNeedTitle", "Add a title.")
       : f.startsAt && !startsIso
-        ? "Start date: use YYYY-MM-DD HH:mm."
+        ? t("mobile.admin.campaignsStartFormat", "Start date: use YYYY-MM-DD HH:mm.")
         : f.endsAt && !endsIso
-          ? "End date: use YYYY-MM-DD HH:mm."
+          ? t("mobile.admin.campaignsEndFormat", "End date: use YYYY-MM-DD HH:mm.")
           : startsIso && endsIso && endsIso <= startsIso
-            ? "It has to end after it starts."
+            ? t("mobile.admin.campaignsEndAfterStart", "It has to end after it starts.")
             : f.ctaUrl && !/^https?:\/\//i.test(f.ctaUrl.trim())
-              ? "The button link must start with http:// or https://."
+              ? t("mobile.admin.campaignsCtaUrlInvalid", "The button link must start with http:// or https://.")
               : null;
 
   const body: AdminContent.AdminCampaignWriteRequest = {
@@ -236,34 +266,58 @@ export default function CampaignEditor() {
 
   const invalidate = [["admin", "campaigns"], ["admin", "campaign", id]];
   const create = useAdminMutation(campaignsAdmin.create, {
-    success: "Campaign created ✨",
+    success: t("mobile.admin.campaignsCreated", "Campaign created ✨"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
       router.replace({ pathname: "/admin/campaigns/[id]", params: { id: r.id } });
     },
   });
-  const update = useAdminMutation((b: AdminContent.AdminCampaignUpdateRequest) => campaignsAdmin.update(id, b), { success: "Campaign saved ✨", invalidate, onSuccess: markSaved });
+  const update = useAdminMutation((b: AdminContent.AdminCampaignUpdateRequest) => campaignsAdmin.update(id, b), {
+    success: t("mobile.admin.campaignsSaved", "Campaign saved ✨"),
+    invalidate,
+    onSuccess: markSaved,
+  });
   const review = useAdminMutation((b: AdminContent.AdminCampaignReviewRequest) => campaignsAdmin.review(id, b), {
-    success: (r) => (r.status === "PUBLISHED" ? "Approved — it's live 🎉" : "Rejected. The member was told why."),
+    success: (r) =>
+      r.status === "PUBLISHED" ? t("mobile.admin.campaignsApprovedToast", "Approved — it's live 🎉") : t("mobile.admin.campaignsRejectedToast", "Rejected. The member was told why."),
     invalidate,
     onSuccess: () => router.back(),
   });
-  const remove = useAdminMutation(() => campaignsAdmin.remove(id), { success: "Campaign deleted.", invalidate, onSuccess: () => router.replace("/admin/campaigns") });
+  const remove = useAdminMutation(() => campaignsAdmin.remove(id), {
+    success: t("mobile.admin.campaignsDeleted", "Campaign deleted."),
+    invalidate,
+    onSuccess: () => router.replace("/admin/campaigns"),
+  });
 
   const approve = () => {
     if (!f.categoryId) {
-      void confirmAction({ title: "Choose a category first", message: "A campaign needs an active category before it can go live.", confirmText: "OK" });
+      void confirmAction({
+        title: t("mobile.admin.campaignsChooseCategoryTitle", "Choose a category first"),
+        message: t("mobile.admin.campaignsChooseCategoryMessage", "A campaign needs an active category before it can go live."),
+        confirmText: t("mobile.admin.campaignsOk", "OK"),
+      });
       return;
     }
     review.mutate({ action: "approve", categoryId: f.categoryId });
   };
   const reject = async () => {
-    const reason = await promptText({ title: "Why isn't it approved?", message: "The member sees this reason.", confirmText: "Reject", destructive: true, placeholder: "It didn't meet our community guidelines." });
+    const reason = await promptText({
+      title: t("mobile.admin.campaignsRejectTitle", "Why isn't it approved?"),
+      message: t("mobile.admin.campaignsRejectMessage", "The member sees this reason."),
+      confirmText: t("mobile.admin.campaignsReject", "Reject"),
+      destructive: true,
+      placeholder: t("mobile.admin.campaignsRejectPlaceholder", "It didn't meet our community guidelines."),
+    });
     if (reason !== null) review.mutate({ action: "reject", reason: reason || undefined });
   };
   const del = async () => {
-    if (await confirmAction({ title: "Delete this campaign?", message: "This permanently deletes it and its supporters list. Attached articles and events are kept.", confirmText: "Delete", destructive: true })) remove.mutate(undefined);
+    if (await confirmAction({
+        title: t("mobile.admin.campaignsDeleteConfirmTitle", "Delete this campaign?"),
+        message: t("mobile.admin.campaignsDeleteConfirmMessage", "This permanently deletes it and its supporters list. Attached articles and events are kept."),
+        confirmText: t("mobile.admin.campaignsDelete", "Delete"),
+        destructive: true,
+      })) remove.mutate(undefined);
   };
 
   if (!isNew && detail.isPending) return <LoadingView />;
@@ -274,16 +328,21 @@ export default function CampaignEditor() {
   return (
     <Page
       area="campaigns"
-      title={isNew ? "New campaign 📣" : "Edit campaign ✏️"}
-      subtitle={c ? `/${c.slug} · ${c.supporterCount} supporters` : "Rally people around a cause."}
+      title={isNew ? t("mobile.admin.campaignsNewTitle", "New campaign 📣") : t("mobile.admin.campaignsEditTitle", "Edit campaign ✏️")}
+      subtitle={
+        c
+          ? t("mobile.admin.campaignsEditSubtitle", "/{slug} · {count} supporters", { slug: c.slug, count: t.number(c.supporterCount) })
+          : t("mobile.admin.campaignsNewSubtitle", "Rally people around a cause.")
+      }
       back
       onBack={() => void leave()}
-      action={c?.status === "PUBLISHED" ? { label: "View", icon: "open-in-new", onPress: () => openOnWeb(`/campaigns/${c.slug}`) } : undefined}
+      action={c?.status === "PUBLISHED" ? { label: t("mobile.admin.campaignsView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/campaigns/${c.slug}`) } : undefined}
       footer={
-        <StickyBar status={blocker ?? (dirty ? "Ready to save ✨" : "No changes yet")} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+        <StickyBar
+          status={blocker ?? (dirty ? t("mobile.admin.campaignsReadyToSave", "Ready to save ✨") : t("mobile.admin.campaignsNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
-            title={isNew ? "Create campaign" : "Save changes"}
-            loadingTitle="Saving…"
+            title={isNew ? t("mobile.admin.campaignsCreate", "Create campaign") : t("mobile.admin.campaignsSaveChanges", "Save changes")}
+            loadingTitle={t("mobile.admin.campaignsSaving", "Saving…")}
             loading={create.isPending || update.isPending}
             disabled={!!blocker || !dirty}
             gradient={[a.strong, a.deep]}
@@ -297,110 +356,142 @@ export default function CampaignEditor() {
           <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
             <Icon name="hourglass-top" size={20} color={statusColors.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              Submitted by {c.submitterNameSnapshot ?? "a member"} — waiting for review
+              {t("mobile.admin.campaignsSubmittedBy", "Submitted by {name} — waiting for review", {
+                name: c.submitterNameSnapshot ?? t("mobile.admin.campaignsAMember", "a member"),
+              })}
             </AppText>
           </View>
           <AppText variant="caption" tone="muted">
-            Approving publishes it and notifies the member. Pick a category below first.
+            {t("mobile.admin.campaignsApproveHint", "Approving publishes it and notifies the member. Pick a category below first.")}
           </AppText>
           <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-            <Button title="Approve" icon="check" color={statusColors.success} loading={review.isPending} onPress={approve} />
-            <Button title="Reject" icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} />
+            <Button title={t("mobile.admin.campaignsApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={approve} />
+            <Button title={t("mobile.admin.campaignsReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} />
           </View>
         </Card>
       ) : null}
       {c?.reviewNote ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="label">Review note</AppText>
+          <AppText variant="label">{t("mobile.admin.campaignsReviewNote", "Review note")}</AppText>
           <AppText tone="muted">{c.reviewNote}</AppText>
         </Card>
       ) : null}
 
-      <FormSection step={1} title="The basics" color={a.strong}>
+      <FormSection step={1} title={t("mobile.admin.campaignsSectionBasics", "The basics")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-end" }}>
           <View style={{ width: 80 }}>
-            <TextField label="Emoji" value={f.emoji} onChangeText={(t) => set("emoji", t)} placeholder="📣" maxLength={8} />
+            <TextField label={t("mobile.admin.campaignsEmoji", "Emoji")} value={f.emoji} onChangeText={(v) => set("emoji", v)} placeholder="📣" maxLength={8} />
           </View>
           <View style={{ flex: 1 }}>
-            <TitleInput label="Title" placeholder="Campaign title" value={f.title} onChangeText={(t) => set("title", t)} maxLength={200} color={a.color} />
+            <TitleInput
+              label={t("mobile.admin.campaignsFieldTitle", "Title")}
+              placeholder={t("mobile.admin.campaignsFieldTitlePlaceholder", "Campaign title")} value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} color={a.color} />
           </View>
         </View>
-        <LedeInput label="Summary" placeholder="One or two lines for cards (optional)" value={f.summary} onChangeText={(t) => set("summary", t)} maxLength={400} color={a.color} />
+        <LedeInput
+          label={t("mobile.admin.campaignsSummary", "Summary")}
+          placeholder={t("mobile.admin.campaignsSummaryPlaceholder", "One or two lines for cards (optional)")} value={f.summary} onChangeText={(v) => set("summary", v)} maxLength={400} color={a.color} />
         <SelectField
-          label="Category"
+          label={t("mobile.admin.campaignsCategory", "Category")}
           value={f.categoryId}
           options={(cats.data?.categories ?? []).map((x) => ({ value: x.id, label: x.name, emoji: x.emoji }))}
           onChange={(v) => set("categoryId", v)}
           onClear={() => set("categoryId", "")}
-          clearLabel="Uncategorised"
-          placeholder="Uncategorised"
-          hint="Needed before a campaign can be approved."
+          clearLabel={t("mobile.admin.campaignsUncategorised", "Uncategorised")}
+          placeholder={t("mobile.admin.campaignsUncategorised", "Uncategorised")}
+          hint={t("mobile.admin.campaignsCategoryHint", "Needed before a campaign can be approved.")}
         />
-        <SelectField label="Status" value={f.status} options={STATUS_OPTIONS} onChange={(v) => set("status", v)} />
+        <SelectField
+          label={t("mobile.admin.campaignsStatus", "Status")}
+          value={f.status}
+          options={STATUS_OPTIONS.map((o) => ({ value: o.value, label: t.msg(o.label) }))} onChange={(v) => set("status", v)} />
       </FormSection>
 
-      <FormSection step={2} title="The story" hint="Markdown supported." color={a.strong}>
-        <TextField label="Body" value={f.body} onChangeText={(t) => set("body", t)} multiline placeholder="What is this campaign for, and what should change?" style={{ minHeight: 200, textAlignVertical: "top", paddingVertical: spacing.md }} />
+      <FormSection step={2} title={t("mobile.admin.campaignsSectionStory", "The story")} hint={t("mobile.admin.campaignsMarkdownHint", "Markdown supported.")} color={a.strong}>
+        <TextField
+          label={t("mobile.admin.campaignsBody", "Body")}
+          value={f.body}
+          onChangeText={(v) => set("body", v)}
+          multiline
+          placeholder={t("mobile.admin.campaignsBodyPlaceholder", "What is this campaign for, and what should change?")} style={{ minHeight: 200, textAlignVertical: "top", paddingVertical: spacing.md }} />
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label="Button text" value={f.callToAction} onChangeText={(t) => set("callToAction", t)} placeholder="Sign the pledge" />
+            <TextField
+              label={t("mobile.admin.campaignsButtonText", "Button text")}
+              value={f.callToAction}
+              onChangeText={(v) => set("callToAction", v)}
+              placeholder={t("mobile.admin.campaignsButtonTextPlaceholder", "Sign the pledge")}
+            />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label="Button link" value={f.ctaUrl} onChangeText={(t) => set("ctaUrl", t)} placeholder="https://…" autoCapitalize="none" keyboardType="url" />
+            <TextField label={t("mobile.admin.campaignsButtonLink", "Button link")} value={f.ctaUrl} onChangeText={(v) => set("ctaUrl", v)} placeholder="https://…" autoCapitalize="none" keyboardType="url" />
           </View>
         </View>
       </FormSection>
 
-      <FormSection step={3} title="Photos" color={a.strong}>
-        <ImageField label="Cover photo" value={f.coverUrl} onChange={(u) => set("coverUrl", u)} category="campaigns" color={a.color} hint="Optional — otherwise it gets a 📣 card." />
+      <FormSection step={3} title={t("mobile.admin.campaignsSectionPhotos", "Photos")} color={a.strong}>
+        <ImageField
+          label={t("mobile.admin.campaignsCoverPhoto", "Cover photo")}
+          value={f.coverUrl}
+          onChange={(u) => set("coverUrl", u)}
+          category="campaigns"
+          color={a.color}
+          hint={t("mobile.admin.campaignsCoverHint", "Optional — otherwise it gets a 📣 card.")}
+        />
         <GalleryField value={f.photos} onChange={(p) => set("photos", p)} category="campaigns" color={a.color} max={10} />
       </FormSection>
 
-      <FormSection step={4} title="When & where" color={a.strong}>
+      <FormSection step={4} title={t("mobile.admin.campaignsSectionWhen", "When & where")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label="Starts (optional)" value={f.startsAt} onChangeText={(t) => set("startsAt", t)} placeholder="YYYY-MM-DD HH:mm" hint={startsIso ? readableDateTime(startsIso) : "Your local time"} />
+            <TextField
+              label={t("mobile.admin.campaignsStarts", "Starts (optional)")}
+              value={f.startsAt}
+              onChangeText={(v) => set("startsAt", v)}
+              placeholder="YYYY-MM-DD HH:mm"
+              hint={startsIso ? readableDateTime(startsIso) : t("mobile.admin.campaignsLocalTime", "Your local time")}
+            />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label="Ends (optional)" value={f.endsAt} onChangeText={(t) => set("endsAt", t)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso) : undefined} />
+            <TextField label={t("mobile.admin.campaignsEnds", "Ends (optional)")} value={f.endsAt} onChangeText={(v) => set("endsAt", v)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso) : undefined} />
           </View>
         </View>
         <SelectField
-          label="Country"
+          label={t("mobile.admin.campaignsCountry", "Country")}
           value={f.countryId}
           options={(countries.data ?? []).map((x) => ({ value: x.id, label: x.name, emoji: x.emojiFlag }))}
           onChange={(v) => set("countryId", v)}
           onClear={() => set("countryId", "")}
-          clearLabel="Everywhere"
-          placeholder="Everywhere"
+          clearLabel={t("mobile.admin.campaignsEverywhere", "Everywhere")}
+          placeholder={t("mobile.admin.campaignsEverywhere", "Everywhere")}
           searchable
         />
         <SelectField
-          label="Chat room"
+          label={t("mobile.admin.campaignsChatRoom", "Chat room")}
           value={f.chatRoomId}
           options={(rooms.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name, hint: `/${r.slug}` }))}
           onChange={(v) => set("chatRoomId", v)}
           onClear={() => set("chatRoomId", "")}
-          clearLabel="No chat room"
-          placeholder="No chat room"
+          clearLabel={t("mobile.admin.campaignsNoChatRoom", "No chat room")}
+          placeholder={t("mobile.admin.campaignsNoChatRoom", "No chat room")}
           searchable
         />
       </FormSection>
 
       {c ? <Attachments campaign={c} /> : (
         <AppText variant="caption" tone="muted" align="center">
-          Save the campaign first, then attach articles and events.
+          {t("mobile.admin.campaignsSaveFirst", "Save the campaign first, then attach articles and events.")}
         </AppText>
       )}
 
       {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.campaignsDangerZone", "Danger zone ⚠️")}</AppText>
           <AppText variant="caption" tone="muted">
-            Only an owner or admin can delete campaigns.
+            {t("mobile.admin.campaignsDeleteOwnerOnly", "Only an owner or admin can delete campaigns.")}
           </AppText>
           <View style={{ flexDirection: "row" }}>
-            <Button title="Delete campaign" icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+            <Button title={t("mobile.admin.campaignsDeleteCampaign", "Delete campaign")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
           </View>
         </Card>
       ) : null}

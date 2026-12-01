@@ -9,8 +9,9 @@
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { isLockedError, plural, roomTitle, useChatMembers, useChatRoom, useDecideJoinRequest, useJoinRequests, useJoinRoom, useLeaveRoom } from "@/features/chat";
+import { isLockedError, memberCount, roomTitle, useChatMembers, useChatRoom, useDecideJoinRequest, useJoinRequests, useJoinRoom, useLeaveRoom } from "@/features/chat";
 import { useSession } from "@/features/auth";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Button, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, StatusPill, toast } from "@/ui";
@@ -25,6 +26,7 @@ export default function RoomMembers() {
   const { slug: raw } = useLocalSearchParams<{ slug: string }>();
   const slug = typeof raw === "string" ? raw : "";
   const { colors, spacing } = useTheme();
+  const t = useT();
   const a = useArea("chat");
   const me = useSession((s) => s.user);
   const room = useChatRoom(slug);
@@ -42,33 +44,36 @@ export default function RoomMembers() {
     const out: Row[] = [];
     const pending = requests.data ?? [];
     if (pending.length) {
-      out.push({ kind: "heading", key: "h-req", label: "Join requests", count: pending.length });
+      out.push({ kind: "heading", key: "h-req", label: t("mobile.chat.joinRequests", "Join requests"), count: pending.length });
       pending.forEach((q) => out.push({ kind: "request", key: `req-${q.userId}`, q }));
     }
     if (mods.length) {
-      out.push({ kind: "heading", key: "h-mod", label: "Moderators", count: mods.length });
+      out.push({ kind: "heading", key: "h-mod", label: t("mobile.chat.moderators", "Moderators"), count: mods.length });
       mods.forEach((m) => out.push({ kind: "member", key: m.userId, m }));
     }
     if (rest.length) {
-      out.push({ kind: "heading", key: "h-mem", label: "Members", count: rest.length });
+      out.push({ kind: "heading", key: "h-mem", label: t("mobile.chat.members", "Members"), count: rest.length });
       rest.forEach((m) => out.push({ kind: "member", key: m.userId, m }));
     }
     return out;
-  }, [members.data, requests.data]);
+  }, [members.data, requests.data, t]);
 
   const onLeave = async () => {
     if (!r) return;
     const ok = await confirmAction({
-      title: `Leave ${r.name}?`,
-      message: r.tier === "PUBLIC" ? "It leaves “Your rooms” and you stop getting unread counts. You can rejoin any time." : "You won't be able to read this room until you join again.",
-      confirmText: "Leave",
-      cancelText: "Stay",
+      title: t("mobile.chat.leaveConfirmTitle", "Leave {name}?", { name: r.name }),
+      message:
+        r.tier === "PUBLIC"
+          ? t("mobile.chat.leaveConfirmPublic", "It leaves “Your rooms” and you stop getting unread counts. You can rejoin any time.")
+          : t("mobile.chat.leaveConfirmPrivate", "You won't be able to read this room until you join again."),
+      confirmText: t("mobile.chat.leave", "Leave"),
+      cancelText: t("mobile.chat.stay", "Stay"),
       destructive: true,
     });
     if (!ok) return;
     leave.mutate(undefined, {
       onSuccess: () => {
-        toast(`You left ${r.name}.`, "success");
+        toast(t("mobile.chat.leftRoom", "You left {name}.", { name: r.name }), "success");
         router.dismissTo("/chatrooms");
       },
     });
@@ -80,17 +85,25 @@ export default function RoomMembers() {
     r?.isMember ? (
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-          {r.isModerator ? "You're a moderator here 🛡️" : "You're a member of this room."}
+          {r.isModerator ? t("mobile.chat.youAreModerator", "You're a moderator here 🛡️") : t("mobile.chat.youAreMember", "You're a member of this room.")}
         </AppText>
-        <Button title="Leave room" icon="logout" variant="danger" size="sm" loading={leave.isPending} loadingTitle="Leaving…" onPress={() => void onLeave()} />
+        <Button
+          title={t("mobile.chat.leaveRoom", "Leave room")}
+          icon="logout"
+          variant="danger"
+          size="sm"
+          loading={leave.isPending}
+          loadingTitle={t("mobile.chat.leaving", "Leaving…")}
+          onPress={() => void onLeave()}
+        />
       </View>
     ) : null;
 
   return (
     <PageList<Row>
       area="chat"
-      title="Who's here 👥"
-      subtitle={r ? `${roomTitle(r)} · ${plural(r.memberCount, "member")}` : undefined}
+      title={t("mobile.chat.whosHereTitle", "Who's here 👥")}
+      subtitle={r ? `${roomTitle(r)} · ${memberCount(t, r.memberCount)}` : undefined}
       intro={intro}
       data={locked ? [] : rows}
       keyExtractor={(x) => x.key}
@@ -111,24 +124,29 @@ export default function RoomMembers() {
               {item.q.userName}
             </AppText>
             <Button
-              title="Approve"
+              title={t("mobile.chat.approve", "Approve")}
               icon="check"
               size="sm"
               color={a.strong}
               disabled={decide.isPending}
-              accessibilityLabel={`Approve ${item.q.userName}'s request to join`}
+              accessibilityLabel={t("mobile.chat.approveRequestA11y", "Approve {name}'s request to join", { name: item.q.userName })}
               onPress={() => decide.mutate({ userId: item.q.userId, action: "approve" })}
             />
             <Button
-              title="Decline"
+              title={t("mobile.chat.decline", "Decline")}
               size="sm"
               variant="tonal"
               color={a.color}
               textColor={a.text}
               disabled={decide.isPending}
-              accessibilityLabel={`Decline ${item.q.userName}'s request to join`}
+              accessibilityLabel={t("mobile.chat.declineRequestA11y", "Decline {name}'s request to join", { name: item.q.userName })}
               onPress={() =>
-                void confirmAction({ title: `Decline ${item.q.userName}?`, message: "They'll be told, and can ask again later.", confirmText: "Decline", destructive: true }).then(
+                void confirmAction({
+                  title: t("mobile.chat.declineConfirmTitle", "Decline {name}?", { name: item.q.userName }),
+                  message: t("mobile.chat.declineConfirmMessage", "They'll be told, and can ask again later."),
+                  confirmText: t("mobile.chat.decline", "Decline"),
+                  destructive: true,
+                }).then(
                   (ok) => ok && decide.mutate({ userId: item.q.userId, action: "decline" }),
                 )
               }
@@ -142,16 +160,23 @@ export default function RoomMembers() {
           <Pressable
             onPress={() => router.push({ pathname: "/u/[id]", params: { id: item.m.userId } })}
             accessibilityRole="button"
-            accessibilityLabel={`${item.m.userName}${item.m.role === "MODERATOR" ? ", moderator" : ""}${item.m.userId === me?.id ? ", you" : ""}. Open profile`}
+            accessibilityLabel={
+              item.m.role === "MODERATOR"
+                ? item.m.userId === me?.id
+                  ? t("mobile.chat.memberA11yModYou", "{name}, moderator, you. Open profile", { name: item.m.userName })
+                  : t("mobile.chat.memberA11yMod", "{name}, moderator. Open profile", { name: item.m.userName })
+                : item.m.userId === me?.id
+                  ? t("mobile.chat.memberA11yYou", "{name}, you. Open profile", { name: item.m.userName })
+                  : t("mobile.chat.memberA11y", "{name}. Open profile", { name: item.m.userName })
+            }
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingVertical: spacing.xs, opacity: pressed ? 0.7 : 1 })}
           >
             <Avatar uri={item.m.userAvatar} name={item.m.userName} size={40} color={a.strong} ringColor={item.m.role === "MODERATOR" ? a.color : undefined} />
             <View style={{ flex: 1, gap: spacing.xxs }}>
               <AppText variant="label" numberOfLines={1}>
-                {item.m.userName}
-                {item.m.userId === me?.id ? " (you)" : ""}
+                {item.m.userId === me?.id ? t("mobile.chat.nameYou", "{name} (you)", { name: item.m.userName }) : item.m.userName}
               </AppText>
-              {item.m.role === "MODERATOR" ? <StatusPill label="🛡️ Moderator" color={a.text} /> : null}
+              {item.m.role === "MODERATOR" ? <StatusPill label={t("mobile.chat.moderatorPill", "🛡️ Moderator")} color={a.text} /> : null}
             </View>
             <Icon name="chevron-right" size={20} color={colors.textSubtle} />
           </Pressable>
@@ -164,23 +189,35 @@ export default function RoomMembers() {
           <ErrorView error={room.error} onRetry={() => void room.refetch()} />
         ) : locked ? (
           r?.banned ? (
-            <EmptyState emoji="🔒" title="Members are private" message="You can't join this room." color={a.color} />
+            <EmptyState emoji="🔒" title={t("mobile.chat.membersPrivate", "Members are private")} message={t("mobile.chat.cantJoin", "You can't join this room.")} color={a.color} />
           ) : r?.requestPending ? (
-            <EmptyState emoji="⏳" title="Request sent — pending" message="A moderator will review your request. You'll see who's here once you're in." color={a.color} />
+            <EmptyState
+              emoji="⏳"
+              title={t("mobile.chat.requestPendingTitle", "Request sent — pending")}
+              message={t("mobile.chat.requestPendingMembers", "A moderator will review your request. You'll see who's here once you're in.")}
+              color={a.color}
+            />
           ) : (
             <EmptyState
               emoji="🔒"
-              title="Join to see who's here"
-              message="Only members can see the roster of this room."
+              title={t("mobile.chat.joinToSee", "Join to see who's here")}
+              message={t("mobile.chat.joinToSeeHint", "Only members can see the roster of this room.")}
               color={a.color}
-              actionLabel={join.isPending ? "Sending…" : r?.joinNeedsApproval ? "Request to join" : "Join room"}
+              actionLabel={join.isPending ? t("mobile.chat.sending", "Sending…") : r?.joinNeedsApproval ? t("mobile.chat.requestToJoin", "Request to join") : t("mobile.chat.joinRoom", "Join room")}
               onAction={() => join.mutate()}
             />
           )
         ) : members.isError ? (
           <ErrorView error={members.error} onRetry={() => void members.refetch()} />
         ) : (
-          <EmptyState emoji="🌱" title="No members yet" message="Be the first — say hello in the room." color={a.color} actionLabel="Back to the room" onAction={() => router.back()} />
+          <EmptyState
+            emoji="🌱"
+            title={t("mobile.chat.noMembers", "No members yet")}
+            message={t("mobile.chat.noMembersHint", "Be the first — say hello in the room.")}
+            color={a.color}
+            actionLabel={t("mobile.chat.backToRoom", "Back to the room")}
+            onAction={() => router.back()}
+          />
         )
       }
     />

@@ -4,6 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys, request } from "@/lib/api";
+import { msg, type Msg } from "@/lib/i18n";
 import type { Account } from "@/types/api-types";
 
 export const progressApi = {
@@ -19,20 +20,20 @@ export const progressApi = {
     }),
 };
 
-/** Picker options (unit and emoji mirror the server registry). */
-export const STREAK_KINDS: readonly { kind: Account.AccountStreakKind; label: string; emoji: string; unit: string }[] = [
-  { kind: "SOBER", label: "Sober", emoji: "🌱", unit: "days sober" },
-  { kind: "MEDITATION", label: "Meditation", emoji: "🕯️", unit: "days meditating" },
-  { kind: "VOLUNTEERING", label: "Volunteering", emoji: "🤝", unit: "days volunteering" },
-  { kind: "JOURNALING", label: "Journaling", emoji: "📓", unit: "days journaling" },
-  { kind: "CUSTOM", label: "Something else", emoji: "⭐", unit: "days" },
+/** Picker options (unit and emoji mirror the server registry). Labels: `t.msg(k.label)`. */
+export const STREAK_KINDS: readonly { kind: Account.AccountStreakKind; label: Msg; emoji: string; unit: Msg }[] = [
+  { kind: "SOBER", label: msg("mobile.progress.kindSober", "Sober"), emoji: "🌱", unit: msg("mobile.progress.unitSober", "days sober") },
+  { kind: "MEDITATION", label: msg("mobile.progress.kindMeditation", "Meditation"), emoji: "🕯️", unit: msg("mobile.progress.unitMeditation", "days meditating") },
+  { kind: "VOLUNTEERING", label: msg("mobile.progress.kindVolunteering", "Volunteering"), emoji: "🤝", unit: msg("mobile.progress.unitVolunteering", "days volunteering") },
+  { kind: "JOURNALING", label: msg("mobile.progress.kindJournaling", "Journaling"), emoji: "📓", unit: msg("mobile.progress.unitJournaling", "days journaling") },
+  { kind: "CUSTOM", label: msg("mobile.progress.kindCustom", "Something else"), emoji: "⭐", unit: msg("mobile.progress.unitDays", "days") },
 ];
 
-export const BADGE_GROUPS: readonly { group: Account.AccountBadgeGroup; label: string; emoji: string }[] = [
-  { group: "recovery", label: "Recovery", emoji: "🌿" },
-  { group: "writing", label: "Writing", emoji: "✍️" },
-  { group: "community", label: "Community", emoji: "💬" },
-  { group: "action", label: "Taking action", emoji: "🚶" },
+export const BADGE_GROUPS: readonly { group: Account.AccountBadgeGroup; label: Msg; emoji: string }[] = [
+  { group: "recovery", label: msg("mobile.progress.badgeGroupRecovery", "Recovery"), emoji: "🌿" },
+  { group: "writing", label: msg("mobile.progress.badgeGroupWriting", "Writing"), emoji: "✍️" },
+  { group: "community", label: msg("mobile.progress.badgeGroupCommunity", "Community"), emoji: "💬" },
+  { group: "action", label: msg("mobile.progress.badgeGroupAction", "Taking action"), emoji: "🚶" },
 ];
 
 /** Today's date as YYYY-MM-DD in UTC (what the server compares against). */

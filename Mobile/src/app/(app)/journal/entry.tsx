@@ -3,6 +3,7 @@ import { TextInput } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { JOURNAL_MAX, useJournalEntry, useSaveJournalEntry } from "@/features/journal";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Card, GradientButton, Page, StickyBar, toast } from "@/ui";
@@ -10,6 +11,7 @@ import { AppText, Card, GradientButton, Page, StickyBar, toast } from "@/ui";
 export default function JournalEntryScreen() {
   const { colors, spacing, typography } = useTheme();
   const a = useArea("journal");
+  const t = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const entry = useJournalEntry(id);
   const save = useSaveJournalEntry();
@@ -19,14 +21,19 @@ export default function JournalEntryScreen() {
   const original = entry?.body ?? "";
   const trimmed = body.trim();
   const changed = trimmed !== original.trim();
-  const blocker = trimmed.length === 0 ? "Write something first." : trimmed.length > JOURNAL_MAX ? "That's longer than the journal allows." : null;
+  const blocker =
+    trimmed.length === 0
+      ? t("mobile.journal.writeFirst", "Write something first.")
+      : trimmed.length > JOURNAL_MAX
+        ? t("mobile.journal.tooLong", "That's longer than the journal allows.")
+        : null;
 
   const submit = () =>
     save.mutate(
       { id, body: trimmed },
       {
         onSuccess: () => {
-          toast(id ? "Entry updated ✨" : "Saved to your journal 📓", "success");
+          toast(id ? t("mobile.journal.entryUpdated", "Entry updated ✨") : t("mobile.journal.savedToJournal", "Saved to your journal 📓"), "success");
           router.back();
         },
         onError: (e) => toast(errorMessage(e), "error"),
@@ -34,25 +41,33 @@ export default function JournalEntryScreen() {
     );
 
   const leave = async () => {
-    if (changed && !(await confirmAction({ title: "Discard your changes?", confirmText: "Discard", destructive: true }))) return;
+    if (changed && !(await confirmAction({ title: t("mobile.journal.discardTitle", "Discard your changes?"), confirmText: t("mobile.journal.discard", "Discard"), destructive: true }))) return;
     router.back();
   };
 
   return (
     <Page
       area="journal"
-      title={id ? "Edit entry ✏️" : "New entry ✍️"}
-      subtitle="Private. Only you can see this."
+      title={id ? t("mobile.journal.editTitle", "Edit entry ✏️") : t("mobile.journal.newTitle", "New entry ✍️")}
+      subtitle={t("mobile.journal.entrySubtitle", "Private. Only you can see this.")}
       back
       onBack={() => void leave()}
       footer={
         <StickyBar
-          status={blocker ?? (changed ? `${trimmed.length.toLocaleString()} characters · ready to save ✨` : "No changes yet")}
+          status={
+            blocker ??
+            (changed
+              ? t.plural("mobile.journal.readyToSave", trimmed.length, {
+                  one: "{count} character · ready to save ✨",
+                  other: "{count} characters · ready to save ✨",
+                })
+              : t("mobile.journal.noChanges", "No changes yet"))
+          }
           statusTone={blocker && trimmed.length > 0 ? "danger" : changed && !blocker ? "success" : "muted"}
         >
           <GradientButton
-            title={id ? "Save changes" : "Save entry"}
-            loadingTitle="Saving…"
+            title={id ? t("mobile.journal.saveChanges", "Save changes") : t("mobile.journal.saveEntry", "Save entry")}
+            loadingTitle={t("mobile.journal.saving", "Saving…")}
             loading={save.isPending}
             disabled={!!blocker || !changed}
             gradient={[a.strong, a.deep]}
@@ -73,9 +88,9 @@ export default function JournalEntryScreen() {
           multiline
           autoFocus={!id}
           maxLength={JOURNAL_MAX}
-          placeholder="What's on your mind today?"
+          placeholder={t("mobile.journal.entryPlaceholder", "What's on your mind today?")}
           placeholderTextColor={colors.textSubtle}
-          accessibilityLabel="Journal entry"
+          accessibilityLabel={t("mobile.journal.entryA11y", "Journal entry")}
           style={[typography.body, { minHeight: 260, fontSize: 17, lineHeight: 26, color: colors.text, textAlignVertical: "top" }]}
         />
       </Card>

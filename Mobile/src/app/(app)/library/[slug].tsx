@@ -6,12 +6,14 @@ import { compact, useLibraryTheme, useThemeClips } from "@/features/content";
 import { ClipTile, useClipGridWidth } from "@/features/content/components/ClipTile";
 import { LibraryFollowButton, useThemeFollow } from "@/features/content/components/LibraryThemeCard";
 import { isApiError } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, LoadingView, Markdown, Page, PageList, StatTile } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTotal: number }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("library");
   const follow = useThemeFollow(theme);
   const emoji = theme.emoji ?? a.emoji;
@@ -41,8 +43,8 @@ function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTot
         </View>
       </View>
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <StatTile emoji="🎬" value={compact(clipTotal || theme.clipCount)} label={(clipTotal || theme.clipCount) === 1 ? "clip" : "clips"} color={a.color} />
-        <StatTile emoji="💜" value={compact(follow.count)} label={follow.count === 1 ? "follower" : "followers"} color={a.color} />
+        <StatTile emoji="🎬" value={compact(clipTotal || theme.clipCount)} label={t.plural("mobile.library.clipWord", clipTotal || theme.clipCount, { one: "clip", other: "clips" })} color={a.color} />
+        <StatTile emoji="💜" value={compact(follow.count)} label={t.plural("mobile.library.followerWord", follow.count, { one: "follower", other: "followers" })} color={a.color} />
       </View>
       {theme.about ? (
         <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -56,6 +58,7 @@ function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTot
 export default function LibraryThemeScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("library");
   const theme = useLibraryTheme(slug);
   const clips = useThemeClips(theme.data?.id);
@@ -64,16 +67,16 @@ export default function LibraryThemeScreen() {
 
   if (!theme.data) {
     return (
-      <Page area="library" title="Video library 🎬" back>
+      <Page area="library" title={t("mobile.library.title", "Video library 🎬")} back>
         {theme.isPending ? (
           <LoadingView />
         ) : isApiError(theme.error) && theme.error.status === 404 ? (
           <EmptyState
             emoji="🔭"
-            title="This theme isn't here"
-            message="It may have been retired, or the link is wrong."
+            title={t("mobile.library.themeMissingTitle", "This theme isn't here")}
+            message={t("mobile.library.themeMissingMessage", "It may have been retired, or the link is wrong.")}
             color={a.color}
-            actionLabel="Back to the library"
+            actionLabel={t("mobile.library.backToLibrary", "Back to the library")}
             onAction={() => (router.canGoBack() ? router.back() : router.replace("/library"))}
           />
         ) : (
@@ -83,26 +86,31 @@ export default function LibraryThemeScreen() {
     );
   }
 
-  const t = theme.data;
+  const th = theme.data;
   return (
     <PageList
       area="library"
-      title={`${t.name} ${t.emoji ?? a.emoji}`}
+      title={`${th.name} ${th.emoji ?? a.emoji}`}
       back
-      intro={<ThemeIntro theme={t} clipTotal={clips.total} />}
+      intro={<ThemeIntro theme={th} clipTotal={clips.total} />}
       data={clips.clips}
       keyExtractor={(x) => x.id}
       numColumns={2}
       columnWrapperStyle={{ gap }}
       ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-      renderItem={({ item }) => <ClipTile clip={item} width={tile} onPress={() => router.push({ pathname: "/library/clip/[id]", params: { id: item.id, theme: t.slug } })} />}
+      renderItem={({ item }) => <ClipTile clip={item} width={tile} onPress={() => router.push({ pathname: "/library/clip/[id]", params: { id: item.id, theme: th.slug } })} />}
       ListEmptyComponent={
         clips.isPending ? (
           <LoadingView />
         ) : clips.isError ? (
           <ErrorView error={clips.error} onRetry={() => void clips.refetch()} />
         ) : (
-          <EmptyState emoji={t.emoji ?? a.emoji} title="No clips here yet" message="New clips for this theme are on their way. Follow it to see them first." color={a.color} />
+          <EmptyState
+            emoji={th.emoji ?? a.emoji}
+            title={t("mobile.library.noClipsTitle", "No clips here yet")}
+            message={t("mobile.library.noClipsMessage", "New clips for this theme are on their way. Follow it to see them first.")}
+            color={a.color}
+          />
         )
       }
       onEndReachedThreshold={0.5}

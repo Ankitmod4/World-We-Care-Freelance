@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/api";
+import { getT } from "@/lib/i18n";
 import { toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { donationsApi, payoutsApi } from "./api";
@@ -76,7 +77,10 @@ export function useCancelPayout() {
       if (ctx?.before) qc.setQueryData(moneyKeys.payouts, ctx.before);
       toast(errorMessage(err), "error");
     },
-    onSuccess: () => toast("Request cancelled — the money is back in your balance.", "success"),
+    onSuccess: () => {
+      const t = getT();
+      toast(t("mobile.money.payoutCancelled", "Request cancelled — the money is back in your balance."), "success");
+    },
     onSettled: () => refreshMoney(qc),
   });
 }
@@ -120,7 +124,10 @@ export function useRemovePayoutMethod() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: payoutsApi.removeMethod,
-    onSuccess: () => toast("Payout method removed.", "success"),
+    onSuccess: () => {
+      const t = getT();
+      toast(t("mobile.money.methodRemoved", "Payout method removed."), "success");
+    },
     onError: (err) => toast(errorMessage(err), "error"),
     onSettled: () => refreshMoney(qc),
   });

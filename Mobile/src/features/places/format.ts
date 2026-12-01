@@ -5,33 +5,55 @@
  */
 import { Linking, Platform } from "react-native";
 import * as WebBrowser from "expo-web-browser";
+import { getT, msg, type Msg } from "@/lib/i18n";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
-export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
-export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
-/** Same order and words as the website (place-report-kinds.ts). */
-export const PLACE_REPORT_KINDS: readonly { value: PM.PlaceReportKind; label: string; emoji: string }[] = [
-  { value: "CLOSED_DOWN", label: "It has closed down", emoji: "🚪" },
-  { value: "MOVED", label: "It has moved", emoji: "🚚" },
-  { value: "WRONG_DETAILS", label: "The details are wrong", emoji: "✏️" },
-  { value: "DUPLICATE", label: "It's listed twice", emoji: "👯" },
-  { value: "NOT_APPROPRIATE", label: "It doesn't belong here", emoji: "🚫" },
-  { value: "OTHER", label: "Something else", emoji: "💬" },
+/** Sunday-first, like `Date.getDay()`. Translate with `t.msg()`. */
+export const DAY_NAMES: readonly Msg[] = [
+  msg("mobile.places.daySunday", "Sunday"),
+  msg("mobile.places.dayMonday", "Monday"),
+  msg("mobile.places.dayTuesday", "Tuesday"),
+  msg("mobile.places.dayWednesday", "Wednesday"),
+  msg("mobile.places.dayThursday", "Thursday"),
+  msg("mobile.places.dayFriday", "Friday"),
+  msg("mobile.places.daySaturday", "Saturday"),
+];
+export const DAY_SHORT: readonly Msg[] = [
+  msg("mobile.places.daySunShort", "Sun"),
+  msg("mobile.places.dayMonShort", "Mon"),
+  msg("mobile.places.dayTueShort", "Tue"),
+  msg("mobile.places.dayWedShort", "Wed"),
+  msg("mobile.places.dayThuShort", "Thu"),
+  msg("mobile.places.dayFriShort", "Fri"),
+  msg("mobile.places.daySatShort", "Sat"),
 ];
 
-/** Fixed type order + emoji, used before /api/public/place-types has loaded. */
-export const PLACE_TYPES: readonly { value: PM.PlaceType; label: string; emoji: string }[] = [
-  { value: "RECOVERY_PROGRAM", label: "Recovery program", emoji: "🌱" },
-  { value: "CLINIC", label: "Clinic", emoji: "🏥" },
-  { value: "COUNSELLING", label: "Counselling", emoji: "🗣" },
-  { value: "CHURCH", label: "Church or faith group", emoji: "⛪" },
-  { value: "FOOD_BANK", label: "Food bank", emoji: "🥫" },
-  { value: "ANIMAL_SHELTER", label: "Animal shelter", emoji: "🐕" },
-  { value: "SHELTER", label: "Shelter or housing", emoji: "🏠" },
-  { value: "COMMUNITY_CENTRE", label: "Community centre", emoji: "🏛" },
-  { value: "DONATING_BUSINESS", label: "Donating business", emoji: "🛍" },
-  { value: "OTHER", label: "Other", emoji: "📍" },
+/** Same order and words as the website (place-report-kinds.ts). */
+export const PLACE_REPORT_KINDS: readonly { value: PM.PlaceReportKind; label: Msg; emoji: string }[] = [
+  { value: "CLOSED_DOWN", label: msg("mobile.places.reportClosedDown", "It has closed down"), emoji: "🚪" },
+  { value: "MOVED", label: msg("mobile.places.reportMoved", "It has moved"), emoji: "🚚" },
+  { value: "WRONG_DETAILS", label: msg("mobile.places.reportWrongDetails", "The details are wrong"), emoji: "✏️" },
+  { value: "DUPLICATE", label: msg("mobile.places.reportDuplicate", "It's listed twice"), emoji: "👯" },
+  { value: "NOT_APPROPRIATE", label: msg("mobile.places.reportNotAppropriate", "It doesn't belong here"), emoji: "🚫" },
+  { value: "OTHER", label: msg("mobile.places.reportOther", "Something else"), emoji: "💬" },
+];
+
+/**
+ * Fixed type order + emoji, used before /api/public/place-types has loaded.
+ * Labels and blurbs are the same English as the server's fixed list
+ * (worldwecare.com/src/lib/places.ts), so the app translates them here.
+ */
+export const PLACE_TYPES: readonly { value: PM.PlaceType; label: Msg; blurb: Msg; emoji: string }[] = [
+  { value: "RECOVERY_PROGRAM", label: msg("mobile.places.typeRecovery", "Recovery program"), blurb: msg("mobile.places.typeRecoveryBlurb", "Meetings, treatment and the people who run them."), emoji: "🌱" },
+  { value: "CLINIC", label: msg("mobile.places.typeClinic", "Clinic"), blurb: msg("mobile.places.typeClinicBlurb", "Walk-in care, prescriptions and testing."), emoji: "🏥" },
+  { value: "COUNSELLING", label: msg("mobile.places.typeCounselling", "Counselling"), blurb: msg("mobile.places.typeCounsellingBlurb", "Talking therapy, one to one or in a group."), emoji: "🗣" },
+  { value: "CHURCH", label: msg("mobile.places.typeChurch", "Church or faith group"), blurb: msg("mobile.places.typeChurchBlurb", "Congregations and the help they hand out."), emoji: "⛪" },
+  { value: "FOOD_BANK", label: msg("mobile.places.typeFoodBank", "Food bank"), blurb: msg("mobile.places.typeFoodBankBlurb", "Parcels, pantries and hot meals."), emoji: "🥫" },
+  { value: "ANIMAL_SHELTER", label: msg("mobile.places.typeAnimalShelter", "Animal shelter"), blurb: msg("mobile.places.typeAnimalShelterBlurb", "Rescues, fosters and somewhere to volunteer."), emoji: "🐕" },
+  { value: "SHELTER", label: msg("mobile.places.typeShelter", "Shelter or housing"), blurb: msg("mobile.places.typeShelterBlurb", "A bed tonight, and help finding one for longer."), emoji: "🏠" },
+  { value: "COMMUNITY_CENTRE", label: msg("mobile.places.typeCommunityCentre", "Community centre"), blurb: msg("mobile.places.typeCommunityCentreBlurb", "Halls, groups and noticeboards worth reading."), emoji: "🏛" },
+  { value: "DONATING_BUSINESS", label: msg("mobile.places.typeDonatingBusiness", "Donating business"), blurb: msg("mobile.places.typeDonatingBusinessBlurb", "Local shops putting something back."), emoji: "🛍" },
+  { value: "OTHER", label: msg("mobile.places.typeOther", "Other"), blurb: msg("mobile.places.typeOtherBlurb", "Everything that doesn't fit the rest."), emoji: "📍" },
 ];
 
 export const isPlaceType = (v: string): v is PM.PlaceType => PLACE_TYPES.some((t) => t.value === v);
@@ -74,10 +96,10 @@ export function cleanHours(raw: readonly PM.PlaceOpeningHour[] | null | undefine
 
 export type OpenState = { state: "open" | "closed" | "unknown"; label: string };
 
-/** One day's row as text: "09:00–17:00", "Closed", or null when not listed. */
+/** One day's row as text: "09:00–17:00", "Closed" (translated), or null when not listed. */
 export function dayText(h: PM.PlaceOpeningHour | undefined): string | null {
   if (!h) return null;
-  if (h.closed) return "Closed";
+  if (h.closed) return getT()("mobile.places.closed", "Closed");
   if (isValidTime(h.opens) && isValidTime(h.closes)) return `${tidyTime(h.opens)}–${tidyTime(h.closes)}`;
   return null;
 }
@@ -87,8 +109,9 @@ export function dayText(h: PM.PlaceOpeningHour | undefined): string | null {
  * Handles rows that run past midnight (closes earlier than opens).
  */
 export function openState(raw: readonly PM.PlaceOpeningHour[] | null | undefined, now: Date = new Date()): OpenState {
+  const t = getT();
   const hours = cleanHours(raw);
-  if (!hours.some((h) => h.closed || (isValidTime(h.opens) && isValidTime(h.closes)))) return { state: "unknown", label: "Hours not listed" };
+  if (!hours.some((h) => h.closed || (isValidTime(h.opens) && isValidTime(h.closes)))) return { state: "unknown", label: t("mobile.places.hoursNotListed", "Hours not listed") };
   const day = now.getDay();
   const mins = now.getHours() * 60 + now.getMinutes();
   const span = (h: PM.PlaceOpeningHour | undefined) => {
@@ -100,21 +123,31 @@ export function openState(raw: readonly PM.PlaceOpeningHour[] | null | undefined
 
   // Last night's late session still running?
   const y = span(hours.find((h) => h.day === (day + 6) % 7));
-  if (y && y.c < y.o && mins < y.c) return { state: "open", label: `Open until ${fmt(y.c)}` };
+  if (y && y.c < y.o && mins < y.c) return { state: "open", label: t("mobile.places.openUntil", "Open until {time}", { time: fmt(y.c) }) };
 
-  const t = span(hours.find((h) => h.day === day));
-  if (t) {
-    const overnight = t.c < t.o;
-    if (mins >= t.o && (overnight || mins < t.c)) return { state: "open", label: `Open until ${fmt(t.c)}` };
-    if (mins < t.o) return { state: "closed", label: `Closed · opens ${fmt(t.o)}` };
+  const today = span(hours.find((h) => h.day === day));
+  if (today) {
+    const overnight = today.c < today.o;
+    if (mins >= today.o && (overnight || mins < today.c)) return { state: "open", label: t("mobile.places.openUntil", "Open until {time}", { time: fmt(today.c) }) };
+    if (mins < today.o) return { state: "closed", label: t("mobile.places.closedOpensAt", "Closed · opens {time}", { time: fmt(today.o) }) };
   }
   // Next opening in the coming week.
   for (let i = 1; i <= 7; i++) {
     const d = (day + i) % 7;
     const n = span(hours.find((h) => h.day === d));
-    if (n) return { state: "closed", label: `Closed · opens ${i === 1 ? "tomorrow" : DAY_SHORT[d]} ${fmt(n.o)}` };
+    if (n) {
+      const time = fmt(n.o);
+      const short = DAY_SHORT[d];
+      return {
+        state: "closed",
+        label:
+          i === 1 || !short
+            ? t("mobile.places.closedOpensTomorrow", "Closed · opens tomorrow {time}", { time })
+            : t("mobile.places.closedOpensDay", "Closed · opens {day} {time}", { day: t.msg(short), time }),
+      };
+    }
   }
-  return { state: "closed", label: "Closed" };
+  return { state: "closed", label: t("mobile.places.closed", "Closed") };
 }
 
 function fmt(m: number): string {
@@ -126,7 +159,49 @@ function fmt(m: number): string {
 type Locatable = { latitude?: number | null; longitude?: number | null; addressLine?: string | null; city?: string | null; postcode?: string | null; name?: string };
 
 const hasCoords = (p: Locatable): p is Locatable & { latitude: number; longitude: number } =>
-  typeof p.latitude === "number" && typeof p.longitude === "number" && !(p.latitude === 0 && p.longitude === 0);
+  typeof p.latitude === "number" && typeof p.longitude === "number" && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && !(p.latitude === 0 && p.longitude === 0);
+
+/** Has a usable map pin ((0,0) counts as "no coordinates", like the server). */
+export const isMappable = <T extends { latitude: number | null; longitude: number | null }>(p: T): p is T & { latitude: number; longitude: number } => hasCoords(p);
+
+/* ── map geometry ──────────────────────────────────────────── */
+
+export interface Bounds {
+  minLat: number;
+  maxLat: number;
+  minLng: number;
+  maxLng: number;
+}
+
+/**
+ * The box around some points, padded by 15% (and at least `minSpanDeg`) so
+ * pins don't sit on the edge. null for no points.
+ */
+export function boundsOf(points: readonly { lat: number; lng: number }[], minSpanDeg = 0.01): Bounds | null {
+  if (!points.length) return null;
+  const lats = points.map((p) => p.lat);
+  const lngs = points.map((p) => p.lng);
+  let [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+  const padLat = Math.max((maxLat - minLat) * 0.15, minSpanDeg / 2);
+  const padLng = Math.max((maxLng - minLng) * 0.15, minSpanDeg / 2);
+  minLat = Math.max(-85, minLat - padLat);
+  maxLat = Math.min(85, maxLat + padLat);
+  minLng = Math.max(-180, minLng - padLng);
+  maxLng = Math.min(180, maxLng + padLng);
+  return { minLat, maxLat, minLng, maxLng };
+}
+
+/** react-native-maps style region (centre + deltas) for a box. */
+export function regionOf(b: Bounds) {
+  return { latitude: (b.minLat + b.maxLat) / 2, longitude: (b.minLng + b.maxLng) / 2, latitudeDelta: b.maxLat - b.minLat, longitudeDelta: b.maxLng - b.minLng };
+}
+
+/** OpenStreetMap's embeddable map (web), framed on a box with an optional marker. */
+export function osmEmbedUrl(b: Bounds, marker?: { lat: number; lng: number } | null): string {
+  const f = (n: number) => n.toFixed(5);
+  const bbox = [f(b.minLng), f(b.minLat), f(b.maxLng), f(b.maxLat)].join(",");
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik${marker ? `&marker=${encodeURIComponent(`${f(marker.lat)},${f(marker.lng)}`)}` : ""}`;
+}
 
 export const addressOf = (p: Locatable) => [p.addressLine, p.city, p.postcode].filter((x): x is string => !!x && !!x.trim()).join(", ");
 
@@ -150,6 +225,10 @@ function nativeUrl(p: Locatable, route: boolean): string | null {
   if (Platform.OS === "ios") {
     if (route) return `http://maps.apple.com/?daddr=${q}`;
     return hasCoords(p) ? `http://maps.apple.com/?ll=${q}&q=${encodeURIComponent(p.name ?? target)}` : `http://maps.apple.com/?address=${q}`;
+  }
+  // Android: geo: lets the member pick any installed maps app for "show".
+  if (Platform.OS === "android" && !route) {
+    return hasCoords(p) ? `geo:${p.latitude},${p.longitude}?q=${p.latitude},${p.longitude}(${encodeURIComponent(p.name ?? "Place")})` : `geo:0,0?q=${q}`;
   }
   return route ? `https://www.google.com/maps/dir/?api=1&destination=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
@@ -195,8 +274,10 @@ export function openWebsite(url: string) {
   if (/^https?:\/\//i.test(u)) void WebBrowser.openBrowserAsync(u).catch(() => undefined);
 }
 
-/** "1.8 km" / "350 m". */
+/** "1.8 km" / "350 m", with the number in the app language. */
 export function distanceText(km: number | null | undefined): string | null {
   if (km === null || km === undefined || !Number.isFinite(km)) return null;
-  return km < 1 ? `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+  const t = getT();
+  if (km < 1) return t("mobile.places.distanceM", "{n} m", { n: t.number(Math.max(10, Math.round((km * 1000) / 10) * 10)) });
+  return t("mobile.places.distanceKm", "{n} km", { n: km < 10 ? t.number(km, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : t.number(Math.round(km)) });
 }

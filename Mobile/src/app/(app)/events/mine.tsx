@@ -3,29 +3,31 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { useMyEvents } from "@/features/content";
 import { EventCard, EventRow } from "@/features/content/components/EventCard";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
 import type { Content } from "@/types/api-types";
 
 type Tab = "hosting" | "going";
 
-const STATUS: Record<Content.EventStatus, { label: string; color: string; hint: string }> = {
-  PENDING: { label: "In review", color: statusColors.warning, hint: "A moderator will look at it soon — we'll notify you." },
-  APPROVED: { label: "Live", color: statusColors.success, hint: "It's on the calendar 🎉" },
-  REJECTED: { label: "Not approved", color: statusColors.danger, hint: "It wasn't approved." },
-  CANCELLED: { label: "Cancelled", color: statusColors.neutral, hint: "This event was cancelled." },
+const STATUS: Record<Content.EventStatus, { label: Msg; color: string; hint: Msg }> = {
+  PENDING: { label: msg("mobile.events.statusPending", "In review"), color: statusColors.warning, hint: msg("mobile.events.statusPendingHint", "A moderator will look at it soon — we'll notify you.") },
+  APPROVED: { label: msg("mobile.events.statusLive", "Live"), color: statusColors.success, hint: msg("mobile.events.statusLiveHint", "It's on the calendar 🎉") },
+  REJECTED: { label: msg("mobile.events.statusRejected", "Not approved"), color: statusColors.danger, hint: msg("mobile.events.statusRejectedHint", "It wasn't approved.") },
+  CANCELLED: { label: msg("mobile.events.cancelled", "Cancelled"), color: statusColors.neutral, hint: msg("mobile.events.statusCancelledHint", "This event was cancelled.") },
 };
 
 function HostedRow({ event }: { event: Content.MyHostedEvent }) {
   const { spacing, radius } = useTheme();
+  const t = useT();
   const s = STATUS[event.status];
   const viewable = event.status === "APPROVED" || event.status === "CANCELLED";
-  const note = event.status === "REJECTED" && event.rejectionReason ? `Reason: ${event.rejectionReason}` : s.hint;
+  const note = event.status === "REJECTED" && event.rejectionReason ? t("mobile.events.reason", "Reason: {reason}", { reason: event.rejectionReason }) : t.msg(s.hint);
   return (
     <EventRow
       event={event}
       onPress={viewable ? () => router.push(`/events/${event.slug}`) : undefined}
-      pills={<StatusPill label={s.label} color={s.color} />}
+      pills={<StatusPill label={t.msg(s.label)} color={s.color} />}
       footer={
         <View style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: alpha(s.color, "14") }}>
           <AppText variant="caption" tone="muted" style={event.status === "REJECTED" ? { color: s.color, fontWeight: "600" } : undefined}>
@@ -41,6 +43,7 @@ type Row = { kind: "hosted"; event: Content.MyHostedEvent } | { kind: "going"; e
 
 export default function MyEvents() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("events");
   const [tab, setTab] = useState<Tab>("hosting");
   const mine = useMyEvents();
@@ -53,28 +56,42 @@ export default function MyEvents() {
   ) : mine.isError ? (
     <ErrorView error={mine.error} onRetry={() => void mine.refetch()} />
   ) : tab === "hosting" ? (
-    <EmptyState emoji="🎪" title="You haven't hosted yet" message="Gather people for a clean-up, a meetup or a fundraiser — we'll review it quickly." color={a.color} actionLabel="Host an event" onAction={() => router.push("/events/new")} />
+    <EmptyState
+      emoji="🎪"
+      title={t("mobile.events.hostingEmptyTitle", "You haven't hosted yet")}
+      message={t("mobile.events.hostingEmptyMessage", "Gather people for a clean-up, a meetup or a fundraiser — we'll review it quickly.")}
+      color={a.color}
+      actionLabel={t("mobile.events.hostAnEvent", "Host an event")}
+      onAction={() => router.push("/events/new")}
+    />
   ) : (
-    <EmptyState emoji="🎟️" title="No plans yet" message="RSVP to an event and it'll show up here." color={a.color} actionLabel="Browse events" onAction={() => router.push("/events")} />
+    <EmptyState
+      emoji="🎟️"
+      title={t("mobile.events.goingEmptyTitle", "No plans yet")}
+      message={t("mobile.events.goingEmptyMessage", "RSVP to an event and it'll show up here.")}
+      color={a.color}
+      actionLabel={t("mobile.events.browseEvents", "Browse events")}
+      onAction={() => router.push("/events")}
+    />
   );
 
   return (
     <PageList<Row>
       area="events"
-      title="My events 🎟️"
-      subtitle="What you're hosting and where you're going."
+      title={t("mobile.events.mineTitle", "My events 🎟️")}
+      subtitle={t("mobile.events.mineSubtitle", "What you're hosting and where you're going.")}
       back
-      action={{ label: "Host", icon: "add", onPress: () => router.push("/events/new") }}
+      action={{ label: t("mobile.events.host", "Host"), icon: "add", onPress: () => router.push("/events/new") }}
       controls={
         <SegmentedControl<Tab>
           options={[
-            { value: "hosting", label: "Hosting", count: mine.data ? hosted.length : undefined },
-            { value: "going", label: "Going", count: mine.data ? going.length : undefined },
+            { value: "hosting", label: t("mobile.events.tabHosting", "Hosting"), count: mine.data ? hosted.length : undefined },
+            { value: "going", label: t("mobile.events.tabGoing", "Going"), count: mine.data ? going.length : undefined },
           ]}
           value={tab}
           onChange={setTab}
           color={a.strong}
-          accessibilityLabel="Which events to show"
+          accessibilityLabel={t("mobile.events.tabsA11y", "Which events to show")}
         />
       }
       data={rows}

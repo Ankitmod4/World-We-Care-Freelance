@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { Cover } from "@/features/content";
+import { useT } from "@/lib/i18n";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
@@ -41,7 +42,8 @@ export function TypePill({ meta, large }: { meta: PlaceTypeMeta; large?: boolean
 }
 
 export function DonorPill() {
-  return <BadgePill emoji="💝" label="Donor business" color={statusColors.gold} />;
+  const t = useT();
+  return <BadgePill emoji="💝" label={t("mobile.places.donorBusiness", "Donor business")} color={statusColors.gold} />;
 }
 
 export function BadgePill({ emoji, label, color }: { emoji: string; label: string; color: string }) {
@@ -87,8 +89,8 @@ export interface PlaceCardProps {
   meta: PlaceTypeMeta;
   onPress: () => void;
   /**
-   * Only when the list was fetched with a viewport (lat/lng/km). Without one the
-   * server still fills distanceKm (measured from 0,0 — a backend quirk), so it is hidden.
+   * Only when the list was fetched with a viewport (lat/lng/km) — "Near me".
+   * Without one distanceKm is null (older servers measured it from 0,0), so it stays hidden.
    */
   showDistance?: boolean;
 }
@@ -98,15 +100,19 @@ export const PlaceCard = memo(function PlaceCard({ place: p, meta, onPress, show
   const { colors, spacing, radius } = useTheme();
   const a = useArea("places");
   const save = usePlaceSave(p);
+  const t = useT();
   const dist = showDistance ? distanceText(p.distanceKm) : null;
-  const where = [p.city, dist ? `${dist} away` : null].filter((x): x is string => !!x).join(" · ");
+  const away = dist ? t("mobile.places.distanceAway", "{distance} away", { distance: dist }) : null;
+  const where = [p.city, away].filter((x): x is string => !!x).join(" · ");
+  // "Name, Type, Town, 2 km away, donor business. Open details": each part optional.
+  const cardA11y = [p.name, meta.label, p.city, away, p.isDonor ? t("mobile.places.donorBusinessLower", "donor business") : null].filter((x): x is string => !!x).join(", ");
 
   return (
     <View style={{ borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(meta.color, "40"), backgroundColor: colors.surface, overflow: "hidden" }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${p.name}, ${meta.label}${p.city ? `, ${p.city}` : ""}${dist ? `, ${dist} away` : ""}${p.isDonor ? ", donor business" : ""}. Open details`}
+        accessibilityLabel={t("mobile.places.cardA11y", "{summary}. Open details", { summary: cardA11y })}
         style={({ pressed }) => ({ flexDirection: "row", gap: spacing.md, padding: spacing.md, backgroundColor: pressed ? alpha(meta.color, "0D") : "transparent" })}
       >
         <Cover uri={p.coverUrl} emoji={meta.emoji} palette={{ color: meta.color, deep: a.deep }} size={88} rounded={radius.lg} alt={p.name} />
@@ -136,23 +142,23 @@ export const PlaceCard = memo(function PlaceCard({ place: p, meta, onPress, show
       {p.needs ? (
         <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.md, backgroundColor: alpha(statusColors.warning, "14") }}>
           <AppText variant="caption" numberOfLines={2}>
-            🙏 <AppText variant="caption" style={{ fontWeight: "700" }}>Needs: </AppText>
+            🙏 <AppText variant="caption" style={{ fontWeight: "700" }}>{t("mobile.places.needsLabel", "Needs: ")}</AppText>
             {p.needs}
           </AppText>
         </View>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
-        {canLocate(p) ? <MiniAction icon="directions" label={`Directions to ${p.name}`} onPress={() => void openDirections(p)} color={a.text} /> : null}
-        {p.phone ? <MiniAction icon="call" label={`Call ${p.name}`} onPress={() => openPhone(p.phone ?? "")} color={a.text} /> : null}
+        {canLocate(p) ? <MiniAction icon="directions" label={t("mobile.places.directionsTo", "Directions to {name}", { name: p.name })} onPress={() => void openDirections(p)} color={a.text} /> : null}
+        {p.phone ? <MiniAction icon="call" label={t("mobile.places.callName", "Call {name}", { name: p.name })} onPress={() => openPhone(p.phone ?? "")} color={a.text} /> : null}
         <View style={{ flex: 1 }} />
         {save.count > 0 ? (
           <AppText variant="caption" tone="muted" style={{ fontVariant: ["tabular-nums"] }}>
-            {save.count} saved
+            {t.plural("mobile.places.savedCount", save.count, { one: "{count} saved", other: "{count} saved" })}
           </AppText>
         ) : null}
         <MiniAction
           icon={save.on ? "bookmark" : "bookmark-border"}
-          label={save.on ? `Saved. Tap to remove ${p.name} from your saved places` : `Save ${p.name}`}
+          label={save.on ? t("mobile.places.savedRemoveA11y", "Saved. Tap to remove {name} from your saved places", { name: p.name }) : t("mobile.places.saveNameA11y", "Save {name}", { name: p.name })}
           onPress={() => void save.toggle()}
           color={a.text}
           active={save.on}

@@ -14,6 +14,7 @@ import {
   waitForVideo,
 } from "@/features/admin";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import {
   AppText,
@@ -48,6 +49,7 @@ const EMBED_RE = /(youtube\.com|youtu\.be|vimeo\.com|loom\.com|dailymotion\.com|
 
 export default function ClipEditor() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("saved");
   const { themeId = "", id } = useLocalSearchParams<{ themeId: string; id?: string }>();
   const isNew = !id;
@@ -63,7 +65,7 @@ export default function ClipEditor() {
 
   const invalidate = [["admin", "library"], ["admin", "library-theme", themeId]];
   const create = useAdminMutation(libraryAdmin.createClip, {
-    success: "Clip added ✨",
+    success: t("mobile.admin.libraryClipAdded", "Clip added ✨"),
     invalidate,
     onSuccess: () => {
       markSaved();
@@ -71,7 +73,7 @@ export default function ClipEditor() {
     },
   });
   const update = useAdminMutation((b: AdminContent.AdminClipUpdateRequest) => libraryAdmin.updateClip(id ?? "", b), {
-    success: "Clip saved ✨",
+    success: t("mobile.admin.libraryClipSaved", "Clip saved ✨"),
     invalidate,
     onSuccess: () => {
       markSaved();
@@ -84,15 +86,15 @@ export default function ClipEditor() {
     if (!video) return;
     let assetId = "";
     try {
-      setUpload({ percent: 0, message: "Uploading…" });
+      setUpload({ percent: 0, message: t("mobile.admin.libraryUploading", "Uploading…") });
       assetId = await uploadAdminVideo(video);
-      const done = await waitForVideo(assetId, (s) => setUpload({ percent: s.percent, message: s.message || "Processing…" }));
+      const done = await waitForVideo(assetId, (s) => setUpload({ percent: s.percent, message: s.message || t("mobile.admin.libraryProcessing", "Processing…") }));
       if (done.status === "FAILED") {
-        toast(done.error ?? "That video couldn't be processed.", "error");
+        toast(done.error ?? t("mobile.admin.libraryVideoFailed", "That video couldn't be processed."), "error");
         set("videoAssetId", "");
       } else {
         set("videoAssetId", assetId);
-        toast("Video ready ✨", "success");
+        toast(t("mobile.admin.libraryVideoReady", "Video ready ✨"), "success");
       }
     } catch (e) {
       if (assetId) void discardVideo(assetId);
@@ -108,13 +110,13 @@ export default function ClipEditor() {
 
   const replacingUpload = f.kind === "UPLOAD" && !!f.videoAssetId;
   const blocker = !f.title.trim()
-    ? "Add a title."
+    ? t("mobile.admin.libraryClipNeedTitle", "Add a title.")
     : f.kind === "EMBED" && !EMBED_RE.test(f.embedUrl)
-      ? "Paste a YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud link."
+      ? t("mobile.admin.libraryClipNeedLink", "Paste a YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud link.")
       : f.kind === "UPLOAD" && isNew && !f.videoAssetId
-        ? "Upload a video first."
+        ? t("mobile.admin.libraryClipNeedUpload", "Upload a video first.")
         : upload
-          ? "Wait for the video to finish processing."
+          ? t("mobile.admin.libraryClipWaitProcessing", "Wait for the video to finish processing.")
           : null;
 
   const save = () => {
@@ -133,27 +135,38 @@ export default function ClipEditor() {
   return (
     <Page
       area="saved"
-      title={isNew ? "Add a clip 🎞️" : "Edit clip ✏️"}
-      subtitle={theme.data ? `In ${theme.data.theme.emoji ?? ""} ${theme.data.theme.name}`.trim() : undefined}
+      title={isNew ? t("mobile.admin.libraryClipAddTitle", "Add a clip 🎞️") : t("mobile.admin.libraryClipEditTitle", "Edit clip ✏️")}
+      subtitle={theme.data ? t("mobile.admin.libraryClipInTheme", "In {theme}", { theme: `${theme.data.theme.emoji ?? ""} ${theme.data.theme.name}`.trim() }) : undefined}
       back
       onBack={() => void leave()}
       footer={
-        <StickyBar status={blocker ?? (dirty ? "Ready to save ✨" : "No changes yet")} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
-          <GradientButton title={isNew ? "Add clip" : "Save clip"} loadingTitle="Saving…" loading={create.isPending || update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={save} />
+        <StickyBar
+          status={blocker ?? (dirty ? t("mobile.admin.libraryReadyToSave", "Ready to save ✨") : t("mobile.admin.libraryNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+          <GradientButton
+            title={isNew ? t("mobile.admin.libraryAddClip", "Add clip") : t("mobile.admin.librarySaveClip", "Save clip")}
+            loadingTitle={t("mobile.admin.librarySaving", "Saving…")} loading={create.isPending || update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={save} />
         </StickyBar>
       }
     >
-      <FormSection step={1} title="The clip" color={a.strong}>
-        <TitleInput label="Title" placeholder="Clip title" value={f.title} onChangeText={(v) => set("title", v)} color={a.color} />
-        <TextField label="Caption" value={f.caption} onChangeText={(v) => set("caption", v)} multiline placeholder="Optional" />
-        <Checkbox checked={f.isPublished} onChange={(c) => set("isPublished", c)} label="Published (visible to members)" />
+      <FormSection step={1} title={t("mobile.admin.librarySectionClip", "The clip")} color={a.strong}>
+        <TitleInput
+          label={t("mobile.admin.libraryClipTitle", "Title")}
+          placeholder={t("mobile.admin.libraryClipTitlePlaceholder", "Clip title")} value={f.title} onChangeText={(v) => set("title", v)} color={a.color} />
+        <TextField
+          label={t("mobile.admin.libraryClipCaption", "Caption")}
+          value={f.caption}
+          onChangeText={(v) => set("caption", v)}
+          multiline
+          placeholder={t("mobile.admin.libraryOptional", "Optional")}
+        />
+        <Checkbox checked={f.isPublished} onChange={(c) => set("isPublished", c)} label={t("mobile.admin.libraryClipPublishedCheckbox", "Published (visible to members)")} />
       </FormSection>
 
-      <FormSection step={2} title="The video" color={a.strong}>
+      <FormSection step={2} title={t("mobile.admin.librarySectionVideo", "The video")} color={a.strong}>
         <SegmentedControl<AdminContent.AdminClipKind>
           options={[
-            { value: "EMBED", label: "🔗 Link" },
-            { value: "UPLOAD", label: "⬆️ Upload" },
+            { value: "EMBED", label: t("mobile.admin.libraryKindLink", "🔗 Link") },
+            { value: "UPLOAD", label: t("mobile.admin.libraryKindUpload", "⬆️ Upload") },
           ]}
           value={f.kind}
           onChange={(k) => set("kind", k)}
@@ -161,19 +174,21 @@ export default function ClipEditor() {
         />
         {f.kind === "EMBED" ? (
           <TextField
-            label="Video link"
+            label={t("mobile.admin.libraryVideoLink", "Video link")}
             value={f.embedUrl}
             onChangeText={(v) => set("embedUrl", v)}
             placeholder="https://www.youtube.com/watch?v=…"
             autoCapitalize="none"
             keyboardType="url"
-            hint="YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud."
+            hint={t("mobile.admin.libraryVideoLinkHint", "YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud.")}
           />
         ) : (
           <View style={{ gap: spacing.sm }}>
             {clip?.kind === "UPLOAD" && clip.videoUrl && !replacingUpload ? (
               <AppText variant="caption" tone="muted">
-                Current video: {clip.durationSec ? `${Math.round(clip.durationSec)}s` : "uploaded"}. Upload a new one to replace it.
+                {clip.durationSec
+                  ? t("mobile.admin.libraryCurrentVideoDuration", "Current video: {seconds}s. Upload a new one to replace it.", { seconds: Math.round(clip.durationSec) })
+                  : t("mobile.admin.libraryCurrentVideo", "Current video: uploaded. Upload a new one to replace it.")}
               </AppText>
             ) : null}
             {upload ? (
@@ -183,16 +198,17 @@ export default function ClipEditor() {
                   <View style={{ width: `${Math.max(3, Math.min(100, upload.percent))}%`, height: "100%", backgroundColor: a.strong }} />
                 </View>
                 <AppText variant="caption" tone="muted">
-                  Keep this screen open — processing continues while it polls.
+                  {t("mobile.admin.libraryKeepOpen", "Keep this screen open — processing continues while it polls.")}
                 </AppText>
               </Card>
             ) : f.videoAssetId ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <Icon name="check-circle" size={20} color={colors.success} />
-                <AppText style={{ flex: 1 }}>New video uploaded and ready.</AppText>
+                <AppText style={{ flex: 1 }}>{t("mobile.admin.libraryNewVideoReady", "New video uploaded and ready.")}</AppText>
               </View>
             ) : null}
-            <Button title={f.videoAssetId ? "Choose a different video" : "Choose a video"} icon="video-library" variant="tonal" color={a.color} textColor={a.text} disabled={!!upload} onPress={() => void chooseVideo()} style={{ alignSelf: "flex-start" }} />
+            <Button
+              title={f.videoAssetId ? t("mobile.admin.libraryChooseDifferentVideo", "Choose a different video") : t("mobile.admin.libraryChooseVideo", "Choose a video")} icon="video-library" variant="tonal" color={a.color} textColor={a.text} disabled={!!upload} onPress={() => void chooseVideo()} style={{ alignSelf: "flex-start" }} />
           </View>
         )}
       </FormSection>

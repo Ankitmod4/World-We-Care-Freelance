@@ -1,4 +1,5 @@
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { Icon } from "./Icon";
 
@@ -12,6 +13,7 @@ export interface SearchFieldProps extends Omit<TextInputProps, "style"> {
 /** Pill search input with a search icon and a clear button (Design.md §4 controls). */
 export function SearchField({ value, onChangeText, label, ...rest }: SearchFieldProps) {
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   return (
     <View
       style={{
@@ -39,7 +41,7 @@ export function SearchField({ value, onChangeText, label, ...rest }: SearchField
         {...rest}
       />
       {value ? (
-        <Pressable onPress={() => onChangeText("")} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={spacing.md}>
+        <Pressable onPress={() => onChangeText("")} accessibilityRole="button" accessibilityLabel={t("mobile.ui.clearSearch", "Clear search")} hitSlop={spacing.md}>
           <Icon name="cancel" size={18} color={colors.textSubtle} />
         </Pressable>
       ) : null}

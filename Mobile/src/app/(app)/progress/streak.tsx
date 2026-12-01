@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { STREAK_KINDS, todayUtc, useProgress, useStartStreak, useUpdateStreak } from "@/features/progress";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Card, Checkbox, Chip, GradientButton, Icon, Page, StickyBar, TextField, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
@@ -16,6 +17,7 @@ function daysAgo(n: number): string {
 export default function StreakFormScreen() {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("progress");
+  const t = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const progress = useProgress();
   const existing = id ? progress.data?.streaks.find((s) => s.id === id) : undefined;
@@ -32,15 +34,15 @@ export default function StreakFormScreen() {
 
   // Validate on the device first (Design.md §10); the server has the same rules.
   const blocker = !DATE_RE.test(startedOn)
-    ? "Use the date format YYYY-MM-DD."
+    ? t("mobile.progress.dateFormat", "Use the date format YYYY-MM-DD.")
     : Number.isNaN(Date.parse(`${startedOn}T00:00:00Z`))
-      ? "That isn't a date."
+      ? t("mobile.progress.dateInvalid", "That isn't a date.")
       : startedOn > todayUtc()
-        ? "That's in the future — pick the day it started."
+        ? t("mobile.progress.dateFuture", "That's in the future — pick the day it started.")
         : kind === "CUSTOM" && !label.trim()
-          ? "Give it a name — whatever you'd call it yourself."
+          ? t("mobile.progress.nameRequired", "Give it a name — whatever you'd call it yourself.")
           : !editing && taken.has(kind)
-            ? "You're already tracking that one."
+            ? t("mobile.progress.alreadyTrackingThat", "You're already tracking that one.")
             : null;
 
   const changed = !editing || startedOn !== existing?.startedOn || label.trim() !== (existing?.label ?? "") || isPublic !== existing?.isPublic;
@@ -56,12 +58,12 @@ export default function StreakFormScreen() {
     if (editing && id) {
       update.mutate(
         { id, body: { startedOn, label: label.trim(), isPublic } },
-        { onSuccess: () => done("Streak updated ✨"), onError: fail },
+        { onSuccess: () => done(t("mobile.progress.updated", "Streak updated ✨")), onError: fail },
       );
     } else {
       start.mutate(
         { kind, startedOn, label: kind === "CUSTOM" ? label.trim().slice(0, 80) : label.trim() || null, isPublic },
-        { onSuccess: () => done("Streak started 🌱"), onError: fail },
+        { onSuccess: () => done(t("mobile.progress.started", "Streak started 🌱")), onError: fail },
       );
     }
   };
@@ -71,14 +73,14 @@ export default function StreakFormScreen() {
   return (
     <Page
       area="progress"
-      title={editing ? "Edit streak ✏️" : "Start a streak 🌱"}
-      subtitle={editing ? existing?.name : "Count the days. Every one of them matters."}
+      title={editing ? t("mobile.progress.editTitle", "Edit streak ✏️") : t("mobile.progress.newTitle", "Start a streak 🌱")}
+      subtitle={editing ? existing?.name : t("mobile.progress.newSubtitle", "Count the days. Every one of them matters.")}
       back
       footer={
-        <StickyBar status={blocker ?? (changed ? "Ready ✨" : "No changes yet")} statusTone={blocker ? "danger" : changed ? "success" : "muted"}>
+        <StickyBar status={blocker ?? (changed ? t("mobile.progress.ready", "Ready ✨") : t("mobile.progress.noChanges", "No changes yet"))} statusTone={blocker ? "danger" : changed ? "success" : "muted"}>
           <GradientButton
-            title={editing ? "Save changes" : "Start counting"}
-            loadingTitle="Saving…"
+            title={editing ? t("mobile.progress.saveChanges", "Save changes") : t("mobile.progress.startCounting", "Start counting")}
+            loadingTitle={t("mobile.progress.saving", "Saving…")}
             loading={busy}
             disabled={!!blocker || !changed}
             gradient={[a.strong, a.deep]}
@@ -89,7 +91,7 @@ export default function StreakFormScreen() {
     >
       {!editing ? (
         <Card padding={spacing.lg}>
-          <AppText variant="cardTitle">1  What are you tracking?</AppText>
+          <AppText variant="cardTitle">{t("mobile.progress.stepWhat", "1  What are you tracking?")}</AppText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {STREAK_KINDS.map((k) => {
               const active = kind === k.kind;
@@ -101,7 +103,7 @@ export default function StreakFormScreen() {
                   onPress={() => setKind(k.kind)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active, disabled }}
-                  accessibilityLabel={disabled ? `${k.label}, already tracking` : k.label}
+                  accessibilityLabel={disabled ? t("mobile.progress.kindTakenA11y", "{label}, already tracking", { label: t.msg(k.label) }) : t.msg(k.label)}
                   style={{
                     flexBasis: "30%",
                     flexGrow: 1,
@@ -116,10 +118,10 @@ export default function StreakFormScreen() {
                   }}
                 >
                   <AppText style={{ fontSize: 24, lineHeight: 30 }}>{k.emoji}</AppText>
-                  <AppText variant="label">{k.label}</AppText>
+                  <AppText variant="label">{t.msg(k.label)}</AppText>
                   {disabled ? (
                     <AppText variant="caption" tone="muted">
-                      Already tracking
+                      {t("mobile.progress.alreadyTracking", "Already tracking")}
                     </AppText>
                   ) : null}
                   {active ? (
@@ -135,23 +137,23 @@ export default function StreakFormScreen() {
       ) : null}
 
       <Card padding={spacing.lg}>
-        <AppText variant="cardTitle">{editing ? "When did it start?" : "2  When did it start?"}</AppText>
+        <AppText variant="cardTitle">{editing ? t("mobile.progress.whenStarted", "When did it start?") : t("mobile.progress.stepWhen", "2  When did it start?")}</AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {[
-            { label: "Today", value: daysAgo(0) },
-            { label: "Yesterday", value: daysAgo(1) },
-            { label: "A week ago", value: daysAgo(7) },
-            { label: "30 days ago", value: daysAgo(30) },
+            { key: "today", label: t("mobile.progress.today", "Today"), value: daysAgo(0) },
+            { key: "yesterday", label: t("mobile.progress.yesterday", "Yesterday"), value: daysAgo(1) },
+            { key: "week", label: t("mobile.progress.weekAgo", "A week ago"), value: daysAgo(7) },
+            { key: "month", label: t("mobile.progress.thirtyDaysAgo", "30 days ago"), value: daysAgo(30) },
           ].map((o) => (
-            <Chip key={o.label} label={o.label} color={a.color} activeColor={a.strong} textColor={a.text} active={startedOn === o.value} onPress={() => setStartedOn(o.value)} />
+            <Chip key={o.key} label={o.label} color={a.color} activeColor={a.strong} textColor={a.text} active={startedOn === o.value} onPress={() => setStartedOn(o.value)} />
           ))}
         </View>
         <TextField
-          label="Start date"
+          label={t("mobile.progress.startDate", "Start date")}
           value={startedOn}
           onChangeText={setStartedOn}
           placeholder="YYYY-MM-DD"
-          hint="The first day counts as day 1."
+          hint={t("mobile.progress.startDateHint", "The first day counts as day 1.")}
           leading={<Icon name="event" size={20} />}
           keyboardType="numbers-and-punctuation"
           maxLength={10}
@@ -159,19 +161,19 @@ export default function StreakFormScreen() {
       </Card>
 
       <Card padding={spacing.lg}>
-        <AppText variant="cardTitle">{editing ? "Details" : "3  Details"}</AppText>
+        <AppText variant="cardTitle">{editing ? t("mobile.progress.details", "Details") : t("mobile.progress.stepDetails", "3  Details")}</AppText>
         <TextField
-          label={kind === "CUSTOM" ? "Name" : "Name (optional)"}
+          label={kind === "CUSTOM" ? t("mobile.progress.name", "Name") : t("mobile.progress.nameOptional", "Name (optional)")}
           value={label}
           onChangeText={setLabel}
-          placeholder={kind === "CUSTOM" ? "e.g. No social media" : chosen?.label ?? ""}
+          placeholder={kind === "CUSTOM" ? t("mobile.progress.namePlaceholder", "e.g. No social media") : chosen ? t.msg(chosen.label) : ""}
           maxLength={80}
           hint={`${label.trim().length}/80`}
         />
         <Checkbox
           checked={isPublic}
           onChange={setIsPublic}
-          label="Show this streak on my public profile"
+          label={t("mobile.progress.showPublic", "Show this streak on my public profile")}
         />
       </Card>
     </Page>

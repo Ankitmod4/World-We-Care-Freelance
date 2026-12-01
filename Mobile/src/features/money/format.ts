@@ -3,22 +3,29 @@
  * what the app previews is exactly what the server will compute.
  * Money is always integer cents; fees are basis points (100 bp = 1%).
  */
+import { getT, msg, type Msg } from "@/lib/i18n";
 import { statusColors } from "@/theme";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
-/** 12345 → "$123.45" for USD, otherwise "123.45 EUR" (same as the web's formatCents). */
-export function money(cents: number, currency = "usd"): string {
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(Math.trunc(cents));
-  const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const body = `${whole}.${String(abs % 100).padStart(2, "0")}`;
-  return currency.toLowerCase() === "usd" ? `${sign}$${body}` : `${sign}${body} ${currency.toUpperCase()}`;
+/**
+ * 12345 → "$123.45" for USD, otherwise "123.45 EUR" (same as the web's
+ * formatCents), with the digits in the app language ("123,45 EUR" in German).
+ * The currency is always the donation's own — never converted.
+ */
+export function money(cents: number, currency = "usd", wholeOnly = false): string {
+  const t = getT();
+  const value = Math.trunc(cents) / 100;
+  const digits = wholeOnly ? 0 : 2;
+  if (currency.toLowerCase() === "usd") {
+    return t.number(value, { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+  const sign = value < 0 ? "-" : "";
+  return `${sign}${t.number(Math.abs(value), { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${currency.toUpperCase()}`;
 }
 
 /** Whole amounts without the ".00" (preset chips: "$5", "$25"). */
 export function moneyShort(cents: number, currency = "usd"): string {
-  const full = money(cents, currency);
-  return cents % 100 === 0 ? full.replace(".00", "") : full;
+  return money(cents, currency, cents % 100 === 0);
 }
 
 /**
@@ -46,55 +53,57 @@ export function splitFee(amountCents: number, basisPoints: number): { feeCents: 
 
 /** 100 → "1%", 250 → "2.5%". */
 export function percentFromBp(bp: number): string {
-  return `${(bp / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
+  const t = getT();
+  return t("mobile.money.percent", "{value}%", { value: t.number(bp / 100, { maximumFractionDigits: 2 }) });
 }
 
+/** Date in the app language ("2 Dec 2026"). */
 export function shortDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return getT().date(iso, { day: "numeric", month: "short", year: "numeric" });
 }
 
 export interface StatusMeta {
-  label: string;
+  /** Translate with `t.msg(meta.label)`. */
+  label: Msg;
   color: string;
 }
 
 export function donationStatusMeta(s: PM.DonationStatus): StatusMeta {
   switch (s) {
     case "SUCCEEDED":
-      return { label: "Completed", color: statusColors.success };
+      return { label: msg("mobile.money.statusCompleted", "Completed"), color: statusColors.success };
     case "PENDING":
-      return { label: "Processing", color: statusColors.warning };
+      return { label: msg("mobile.money.statusProcessing", "Processing"), color: statusColors.warning };
     case "REFUNDED":
-      return { label: "Refunded", color: statusColors.neutral };
+      return { label: msg("mobile.money.statusRefunded", "Refunded"), color: statusColors.neutral };
     case "DISPUTED":
-      return { label: "Disputed", color: statusColors.danger };
+      return { label: msg("mobile.money.statusDisputed", "Disputed"), color: statusColors.danger };
     case "FAILED":
-      return { label: "Failed", color: statusColors.danger };
+      return { label: msg("mobile.money.statusFailed", "Failed"), color: statusColors.danger };
   }
 }
 
 export function payoutStatusMeta(s: PM.PayoutStatus): StatusMeta {
   switch (s) {
     case "REQUESTED":
-      return { label: "Requested", color: statusColors.warning };
+      return { label: msg("mobile.money.statusRequested", "Requested"), color: statusColors.warning };
     case "APPROVED":
-      return { label: "Approved", color: statusColors.gold };
+      return { label: msg("mobile.money.statusApproved", "Approved"), color: statusColors.gold };
     case "PAID":
-      return { label: "Paid", color: statusColors.success };
+      return { label: msg("mobile.money.statusPaid", "Paid"), color: statusColors.success };
     case "REJECTED":
-      return { label: "Rejected", color: statusColors.danger };
+      return { label: msg("mobile.money.statusRejected", "Rejected"), color: statusColors.danger };
     case "CANCELLED":
-      return { label: "Cancelled", color: statusColors.neutral };
+      return { label: msg("mobile.money.statusCancelled", "Cancelled"), color: statusColors.neutral };
   }
 }
 
-export const METHOD_META: Record<PM.PayoutMethodType, { label: string; emoji: string }> = {
-  PAYPAL: { label: "PayPal", emoji: "🅿️" },
-  BANK: { label: "Bank transfer", emoji: "🏦" },
-  WISE: { label: "Wise", emoji: "🌍" },
-  CHECK: { label: "Posted cheque", emoji: "✉️" },
+/** Labels are `msg()`s: translate with `t.msg(METHOD_META[type].label)`. PayPal and Wise are brand names (translators keep them). */
+export const METHOD_META: Record<PM.PayoutMethodType, { label: Msg; emoji: string }> = {
+  PAYPAL: { label: msg("mobile.money.methodPaypal", "PayPal"), emoji: "🅿️" },
+  BANK: { label: msg("mobile.money.methodBank", "Bank transfer"), emoji: "🏦" },
+  WISE: { label: msg("mobile.money.methodWise", "Wise"), emoji: "🌍" },
+  CHECK: { label: msg("mobile.money.methodCheck", "Posted cheque"), emoji: "✉️" },
 };
 
 /** Normalises the config union so screens read one shape. */

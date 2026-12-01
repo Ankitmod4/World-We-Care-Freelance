@@ -61,6 +61,10 @@ const GATE_EXEMPT = [
   // record a delivery failure and retry for three days, and payments
   // would silently never be credited.
   "/api/webhooks",
+  // iOS universal-link / Android app-link verification files. Apple's
+  // and Google's crawlers send no cookies, but a signed-in unconfirmed
+  // browser must not be bounced either — these must never redirect.
+  "/.well-known",
 ];
 
 function exempt(pathname: string): boolean {

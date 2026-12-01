@@ -5,6 +5,7 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useT, type TFunction } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Card, Icon, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
@@ -13,14 +14,22 @@ import { Cover } from "./Cover";
 
 const EMOJI = "📰";
 
-function metaLine(a: C.ArticleCard): string {
-  return [a.readMinutes ? `${a.readMinutes} min read` : null, a.publishedAt ? new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(new Date(a.publishedAt)) : null]
+function metaLine(t: TFunction, a: C.ArticleCard): string {
+  return [a.readMinutes ? t("mobile.content.minRead", "{min} min read", { min: a.readMinutes }) : null, a.publishedAt ? t.date(a.publishedAt, { day: "numeric", month: "short" }) : null]
     .filter(Boolean)
     .join(" · ");
 }
 
-function spokenLabel(a: C.ArticleCard): string {
-  return [a.title, a.category?.name, a.authorNameSnapshot ? `by ${a.authorNameSnapshot}` : null, a.readMinutes ? `${a.readMinutes} minute read` : null, `${a.likeCount} reactions`].filter(Boolean).join(". ");
+function spokenLabel(t: TFunction, a: C.ArticleCard): string {
+  return [
+    a.title,
+    a.category?.name,
+    a.authorNameSnapshot ? t("mobile.content.byAuthor", "by {name}", { name: a.authorNameSnapshot }) : null,
+    a.readMinutes ? t("mobile.content.minuteReadA11y", "{min} minute read", { min: a.readMinutes }) : null,
+    t.plural("mobile.content.reactionsCount", a.likeCount, { one: "{count} reaction", other: "{count} reactions" }),
+  ]
+    .filter(Boolean)
+    .join(". ");
 }
 
 /** Small icon + number pair. */
@@ -39,13 +48,14 @@ function Stat({ icon, value, color }: { icon: "favorite" | "chat-bubble-outline"
 /** Full-width featured story: photo (or art) with a scrim, ★ Featured pill and white text. */
 export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress }: { article: C.ArticleCard; onPress: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("articles");
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Featured. ${spokenLabel(article)}`}
-      accessibilityHint="Opens the article"
+      accessibilityLabel={t("mobile.content.featuredA11y", "Featured. {label}", { label: spokenLabel(t, article) })}
+      accessibilityHint={t("mobile.content.opensArticle", "Opens the article")}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
       <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={1} rounded={radius.xl} alt={article.coverAlt}>
@@ -56,7 +66,7 @@ export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress 
           pointerEvents="none"
         />
         <View style={{ position: "absolute", top: spacing.md, left: spacing.md, paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.onHero }}>
-          <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "800", color: statusColors.gold }}>★ Featured</AppText>
+          <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "800", color: statusColors.gold }}>{t("mobile.content.featured", "★ Featured")}</AppText>
         </View>
         <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm }}>
           {article.category ? (
@@ -79,7 +89,7 @@ export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress 
             </AppText>
             {article.readMinutes ? (
               <AppText variant="caption" style={{ color: colors.onHeroMuted }}>
-                · {article.readMinutes} min read
+                · {t("mobile.content.minRead", "{min} min read", { min: article.readMinutes })}
               </AppText>
             ) : null}
             <Stat icon="favorite" value={article.likeCount} color={colors.onHero} />
@@ -93,10 +103,11 @@ export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress 
 /** List card: square thumbnail, category, title, excerpt and a meta row. */
 export const ArticleCard = memo(function ArticleCard({ article, onPress }: { article: C.ArticleCard; onPress: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("articles");
-  const meta = metaLine(article);
+  const meta = metaLine(t, article);
   return (
-    <Card onPress={onPress} accessibilityLabel={spokenLabel(article)} color={a.color}>
+    <Card onPress={onPress} accessibilityLabel={spokenLabel(t, article)} color={a.color}>
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <Cover uri={article.coverUrl} emoji={EMOJI} palette={{ color: a.second, deep: a.deep }} size={96} rounded={radius.md} alt={article.coverAlt} />
         <View style={{ flex: 1, gap: spacing.xs }}>
@@ -129,12 +140,13 @@ export const ArticleCard = memo(function ArticleCard({ article, onPress }: { art
 /** Narrow card for horizontal rails ("Related"). */
 export const ArticleRailCard = memo(function ArticleRailCard({ article, onPress, width = 220 }: { article: C.ArticleCard; onPress: () => void; width?: number }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("articles");
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={spokenLabel(article)}
+      accessibilityLabel={spokenLabel(t, article)}
       style={({ pressed }) => ({ width, gap: spacing.sm, transform: [{ scale: pressed ? 0.98 : 1 }] })}
     >
       <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={3 / 2} rounded={radius.lg + 2} alt={article.coverAlt}>
@@ -150,7 +162,7 @@ export const ArticleRailCard = memo(function ArticleRailCard({ article, onPress,
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         {article.readMinutes ? (
           <AppText variant="caption" tone="muted">
-            {article.readMinutes} min read
+            {t("mobile.content.minRead", "{min} min read", { min: article.readMinutes })}
           </AppText>
         ) : null}
         <Stat icon="favorite" value={article.likeCount} color={a.text} />

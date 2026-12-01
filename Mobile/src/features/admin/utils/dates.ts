@@ -1,3 +1,5 @@
+import { getT } from "@/lib/i18n";
+
 /** "2026-12-10T18:30:00.000Z" → "2026-12-10 23:30" in the device's local time (for editing). */
 export function toLocalInput(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -19,9 +21,10 @@ export function fromLocalInput(value: string): string | null {
 export function readableDateTime(iso: string | null | undefined, timeZone?: string): string {
   if (!iso) return "";
   const d = new Date(iso);
+  const locale = getT().locale;
   try {
-    const date = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone });
-    const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone });
+    const date = d.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric", timeZone });
+    const time = d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone });
     return `${date} · ${time}`;
   } catch {
     return d.toLocaleString();

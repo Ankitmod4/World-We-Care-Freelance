@@ -1,4 +1,5 @@
 import { Pressable, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
@@ -22,6 +23,7 @@ export interface ChipProps {
 /** Filter / choice pill (Design.md §6). */
 export function Chip({ label, color, activeColor, textColor, active = false, emoji, count, onClear, onPress }: ChipProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const fill = activeColor ?? color;
   const fg = active ? colors.onHero : textColor ?? color;
 
@@ -54,7 +56,7 @@ export function Chip({ label, color, activeColor, textColor, active = false, emo
         </AppText>
       ) : null}
       {onClear ? (
-        <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={`Clear ${label}`} hitSlop={spacing.sm}>
+        <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={t("mobile.ui.clearLabel", "Clear {label}", { label })} hitSlop={spacing.sm}>
           <View>
             <Icon name="close" size={16} color={fg} />
           </View>

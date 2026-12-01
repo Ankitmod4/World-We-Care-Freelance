@@ -2,6 +2,7 @@
 import { memo, useCallback } from "react";
 import { Pressable, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/i18n";
 import { useTheme, type AreaPalette } from "@/theme";
 import { AppText, Button } from "@/ui";
 import type { Content as C } from "@/types/api-types";
@@ -25,16 +26,17 @@ export function useThemeFollow(theme: Pick<C.LibraryTheme, "id" | "slug" | "foll
 }
 
 export function LibraryFollowButton({ following, pending, onPress, name, palette }: { following: boolean; pending: boolean; onPress: () => void; name: string; palette: Pick<AreaPalette, "strong"> & { text: string } }) {
+  const t = useT();
   return (
     <Button
-      title={following ? "Following" : "Follow"}
+      title={following ? t("mobile.library.following", "Following") : t("mobile.library.follow", "Follow")}
       icon={following ? "check" : "add"}
       size="sm"
       variant={following ? "tonal" : "primary"}
       color={palette.strong}
       textColor={following ? palette.text : undefined}
       onPress={onPress}
-      accessibilityLabel={following ? `Following ${name}. Tap to unfollow` : `Follow ${name}`}
+      accessibilityLabel={following ? t("mobile.library.followingA11y", "Following {name}. Tap to unfollow", { name }) : t("mobile.library.followA11y", "Follow {name}", { name })}
       accessibilityState={{ selected: following, busy: pending }}
     />
   );
@@ -49,7 +51,10 @@ export interface LibraryThemeCardProps {
 
 export const LibraryThemeCard = memo(function LibraryThemeCard({ theme, palette, onPress }: LibraryThemeCardProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const follow = useThemeFollow(theme);
+  const clipsText = t.plural("mobile.library.clipsCount", theme.clipCount, { one: "{count} clip", other: "{count} clips" });
+  const followersText = t.plural("mobile.library.followersCount", follow.count, { one: "{count} follower", other: "{count} followers" }, { count: compact(follow.count) });
   const emoji = theme.emoji ?? "🎬";
 
   return (
@@ -57,8 +62,8 @@ export const LibraryThemeCard = memo(function LibraryThemeCard({ theme, palette,
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${theme.name}. ${theme.tagline ?? ""} ${theme.clipCount} clips, ${follow.count} followers`}
-        accessibilityHint="Opens the theme"
+        accessibilityLabel={`${theme.name}. ${theme.tagline ?? ""} ${clipsText}, ${followersText}`}
+        accessibilityHint={t("mobile.library.opensTheme", "Opens the theme")}
         style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
       >
         <Cover uri={theme.coverUrl} emoji={emoji} palette={palette} aspectRatio={16 / 8} rounded={0}>
@@ -83,7 +88,7 @@ export const LibraryThemeCard = memo(function LibraryThemeCard({ theme, palette,
       </Pressable>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md, paddingTop: spacing.xs }}>
         <AppText variant="caption" style={{ flex: 1, color: palette.text, fontWeight: "700" }}>
-          {theme.clipCount} {theme.clipCount === 1 ? "clip" : "clips"} · {compact(follow.count)} {follow.count === 1 ? "follower" : "followers"}
+          {clipsText} · {followersText}
         </AppText>
         <LibraryFollowButton following={follow.on} pending={follow.pending} onPress={() => void follow.toggle()} name={theme.name} palette={palette} />
       </View>

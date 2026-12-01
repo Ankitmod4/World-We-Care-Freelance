@@ -4,6 +4,7 @@
  * `/api/mediamtx/auth` is server-to-server and never called from the app.
  */
 import { api, isApiError } from "@/lib/api";
+import { msg } from "@/lib/i18n";
 import type { MessagingLive as L } from "@/types/api-types";
 
 const e = encodeURIComponent;
@@ -19,8 +20,10 @@ export const CONFIRM_ATTEMPTS = 6;
 export const CONFIRM_DELAY_MS = 1200;
 
 /** Shown when the confirm loop never sees video and the server gave no `problem`. */
-export const NO_VIDEO_MESSAGE =
-  "Your camera connected but the streaming server never received any video. This is usually a blocked UDP port (8189) or a cross-origin rule on the media server.";
+export const NO_VIDEO_MESSAGE = msg(
+  "mobile.live.noVideo",
+  "Your camera connected but the streaming server never received any video. This is usually a blocked UDP port (8189) or a cross-origin rule on the media server.",
+);
 
 export const liveApi = {
   /** GET /api/user/live — PUBLIC + LIVE only, max 30, plus categories and blockedReason. */

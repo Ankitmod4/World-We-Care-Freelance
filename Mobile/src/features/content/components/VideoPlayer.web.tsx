@@ -1,6 +1,7 @@
 /** Web: inline <video> for uploads, a sandboxed iframe for whitelisted embeds. */
 import { useEffect, useRef } from "react";
 import { Pressable, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
 import { AppText, Icon } from "@/ui";
@@ -15,6 +16,7 @@ export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 
     if (paused && v && !v.paused && document.pictureInPictureElement !== v) v.pause();
   }, [paused]);
   const { colors, radius, spacing } = useTheme();
+  const t = useT();
   const backdrop = useMediaBackdrop();
   const src = videoSource(videoUrl, embedUrl);
   const ratio = src.embed?.kind === "audio" ? undefined : Math.max(9 / 16, Math.min(aspectRatio, 21 / 9));
@@ -47,7 +49,7 @@ export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 
     return (
       <Pressable onPress={() => window.open(link, "_blank", "noopener")} accessibilityRole="link" style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center", padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }}>
         <Icon name="open-in-new" size={18} />
-        <AppText variant="label">Watch {title}</AppText>
+        <AppText variant="label">{t("mobile.media.watch", "Watch {title}", { title })}</AppText>
       </Pressable>
     );
   }

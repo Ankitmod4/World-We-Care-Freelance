@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { errorMessage, isApiError, useEventStream } from "@/lib/api";
+import { getT } from "@/lib/i18n";
 import { useSession } from "@/features/auth";
 import { toast } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
@@ -74,7 +75,8 @@ export function useJoinRoom(slug: string) {
   return useMutation({
     mutationFn: () => chatApi.join(slug),
     onSuccess: (r) => {
-      toast(r.pending ? "Request sent — a moderator will review it 🙌" : "You're in! 🎉", "success");
+      const t = getT();
+      toast(r.pending ? t("mobile.chat.joinRequestSent", "Request sent — a moderator will review it 🙌") : t("mobile.chat.joinedToast", "You're in! 🎉"), "success");
       invalidateRoom(qc, slug);
       void qc.invalidateQueries({ queryKey: chatKeys.messages(slug) });
     },
@@ -404,12 +406,12 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
         const r = await chatApi.send(slug, o.request);
         mergeMessages(qc, slug, [r.message]);
         setOutgoing((list) => list.filter((x) => x.localId !== o.localId));
-        if (r.pending) toast("Sent for review — others will see it once a moderator approves 🛡️", "info");
+        if (r.pending) toast(getT()("mobile.chat.sentForReview", "Sent for review — others will see it once a moderator approves 🛡️"), "info");
         if (autoJoins || r.pending) invalidateRoom(qc, slug);
         markRead();
         return { ok: true };
       } catch (e) {
-        const error = errorMessage(e, "Couldn't send. Check your connection.");
+        const error = errorMessage(e, getT()("mobile.chat.sendFailed", "Couldn't send. Check your connection."));
         setOutgoing((list) => list.map((x) => (x.localId === o.localId ? { ...x, status: "failed", error } : x)));
         return { ok: false, error };
       }
@@ -420,8 +422,10 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
   const send = useCallback(
     (input: SendInput): Promise<SendResult> => {
       const body = input.body.trim();
-      if (!body && !input.attachments.length) return Promise.resolve({ ok: false, error: "Write a message first." });
-      if (body.length > CHAT_BODY_MAX) return Promise.resolve({ ok: false, error: `Message is too long (${body.length}/${CHAT_BODY_MAX}).` });
+      const t = getT();
+      if (!body && !input.attachments.length) return Promise.resolve({ ok: false, error: t("mobile.chat.writeFirst", "Write a message first.") });
+      if (body.length > CHAT_BODY_MAX)
+        return Promise.resolve({ ok: false, error: t("mobile.chat.tooLong", "Message is too long ({length}/{max}).", { length: t.number(body.length), max: t.number(CHAT_BODY_MAX) }) });
       const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const request: M.ChatPostMessageRequest = {
         body,
@@ -433,7 +437,7 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
       const message: M.ChatMessage = {
         id: localId,
         authorId: me?.id ?? null,
-        authorName: me?.displayName ?? "You",
+        authorName: me?.displayName ?? t("mobile.chat.you", "You"),
         authorAvatar: me?.avatarUrl ?? null,
         body,
         isAnonymous: input.isAnonymous,
@@ -495,12 +499,13 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
   const edit = useCallback(
     async (id: string, text: string): Promise<boolean> => {
       const body = text.trim();
+      const t = getT();
       if (!body) {
-        toast("Message can't be empty.", "error");
+        toast(t("mobile.chat.emptyMessage", "Message can't be empty."), "error");
         return false;
       }
       if (body.length > CHAT_BODY_MAX) {
-        toast(`Message is too long (${body.length}/${CHAT_BODY_MAX}).`, "error");
+        toast(t("mobile.chat.tooLong", "Message is too long ({length}/{max}).", { length: t.number(body.length), max: t.number(CHAT_BODY_MAX) }), "error");
         return false;
       }
       const prev = findCached(id);
@@ -526,7 +531,7 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
       patchMessage(qc, slug, id, () => null);
       try {
         await chatApi.remove(slug, id);
-        toast("Message deleted.", "success");
+        toast(getT()("mobile.chat.messageDeleted", "Message deleted."), "success");
       } catch (e) {
         toast(errorMessage(e), "error");
         resync();
@@ -544,7 +549,16 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
       try {
         await chatApi.moderate(slug, id, action);
         if (action !== "approve") void qc.invalidateQueries({ queryKey: chatKeys.room(slug) });
-        toast({ pin: "Pinned to the top 📌", unpin: "Unpinned.", remove: "Removed from the room.", approve: "Approved ✅" }[action], "success");
+        const t = getT();
+        toast(
+          {
+            pin: t("mobile.chat.pinnedToast", "Pinned to the top 📌"),
+            unpin: t("mobile.chat.unpinnedToast", "Unpinned."),
+            remove: t("mobile.chat.removedToast", "Removed from the room."),
+            approve: t("mobile.chat.approvedToast", "Approved ✅"),
+          }[action],
+          "success",
+        );
       } catch (e) {
         toast(errorMessage(e), "error");
         resync();
@@ -589,7 +603,8 @@ export function useDecideJoinRequest(slug: string) {
   return useMutation({
     mutationFn: ({ userId, action }: { userId: string; action: M.ChatDecideJoinRequest["action"] }) => chatApi.decideRequest(slug, userId, action),
     onSuccess: (_r, v) => {
-      toast(v.action === "approve" ? "Approved — they're in ✅" : "Request declined.", v.action === "approve" ? "success" : "info");
+      const t = getT();
+      toast(v.action === "approve" ? t("mobile.chat.requestApproved", "Approved — they're in ✅") : t("mobile.chat.requestDeclined", "Request declined."), v.action === "approve" ? "success" : "info");
       void qc.invalidateQueries({ queryKey: chatKeys.requests(slug) });
       invalidateRoom(qc, slug);
     },

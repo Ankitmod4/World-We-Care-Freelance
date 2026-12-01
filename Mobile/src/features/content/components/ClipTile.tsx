@@ -1,6 +1,7 @@
 /** Poster tile for clip grids and "Next up" strips: poster, duration badge, title, ♥ count. */
 import { memo } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
+import { useT } from "@/lib/i18n";
 import { areas, useArea, useTheme } from "@/theme";
 import { AppText, Icon, usePageGutter } from "@/ui";
 import type { Content as C } from "@/types/api-types";
@@ -24,6 +25,7 @@ export interface ClipTileProps {
 
 export const ClipTile = memo(function ClipTile({ clip, width, onPress, showTheme }: ClipTileProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("library");
   const time = duration(clip.durationSec);
   const emoji = clip.theme.emoji ?? a.emoji;
@@ -32,8 +34,15 @@ export const ClipTile = memo(function ClipTile({ clip, width, onPress, showTheme
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[clip.title, showTheme ? clip.theme.name : null, time ? `${time} long` : null, `${clip.likeCount} reactions`].filter(Boolean).join(". ")}
-      accessibilityHint="Plays the clip"
+      accessibilityLabel={[
+        clip.title,
+        showTheme ? clip.theme.name : null,
+        time ? t("mobile.content.durationLongA11y", "{time} long", { time }) : null,
+        t.plural("mobile.content.reactionsCount", clip.likeCount, { one: "{count} reaction", other: "{count} reactions" }),
+      ]
+        .filter(Boolean)
+        .join(". ")}
+      accessibilityHint={t("mobile.content.playsClip", "Plays the clip")}
       style={({ pressed }) => ({ width, gap: spacing.xs + 2, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <Cover uri={clip.posterUrl} emoji={emoji} palette={{ color: a.color, deep: areas.saved.deep }} aspectRatio={3 / 4} rounded={radius.lg + 2}>

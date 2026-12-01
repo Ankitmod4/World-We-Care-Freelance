@@ -11,6 +11,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { pickImage, uploadImage } from "@/features/media";
 import { errorMessage, isApiError } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Icon, toast } from "@/ui";
@@ -40,6 +41,7 @@ const SLOW_RE = /wait (\d+)s/i;
 
 export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, fill }: ComposerProps) {
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   const a = useArea("chat");
   const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
@@ -56,8 +58,8 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
   // Slow-mode countdown tick.
   useEffect(() => {
     if (until <= Date.now()) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, [until]);
   const wait = Math.max(0, Math.ceil((until - now) / 1000));
 
@@ -76,12 +78,12 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
   }, [mentionQuery, members, meId]);
 
   const pickMention = (m: M.ChatMember) => {
-    setText((t) => t.replace(/@([^\s@]{0,30})$/, `@${m.userName} `));
+    setText((s) => s.replace(/@([^\s@]{0,30})$/, `@${m.userName} `));
     setMentioned((list) => (list.some((x) => x.userId === m.userId) ? list : [...list, m]));
   };
 
   const addPhoto = async () => {
-    if (photos.length >= CHAT_MAX_ATTACHMENTS) return toast(`Up to ${CHAT_MAX_ATTACHMENTS} photos per message.`, "info");
+    if (photos.length >= CHAT_MAX_ATTACHMENTS) return toast(t("mobile.chat.photoLimit", "Up to {max} photos per message.", { max: t.number(CHAT_MAX_ATTACHMENTS) }), "info");
     const picked = await pickImage([4, 3]);
     if (!picked) return;
     const key = `${Date.now()}`;
@@ -121,7 +123,11 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
     });
   };
 
-  const sendLabel = wait ? `Slow mode, wait ${wait} seconds` : uploading ? "Photos are uploading" : "Send message";
+  const sendLabel = wait
+    ? t.plural("mobile.chat.slowModeWaitA11y", wait, { one: "Slow mode, wait {count} second", other: "Slow mode, wait {count} seconds" })
+    : uploading
+      ? t("mobile.chat.photosUploading", "Photos are uploading")
+      : t("mobile.chat.sendMessage", "Send message");
 
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.ground, paddingTop: spacing.sm, paddingBottom: insets.bottom + spacing.sm, paddingHorizontal: spacing.md, gap: spacing.sm }}>
@@ -132,7 +138,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
               key={m.userId}
               onPress={() => pickMention(m)}
               accessibilityRole="button"
-              accessibilityLabel={`Mention ${m.userName}`}
+              accessibilityLabel={t("mobile.chat.mentionA11y", "Mention {name}", { name: m.userName })}
               style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: alpha(a.color, "55"), backgroundColor: alpha(a.color, "12") }}
             >
               <Avatar uri={m.userAvatar} name={m.userName} size={24} color={a.strong} />
@@ -148,13 +154,13 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: spacing.sm, borderLeftWidth: 3, borderLeftColor: a.color, backgroundColor: alpha(a.color, "12"), borderRadius: radius.sm }}>
           <View style={{ flex: 1, paddingVertical: spacing.xs }}>
             <AppText variant="caption" style={{ fontWeight: "700", color: a.text }} numberOfLines={1}>
-              Replying to {displayName(replyTo)}
+              {t("mobile.chat.replyingTo", "Replying to {name}", { name: displayName(replyTo) })}
             </AppText>
             <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {replyTo.body || "📷 Photo"}
+              {replyTo.body || t("mobile.chat.photoPreview", "📷 Photo")}
             </AppText>
           </View>
-          <Pressable onPress={onCancelReply} accessibilityRole="button" accessibilityLabel="Cancel reply" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+          <Pressable onPress={onCancelReply} accessibilityRole="button" accessibilityLabel={t("mobile.chat.cancelReply", "Cancel reply")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Icon name="close" size={18} />
           </Pressable>
         </View>
@@ -173,7 +179,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
               <Pressable
                 onPress={() => setPhotos((list) => list.filter((x) => x.key !== p.key))}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove photo ${i + 1}`}
+                accessibilityLabel={t("mobile.chat.removePhotoA11y", "Remove photo {n}", { n: t.number(i + 1) })}
                 hitSlop={10}
                 style={{ position: "absolute", top: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.glassOnMedia, alignItems: "center", justifyContent: "center" }}
               >
@@ -189,7 +195,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
           onPress={() => void addPhoto()}
           disabled={photos.length >= CHAT_MAX_ATTACHMENTS}
           accessibilityRole="button"
-          accessibilityLabel={`Add a photo, ${photos.length} of ${CHAT_MAX_ATTACHMENTS}`}
+          accessibilityLabel={t("mobile.chat.addPhotoA11y", "Add a photo, {count} of {max}", { count: t.number(photos.length), max: t.number(CHAT_MAX_ATTACHMENTS) })}
           accessibilityState={{ disabled: photos.length >= CHAT_MAX_ATTACHMENTS }}
           style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: photos.length >= CHAT_MAX_ATTACHMENTS ? 0.4 : 1 }}
         >
@@ -200,7 +206,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
             onPress={() => setAnon((v) => !v)}
             accessibilityRole="switch"
             accessibilityState={{ checked: anon }}
-            accessibilityLabel="Post anonymously"
+            accessibilityLabel={t("mobile.chat.postAnonymously", "Post anonymously")}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: anon ? alpha(a.color, "26") : "transparent" }}
           >
             <AppText style={{ fontSize: 20, lineHeight: 24, opacity: anon ? 1 : 0.55 }}>🕶️</AppText>
@@ -210,10 +216,16 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
           value={text}
           onChangeText={setText}
           multiline
-          placeholder={anon ? "Write anonymously…" : room.tier === "PUBLIC" ? "Say something kind…" : "Share gently…"}
+          placeholder={
+            anon
+              ? t("mobile.chat.placeholderAnon", "Write anonymously…")
+              : room.tier === "PUBLIC"
+                ? t("mobile.chat.placeholderPublic", "Say something kind…")
+                : t("mobile.chat.placeholderCalm", "Share gently…")
+          }
           placeholderTextColor={colors.textSubtle}
-          accessibilityLabel="Message"
-          accessibilityHint={anon ? "Posting anonymously" : undefined}
+          accessibilityLabel={t("mobile.chat.messageInput", "Message")}
+          accessibilityHint={anon ? t("mobile.chat.postingAnonymously", "Posting anonymously") : undefined}
           style={[
             typography.body,
             {
@@ -253,15 +265,19 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xs }}>
           <AppText variant="caption" tone="muted" style={{ flex: 1 }} accessibilityLiveRegion="polite">
             {[
-              anon ? "🕶️ Your name and photo are hidden" : null,
-              slow ? (wait ? `🐢 Slow mode — wait ${wait}s` : `🐢 Slow mode: one message every ${room.slowModeSeconds}s`) : null,
+              anon ? t("mobile.chat.anonHidden", "🕶️ Your name and photo are hidden") : null,
+              slow
+                ? wait
+                  ? t("mobile.chat.slowModeWait", "🐢 Slow mode — wait {seconds}s", { seconds: t.number(wait) })
+                  : t("mobile.chat.slowModeEvery", "🐢 Slow mode: one message every {seconds}s", { seconds: t.number(room.slowModeSeconds) })
+                : null,
             ]
               .filter(Boolean)
               .join(" · ")}
           </AppText>
           {trimmed.length > CHAT_BODY_MAX - 200 ? (
             <AppText variant="caption" style={{ color: over ? colors.danger : colors.textMuted, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-              {trimmed.length}/{CHAT_BODY_MAX}
+              {`${t.number(trimmed.length)}/${t.number(CHAT_BODY_MAX)}`}
             </AppText>
           ) : null}
         </View>

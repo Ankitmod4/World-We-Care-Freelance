@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { adminKey, liveAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -10,49 +11,76 @@ import { Button, EmptyState, ErrorView, LoadingView, PageList, promptText, Searc
 import type { AdminCore } from "@/types/api-types";
 
 type Status = "LIVE" | "IDLE" | "ENDED";
-const ENDED_BY: Record<NonNullable<AdminCore.AdminStream["endedBy"]>, string> = { OWNER: "by the host", ADMIN: "by an admin", LIMIT: "time limit", STALE: "stalled" };
+/** "ended {how}" — how the broadcast ended. */
+const ENDED_BY: Record<NonNullable<AdminCore.AdminStream["endedBy"]>, Msg> = {
+  OWNER: msg("mobile.admin.liveEndedByOwner", "by the host"),
+  ADMIN: msg("mobile.admin.liveEndedByAdmin", "by an admin"),
+  LIMIT: msg("mobile.admin.liveEndedByLimit", "time limit"),
+  STALE: msg("mobile.admin.liveEndedByStale", "stalled"),
+};
 
 export default function AdminLive() {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const a = useArea("live");
   const [status, setStatus] = useState<Status>("LIVE");
   const [q, setQ] = useState("");
   const key = adminKey("live", status, q.trim());
   const list = useAdminQuery(key, () => liveAdmin.list({ status, q: q.trim() || undefined }), true, status === "LIVE" ? 15_000 : undefined);
-  const end = useAdminMutation(({ id, reason }: { id: string; reason?: string }) => liveAdmin.end(id, { reason }), { success: "Broadcast ended.", invalidate: [["admin", "live"]] });
+  const end = useAdminMutation(({ id, reason }: { id: string; reason?: string }) => liveAdmin.end(id, { reason }), {
+    success: t("mobile.admin.liveEndedToast", "Broadcast ended."),
+    invalidate: [["admin", "live"]],
+  });
   const owner = useAdminMutation(({ userId, allowed }: { userId: string; allowed: boolean }) => liveAdmin.setOwner(userId, { allowed }), {
-    success: (r) => (r.ended ? `Streaming blocked; ${r.ended} broadcast${r.ended === 1 ? "" : "s"} ended.` : "Streaming access updated."),
+    success: (r) =>
+      r.ended
+        ? t.plural("mobile.admin.liveBlockedEnded", r.ended, { one: "Streaming blocked; {count} broadcast ended.", other: "Streaming blocked; {count} broadcasts ended." })
+        : t("mobile.admin.liveAccessUpdated", "Streaming access updated."),
     invalidate: [["admin", "live"]],
   });
   const streams = list.data?.streams ?? [];
 
   const endIt = async (s: AdminCore.AdminStream) => {
-    const reason = await promptText({ title: `End “${s.title}”?`, message: "The stream stops for everyone. Reason (optional, kept on the stream):", confirmText: "End broadcast", destructive: true });
+    const reason = await promptText({
+      title: t("mobile.admin.liveEndConfirmTitle", "End “{title}”?", { title: s.title }),
+      message: t("mobile.admin.liveEndConfirmMessage", "The stream stops for everyone. Reason (optional, kept on the stream):"),
+      confirmText: t("mobile.admin.liveEndBroadcast", "End broadcast"),
+      destructive: true,
+    });
     if (reason !== null) end.mutate({ id: s.id, reason: reason || undefined });
   };
   const block = async (s: AdminCore.AdminStream) => {
     if (!s.ownerUserId) return;
-    if (await confirmAction({ title: `Stop ${s.ownerName} from going live?`, message: "Any broadcast they're running ends now. They aren't notified.", confirmText: "Block", destructive: true })) owner.mutate({ userId: s.ownerUserId, allowed: false });
+    if (await confirmAction({
+        title: t("mobile.admin.liveBlockConfirmTitle", "Stop {name} from going live?", { name: s.ownerName }),
+        message: t("mobile.admin.liveBlockConfirmMessage", "Any broadcast they're running ends now. They aren't notified."),
+        confirmText: t("mobile.admin.liveBlock", "Block"),
+        destructive: true,
+      })) owner.mutate({ userId: s.ownerUserId, allowed: false });
   };
 
   return (
     <PageList
       area="live"
-      title="Live 🎥"
-      subtitle={status === "LIVE" ? `${streams.length} on air · refreshes every 15 s` : `${streams.length} shown (latest 50)`}
+      title={t("mobile.admin.liveTitle", "Live 🎥")}
+      subtitle={
+        status === "LIVE"
+          ? t("mobile.admin.liveOnAir", "{count} on air · refreshes every 15 s", { count: t.number(streams.length) })
+          : t("mobile.admin.liveShown", "{count} shown (latest 50)", { count: t.number(streams.length) })
+      }
       controls={
         <View style={{ gap: spacing.sm }}>
           <SegmentedControl<Status>
             options={[
-              { value: "LIVE", label: "🔴 Live" },
-              { value: "IDLE", label: "Starting" },
-              { value: "ENDED", label: "Ended" },
+              { value: "LIVE", label: t("mobile.admin.liveFilterLive", "🔴 Live") },
+              { value: "IDLE", label: t("mobile.admin.liveStarting", "Starting") },
+              { value: "ENDED", label: t("mobile.admin.liveEnded", "Ended") },
             ]}
             value={status}
             onChange={setStatus}
             color={a.strong}
           />
-          <SearchField value={q} onChangeText={setQ} label="Search broadcasts" placeholder="Search title or host" />
+          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.liveSearchLabel", "Search broadcasts")} placeholder={t("mobile.admin.liveSearchPlaceholder", "Search title or host")} />
         </View>
       }
       data={streams}
@@ -63,16 +91,23 @@ export default function AdminLive() {
           subtitle={`${s.ownerName}${s.category ? ` · ${s.category.emoji ?? ""} ${s.category.name}` : ""}`}
           pills={
             <>
-              <StatusPill label={s.status === "LIVE" ? "Live" : s.status === "IDLE" ? "Starting" : "Ended"} color={s.status === "LIVE" ? statusColors.danger : statusColors.neutral} />
-              {s.visibility === "UNLISTED" ? <StatusPill label="Unlisted" color={a.second} /> : null}
-              {s.recording ? <StatusPill label="● Recording" color={a.color} /> : null}
-              {!s.ownerCanStream ? <StatusPill label="Host blocked" color={statusColors.danger} /> : null}
+              <StatusPill
+                label={s.status === "LIVE" ? t("mobile.admin.liveLive", "Live") : s.status === "IDLE" ? t("mobile.admin.liveStarting", "Starting") : t("mobile.admin.liveEnded", "Ended")} color={s.status === "LIVE" ? statusColors.danger : statusColors.neutral} />
+              {s.visibility === "UNLISTED" ? <StatusPill label={t("mobile.admin.liveUnlisted", "Unlisted")} color={a.second} /> : null}
+              {s.recording ? <StatusPill label={t("mobile.admin.liveRecording", "● Recording")} color={a.color} /> : null}
+              {!s.ownerCanStream ? <StatusPill label={t("mobile.admin.liveHostBlocked", "Host blocked")} color={statusColors.danger} /> : null}
             </>
           }
           meta={[
-            s.status === "LIVE" ? `${s.viewerCount} watching (peak ${s.viewerPeak})` : `${s.viewCount} views · peak ${s.viewerPeak}`,
-            s.startedAt ? `started ${timeAgo(s.startedAt)}` : `created ${timeAgo(s.createdAt)}`,
-            s.endedBy ? `ended ${ENDED_BY[s.endedBy]}${s.endReason ? `: ${s.endReason}` : ""}` : null,
+            s.status === "LIVE"
+              ? t("mobile.admin.liveWatching", "{count} watching (peak {peak})", { count: t.number(s.viewerCount), peak: t.number(s.viewerPeak) })
+              : t("mobile.admin.liveViewsPeak", "{count} views · peak {peak}", { count: t.number(s.viewCount), peak: t.number(s.viewerPeak) }),
+            s.startedAt ? t("mobile.admin.liveStartedAgo", "started {ago}", { ago: timeAgo(s.startedAt) }) : t("mobile.admin.liveCreatedAgo", "created {ago}", { ago: timeAgo(s.createdAt) }),
+            s.endedBy
+              ? s.endReason
+                ? t("mobile.admin.liveEndedHowReason", "ended {how}: {reason}", { how: t.msg(ENDED_BY[s.endedBy]), reason: s.endReason })
+                : t("mobile.admin.liveEndedHow", "ended {how}", { how: t.msg(ENDED_BY[s.endedBy]) })
+              : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -80,13 +115,17 @@ export default function AdminLive() {
           gradient={[a.color, a.deep]}
           actions={
             <>
-              {s.status !== "ENDED" ? <Button title="View" icon="open-in-new" variant="ghost" size="sm" color={a.text} onPress={() => openOnWeb(`/live/${s.slug}`)} /> : null}
-              {s.status !== "ENDED" ? <Button title="End now" icon="stop-circle" variant="danger" size="sm" disabled={end.isPending} onPress={() => void endIt(s)} /> : null}
+              {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveView", "View")} icon="open-in-new" variant="ghost" size="sm" color={a.text} onPress={() => openOnWeb(`/live/${s.slug}`)} /> : null}
+              {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveEndNow", "End now")} icon="stop-circle" variant="danger" size="sm" disabled={end.isPending} onPress={() => void endIt(s)} /> : null}
               {s.ownerUserId ? (
                 s.ownerCanStream ? (
-                  <Button title="Block host" icon="videocam-off" variant="ghost" size="sm" color={colors.danger} disabled={owner.isPending} onPress={() => void block(s)} />
+                  <Button
+                    title={t("mobile.admin.liveBlockHost", "Block host")}
+                    icon="videocam-off" variant="ghost" size="sm" color={colors.danger} disabled={owner.isPending} onPress={() => void block(s)} />
                 ) : (
-                  <Button title="Allow host again" icon="videocam" variant="tonal" size="sm" color={statusColors.success} disabled={owner.isPending} onPress={() => owner.mutate({ userId: s.ownerUserId ?? "", allowed: true })} />
+                  <Button
+                    title={t("mobile.admin.liveAllowHost", "Allow host again")}
+                    icon="videocam" variant="tonal" size="sm" color={statusColors.success} disabled={owner.isPending} onPress={() => owner.mutate({ userId: s.ownerUserId ?? "", allowed: true })} />
                 )
               ) : null}
             </>
@@ -94,7 +133,12 @@ export default function AdminLive() {
         />
       )}
       ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-      ListEmptyComponent={list.isPending ? <LoadingView /> : list.isError ? <ErrorView error={list.error} onRetry={() => list.refetch()} /> : <EmptyState emoji="🎥" title={status === "LIVE" ? "Nobody is live" : "Nothing here"} message="Broadcasts show up here while they run." color={a.color} />}
+      ListEmptyComponent={list.isPending ? <LoadingView /> : list.isError ? <ErrorView error={list.error} onRetry={() => list.refetch()} /> : <EmptyState
+            emoji="🎥"
+            title={status === "LIVE" ? t("mobile.admin.liveNobodyLive", "Nobody is live") : t("mobile.admin.liveNothingHere", "Nothing here")}
+            message={t("mobile.admin.liveEmptyMessage", "Broadcasts show up here while they run.")}
+            color={a.color}
+          />}
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
     />

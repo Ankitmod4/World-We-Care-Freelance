@@ -1,5 +1,6 @@
 /** Pieces shared by LivePlayer(.web) and the studio stage — kept platform-neutral. */
 import { Pressable, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
@@ -48,10 +49,16 @@ export function WatchButton({ label, onPress, icon = "play-arrow" }: { label: st
   );
 }
 
-export function idleOrEndedNote(stream: L.LiveStreamCard) {
+/** The IDLE / ENDED note over the stage (a component, so it re-renders with the app language). */
+export function IdleOrEndedNote({ stream }: { stream: L.LiveStreamCard }) {
+  const t = useT();
   return stream.status === "IDLE" ? (
-    <StageNote emoji="⏳" title="Starting soon" message={`${stream.ownerName} hasn't gone live yet. This page updates by itself.`} />
+    <StageNote emoji="⏳" title={t("mobile.live.startingSoon", "Starting soon")} message={t("mobile.live.idleNote", "{name} hasn't gone live yet. This page updates by itself.", { name: stream.ownerName })} />
   ) : (
-    <StageNote emoji="🎬" title="This broadcast has ended" message="The chat stays open to read." />
+    <StageNote emoji="🎬" title={t("mobile.live.broadcastHasEnded", "This broadcast has ended")} message={t("mobile.live.endedNote", "The chat stays open to read.")} />
   );
+}
+
+export function idleOrEndedNote(stream: L.LiveStreamCard) {
+  return <IdleOrEndedNote stream={stream} />;
 }

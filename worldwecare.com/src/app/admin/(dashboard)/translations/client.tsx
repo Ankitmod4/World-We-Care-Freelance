@@ -60,6 +60,15 @@ interface StringRow {
 
 type Filter = "all" | "missing" | "machine" | "reviewed" | "stale";
 
+type Scope = "all" | "web" | "app";
+
+/** Website strings vs the mobile app's (`mobile.*` keys, pushed by the app). */
+const SCOPES: Array<{ value: Scope; label: string }> = [
+  { value: "all", label: "Website + app" },
+  { value: "web", label: "Website" },
+  { value: "app", label: "Mobile app" },
+];
+
 const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: "machine", label: "Machine, unchecked" },
   { value: "missing", label: "Missing" },
@@ -81,6 +90,7 @@ export function TranslationsClient() {
   const [rows, setRows] = useState<StringRow[] | null>(null);
   const [filter, setFilter] = useState<Filter>("machine");
   const [q, setQ] = useState("");
+  const [scope, setScope] = useState<Scope>("all");
   const [total, setTotal] = useState(0);
 
   const loadLocales = useCallback(async () => {
@@ -104,7 +114,7 @@ export function TranslationsClient() {
   const loadStrings = useCallback(async () => {
     if (!active) return;
     setRows(null);
-    const params = new URLSearchParams({ locale: active, filter, take: "100" });
+    const params = new URLSearchParams({ locale: active, filter, scope, take: "100" });
     if (q.trim()) params.set("q", q.trim());
     const res = await fetch(`/api/admin/translations/strings?${params}`, {
       cache: "no-store",
@@ -112,7 +122,7 @@ export function TranslationsClient() {
     const d = (await res?.json().catch(() => ({}))) as { rows?: StringRow[]; total?: number };
     setRows(d.rows ?? []);
     setTotal(d.total ?? 0);
-  }, [active, filter, q]);
+  }, [active, filter, q, scope]);
 
   useEffect(() => {
     void loadStrings();
@@ -351,6 +361,22 @@ export function TranslationsClient() {
                     }`}
                   >
                     {f.label}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {SCOPES.map((sc) => (
+                  <button
+                    key={sc.value}
+                    type="button"
+                    onClick={() => setScope(sc.value)}
+                    className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
+                      scope === sc.value
+                        ? "border-[color:var(--color-brand)] text-[color:var(--color-brand)]"
+                        : "border-[color:var(--color-border-soft)] text-[color:var(--color-text-muted)]"
+                    }`}
+                  >
+                    {sc.label}
                   </button>
                 ))}
               </div>

@@ -24,6 +24,7 @@ import { discardVideo } from "./video-status";
 import { deleteMediaByUrls, extractLocalImageUrls } from "./media";
 import { THEMES, parseAppearanceMode, parseTone } from "./theming";
 import { recountCounters } from "./recount";
+import { removeAllPushTokens } from "./push";
 
 /* ── email ───────────────────────────────────────────────────── */
 
@@ -261,6 +262,8 @@ export async function deactivateAccount(userId: string): Promise<void> {
     where: { id: userId },
     data: { isActive: false, sessionsValidFrom: new Date() },
   });
+  // A frozen account gets no pushes on any device.
+  await removeAllPushTokens(userId);
 }
 
 export interface DeleteAccountResult {
@@ -524,6 +527,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   // 10. The row itself. Tokens, activity, likes, saves and reflections
   //     go with it by cascade.
   await prisma.user.delete({ where: { id: userId } });
+  // Device push tokens have no FK to User, so no cascade — remove them by hand.
+  await removeAllPushTokens(userId);
 
   // 11. Every child row is gone now, cascades included. Put the
   //     counters back. Best-effort on purpose: the account IS deleted

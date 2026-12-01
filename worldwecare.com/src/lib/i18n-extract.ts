@@ -44,6 +44,7 @@ import {
   type ScanProblem,
 } from "./string-scan";
 import { upsertString } from "./translations-admin";
+import { MOBILE_KEY_PREFIX } from "./i18n-mobile";
 import { hashSource } from "./i18n-core";
 
 /**
@@ -216,7 +217,12 @@ export async function extractStrings(
     }
     if ((await hashSource(e.english)) !== prev.sourceHash) report.changed.push(e.key);
   }
-  report.removed = existing.filter((e) => !liveKeys.has(e.key)).map((e) => e.key);
+  // `mobile.` keys belong to the app, which is not in this source tree
+  // (it pushes them via POST /api/admin/translations/mobile-strings).
+  // They are never "removed" from here, so --prune can't delete them.
+  report.removed = existing
+    .filter((e) => !liveKeys.has(e.key) && !e.key.startsWith(MOBILE_KEY_PREFIX))
+    .map((e) => e.key);
 
   /*
      TWO REASONS TO REFUSE, both of which mean the catalogue would be

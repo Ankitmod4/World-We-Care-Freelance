@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, eventsAdmin, readableDateTime, useAdminQuery } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, Pager, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
@@ -10,6 +11,7 @@ type Status = AdminContent.AdminEventStatus | "ALL";
 
 export default function AdminEvents() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("events");
   const [status, setStatus] = useState<Status>("PENDING");
   const [q, setQ] = useState("");
@@ -20,19 +22,31 @@ export default function AdminEvents() {
   return (
     <PageList
       area="events"
-      title="Events 📅"
-      subtitle={d ? `${d.pendingCount} waiting for review · ${d.total} shown` : "Calendar & RSVPs"}
-      action={{ label: "New", icon: "add", onPress: () => router.push("/admin/events/new") }}
+      title={t("mobile.admin.eventsTitle", "Events 📅")}
+      subtitle={
+        d
+          ? t("mobile.admin.eventsSubtitleCounts", "{pending} waiting for review · {total} shown", { pending: t.number(d.pendingCount), total: t.number(d.total) })
+          : t("mobile.admin.eventsSubtitle", "Calendar & RSVPs")
+      }
+      action={{ label: t("mobile.admin.eventsNew", "New"), icon: "add", onPress: () => router.push("/admin/events/new") }}
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={(t) => { setQ(t); setPage(1); }} label="Search events" placeholder="Search events" />
+          <SearchField
+            value={q}
+            onChangeText={(v) => {
+              setQ(v);
+              setPage(1);
+            }}
+            label={t("mobile.admin.eventsSearch", "Search events")}
+            placeholder={t("mobile.admin.eventsSearch", "Search events")}
+          />
           <SegmentedControl<Status>
             options={[
-              { value: "PENDING", label: "Pending", count: d?.pendingCount },
-              { value: "APPROVED", label: "Live" },
-              { value: "REJECTED", label: "Rejected" },
-              { value: "CANCELLED", label: "Cancelled" },
-              { value: "ALL", label: "All" },
+              { value: "PENDING", label: t("mobile.admin.eventsFilterPending", "Pending"), count: d?.pendingCount },
+              { value: "APPROVED", label: t("mobile.admin.eventsFilterLive", "Live") },
+              { value: "REJECTED", label: t("mobile.admin.eventsFilterRejected", "Rejected") },
+              { value: "CANCELLED", label: t("mobile.admin.eventsFilterCancelled", "Cancelled") },
+              { value: "ALL", label: t("mobile.admin.eventsFilterAll", "All") },
             ]}
             value={status}
             onChange={(s) => { setStatus(s); setPage(1); }}
@@ -45,15 +59,29 @@ export default function AdminEvents() {
       renderItem={({ item }) => (
         <AdminRow
           title={item.title}
-          subtitle={`${readableDateTime(item.startsAt, item.timezone)} · ${item.isOnline ? "Online" : [item.venueName, item.city].filter(Boolean).join(", ") || "In person"}`}
+          subtitle={t("mobile.admin.eventsRowSubtitle", "{date} · {where}", {
+            date: readableDateTime(item.startsAt, item.timezone),
+            where: item.isOnline ? t("mobile.admin.eventsOnline", "Online") : [item.venueName, item.city].filter(Boolean).join(", ") || t("mobile.admin.eventsInPerson", "In person"),
+          })}
           status={item.status}
           pills={
             <>
               {item.category ? <StatusPill label={`${item.category.emoji ?? ""} ${item.category.name}`.trim()} color={a.color} /> : null}
-              <StatusPill label={item.capacity ? `${item.rsvpCount}/${item.capacity} going` : `${item.rsvpCount} going`} color={a.second} />
+              <StatusPill
+                label={
+                  item.capacity
+                    ? t("mobile.admin.eventsGoingOfCapacity", "{count}/{capacity} going", { count: t.number(item.rsvpCount), capacity: t.number(item.capacity) })
+                    : t("mobile.admin.eventsGoing", "{count} going", { count: t.number(item.rsvpCount) })
+                }
+                color={a.second}
+              />
             </>
           }
-          meta={`Host: ${item.hostNameSnapshot}${item.rejectionReason ? ` · Reason: ${item.rejectionReason}` : ""}`}
+          meta={
+            item.rejectionReason
+              ? t("mobile.admin.eventsRowMetaReason", "Host: {host} · Reason: {reason}", { host: item.hostNameSnapshot, reason: item.rejectionReason })
+              : t("mobile.admin.eventsRowMeta", "Host: {host}", { host: item.hostNameSnapshot })
+          }
           imageUrl={item.coverUrl}
           emoji={item.category?.emoji ?? "📅"}
           gradient={[a.color, a.deep]}
@@ -69,10 +97,14 @@ export default function AdminEvents() {
         ) : (
           <EmptyState
             emoji={status === "PENDING" ? "✅" : "📅"}
-            title={status === "PENDING" ? "Nothing waiting for review" : "No events here"}
-            message={status === "PENDING" ? "Members' event submissions show up here." : "Create an event for the community calendar."}
+            title={status === "PENDING" ? t("mobile.admin.eventsEmptyPendingTitle", "Nothing waiting for review") : t("mobile.admin.eventsEmptyTitle", "No events here")}
+            message={
+              status === "PENDING"
+                ? t("mobile.admin.eventsEmptyPendingMessage", "Members' event submissions show up here.")
+                : t("mobile.admin.eventsEmptyMessage", "Create an event for the community calendar.")
+            }
             color={a.color}
-            actionLabel="New event"
+            actionLabel={t("mobile.admin.eventsNewEvent", "New event")}
             onAction={() => router.push("/admin/events/new")}
           />
         )

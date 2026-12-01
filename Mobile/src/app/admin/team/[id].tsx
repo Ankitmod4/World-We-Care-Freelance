@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
+import { adminKey, ROLE_LABEL, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -9,10 +10,10 @@ import { AppText, Avatar, Button, Card, ErrorView, FormSection, GradientButton, 
 import type { AdminCore } from "@/types/api-types";
 
 type Role = AdminCore.AdminRole;
-const ROLES: readonly { value: Role; label: string; hint: string }[] = [
-  { value: "MODERATOR", label: "Moderator", hint: "Moderation and content; no money or team." },
-  { value: "ADMIN", label: "Admin", hint: "Everything except the team and payment keys." },
-  { value: "OWNER", label: "Owner", hint: "Everything, including the team and payment keys." },
+const ROLES: readonly { value: Role; hint: Msg }[] = [
+  { value: "MODERATOR", hint: msg("mobile.admin.team.roleHintModerator", "Moderation and content; no money or team.") },
+  { value: "ADMIN", hint: msg("mobile.admin.team.roleHintAdmin", "Everything except the team and payment keys.") },
+  { value: "OWNER", hint: msg("mobile.admin.team.roleHintOwner", "Everything, including the team and payment keys.") },
 ];
 
 interface Form {
@@ -23,6 +24,7 @@ interface Form {
 
 export default function TeamMember() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("admin");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const key = adminKey("team-member", id);
@@ -37,43 +39,43 @@ export default function TeamMember() {
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", role: "MODERATOR" }, loaded);
 
   const invalidate = [key, ["admin", "team"]];
-  const save = useAdminMutation((b: AdminCore.AdminTeamUpdateRequest) => teamAdmin.update(id, b), { success: "Saved ✨", invalidate, onSuccess: markSaved });
+  const save = useAdminMutation((b: AdminCore.AdminTeamUpdateRequest) => teamAdmin.update(id, b), { success: t("mobile.admin.team.saved", "Saved ✨"), invalidate, onSuccess: markSaved });
   const status = useAdminMutation((b: AdminCore.AdminTeamStatusRequest) => teamAdmin.status(id, b), {
-    success: (r) => (r.item.isActive ? "Account reactivated." : "Account deactivated — they're signed out."),
+    success: (r) => (r.item.isActive ? t("mobile.admin.team.reactivated", "Account reactivated.") : t("mobile.admin.team.deactivatedToast", "Account deactivated — they're signed out.")),
     invalidate,
   });
   const reset = useAdminMutation(() => teamAdmin.resetPassword(id, {}), {
     invalidate,
     onSuccess: (r) =>
       void confirmAction({
-        title: "New password",
-        message: `${r.newPassword}\n\nCopy it now and share it securely — it won't be shown again.`,
-        confirmText: "I've copied it",
-        cancelText: "Close",
+        title: t("mobile.admin.team.newPasswordTitle", "New password"),
+        message: t("mobile.admin.team.newPasswordMessage", "{password}\n\nCopy it now and share it securely — it won't be shown again.", { password: r.newPassword }),
+        confirmText: t("mobile.admin.team.copied", "I've copied it"),
+        cancelText: t("mobile.admin.team.close", "Close"),
       }),
   });
-  const remove = useAdminMutation((reason: string) => teamAdmin.remove(id, { reason }), { success: "Admin removed.", invalidate: [["admin", "team"]], onSuccess: () => router.replace("/admin/team") });
+  const remove = useAdminMutation((reason: string) => teamAdmin.remove(id, { reason }), { success: t("mobile.admin.team.removed", "Admin removed."), invalidate: [["admin", "team"]], onSuccess: () => router.replace("/admin/team") });
 
   if (q.isPending) return <LoadingView />;
   if (!m) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;
 
   const blocker =
     f.displayName.trim().length < 2 || f.displayName.trim().length > 60
-      ? "Name must be 2–60 characters."
+      ? t("mobile.admin.team.nameLength", "Name must be 2–60 characters.")
       : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())
-        ? "Enter a valid email."
+        ? t("mobile.admin.team.emailInvalid", "Enter a valid email.")
         : null;
 
   const deactivate = async () => {
-    const reason = await promptText({ title: `Deactivate ${m.displayName}?`, message: "They lose console access immediately. Reason (optional):", confirmText: "Deactivate", destructive: true });
+    const reason = await promptText({ title: t("mobile.admin.team.deactivateTitle", "Deactivate {name}?", { name: m.displayName }), message: t("mobile.admin.team.deactivateMessage", "They lose console access immediately. Reason (optional):"), confirmText: t("mobile.admin.team.deactivate", "Deactivate"), destructive: true });
     if (reason !== null) status.mutate({ action: "deactivate", reason: reason || undefined });
   };
   const del = async () => {
-    const reason = await promptText({ title: `Remove ${m.displayName} from the team?`, message: "The account is deleted. The last owner can't be removed. Reason (optional):", confirmText: "Remove", destructive: true });
+    const reason = await promptText({ title: t("mobile.admin.team.removeTitle", "Remove {name} from the team?", { name: m.displayName }), message: t("mobile.admin.team.removeMessage", "The account is deleted. The last owner can't be removed. Reason (optional):"), confirmText: t("mobile.admin.team.remove", "Remove"), destructive: true });
     if (reason !== null) remove.mutate(reason);
   };
   const resetPw = async () => {
-    if (await confirmAction({ title: "Reset their password?", message: "A new password is generated and shown to you once. Their existing sessions are not signed out.", confirmText: "Reset" })) reset.mutate(undefined);
+    if (await confirmAction({ title: t("mobile.admin.team.resetTitle", "Reset their password?"), message: t("mobile.admin.team.resetMessage", "A new password is generated and shown to you once. Their existing sessions are not signed out."), confirmText: t("mobile.admin.team.reset", "Reset") })) reset.mutate(undefined);
   };
 
   return (
@@ -85,10 +87,10 @@ export default function TeamMember() {
       onBack={() => void leave()}
       footer={
         dirty ? (
-          <StickyBar status={blocker ?? "Ready to save ✨"} statusTone={blocker ? "danger" : "success"}>
+          <StickyBar status={blocker ?? t("mobile.admin.team.readyToSave", "Ready to save ✨")} statusTone={blocker ? "danger" : "success"}>
             <GradientButton
-              title="Save changes"
-              loadingTitle="Saving…"
+              title={t("mobile.admin.team.save", "Save changes")}
+              loadingTitle={t("mobile.admin.team.saving", "Saving…")}
               loading={save.isPending}
               disabled={!!blocker}
               gradient={[a.strong, a.deep]}
@@ -103,39 +105,41 @@ export default function TeamMember() {
           <Avatar name={m.displayName} size={52} color={a.color} />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <View style={{ flexDirection: "row", gap: spacing.xs }}>
-              <StatusPill label={ROLES.find((r) => r.value === m.role)?.label ?? m.role} color={a.strong} />
-              <StatusPill label={m.isActive ? "Active" : "Deactivated"} color={m.isActive ? statusColors.success : statusColors.neutral} />
+              <StatusPill label={ROLE_LABEL[m.role] ?? m.role} color={a.strong} />
+              <StatusPill label={m.isActive ? t("mobile.admin.team.active", "Active") : t("mobile.admin.team.deactivated", "Deactivated")} color={m.isActive ? statusColors.success : statusColors.neutral} />
             </View>
             <AppText variant="caption" tone="muted">
-              Added {new Date(m.createdAt).toLocaleDateString()} · {m.lastLoginAt ? `last signed in ${timeAgo(m.lastLoginAt)}` : "never signed in"}
+              {m.lastLoginAt
+                ? t("mobile.admin.team.addedLastSignedIn", "Added {date} · last signed in {when}", { date: t.date(m.createdAt), when: timeAgo(m.lastLoginAt) })
+                : t("mobile.admin.team.addedNeverSignedIn", "Added {date} · never signed in", { date: t.date(m.createdAt) })}
             </AppText>
           </View>
         </View>
         {isOwner ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {m.isActive ? (
-            <Button title="Deactivate" icon="pause-circle-outline" variant="secondary" size="sm" color={a.color} disabled={status.isPending} onPress={() => void deactivate()} />
+            <Button title={t("mobile.admin.team.deactivate", "Deactivate")} icon="pause-circle-outline" variant="secondary" size="sm" color={a.color} disabled={status.isPending} onPress={() => void deactivate()} />
           ) : (
-            <Button title="Reactivate" icon="play-circle-outline" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => status.mutate({ action: "activate" })} />
+            <Button title={t("mobile.admin.team.reactivate", "Reactivate")} icon="play-circle-outline" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => status.mutate({ action: "activate" })} />
           )}
-          <Button title="Reset password" icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void resetPw()} />
+          <Button title={t("mobile.admin.team.resetPassword", "Reset password")} icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void resetPw()} />
         </View>
         ) : (
           <AppText variant="caption" tone="muted">
-            {isSelf ? "This is you. Only an owner can change your role or status." : "Only an owner can change other admins."}
+            {isSelf ? t("mobile.admin.team.selfNote", "This is you. Only an owner can change your role or status.") : t("mobile.admin.team.ownerOnlyNote", "Only an owner can change other admins.")}
           </AppText>
         )}
       </Card>
 
       {canEditAccount ? (
-      <FormSection step={1} title="Account" color={a.strong}>
-        <TextField label="Name" value={f.displayName} onChangeText={(t) => set("displayName", t)} maxLength={60} />
-        <TextField label="Email" value={f.email} onChangeText={(t) => set("email", t)} autoCapitalize="none" keyboardType="email-address" />
+      <FormSection step={1} title={t("mobile.admin.team.sectionAccount", "Account")} color={a.strong}>
+        <TextField label={t("mobile.admin.team.name", "Name")} value={f.displayName} onChangeText={(v) => set("displayName", v)} maxLength={60} />
+        <TextField label={t("mobile.admin.team.email", "Email")} value={f.email} onChangeText={(v) => set("email", v)} autoCapitalize="none" keyboardType="email-address" />
       </FormSection>
       ) : null}
 
       {isOwner ? (
-      <FormSection step={2} title="Role" hint="The last owner can't be demoted." color={a.strong}>
+      <FormSection step={2} title={t("mobile.admin.team.role", "Role")} hint={t("mobile.admin.team.roleHint", "The last owner can't be demoted.")} color={a.strong}>
         {ROLES.map((r) => (
           <Pressable
             key={r.value}
@@ -146,12 +150,12 @@ export default function TeamMember() {
           >
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <AppText variant="label" style={{ flex: 1 }}>
-                {r.label}
+                {ROLE_LABEL[r.value]}
               </AppText>
               {f.role === r.value ? <Icon name="check-circle" size={18} color={a.color} /> : null}
             </View>
             <AppText variant="caption" tone="muted">
-              {r.hint}
+              {t.msg(r.hint)}
             </AppText>
           </Pressable>
         ))}
@@ -160,9 +164,9 @@ export default function TeamMember() {
 
       {isOwner ? (
       <Card color={statusColors.danger} tinted>
-        <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+        <AppText variant="cardTitle">{t("mobile.admin.team.dangerZone", "Danger zone ⚠️")}</AppText>
         <View style={{ flexDirection: "row" }}>
-          <Button title="Remove from team" icon="person-remove" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+          <Button title={t("mobile.admin.team.removeFromTeam", "Remove from team")} icon="person-remove" variant="danger" loading={remove.isPending} onPress={() => void del()} />
         </View>
       </Card>
       ) : null}

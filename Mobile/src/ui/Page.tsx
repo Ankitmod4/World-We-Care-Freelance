@@ -18,6 +18,7 @@ import {
   type FlatListProps,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useT } from "@/lib/i18n";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, useArea, useTheme, type AreaName } from "@/theme";
@@ -59,6 +60,7 @@ export interface PageHeaderProps {
 
 export function PageHeader({ area, title, subtitle, back, onBack, action, right, children }: PageHeaderProps) {
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   const a = useArea(area);
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
@@ -79,7 +81,7 @@ export function PageHeader({ area, title, subtitle, back, onBack, action, right,
           {showBack ? (
             <IconButton
               icon="arrow-back"
-              label="Go back"
+              label={t("mobile.ui.goBack", "Go back")}
               tone="glass"
               onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
             />

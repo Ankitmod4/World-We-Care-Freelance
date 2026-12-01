@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, articlesAdmin, categoriesAdmin, useAdminQuery } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
 import { Chip, EmptyState, ErrorView, LoadingView, Pager, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
@@ -11,6 +12,7 @@ type Status = AdminContent.AdminArticleStatus | "ALL";
 
 export default function AdminArticles() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("journal");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<Status>("ALL");
@@ -30,18 +32,18 @@ export default function AdminArticles() {
   return (
     <PageList
       area="journal"
-      title="Articles 📄"
-      subtitle={d ? `${d.total} article${d.total === 1 ? "" : "s"}` : "Magazine stories"}
-      action={{ label: "New", icon: "add", onPress: () => router.push("/admin/articles/new") }}
+      title={t("mobile.admin.articlesTitle", "Articles 📄")}
+      subtitle={d ? t.plural("mobile.admin.articlesCount", d.total, { one: "{count} article", other: "{count} articles" }) : t("mobile.admin.articlesSubtitle", "Magazine stories")}
+      action={{ label: t("mobile.admin.articlesNew", "New"), icon: "add", onPress: () => router.push("/admin/articles/new") }}
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={filter(setQ)} label="Search articles" placeholder="Search title or excerpt" />
+          <SearchField value={q} onChangeText={filter(setQ)} label={t("mobile.admin.articlesSearchLabel", "Search articles")} placeholder={t("mobile.admin.articlesSearchPlaceholder", "Search title or excerpt")} />
           <SegmentedControl<Status>
             options={[
-              { value: "ALL", label: "All" },
-              { value: "PUBLISHED", label: "Live" },
-              { value: "DRAFT", label: "Drafts" },
-              { value: "ARCHIVED", label: "Archived" },
+              { value: "ALL", label: t("mobile.admin.articlesFilterAll", "All") },
+              { value: "PUBLISHED", label: t("mobile.admin.articlesFilterLive", "Live") },
+              { value: "DRAFT", label: t("mobile.admin.articlesFilterDrafts", "Drafts") },
+              { value: "ARCHIVED", label: t("mobile.admin.articlesFilterArchived", "Archived") },
             ]}
             value={status}
             onChange={filter(setStatus)}
@@ -49,7 +51,7 @@ export default function AdminArticles() {
           />
           {categories.data?.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              <Chip label="All categories" color={a.color} activeColor={a.strong} textColor={a.text} active={!categoryId} onPress={() => filter(setCategoryId)("")} />
+              <Chip label={t("mobile.admin.articlesAllCategories", "All categories")} color={a.color} activeColor={a.strong} textColor={a.text} active={!categoryId} onPress={() => filter(setCategoryId)("")} />
               {categories.data
                 .filter((c) => c.count > 0)
                 .map((c) => (
@@ -78,11 +80,18 @@ export default function AdminArticles() {
           status={item.status}
           pills={
             <>
-              {item.isFeatured ? <StatusPill label="★ Featured" color={a.strong} /> : null}
+              {item.isFeatured ? <StatusPill label={t("mobile.admin.articlesFeaturedPill", "★ Featured")} color={a.strong} /> : null}
               {item.category ? <StatusPill label={item.category.name} color={a.color} /> : null}
             </>
           }
-          meta={`${item.authorName} · ${item.readMinutes} min · ${item.viewCount} views · ${item.likeCount} likes · ${item.commentCount} comments · updated ${timeAgo(item.updatedAt)}`}
+          meta={t("mobile.admin.articlesRowMeta", "{author} · {minutes} min · {views} views · {likes} likes · {comments} comments · updated {ago}", {
+            author: item.authorName,
+            minutes: item.readMinutes,
+            views: t.number(item.viewCount),
+            likes: t.number(item.likeCount),
+            comments: t.number(item.commentCount),
+            ago: timeAgo(item.updatedAt),
+          })}
           imageUrl={item.coverUrl}
           emoji="📄"
           gradient={[a.color, a.deep]}
@@ -98,10 +107,10 @@ export default function AdminArticles() {
         ) : (
           <EmptyState
             emoji="📄"
-            title={q.trim() ? `Nothing for “${q.trim()}”` : "No articles here yet"}
-            message="Write the first story for the magazine."
+            title={q.trim() ? t("mobile.admin.articlesNoMatch", "Nothing for “{query}”", { query: q.trim() }) : t("mobile.admin.articlesEmptyTitle", "No articles here yet")}
+            message={t("mobile.admin.articlesEmptyMessage", "Write the first story for the magazine.")}
             color={a.color}
-            actionLabel="Write an article"
+            actionLabel={t("mobile.admin.articlesWrite", "Write an article")}
             onAction={() => router.push("/admin/articles/new")}
           />
         )

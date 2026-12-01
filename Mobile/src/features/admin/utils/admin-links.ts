@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import { getT } from "@/lib/i18n";
 import { areas, statusColors } from "@/theme";
 import type { IconName } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
@@ -7,7 +8,7 @@ import type { AdminCore } from "@/types/api-types";
 export function formatMoney(cents: number, currency = "usd"): string {
   const code = currency.toUpperCase();
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency: code }).format(cents / 100);
+    return new Intl.NumberFormat(getT().locale, { style: "currency", currency: code }).format(cents / 100);
   } catch {
     return `${(cents / 100).toFixed(2)} ${code}`;
   }
@@ -59,8 +60,9 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
 
 /** Member account state for pills (banned > deactivated > unverified > active). */
 export function userState(u: AdminCore.AdminUser): { label: string; color: string } {
-  if (u.bannedAt) return { label: "Banned", color: statusColors.danger };
-  if (!u.isActive) return { label: "Deactivated", color: statusColors.neutral };
-  if (!u.emailVerifiedAt) return { label: "Unverified", color: statusColors.warning };
-  return { label: "Active", color: statusColors.success };
+  const t = getT();
+  if (u.bannedAt) return { label: t("mobile.admin.userState.banned", "Banned"), color: statusColors.danger };
+  if (!u.isActive) return { label: t("mobile.admin.userState.deactivated", "Deactivated"), color: statusColors.neutral };
+  if (!u.emailVerifiedAt) return { label: t("mobile.admin.userState.unverified", "Unverified"), color: statusColors.warning };
+  return { label: t("mobile.admin.userState.active", "Active"), color: statusColors.success };
 }

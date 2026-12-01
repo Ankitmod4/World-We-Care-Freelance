@@ -1,5 +1,6 @@
 import { ActivityIndicator, View } from "react-native";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
@@ -23,12 +24,13 @@ export function LoadingView() {
 }
 
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const t = useT();
   return (
     <Centered>
       <AppText align="center" tone="muted">
         {errorMessage(error)}
       </AppText>
-      {onRetry ? <Button title="Try again" variant="secondary" onPress={onRetry} /> : null}
+      {onRetry ? <Button title={t("mobile.ui.tryAgain", "Try again")} variant="secondary" onPress={onRetry} /> : null}
     </Centered>
   );
 }
@@ -50,5 +52,6 @@ export function EmptyView({ title, message }: { title: string; message?: string 
 
 /** A screen whose feature module is documented but not built yet. */
 export function ComingSoon({ feature, doc }: { feature: string; doc: string }) {
-  return <EmptyView title={feature} message={`Coming soon. Spec: docs/features/${doc}`} />;
+  const t = useT();
+  return <EmptyView title={feature} message={t("mobile.ui.comingSoon", "Coming soon. Spec: {doc}", { doc: `docs/features/${doc}` })} />;
 }

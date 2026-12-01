@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import { ReflectionCard, useDeleteJournalEntry, useJournal, useShareJournalEntry } from "@/features/journal";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
@@ -12,36 +13,42 @@ import type { Account } from "@/types/api-types";
 const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJournalEntry }) {
   const { colors, spacing } = useTheme();
   const a = useArea("journal");
+  const t = useT();
   const remove = useDeleteJournalEntry();
   const share = useShareJournalEntry();
 
   const onDelete = async () => {
     const ok = await confirmAction({
-      title: "Delete this entry?",
-      message: entry.sharedPostId ? "The entry is deleted. The post you shared from it stays on the feed." : "This permanently deletes the entry.",
-      confirmText: "Delete",
+      title: t("mobile.journal.deleteConfirmTitle", "Delete this entry?"),
+      message: entry.sharedPostId
+        ? t("mobile.journal.deleteSharedMessage", "The entry is deleted. The post you shared from it stays on the feed.")
+        : t("mobile.journal.deleteMessage", "This permanently deletes the entry."),
+      confirmText: t("mobile.journal.delete", "Delete"),
       destructive: true,
     });
     if (!ok) return;
-    remove.mutate(entry.id, { onSuccess: () => toast("Entry deleted.", "success"), onError: (e) => toast(errorMessage(e), "error") });
+    remove.mutate(entry.id, { onSuccess: () => toast(t("mobile.journal.deleted", "Entry deleted."), "success"), onError: (e) => toast(errorMessage(e), "error") });
   };
 
   const onShare = async () => {
     const ok = await confirmAction({
-      title: "Share this entry on the feed?",
-      message: "A copy is posted to the community feed. You can share each entry once; editing it later won't change the post.",
-      confirmText: "Share",
+      title: t("mobile.journal.shareConfirmTitle", "Share this entry on the feed?"),
+      message: t(
+        "mobile.journal.shareConfirmMessage",
+        "A copy is posted to the community feed. You can share each entry once; editing it later won't change the post.",
+      ),
+      confirmText: t("mobile.journal.share", "Share"),
     });
     if (!ok) return;
     const anonymous = await confirmAction({
-      title: "Post anonymously?",
-      message: "Anonymous posts don't show your name or photo.",
-      confirmText: "Anonymously",
-      cancelText: "With my name",
+      title: t("mobile.journal.anonymousTitle", "Post anonymously?"),
+      message: t("mobile.journal.anonymousMessage", "Anonymous posts don't show your name or photo."),
+      confirmText: t("mobile.journal.anonymously", "Anonymously"),
+      cancelText: t("mobile.journal.withMyName", "With my name"),
     });
     share.mutate(
       { id: entry.id, isAnonymous: anonymous },
-      { onSuccess: () => toast("Shared on the feed 💛", "success"), onError: (e) => toast(errorMessage(e), "error") },
+      { onSuccess: () => toast(t("mobile.journal.shared", "Shared on the feed 💛"), "success"), onError: (e) => toast(errorMessage(e), "error") },
     );
   };
 
@@ -58,13 +65,13 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
         <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
           {timeAgo(entry.createdAt)}
-          {entry.updatedAt !== entry.createdAt ? " · edited" : ""}
+          {entry.updatedAt !== entry.createdAt ? t("mobile.journal.editedSuffix", " · edited") : ""}
         </AppText>
-        {entry.sharedPostId ? <StatusPill label="Shared" color={statusColors.success} /> : null}
+        {entry.sharedPostId ? <StatusPill label={t("mobile.journal.sharedPill", "Shared")} color={statusColors.success} /> : null}
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: 1, borderTopColor: alpha(a.color, "22"), paddingTop: spacing.sm }}>
         <Button
-          title="Edit"
+          title={t("mobile.journal.edit", "Edit")}
           icon="edit"
           variant="tonal"
           size="sm"
@@ -73,9 +80,9 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
           onPress={() => router.push({ pathname: "/journal/entry", params: { id: entry.id } })}
         />
         {!entry.sharedPostId ? (
-          <Button title="Share" icon="ios-share" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={share.isPending} onPress={() => void onShare()} />
+          <Button title={t("mobile.journal.share", "Share")} icon="ios-share" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={share.isPending} onPress={() => void onShare()} />
         ) : null}
-        <Button title="Delete" icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void onDelete()} />
+        <Button title={t("mobile.journal.delete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void onDelete()} />
       </View>
     </Card>
   );
@@ -84,18 +91,26 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
 export default function JournalScreen() {
   const { spacing } = useTheme();
   const a = useArea("journal");
+  const t = useT();
   const journal = useJournal();
 
   return (
     <PageList
       area="journal"
-      title="Your journal 📓"
-      subtitle={journal.total ? `${journal.total} private entr${journal.total === 1 ? "y" : "ies"} · only you can see them` : "Private. Only you can see it."}
-      action={{ label: "Write", icon: "edit", onPress: () => router.push("/journal/entry") }}
+      title={t("mobile.journal.title", "Your journal 📓")}
+      subtitle={
+        journal.total
+          ? t.plural("mobile.journal.totalEntries", journal.total, {
+              one: "{count} private entry · only you can see them",
+              other: "{count} private entries · only you can see them",
+            })
+          : t("mobile.journal.subtitleEmpty", "Private. Only you can see it.")
+      }
+      action={{ label: t("mobile.journal.write", "Write"), icon: "edit", onPress: () => router.push("/journal/entry") }}
       intro={
         <View style={{ gap: spacing.lg }}>
           <ReflectionCard />
-          <SectionHeader title="Entries ✍️" />
+          <SectionHeader title={t("mobile.journal.entriesHeading", "Entries ✍️")} />
         </View>
       }
       data={journal.entries}
@@ -110,10 +125,10 @@ export default function JournalScreen() {
         ) : (
           <EmptyState
             emoji="📓"
-            title="Your journal is private"
-            message="Only you can see it. Write whatever's on your mind."
+            title={t("mobile.journal.emptyTitle", "Your journal is private")}
+            message={t("mobile.journal.emptyMessage", "Only you can see it. Write whatever's on your mind.")}
             color={a.color}
-            actionLabel="Write your first entry"
+            actionLabel={t("mobile.journal.writeFirstEntry", "Write your first entry")}
             onAction={() => router.push("/journal/entry")}
           />
         )

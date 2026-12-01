@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pressable, View } from "react-native";
@@ -7,12 +7,13 @@ import {
   AuthShell,
   FormError,
   MIN_PASSWORD,
-  resetPasswordSchema,
+  makeResetPasswordSchema,
   useResetPassword,
   type ResetPasswordForm,
 } from "@/features/auth";
 import { errorMessage, isApiError } from "@/lib/api";
 import { queryClient } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Button, GradientButton, Icon, TextField } from "@/ui";
 
@@ -26,10 +27,12 @@ const TOKEN_RE = /^[a-f0-9]{64}$/;
 export default function ResetPasswordScreen() {
   const { colors, spacing, radius } = useTheme();
   const { token = "" } = useLocalSearchParams<{ token?: string }>();
+  const t = useT();
   const reset = useResetPassword();
+  const schema = useMemo(() => makeResetPasswordSchema(t), [t]);
   const [show, setShow] = useState(false);
   const { control, handleSubmit, formState } = useForm<ResetPasswordForm>({
-    resolver: zodResolver(resetPasswordSchema),
+    resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: { password: "", confirm: "" },
   });
@@ -40,21 +43,21 @@ export default function ResetPasswordScreen() {
 
   if (!validToken || linkDead) {
     return (
-      <AuthShell title="That link doesn't work 🔗" subtitle={linkDead ? errorMessage(reset.error) : "It looks incomplete. Reset links expire after 10 minutes and work once."} onBack={goLogin}>
-        <GradientButton title="Send me a new link" icon="mail-outline" onPress={() => router.replace("/forgot-password")} />
-        <Button title="Back to sign in" variant="secondary" onPress={goLogin} />
+      <AuthShell title={t("mobile.auth.linkBrokenTitle", "That link doesn't work 🔗")} subtitle={linkDead ? errorMessage(reset.error) : t("mobile.auth.resetLinkIncomplete", "It looks incomplete. Reset links expire after 10 minutes and work once.")} onBack={goLogin}>
+        <GradientButton title={t("mobile.auth.sendNewLink", "Send me a new link")} icon="mail-outline" onPress={() => router.replace("/forgot-password")} />
+        <Button title={t("mobile.auth.backToSignIn", "Back to sign in")} variant="secondary" onPress={goLogin} />
       </AuthShell>
     );
   }
 
   if (reset.isSuccess) {
     return (
-      <AuthShell title="Password changed 🎉" subtitle="You're all set. Sign in with your new password." onBack={goLogin}>
+      <AuthShell title={t("mobile.auth.passwordChangedTitle", "Password changed 🎉")} subtitle={t("mobile.auth.passwordChangedSubtitle", "You're all set. Sign in with your new password.")} onBack={goLogin}>
         <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
           <Icon name="verified-user" size={24} color={colors.success} />
-          <AppText style={{ flex: 1 }}>For your safety, every device was signed out.</AppText>
+          <AppText style={{ flex: 1 }}>{t("mobile.auth.allDevicesSignedOut", "For your safety, every device was signed out.")}</AppText>
         </View>
-        <GradientButton title="Sign in" onPress={goLogin} />
+        <GradientButton title={t("mobile.auth.signIn", "Sign in")} onPress={goLogin} />
       </AuthShell>
     );
   }
@@ -67,24 +70,24 @@ export default function ResetPasswordScreen() {
   );
 
   const eye = (
-    <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? "Hide passwords" : "Show passwords"} hitSlop={spacing.md}>
+    <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? t("mobile.auth.hidePasswords", "Hide passwords") : t("mobile.auth.showPasswords", "Show passwords")} hitSlop={spacing.md}>
       <Icon name={show ? "visibility-off" : "visibility"} size={20} />
     </Pressable>
   );
 
   return (
-    <AuthShell title="Choose a new password 🔑" subtitle="Make it something you haven't used here before." onBack={goLogin}>
+    <AuthShell title={t("mobile.auth.resetTitle", "Choose a new password 🔑")} subtitle={t("mobile.auth.resetSubtitle", "Make it something you haven't used here before.")} onBack={goLogin}>
       <Controller
         control={control}
         name="password"
         render={({ field }) => (
           <TextField
-            label="New password"
+            label={t("mobile.auth.newPassword", "New password")}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={formState.errors.password?.message}
-            hint={`At least ${MIN_PASSWORD} characters.`}
+            hint={t("mobile.auth.minChars", "At least {min} characters.", { min: MIN_PASSWORD })}
             leading={<Icon name="lock-outline" size={20} />}
             trailing={eye}
             secureTextEntry={!show}
@@ -98,7 +101,7 @@ export default function ResetPasswordScreen() {
         name="confirm"
         render={({ field }) => (
           <TextField
-            label="Confirm new password"
+            label={t("mobile.auth.confirmNewPassword", "Confirm new password")}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -113,7 +116,7 @@ export default function ResetPasswordScreen() {
         )}
       />
       {reset.isError ? <FormError message={errorMessage(reset.error)} /> : null}
-      <GradientButton title="Save new password" loadingTitle="Saving…" loading={reset.isPending} onPress={() => void submit()} />
+      <GradientButton title={t("mobile.auth.saveNewPassword", "Save new password")} loadingTitle={t("mobile.auth.saving", "Saving…")} loading={reset.isPending} onPress={() => void submit()} />
     </AuthShell>
   );
 }

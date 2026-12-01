@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
 import { View } from "react-native";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -39,6 +40,7 @@ export interface CommentThreadProps {
 
 function Composer({ onPost, color, max, parentId, onDone, autoFocus }: { onPost: CommentThreadProps["onPost"]; color: string; max: number; parentId: string | null; onDone?: () => void; autoFocus?: boolean }) {
   const { spacing } = useTheme();
+  const t = useT();
   const [body, setBody] = useState("");
   const [anon, setAnon] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,20 +64,20 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus }: { onPost:
   return (
     <View style={{ gap: spacing.sm }}>
       <TextField
-        label={parentId ? "Your reply" : "Add a kind comment"}
+        label={parentId ? t("mobile.content.yourReply", "Your reply") : t("mobile.content.addKindComment", "Add a kind comment")}
         value={body}
-        onChangeText={(t) => setBody(t.slice(0, max))}
+        onChangeText={(v) => setBody(v.slice(0, max))}
         multiline
         autoFocus={autoFocus}
-        placeholder={parentId ? "Write a reply…" : "Share a thought…"}
-        hint={`${trimmed.length}/${max}`}
+        placeholder={parentId ? t("mobile.content.replyPlaceholder", "Write a reply…") : t("mobile.content.commentPlaceholder", "Share a thought…")}
+        hint={`${t.number(trimmed.length)}/${t.number(max)}`}
       />
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 160 }}>
-          <Checkbox checked={anon} onChange={setAnon} label="Post anonymously" />
+          <Checkbox checked={anon} onChange={setAnon} label={t("mobile.content.postAnonymously", "Post anonymously")} />
         </View>
-        {onDone ? <Button title="Cancel" variant="ghost" size="sm" color={color} onPress={onDone} /> : null}
-        <Button title={parentId ? "Reply" : "Post"} icon="send" size="sm" color={color} loading={busy} disabled={!trimmed} onPress={() => void send()} />
+        {onDone ? <Button title={t("mobile.common.cancel", "Cancel")} variant="ghost" size="sm" color={color} onPress={onDone} /> : null}
+        <Button title={parentId ? t("mobile.content.reply", "Reply") : t("mobile.content.post", "Post")} icon="send" size="sm" color={color} loading={busy} disabled={!trimmed} onPress={() => void send()} />
       </View>
     </View>
   );
@@ -83,14 +85,23 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus }: { onPost:
 
 const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: ThreadComment; reply: boolean; props: CommentThreadProps; onReply?: () => void }) {
   const { colors, spacing, radius } = useTheme();
-  const r = useOptimisticReaction({ reaction: c.myReaction, count: c.likeCount }, (t) => props.onReact(c.id, t));
-  const name = c.isAnonymous ? "Anonymous member" : c.authorName;
+  const t = useT();
+  const r = useOptimisticReaction({ reaction: c.myReaction, count: c.likeCount }, (type) => props.onReact(c.id, type));
+  const name = c.isAnonymous ? t("mobile.content.anonymousMember", "Anonymous member") : c.authorName;
 
   const remove = async () => {
-    if (!(await confirmAction({ title: "Delete this comment?", message: "Replies to it are removed too.", confirmText: "Delete", destructive: true }))) return;
+    if (
+      !(await confirmAction({
+        title: t("mobile.content.deleteCommentConfirmTitle", "Delete this comment?"),
+        message: t("mobile.content.deleteCommentConfirmMessage", "Replies to it are removed too."),
+        confirmText: t("mobile.content.delete", "Delete"),
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await props.onDelete(c.id);
-      toast("Comment deleted.", "success");
+      toast(t("mobile.content.commentDeleted", "Comment deleted."), "success");
     } catch (e) {
       toast(errorMessage(e), "error");
     }
@@ -106,15 +117,15 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: T
             <AppText variant="caption" tone="muted">
               {"  "}
               {timeAgo(c.createdAt)}
-              {c.isOwn ? " · you" : ""}
+              {c.isOwn ? " · " + t("mobile.content.you", "you") : ""}
             </AppText>
           </AppText>
           <AppText selectable>{c.body}</AppText>
         </View>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.xs, flexWrap: "wrap" }}>
-          <ReactionButton reaction={r.reaction} count={r.count} onReact={(t) => void r.react(t)} color={props.color} compact />
-          {onReply ? <Button title="Reply" icon="reply" variant="ghost" size="sm" color={colors.textMuted} onPress={onReply} /> : null}
-          {c.isOwn ? <Button title="Delete" icon="delete-outline" variant="ghost" size="sm" color={colors.danger} onPress={() => void remove()} /> : null}
+          <ReactionButton reaction={r.reaction} count={r.count} onReact={(type) => void r.react(type)} color={props.color} compact />
+          {onReply ? <Button title={t("mobile.content.reply", "Reply")} icon="reply" variant="ghost" size="sm" color={colors.textMuted} onPress={onReply} /> : null}
+          {c.isOwn ? <Button title={t("mobile.content.delete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} onPress={() => void remove()} /> : null}
         </View>
       </View>
     </View>
@@ -124,6 +135,7 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: T
 /** Comments with one level of replies, a composer, react / reply / delete-own. */
 export function CommentThread(props: CommentThreadProps) {
   const { spacing } = useTheme();
+  const t = useT();
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const max = props.max ?? 2000;
   const all = props.comments ?? [];
@@ -132,14 +144,14 @@ export function CommentThread(props: CommentThreadProps) {
 
   return (
     <View style={{ gap: spacing.md }}>
-      <GroupHeading label="Comments" count={all.length} color={props.color} />
+      <GroupHeading label={t("mobile.content.comments", "Comments")} count={all.length} color={props.color} />
       <Composer onPost={props.onPost} color={props.color} max={max} parentId={null} />
       {props.isPending ? (
         <LoadingView />
       ) : props.error ? (
         <ErrorView error={props.error} onRetry={props.onRetry} />
       ) : roots.length === 0 ? (
-        <EmptyState emoji="💬" title="No comments yet" message="Be the first to say something kind." color={props.color} />
+        <EmptyState emoji="💬" title={t("mobile.content.noComments", "No comments yet")} message={t("mobile.content.noCommentsHint", "Be the first to say something kind.")} color={props.color} />
       ) : (
         roots.map((c) => (
           <View key={c.id} style={{ gap: spacing.sm }}>

@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CategoryChips } from "@/features/content";
 import { GratitudeCard } from "@/features/feed/components/GratitudeCard";
 import { feedKeys, useGratitude, useGratitudeTiles } from "@/features/feed/hooks/use-feed";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
@@ -19,12 +20,13 @@ const openComposer = () => router.push("/gratitude/new");
 
 function ComposerPrompt() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("gratitude");
   return (
     <Pressable
       onPress={openComposer}
       accessibilityRole="button"
-      accessibilityLabel="Share something you're grateful for"
+      accessibilityLabel={t("mobile.gratitude.promptA11y", "Share something you're grateful for")}
       style={({ pressed }) => ({ borderRadius: radius.xl, overflow: "hidden", transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
       <LinearGradient colors={[a.strong, a.second]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: spacing.lg, gap: spacing.sm }}>
@@ -32,13 +34,13 @@ function ComposerPrompt() {
           🌻
         </AppText>
         <AppText variant="heading" style={{ color: colors.onHero, fontWeight: "800" }}>
-          What are you grateful for today? ✨
+          {t("mobile.gratitude.promptTitle", "What are you grateful for today? ✨")}
         </AppText>
-        <AppText style={{ color: colors.onHeroMuted }}>A small win, a kind person, a quiet moment — it all counts.</AppText>
+        <AppText style={{ color: colors.onHeroMuted }}>{t("mobile.gratitude.promptHint", "A small win, a kind person, a quiet moment — it all counts.")}</AppText>
         <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.glass }}>
           <Icon name="edit" size={18} color={a.deep} />
           <AppText variant="label" style={{ color: a.deep, fontWeight: "800" }}>
-            Share yours
+            {t("mobile.gratitude.shareYours", "Share yours")}
           </AppText>
         </View>
       </LinearGradient>
@@ -48,6 +50,7 @@ function ComposerPrompt() {
 
 export default function GratitudeWallScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("gratitude");
   const qc = useQueryClient();
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
@@ -79,22 +82,29 @@ export default function GratitudeWallScreen() {
   ) : category ? (
     <EmptyState
       emoji={current?.emoji ?? "🔍"}
-      title={`Nothing in ${current?.name ?? "this category"} yet`}
-      message="Be the first to share something here."
+      title={current?.name ? t("mobile.gratitude.emptyCategory", "Nothing in {name} yet", { name: current.name }) : t("mobile.gratitude.emptyThisCategory", "Nothing in this category yet")}
+      message={t("mobile.gratitude.emptyCategoryHint", "Be the first to share something here.")}
       color={a.color}
-      actionLabel="Show everything"
+      actionLabel={t("mobile.gratitude.showEverything", "Show everything")}
       onAction={() => setCategory("")}
     />
   ) : (
-    <EmptyState emoji="🌱" title="The wall is waiting for its first note" message="Share one thing that made today a little better." color={a.color} actionLabel="Share gratitude" onAction={openComposer} />
+    <EmptyState
+      emoji="🌱"
+      title={t("mobile.gratitude.emptyTitle", "The wall is waiting for its first note")}
+      message={t("mobile.gratitude.emptyMessage", "Share one thing that made today a little better.")}
+      color={a.color}
+      actionLabel={t("mobile.gratitude.shareGratitude", "Share gratitude")}
+      onAction={openComposer}
+    />
   );
 
   return (
     <PageList
       area="gratitude"
-      title="Gratitude wall 🙏"
-      subtitle="Little thank-yous from the community."
-      action={{ label: "Share", icon: "add", onPress: openComposer }}
+      title={t("mobile.gratitude.title", "Gratitude wall 🙏")}
+      subtitle={t("mobile.gratitude.subtitle", "Little thank-yous from the community.")}
+      action={{ label: t("mobile.gratitude.share", "Share"), icon: "add", onPress: openComposer }}
       controls={<CategoryChips options={options} value={category} onChange={setCategory} palette={a} />}
       intro={<ComposerPrompt />}
       data={list.items}

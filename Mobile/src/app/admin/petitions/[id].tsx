@@ -2,6 +2,7 @@ import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { adminKey, humanize, petitionsAdmin, readableDateTime, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -10,6 +11,7 @@ import { AppText, Button, Card, ErrorView, Icon, LoadingView, Page, promptText, 
 
 export default function PetitionDetail() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("petitions");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const detail = useAdminQuery(adminKey("petition", id), () => petitionsAdmin.get(id));
@@ -17,23 +19,46 @@ export default function PetitionDetail() {
   const invalidate = [["admin", "petitions"], ["admin", "petition", id]];
 
   const review = useAdminMutation((b: { action: "approve" | "reject" | "close"; reason?: string }) => petitionsAdmin.review(id, b), {
-    success: (r) => (r.status === "APPROVED" ? "Approved — it's live 🎉" : r.status === "REJECTED" ? "Rejected. The creator was told why." : "Petition closed."),
+    success: (r) =>
+      r.status === "APPROVED"
+        ? t("mobile.admin.petitionsApprovedToast", "Approved — it's live 🎉")
+        : r.status === "REJECTED"
+          ? t("mobile.admin.petitionsRejectedToast", "Rejected. The creator was told why.")
+          : t("mobile.admin.petitionsClosedToast", "Petition closed."),
     invalidate,
   });
-  const remove = useAdminMutation(() => petitionsAdmin.remove(id), { success: "Petition deleted.", invalidate, onSuccess: () => router.replace("/admin/petitions") });
+  const remove = useAdminMutation(() => petitionsAdmin.remove(id), {
+    success: t("mobile.admin.petitionsDeleted", "Petition deleted."),
+    invalidate,
+    onSuccess: () => router.replace("/admin/petitions"),
+  });
 
   if (detail.isPending) return <LoadingView />;
   if (!p) return <ErrorView error={detail.error} onRetry={() => detail.refetch()} />;
 
   const reject = async () => {
-    const reason = await promptText({ title: "Why isn't it approved?", message: "The creator sees this reason.", confirmText: "Reject", destructive: true });
+    const reason = await promptText({
+      title: t("mobile.admin.petitionsRejectTitle", "Why isn't it approved?"),
+      message: t("mobile.admin.petitionsRejectMessage", "The creator sees this reason."),
+      confirmText: t("mobile.admin.petitionsReject", "Reject"),
+      destructive: true,
+    });
     if (reason !== null) review.mutate({ action: "reject", reason: reason || undefined });
   };
   const close = async () => {
-    if (await confirmAction({ title: "Close this petition?", message: "It stops taking signatures. Existing signatures are kept.", confirmText: "Close" })) review.mutate({ action: "close" });
+    if (await confirmAction({
+        title: t("mobile.admin.petitionsCloseConfirmTitle", "Close this petition?"),
+        message: t("mobile.admin.petitionsCloseConfirmMessage", "It stops taking signatures. Existing signatures are kept."),
+        confirmText: t("mobile.admin.petitionsClose", "Close"),
+      })) review.mutate({ action: "close" });
   };
   const del = async () => {
-    if (await confirmAction({ title: "Delete this petition?", message: "This permanently deletes it with every signature and its media.", confirmText: "Delete", destructive: true })) remove.mutate(undefined);
+    if (await confirmAction({
+        title: t("mobile.admin.petitionsDeleteConfirmTitle", "Delete this petition?"),
+        message: t("mobile.admin.petitionsDeleteConfirmMessage", "This permanently deletes it with every signature and its media."),
+        confirmText: t("mobile.admin.petitionsDelete", "Delete"),
+        destructive: true,
+      })) remove.mutate(undefined);
   };
 
   const photos = [p.coverUrl, ...(p.photos ?? []).map((x) => x.url)].filter((u): u is string => !!u);
@@ -42,31 +67,31 @@ export default function PetitionDetail() {
     <Page
       area="petitions"
       title={p.title}
-      subtitle={`To: ${p.target}`}
+      subtitle={t("mobile.admin.petitionsTo", "To: {target}", { target: p.target })}
       back
-      action={p.status === "APPROVED" || p.status === "CLOSED" ? { label: "View", icon: "open-in-new", onPress: () => openOnWeb(`/petitions/${p.slug}`) } : undefined}
+      action={p.status === "APPROVED" || p.status === "CLOSED" ? { label: t("mobile.admin.petitionsView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/petitions/${p.slug}`) } : undefined}
     >
       <Card color={statusColor(p.status)} tinted>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <StatusPill label={humanize(p.status)} color={statusColor(p.status)} />
           <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-            By {p.creatorNameSnapshot} · {readableDateTime(p.createdAt)}
+            {t("mobile.admin.petitionsByAgo", "By {name} · {when}", { name: p.creatorNameSnapshot, when: readableDateTime(p.createdAt) })}
           </AppText>
         </View>
-        {p.rejectionReason ? <AppText tone="muted">Reason: {p.rejectionReason}</AppText> : null}
+        {p.rejectionReason ? <AppText tone="muted">{t("mobile.admin.petitionsReason", "Reason: {reason}", { reason: p.rejectionReason })}</AppText> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {p.status === "PENDING" || p.status === "REJECTED" ? (
-            <Button title="Approve" icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
+            <Button title={t("mobile.admin.petitionsApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
           ) : null}
-          {p.status === "PENDING" ? <Button title="Reject" icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} /> : null}
-          {p.status === "APPROVED" ? <Button title="Close petition" icon="lock" variant="secondary" color={a.color} disabled={review.isPending} onPress={() => void close()} /> : null}
+          {p.status === "PENDING" ? <Button title={t("mobile.admin.petitionsReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} /> : null}
+          {p.status === "APPROVED" ? <Button title={t("mobile.admin.petitionsClosePetition", "Close petition")} icon="lock" variant="secondary" color={a.color} disabled={review.isPending} onPress={() => void close()} /> : null}
         </View>
       </Card>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <StatTile emoji="✍️" value={p.signatureCount} label={p.goal ? `of ${p.goal} signatures` : "Signatures"} color={a.color} />
-        <StatTile emoji="💛" value={p.reactionCount} label="Reactions" color={a.color} />
-        {p.closesAt ? <StatTile emoji="⏳" value={new Date(p.closesAt).toLocaleDateString()} label="Closes" color={a.color} /> : null}
+        <StatTile emoji="✍️" value={p.signatureCount} label={p.goal ? t("mobile.admin.petitionsOfGoal", "of {goal} signatures", { goal: t.number(p.goal) }) : t("mobile.admin.petitionsSignatures", "Signatures")} color={a.color} />
+        <StatTile emoji="💛" value={p.reactionCount} label={t("mobile.admin.petitionsReactions", "Reactions")} color={a.color} />
+        {p.closesAt ? <StatTile emoji="⏳" value={t.date(p.closesAt)} label={t("mobile.admin.petitionsCloses", "Closes")} color={a.color} /> : null}
       </View>
 
       {photos.length ? (
@@ -78,10 +103,14 @@ export default function PetitionDetail() {
       ) : null}
 
       {p.video ? (
-        <Card onPress={() => openOnWeb(p.video?.url ?? "")} accessibilityLabel="Play the petition video" color={a.color}>
+        <Card onPress={() => openOnWeb(p.video?.url ?? "")} accessibilityLabel={t("mobile.admin.petitionsPlayVideo", "Play the petition video")} color={a.color}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <Icon name="play-circle-outline" size={28} color={a.text} />
-            <AppText style={{ flex: 1 }}>Video{p.video.durationSec ? ` · ${Math.round(p.video.durationSec)}s` : ""}</AppText>
+            <AppText style={{ flex: 1 }}>
+              {p.video.durationSec
+                ? t("mobile.admin.petitionsVideoDuration", "Video · {seconds}s", { seconds: Math.round(p.video.durationSec) })
+                : t("mobile.admin.petitionsVideo", "Video")}
+            </AppText>
             <Icon name="open-in-new" size={18} />
           </View>
         </Card>
@@ -93,9 +122,9 @@ export default function PetitionDetail() {
       </Card>
 
       <Card color={statusColors.danger} tinted>
-        <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+        <AppText variant="cardTitle">{t("mobile.admin.petitionsDangerZone", "Danger zone ⚠️")}</AppText>
         <View style={{ flexDirection: "row" }}>
-          <Button title="Delete petition" icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+          <Button title={t("mobile.admin.petitionsDeletePetition", "Delete petition")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
         </View>
       </Card>
     </Page>

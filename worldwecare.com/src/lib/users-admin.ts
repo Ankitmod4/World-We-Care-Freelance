@@ -15,6 +15,7 @@ import { prisma } from "./db";
 import { hashPassword } from "./password";
 import { logAdminAction } from "./admin-action-log";
 import { logUserActivity } from "./user-activity";
+import { removeAllPushTokens } from "./push";
 
 export interface AdminUserDto {
   id: string;
@@ -252,6 +253,7 @@ export async function banUserAdmin(
     },
     include: { _count: { select: { activities: true } } },
   });
+  await removeAllPushTokens(id);
   await logAdminAction({
     adminId,
     action: AdminAction.USER_BANNED,
@@ -299,6 +301,8 @@ export async function deleteUserAdmin(
   });
   if (!before) return;
   await prisma.user.delete({ where: { id } });
+  // No FK from device tokens to User, so no cascade.
+  await removeAllPushTokens(id);
   await logAdminAction({
     adminId,
     action: AdminAction.USER_DELETED,

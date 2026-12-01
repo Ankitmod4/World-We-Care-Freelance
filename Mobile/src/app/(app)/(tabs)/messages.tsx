@@ -4,6 +4,7 @@ import { router, Tabs, useFocusEffect } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth";
 import { ChatRoomsCard, ConversationRow, dmKeys, useDmConversations, useDmUnreadCounts } from "@/features/messages";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, SegmentedControl } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
@@ -13,6 +14,7 @@ type Box = ML.DmBox;
 /** Inbox: Chats | Requests, conversation rows, new-message action, chat rooms shortcut. */
 export default function MessagesScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("messages");
   const qc = useQueryClient();
   const meId = useSession((s) => s.user?.id);
@@ -47,29 +49,29 @@ export default function MessagesScreen() {
 
   const subtitle =
     chatUnread > 0
-      ? `${chatUnread} chat${chatUnread === 1 ? "" : "s"} with new messages`
+      ? t.plural("mobile.messages.inboxUnread", chatUnread, { one: "{count} chat with new messages", other: "{count} chats with new messages" })
       : requestCount > 0
-        ? `${requestCount} message request${requestCount === 1 ? "" : "s"} waiting`
-        : "Private 1:1 conversations";
+        ? t.plural("mobile.messages.requestsWaiting", requestCount, { one: "{count} message request waiting", other: "{count} message requests waiting" })
+        : t("mobile.messages.inboxSubtitle", "Private 1:1 conversations");
 
   return (
     <>
       <Tabs.Screen options={{ headerShown: false }} />
       <PageList
         area="messages"
-        title="Messages ✉️"
+        title={t("mobile.messages.title", "Messages ✉️")}
         subtitle={subtitle}
         back={false}
-        action={{ label: "New", icon: "edit", onPress: () => router.push("/messages/new") }}
+        action={{ label: t("mobile.messages.new", "New"), icon: "edit", onPress: () => router.push("/messages/new") }}
         controls={
           <SegmentedControl<Box>
-            accessibilityLabel="Message boxes"
+            accessibilityLabel={t("mobile.messages.boxesA11y", "Message boxes")}
             color={a.strong}
             value={box}
             onChange={setBox}
             options={[
-              { value: "primary", label: "Chats", count: chatUnread > 0 ? chatUnread : undefined },
-              { value: "requests", label: "Requests", count: requestCount > 0 ? requestCount : undefined },
+              { value: "primary", label: t("mobile.messages.boxChats", "Chats"), count: chatUnread > 0 ? chatUnread : undefined },
+              { value: "requests", label: t("mobile.messages.boxRequests", "Requests"), count: requestCount > 0 ? requestCount : undefined },
             ]}
           />
         }
@@ -86,17 +88,17 @@ export default function MessagesScreen() {
           ) : box === "primary" ? (
             <EmptyState
               emoji="💌"
-              title="No messages yet"
-              message="Say hi to someone from the community — a kind word goes a long way."
+              title={t("mobile.messages.emptyTitle", "No messages yet")}
+              message={t("mobile.messages.emptyMessage", "Say hi to someone from the community — a kind word goes a long way.")}
               color={a.color}
-              actionLabel="Start a conversation"
+              actionLabel={t("mobile.messages.emptyAction", "Start a conversation")}
               onAction={() => router.push("/messages/new")}
             />
           ) : (
             <EmptyState
               emoji="📭"
-              title="No message requests"
-              message="When someone you don't follow writes to you, it waits here until you accept."
+              title={t("mobile.messages.requestsEmptyTitle", "No message requests")}
+              message={t("mobile.messages.requestsEmptyMessage", "When someone you don't follow writes to you, it waits here until you accept.")}
               color={a.color}
             />
           )

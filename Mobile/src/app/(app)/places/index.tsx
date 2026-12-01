@@ -1,13 +1,22 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import {
+  canOpenSettings,
   FILTER_SETS_MAX,
   isPlaceType,
-  openResultsMap,
+  LocationNotice,
+  NearMeChip,
+  openLocationSettings,
   PlaceCard,
+  PlacesMap,
   PlaceTypeTiles,
+  RadiusPills,
+  ViewToggle,
+  type DirectoryView,
+  type NearRadius,
+  useDeviceLocation,
   toFilterSet,
   useDebounced,
   useDeleteFilterSet,
@@ -17,6 +26,7 @@ import {
   useSaveFilterSet,
   useStates,
 } from "@/features/places";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Button, Checkbox, Chip, EmptyState, ErrorView, Icon, LoadingView, PageList, promptText, SearchField, SegmentedControl, SelectField, TextField, toast } from "@/ui";
@@ -29,6 +39,7 @@ const sameTypes = (a: readonly string[], b: readonly string[]) => a.length === b
 export default function PlacesDirectory() {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("places");
+  const t = useT();
 
   const [tab, setTab] = useState<Tab>("all");
   // /places?category=<slug> (and the old /places/category/<slug>) preselect a type.
@@ -41,6 +52,11 @@ export default function PlacesDirectory() {
   const [city, setCity] = useState("");
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [view, setView] = useState<DirectoryView>("list");
+  const [radiusKm, setRadiusKm] = useState<NearRadius>(10);
+  const loc = useDeviceLocation();
+  const { height: windowHeight } = useWindowDimensions();
+  const mapHeight = Math.round(Math.min(640, Math.max(340, windowHeight * 0.62)));
 
   const q = useDebounced(search.trim());
   const cityQ = useDebounced(city.trim());
@@ -53,18 +69,24 @@ export default function PlacesDirectory() {
 
   // There is no city parameter: the search text already matches the city, so a
   // city alone is sent as `q`, and results are then narrowed to that city here.
-  const list = usePlaces({ types, donorOnly, countryId, stateId, q: q || cityQ, saved: tab === "saved" });
+  const near = useMemo(() => (loc.position ? { lat: loc.position.lat, lng: loc.position.lng, km: radiusKm } : null), [loc.position, radiusKm]);
+  const list = usePlaces({ types, donorOnly, countryId, stateId, q: q || cityQ, saved: tab === "saved", near, mappable: view === "map" });
   const places = useMemo(() => {
     const c = cityQ.toLowerCase();
     return c ? list.places.filter((p) => (p.city ?? "").toLowerCase().includes(c)) : list.places;
   }, [list.places, cityQ]);
-  const mappable = places.some((p) => typeof p.latitude === "number" && typeof p.longitude === "number");
+
+  // The chip: off -> explain, ask, locate (cached for the session); on -> forget it.
+  const toggleNear = () => {
+    if (loc.position) loc.clear();
+    else void loc.locate();
+  };
 
   const stateOptions = states.data ?? [];
   const advancedCount = [donorOnly, !!countryId, !!stateId, !!city.trim()].filter(Boolean).length;
   const filtered = !!(types.length || donorOnly || countryId || stateId || city.trim() || search.trim());
 
-  const toggleType = (t: PM.PlaceType) => setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  const toggleType = (type: PM.PlaceType) => setTypes((cur) => (cur.includes(type) ? cur.filter((x) => x !== type) : [...cur, type]));
   const changeCountry = (id: string) => {
     setCountryId(id);
     setStateId(""); // regions belong to one country
@@ -80,26 +102,28 @@ export default function PlacesDirectory() {
 
   const applySet = (s: PM.PlaceFilterSet) => {
     // Sets don't store a country (spec) — they re-apply against the current one.
-    setTypes((s.filters.types ?? []).filter((t) => isPlaceType(t)));
+    setTypes((s.filters.types ?? []).filter((x) => isPlaceType(x)));
     setDonorOnly(!!s.filters.donorOnly);
     setStateId(s.filters.stateId ?? "");
     setSearch(s.filters.q ?? "");
     setCity("");
-    toast(`Applied “${s.name}”`, "info");
+    toast(t("mobile.places.filterSetApplied", "Applied “{name}”", { name: s.name }), "info");
   };
   const isActiveSet = (s: PM.PlaceFilterSet) =>
     sameTypes(s.filters.types ?? [], types) && !!s.filters.donorOnly === donorOnly && (s.filters.stateId ?? "") === stateId && (s.filters.q ?? "") === search.trim() && !city.trim();
 
   const saveCurrent = async () => {
     if ((sets.data?.length ?? 0) >= FILTER_SETS_MAX) {
-      toast("That's 20 saved filters — remove one first.", "error");
+      toast(t("mobile.places.filterSetsFull", "That's {max} saved filters — remove one first.", { max: t.number(FILTER_SETS_MAX) }), "error");
       return;
     }
     const name = await promptText({
-      title: "Save this search 🔖",
-      message: city.trim() ? "Saved searches keep the types, donor toggle, region and search text (not the country or town)." : "Saved searches keep the types, donor toggle, region and search text (not the country).",
-      placeholder: "e.g. Food near me",
-      confirmText: "Save",
+      title: t("mobile.places.saveSearchTitle", "Save this search 🔖"),
+      message: city.trim()
+        ? t("mobile.places.saveSearchHintTown", "Saved searches keep the types, donor toggle, region and search text (not the country or town).")
+        : t("mobile.places.saveSearchHint", "Saved searches keep the types, donor toggle, region and search text (not the country)."),
+      placeholder: t("mobile.places.saveSearchPlaceholder", "e.g. Food near me"),
+      confirmText: t("mobile.places.save", "Save"),
       required: true,
     });
     const n = name?.trim().slice(0, 80);
@@ -107,55 +131,72 @@ export default function PlacesDirectory() {
     saveSet.mutate({ name: n, filters: toFilterSet({ types, donorOnly, stateId, q: search }) });
   };
   const removeSet = async (s: PM.PlaceFilterSet) => {
-    if (await confirmAction({ title: `Delete “${s.name}”?`, message: "This only removes the saved search.", confirmText: "Delete", destructive: true })) deleteSet.mutate(s.id);
+    const ok = await confirmAction({
+      title: t("mobile.places.deleteSetTitle", "Delete “{name}”?", { name: s.name }),
+      message: t("mobile.places.deleteSetMessage", "This only removes the saved search."),
+      confirmText: t("mobile.places.delete", "Delete"),
+      destructive: true,
+    });
+    if (ok) deleteSet.mutate(s.id);
   };
 
   const controls = (
     <View style={{ gap: spacing.md }}>
       <SegmentedControl<Tab>
         options={[
-          { value: "all", label: "📍 Directory" },
-          { value: "saved", label: "🔖 Saved" },
+          { value: "all", label: t("mobile.places.tabDirectory", "📍 Directory") },
+          { value: "saved", label: t("mobile.places.tabSaved", "🔖 Saved") },
         ]}
         value={tab}
         onChange={setTab}
         color={a.strong}
-        accessibilityLabel="Which places to show"
+        accessibilityLabel={t("mobile.places.tabsA11y", "Which places to show")}
       />
-      <SearchField value={search} onChangeText={setSearch} label="Search places" placeholder="Search by name, town or what they need" returnKeyType="search" />
+      <SearchField
+        value={search}
+        onChangeText={setSearch}
+        label={t("mobile.places.searchLabel", "Search places")}
+        placeholder={t("mobile.places.searchPlaceholder", "Search by name, town or what they need")}
+        returnKeyType="search"
+      />
     </View>
   );
 
   const filtersPanel = showFilters ? (
     <View style={{ gap: spacing.md, padding: spacing.md, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0A") }}>
       <SelectField
-        label="Country"
+        label={t("mobile.places.country", "Country")}
         value={countryId}
         options={(countries.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emojiFlag }))}
         onChange={changeCountry}
         onClear={() => changeCountry("")}
-        clearLabel="Any country"
-        placeholder={countries.isPending ? "Loading…" : "Any country"}
+        clearLabel={t("mobile.places.anyCountry", "Any country")}
+        placeholder={countries.isPending ? t("mobile.places.loading", "Loading…") : t("mobile.places.anyCountry", "Any country")}
         searchable
-        error={countries.isError ? "Couldn't load the countries." : undefined}
+        error={countries.isError ? t("mobile.places.countriesFailed", "Couldn't load the countries.") : undefined}
       />
       {countryId && stateOptions.length ? (
         <SelectField
-          label="Region"
+          label={t("mobile.places.region", "Region")}
           value={stateId}
           options={stateOptions.map((s) => ({ value: s.id, label: s.name }))}
           onChange={setStateId}
           onClear={() => setStateId("")}
-          clearLabel="Any region"
-          placeholder="Any region"
+          clearLabel={t("mobile.places.anyRegion", "Any region")}
+          placeholder={t("mobile.places.anyRegion", "Any region")}
           searchable={stateOptions.length > 12}
         />
       ) : null}
-      <TextField label="Town or city" value={city} onChangeText={setCity} placeholder="e.g. Cork" maxLength={120} autoCapitalize="words" hint="Shows places in that town." />
-      <Checkbox checked={donorOnly} onChange={setDonorOnly} label="💝 Only businesses that donate" />
-      <AppText variant="caption" tone="muted">
-        📡 Location isn't used — search by town or region to find places near you.
-      </AppText>
+      <TextField
+        label={t("mobile.places.townLabel", "Town or city")}
+        value={city}
+        onChangeText={setCity}
+        placeholder={t("mobile.places.townPlaceholder", "e.g. Cork")}
+        maxLength={120}
+        autoCapitalize="words"
+        hint={t("mobile.places.townHint", "Shows places in that town.")}
+      />
+      <Checkbox checked={donorOnly} onChange={setDonorOnly} label={t("mobile.places.donorOnly", "💝 Only businesses that donate")} />
     </View>
   ) : null;
 
@@ -166,7 +207,7 @@ export default function PlacesDirectory() {
           onPress={() => void saveCurrent()}
           disabled={saveSet.isPending}
           accessibilityRole="button"
-          accessibilityLabel="Save this search"
+          accessibilityLabel={t("mobile.places.saveSearch", "Save this search")}
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",
@@ -184,7 +225,7 @@ export default function PlacesDirectory() {
         >
           <Icon name="bookmark-add" size={16} color={a.text} />
           <AppText variant="caption" style={{ color: a.text, fontWeight: "700" }}>
-            {saveSet.isPending ? "Saving…" : "Save this search"}
+            {saveSet.isPending ? t("mobile.places.saving", "Saving…") : t("mobile.places.saveSearch", "Save this search")}
           </AppText>
         </Pressable>
         {(sets.data ?? []).map((s) => (
@@ -202,7 +243,7 @@ export default function PlacesDirectory() {
       </ScrollView>
       {sets.data?.length ? (
         <AppText variant="micro" tone="muted" style={{ fontWeight: "600", letterSpacing: 0 }}>
-          Tap a saved search to apply it · ✕ deletes it
+          {t("mobile.places.setsHint", "Tap a saved search to apply it · ✕ deletes it")}
         </AppText>
       ) : null}
     </View>
@@ -211,25 +252,71 @@ export default function PlacesDirectory() {
   const intro = (
     <View style={{ gap: spacing.md }}>
       <PlaceTypeTiles tiles={info.tiles} selected={types} onToggle={toggleType} />
+      <ViewToggle value={view} onChange={setView} />
+      <View style={{ gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" }}>
+          <NearMeChip on={!!loc.position} locating={loc.locating} km={radiusKm} onPress={toggleNear} />
+          {loc.position ? (
+            <AppText variant="caption" tone="muted" style={{ flex: 1, minWidth: 140 }}>
+              {t("mobile.places.nearMeHint", "Closest first · your location stays on this phone")}
+            </AppText>
+          ) : null}
+        </View>
+        {loc.position ? <RadiusPills value={radiusKm} onChange={setRadiusKm} /> : null}
+        {!loc.position && loc.message ? (
+          <LocationNotice
+            message={loc.message}
+            settings={!loc.canAskAgain && canOpenSettings}
+            onSettings={openLocationSettings}
+            onRetry={() => void loc.locate()}
+            onDismiss={loc.dismiss}
+          />
+        ) : null}
+      </View>
       <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap", alignItems: "center" }}>
         <Button
-          title={advancedCount ? `Filters · ${advancedCount}` : "Filters"}
+          title={advancedCount ? t("mobile.places.filtersCount", "Filters · {count}", { count: t.number(advancedCount) }) : t("mobile.places.filters", "Filters")}
           icon={showFilters ? "expand-less" : "tune"}
           variant="tonal"
           size="sm"
           color={a.color}
           textColor={a.text}
           onPress={() => setShowFilters((s) => !s)}
-          accessibilityLabel={`${showFilters ? "Hide" : "Show"} filters${advancedCount ? `, ${advancedCount} active` : ""}`}
+          accessibilityLabel={
+            showFilters
+              ? advancedCount
+                ? t("mobile.places.hideFiltersActiveA11y", "Hide filters, {count} active", { count: t.number(advancedCount) })
+                : t("mobile.places.hideFiltersA11y", "Hide filters")
+              : advancedCount
+                ? t("mobile.places.showFiltersActiveA11y", "Show filters, {count} active", { count: t.number(advancedCount) })
+                : t("mobile.places.showFiltersA11y", "Show filters")
+          }
         />
-        {mappable ? (
-          <Button title="Map" icon="map" variant="tonal" size="sm" color={a.second} textColor={colors.text} onPress={() => openResultsMap(places)} accessibilityLabel="Open these results in your maps app" />
+        {filtered ? (
+          <Button
+            title={t("mobile.places.clear", "Clear")}
+            icon="close"
+            variant="ghost"
+            size="sm"
+            color={colors.textMuted}
+            onPress={clear}
+            accessibilityLabel={t("mobile.places.clearFiltersA11y", "Clear all filters")}
+          />
         ) : null}
-        {filtered ? <Button title="Clear" icon="close" variant="ghost" size="sm" color={colors.textMuted} onPress={clear} accessibilityLabel="Clear all filters" /> : null}
         <View style={{ flex: 1 }} />
-        {list.total ? (
+        {near && places.length ? (
           <AppText variant="caption" tone="muted">
-            {cityQ ? `${places.length} in ${cityQ}` : `${list.total} ${list.total === 1 ? "place" : "places"}`}
+            {list.hasNextPage
+              ? t("mobile.places.withinCountMore", "{count}+ within {km} km", { count: t.number(places.length), km: t.number(near.km) })
+              : t("mobile.places.withinCount", "{count} within {km} km", { count: t.number(places.length), km: t.number(near.km) })}
+          </AppText>
+        ) : !near && list.total ? (
+          <AppText variant="caption" tone="muted">
+            {cityQ
+              ? t("mobile.places.countInTown", "{count} in {town}", { count: t.number(places.length), town: cityQ })
+              : view === "map"
+                ? t.plural("mobile.places.countOnMap", list.total, { one: "{count} place on the map", other: "{count} places on the map" })
+                : t.plural("mobile.places.placeCount", list.total, { one: "{count} place", other: "{count} places" })}
           </AppText>
         ) : null}
       </View>
@@ -242,38 +329,100 @@ export default function PlacesDirectory() {
     <LoadingView />
   ) : list.isError ? (
     <ErrorView error={list.error} onRetry={() => void list.refetch()} />
+  ) : near ? (
+    <EmptyState
+      emoji="📡"
+      title={
+        view === "map"
+          ? t("mobile.places.nothingPinnedWithin", "Nothing with a map pin within {km} km", { km: t.number(near.km) })
+          : t("mobile.places.nothingWithin", "Nothing within {km} km", { km: t.number(near.km) })
+      }
+      message={
+        near.km < 50
+          ? t("mobile.places.nothingWithinWiden", "Try a wider radius, fewer filters — or add a place you know.")
+          : t("mobile.places.nothingWithinTurnOff", "Try fewer filters, or turn off Near me to see everywhere.")
+      }
+      color={a.color}
+      actionLabel={near.km < 50 ? t("mobile.places.searchWithinKm", "Search within {km} km", { km: t.number(50) }) : t("mobile.places.turnOffNearMe", "Turn off Near me")}
+      onAction={() => (near.km < 50 ? setRadiusKm(50) : loc.clear())}
+    />
+  ) : view === "map" && !filtered && tab === "all" ? (
+    <EmptyState
+      emoji="🗺️"
+      title={t("mobile.places.emptyMapTitle", "No places on the map yet")}
+      message={t("mobile.places.emptyMapMessage", "Places appear here once they have an address we could find. The list may still have some.")}
+      color={a.color}
+      actionLabel={t("mobile.places.showList", "Show the list")}
+      onAction={() => setView("list")}
+    />
   ) : tab === "saved" && !filtered ? (
-    <EmptyState emoji="🔖" title="No saved places yet" message="Tap the bookmark on any place to keep it here for later." color={a.color} actionLabel="Browse the directory" onAction={() => setTab("all")} />
+    <EmptyState
+      emoji="🔖"
+      title={t("mobile.places.emptySavedTitle", "No saved places yet")}
+      message={t("mobile.places.emptySavedMessage", "Tap the bookmark on any place to keep it here for later.")}
+      color={a.color}
+      actionLabel={t("mobile.places.browseDirectory", "Browse the directory")}
+      onAction={() => setTab("all")}
+    />
   ) : filtered ? (
     <EmptyState
       emoji="🔍"
-      title={search.trim() ? `Nothing for “${search.trim()}”` : "No places match these filters"}
-      message="Try fewer filters — or add a place you know so others can find it."
+      title={search.trim() ? t("mobile.places.nothingFor", "Nothing for “{query}”", { query: search.trim() }) : t("mobile.places.noMatchTitle", "No places match these filters")}
+      message={t("mobile.places.noMatchMessage", "Try fewer filters — or add a place you know so others can find it.")}
       color={a.color}
-      actionLabel="Add a place"
+      actionLabel={t("mobile.places.addPlace", "Add a place")}
       onAction={() => router.push("/places/new")}
     />
   ) : (
-    <EmptyState emoji="🗺️" title="No places listed yet" message="Know a food bank, clinic or shelter? Add it so others can find help." color={a.color} actionLabel="Add a place" onAction={() => router.push("/places/new")} />
+    <EmptyState
+      emoji="🗺️"
+      title={t("mobile.places.emptyTitle", "No places listed yet")}
+      message={t("mobile.places.emptyMessage", "Know a food bank, clinic or shelter? Add it so others can find help.")}
+      color={a.color}
+      actionLabel={t("mobile.places.addPlace", "Add a place")}
+      onAction={() => router.push("/places/new")}
+    />
+  );
+
+  const mapPanel = (
+    <View style={{ gap: spacing.sm }}>
+      {list.hasNextPage ? (
+        <AppText variant="caption" tone="muted">
+          {t("mobile.places.mapCapped", "The map shows the first {shown} of {total} — narrow it down with a type, Near me or a region.", {
+            shown: t.number(200),
+            total: t.number(list.total),
+          })}
+        </AppText>
+      ) : null}
+      <PlacesMap
+        places={places}
+        metaFor={info.metaFor}
+        user={loc.position}
+        showUserDot={loc.granted && !!loc.position}
+        showDistance={!!near}
+        height={mapHeight}
+        onOpen={(p) => router.push(`/places/${p.slug}`)}
+      />
+    </View>
   );
 
   return (
     <PageList<PM.PlaceCard>
       area="places"
-      title="Places 📍"
-      subtitle="Clinics, food banks, shelters and kind businesses near you."
+      title={t("mobile.places.title", "Places 📍")}
+      subtitle={t("mobile.places.subtitle", "Clinics, food banks, shelters and kind businesses near you.")}
       back
-      action={{ label: "Add a place", icon: "add-location-alt", onPress: () => router.push("/places/new") }}
+      action={{ label: t("mobile.places.addPlace", "Add a place"), icon: "add-location-alt", onPress: () => router.push("/places/new") }}
       controls={controls}
       intro={intro}
-      data={list.isError && !list.data ? [] : places}
+      data={view === "map" || (list.isError && !list.data) ? [] : places}
       keyExtractor={(p) => p.id}
-      renderItem={({ item }) => <PlaceCard place={item} meta={info.metaFor(item.type)} onPress={() => router.push(`/places/${item.slug}`)} />}
+      renderItem={({ item }) => <PlaceCard place={item} meta={info.metaFor(item.type)} showDistance={!!near} onPress={() => router.push(`/places/${item.slug}`)} />}
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-      ListEmptyComponent={empty}
+      ListEmptyComponent={view === "map" && places.length && !list.isError ? mapPanel : empty}
       onEndReachedThreshold={0.5}
       onEndReached={() => {
-        if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+        if (view === "list" && list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
       ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}

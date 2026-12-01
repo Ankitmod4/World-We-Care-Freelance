@@ -8,6 +8,7 @@
  * file changes (see README → Auth).
  */
 import { env } from "@/config/env";
+import { getRequestLocale } from "@/lib/i18n/current";
 import { ApiError } from "./errors";
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
@@ -43,6 +44,11 @@ export function buildUrl(path: string, query?: Query): string {
   return qs ? `${url}?${qs}` : url;
 }
 
+function localeHeader(): Record<string, string> {
+  const locale = getRequestLocale();
+  return locale && locale !== "en" ? { "x-wwc-locale": locale } : {};
+}
+
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const { method = "GET", query, body, headers, signal, parse = "json", timeoutMs } = opts;
 
@@ -59,6 +65,10 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
       headers: {
         Accept: "application/json",
         ...(body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
+        // The app language, for routes that localise (today: translate-content's
+        // default target). Omitted for English — the server's default — so
+        // English web dev requests stay simple (no CORS preflight).
+        ...localeHeader(),
         ...headers,
       },
       body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),

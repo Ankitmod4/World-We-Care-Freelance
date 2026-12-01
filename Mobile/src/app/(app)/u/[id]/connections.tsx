@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { usePublicProfile } from "@/features/profile";
 import { PersonRow, useFollowers, useFollowing } from "@/features/social";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, SegmentedControl } from "@/ui";
 
@@ -11,6 +12,7 @@ type Tab = "followers" | "following";
 export default function ConnectionsScreen() {
   const { spacing } = useTheme();
   const a = useArea("social");
+  const t = useT();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const id = params.id ?? "";
   const [tab, setTab] = useState<Tab>(params.tab === "following" ? "following" : "followers");
@@ -20,23 +22,27 @@ export default function ConnectionsScreen() {
   const list = tab === "followers" ? followers : following;
 
   const p = profile.data?.profile;
-  const name = profile.data?.isSelf ? "Your" : p ? `${p.displayName.split(" ")[0]}'s` : "";
+  const title = profile.data?.isSelf
+    ? t("mobile.social.yourPeople", "Your people 🤝")
+    : p
+      ? t("mobile.social.theirPeople", "{name}'s people 🤝", { name: p.displayName.split(" ")[0] ?? "" })
+      : t("mobile.social.people", "People 🤝");
 
   return (
     <PageList
       area="social"
-      title={`${name ? `${name} ` : ""}people 🤝`.trim()}
-      subtitle={p ? `${p.followerCount} followers · ${p.followingCount} following` : undefined}
+      title={title}
+      subtitle={p ? t("mobile.social.connectionsSubtitle", "{followers} followers · {following} following", { followers: p.followerCount, following: p.followingCount }) : undefined}
       controls={
         <SegmentedControl<Tab>
           options={[
-            { value: "followers", label: "Followers", count: p?.followerCount },
-            { value: "following", label: "Following", count: p?.followingCount },
+            { value: "followers", label: t("mobile.social.followers", "Followers"), count: p?.followerCount },
+            { value: "following", label: t("mobile.social.following", "Following"), count: p?.followingCount },
           ]}
           value={tab}
           onChange={setTab}
           color={a.strong}
-          accessibilityLabel="Followers or following"
+          accessibilityLabel={t("mobile.social.followersOrFollowing", "Followers or following")}
         />
       }
       data={list.data ?? []}
@@ -53,8 +59,8 @@ export default function ConnectionsScreen() {
         ) : (
           <EmptyState
             emoji={tab === "followers" ? "🌱" : "👣"}
-            title={tab === "followers" ? "No followers yet" : "Not following anyone yet"}
-            message={tab === "followers" ? "When people follow, they'll show up here." : "Find people in the members directory."}
+            title={tab === "followers" ? t("mobile.social.noFollowers", "No followers yet") : t("mobile.social.noFollowing", "Not following anyone yet")}
+            message={tab === "followers" ? t("mobile.social.noFollowersMessage", "When people follow, they'll show up here.") : t("mobile.social.noFollowingMessage", "Find people in the members directory.")}
             color={a.color}
           />
         )

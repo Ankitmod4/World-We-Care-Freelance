@@ -1,6 +1,7 @@
 /** Live UI badges: the red LIVE pill with a pulsing dot, viewer / recording pills, status pill. */
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo, Animated, Platform, View } from "react-native";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Icon, StatusPill } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
@@ -8,6 +9,7 @@ import type { MessagingLive as L } from "@/types/api-types";
 /** Red "LIVE" pill; the dot pulses (static with Reduce Motion). */
 export function LivePill({ small = false }: { small?: boolean }) {
   const { colors, radius, spacing } = useTheme();
+  const t = useT();
   const a = useArea("live");
   const pulse = useRef(new Animated.Value(1)).current;
 
@@ -33,7 +35,7 @@ export function LivePill({ small = false }: { small?: boolean }) {
   return (
     <View
       accessible
-      accessibilityLabel="Live now"
+      accessibilityLabel={t("mobile.live.statLiveNow", "Live now")}
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -46,7 +48,7 @@ export function LivePill({ small = false }: { small?: boolean }) {
       }}
     >
       <Animated.View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.onHero, opacity: pulse }} />
-      <AppText style={{ fontSize: small ? 10.5 : 11.5, lineHeight: 14, fontWeight: "800", letterSpacing: 0.8, color: colors.onHero }}>LIVE</AppText>
+      <AppText style={{ fontSize: small ? 10.5 : 11.5, lineHeight: 14, fontWeight: "800", letterSpacing: 0.8, color: colors.onHero }}>{t("mobile.live.livePill", "LIVE")}</AppText>
     </View>
   );
 }
@@ -67,22 +69,25 @@ export function MediaPill({ icon, label, tint }: { icon?: "visibility" | "fiber-
 }
 
 export function ViewerPill({ count }: { count: number }) {
-  return <MediaPill icon="visibility" label={`${count.toLocaleString()} watching`} />;
+  const t = useT();
+  return <MediaPill icon="visibility" label={t("mobile.live.watchingCount", "{count} watching", { count: t.number(count) })} />;
 }
 
 export function RecordingPill() {
   const a = useArea("live");
-  return <MediaPill icon="fiber-manual-record" label="Recording" tint={a.color} />;
+  const t = useT();
+  return <MediaPill icon="fiber-manual-record" label={t("mobile.live.recording", "Recording")} tint={a.color} />;
 }
 
-const STATUS: Record<L.LiveStreamStatus, { label: string; color: string }> = {
-  LIVE: { label: "Live", color: statusColors.danger },
-  IDLE: { label: "Not started", color: statusColors.warning },
-  ENDED: { label: "Ended", color: statusColors.neutral },
+const STATUS: Record<L.LiveStreamStatus, { label: Msg; color: string }> = {
+  LIVE: { label: msg("mobile.live.live", "Live"), color: statusColors.danger },
+  IDLE: { label: msg("mobile.live.notStarted", "Not started"), color: statusColors.warning },
+  ENDED: { label: msg("mobile.live.ended", "Ended"), color: statusColors.neutral },
 };
 
 /** Status chip for "My streams" and the studio: Live / Not started / Ended. */
 export function StreamStatusPill({ status }: { status: L.LiveStreamStatus }) {
+  const t = useT();
   const s = STATUS[status];
-  return <StatusPill label={s.label} color={s.color} />;
+  return <StatusPill label={t.msg(s.label)} color={s.color} />;
 }

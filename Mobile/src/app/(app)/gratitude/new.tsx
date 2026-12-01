@@ -13,6 +13,7 @@ import { gratitudeApi } from "@/features/feed/api/feed-api";
 import { GratitudeVideoField } from "@/features/feed/components/GratitudeVideoField";
 import { feedKeys, useGratitudeCategories } from "@/features/feed/hooks/use-feed";
 import { errorMessage } from "@/lib/api";
+import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, FormSection, GradientButton, Page, SegmentedControl, SelectField, StickyBar, TextField, toast } from "@/ui";
@@ -23,6 +24,7 @@ type MediaKind = "photo" | "video";
 
 export default function NewGratitudeScreen() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("gratitude");
   const qc = useQueryClient();
   const cats = useGratitudeCategories();
@@ -45,15 +47,15 @@ export default function NewGratitudeScreen() {
   const dirty = !!(body || categoryId || imageUrl || videoId || videoBusy || anonymous);
 
   const blocker = cats.isPending
-    ? "Loading categories…"
+    ? t("mobile.gratitude.loadingCategories", "Loading categories…")
     : !trimmed
-      ? "Write something you're grateful for."
+      ? t("mobile.gratitude.needBody", "Write something you're grateful for.")
       : trimmed.length > BODY_MAX
-        ? `Keep it under ${BODY_MAX} characters.`
+        ? t("mobile.gratitude.tooLong", "Keep it under {max} characters.", { max: t.number(BODY_MAX) })
         : needsCategory && !categoryId
-          ? "Choose a category before sharing."
+          ? t("mobile.gratitude.needCategory", "Choose a category before sharing.")
           : videoBusy
-            ? "Your video is still processing — wait for it to finish."
+            ? t("mobile.post.videoProcessing", "Your video is still processing — wait for it to finish.")
             : null;
 
   const create = useMutation({
@@ -62,7 +64,8 @@ export default function NewGratitudeScreen() {
       sharedRef.current = true;
       setShared(true);
       void qc.invalidateQueries({ queryKey: feedKeys.gratitude.all });
-      toast("Submitted for review 🙏", "success");
+      const tt = getT();
+      toast(tt("mobile.gratitude.submitted", "Submitted for review 🙏"), "success");
       if (router.canGoBack()) router.back();
       else router.replace("/gratitude");
     },
@@ -86,9 +89,9 @@ export default function NewGratitudeScreen() {
     const attached = media === "photo" ? !!imageUrl : !!videoId || videoBusy;
     if (attached) {
       const ok = await confirmAction({
-        title: media === "photo" ? "Swap the photo for a video?" : "Swap the video for a photo?",
-        message: "An entry can have one photo or one video, not both. The current one will be removed.",
-        confirmText: "Swap",
+        title: media === "photo" ? t("mobile.gratitude.swapPhotoTitle", "Swap the photo for a video?") : t("mobile.gratitude.swapVideoTitle", "Swap the video for a photo?"),
+        message: t("mobile.gratitude.swapMessage", "An entry can have one photo or one video, not both. The current one will be removed."),
+        confirmText: t("mobile.gratitude.swap", "Swap"),
       });
       if (!ok) return;
     }
@@ -102,25 +105,35 @@ export default function NewGratitudeScreen() {
   };
 
   const leave = async () => {
-    if (dirty && !shared && !(await confirmAction({ title: "Discard your gratitude post?", message: "What you've written will be lost.", confirmText: "Discard", destructive: true }))) return;
+    if (
+      dirty &&
+      !shared &&
+      !(await confirmAction({
+        title: t("mobile.gratitude.discardTitle", "Discard your gratitude post?"),
+        message: t("mobile.gratitude.discardMessage", "What you've written will be lost."),
+        confirmText: t("mobile.gratitude.discard", "Discard"),
+        destructive: true,
+      }))
+    )
+      return;
     if (router.canGoBack()) router.back();
     else router.replace("/gratitude");
   };
 
   const onBusy = useCallback((b: boolean) => setVideoBusy(b), []);
   const isCommitted = useCallback(() => sharedRef.current, []);
-  const status = serverError ?? blocker ?? "Ready to share ✨";
+  const status = serverError ?? blocker ?? t("mobile.post.ready", "Ready to share ✨");
 
   return (
     <Page
       area="gratitude"
-      title="Share gratitude 🌻"
-      subtitle="What lifted you today? Big or small, it counts."
+      title={t("mobile.gratitude.newTitle", "Share gratitude 🌻")}
+      subtitle={t("mobile.gratitude.newSubtitle", "What lifted you today? Big or small, it counts.")}
       back
       onBack={() => void leave()}
       footer={
         <StickyBar status={status} statusTone={serverError ? "danger" : blocker ? (dirty && trimmed ? "danger" : "muted") : "success"}>
-          <GradientButton title="Share" icon="send" loading={create.isPending} loadingTitle="Sharing…" disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
+          <GradientButton title={t("mobile.gratitude.share", "Share")} icon="send" loading={create.isPending} loadingTitle={t("mobile.post.sharing", "Sharing…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
         </StickyBar>
       }
     >
@@ -129,64 +142,74 @@ export default function NewGratitudeScreen() {
           🛡️
         </AppText>
         <AppText variant="caption" style={{ flex: 1 }}>
-          Every post is reviewed by a moderator before it appears on the wall. You'll see it straight away marked "Waiting for review", and we'll let you know when it's approved.
+          {t(
+            "mobile.gratitude.reviewNotice",
+            "Every post is reviewed by a moderator before it appears on the wall. You'll see it straight away marked \"Waiting for review\", and we'll let you know when it's approved.",
+          )}
         </AppText>
       </View>
 
-      <FormSection step={1} title="Your gratitude" color={a.strong}>
+      <FormSection step={1} title={t("mobile.gratitude.stepBody", "Your gratitude")} color={a.strong}>
         <TextField
-          label="What are you grateful for?"
+          label={t("mobile.gratitude.bodyLabel", "What are you grateful for?")}
           value={body}
-          onChangeText={(t) => setBody(t.slice(0, BODY_MAX))}
+          onChangeText={(v) => setBody(v.slice(0, BODY_MAX))}
           multiline
           autoFocus
-          placeholder="Grateful for my morning walk and the friend who joined me…"
-          hint={`${trimmed.length}/${BODY_MAX} · **bold** and *italic* work`}
+          placeholder={t("mobile.gratitude.bodyPlaceholder", "Grateful for my morning walk and the friend who joined me…")}
+          hint={t("mobile.gratitude.bodyHint", "{count}/{max} · **bold** and *italic* work", { count: t.number(trimmed.length), max: t.number(BODY_MAX) })}
           style={{ minHeight: 150, textAlignVertical: "top", paddingVertical: spacing.md }}
         />
         {needsCategory || cats.isPending || cats.isError ? (
           <SelectField
-            label="Category"
+            label={t("mobile.gratitude.category", "Category")}
             value={categoryId}
             options={categories.map((c) => ({ value: c.id, label: c.name, emoji: c.emoji }))}
             onChange={setCategoryId}
-            placeholder={cats.isPending ? "Loading…" : "Choose a category"}
-            error={cats.isError ? "Couldn't load the categories. Go back and try again." : undefined}
+            placeholder={cats.isPending ? t("mobile.gratitude.loading", "Loading…") : t("mobile.gratitude.chooseCategory", "Choose a category")}
+            error={cats.isError ? t("mobile.gratitude.categoriesError", "Couldn't load the categories. Go back and try again.") : undefined}
           />
         ) : null}
       </FormSection>
 
-      <FormSection step={2} title="Add a photo or video" hint="Optional — one photo or one video." color={a.strong}>
+      <FormSection step={2} title={t("mobile.gratitude.stepMedia", "Add a photo or video")} hint={t("mobile.gratitude.stepMediaHint", "Optional — one photo or one video.")} color={a.strong}>
         <SegmentedControl<MediaKind>
           options={[
-            { value: "photo", label: "📷 Photo" },
-            { value: "video", label: "🎬 Video" },
+            { value: "photo", label: t("mobile.gratitude.mediaPhoto", "📷 Photo") },
+            { value: "video", label: t("mobile.gratitude.mediaVideo", "🎬 Video") },
           ]}
           value={media}
           onChange={(k) => void switchMedia(k)}
           color={a.strong}
-          accessibilityLabel="Attach a photo or a video"
+          accessibilityLabel={t("mobile.gratitude.mediaA11y", "Attach a photo or a video")}
         />
         {media === "photo" ? (
-          <ImageField label="Photo" value={imageUrl} onChange={setImageUrl} color={a.color} aspect={[4, 3]} hint="JPEG, PNG, WebP or GIF up to 8 MB." />
+          <ImageField
+            label={t("mobile.gratitude.photo", "Photo")}
+            value={imageUrl}
+            onChange={setImageUrl}
+            color={a.color}
+            aspect={[4, 3]}
+            hint={t("mobile.gratitude.photoHint", "JPEG, PNG, WebP or GIF up to 8 MB.")}
+          />
         ) : (
           <GratitudeVideoField key={videoKey} onChange={setVideoId} onBusyChange={onBusy} isCommitted={isCommitted} color={a.strong} textColor={a.text} />
         )}
       </FormSection>
 
-      <FormSection step={3} title="Who it's from" color={a.strong}>
+      <FormSection step={3} title={t("mobile.gratitude.stepWho", "Who it's from")} color={a.strong}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
           <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText variant="label">Share anonymously</AppText>
+            <AppText variant="label">{t("mobile.gratitude.shareAnonymously", "Share anonymously")}</AppText>
             <AppText variant="caption" tone="muted">
-              {anonymous ? "Shown as “Anonymous” — no name or photo." : "Your name and photo are shown."}
+              {anonymous ? t("mobile.gratitude.anonOn", "Shown as “Anonymous” — no name or photo.") : t("mobile.gratitude.anonOff", "Your name and photo are shown.")}
             </AppText>
           </View>
           <Switch
             value={anonymous}
             onValueChange={setAnonymous}
             accessibilityRole="switch"
-            accessibilityLabel="Share anonymously"
+            accessibilityLabel={t("mobile.gratitude.shareAnonymously", "Share anonymously")}
             trackColor={{ false: colors.border, true: a.strong }}
             thumbColor={colors.surface}
             ios_backgroundColor={colors.border}

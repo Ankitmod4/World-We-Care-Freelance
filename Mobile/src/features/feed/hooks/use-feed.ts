@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { errorMessage, queryKeys } from "@/lib/api";
+import { getT } from "@/lib/i18n";
 import { getItem, setItem } from "@/lib/utils/storage";
 import { toast } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
@@ -116,8 +117,10 @@ export function useTranslation(ref: F.FeedContentRef) {
     try {
       const r = await utilsApi.translate([ref], target);
       const value = r.values[`${ref.kind}:${ref.id}:${ref.field}`] ?? Object.values(r.values)[0];
-      if (!value) toast("No translation available for this yet.", "info");
-      else {
+      if (!value) {
+        const t = getT();
+        toast(t("mobile.feed.noTranslation", "No translation available for this yet."), "info");
+      } else {
         setText(value);
         setShowing(true);
       }

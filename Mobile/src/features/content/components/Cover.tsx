@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme, type AreaPalette } from "@/theme";
 import { AppText, Chip } from "@/ui";
@@ -52,10 +53,11 @@ export interface CategoryOption {
 /** Horizontal "All + categories" chip row. `value` is the category slug ("" = all). */
 export function CategoryChips({ options, value, onChange, palette }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; palette: { color: string; strong: string; text: string } }) {
   const { spacing } = useTheme();
+  const t = useT();
   if (!options.length) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xxs }}>
-      <Chip label="All" active={!value} onPress={() => onChange("")} color={palette.color} activeColor={palette.strong} textColor={palette.text} />
+      <Chip label={t("mobile.content.all", "All")} active={!value} onPress={() => onChange("")} color={palette.color} activeColor={palette.strong} textColor={palette.text} />
       {options.map((c) => (
         <Chip
           key={c.slug}

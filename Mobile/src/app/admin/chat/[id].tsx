@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { adminKey, chatAdmin, humanize, orNull, statusColor, useAdminMutation, useAdminQuery, useEditForm } from "@/features/admin";
 import { useCountries } from "@/features/auth";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -50,29 +51,38 @@ interface Form {
 }
 const EMPTY: Form = { name: "", description: "", tier: "PUBLIC", status: "ACTIVE", categoryId: "", countryId: "", emoji: "", color: "", allowAnonymous: false, isFeatured: false, sortOrder: "0", slowModeSeconds: "0", rulesText: "" };
 
-const TIERS: readonly { value: AdminCore.AdminChatTier; label: string; hint: string }[] = [
-  { value: "PUBLIC", label: "Public", hint: "Anyone can read and post without joining." },
-  { value: "SUPPORT", label: "Support", hint: "Members join to read and post." },
-  { value: "CRISIS", label: "Crisis", hint: "Join to take part; shows the “Get help now” button." },
-  { value: "CAVALRY", label: "Cavalry", hint: "Join to take part (helpers' room)." },
+const TIERS: readonly { value: AdminCore.AdminChatTier; label: Msg; hint: Msg }[] = [
+  { value: "PUBLIC", label: msg("mobile.admin.chat.tierPublic", "Public"), hint: msg("mobile.admin.chat.tierPublicHint", "Anyone can read and post without joining.") },
+  { value: "SUPPORT", label: msg("mobile.admin.chat.tierSupport", "Support"), hint: msg("mobile.admin.chat.tierSupportHint", "Members join to read and post.") },
+  { value: "CRISIS", label: msg("mobile.admin.chat.tierCrisis", "Crisis"), hint: msg("mobile.admin.chat.tierCrisisHint", "Join to take part; shows the “Get help now” button.") },
+  { value: "CAVALRY", label: msg("mobile.admin.chat.tierCavalry", "Cavalry"), hint: msg("mobile.admin.chat.tierCavalryHint", "Join to take part (helpers' room).") },
 ];
+
+const MSG_FILTER_LABEL: Record<MsgFilter, Msg> = {
+  all: msg("mobile.admin.chat.filterAll", "All"),
+  reported: msg("mobile.admin.chat.filterReported", "Reported"),
+  pending: msg("mobile.admin.chat.filterPending", "Pending"),
+  published: msg("mobile.admin.chat.filterPublished", "Published"),
+  removed: msg("mobile.admin.chat.filterRemoved", "Removed"),
+};
 
 function Members({ roomId }: { roomId: string }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const a = useArea("search");
   const key = adminKey("chat-members", roomId);
   const q = useAdminQuery(key, () => chatAdmin.members(roomId));
-  const upd = useAdminMutation(({ mid, b }: { mid: string; b: AdminCore.AdminChatMemberUpdateRequest }) => chatAdmin.updateMember(roomId, mid, b), { success: "Member updated.", invalidate: [key, ["admin", "chat-room", roomId]] });
-  const rm = useAdminMutation((mid: string) => chatAdmin.removeMember(roomId, mid), { success: "Removed from the room.", invalidate: [key] });
+  const upd = useAdminMutation(({ mid, b }: { mid: string; b: AdminCore.AdminChatMemberUpdateRequest }) => chatAdmin.updateMember(roomId, mid, b), { success: t("mobile.admin.chat.memberUpdated", "Member updated."), invalidate: [key, ["admin", "chat-room", roomId]] });
+  const rm = useAdminMutation((mid: string) => chatAdmin.removeMember(roomId, mid), { success: t("mobile.admin.chat.memberRemoved", "Removed from the room."), invalidate: [key] });
   const members = q.data?.members ?? [];
 
   const ban = async (m: AdminCore.AdminChatMember) => {
-    const reason = await promptText({ title: `Ban ${m.userName} from this room?`, message: "They can't post here any more. Reason (optional):", confirmText: "Ban", destructive: true });
+    const reason = await promptText({ title: t("mobile.admin.chat.banTitle", "Ban {name} from this room?", { name: m.userName }), message: t("mobile.admin.chat.banMessage", "They can't post here any more. Reason (optional):"), confirmText: t("mobile.admin.chat.ban", "Ban"), destructive: true });
     if (reason !== null) upd.mutate({ mid: m.id, b: { status: "BANNED", reason: reason || undefined } });
   };
 
   if (q.isPending) return <LoadingView />;
-  if (!members.length) return <EmptyState emoji="👥" title="No members yet" message="People who join or post show up here." color={a.color} />;
+  if (!members.length) return <EmptyState emoji="👥" title={t("mobile.admin.chat.noMembers", "No members yet")} message={t("mobile.admin.chat.noMembersHint", "People who join or post show up here.")} color={a.color} />;
   return (
     <View style={{ gap: spacing.sm }}>
       {members.map((m) => (
@@ -82,20 +92,21 @@ function Members({ roomId }: { roomId: string }) {
             <View style={{ flex: 1 }}>
               <AppText variant="label">{m.userName}</AppText>
               <AppText variant="caption" tone="muted">
-                Joined {timeAgo(m.joinedAt)}
-                {!m.firstPostApproved ? " · first post not approved" : ""}
+                {m.firstPostApproved
+                  ? t("mobile.admin.chat.joined", "Joined {when}", { when: timeAgo(m.joinedAt) })
+                  : t("mobile.admin.chat.joinedFirstPostPending", "Joined {when} · first post not approved", { when: timeAgo(m.joinedAt) })}
               </AppText>
             </View>
             <View style={{ alignItems: "flex-end", gap: 4 }}>
-              {m.role === "MODERATOR" ? <StatusPill label="Moderator" color={a.strong} /> : null}
+              {m.role === "MODERATOR" ? <StatusPill label={t("mobile.admin.chat.moderator", "Moderator")} color={a.strong} /> : null}
               <StatusPill label={humanize(m.status)} color={m.status === "ACTIVE" ? statusColors.success : m.status === "BANNED" ? statusColors.danger : statusColors.warning} />
             </View>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.sm }}>
-            {m.status === "PENDING" ? <Button title="Approve" icon="check" size="sm" color={statusColors.success} disabled={upd.isPending} onPress={() => upd.mutate({ mid: m.id, b: { status: "ACTIVE" } })} /> : null}
-            {!m.firstPostApproved ? <Button title="Approve first post" icon="done" variant="tonal" size="sm" color={statusColors.success} disabled={upd.isPending} onPress={() => upd.mutate({ mid: m.id, b: { approveFirstPost: true } })} /> : null}
+            {m.status === "PENDING" ? <Button title={t("mobile.admin.chat.approve", "Approve")} icon="check" size="sm" color={statusColors.success} disabled={upd.isPending} onPress={() => upd.mutate({ mid: m.id, b: { status: "ACTIVE" } })} /> : null}
+            {!m.firstPostApproved ? <Button title={t("mobile.admin.chat.approveFirstPost", "Approve first post")} icon="done" variant="tonal" size="sm" color={statusColors.success} disabled={upd.isPending} onPress={() => upd.mutate({ mid: m.id, b: { approveFirstPost: true } })} /> : null}
             <Button
-              title={m.role === "MODERATOR" ? "Make member" : "Make moderator"}
+              title={m.role === "MODERATOR" ? t("mobile.admin.chat.makeMember", "Make member") : t("mobile.admin.chat.makeModerator", "Make moderator")}
               icon={m.role === "MODERATOR" ? "remove-moderator" : "add-moderator"}
               variant="tonal"
               size="sm"
@@ -105,19 +116,19 @@ function Members({ roomId }: { roomId: string }) {
               onPress={() => upd.mutate({ mid: m.id, b: { role: m.role === "MODERATOR" ? "MEMBER" : "MODERATOR" } })}
             />
             {m.status === "BANNED" ? (
-              <Button title="Unban" icon="lock-open" variant="tonal" size="sm" color={statusColors.success} disabled={upd.isPending} onPress={() => upd.mutate({ mid: m.id, b: { status: "ACTIVE" } })} />
+              <Button title={t("mobile.admin.chat.unban", "Unban")} icon="lock-open" variant="tonal" size="sm" color={statusColors.success} disabled={upd.isPending} onPress={() => upd.mutate({ mid: m.id, b: { status: "ACTIVE" } })} />
             ) : (
-              <Button title="Ban" icon="block" variant="danger" size="sm" disabled={upd.isPending} onPress={() => void ban(m)} />
+              <Button title={t("mobile.admin.chat.ban", "Ban")} icon="block" variant="danger" size="sm" disabled={upd.isPending} onPress={() => void ban(m)} />
             )}
             <Button
-              title="Remove"
+              title={t("mobile.admin.chat.remove", "Remove")}
               icon="person-remove"
               variant="ghost"
               size="sm"
               color={colors.danger}
               disabled={rm.isPending}
               onPress={async () => {
-                if (await confirmAction({ title: `Remove ${m.userName}?`, message: "Removing clears a room ban too — use Ban to keep them out.", confirmText: "Remove", destructive: true })) rm.mutate(m.id);
+                if (await confirmAction({ title: t("mobile.admin.chat.removeMemberTitle", "Remove {name}?", { name: m.userName }), message: t("mobile.admin.chat.removeMemberMessage", "Removing clears a room ban too — use Ban to keep them out."), confirmText: t("mobile.admin.chat.remove", "Remove"), destructive: true })) rm.mutate(m.id);
               }}
             />
           </View>
@@ -129,16 +140,17 @@ function Members({ roomId }: { roomId: string }) {
 
 function Messages({ roomId }: { roomId: string }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const a = useArea("search");
   const [filter, setFilter] = useState<MsgFilter>("all");
   const key = adminKey("chat-messages", roomId, filter);
   const q = useAdminQuery(key, () => chatAdmin.messages(roomId, { status: filter }));
-  const act = useAdminMutation(({ mid, b }: { mid: string; b: AdminCore.AdminChatMessageActionRequest }) => chatAdmin.messageAction(roomId, mid, b), { success: "Message updated.", invalidate: [["admin", "chat-messages", roomId], ["admin", "chat-room", roomId]] });
-  const del = useAdminMutation((mid: string) => chatAdmin.removeMessage(roomId, mid), { success: "Message deleted.", invalidate: [["admin", "chat-messages", roomId]] });
+  const act = useAdminMutation(({ mid, b }: { mid: string; b: AdminCore.AdminChatMessageActionRequest }) => chatAdmin.messageAction(roomId, mid, b), { success: t("mobile.admin.chat.messageUpdated", "Message updated."), invalidate: [["admin", "chat-messages", roomId], ["admin", "chat-room", roomId]] });
+  const del = useAdminMutation((mid: string) => chatAdmin.removeMessage(roomId, mid), { success: t("mobile.admin.chat.messageDeleted", "Message deleted."), invalidate: [["admin", "chat-messages", roomId]] });
   const messages = q.data?.messages ?? [];
 
   const remove = async (m: AdminCore.AdminChatMessage) => {
-    const reason = await promptText({ title: "Remove this message?", message: "It's hidden from the room. Reason (optional):", confirmText: "Remove", destructive: true });
+    const reason = await promptText({ title: t("mobile.admin.chat.removeMessageTitle", "Remove this message?"), message: t("mobile.admin.chat.removeMessageMessage", "It's hidden from the room. Reason (optional):"), confirmText: t("mobile.admin.chat.remove", "Remove"), destructive: true });
     if (reason !== null) act.mutate({ mid: m.id, b: { action: "remove", reason: reason || undefined } });
   };
 
@@ -146,50 +158,49 @@ function Messages({ roomId }: { roomId: string }) {
     <View style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {(["all", "reported", "pending", "published", "removed"] as const).map((f) => (
-          <Chip key={f} label={humanize(f)} color={a.color} activeColor={a.strong} textColor={a.text} active={filter === f} onPress={() => setFilter(f)} />
+          <Chip key={f} label={t.msg(MSG_FILTER_LABEL[f])} color={a.color} activeColor={a.strong} textColor={a.text} active={filter === f} onPress={() => setFilter(f)} />
         ))}
       </View>
       <AppText variant="caption" tone="muted">
-        Latest 100 messages.
+        {t("mobile.admin.chat.latest100", "Latest 100 messages.")}
       </AppText>
       {q.isPending ? (
         <LoadingView />
       ) : messages.length === 0 ? (
-        <EmptyState emoji="💬" title="No messages here" message="Try another filter." color={a.color} />
+        <EmptyState emoji="💬" title={t("mobile.admin.chat.noMessages", "No messages here")} message={t("mobile.admin.chat.noMessagesHint", "Try another filter.")} color={a.color} />
       ) : (
         messages.map((m) => (
           <Card key={m.id}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" }}>
               <AppText variant="label">
-                {m.authorName}
-                {m.isAnonymous ? " (anonymous)" : ""}
+                {m.isAnonymous ? t("mobile.admin.chat.authorAnonymous", "{name} (anonymous)", { name: m.authorName }) : m.authorName}
               </AppText>
               <AppText variant="caption" tone="muted">
                 {timeAgo(m.createdAt)}
               </AppText>
               <StatusPill label={humanize(m.status)} color={statusColor(m.status)} />
-              {m.isPinned ? <StatusPill label="📌 Pinned" color={a.second} /> : null}
+              {m.isPinned ? <StatusPill label={t("mobile.admin.chat.pinned", "📌 Pinned")} color={a.second} /> : null}
               {m.reportCount ? <StatusPill label={`🚩 ${m.reportCount}`} color={statusColors.danger} /> : null}
             </View>
             <AppText style={m.status === "REMOVED" ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>{m.body}</AppText>
-            {m.removedReason ? <AppText variant="caption" tone="muted">Removed: {m.removedReason}</AppText> : null}
+            {m.removedReason ? <AppText variant="caption" tone="muted">{t("mobile.admin.chat.removedReason", "Removed: {reason}", { reason: m.removedReason })}</AppText> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              {m.status === "PENDING" ? <Button title="Approve" icon="check" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => act.mutate({ mid: m.id, b: { action: "approve" } })} /> : null}
+              {m.status === "PENDING" ? <Button title={t("mobile.admin.chat.approve", "Approve")} icon="check" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => act.mutate({ mid: m.id, b: { action: "approve" } })} /> : null}
               {m.status === "REMOVED" ? (
-                <Button title="Restore" icon="restore" variant="tonal" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => act.mutate({ mid: m.id, b: { action: "restore" } })} />
+                <Button title={t("mobile.admin.chat.restore", "Restore")} icon="restore" variant="tonal" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => act.mutate({ mid: m.id, b: { action: "restore" } })} />
               ) : (
-                <Button title="Remove" icon="remove-circle-outline" variant="danger" size="sm" disabled={act.isPending} onPress={() => void remove(m)} />
+                <Button title={t("mobile.admin.chat.remove", "Remove")} icon="remove-circle-outline" variant="danger" size="sm" disabled={act.isPending} onPress={() => void remove(m)} />
               )}
-              <Button title={m.isPinned ? "Unpin" : "Pin"} icon="push-pin" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={act.isPending} onPress={() => act.mutate({ mid: m.id, b: { action: m.isPinned ? "unpin" : "pin" } })} />
+              <Button title={m.isPinned ? t("mobile.admin.chat.unpin", "Unpin") : t("mobile.admin.chat.pin", "Pin")} icon="push-pin" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={act.isPending} onPress={() => act.mutate({ mid: m.id, b: { action: m.isPinned ? "unpin" : "pin" } })} />
               <Button
-                title="Delete"
+                title={t("mobile.admin.chat.delete", "Delete")}
                 icon="delete-forever"
                 variant="ghost"
                 size="sm"
                 color={colors.danger}
                 disabled={del.isPending}
                 onPress={async () => {
-                  if (await confirmAction({ title: "Delete this message forever?", message: "Removing hides it; deleting erases it.", confirmText: "Delete", destructive: true })) del.mutate(m.id);
+                  if (await confirmAction({ title: t("mobile.admin.chat.deleteMessageTitle", "Delete this message forever?"), message: t("mobile.admin.chat.deleteMessageMessage", "Removing hides it; deleting erases it."), confirmText: t("mobile.admin.chat.delete", "Delete"), destructive: true })) del.mutate(m.id);
                 }}
               />
             </View>
@@ -202,6 +213,7 @@ function Messages({ roomId }: { roomId: string }) {
 
 export default function ChatRoomAdmin() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("search");
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
@@ -237,26 +249,26 @@ export default function ChatRoomAdmin() {
 
   const invalidate = [key, ["admin", "chat-rooms"]];
   const create = useAdminMutation(chatAdmin.createRoom, {
-    success: "Room created ✨",
+    success: t("mobile.admin.chat.roomCreated", "Room created ✨"),
     invalidate,
     onSuccess: (res) => {
       markSaved();
       router.replace({ pathname: "/admin/chat/[id]", params: { id: res.id } });
     },
   });
-  const update = useAdminMutation((b: AdminCore.AdminChatRoomInput) => chatAdmin.updateRoom(id, b), { success: "Room saved ✨", invalidate, onSuccess: markSaved });
-  const remove = useAdminMutation(() => chatAdmin.removeRoom(id), { success: "Room deleted.", invalidate: [["admin", "chat-rooms"]], onSuccess: () => router.replace("/admin/chat") });
+  const update = useAdminMutation((b: AdminCore.AdminChatRoomInput) => chatAdmin.updateRoom(id, b), { success: t("mobile.admin.chat.roomSaved", "Room saved ✨"), invalidate, onSuccess: markSaved });
+  const remove = useAdminMutation(() => chatAdmin.removeRoom(id), { success: t("mobile.admin.chat.roomDeleted", "Room deleted."), invalidate: [["admin", "chat-rooms"]], onSuccess: () => router.replace("/admin/chat") });
 
   if (!isNew && q.isPending) return <LoadingView />;
   if (!isNew && !r) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;
 
   const slow = Number(f.slowModeSeconds);
   const blocker = !f.name.trim()
-    ? "Give the room a name."
+    ? t("mobile.admin.chat.nameRequired", "Give the room a name.")
     : f.color && !/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(f.color)
-      ? "Colour must be a hex value like #0EA5E9."
+      ? t("mobile.admin.chat.colourInvalid", "Colour must be a hex value like #0EA5E9.")
       : !Number.isInteger(slow) || slow < 0
-        ? "Slow mode must be 0 or more seconds."
+        ? t("mobile.admin.chat.slowModeInvalid", "Slow mode must be 0 or more seconds.")
         : null;
 
   const body: AdminCore.AdminChatRoomInput = {
@@ -276,20 +288,20 @@ export default function ChatRoomAdmin() {
   };
 
   const del = async () => {
-    if (await confirmAction({ title: `Delete “${r?.name}”?`, message: "This deletes the room with every message and membership. Archiving keeps the history.", confirmText: "Delete", destructive: true })) remove.mutate(undefined);
+    if (await confirmAction({ title: t("mobile.admin.chat.deleteNamed", "Delete “{name}”?", { name: r?.name ?? "" }), message: t("mobile.admin.chat.deleteRoomMessage", "This deletes the room with every message and membership. Archiving keeps the history."), confirmText: t("mobile.admin.chat.delete", "Delete"), destructive: true })) remove.mutate(undefined);
   };
 
   return (
     <Page
       area="search"
-      title={isNew ? "New room 💬" : f.name || "Room"}
-      subtitle={r ? `/${r.slug} · ${r.memberCount} members · ${r.messageCount} messages` : "Rooms are where members talk."}
+      title={isNew ? t("mobile.admin.chat.newRoom", "New room 💬") : f.name || t("mobile.admin.chat.room", "Room")}
+      subtitle={r ? t("mobile.admin.chat.roomSubtitle", "/{slug} · {members} members · {messages} messages", { slug: r.slug, members: t.number(r.memberCount), messages: t.number(r.messageCount) }) : t("mobile.admin.chat.newRoomSubtitle", "Rooms are where members talk.")}
       back
       onBack={() => void leave()}
       footer={
         tab === "settings" && (dirty || isNew) ? (
-          <StickyBar status={blocker ?? (dirty ? "Ready to save ✨" : "No changes yet")} statusTone={blocker && dirty ? "danger" : dirty ? "success" : "muted"}>
-            <GradientButton title={isNew ? "Create room" : "Save room"} loadingTitle="Saving…" loading={create.isPending || update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={() => (isNew ? create.mutate(body) : update.mutate(body))} />
+          <StickyBar status={blocker ?? (dirty ? t("mobile.admin.chat.readyToSave", "Ready to save ✨") : t("mobile.admin.chat.noChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty ? "success" : "muted"}>
+            <GradientButton title={isNew ? t("mobile.admin.chat.createRoom", "Create room") : t("mobile.admin.chat.saveRoom", "Save room")} loadingTitle={t("mobile.admin.chat.saving", "Saving…")} loading={create.isPending || update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={() => (isNew ? create.mutate(body) : update.mutate(body))} />
           </StickyBar>
         ) : undefined
       }
@@ -297,14 +309,14 @@ export default function ChatRoomAdmin() {
       {r ? (
         <>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            <StatTile emoji="⏳" value={r.pendingMessages} label="Pending messages" color={statusColors.warning} onPress={() => setTab("messages")} />
-            <StatTile emoji="🙋" value={r.pendingMembers} label="Pending members" color={statusColors.warning} onPress={() => setTab("members")} />
+            <StatTile emoji="⏳" value={r.pendingMessages} label={t("mobile.admin.chat.pendingMessages", "Pending messages")} color={statusColors.warning} onPress={() => setTab("messages")} />
+            <StatTile emoji="🙋" value={r.pendingMembers} label={t("mobile.admin.chat.pendingMembers", "Pending members")} color={statusColors.warning} onPress={() => setTab("members")} />
           </View>
           <SegmentedControl<Tab>
             options={[
-              { value: "settings", label: "Settings" },
-              { value: "members", label: "Members", count: r.memberCount },
-              { value: "messages", label: "Messages" },
+              { value: "settings", label: t("mobile.admin.chat.tabSettings", "Settings") },
+              { value: "members", label: t("mobile.admin.chat.tabMembers", "Members"), count: r.memberCount },
+              { value: "messages", label: t("mobile.admin.chat.tabMessages", "Messages") },
             ]}
             value={tab}
             onChange={setTab}
@@ -318,77 +330,77 @@ export default function ChatRoomAdmin() {
 
       {tab === "settings" ? (
         <>
-          <FormSection step={1} title="The room" color={a.strong}>
+          <FormSection step={1} title={t("mobile.admin.chat.sectionRoom", "The room")} color={a.strong}>
             <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-end" }}>
               <View style={{ width: 80 }}>
-                <TextField label="Emoji" value={f.emoji} onChangeText={(t) => set("emoji", t)} placeholder="💬" maxLength={8} />
+                <TextField label={t("mobile.admin.chat.emoji", "Emoji")} value={f.emoji} onChangeText={(v) => set("emoji", v)} placeholder="💬" maxLength={8} />
               </View>
               <View style={{ flex: 1 }}>
-                <TitleInput label="Name" placeholder="Room name" value={f.name} onChangeText={(t) => set("name", t)} color={a.color} />
+                <TitleInput label={t("mobile.admin.chat.name", "Name")} placeholder={t("mobile.admin.chat.namePlaceholder", "Room name")} value={f.name} onChangeText={(v) => set("name", v)} color={a.color} />
               </View>
             </View>
-            <TextField label="Description" value={f.description} onChangeText={(t) => set("description", t)} multiline placeholder="What's this room for?" />
-            <TextField label="Rules" value={f.rulesText} onChangeText={(t) => set("rulesText", t)} multiline placeholder="Shown at the top of the room" style={{ minHeight: 100, textAlignVertical: "top", paddingVertical: spacing.md }} />
+            <TextField label={t("mobile.admin.chat.description", "Description")} value={f.description} onChangeText={(v) => set("description", v)} multiline placeholder={t("mobile.admin.chat.descriptionPlaceholder", "What's this room for?")} />
+            <TextField label={t("mobile.admin.chat.rules", "Rules")} value={f.rulesText} onChangeText={(v) => set("rulesText", v)} multiline placeholder={t("mobile.admin.chat.rulesPlaceholder", "Shown at the top of the room")} style={{ minHeight: 100, textAlignVertical: "top", paddingVertical: spacing.md }} />
           </FormSection>
 
-          <FormSection step={2} title="Who can take part" color={a.strong}>
-            {TIERS.map((t) => (
-              <Card key={t.value} onPress={() => set("tier", t.value)} accessibilityLabel={`${t.label}. ${t.hint}`} color={t.value === "CRISIS" ? statusColors.danger : a.color} tinted={f.tier === t.value} padding={spacing.md}>
+          <FormSection step={2} title={t("mobile.admin.chat.sectionWho", "Who can take part")} color={a.strong}>
+            {TIERS.map((x) => (
+              <Card key={x.value} onPress={() => set("tier", x.value)} accessibilityLabel={`${t.msg(x.label)}. ${t.msg(x.hint)}`} color={x.value === "CRISIS" ? statusColors.danger : a.color} tinted={f.tier === x.value} padding={spacing.md}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                   <AppText variant="label" style={{ flex: 1 }}>
-                    {t.label}
+                    {t.msg(x.label)}
                   </AppText>
-                  {f.tier === t.value ? <StatusPill label="Selected" color={t.value === "CRISIS" ? statusColors.danger : a.strong} /> : null}
+                  {f.tier === x.value ? <StatusPill label={t("mobile.admin.chat.selected", "Selected")} color={x.value === "CRISIS" ? statusColors.danger : a.strong} /> : null}
                 </View>
                 <AppText variant="caption" tone="muted">
-                  {t.hint}
+                  {t.msg(x.hint)}
                 </AppText>
               </Card>
             ))}
-            <Checkbox checked={f.allowAnonymous} onChange={(c) => set("allowAnonymous", c)} label="Members can post anonymously" />
-            <TextField label="Slow mode (seconds between posts)" value={f.slowModeSeconds} onChangeText={(t) => set("slowModeSeconds", t.replace(/[^\d]/g, ""))} keyboardType="number-pad" hint="0 = off. Moderators are exempt." />
+            <Checkbox checked={f.allowAnonymous} onChange={(c) => set("allowAnonymous", c)} label={t("mobile.admin.chat.allowAnonymous", "Members can post anonymously")} />
+            <TextField label={t("mobile.admin.chat.slowMode", "Slow mode (seconds between posts)")} value={f.slowModeSeconds} onChangeText={(v) => set("slowModeSeconds", v.replace(/[^\d]/g, ""))} keyboardType="number-pad" hint={t("mobile.admin.chat.slowModeHint", "0 = off. Moderators are exempt.")} />
           </FormSection>
 
-          <FormSection step={3} title="Listing" color={a.strong}>
+          <FormSection step={3} title={t("mobile.admin.chat.sectionListing", "Listing")} color={a.strong}>
             <SelectField
-              label="Category"
+              label={t("mobile.admin.chat.category", "Category")}
               value={f.categoryId}
               options={(cats.data?.categories ?? []).map((c) => ({ value: c.id, label: c.name }))}
               onChange={(v) => set("categoryId", v)}
               onClear={() => set("categoryId", "")}
-              clearLabel="No category"
-              placeholder="No category"
+              clearLabel={t("mobile.admin.chat.noCategory", "No category")}
+              placeholder={t("mobile.admin.chat.noCategory", "No category")}
             />
             <SelectField
-              label="Country"
+              label={t("mobile.admin.chat.country", "Country")}
               value={f.countryId}
               options={(countries.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emojiFlag }))}
               onChange={(v) => set("countryId", v)}
               onClear={() => set("countryId", "")}
-              clearLabel="Everywhere"
-              placeholder="Everywhere"
+              clearLabel={t("mobile.admin.chat.everywhere", "Everywhere")}
+              placeholder={t("mobile.admin.chat.everywhere", "Everywhere")}
               searchable
             />
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
               <View style={{ flex: 1 }}>
                 <TextField
-                  label="Colour"
+                  label={t("mobile.admin.chat.colour", "Colour")}
                   value={f.color}
-                  onChangeText={(t) => set("color", t.trim())}
+                  onChangeText={(v) => set("color", v.trim())}
                   placeholder="#0EA5E9"
                   autoCapitalize="none"
                   leading={<View style={{ width: 18, height: 18, borderRadius: radius.pill, backgroundColor: /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(f.color) ? f.color : colors.border }} />}
                 />
               </View>
               <View style={{ width: 110 }}>
-                <TextField label="Order" value={f.sortOrder} onChangeText={(t) => set("sortOrder", t.replace(/[^\d-]/g, ""))} keyboardType="number-pad" />
+                <TextField label={t("mobile.admin.chat.order", "Order")} value={f.sortOrder} onChangeText={(v) => set("sortOrder", v.replace(/[^\d-]/g, ""))} keyboardType="number-pad" />
               </View>
             </View>
-            <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label="★ Feature at the top of the room list" />
+            <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.chat.featureRoom", "★ Feature at the top of the room list")} />
             <SegmentedControl<AdminCore.AdminChatRoomStatus>
               options={[
-                { value: "ACTIVE", label: "Active" },
-                { value: "ARCHIVED", label: "Archived (read-only)" },
+                { value: "ACTIVE", label: t("mobile.admin.chat.filterActive", "Active") },
+                { value: "ARCHIVED", label: t("mobile.admin.chat.archivedReadOnly", "Archived (read-only)") },
               ]}
               value={f.status}
               onChange={(s) => set("status", s)}
@@ -398,9 +410,9 @@ export default function ChatRoomAdmin() {
 
           {!isNew ? (
             <Card color={statusColors.danger} tinted>
-              <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+              <AppText variant="cardTitle">{t("mobile.admin.chat.dangerZone", "Danger zone ⚠️")}</AppText>
               <View style={{ flexDirection: "row" }}>
-                <Button title="Delete room" icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+                <Button title={t("mobile.admin.chat.deleteRoom", "Delete room")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
               </View>
             </Card>
           ) : null}

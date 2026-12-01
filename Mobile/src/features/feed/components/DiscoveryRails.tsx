@@ -11,6 +11,7 @@ import { router } from "expo-router";
 import { useChatRooms } from "@/features/chat";
 import { compact, dateBadge, eventWhen, MiniCard, Rail, useEvents, usePetitions } from "@/features/content";
 import { useHeroHighlights } from "@/features/heroes";
+import { useT } from "@/lib/i18n";
 
 export interface DiscoveryRailProps {
   countryId?: string;
@@ -24,6 +25,7 @@ export interface DiscoveryRailProps {
 const RAIL_MAX = 8;
 
 export const EventsRail = memo(function EventsRail({ countryId = "", empty, showLoading = false, style }: DiscoveryRailProps) {
+  const t = useT();
   const local = useEvents({ category: "", q: "", past: false, countryId });
   // A young community rarely has an event in your own country: widen to
   // everywhere before giving up (web EventsStrip does the same).
@@ -36,7 +38,7 @@ export const EventsRail = memo(function EventsRail({ countryId = "", empty, show
       <MiniCard
         key={e.id}
         title={e.title}
-        meta={`${eventWhen(e.startsAt, e.timezone)} · ${e.isOnline ? "Online" : (e.city ?? e.venueName ?? "In person")}`}
+        meta={`${eventWhen(e.startsAt, e.timezone)} · ${e.isOnline ? t("mobile.discover.online", "Online") : (e.city ?? e.venueName ?? t("mobile.discover.inPerson", "In person"))}`}
         uri={e.coverUrl}
         emoji={e.category?.emoji ?? "📅"}
         area="events"
@@ -46,13 +48,14 @@ export const EventsRail = memo(function EventsRail({ countryId = "", empty, show
     );
   });
   return (
-    <Rail title={widened ? "📅 Happening soon, worldwide" : "📅 Coming up"} area="events" href="/events" style={style} empty={empty} loading={showLoading && source.isPending}>
+    <Rail title={widened ? t("mobile.discover.eventsWorldwide", "📅 Happening soon, worldwide") : t("mobile.discover.eventsComingUp", "📅 Coming up")} area="events" href="/events" style={style} empty={empty} loading={showLoading && source.isPending}>
       {cards}
     </Rail>
   );
 });
 
 export const ChatRoomsRail = memo(function ChatRoomsRail({ countryId = "", empty, showLoading = false, style }: DiscoveryRailProps) {
+  const t = useT();
   const rooms = useChatRooms(countryId);
   // Rooms with unread messages first, then rooms you're in, then the busiest —
   // coming back to a conversation is the step people fall off (web ChatroomStrip).
@@ -66,12 +69,12 @@ export const ChatRoomsRail = memo(function ChatRoomsRail({ countryId = "", empty
     [rooms.data],
   );
   const cards = ranked.slice(0, RAIL_MAX).map((r) => {
-    const status = r.unread > 0 ? `${compact(r.unread)} new` : r.isMember ? "Joined" : r.categoryName;
+    const status = r.unread > 0 ? t("mobile.discover.roomNew", "{count} new", { count: compact(r.unread) }) : r.isMember ? t("mobile.discover.roomJoined", "Joined") : r.categoryName;
     return (
       <MiniCard
         key={r.id}
         title={`${r.emoji ? `${r.emoji} ` : ""}${r.name}`}
-        meta={[`${compact(r.memberCount)} members`, status].filter(Boolean).join(" · ")}
+        meta={[t.plural("mobile.discover.roomMembers", r.memberCount, { one: "{count} member", other: "{count} members" }, { count: compact(r.memberCount) }), status].filter(Boolean).join(" · ")}
         uri={null}
         emoji={r.emoji ?? "💬"}
         area="chat"
@@ -80,13 +83,14 @@ export const ChatRoomsRail = memo(function ChatRoomsRail({ countryId = "", empty
     );
   });
   return (
-    <Rail title="💬 Chat rooms" area="chat" href="/chatrooms" actionLabel="Browse all" style={style} empty={empty} loading={showLoading && rooms.isPending}>
+    <Rail title={t("mobile.discover.chatRooms", "💬 Chat rooms")} area="chat" href="/chatrooms" actionLabel={t("mobile.discover.browseAll", "Browse all")} style={style} empty={empty} loading={showLoading && rooms.isPending}>
       {cards}
     </Rail>
   );
 });
 
 export const HeroesRail = memo(function HeroesRail({ countryId = "", empty, showLoading = false, style }: DiscoveryRailProps) {
+  const t = useT();
   const heroes = useHeroHighlights(countryId);
   const cards = (heroes.data ?? []).slice(0, RAIL_MAX).map((h) => (
     <MiniCard
@@ -100,19 +104,24 @@ export const HeroesRail = memo(function HeroesRail({ countryId = "", empty, show
     />
   ));
   return (
-    <Rail title="🦸 Town heroes" area="heroes" href="/town-heroes" style={style} empty={empty} loading={showLoading && heroes.isPending}>
+    <Rail title={t("mobile.discover.townHeroes", "🦸 Town heroes")} area="heroes" href="/town-heroes" style={style} empty={empty} loading={showLoading && heroes.isPending}>
       {cards}
     </Rail>
   );
 });
 
 export const PetitionsRail = memo(function PetitionsRail({ countryId = "", empty, showLoading = false, style }: DiscoveryRailProps) {
+  const t = useT();
   const petitions = usePetitions({ category: "", open: true, countryId });
   const cards = petitions.petitions.slice(0, RAIL_MAX).map((p) => (
     <MiniCard
       key={p.id}
       title={p.title}
-      meta={`${compact(p.signatureCount)}${p.goal ? ` / ${compact(p.goal)}` : ""} signatures · To ${p.target}`}
+      meta={
+        p.goal
+          ? t("mobile.discover.petitionMetaGoal", "{count} / {goal} signatures · To {target}", { count: compact(p.signatureCount), goal: compact(p.goal), target: p.target })
+          : t("mobile.discover.petitionMeta", "{count} signatures · To {target}", { count: compact(p.signatureCount), target: p.target })
+      }
       uri={p.coverUrl}
       emoji={p.category?.emoji ?? "📜"}
       area="petitions"
@@ -120,7 +129,7 @@ export const PetitionsRail = memo(function PetitionsRail({ countryId = "", empty
     />
   ));
   return (
-    <Rail title="📜 Open petitions" area="petitions" href="/petitions" style={style} empty={empty} loading={showLoading && petitions.isPending}>
+    <Rail title={t("mobile.discover.openPetitions", "📜 Open petitions")} area="petitions" href="/petitions" style={style} empty={empty} loading={showLoading && petitions.isPending}>
       {cards}
     </Rail>
   );

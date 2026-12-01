@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, petitionsAdmin, useAdminQuery } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
@@ -11,6 +12,7 @@ type Status = AdminContent.AdminPetitionStatus | "ALL";
 
 export default function AdminPetitions() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("petitions");
   const [status, setStatus] = useState<Status>("PENDING");
   const [q, setQ] = useState("");
@@ -20,18 +22,24 @@ export default function AdminPetitions() {
   return (
     <PageList
       area="petitions"
-      title="Petitions 📜"
-      subtitle={list.data ? `${items.length} shown${items.length >= 200 ? " (first 200)" : ""}` : "Member petitions"}
+      title={t("mobile.admin.petitionsTitle", "Petitions 📜")}
+      subtitle={
+        list.data
+          ? items.length >= 200
+            ? t("mobile.admin.petitionsShownCapped", "{count} shown (first 200)", { count: t.number(items.length) })
+            : t("mobile.admin.petitionsShown", "{count} shown", { count: t.number(items.length) })
+          : t("mobile.admin.petitionsSubtitle", "Member petitions")
+      }
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={setQ} label="Search petitions" placeholder="Search title or target" />
+          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.petitionsSearchLabel", "Search petitions")} placeholder={t("mobile.admin.petitionsSearchPlaceholder", "Search title or target")} />
           <SegmentedControl<Status>
             options={[
-              { value: "PENDING", label: "Pending" },
-              { value: "APPROVED", label: "Live" },
-              { value: "REJECTED", label: "Rejected" },
-              { value: "CLOSED", label: "Closed" },
-              { value: "ALL", label: "All" },
+              { value: "PENDING", label: t("mobile.admin.petitionsFilterPending", "Pending") },
+              { value: "APPROVED", label: t("mobile.admin.petitionsFilterLive", "Live") },
+              { value: "REJECTED", label: t("mobile.admin.petitionsFilterRejected", "Rejected") },
+              { value: "CLOSED", label: t("mobile.admin.petitionsFilterClosed", "Closed") },
+              { value: "ALL", label: t("mobile.admin.petitionsFilterAll", "All") },
             ]}
             value={status}
             onChange={setStatus}
@@ -44,10 +52,19 @@ export default function AdminPetitions() {
       renderItem={({ item }) => (
         <AdminRow
           title={item.title}
-          subtitle={`To: ${item.target}`}
+          subtitle={t("mobile.admin.petitionsTo", "To: {target}", { target: item.target })}
           status={item.status}
-          pills={<StatusPill label={item.goal ? `${item.signatureCount}/${item.goal} signed` : `${item.signatureCount} signed`} color={a.color} />}
-          meta={`By ${item.creatorNameSnapshot} · ${timeAgo(item.createdAt)}`}
+          pills={
+            <StatusPill
+              label={
+                item.goal
+                  ? t("mobile.admin.petitionsSignedOfGoal", "{count}/{goal} signed", { count: t.number(item.signatureCount), goal: t.number(item.goal) })
+                  : t("mobile.admin.petitionsSigned", "{count} signed", { count: t.number(item.signatureCount) })
+              }
+              color={a.color}
+            />
+          }
+          meta={t("mobile.admin.petitionsByAgo", "By {name} · {when}", { name: item.creatorNameSnapshot, when: timeAgo(item.createdAt) })}
           emoji="📜"
           gradient={[a.color, a.deep]}
           onPress={() => router.push({ pathname: "/admin/petitions/[id]", params: { id: item.id } })}
@@ -62,8 +79,8 @@ export default function AdminPetitions() {
         ) : (
           <EmptyState
             emoji={status === "PENDING" ? "✅" : "📜"}
-            title={status === "PENDING" ? "Nothing waiting for review" : "No petitions here"}
-            message="Members start petitions from the app; only they can create them."
+            title={status === "PENDING" ? t("mobile.admin.petitionsEmptyPendingTitle", "Nothing waiting for review") : t("mobile.admin.petitionsEmptyTitle", "No petitions here")}
+            message={t("mobile.admin.petitionsEmptyMessage", "Members start petitions from the app; only they can create them.")}
             color={a.color}
           />
         )

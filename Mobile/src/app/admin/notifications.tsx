@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { adminKey, adminNotificationsApi, useAdminBell, useAdminMutation } from "@/features/admin";
 import { adminNotifMeta, adminRouteFor } from "@/features/admin/utils/admin-links";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
@@ -12,6 +13,7 @@ import type { AdminCore } from "@/types/api-types";
  */
 export default function AdminNotifications() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("admin");
   const key = adminKey("bell");
   const bell = useAdminBell();
@@ -27,9 +29,9 @@ export default function AdminNotifications() {
   return (
     <PageList
       area="admin"
-      title="Admin alerts 🔔"
-      subtitle={bell.data ? `${bell.data.unread} unread · latest 20` : undefined}
-      action={bell.data?.unread ? { label: "Mark all read", icon: "done-all", onPress: () => read.mutate({ all: true }) } : undefined}
+      title={t("mobile.admin.notifications.title", "Admin alerts 🔔")}
+      subtitle={bell.data ? t("mobile.admin.notifications.subtitle", "{count} unread · latest 20", { count: t.number(bell.data.unread) }) : undefined}
+      action={bell.data?.unread ? { label: t("mobile.admin.notifications.markAllRead", "Mark all read"), icon: "done-all", onPress: () => read.mutate({ all: true }) } : undefined}
       data={items}
       keyExtractor={(n) => n.id}
       renderItem={({ item: n }) => {
@@ -38,7 +40,7 @@ export default function AdminNotifications() {
           <Pressable
             onPress={() => open(n)}
             accessibilityRole="button"
-            accessibilityLabel={`${n.readAt ? "" : "Unread. "}${n.title}. ${n.message ?? ""}`}
+            accessibilityLabel={n.readAt ? `${n.title}. ${n.message ?? ""}` : t("mobile.admin.notifications.unreadA11y", "Unread. {title}. {message}", { title: n.title, message: n.message ?? "" })}
             style={({ pressed }) => ({
               flexDirection: "row",
               gap: spacing.md,
@@ -70,7 +72,7 @@ export default function AdminNotifications() {
       }}
       ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
       ListEmptyComponent={
-        bell.isPending ? <LoadingView /> : bell.isError ? <ErrorView error={bell.error} onRetry={() => bell.refetch()} /> : <EmptyState emoji="🌿" title="No alerts" message="Sign-ups, reports and submissions waiting for review show up here." color={a.color} />
+        bell.isPending ? <LoadingView /> : bell.isError ? <ErrorView error={bell.error} onRetry={() => bell.refetch()} /> : <EmptyState emoji="🌿" title={t("mobile.admin.notifications.emptyTitle", "No alerts")} message={t("mobile.admin.notifications.emptyMessage", "Sign-ups, reports and submissions waiting for review show up here.")} color={a.color} />
       }
       refreshing={bell.isRefetching}
       onRefresh={() => void bell.refetch()}

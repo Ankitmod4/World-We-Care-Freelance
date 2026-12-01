@@ -3,11 +3,13 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { useMyPetitions } from "@/features/content";
 import { PetitionCard } from "@/features/content/components/PetitionCard";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, StatTile } from "@/ui";
 
 export default function MyPetitionsScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("petitions");
   const q = useMyPetitions();
   const list = q.data ?? [];
@@ -24,16 +26,16 @@ export default function MyPetitionsScreen() {
   return (
     <PageList
       area="petitions"
-      title="My petitions 🗂️"
-      subtitle="Everything you've started, in every status."
+      title={t("mobile.petitions.mineTitle", "My petitions 🗂️")}
+      subtitle={t("mobile.petitions.mineSubtitle", "Everything you've started, in every status.")}
       back
-      action={{ label: "Start", icon: "add", onPress: () => router.push("/petitions/new") }}
+      action={{ label: t("mobile.petitions.start", "Start"), icon: "add", onPress: () => router.push("/petitions/new") }}
       intro={
         list.length ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            <StatTile emoji="✊" value={stats.live} label="Open" color={a.color} />
-            <StatTile emoji="⏳" value={stats.review} label="In review" color={a.color} />
-            <StatTile emoji="✍️" value={stats.signatures.toLocaleString()} label="Signatures" color={a.color} />
+            <StatTile emoji="✊" value={stats.live} label={t("mobile.petitions.statusOpen", "Open")} color={a.color} />
+            <StatTile emoji="⏳" value={stats.review} label={t("mobile.petitions.statusPending", "In review")} color={a.color} />
+            <StatTile emoji="✍️" value={t.number(stats.signatures)} label={t("mobile.petitions.signaturesLabel", "Signatures")} color={a.color} />
           </View>
         ) : null
       }
@@ -49,10 +51,10 @@ export default function MyPetitionsScreen() {
         ) : (
           <EmptyState
             emoji="✊"
-            title="You haven't started a petition yet"
-            message="Got something that needs changing? Write it up and the community can sign."
+            title={t("mobile.petitions.mineEmptyTitle", "You haven't started a petition yet")}
+            message={t("mobile.petitions.mineEmptyMessage", "Got something that needs changing? Write it up and the community can sign.")}
             color={a.color}
-            actionLabel="Start a petition"
+            actionLabel={t("mobile.petitions.startPetition", "Start a petition")}
             onAction={() => router.push("/petitions/new")}
           />
         )

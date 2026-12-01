@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Icon } from "@/ui";
@@ -26,10 +27,6 @@ const DOTS: readonly { top: `${number}%`; left: `${number}%`; s: number }[] = [
   { top: "14%", left: "86%", s: 6 },
 ];
 
-function joined(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-}
-
 /**
  * Cover (photo, or gradient art with soft dots when missing), avatar overlapping
  * its bottom-left corner, then name, bio and meta (Design.md §7 / §10 media).
@@ -37,6 +34,7 @@ function joined(iso: string): string {
 export function ProfileCard({ name, avatarUrl, coverUrl, bio, location, createdAt, actions }: ProfileCardProps) {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("profile");
+  const t = useT();
   const cover = mediaUrl(coverUrl);
   const avatarSize = 84;
 
@@ -99,7 +97,7 @@ export function ProfileCard({ name, avatarUrl, coverUrl, bio, location, createdA
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <Icon name="calendar-today" size={14} />
             <AppText variant="caption" tone="muted">
-              Joined {joined(createdAt)}
+              {t("mobile.profile.joined", "Joined {date}", { date: t.date(createdAt, { month: "long", year: "numeric" }) })}
             </AppText>
           </View>
         </View>

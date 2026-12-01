@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteD
 import { useSession } from "@/features/auth";
 import { uploadImage, type PickedImage } from "@/features/media";
 import { errorMessage, isApiError, sseSupported, useEventStream } from "@/lib/api";
+import { getT } from "@/lib/i18n";
 import { toast } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
 import { dmApi, DM_STREAM_EVENTS, DM_TYPING_THROTTLE_MS } from "./api";
@@ -427,7 +428,7 @@ export function useAcceptDm(userId: string) {
       }
       return { lists, head };
     },
-    onSuccess: () => toast("Request accepted — it's in your chats now 💬", "success"),
+    onSuccess: () => toast(getT()("mobile.messages.requestAccepted", "Request accepted — it's in your chats now 💬"), "success"),
     onError: (err, _vars, ctx) => {
       if (ctx) {
         restoreLists(qc, ctx.lists);
@@ -458,7 +459,7 @@ export function useDeclineDm(userId: string) {
     },
     onSuccess: () => {
       qc.removeQueries({ queryKey: dmKeys.thread(userId) });
-      toast("Request declined.", "info");
+      toast(getT()("mobile.messages.requestDeclined", "Request declined."), "info");
     },
     onError: (err, _vars, ctx) => {
       if (ctx) restoreLists(qc, ctx.lists);

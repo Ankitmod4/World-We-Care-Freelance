@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { adminKey, ImageField, settingsAdmin, useAdminCan, useAdminMutation, useAdminQuery, type SettingsGroup } from "@/features/admin";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme, type AreaName } from "@/theme";
@@ -10,135 +11,135 @@ import { AppText, Button, Card, Checkbox, ErrorView, FormSection, GradientButton
 type Value = string | number | boolean;
 
 type Field =
-  | { key: string; label: string; kind: "text" | "multiline" | "email" | "url"; hint?: string; placeholder?: string }
-  | { key: string; label: string; kind: "secret"; hint?: string }
-  | { key: string; label: string; kind: "number"; min: number; max: number; hint?: string }
-  | { key: string; label: string; kind: "bool"; hint?: string }
-  | { key: string; label: string; kind: "select"; options: readonly { value: string; label: string }[]; hint?: string }
-  | { key: string; label: string; kind: "image"; category: string; hint?: string };
+  | { key: string; label: Msg; kind: "text" | "multiline" | "email" | "url"; hint?: Msg; placeholder?: string | Msg }
+  | { key: string; label: Msg; kind: "secret"; hint?: Msg }
+  | { key: string; label: Msg; kind: "number"; min: number; max: number; hint?: Msg }
+  | { key: string; label: Msg; kind: "bool"; hint?: Msg }
+  | { key: string; label: Msg; kind: "select"; options: readonly { value: string; label: string | Msg }[]; hint?: Msg }
+  | { key: string; label: Msg; kind: "image"; category: string; hint?: Msg };
 
 interface GroupDef {
-  title: string;
-  subtitle: string;
+  title: Msg;
+  subtitle: Msg;
   area: AreaName;
-  sections: readonly { title: string; hint?: string; fields: readonly Field[] }[];
+  sections: readonly { title: Msg; hint?: Msg; fields: readonly Field[] }[];
 }
 
 const GROUPS: Record<SettingsGroup, GroupDef> = {
   general: {
-    title: "General ⚙️",
-    subtitle: "How the site introduces itself",
+    title: msg("mobile.admin.settings.general.title", "General ⚙️"),
+    subtitle: msg("mobile.admin.settings.general.subtitle", "How the site introduces itself"),
     area: "admin",
     sections: [
       {
-        title: "Identity",
+        title: msg("mobile.admin.settings.general.sectionIdentity", "Identity"),
         fields: [
-          { key: "general.siteName", label: "Site name", kind: "text" },
-          { key: "general.tagline", label: "Tagline", kind: "text" },
-          { key: "general.description", label: "Description", kind: "multiline", hint: "Used for search engines and link previews." },
-          { key: "general.supportEmail", label: "Support email", kind: "email" },
+          { key: "general.siteName", label: msg("mobile.admin.settings.general.siteName", "Site name"), kind: "text" },
+          { key: "general.tagline", label: msg("mobile.admin.settings.general.tagline", "Tagline"), kind: "text" },
+          { key: "general.description", label: msg("mobile.admin.settings.general.description", "Description"), kind: "multiline", hint: msg("mobile.admin.settings.general.descriptionHint", "Used for search engines and link previews.") },
+          { key: "general.supportEmail", label: msg("mobile.admin.settings.general.supportEmail", "Support email"), kind: "email" },
         ],
       },
       {
-        title: "Logo",
+        title: msg("mobile.admin.settings.general.sectionLogo", "Logo"),
         fields: [
-          { key: "general.textLogo", label: "Text logo", kind: "text", hint: "Shown when there's no image logo." },
-          { key: "general.logoUrl", label: "Logo image", kind: "image", category: "branding" },
-          { key: "general.faviconUrl", label: "Favicon", kind: "image", category: "branding" },
-          { key: "general.svgLogo", label: "SVG logo markup", kind: "multiline", hint: "Paste SVG code (optional)." },
+          { key: "general.textLogo", label: msg("mobile.admin.settings.general.textLogo", "Text logo"), kind: "text", hint: msg("mobile.admin.settings.general.textLogoHint", "Shown when there's no image logo.") },
+          { key: "general.logoUrl", label: msg("mobile.admin.settings.general.logoUrl", "Logo image"), kind: "image", category: "branding" },
+          { key: "general.faviconUrl", label: msg("mobile.admin.settings.general.faviconUrl", "Favicon"), kind: "image", category: "branding" },
+          { key: "general.svgLogo", label: msg("mobile.admin.settings.general.svgLogo", "SVG logo markup"), kind: "multiline", hint: msg("mobile.admin.settings.general.svgLogoHint", "Paste SVG code (optional).") },
         ],
       },
     ],
   },
   email: {
-    title: "Email delivery ✉️",
-    subtitle: "Verification, reset and receipts depend on this",
+    title: msg("mobile.admin.settings.email.title", "Email delivery ✉️"),
+    subtitle: msg("mobile.admin.settings.email.subtitle", "Verification, reset and receipts depend on this"),
     area: "notifications",
     sections: [
       {
-        title: "Provider",
+        title: msg("mobile.admin.settings.email.sectionProvider", "Provider"),
         fields: [
-          { key: "email.enabled", label: "Send emails", kind: "bool", hint: "When off, nothing is sent (verification links included)." },
-          { key: "email.provider", label: "Provider", kind: "select", options: [{ value: "resend", label: "Resend" }] },
-          { key: "email.resendApiKey", label: "Resend API key", kind: "secret", hint: "Shown masked. Leave as is to keep the current key." },
+          { key: "email.enabled", label: msg("mobile.admin.settings.email.enabled", "Send emails"), kind: "bool", hint: msg("mobile.admin.settings.email.enabledHint", "When off, nothing is sent (verification links included).") },
+          { key: "email.provider", label: msg("mobile.admin.settings.email.provider", "Provider"), kind: "select", options: [{ value: "resend", label: "Resend" }] },
+          { key: "email.resendApiKey", label: msg("mobile.admin.settings.email.resendApiKey", "Resend API key"), kind: "secret", hint: msg("mobile.admin.settings.email.resendApiKeyHint", "Shown masked. Leave as is to keep the current key.") },
         ],
       },
       {
-        title: "Sender",
+        title: msg("mobile.admin.settings.email.sectionSender", "Sender"),
         fields: [
-          { key: "email.fromEmail", label: "From email", kind: "email" },
-          { key: "email.fromName", label: "From name", kind: "text" },
-          { key: "email.replyToEmail", label: "Reply-to email", kind: "email" },
+          { key: "email.fromEmail", label: msg("mobile.admin.settings.email.fromEmail", "From email"), kind: "email" },
+          { key: "email.fromName", label: msg("mobile.admin.settings.email.fromName", "From name"), kind: "text" },
+          { key: "email.replyToEmail", label: msg("mobile.admin.settings.email.replyToEmail", "Reply-to email"), kind: "email" },
         ],
       },
     ],
   },
   storage: {
-    title: "Storage & uploads ☁️",
-    subtitle: "Where files go and how big they can be",
+    title: msg("mobile.admin.settings.storage.title", "Storage & uploads ☁️"),
+    subtitle: msg("mobile.admin.settings.storage.subtitle", "Where files go and how big they can be"),
     area: "search",
     sections: [
       {
-        title: "Location",
+        title: msg("mobile.admin.settings.storage.sectionLocation", "Location"),
         fields: [
-          { key: "storage.provider", label: "Provider", kind: "select", options: [{ value: "local", label: "Local disk" }] },
-          { key: "storage.localPath", label: "Local path", kind: "text" },
-          { key: "storage.publicBaseUrl", label: "Public base URL (CDN)", kind: "url", hint: "Prefixed to upload URLs. Leave blank to serve from the site." },
+          { key: "storage.provider", label: msg("mobile.admin.settings.storage.provider", "Provider"), kind: "select", options: [{ value: "local", label: msg("mobile.admin.settings.storage.providerOptionLocalDisk", "Local disk") }] },
+          { key: "storage.localPath", label: msg("mobile.admin.settings.storage.localPath", "Local path"), kind: "text" },
+          { key: "storage.publicBaseUrl", label: msg("mobile.admin.settings.storage.publicBaseUrl", "Public base URL (CDN)"), kind: "url", hint: msg("mobile.admin.settings.storage.publicBaseUrlHint", "Prefixed to upload URLs. Leave blank to serve from the site.") },
         ],
       },
       {
-        title: "Limits",
+        title: msg("mobile.admin.settings.storage.sectionLimits", "Limits"),
         fields: [
-          { key: "storage.maxFileMB", label: "Max image size (MB)", kind: "number", min: 1, max: 1024 },
-          { key: "storage.maxVideoMB", label: "Max video size (MB)", kind: "number", min: 1, max: 100000 },
-          { key: "storage.maxVideoSeconds", label: "Max video length (seconds)", kind: "number", min: 0, max: 86400, hint: "0 = no limit." },
+          { key: "storage.maxFileMB", label: msg("mobile.admin.settings.storage.maxFileMB", "Max image size (MB)"), kind: "number", min: 1, max: 1024 },
+          { key: "storage.maxVideoMB", label: msg("mobile.admin.settings.storage.maxVideoMB", "Max video size (MB)"), kind: "number", min: 1, max: 100000 },
+          { key: "storage.maxVideoSeconds", label: msg("mobile.admin.settings.storage.maxVideoSeconds", "Max video length (seconds)"), kind: "number", min: 0, max: 86400, hint: msg("mobile.admin.settings.storage.maxVideoSecondsHint", "0 = no limit.") },
         ],
       },
     ],
   },
   cache: {
-    title: "Cache ⚡",
-    subtitle: "Keeps settings fast to read",
+    title: msg("mobile.admin.settings.cache.title", "Cache ⚡"),
+    subtitle: msg("mobile.admin.settings.cache.subtitle", "Keeps settings fast to read"),
     area: "search",
     sections: [
       {
-        title: "Settings cache",
+        title: msg("mobile.admin.settings.cache.sectionSettingsCache", "Settings cache"),
         fields: [
-          { key: "cache.enabled", label: "Cache enabled", kind: "bool" },
-          { key: "cache.defaultTtlSeconds", label: "Keep for (seconds)", kind: "number", min: 5, max: 3600 },
+          { key: "cache.enabled", label: msg("mobile.admin.settings.cache.enabled", "Cache enabled"), kind: "bool" },
+          { key: "cache.defaultTtlSeconds", label: msg("mobile.admin.settings.cache.defaultTtlSeconds", "Keep for (seconds)"), kind: "number", min: 5, max: 3600 },
         ],
       },
     ],
   },
   stream: {
-    title: "Streaming server 📡",
-    subtitle: "MediaMTX connection and broadcast rules",
+    title: msg("mobile.admin.settings.stream.title", "Streaming server 📡"),
+    subtitle: msg("mobile.admin.settings.stream.subtitle", "MediaMTX connection and broadcast rules"),
     area: "live",
     sections: [
       {
-        title: "Rules",
+        title: msg("mobile.admin.settings.stream.sectionRules", "Rules"),
         fields: [
-          { key: "stream.enabled", label: "Live streaming on", kind: "bool" },
-          { key: "stream.requireEmailVerified", label: "Only members with a confirmed email can go live", kind: "bool" },
-          { key: "stream.autoRecord", label: "Record new broadcasts by default", kind: "bool" },
-          { key: "stream.defaultVisibility", label: "Default visibility", kind: "select", options: [{ value: "PUBLIC", label: "Public" }, { value: "UNLISTED", label: "Unlisted" }] },
-          { key: "stream.maxDurationMin", label: "Max duration (minutes)", kind: "number", min: 5, max: 1440 },
-          { key: "stream.maxConcurrentPerUser", label: "Max broadcasts at once per member", kind: "number", min: 1, max: 10 },
-          { key: "stream.maxHeight", label: "Max video height (px)", kind: "number", min: 240, max: 2160 },
-          { key: "stream.recordingRetentionDays", label: "Keep recordings (days)", kind: "number", min: 0, max: 3650 },
+          { key: "stream.enabled", label: msg("mobile.admin.settings.stream.enabled", "Live streaming on"), kind: "bool" },
+          { key: "stream.requireEmailVerified", label: msg("mobile.admin.settings.stream.requireEmailVerified", "Only members with a confirmed email can go live"), kind: "bool" },
+          { key: "stream.autoRecord", label: msg("mobile.admin.settings.stream.autoRecord", "Record new broadcasts by default"), kind: "bool" },
+          { key: "stream.defaultVisibility", label: msg("mobile.admin.settings.stream.defaultVisibility", "Default visibility"), kind: "select", options: [{ value: "PUBLIC", label: msg("mobile.admin.settings.stream.defaultVisibilityOptionPublic", "Public") }, { value: "UNLISTED", label: msg("mobile.admin.settings.stream.defaultVisibilityOptionUnlisted", "Unlisted") }] },
+          { key: "stream.maxDurationMin", label: msg("mobile.admin.settings.stream.maxDurationMin", "Max duration (minutes)"), kind: "number", min: 5, max: 1440 },
+          { key: "stream.maxConcurrentPerUser", label: msg("mobile.admin.settings.stream.maxConcurrentPerUser", "Max broadcasts at once per member"), kind: "number", min: 1, max: 10 },
+          { key: "stream.maxHeight", label: msg("mobile.admin.settings.stream.maxHeight", "Max video height (px)"), kind: "number", min: 240, max: 2160 },
+          { key: "stream.recordingRetentionDays", label: msg("mobile.admin.settings.stream.recordingRetentionDays", "Keep recordings (days)"), kind: "number", min: 0, max: 3650 },
         ],
       },
       {
-        title: "Server",
-        hint: "Saving needs an owner or admin.",
+        title: msg("mobile.admin.settings.stream.sectionServer", "Server"),
+        hint: msg("mobile.admin.settings.stream.sectionServerHint", "Saving needs an owner or admin."),
         fields: [
-          { key: "stream.publicUrl", label: "Public URL", kind: "url" },
-          { key: "stream.playbackUrl", label: "Playback URL", kind: "url" },
-          { key: "stream.pathPrefix", label: "Path prefix", kind: "text", placeholder: "live/" },
-          { key: "stream.apiUrl", label: "API URL", kind: "url" },
-          { key: "stream.apiUser", label: "API user", kind: "text" },
-          { key: "stream.apiPass", label: "API password", kind: "secret", hint: "Shown masked. Leave as is to keep it." },
-          { key: "stream.allowedIps", label: "Allowed IPs", kind: "text", hint: "Comma-separated; blank = any." },
+          { key: "stream.publicUrl", label: msg("mobile.admin.settings.stream.publicUrl", "Public URL"), kind: "url" },
+          { key: "stream.playbackUrl", label: msg("mobile.admin.settings.stream.playbackUrl", "Playback URL"), kind: "url" },
+          { key: "stream.pathPrefix", label: msg("mobile.admin.settings.stream.pathPrefix", "Path prefix"), kind: "text", placeholder: "live/" },
+          { key: "stream.apiUrl", label: msg("mobile.admin.settings.stream.apiUrl", "API URL"), kind: "url" },
+          { key: "stream.apiUser", label: msg("mobile.admin.settings.stream.apiUser", "API user"), kind: "text" },
+          { key: "stream.apiPass", label: msg("mobile.admin.settings.stream.apiPass", "API password"), kind: "secret", hint: msg("mobile.admin.settings.stream.apiPassHint", "Shown masked. Leave as is to keep it.") },
+          { key: "stream.allowedIps", label: msg("mobile.admin.settings.stream.allowedIps", "Allowed IPs"), kind: "text", hint: msg("mobile.admin.settings.stream.allowedIpsHint", "Comma-separated; blank = any.") },
         ],
       },
     ],
@@ -155,40 +156,43 @@ const isMasked = (v: unknown) => typeof v === "string" && v.includes("•");
 
 function CacheExtras() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("search");
   const q = useAdminQuery(adminKey("settings", "cache"), settingsAdmin.cache);
-  const purge = useAdminMutation(() => settingsAdmin.purgeCache(), { success: "Cache cleared.", invalidate: [["admin", "settings", "cache"]] });
+  const purge = useAdminMutation(() => settingsAdmin.purgeCache(), { success: t("mobile.admin.settings.form.cacheCleared", "Cache cleared."), invalidate: [["admin", "settings", "cache"]] });
   return (
-    <FormSection title="Live cache" color={a.strong}>
+    <FormSection title={t("mobile.admin.settings.form.liveCache", "Live cache")} color={a.strong}>
       {(q.data?.stats ?? []).map((s) => (
         <View key={s.name} style={{ gap: 2 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <AppText variant="label" style={{ flex: 1 }}>
               {s.name}
             </AppText>
-            <StatusPill label={s.warm ? "Warm" : "Cold"} color={s.warm ? statusColors.success : statusColors.neutral} />
+            <StatusPill label={s.warm ? t("mobile.admin.settings.form.warm", "Warm") : t("mobile.admin.settings.form.cold", "Cold")} color={s.warm ? statusColors.success : statusColors.neutral} />
           </View>
           <AppText variant="caption" tone="muted">
-            {s.description} · {s.entries} entries · TTL {s.ttlSeconds}s{s.ageSeconds !== null ? ` · ${s.ageSeconds}s old` : ""}
+            {t("mobile.admin.settings.form.cacheStats", "{description} · {entries} entries · TTL {ttl}s", { description: s.description, entries: t.number(s.entries), ttl: s.ttlSeconds })}
+            {s.ageSeconds !== null ? t("mobile.admin.settings.form.cacheAge", " · {age}s old", { age: s.ageSeconds }) : ""}
           </AppText>
         </View>
       ))}
-      <Button title="Clear cache now" icon="delete-sweep" variant="secondary" color={a.color} loading={purge.isPending} onPress={() => purge.mutate(undefined)} style={{ alignSelf: "flex-start" }} />
+      <Button title={t("mobile.admin.settings.form.clearCache", "Clear cache now")} icon="delete-sweep" variant="secondary" color={a.color} loading={purge.isPending} onPress={() => purge.mutate(undefined)} style={{ alignSelf: "flex-start" }} />
     </FormSection>
   );
 }
 
 function StreamHealth() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("live");
   const check = useAdminMutation(() => settingsAdmin.streamHealth(), { invalidate: [] });
   const h = check.data;
   return (
-    <FormSection title="Connection check" color={a.strong}>
-      <Button title="Check the streaming server" icon="network-check" variant="tonal" color={a.color} textColor={a.text} loading={check.isPending} onPress={() => check.mutate(undefined)} style={{ alignSelf: "flex-start" }} />
+    <FormSection title={t("mobile.admin.settings.form.connectionCheck", "Connection check")} color={a.strong}>
+      <Button title={t("mobile.admin.settings.form.checkStream", "Check the streaming server")} icon="network-check" variant="tonal" color={a.color} textColor={a.text} loading={check.isPending} onPress={() => check.mutate(undefined)} style={{ alignSelf: "flex-start" }} />
       {h ? (
         <View style={{ gap: spacing.sm }}>
-          <StatusPill label={h.ok ? "All good" : h.configured ? "Problem found" : "Not configured"} color={h.ok ? statusColors.success : statusColors.danger} />
+          <StatusPill label={h.ok ? t("mobile.admin.settings.form.allGood", "All good") : h.configured ? t("mobile.admin.settings.form.problemFound", "Problem found") : t("mobile.admin.settings.form.notConfigured", "Not configured")} color={h.ok ? statusColors.success : statusColors.danger} />
           {h.steps.map((s) => (
             <View key={s.step} style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
               <Icon name={s.ok ? "check-circle" : "error-outline"} size={18} color={s.ok ? statusColors.success : statusColors.danger} />
@@ -203,7 +207,7 @@ function StreamHealth() {
             </View>
           ))}
           <AppText variant="caption" tone="muted">
-            {h.pathCount ?? "–"} paths · {h.sessionCount ?? "–"} sessions · checked {timeAgo(h.checkedAt)}
+            {t("mobile.admin.settings.form.streamStats", "{paths} paths · {sessions} sessions · checked {ago}", { paths: h.pathCount ?? "–", sessions: h.sessionCount ?? "–", ago: timeAgo(h.checkedAt) })}
           </AppText>
         </View>
       ) : null}
@@ -213,19 +217,21 @@ function StreamHealth() {
 
 function StorageExtras({ bodyLimitMB }: { bodyLimitMB: number | undefined }) {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("search");
   const limits = useAdminQuery(adminKey("video-limits"), settingsAdmin.videoLimits);
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-      <StatTile emoji="📦" value={bodyLimitMB !== undefined ? `${bodyLimitMB} MB` : "–"} label="Server upload ceiling" color={a.color} />
-      <StatTile emoji="🎬" value={limits.data ? `${limits.data.maxMB} MB` : "–"} label="Video limit in force" color={a.color} />
-      <StatTile emoji="⏱️" value={limits.data ? (limits.data.maxSeconds ? `${limits.data.maxSeconds}s` : "No limit") : "–"} label="Video length" color={a.color} />
+      <StatTile emoji="📦" value={bodyLimitMB !== undefined ? t("mobile.admin.settings.form.mb", "{size} MB", { size: t.number(bodyLimitMB) }) : "–"} label={t("mobile.admin.settings.form.uploadCeiling", "Server upload ceiling")} color={a.color} />
+      <StatTile emoji="🎬" value={limits.data ? t("mobile.admin.settings.form.mb", "{size} MB", { size: t.number(limits.data.maxMB) }) : "–"} label={t("mobile.admin.settings.form.videoLimit", "Video limit in force")} color={a.color} />
+      <StatTile emoji="⏱️" value={limits.data ? (limits.data.maxSeconds ? t("mobile.admin.settings.form.seconds", "{seconds}s", { seconds: t.number(limits.data.maxSeconds) }) : t("mobile.admin.settings.form.noLimit", "No limit")) : "–"} label={t("mobile.admin.settings.form.videoLength", "Video length")} color={a.color} />
     </View>
   );
 }
 
 export default function SettingsGroupScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const params = useLocalSearchParams<{ group: string }>();
   const group: SettingsGroup = isGroup(params.group) ? params.group : "general";
   const def = GROUPS[group];
@@ -283,14 +289,14 @@ export default function SettingsGroupScreen() {
   const errors: Record<string, string> = {};
   for (const f of fields) {
     const v = values[f.key];
-    if (f.kind === "number" && (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > f.max)) errors[f.key] = `Between ${f.min} and ${f.max}.`;
-    if (f.kind === "email" && typeof v === "string" && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.key] = "Not a valid email.";
-    if (f.kind === "url" && typeof v === "string" && v && !/^https?:\/\//i.test(v)) errors[f.key] = "Must start with http:// or https://";
+    if (f.kind === "number" && (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > f.max)) errors[f.key] = t("mobile.admin.settings.form.between", "Between {min} and {max}.", { min: f.min, max: f.max });
+    if (f.kind === "email" && typeof v === "string" && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.key] = t("mobile.admin.settings.form.invalidEmail", "Not a valid email.");
+    if (f.kind === "url" && typeof v === "string" && v && !/^https?:\/\//i.test(v)) errors[f.key] = t("mobile.admin.settings.form.invalidUrl", "Must start with http:// or https://");
   }
   const blocker = Object.values(errors)[0] ?? null;
 
   const save = useAdminMutation((body: Record<string, Value>) => settingsAdmin.saveGroup(group, body), {
-    success: (r) => `Saved ${r.updated} setting${r.updated === 1 ? "" : "s"} ✨`,
+    success: (r) => t.plural("mobile.admin.settings.form.saved", r.updated, { one: "Saved {count} setting ✨", other: "Saved {count} settings ✨" }),
     invalidate: [key, ["admin", "video-limits"]],
     onSuccess: () => setBase(values),
   });
@@ -304,7 +310,7 @@ export default function SettingsGroupScreen() {
       if (f?.kind === "secret" && (isMasked(v) || v === "")) continue; // never send the masked read-back
       body[k] = v;
     }
-    if (group === "email" && body["email.enabled"] === false && !(await confirmAction({ title: "Turn email off?", message: "Verification and password-reset emails stop being sent.", confirmText: "Turn off", destructive: true }))) return;
+    if (group === "email" && body["email.enabled"] === false && !(await confirmAction({ title: t("mobile.admin.settings.form.emailOffTitle", "Turn email off?"), message: t("mobile.admin.settings.form.emailOffMessage", "Verification and password-reset emails stop being sent."), confirmText: t("mobile.admin.settings.form.turnOff", "Turn off"), destructive: true }))) return;
     save.mutate(body);
   };
 
@@ -314,34 +320,34 @@ export default function SettingsGroupScreen() {
     const v = values[f.key];
     switch (f.kind) {
       case "bool":
-        return <Checkbox key={f.key} checked={v === true} onChange={(c) => set(f.key, c)} label={f.label} />;
+        return <Checkbox key={f.key} checked={v === true} onChange={(c) => set(f.key, c)} label={t.msg(f.label)} />;
       case "number":
         return (
           <TextField
             key={f.key}
-            label={f.label}
+            label={t.msg(f.label)}
             value={typeof v === "number" ? String(v) : ""}
-            onChangeText={(t) => set(f.key, Number(t.replace(/[^\d]/g, "")) || 0)}
+            onChangeText={(x) => set(f.key, Number(x.replace(/[^\d]/g, "")) || 0)}
             keyboardType="number-pad"
-            hint={f.hint ?? `${f.min}–${f.max}`}
+            hint={f.hint ? t.msg(f.hint) : `${f.min}–${f.max}`}
             error={errors[f.key]}
           />
         );
       case "select":
-        return <SelectField key={f.key} label={f.label} value={typeof v === "string" ? v : ""} options={f.options} onChange={(x) => set(f.key, x)} hint={f.hint} />;
+        return <SelectField key={f.key} label={t.msg(f.label)} value={typeof v === "string" ? v : ""} options={f.options.map((o) => ({ value: o.value, label: typeof o.label === "string" ? o.label : t.msg(o.label) }))} onChange={(x) => set(f.key, x)} hint={f.hint ? t.msg(f.hint) : undefined} />;
       case "image":
-        return <ImageField key={f.key} label={f.label} value={typeof v === "string" && v ? v : null} onChange={(u) => set(f.key, u ?? "")} category={f.category} color={a.color} aspect={[3, 1]} hint={f.hint} />;
+        return <ImageField key={f.key} label={t.msg(f.label)} value={typeof v === "string" && v ? v : null} onChange={(u) => set(f.key, u ?? "")} category={f.category} color={a.color} aspect={[3, 1]} hint={f.hint ? t.msg(f.hint) : undefined} />;
       case "secret":
         return (
           <TextField
             key={f.key}
-            label={f.label}
+            label={t.msg(f.label)}
             value={typeof v === "string" ? v : ""}
-            onChangeText={(t) => set(f.key, t)}
+            onChangeText={(x) => set(f.key, x)}
             autoCapitalize="none"
             autoCorrect={false}
             secureTextEntry={!isMasked(v)}
-            hint={f.hint}
+            hint={f.hint ? t.msg(f.hint) : undefined}
             leading={<Icon name="key" size={18} />}
           />
         );
@@ -349,14 +355,14 @@ export default function SettingsGroupScreen() {
         return (
           <TextField
             key={f.key}
-            label={f.label}
+            label={t.msg(f.label)}
             value={typeof v === "string" ? v : ""}
-            onChangeText={(t) => set(f.key, t)}
-            placeholder={f.kind === "text" || f.kind === "multiline" ? f.placeholder : undefined}
+            onChangeText={(x) => set(f.key, x)}
+            placeholder={(f.kind === "text" || f.kind === "multiline") && f.placeholder ? (typeof f.placeholder === "string" ? f.placeholder : t.msg(f.placeholder)) : undefined}
             multiline={f.kind === "multiline"}
             autoCapitalize={f.kind === "email" || f.kind === "url" ? "none" : "sentences"}
             keyboardType={f.kind === "email" ? "email-address" : f.kind === "url" ? "url" : "default"}
-            hint={f.hint}
+            hint={f.hint ? t.msg(f.hint) : undefined}
             error={errors[f.key]}
             style={f.kind === "multiline" ? { minHeight: 90, textAlignVertical: "top", paddingVertical: spacing.md } : undefined}
           />
@@ -371,35 +377,35 @@ export default function SettingsGroupScreen() {
   return (
     <Page
       area={def.area}
-      title={def.title}
-      subtitle={def.subtitle}
+      title={t.msg(def.title)}
+      subtitle={t.msg(def.subtitle)}
       footer={
         changed.length && !readOnly ? (
-          <StickyBar status={blocker ?? `${changed.length} change${changed.length === 1 ? "" : "s"} · ready to save ✨`} statusTone={blocker ? "danger" : "success"}>
-            <GradientButton title="Save settings" loadingTitle="Saving…" loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
+          <StickyBar status={blocker ?? t.plural("mobile.admin.settings.form.changesReady", changed.length, { one: "{count} change · ready to save ✨", other: "{count} changes · ready to save ✨" })} statusTone={blocker ? "danger" : "success"}>
+            <GradientButton title={t("mobile.admin.settings.form.save", "Save settings")} loadingTitle={t("mobile.admin.settings.form.saving", "Saving…")} loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
           </StickyBar>
         ) : undefined
       }
     >
       {readOnly ? (
         <Card color={statusColors.neutral} tinted>
-          <AppText variant="label">Read-only: only an owner or admin can change the streaming settings.</AppText>
+          <AppText variant="label">{t("mobile.admin.settings.form.readOnly", "Read-only: only an owner or admin can change the streaming settings.")}</AppText>
         </Card>
       ) : null}
       {group === "email" ? (
         <Card color={meta.hasKey ? statusColors.success : statusColors.warning} tinted>
-          <AppText variant="label">{meta.hasKey ? "An API key is saved." : "No API key yet — emails can't be sent."}</AppText>
+          <AppText variant="label">{meta.hasKey ? t("mobile.admin.settings.form.apiKeySaved", "An API key is saved.") : t("mobile.admin.settings.form.noApiKey", "No API key yet — emails can't be sent.")}</AppText>
         </Card>
       ) : null}
       {group === "stream" && meta.hasPass === false ? (
         <Card color={statusColors.warning} tinted>
-          <AppText variant="label">No API password saved yet.</AppText>
+          <AppText variant="label">{t("mobile.admin.settings.form.noApiPassword", "No API password saved yet.")}</AppText>
         </Card>
       ) : null}
       {group === "storage" ? <StorageExtras bodyLimitMB={typeof meta.bodyLimitMB === "number" ? meta.bodyLimitMB : undefined} /> : null}
 
       {def.sections.map((s, i) => (
-        <FormSection key={s.title} step={i + 1} title={s.title} hint={s.hint} color={a.strong}>
+        <FormSection key={s.title.key} step={i + 1} title={t.msg(s.title)} hint={s.hint ? t.msg(s.hint) : undefined} color={a.strong}>
           {s.fields.map(renderField)}
         </FormSection>
       ))}

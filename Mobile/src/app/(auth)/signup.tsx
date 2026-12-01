@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
@@ -9,20 +9,23 @@ import {
   AuthShell,
   CountryPicker,
   FormError,
+  MIN_PASSWORD,
   SIGNUP_STEPS,
-  signupSchema,
+  makeSignupSchema,
   useCaptcha,
   useSignup,
   type SignupForm,
 } from "@/features/auth";
 import { errorMessage, isApiError } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Button, Checkbox, GradientButton, Icon, StepIndicator, TextField } from "@/ui";
 
-const STEP_LABELS = SIGNUP_STEPS.map((s) => s.label);
-
 export default function SignupScreen() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
+  const schema = useMemo(() => makeSignupSchema(t), [t]);
+  const stepLabels = useMemo(() => SIGNUP_STEPS.map((s) => t.msg(s.label)), [t]);
   const captcha = useCaptcha();
   const signup = useSignup();
   const [step, setStep] = useState(0);
@@ -30,7 +33,7 @@ export default function SignupScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const { control, handleSubmit, formState, resetField, trigger, setError } = useForm<SignupForm>({
-    resolver: zodResolver(signupSchema),
+    resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: {
       displayName: "",
@@ -85,11 +88,11 @@ export default function SignupScreen() {
 
   const openWeb = (path: string) => void WebBrowser.openBrowserAsync(`${env.apiUrl}${path}`);
 
-  const eyeToggle = (visible: boolean, toggle: () => void, what: string) => (
+  const eyeToggle = (visible: boolean, toggle: () => void) => (
     <Pressable
       onPress={toggle}
       accessibilityRole="button"
-      accessibilityLabel={visible ? `Hide ${what}` : `Show ${what}`}
+      accessibilityLabel={visible ? t("mobile.auth.hidePassword", "Hide password") : t("mobile.auth.showPassword", "Show password")}
       hitSlop={spacing.md}
       style={{ padding: spacing.xs }}
     >
@@ -99,12 +102,12 @@ export default function SignupScreen() {
 
   return (
     <AuthShell
-      title="Create your account 🌱"
-      subtitle="Join a community that shows up for each other."
+      title={t("mobile.auth.signupTitle", "Create your account 🌱")}
+      subtitle={t("mobile.auth.signupSubtitle", "Join a community that shows up for each other.")}
       onBack={goBack}
       compactHero
     >
-      <StepIndicator steps={STEP_LABELS} current={step} />
+      <StepIndicator steps={stepLabels} current={step} />
 
       {step === 0 ? (
         <>
@@ -113,8 +116,8 @@ export default function SignupScreen() {
             name="email"
             render={({ field }) => (
               <TextField
-                label="Email"
-                placeholder="you@example.com"
+                label={t("mobile.auth.email", "Email")}
+                placeholder={t("mobile.auth.emailPlaceholder", "you@example.com")}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -132,15 +135,15 @@ export default function SignupScreen() {
             name="password"
             render={({ field }) => (
               <TextField
-                label="Password"
-                placeholder="Create a password"
+                label={t("mobile.auth.password", "Password")}
+                placeholder={t("mobile.auth.passwordCreatePlaceholder", "Create a password")}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 error={err.password?.message}
-                hint="At least 8 characters."
+                hint={t("mobile.auth.minChars", "At least {min} characters.", { min: MIN_PASSWORD })}
                 leading={<Icon name="lock-outline" size={20} />}
-                trailing={eyeToggle(showPassword, () => setShowPassword((v) => !v), "password")}
+                trailing={eyeToggle(showPassword, () => setShowPassword((v) => !v))}
                 secureTextEntry={!showPassword}
                 autoComplete="new-password"
                 textContentType="newPassword"
@@ -152,14 +155,14 @@ export default function SignupScreen() {
             name="confirmPassword"
             render={({ field }) => (
               <TextField
-                label="Confirm password"
-                placeholder="Type it again"
+                label={t("mobile.auth.confirmPassword", "Confirm password")}
+                placeholder={t("mobile.auth.confirmPasswordPlaceholder", "Type it again")}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 error={err.confirmPassword?.message}
                 leading={<Icon name="lock-outline" size={20} />}
-                trailing={eyeToggle(showConfirm, () => setShowConfirm((v) => !v), "password")}
+                trailing={eyeToggle(showConfirm, () => setShowConfirm((v) => !v))}
                 secureTextEntry={!showConfirm}
                 autoComplete="new-password"
                 textContentType="newPassword"
@@ -169,7 +172,7 @@ export default function SignupScreen() {
             )}
           />
 
-          <GradientButton title="Continue" onPress={() => void goNext()} />
+          <GradientButton title={t("mobile.auth.continue", "Continue")} onPress={() => void goNext()} />
         </>
       ) : (
         <>
@@ -178,13 +181,13 @@ export default function SignupScreen() {
             name="displayName"
             render={({ field }) => (
               <TextField
-                label="Display name"
-                placeholder="What should people call you?"
+                label={t("mobile.auth.displayName", "Display name")}
+                placeholder={t("mobile.auth.displayNamePlaceholder", "What should people call you?")}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 error={err.displayName?.message}
-                hint="Shown to other members. You can still post anonymously."
+                hint={t("mobile.auth.displayNameHint", "Shown to other members. You can still post anonymously.")}
                 leading={<Icon name="person-outline" size={20} />}
                 autoComplete="name"
                 textContentType="nickname"
@@ -212,7 +215,9 @@ export default function SignupScreen() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
               <Icon name="verified-user" size={20} color={colors.brand} />
               <AppText variant="label" style={{ flex: 1 }}>
-                Quick check: {captcha.data ? `what is ${captcha.data.question}?` : "loading…"}
+                {captcha.data
+                  ? t("mobile.auth.captchaQuestion", "Quick check: what is {question}?", { question: captcha.data.question })
+                  : t("mobile.auth.captchaLoading", "Quick check: loading…")}
               </AppText>
               <Pressable
                 onPress={() => {
@@ -220,7 +225,7 @@ export default function SignupScreen() {
                   void captcha.refetch();
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Get a different question"
+                accessibilityLabel={t("mobile.auth.captchaRefresh", "Get a different question")}
                 hitSlop={spacing.sm}
                 style={{ padding: spacing.xs }}
               >
@@ -232,8 +237,8 @@ export default function SignupScreen() {
               name="captchaAnswer"
               render={({ field }) => (
                 <TextField
-                  label="Your answer"
-                  placeholder="Type the number"
+                  label={t("mobile.auth.captchaAnswer", "Your answer")}
+                  placeholder={t("mobile.auth.captchaPlaceholder", "Type the number")}
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
@@ -252,18 +257,25 @@ export default function SignupScreen() {
                 checked={field.value}
                 onChange={field.onChange}
                 error={err.acceptedTerms?.message}
-                accessibilityLabel="I accept the Terms and Privacy Policy"
+                accessibilityLabel={t("mobile.auth.acceptTermsA11y", "I accept the Terms and Privacy Policy")}
                 label={
                   <AppText variant="caption" tone="muted">
-                    I accept the{" "}
-                    <AppText variant="caption" tone="brand" onPress={() => openWeb("/terms")} accessibilityRole="link">
-                      Terms
-                    </AppText>{" "}
-                    and{" "}
-                    <AppText variant="caption" tone="brand" onPress={() => openWeb("/privacy")} accessibilityRole="link">
-                      Privacy Policy
-                    </AppText>
-                    .
+                    {/* Whole sentence for translators; the two links are dropped in at {terms} / {privacy}. */}
+                    {t("mobile.auth.acceptTerms", "I accept the {terms} and {privacy}.")
+                      .split(/(\{terms\}|\{privacy\})/)
+                      .map((part, i) =>
+                        part === "{terms}" ? (
+                          <AppText key={i} variant="caption" tone="brand" onPress={() => openWeb("/terms")} accessibilityRole="link">
+                            {t("mobile.auth.terms", "Terms")}
+                          </AppText>
+                        ) : part === "{privacy}" ? (
+                          <AppText key={i} variant="caption" tone="brand" onPress={() => openWeb("/privacy")} accessibilityRole="link">
+                            {t("mobile.auth.privacyPolicy", "Privacy Policy")}
+                          </AppText>
+                        ) : (
+                          part
+                        ),
+                      )}
                   </AppText>
                 }
               />
@@ -273,9 +285,9 @@ export default function SignupScreen() {
           {signup.isError ? <FormError message={errorMessage(signup.error)} /> : null}
 
           <View style={{ flexDirection: "row", gap: spacing.md }}>
-            <Button title="Back" variant="secondary" onPress={() => setStep(0)} style={{ flex: 1 }} />
+            <Button title={t("mobile.auth.back", "Back")} variant="secondary" onPress={() => setStep(0)} style={{ flex: 1 }} />
             <GradientButton
-              title="Create account"
+              title={t("mobile.auth.signupSubmit", "Create account")}
               loading={signup.isPending}
               disabled={!captcha.data}
               onPress={() => void submit()}
@@ -287,11 +299,11 @@ export default function SignupScreen() {
 
       <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.xs }}>
         <AppText variant="caption" tone="muted">
-          Already have an account?
+          {t("mobile.auth.haveAccount", "Already have an account?")}
         </AppText>
         <Link href="/login" replace accessibilityRole="link" style={{ paddingVertical: spacing.sm }}>
           <AppText variant="label" tone="brand">
-            Sign in
+            {t("mobile.auth.signIn", "Sign in")}
           </AppText>
         </Link>
       </View>

@@ -1,6 +1,7 @@
 /** Shared by LivePlayer (native, expo-video) and LivePlayer.web (HLS <video>). */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 
@@ -56,6 +57,7 @@ export function useLiveRetry(url: string | null) {
 /** "Connecting…" / "Stream offline — retrying" over the video. */
 export function LivePhaseOverlay({ phase }: { phase: LivePhase }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   if (phase === "playing") return null;
   const offline = phase === "offline";
   return (
@@ -64,12 +66,12 @@ export function LivePhaseOverlay({ phase }: { phase: LivePhase }) {
         accessible
         accessibilityRole="text"
         accessibilityLiveRegion="polite"
-        accessibilityLabel={offline ? "Stream offline, retrying" : "Connecting to the stream"}
+        accessibilityLabel={offline ? t("mobile.live.offlineA11y", "Stream offline, retrying") : t("mobile.live.connectingA11y", "Connecting to the stream")}
         style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.pill, backgroundColor: colors.scrim }}
       >
         {offline ? <Icon name="wifi-off" size={18} color={colors.onHero} /> : <ActivityIndicator size="small" color={colors.onHero} />}
         <AppText variant="label" style={{ color: colors.onHero }}>
-          {offline ? "Stream offline — retrying" : "Connecting…"}
+          {offline ? t("mobile.live.offline", "Stream offline — retrying") : t("mobile.live.connecting", "Connecting…")}
         </AppText>
       </View>
     </View>

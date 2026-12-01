@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Button, ErrorView, Icon, LoadingView, TextField } from "@/ui";
 import { useCountries } from "../hooks/use-auth";
@@ -14,6 +15,7 @@ interface Props {
 /** Country field styled like TextField; opens a searchable full-screen list. */
 export function CountryPicker({ value, onChange, error }: Props) {
   const { colors, radius, spacing } = useTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const countries = useCountries();
@@ -27,10 +29,10 @@ export function CountryPicker({ value, onChange, error }: Props) {
 
   return (
     <View style={{ gap: spacing.xs + spacing.xxs }}>
-      <AppText variant="label">Country</AppText>
+      <AppText variant="label">{t("mobile.auth.country", "Country")}</AppText>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={selected ? `Country: ${selected.name}. Change` : "Choose your country"}
+        accessibilityLabel={selected ? t("mobile.auth.countrySelectedA11y", "Country: {name}. Change", { name: selected.name }) : t("mobile.auth.countryChoose", "Choose your country")}
         onPress={() => setOpen(true)}
         style={{
           minHeight: 52,
@@ -46,7 +48,7 @@ export function CountryPicker({ value, onChange, error }: Props) {
       >
         {selected?.emojiFlag ? <AppText>{selected.emojiFlag}</AppText> : <Icon name="public" size={20} />}
         <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"} numberOfLines={1}>
-          {selected ? selected.name : "Choose your country"}
+          {selected ? selected.name : t("mobile.auth.countryChoose", "Choose your country")}
         </AppText>
         <Icon name="expand-more" size={22} />
       </Pressable>
@@ -59,8 +61,8 @@ export function CountryPicker({ value, onChange, error }: Props) {
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.ground, padding: spacing.lg, gap: spacing.md }}>
           <TextField
-            label="Search countries"
-            placeholder="Type a country"
+            label={t("mobile.auth.countrySearch", "Search countries")}
+            placeholder={t("mobile.auth.countrySearchPlaceholder", "Type a country")}
             value={search}
             onChangeText={setSearch}
             leading={<Icon name="search" size={20} />}
@@ -104,7 +106,7 @@ export function CountryPicker({ value, onChange, error }: Props) {
               }}
             />
           )}
-          <Button title="Close" variant="secondary" onPress={() => setOpen(false)} />
+          <Button title={t("mobile.auth.close", "Close")} variant="secondary" onPress={() => setOpen(false)} />
         </SafeAreaView>
       </Modal>
     </View>

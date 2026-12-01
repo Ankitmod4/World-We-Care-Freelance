@@ -1,4 +1,16 @@
-/** Date helpers for events/petitions/campaigns. Events render in their own time zone. */
+/** Date helpers for events/petitions/campaigns. Events render in their own time zone. Dates use the app language (i18n). */
+import { getT } from "@/lib/i18n";
+
+/** The app language for Intl (falls back to the device locale if the tag is unknown). */
+function appLocale(): string | undefined {
+  const l = getT().locale;
+  try {
+    new Intl.DateTimeFormat(l);
+    return l;
+  } catch {
+    return undefined;
+  }
+}
 
 function safeZone(tz: string | null | undefined): string | undefined {
   if (!tz) return undefined;
@@ -14,12 +26,12 @@ function safeZone(tz: string | null | undefined): string | undefined {
 export function eventWhen(startsAt: string, timezone?: string | null, endsAt?: string | null): string {
   const timeZone = safeZone(timezone);
   const s = new Date(startsAt);
-  const day = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", timeZone }).format(s);
-  const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", timeZone }).format(s);
+  const day = new Intl.DateTimeFormat(appLocale(), { weekday: "short", day: "numeric", month: "short", timeZone }).format(s);
+  const time = new Intl.DateTimeFormat(appLocale(), { hour: "2-digit", minute: "2-digit", timeZone }).format(s);
   if (!endsAt) return `${day} · ${time}`;
   const e = new Date(endsAt);
-  const endDay = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", timeZone }).format(e);
-  const endTime = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", timeZone }).format(e);
+  const endDay = new Intl.DateTimeFormat(appLocale(), { weekday: "short", day: "numeric", month: "short", timeZone }).format(e);
+  const endTime = new Intl.DateTimeFormat(appLocale(), { hour: "2-digit", minute: "2-digit", timeZone }).format(e);
   return endDay === day ? `${day} · ${time}–${endTime}` : `${day} ${time} → ${endDay} ${endTime}`;
 }
 
@@ -28,14 +40,14 @@ export function dateBadge(iso: string, timezone?: string | null): { month: strin
   const timeZone = safeZone(timezone);
   const d = new Date(iso);
   return {
-    month: new Intl.DateTimeFormat(undefined, { month: "short", timeZone }).format(d).toUpperCase(),
-    day: new Intl.DateTimeFormat(undefined, { day: "numeric", timeZone }).format(d),
+    month: new Intl.DateTimeFormat(appLocale(), { month: "short", timeZone }).format(d).toUpperCase(),
+    day: new Intl.DateTimeFormat(appLocale(), { day: "numeric", timeZone }).format(d),
   };
 }
 
 /** "Mon, 14 Dec 2026" — plain local date. */
 export function longDate(iso: string): string {
-  return new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(appLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 }
 
 /** Days left until `iso` (0 = today / passed). */
@@ -46,9 +58,8 @@ export function daysLeft(iso: string | null | undefined): number | null {
 
 /** Compact number: 1.2k, 3.4M. */
 export function compact(n: number): string {
-  if (n < 1000) return String(n);
-  if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, "")}k`;
-  return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  // Short form ("1.2k", "3M") in the app language; Intl picks the right suffix per locale.
+  return getT().number(n, { notation: "compact", maximumFractionDigits: n < 10_000 ? 1 : 0 });
 }
 
 /** "2:04" from seconds. */

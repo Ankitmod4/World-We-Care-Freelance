@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
+import { getT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 
 /**
@@ -33,7 +34,16 @@ export function useEditForm<T extends object>(empty: T, loaded: T | undefined) {
   }, []);
 
   const leave = useCallback(async () => {
-    if (dirty && !(await confirmAction({ title: "Discard your changes?", confirmText: "Discard", destructive: true }))) return;
+    const t = getT();
+    if (
+      dirty &&
+      !(await confirmAction({
+        title: t("mobile.admin.form.discardConfirmTitle", "Discard your changes?"),
+        confirmText: t("mobile.admin.form.discard", "Discard"),
+        destructive: true,
+      }))
+    )
+      return;
     if (router.canGoBack()) router.back();
     else router.replace("/admin");
   }, [dirty]);

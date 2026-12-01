@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { adminKey, emailLogsAdmin, humanize, readableDateTime, useAdminQuery } from "@/features/admin";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Card, Chip, EmptyState, ErrorView, IconButton, LoadingView, Pager, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
@@ -19,11 +20,11 @@ const STATUS_COLOR: Record<Status, string> = {
   QUEUED: statusColors.warning,
 };
 
-const STATUS_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "SENT", label: "Sent" },
-  { value: "FAILED", label: "Failed" },
-  { value: "QUEUED", label: "Queued" },
+const STATUS_OPTIONS: readonly { value: StatusFilter; label: Msg }[] = [
+  { value: "all", label: msg("mobile.admin.emailLogs.filterAll", "All") },
+  { value: "SENT", label: msg("mobile.admin.emailLogs.filterSent", "Sent") },
+  { value: "FAILED", label: msg("mobile.admin.emailLogs.filterFailed", "Failed") },
+  { value: "QUEUED", label: msg("mobile.admin.emailLogs.filterQueued", "Queued") },
 ];
 
 function DetailRow({ label, value, selectable }: { label: string; value: string; selectable?: boolean }) {
@@ -40,6 +41,7 @@ function DetailRow({ label, value, selectable }: { label: string; value: string;
 
 function LogDetailSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const { width } = useWindowDimensions();
   const a = useArea("notifications");
   const q = useAdminQuery(adminKey("email-log", id), () => emailLogsAdmin.get(id ?? ""), !!id);
@@ -50,14 +52,14 @@ function LogDetailSheet({ id, onClose }: { id: string | null; onClose: () => voi
       <Pressable
         style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }}
         onPress={onClose}
-        accessibilityLabel="Close details"
+        accessibilityLabel={t("mobile.admin.emailLogs.closeDetails", "Close details")}
       >
         <Pressable onPress={() => undefined} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
-              Email details
+              {t("mobile.admin.emailLogs.detailsTitle", "Email details")}
             </AppText>
-            <IconButton icon="close" label="Close" onPress={onClose} />
+            <IconButton icon="close" label={t("mobile.admin.emailLogs.close", "Close")} onPress={onClose} />
           </View>
           {q.isPending ? (
             <LoadingView />
@@ -69,15 +71,15 @@ function LogDetailSheet({ id, onClose }: { id: string | null; onClose: () => voi
                 <StatusPill label={humanize(it.status)} color={STATUS_COLOR[it.status]} />
                 {it.templateSlug ? <StatusPill label={it.templateSlug} color={a.color} /> : null}
               </View>
-              <DetailRow label="Subject" value={it.subject} selectable />
-              <DetailRow label="To" value={it.toEmail} selectable />
-              <DetailRow label="From" value={it.fromEmail} selectable />
-              <DetailRow label="Logged" value={readableDateTime(it.createdAt)} />
-              {it.sentAt ? <DetailRow label="Sent" value={readableDateTime(it.sentAt)} /> : null}
-              <DetailRow label="Provider message id" value={it.providerId ?? "None (not accepted by the provider)"} selectable />
+              <DetailRow label={t("mobile.admin.emailLogs.subject", "Subject")} value={it.subject} selectable />
+              <DetailRow label={t("mobile.admin.emailLogs.to", "To")} value={it.toEmail} selectable />
+              <DetailRow label={t("mobile.admin.emailLogs.from", "From")} value={it.fromEmail} selectable />
+              <DetailRow label={t("mobile.admin.emailLogs.logged", "Logged")} value={readableDateTime(it.createdAt)} />
+              {it.sentAt ? <DetailRow label={t("mobile.admin.emailLogs.sent", "Sent")} value={readableDateTime(it.sentAt)} /> : null}
+              <DetailRow label={t("mobile.admin.emailLogs.providerId", "Provider message id")} value={it.providerId ?? t("mobile.admin.emailLogs.providerIdNone", "None (not accepted by the provider)")} selectable />
               {it.errorMessage ? (
                 <Card color={statusColors.danger} tinted>
-                  <AppText variant="label">Error</AppText>
+                  <AppText variant="label">{t("mobile.admin.emailLogs.error", "Error")}</AppText>
                   <AppText selectable tone="danger">
                     {it.errorMessage}
                   </AppText>
@@ -93,6 +95,7 @@ function LogDetailSheet({ id, onClose }: { id: string | null; onClose: () => voi
 
 export default function EmailLogs() {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const a = useArea("notifications");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [template, setTemplate] = useState<string | null>(null);
@@ -110,33 +113,33 @@ export default function EmailLogs() {
     <>
       <PageList
         area="notifications"
-        title="Email logs 📬"
-        subtitle={d ? `${d.total} send attempt${d.total === 1 ? "" : "s"}` : "Every email the platform tried to send"}
+        title={t("mobile.admin.emailLogs.title", "Email logs 📬")}
+        subtitle={d ? t.plural("mobile.admin.emailLogs.count", d.total, { one: "{count} send attempt", other: "{count} send attempts" }) : t("mobile.admin.emailLogs.subtitle", "Every email the platform tried to send")}
         back
         controls={
           <View style={{ gap: spacing.sm }}>
             <SearchField
               value={q}
-              onChangeText={(t) => {
-                setQ(t);
+              onChangeText={(v) => {
+                setQ(v);
                 setPage(1);
               }}
-              label="Search by recipient"
-              placeholder="Search recipient email"
+              label={t("mobile.admin.emailLogs.searchLabel", "Search by recipient")}
+              placeholder={t("mobile.admin.emailLogs.searchPlaceholder", "Search recipient email")}
             />
             <SegmentedControl
-              options={STATUS_OPTIONS}
+              options={STATUS_OPTIONS.map((o) => ({ value: o.value, label: t.msg(o.label) }))}
               value={status}
               onChange={(v) => {
                 setStatus(v);
                 setPage(1);
               }}
               color={a.strong}
-              accessibilityLabel="Filter by status"
+              accessibilityLabel={t("mobile.admin.emailLogs.filterByStatus", "Filter by status")}
             />
             {d && d.templateSlugs.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-                <Chip label="All templates" color={a.color} activeColor={a.strong} textColor={a.text} active={!template} onPress={() => { setTemplate(null); setPage(1); }} />
+                <Chip label={t("mobile.admin.emailLogs.allTemplates", "All templates")} color={a.color} activeColor={a.strong} textColor={a.text} active={!template} onPress={() => { setTemplate(null); setPage(1); }} />
                 {d.templateSlugs.map((slug) => (
                   <Chip key={slug} label={slug} color={a.color} activeColor={a.strong} textColor={a.text} active={template === slug} onPress={() => { setTemplate(slug); setPage(1); }} />
                 ))}
@@ -147,7 +150,7 @@ export default function EmailLogs() {
         data={d?.items ?? []}
         keyExtractor={(x) => x.id}
         renderItem={({ item: x }) => (
-          <Card onPress={() => setOpenId(x.id)} accessibilityLabel={`${humanize(x.status)}: ${x.subject}, to ${x.toEmail}. Open details`} color={STATUS_COLOR[x.status]}>
+          <Card onPress={() => setOpenId(x.id)} accessibilityLabel={t("mobile.admin.emailLogs.rowA11y", "{status}: {subject}, to {email}. Open details", { status: humanize(x.status), subject: x.subject, email: x.toEmail })} color={STATUS_COLOR[x.status]}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="cardTitle" numberOfLines={1}>
@@ -157,14 +160,14 @@ export default function EmailLogs() {
                   {x.toEmail}
                 </AppText>
                 <AppText variant="caption" style={{ color: colors.textSubtle }} numberOfLines={1}>
-                  {x.templateSlug ?? "No template"} · {timeAgo(x.createdAt)}
+                  {x.templateSlug ?? t("mobile.admin.emailLogs.noTemplate", "No template")} · {timeAgo(x.createdAt)}
                 </AppText>
               </View>
               <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
                 <StatusPill label={humanize(x.status)} color={STATUS_COLOR[x.status]} />
                 {x.hasError ? (
                   <AppText variant="caption" tone="danger">
-                    Has error
+                    {t("mobile.admin.emailLogs.hasError", "Has error")}
                   </AppText>
                 ) : null}
               </View>
@@ -180,8 +183,8 @@ export default function EmailLogs() {
           ) : (
             <EmptyState
               emoji="📭"
-              title={filtered ? "Nothing matches" : "No emails logged yet"}
-              message={filtered ? "Try another filter or search." : "Every send attempt shows up here, including failed and test sends."}
+              title={filtered ? t("mobile.admin.emailLogs.emptyFiltered", "Nothing matches") : t("mobile.admin.emailLogs.emptyTitle", "No emails logged yet")}
+              message={filtered ? t("mobile.admin.emailLogs.emptyFilteredMessage", "Try another filter or search.") : t("mobile.admin.emailLogs.emptyMessage", "Every send attempt shows up here, including failed and test sends.")}
               color={a.color}
             />
           )

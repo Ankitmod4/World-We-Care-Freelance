@@ -3,6 +3,7 @@
  * divided group heading, icon circle button.
  */
 import { Pressable, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
@@ -132,11 +133,12 @@ export interface IconButtonProps {
 
 export function IconButton({ icon, label, onPress, color, tone = "plain", badge }: IconButtonProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={badge ? `${label}, ${badge} new` : label}
+      accessibilityLabel={badge ? t("mobile.ui.iconBadgeA11y", "{label}, {count} new", { label, count: t.number(badge) }) : label}
       hitSlop={spacing.xs}
       style={({ pressed }) => ({
         width: 36,

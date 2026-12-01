@@ -28,6 +28,7 @@ import {
   type DonateTarget,
 } from "@/features/money";
 import { errorMessage, isApiError } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Button, Card, Checkbox, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, StickyBar, TextField } from "@/ui";
 
@@ -37,23 +38,30 @@ const MESSAGE_MAX = 500;
 function RecipientCard({ target }: { target: DonateTarget }) {
   const a = useArea("money");
   const { spacing, radius } = useTheme();
+  const t = useT();
   const meta = KIND_META[target.kind];
-  const name = target.kind === "charity" ? "World We Care" : target.name ?? meta.label;
+  const kindLabel = t.msg(meta.label);
+  const note = t.msg(meta.note);
+  const name = target.kind === "charity" ? "World We Care" : target.name ?? kindLabel;
   return (
     <Card color={a.color} tinted padding={spacing.lg}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }} accessible accessibilityLabel={`Donating to ${name}. ${meta.note}`}>
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
+        accessible
+        accessibilityLabel={t("mobile.money.donatingToA11y", "Donating to {name}. {note}", { name, note })}
+      >
         <View style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: alpha(a.color, "26"), alignItems: "center", justifyContent: "center" }}>
           <AppText style={{ fontSize: 26, lineHeight: 32 }}>{meta.emoji}</AppText>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
-            {target.kind === "charity" ? "Donating to" : `${meta.label} · donating to`}
+            {target.kind === "charity" ? t("mobile.money.donatingTo", "Donating to") : t("mobile.money.kindDonatingTo", "{kind} · donating to", { kind: kindLabel })}
           </AppText>
           <AppText variant="cardTitle" numberOfLines={2}>
             {name}
           </AppText>
           <AppText variant="caption" tone="muted">
-            {meta.note}
+            {note}
           </AppText>
         </View>
       </View>
@@ -64,12 +72,13 @@ function RecipientCard({ target }: { target: DonateTarget }) {
 function AmountTile({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const a = useArea("money");
   const { colors, radius } = useTheme();
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={`Give ${label}`}
+      accessibilityLabel={t("mobile.money.giveA11y", "Give {amount}", { amount: label })}
       style={({ pressed }) => ({
         flexGrow: 1,
         flexBasis: "22%",
@@ -94,6 +103,7 @@ function AmountTile({ label, selected, onPress }: { label: string; selected: boo
 function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }: { outcome: CheckoutOutcome; target: DonateTarget; onRetry: () => void; onCheckAgain: () => void; checking: boolean; onOpen: (url: string) => void }) {
   const a = useArea("money");
   const { spacing } = useTheme();
+  const t = useT();
   const name = target.kind === "charity" ? "World We Care" : target.name;
   const back = backHref(target, outcome.kind === "thanks" ? outcome.returnTo : null);
   const toGiving = () => router.replace("/money");
@@ -101,35 +111,59 @@ function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }
 
   let body: { emoji: string; title: string; message: string; color: string };
   switch (outcome.kind) {
-    case "thanks":
+    case "thanks": {
+      const amount = money(outcome.donation.amountCents, outcome.donation.currency);
+      const to = outcome.donation.recipientName ?? name;
       body = {
         emoji: "💚",
-        title: "Thank you!",
-        message: `Your ${money(outcome.donation.amountCents, outcome.donation.currency)} gift${outcome.donation.recipientName ?? name ? ` to ${outcome.donation.recipientName ?? name}` : ""} has gone through. A receipt is on its way to your email.`,
+        title: t("mobile.money.thanksTitle", "Thank you!"),
+        message: to
+          ? t("mobile.money.thanksMessageTo", "Your {amount} gift to {name} has gone through. A receipt is on its way to your email.", { amount, name: to })
+          : t("mobile.money.thanksMessage", "Your {amount} gift has gone through. A receipt is on its way to your email.", { amount }),
         color: a.color,
       };
       break;
+    }
     case "processing":
       body = {
         emoji: "⏳",
-        title: "Your donation is being confirmed",
-        message: `${outcome.donation ? `${money(outcome.donation.amountCents, outcome.donation.currency)} — ` : ""}Stripe has your payment and we're waiting for the final confirmation. It usually takes a few seconds and will then show in your giving.`,
+        title: t("mobile.money.processingTitle", "Your donation is being confirmed"),
+        message: outcome.donation
+          ? t(
+              "mobile.money.processingMessageAmount",
+              "{amount} — Stripe has your payment and we're waiting for the final confirmation. It usually takes a few seconds and will then show in your giving.",
+              { amount: money(outcome.donation.amountCents, outcome.donation.currency) },
+            )
+          : t(
+              "mobile.money.processingMessage",
+              "Stripe has your payment and we're waiting for the final confirmation. It usually takes a few seconds and will then show in your giving.",
+            ),
         color: statusColors.warning,
       };
       break;
     case "cancelled":
-      body = { emoji: "🌱", title: "No donation was made", message: "You cancelled before paying, so nothing was charged. You can try again whenever you like.", color: statusColors.neutral };
+      body = {
+        emoji: "🌱",
+        title: t("mobile.money.cancelledTitle", "No donation was made"),
+        message: t("mobile.money.cancelledMessage", "You cancelled before paying, so nothing was charged. You can try again whenever you like."),
+        color: statusColors.neutral,
+      };
       break;
     case "closed":
       body = {
         emoji: "🪟",
-        title: "Payment window closed",
-        message: "We didn't see a finished payment. If you did complete it, it will appear in your giving in a moment — otherwise nothing was charged.",
+        title: t("mobile.money.closedTitle", "Payment window closed"),
+        message: t("mobile.money.closedMessage", "We didn't see a finished payment. If you did complete it, it will appear in your giving in a moment — otherwise nothing was charged."),
         color: statusColors.neutral,
       };
       break;
     case "blocked":
-      body = { emoji: "🔒", title: "Ready for secure payment", message: "Your browser blocked the payment window. Tap below to open Stripe's secure page.", color: a.color };
+      body = {
+        emoji: "🔒",
+        title: t("mobile.money.blockedTitle", "Ready for secure payment"),
+        message: t("mobile.money.blockedMessage", "Your browser blocked the payment window. Tap below to open Stripe's secure page."),
+        color: a.color,
+      };
       break;
   }
 
@@ -138,14 +172,27 @@ function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }
       <EmptyState emoji={body.emoji} title={body.title} message={body.message} color={body.color} />
       <View style={{ gap: spacing.sm }}>
         {outcome.kind === "blocked" ? (
-          <GradientButton title="Open secure payment" icon="lock" gradient={[a.strong, a.deep]} onPress={() => onOpen(outcome.url)} />
+          <GradientButton title={t("mobile.money.openSecurePayment", "Open secure payment")} icon="lock" gradient={[a.strong, a.deep]} onPress={() => onOpen(outcome.url)} />
         ) : null}
         {outcome.kind === "processing" || outcome.kind === "closed" ? (
-          <Button title="Check again" icon="refresh" variant="secondary" color={a.color} textColor={a.text} loading={checking} loadingTitle="Checking…" onPress={onCheckAgain} />
+          <Button
+            title={t("mobile.money.checkAgain", "Check again")}
+            icon="refresh"
+            variant="secondary"
+            color={a.color}
+            textColor={a.text}
+            loading={checking}
+            loadingTitle={t("mobile.money.checking", "Checking…")}
+            onPress={onCheckAgain}
+          />
         ) : null}
-        {outcome.kind === "cancelled" || outcome.kind === "closed" ? <GradientButton title="Try again" icon="replay" gradient={[a.strong, a.deep]} onPress={onRetry} /> : null}
-        {outcome.kind === "thanks" || outcome.kind === "processing" ? <GradientButton title="See your giving" icon="volunteer-activism" gradient={[a.strong, a.deep]} onPress={toGiving} /> : null}
-        <Button title={back?.label ?? "Done"} variant="ghost" color={a.text} textColor={a.text} onPress={done} />
+        {outcome.kind === "cancelled" || outcome.kind === "closed" ? (
+          <GradientButton title={t("mobile.money.tryAgain", "Try again")} icon="replay" gradient={[a.strong, a.deep]} onPress={onRetry} />
+        ) : null}
+        {outcome.kind === "thanks" || outcome.kind === "processing" ? (
+          <GradientButton title={t("mobile.money.seeYourGiving", "See your giving")} icon="volunteer-activism" gradient={[a.strong, a.deep]} onPress={toGiving} />
+        ) : null}
+        <Button title={back ? t.msg(back.label) : t("mobile.money.done", "Done")} variant="ghost" color={a.text} textColor={a.text} onPress={done} />
       </View>
     </View>
   );
@@ -158,6 +205,7 @@ export default function DonateScreen() {
   const target = useMemo(() => parseTarget(params), [params.kind, params.id, params.name, params.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const a = useArea("money");
   const { spacing } = useTheme();
+  const t = useT();
   const qc = useQueryClient();
   const signedIn = useSession((s) => s.status === "signedIn");
   const cfg = useDonationsConfig();
@@ -180,15 +228,15 @@ export default function DonateScreen() {
   const activePreset = !useCustom && preset !== null && presets.includes(preset) ? preset : null;
   const amountCents = useCustom ? parseAmountToCents(custom) : activePreset;
   const amountError = (() => {
-    if (useCustom && custom.trim() && amountCents === null) return "Use digits with up to 2 decimals, like 12.50.";
-    if (amountCents === null) return "Pick or enter an amount.";
-    if (amountCents < config.minCents) return `The smallest donation is ${money(config.minCents, config.currency)}.`;
-    if (amountCents > config.maxCents) return `The largest single donation is ${money(config.maxCents, config.currency)}.`;
+    if (useCustom && custom.trim() && amountCents === null) return t("mobile.money.donateAmountFormat", "Use digits with up to 2 decimals, like 12.50.");
+    if (amountCents === null) return t("mobile.money.pickAmount", "Pick or enter an amount.");
+    if (amountCents < config.minCents) return t("mobile.money.donateMin", "The smallest donation is {amount}.", { amount: money(config.minCents, config.currency) });
+    if (amountCents > config.maxCents) return t("mobile.money.donateMax", "The largest single donation is {amount}.", { amount: money(config.maxCents, config.currency) });
     return null;
   })();
-  const emailError = !signedIn && email.trim() && !/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(email.trim()) ? "That email doesn't look right." : null;
+  const emailError = !signedIn && email.trim() && !/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(email.trim()) ? t("mobile.money.emailInvalid", "That email doesn't look right.") : null;
   const blocker = amountError ?? emailError;
-  const recipientName = target.kind === "charity" ? "World We Care" : target.name ?? KIND_META[target.kind].label;
+  const recipientName = target.kind === "charity" ? "World We Care" : target.name ?? t.msg(KIND_META[target.kind].label);
 
   const finish = (o: CheckoutOutcome) => {
     setOutcome(o);
@@ -221,8 +269,8 @@ export default function DonateScreen() {
           void openStripe(r.url);
         },
         onError: (err) => {
-          if (isApiError(err) && err.status === 429) setServerError("That's a lot of donation attempts. Give it a few minutes.");
-          else if (isApiError(err) && err.status >= 500) setServerError("We couldn't start that donation. Please try again shortly.");
+          if (isApiError(err) && err.status === 429) setServerError(t("mobile.money.tooManyAttempts", "That's a lot of donation attempts. Give it a few minutes."));
+          else if (isApiError(err) && err.status >= 500) setServerError(t("mobile.money.checkoutFailed", "We couldn't start that donation. Please try again shortly."));
           else setServerError(errorMessage(err));
         },
       },
@@ -248,7 +296,7 @@ export default function DonateScreen() {
 
   if (cfg.isError) {
     return (
-      <Page area="money" title="Donate 💚" back>
+      <Page area="money" title={t("mobile.money.donateTitle", "Donate 💚")} back>
         <ErrorView error={cfg.error} onRetry={() => void cfg.refetch()} />
       </Page>
     );
@@ -256,14 +304,17 @@ export default function DonateScreen() {
 
   if (!config.enabled) {
     return (
-      <Page area="money" title="Donate 💚" back refreshing={cfg.isRefetching} onRefresh={() => void cfg.refetch()}>
+      <Page area="money" title={t("mobile.money.donateTitle", "Donate 💚")} back refreshing={cfg.isRefetching} onRefresh={() => void cfg.refetch()}>
         <RecipientCard target={target} />
         <EmptyState
           emoji="🌱"
-          title="Donations aren't switched on yet"
-          message="Giving through the app opens once our team has connected secure card payments. Thank you for wanting to help — please check back soon."
+          title={t("mobile.money.donationsOff", "Donations aren't switched on yet")}
+          message={t(
+            "mobile.money.donationsOffMessage",
+            "Giving through the app opens once our team has connected secure card payments. Thank you for wanting to help — please check back soon.",
+          )}
           color={a.color}
-          actionLabel="Go back"
+          actionLabel={t("mobile.money.goBack", "Go back")}
           onAction={() => (router.canGoBack() ? router.back() : router.replace("/"))}
         />
       </Page>
@@ -272,7 +323,7 @@ export default function DonateScreen() {
 
   if (outcome) {
     return (
-      <Page area="money" title={outcome.kind === "thanks" ? "Thank you 💚" : "Your donation 💚"} back={false}>
+      <Page area="money" title={outcome.kind === "thanks" ? t("mobile.money.thankYouTitle", "Thank you 💚") : t("mobile.money.yourDonationTitle", "Your donation 💚")} back={false}>
         <ResultView
           outcome={outcome}
           target={target}
@@ -289,32 +340,37 @@ export default function DonateScreen() {
   }
 
   const busy = checkout.isPending || paying;
-  const status = serverError ?? (blocker || (amountCents !== null ? `You're giving ${money(amountCents, config.currency)} 💚` : undefined));
+  const status = serverError ?? (blocker || (amountCents !== null ? t("mobile.money.youreGiving", "You're giving {amount} 💚", { amount: money(amountCents, config.currency) }) : undefined));
 
   return (
     <Page
       area="money"
-      title="Donate 💚"
-      subtitle="Every gift helps someone feel cared for."
+      title={t("mobile.money.donateTitle", "Donate 💚")}
+      subtitle={t("mobile.money.donateSubtitle", "Every gift helps someone feel cared for.")}
       back
       footer={
         <StickyBar status={status} statusTone={serverError ? "danger" : blocker ? "muted" : "success"}>
           <GradientButton
-            title="Continue to secure payment"
+            title={t("mobile.money.continueToPayment", "Continue to secure payment")}
             icon="lock"
             loading={busy}
-            loadingTitle={paying ? "Waiting for payment…" : "Starting…"}
+            loadingTitle={paying ? t("mobile.money.waitingForPayment", "Waiting for payment…") : t("mobile.money.starting", "Starting…")}
             disabled={!!blocker}
             gradient={[a.strong, a.deep]}
             onPress={submit}
-            accessibilityHint="Opens Stripe's secure payment page"
+            accessibilityHint={t("mobile.money.continueToPaymentHint", "Opens Stripe's secure payment page")}
           />
         </StickyBar>
       }
     >
       <RecipientCard target={target} />
 
-      <FormSection step={1} title="How much? 💸" hint={`Between ${money(config.minCents, config.currency)} and ${money(config.maxCents, config.currency)}.`} color={a.strong}>
+      <FormSection
+        step={1}
+        title={t("mobile.money.howMuch", "How much? 💸")}
+        hint={t("mobile.money.amountRange", "Between {min} and {max}.", { min: money(config.minCents, config.currency), max: money(config.maxCents, config.currency) })}
+        color={a.strong}
+      >
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} accessibilityRole="radiogroup">
           {presets.map((p) => (
             <AmountTile
@@ -329,7 +385,7 @@ export default function DonateScreen() {
             />
           ))}
           <AmountTile
-            label="Other"
+            label={t("mobile.money.otherAmount", "Other")}
             selected={useCustom}
             onPress={() => {
               setUseCustom(true);
@@ -339,7 +395,7 @@ export default function DonateScreen() {
         </View>
         {useCustom ? (
           <TextField
-            label={`Your amount (${config.currency.toUpperCase()})`}
+            label={t("mobile.money.yourAmountLabel", "Your amount ({currency})", { currency: config.currency.toUpperCase() })}
             value={custom}
             onChangeText={(v) => {
               setCustom(v.replace(/[^\d.,]/g, ""));
@@ -355,15 +411,15 @@ export default function DonateScreen() {
         ) : null}
       </FormSection>
 
-      <FormSection step={2} title="Add a note 💌" hint="Optional — the recipient sees it with your gift." color={a.strong}>
+      <FormSection step={2} title={t("mobile.money.addNote", "Add a note 💌")} hint={t("mobile.money.addNoteHint", "Optional — the recipient sees it with your gift.")} color={a.strong}>
         <TextField
-          label="Message"
+          label={t("mobile.money.message", "Message")}
           value={message}
           onChangeText={setMessage}
           multiline
           maxLength={MESSAGE_MAX}
-          placeholder="Keep up the wonderful work!"
-          hint={`${message.length}/${MESSAGE_MAX}`}
+          placeholder={t("mobile.money.messagePlaceholder", "Keep up the wonderful work!")}
+          hint={t("mobile.money.charCount", "{used}/{max}", { used: t.number(message.length), max: t.number(MESSAGE_MAX) })}
           style={{ minHeight: 88, textAlignVertical: "top" }}
         />
         <Checkbox
@@ -371,17 +427,17 @@ export default function DonateScreen() {
           onChange={setAnonymous}
           label={
             <View>
-              <AppText>Give anonymously</AppText>
+              <AppText>{t("mobile.money.giveAnonymously", "Give anonymously")}</AppText>
               <AppText variant="caption" tone="muted">
-                Your name is hidden from the recipient. You'll still see it in your own giving.
+                {t("mobile.money.giveAnonymouslyHint", "Your name is hidden from the recipient. You'll still see it in your own giving.")}
               </AppText>
             </View>
           }
-          accessibilityLabel="Give anonymously. Your name is hidden from the recipient"
+          accessibilityLabel={t("mobile.money.giveAnonymouslyA11y", "Give anonymously. Your name is hidden from the recipient")}
         />
         {!signedIn ? (
           <TextField
-            label="Your email"
+            label={t("mobile.money.yourEmail", "Your email")}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -389,35 +445,35 @@ export default function DonateScreen() {
             autoComplete="email"
             maxLength={320}
             placeholder="you@example.com"
-            hint="Recommended — it's where your receipt goes."
+            hint={t("mobile.money.yourEmailHint", "Recommended — it's where your receipt goes.")}
             error={emailError ?? undefined}
           />
         ) : null}
       </FormSection>
 
       <Card color={a.second} tinted padding={spacing.lg}>
-        <AppText variant="cardTitle">Summary 🧾</AppText>
+        <AppText variant="cardTitle">{t("mobile.money.summary", "Summary 🧾")}</AppText>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
-          <AppText tone="muted">To</AppText>
+          <AppText tone="muted">{t("mobile.money.summaryTo", "To")}</AppText>
           <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1, textAlign: "right" }}>
             {recipientName}
           </AppText>
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
-          <AppText tone="muted">Amount</AppText>
+          <AppText tone="muted">{t("mobile.money.summaryAmount", "Amount")}</AppText>
           <AppText variant="label" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>
             {amountCents !== null && !amountError ? money(amountCents, config.currency) : "—"}
           </AppText>
         </View>
         {anonymous ? (
           <AppText variant="caption" tone="muted">
-            🙈 Given anonymously
+            {t("mobile.money.givenAnonymously", "🙈 Given anonymously")}
           </AppText>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs }}>
           <Icon name="lock" size={16} color={statusColors.success} />
           <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-            Secure payment by Stripe. Your card details never touch this app.
+            {t("mobile.money.stripeNote", "Secure payment by Stripe. Your card details never touch this app.")}
           </AppText>
         </View>
       </Card>

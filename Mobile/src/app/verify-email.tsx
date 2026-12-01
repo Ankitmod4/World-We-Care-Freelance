@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pressable, View } from "react-native";
 import {
   AuthShell,
-  emailChangeSchema,
+  makeEmailChangeSchema,
   FormError,
   usePendingEmail,
   useResendVerification,
@@ -13,6 +13,7 @@ import {
   type EmailChangeForm,
 } from "@/features/auth";
 import { errorMessage, isApiError } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Button, GradientButton, Icon, TextField, toast } from "@/ui";
 
@@ -30,6 +31,8 @@ function cooldownFrom(e: unknown): number {
  */
 export default function VerifyEmailScreen() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
+  const schema = useMemo(() => makeEmailChangeSchema(t), [t]);
   const resend = useResendVerification();
   const pending = usePendingEmail();
   const afterSignIn = useSession((s) => s.afterSignIn);
@@ -39,7 +42,7 @@ export default function VerifyEmailScreen() {
   const [checking, setChecking] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const { control, handleSubmit, formState, reset } = useForm<EmailChangeForm>({
-    resolver: zodResolver(emailChangeSchema),
+    resolver: zodResolver(schema),
     defaultValues: { email: "", currentPassword: "" },
   });
 
@@ -47,8 +50,8 @@ export default function VerifyEmailScreen() {
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   const onResend = () =>
@@ -57,7 +60,7 @@ export default function VerifyEmailScreen() {
         if ("alreadyVerified" in r) void afterSignIn();
         else {
           setCooldown(30);
-          toast("Sent — check your inbox 📬", "success");
+          toast(t("mobile.auth.resentToast", "Sent — check your inbox 📬"), "success");
         }
       },
       onError: (e) => {
@@ -71,7 +74,7 @@ export default function VerifyEmailScreen() {
     setChecking(true);
     const status = await afterSignIn();
     setChecking(false);
-    if (status === "unverified") toast("Not confirmed yet — open the link in the email first.", "info");
+    if (status === "unverified") toast(t("mobile.auth.notConfirmedYet", "Not confirmed yet — open the link in the email first."), "info");
   };
 
   const onFix = handleSubmit((f) =>
@@ -81,26 +84,27 @@ export default function VerifyEmailScreen() {
         setFixing(false);
         reset();
         setCooldown(30);
-        toast(`New link sent to ${r.pendingEmail} 📬`, "success");
+        toast(t("mobile.auth.newLinkSentToast", "New link sent to {email} 📬", { email: r.pendingEmail }), "success");
       },
     }),
   );
 
   return (
-    <AuthShell title="Check your inbox 📬" subtitle="We sent you a link to confirm your email. Open it on any device — we'll notice on our own.">
+    <AuthShell title={t("mobile.auth.checkInboxTitle", "Check your inbox 📬")}
+      subtitle={t("mobile.auth.checkInboxSubtitle", "We sent you a link to confirm your email. Open it on any device — we'll notice on our own.")}>
       <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.brandTint }}>
         <Icon name="mark-email-unread" size={26} color={colors.brand} />
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <AppText style={{ fontWeight: "600" }}>{sentTo ? `Link sent to ${sentTo}` : "Look for an email from World We Care"}</AppText>
+          <AppText style={{ fontWeight: "600" }}>{sentTo ? t("mobile.auth.linkSentTo", "Link sent to {email}", { email: sentTo }) : t("mobile.auth.lookForEmail", "Look for an email from World We Care")}</AppText>
           <AppText variant="caption" tone="muted">
-            The link lasts 24 hours. Can't see it? Check spam or promotions.
+            {t("mobile.auth.linkLastsHint", "The link lasts 24 hours. Can't see it? Check spam or promotions.")}
           </AppText>
         </View>
       </View>
 
-      <GradientButton title="I've confirmed it" loadingTitle="Checking…" loading={checking} icon="check" onPress={() => void onCheck()} />
+      <GradientButton title={t("mobile.auth.iveConfirmed", "I've confirmed it")} loadingTitle={t("mobile.auth.checking", "Checking…")} loading={checking} icon="check" onPress={() => void onCheck()} />
       <Button
-        title={cooldown > 0 ? `Resend in ${cooldown}s` : "Resend the email"}
+        title={cooldown > 0 ? t("mobile.auth.resendIn", "Resend in {seconds}s", { seconds: cooldown }) : t("mobile.auth.resendEmail", "Resend the email")}
         icon="refresh"
         variant="secondary"
         loading={resend.isPending}
@@ -110,14 +114,14 @@ export default function VerifyEmailScreen() {
 
       {fixing ? (
         <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }}>
-          <AppText variant="cardTitle">Use a different email</AppText>
+          <AppText variant="cardTitle">{t("mobile.auth.useDifferentEmail", "Use a different email")}</AppText>
           <Controller
             control={control}
             name="email"
             render={({ field }) => (
               <TextField
-                label="Correct email"
-                placeholder="you@example.com"
+                label={t("mobile.auth.correctEmail", "Correct email")}
+                placeholder={t("mobile.auth.emailPlaceholder", "you@example.com")}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -133,7 +137,7 @@ export default function VerifyEmailScreen() {
             name="currentPassword"
             render={({ field }) => (
               <TextField
-                label="Your password"
+                label={t("mobile.auth.yourPassword", "Your password")}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -145,19 +149,19 @@ export default function VerifyEmailScreen() {
           />
           {pending.isError ? <FormError message={errorMessage(pending.error)} /> : null}
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            <Button title="Cancel" variant="secondary" onPress={() => setFixing(false)} style={{ flex: 1 }} />
-            <GradientButton title="Send new link" loadingTitle="Sending…" loading={pending.isPending} onPress={() => void onFix()} style={{ flex: 2 }} />
+            <Button title={t("mobile.common.cancel", "Cancel")} variant="secondary" onPress={() => setFixing(false)} style={{ flex: 1 }} />
+            <GradientButton title={t("mobile.auth.sendNewLinkShort", "Send new link")} loadingTitle={t("mobile.auth.sending", "Sending…")} loading={pending.isPending} onPress={() => void onFix()} style={{ flex: 2 }} />
           </View>
         </View>
       ) : (
         <Pressable onPress={() => setFixing(true)} accessibilityRole="button" style={{ alignSelf: "center", paddingVertical: spacing.sm }}>
           <AppText variant="label" tone="brand">
-            Wrong email address?
+            {t("mobile.auth.wrongEmail", "Wrong email address?")}
           </AppText>
         </Pressable>
       )}
 
-      <Button title="Sign out" variant="ghost" color={colors.textMuted} onPress={() => void signOut()} />
+      <Button title={t("mobile.settings.signOut", "Sign out")} variant="ghost" color={colors.textMuted} onPress={() => void signOut()} />
     </AuthShell>
   );
 }

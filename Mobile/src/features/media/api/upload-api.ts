@@ -7,6 +7,7 @@
 import { Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { request } from "@/lib/api";
+import { getT } from "@/lib/i18n";
 
 export interface PickedImage {
   uri: string;
@@ -55,6 +56,9 @@ export async function uploadImage(image: PickedImage, opts: UploadOptions = {}):
     form.append("file", { uri: image.uri, name: image.name, type: image.mimeType } as unknown as Blob);
   }
   const res = await request<UploadResponse>(opts.admin ? "/api/admin/upload" : "/api/user/upload", { method: "POST", body: form });
-  if (!res.ok || !res.url) throw new Error(res.error ?? "Couldn't upload that photo.");
+  if (!res.ok || !res.url) {
+    const t = getT();
+    throw new Error(res.error ?? t("mobile.media.uploadPhotoFailed", "Couldn't upload that photo."));
+  }
   return res.url;
 }

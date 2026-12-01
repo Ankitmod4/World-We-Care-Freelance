@@ -1,3 +1,5 @@
+import { getT } from "@/lib/i18n/current";
+
 /** Every failed API call is thrown as an ApiError, so screens handle one shape. */
 export class ApiError extends Error {
   readonly status: number;
@@ -27,11 +29,17 @@ export function isApiError(e: unknown): e is ApiError {
   return e instanceof ApiError;
 }
 
-/** A short, user-facing message for any thrown value. */
-export function errorMessage(e: unknown, fallback = "Something went wrong. Please try again."): string {
+/**
+ * A short, user-facing message for any thrown value, in the app language.
+ * Server messages are looked up by their English (`t.server`, same keys
+ * as the website), so a translated refusal shows translated.
+ */
+export function errorMessage(e: unknown, fallback?: string): string {
+  const t = getT();
+  const fb = fallback ?? t("mobile.common.errorGeneric", "Something went wrong. Please try again.");
   if (isApiError(e)) {
-    if (e.isNetworkError) return "Can't reach World We Care. Check your connection.";
-    return e.message || fallback;
+    if (e.isNetworkError) return t("mobile.common.errorOffline", "Can't reach World We Care. Check your connection.");
+    return e.message ? t.server(e.message) : fb;
   }
-  return fallback;
+  return fb;
 }

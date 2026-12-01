@@ -5,6 +5,7 @@
  * never signs the member out (see lib/api/client.ts).
  */
 import { api } from "@/lib/api";
+import { msg, type Msg } from "@/lib/i18n";
 import type { AdminContent as AC, AdminCore } from "@/types/api-types";
 
 type Ok = { ok: true };
@@ -161,7 +162,7 @@ export interface AdminCategoryRow {
   /** Items in the category (articles / events / entries / heroes / streams). */
   count: number;
   /** Second count where the API has one (upcoming events, public heroes, live streams). */
-  secondary?: { label: string; value: number };
+  secondary?: { label: Msg; value: number };
 }
 
 export interface AdminCategoryInput {
@@ -203,7 +204,7 @@ async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
     }
     case "event": {
       const r = await api.get<AC.AdminEventCategoriesResponse>(path);
-      return r.categories.map((c) => ({ ...c, count: c.eventCount, secondary: { label: "upcoming", value: c.upcomingCount } }));
+      return r.categories.map((c) => ({ ...c, count: c.eventCount, secondary: { label: msg("mobile.admin.categoriesUpcomingCount", "{count} upcoming"), value: c.upcomingCount } }));
     }
     case "gratitude": {
       const r = await api.get<AC.AdminGratitudeCategoriesResponse>(path);
@@ -211,11 +212,11 @@ async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
     }
     case "hero": {
       const r = await api.get<AC.AdminTownHeroCategoriesResponse>(path);
-      return r.categories.map((c) => ({ ...c, count: c.heroCount, secondary: { label: "public", value: c.publicCount } }));
+      return r.categories.map((c) => ({ ...c, count: c.heroCount, secondary: { label: msg("mobile.admin.categoriesPublicCount", "{count} public"), value: c.publicCount } }));
     }
     case "live": {
       const r = await api.get<AC.AdminLiveCategoriesResponse>(path);
-      return r.categories.map((c) => ({ ...c, count: c.streamCount, secondary: { label: "live now", value: c.liveCount } }));
+      return r.categories.map((c) => ({ ...c, count: c.streamCount, secondary: { label: msg("mobile.admin.categoriesLiveNowCount", "{count} live now"), value: c.liveCount } }));
     }
     case "campaign":
     case "petition": {

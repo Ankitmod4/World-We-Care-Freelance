@@ -7,6 +7,7 @@
  */
 import * as ImagePicker from "expo-image-picker";
 import { ApiError, api, buildUrl, request } from "@/lib/api";
+import { getT } from "@/lib/i18n";
 import type { Feed } from "@/types/api-types";
 
 export interface PickedVideo {
@@ -40,11 +41,13 @@ export const videoApi = {
 
 /** Checks the picked file against the server limits; returns an error message or null. */
 export function checkVideoLimits(v: PickedVideo, limits: Feed.FeedVideoLimitsResponse): string | null {
-  if (v.sizeBytes && v.sizeBytes > limits.maxMB * 1024 * 1024) return `That video is over ${limits.maxMB} MB.`;
+  const t = getT();
+  if (v.sizeBytes && v.sizeBytes > limits.maxMB * 1024 * 1024) return t("mobile.media.videoTooBig", "That video is over {mb} MB.", { mb: t.number(limits.maxMB) });
   if (v.durationSec && limits.maxSeconds && v.durationSec > limits.maxSeconds) {
     const m = Math.floor(limits.maxSeconds / 60);
     const s = limits.maxSeconds % 60;
-    return `Videos can be up to ${m ? `${m} min` : ""}${m && s ? " " : ""}${s ? `${s} s` : ""} long.`;
+    const length = m && s ? t("mobile.media.minSec", "{min} min {sec} s", { min: m, sec: s }) : m ? t("mobile.media.min", "{min} min", { min: m }) : t("mobile.media.sec", "{sec} s", { sec: s });
+    return t("mobile.media.videoTooLong", "Videos can be up to {length} long.", { length });
   }
   return null;
 }

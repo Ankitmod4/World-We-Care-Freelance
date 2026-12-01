@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { errorMessage } from "@/lib/api";
+import { useT, type TFunction } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, FormSection, GradientButton, SegmentedControl, TextField, toast, type TextFieldProps } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
@@ -52,43 +53,44 @@ const EMPTY: Fields = {
 type BankRoute = "local" | "iban";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s.]+\.[^@\s]+$/;
-const t = (s: string) => s.trim();
-const opt = (s: string) => (t(s) ? t(s) : undefined);
+const trim = (s: string) => s.trim();
+const opt = (s: string) => (trim(s) ? trim(s) : undefined);
 
-/** Returns the request body, or the first problem (same wording as the server). */
-function build(type: PM.PayoutMethodType, f: Fields, route: BankRoute): { body: PM.AddPayoutMethodRequest } | { error: string } {
+/** Returns the request body, or the first problem (same wording as the server), in the app language. */
+function build(type: PM.PayoutMethodType, f: Fields, route: BankRoute, t: TFunction): { body: PM.AddPayoutMethodRequest } | { error: string } {
   const label = opt(f.label);
+  const badCountry = () => t("mobile.money.countryCodeInvalid", "Country is a 2-letter code, like IE or US.");
   if (type === "PAYPAL" || type === "WISE") {
-    const email = t(f.email).toLowerCase();
-    if (!EMAIL_RE.test(email)) return { error: `Enter the email address on your ${METHOD_META[type].label} account.` };
+    const email = trim(f.email).toLowerCase();
+    if (!EMAIL_RE.test(email)) return { error: t("mobile.money.methodEmailInvalid", "Enter the email address on your {method} account.", { method: t.msg(METHOD_META[type].label) }) };
     return { body: { type, label, details: { email } } };
   }
   if (type === "BANK") {
-    if (!t(f.accountName)) return { error: "Enter the name on the account." };
-    const country = t(f.country).toUpperCase();
-    if (country && !/^[A-Z]{2}$/.test(country)) return { error: "Country is a 2-letter code, like IE or US." };
+    if (!trim(f.accountName)) return { error: t("mobile.money.accountNameRequired", "Enter the name on the account.") };
+    const country = trim(f.country).toUpperCase();
+    if (country && !/^[A-Z]{2}$/.test(country)) return { error: badCountry() };
     if (route === "iban") {
-      if (!t(f.iban)) return { error: "Enter either an account number or an IBAN." };
-      return { body: { type, label, details: { accountName: t(f.accountName), iban: t(f.iban).toUpperCase().replace(/\s+/g, ""), swift: opt(f.swift.toUpperCase()), bankName: opt(f.bankName), country: country || undefined } } };
+      if (!trim(f.iban)) return { error: t("mobile.money.accountOrIbanRequired", "Enter either an account number or an IBAN.") };
+      return { body: { type, label, details: { accountName: trim(f.accountName), iban: trim(f.iban).toUpperCase().replace(/\s+/g, ""), swift: opt(f.swift.toUpperCase()), bankName: opt(f.bankName), country: country || undefined } } };
     }
-    if (!t(f.accountNumber)) return { error: "Enter either an account number or an IBAN." };
-    if (!t(f.routingNumber) && !t(f.swift)) return { error: "An account number needs a routing number or a SWIFT/BIC code alongside it." };
+    if (!trim(f.accountNumber)) return { error: t("mobile.money.accountOrIbanRequired", "Enter either an account number or an IBAN.") };
+    if (!trim(f.routingNumber) && !trim(f.swift)) return { error: t("mobile.money.routingRequired", "An account number needs a routing number or a SWIFT/BIC code alongside it.") };
     return {
       body: {
         type,
         label,
-        details: { accountName: t(f.accountName), accountNumber: t(f.accountNumber), routingNumber: opt(f.routingNumber), swift: opt(f.swift.toUpperCase()), bankName: opt(f.bankName), country: country || undefined },
+        details: { accountName: trim(f.accountName), accountNumber: trim(f.accountNumber), routingNumber: opt(f.routingNumber), swift: opt(f.swift.toUpperCase()), bankName: opt(f.bankName), country: country || undefined },
       },
     };
   }
-  if (!t(f.payeeName) || !t(f.line1) || !t(f.city) || !t(f.postcode)) return { error: "A posted cheque needs a payee name and a full address." };
-  const country = t(f.country).toUpperCase();
-  if (country && !/^[A-Z]{2}$/.test(country)) return { error: "Country is a 2-letter code, like IE or US." };
+  if (!trim(f.payeeName) || !trim(f.line1) || !trim(f.city) || !trim(f.postcode)) return { error: t("mobile.money.chequeAddressRequired", "A posted cheque needs a payee name and a full address.") };
+  const country = trim(f.country).toUpperCase();
+  if (country && !/^[A-Z]{2}$/.test(country)) return { error: badCountry() };
   return {
     body: {
       type,
       label,
-      details: { payeeName: t(f.payeeName), line1: t(f.line1), line2: opt(f.line2), city: t(f.city), state: opt(f.state), postcode: t(f.postcode), country: country || undefined },
+      details: { payeeName: trim(f.payeeName), line1: trim(f.line1), line2: opt(f.line2), city: trim(f.city), state: opt(f.state), postcode: trim(f.postcode), country: country || undefined },
     },
   };
 }
@@ -101,6 +103,7 @@ export interface MethodFormProps {
 export function MethodForm({ allowed, onDone }: MethodFormProps) {
   const a = useArea("money");
   const { spacing } = useTheme();
+  const t = useT();
   const add = useAddPayoutMethod();
   const [type, setType] = useState<PM.PayoutMethodType>(allowed[0] ?? "PAYPAL");
   const [route, setRoute] = useState<BankRoute>("local");
@@ -116,7 +119,8 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
     setServerError(null);
     setF((prev) => ({ ...prev, [k]: v }));
   };
-  const built = build(type, f, route);
+  const built = build(type, f, route, t);
+  const methodLabel = t.msg(METHOD_META[type].label);
   const problem = "error" in built ? built.error : null;
 
   const submit = () => {
@@ -126,7 +130,7 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
       onSuccess: () => {
         setF(EMPTY); // never keep raw details on the device
         setTried(false);
-        toast(`${METHOD_META[type].label} saved 💚`, "success");
+        toast(t("mobile.money.methodSaved", "{method} saved 💚", { method: methodLabel }), "success");
         onDone();
       },
       onError: (err) => setServerError(errorMessage(err)),
@@ -138,10 +142,14 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
   );
 
   return (
-    <FormSection title="Add a payout method ➕" hint="Details are encrypted and never shown again — only a masked hint." color={a.strong}>
+    <FormSection
+      title={t("mobile.money.addMethodTitle", "Add a payout method ➕")}
+      hint={t("mobile.money.addMethodHint", "Details are encrypted and never shown again — only a masked hint.")}
+      color={a.strong}
+    >
       {allowed.length > 1 ? (
         <SegmentedControl
-          options={allowed.map((m) => ({ value: m, label: METHOD_META[m].label }))}
+          options={allowed.map((m) => ({ value: m, label: t.msg(METHOD_META[m].label) }))}
           value={type}
           onChange={(v) => {
             setType(v);
@@ -149,56 +157,59 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
             setServerError(null);
           }}
           color={a.strong}
-          accessibilityLabel="Payout method type"
+          accessibilityLabel={t("mobile.money.methodTypeA11y", "Payout method type")}
         />
       ) : (
         <AppText variant="label">
-          {METHOD_META[type].emoji} {METHOD_META[type].label}
+          {METHOD_META[type].emoji} {methodLabel}
         </AppText>
       )}
 
-      {field("label", "Nickname (optional)", { placeholder: type === "BANK" ? "Joint account" : "My PayPal", maxLength: 80 })}
+      {field("label", t("mobile.money.nicknameOptional", "Nickname (optional)"), {
+        placeholder: type === "BANK" ? t("mobile.money.nicknameBankPlaceholder", "Joint account") : t("mobile.money.nicknamePaypalPlaceholder", "My PayPal"),
+        maxLength: 80,
+      })}
 
       {type === "PAYPAL" || type === "WISE"
-        ? field("email", `${METHOD_META[type].label} email`, { keyboardType: "email-address", autoCapitalize: "none", autoComplete: "email", maxLength: 320, placeholder: "you@example.com" })
+        ? field("email", t("mobile.money.methodEmail", "{method} email", { method: methodLabel }), { keyboardType: "email-address", autoCapitalize: "none", autoComplete: "email", maxLength: 320, placeholder: "you@example.com" })
         : null}
 
       {type === "BANK" ? (
         <View style={{ gap: spacing.md }}>
-          {field("accountName", "Account holder name", { maxLength: 120, autoComplete: "name" })}
+          {field("accountName", t("mobile.money.accountHolderName", "Account holder name"), { maxLength: 120, autoComplete: "name" })}
           <SegmentedControl
             options={[
-              { value: "local", label: "Account number" },
+              { value: "local", label: t("mobile.money.accountNumber", "Account number") },
               { value: "iban", label: "IBAN" },
             ]}
             value={route}
             onChange={setRoute}
             color={a.strong}
-            accessibilityLabel="How to identify the account"
+            accessibilityLabel={t("mobile.money.accountRouteA11y", "How to identify the account")}
           />
           {route === "local" ? (
             <>
-              {field("accountNumber", "Account number", { keyboardType: "number-pad", maxLength: 64 })}
-              {field("routingNumber", "Routing / sort code", { maxLength: 64, hint: "Or give a SWIFT/BIC below instead." })}
+              {field("accountNumber", t("mobile.money.accountNumber", "Account number"), { keyboardType: "number-pad", maxLength: 64 })}
+              {field("routingNumber", t("mobile.money.routingNumber", "Routing / sort code"), { maxLength: 64, hint: t("mobile.money.routingHint", "Or give a SWIFT/BIC below instead.") })}
             </>
           ) : (
             field("iban", "IBAN", { autoCapitalize: "characters", maxLength: 64, placeholder: "IE29 AIBK 9311 5212 3456 78" })
           )}
-          {field("swift", route === "iban" ? "SWIFT / BIC (optional)" : "SWIFT / BIC", { autoCapitalize: "characters", maxLength: 32 })}
-          {field("bankName", "Bank name (optional)", { maxLength: 120 })}
-          {field("country", "Country (optional)", { autoCapitalize: "characters", maxLength: 2, placeholder: "IE", hint: "2-letter code" })}
+          {field("swift", route === "iban" ? t("mobile.money.swiftOptional", "SWIFT / BIC (optional)") : "SWIFT / BIC", { autoCapitalize: "characters", maxLength: 32 })}
+          {field("bankName", t("mobile.money.bankNameOptional", "Bank name (optional)"), { maxLength: 120 })}
+          {field("country", t("mobile.money.countryOptional", "Country (optional)"), { autoCapitalize: "characters", maxLength: 2, placeholder: "IE", hint: t("mobile.money.countryCodeHint", "2-letter code") })}
         </View>
       ) : null}
 
       {type === "CHECK" ? (
         <View style={{ gap: spacing.md }}>
-          {field("payeeName", "Payee name", { maxLength: 120, autoComplete: "name" })}
-          {field("line1", "Address line 1", { maxLength: 160 })}
-          {field("line2", "Address line 2 (optional)", { maxLength: 160 })}
-          {field("city", "City", { maxLength: 80 })}
-          {field("state", "State / county (optional)", { maxLength: 80 })}
-          {field("postcode", "Postcode", { maxLength: 24, autoCapitalize: "characters" })}
-          {field("country", "Country (optional)", { autoCapitalize: "characters", maxLength: 2, placeholder: "IE", hint: "2-letter code" })}
+          {field("payeeName", t("mobile.money.payeeName", "Payee name"), { maxLength: 120, autoComplete: "name" })}
+          {field("line1", t("mobile.money.addressLine1", "Address line 1"), { maxLength: 160 })}
+          {field("line2", t("mobile.money.addressLine2", "Address line 2 (optional)"), { maxLength: 160 })}
+          {field("city", t("mobile.money.city", "City"), { maxLength: 80 })}
+          {field("state", t("mobile.money.stateOptional", "State / county (optional)"), { maxLength: 80 })}
+          {field("postcode", t("mobile.money.postcode", "Postcode"), { maxLength: 24, autoCapitalize: "characters" })}
+          {field("country", t("mobile.money.countryOptional", "Country (optional)"), { autoCapitalize: "characters", maxLength: 2, placeholder: "IE", hint: t("mobile.money.countryCodeHint", "2-letter code") })}
         </View>
       ) : null}
 
@@ -208,7 +219,7 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
         </AppText>
       ) : null}
 
-      <GradientButton title="Save method" icon="lock" loading={add.isPending} loadingTitle="Saving…" gradient={[a.strong, a.deep]} onPress={submit} />
+      <GradientButton title={t("mobile.money.saveMethod", "Save method")} icon="lock" loading={add.isPending} loadingTitle={t("mobile.money.saving", "Saving…")} gradient={[a.strong, a.deep]} onPress={submit} />
     </FormSection>
   );
 }

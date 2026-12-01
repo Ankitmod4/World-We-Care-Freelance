@@ -11,6 +11,7 @@ import { useSession } from "@/features/auth";
 import { ActionPill, articlesApi, CommentThread, contentKeys, Cover, longDate, ReactionButton, useArticle, useOptimisticReaction, useOptimisticToggle, VideoPlayer, type ThreadComment } from "@/features/content";
 import { ArticleRailCard } from "@/features/content/components/ArticleCard";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Avatar, EmptyState, ErrorView, LoadingView, Markdown, PageHeader, SectionHeader, StatusPill, toast, usePageGutter } from "@/ui";
@@ -22,6 +23,7 @@ function ReaderScroll({ children, scrollRef, contentY, refreshing, onRefresh }: 
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const a = useArea("articles");
+  const t = useT();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
@@ -30,7 +32,7 @@ function ReaderScroll({ children, scrollRef, contentY, refreshing, onRefresh }: 
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
       >
-        <PageHeader area="articles" title="Magazine 📰" back />
+        <PageHeader area="articles" title={t("mobile.articles.title", "Magazine 📰")} back />
         <View
           style={{ paddingHorizontal: gutter, gap: spacing.xl }}
           onLayout={(e) => {
@@ -51,9 +53,10 @@ function Gallery({ photos, title }: { photos: { url: string; alt?: string | null
   const { colors, spacing, radius } = useTheme();
   const gutter = usePageGutter();
   const a = useArea("articles");
+  const t = useT();
   return (
     <View style={{ gap: spacing.md }}>
-      <SectionHeader title="📸 Photos" />
+      <SectionHeader title={t("mobile.articles.photos", "📸 Photos")} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
         {photos.map((p, i) => {
           const src = mediaUrl(p.url);
@@ -63,7 +66,11 @@ function Gallery({ photos, title }: { photos: { url: string; alt?: string | null
               key={`${p.url}-${i}`}
               onPress={() => void WebBrowser.openBrowserAsync(src)}
               accessibilityRole="imagebutton"
-              accessibilityLabel={p.alt ? `${p.alt}. Opens the full photo` : `Photo ${i + 1} of ${photos.length} from ${title}. Opens the full photo`}
+              accessibilityLabel={
+                p.alt
+                  ? t("mobile.articles.photoAltA11y", "{alt}. Opens the full photo", { alt: p.alt })
+                  : t("mobile.articles.photoOfA11y", "Photo {n} of {total} from {title}. Opens the full photo", { n: i + 1, total: photos.length, title })
+              }
               style={({ pressed }) => ({ width: 240, height: 180, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surfaceMuted, transform: [{ scale: pressed ? 0.98 : 1 }] })}
             >
               <Image source={src} style={{ width: "100%", height: "100%" }} contentFit="cover" cachePolicy="memory-disk" accessibilityLabel={p.alt ?? undefined} transition={150} />
@@ -77,6 +84,7 @@ function Gallery({ photos, title }: { photos: { url: string; alt?: string | null
 
 function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse; refreshing: boolean; onRefresh: () => void }) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const a = useArea("articles");
   const gutter = usePageGutter();
   const qc = useQueryClient();
@@ -108,7 +116,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
     async () => {
       const r = await articlesApi.save(article.id);
       patchDetail({ saved: r.saved, saveCount: r.saveCount });
-      toast(r.saved ? "Saved for later 🔖" : "Removed from Saved.", "success");
+      toast(r.saved ? t("mobile.content.savedForLater", "Saved for later 🔖") : t("mobile.content.removedFromSaved", "Removed from Saved."), "success");
       return { on: r.saved, count: r.saveCount };
     },
     () => void qc.invalidateQueries({ queryKey: queryKeys.saved.articles }),
@@ -121,7 +129,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
         id: c.id,
         parentId: c.parentId,
         // The server does not mask anonymous comments: hide the name and photo here.
-        authorName: c.isAnonymous ? "Anonymous member" : c.authorNameSnapshot,
+        authorName: c.isAnonymous ? t("mobile.content.anonymousMember", "Anonymous member") : c.authorNameSnapshot,
         authorAvatar: c.isAnonymous ? null : c.authorAvatarSnapshot,
         body: c.body,
         isAnonymous: c.isAnonymous,
@@ -130,7 +138,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
         isOwn: c.isOwn || (!!me && c.authorId === me.id),
         createdAt: c.createdAt,
       })),
-    [comments.data, me],
+    [comments.data, me, t],
   );
 
   const share = async () => {
@@ -138,12 +146,18 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
     try {
       await Share.share(Platform.OS === "ios" ? { url, message: article.title } : { message: `${article.title}\n${url}`, title: article.title });
     } catch (e) {
-      toast(errorMessage(e, "Sharing isn't available here."), "error");
+      toast(errorMessage(e, t("mobile.content.shareUnavailable", "Sharing isn't available here.")), "error");
     }
   };
 
   const author = article.authorNameSnapshot ?? "World We Care";
-  const byline = [article.publishedAt ? longDate(article.publishedAt) : null, article.readMinutes ? `${article.readMinutes} min read` : null, `${article.viewCount} ${article.viewCount === 1 ? "view" : "views"}`].filter(Boolean).join(" · ");
+  const byline = [
+    article.publishedAt ? longDate(article.publishedAt) : null,
+    article.readMinutes ? t("mobile.content.minRead", "{min} min read", { min: article.readMinutes }) : null,
+    t.plural("mobile.articles.viewsCount", article.viewCount, { one: "{count} view", other: "{count} views" }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const photos = (article.photos ?? []).filter((p) => !!p.url);
   const video = article.videoUrl;
 
@@ -196,15 +210,15 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
       {photos.length ? <Gallery photos={photos} title={article.title} /> : null}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm }}>
-        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(t) => void reaction.react(t)} color={a.text} />
-        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? "Saved" : "Save"} active={save.on} onPress={() => void save.toggle()} color={a.text} />
-        <ActionPill icon="chat-bubble-outline" label="Comments" count={commentCount} onPress={() => scrollRef.current?.scrollTo({ y: contentY.current + commentsY - 12, animated: true })} color={a.text} />
-        <ActionPill icon="ios-share" label="Share" onPress={() => void share()} color={a.text} />
+        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(type) => void reaction.react(type)} color={a.text} />
+        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? t("mobile.content.saved", "Saved") : t("mobile.content.save", "Save")} active={save.on} onPress={() => void save.toggle()} color={a.text} />
+        <ActionPill icon="chat-bubble-outline" label={t("mobile.content.comments", "Comments")} count={commentCount} onPress={() => scrollRef.current?.scrollTo({ y: contentY.current + commentsY - 12, animated: true })} color={a.text} />
+        <ActionPill icon="ios-share" label={t("mobile.content.share", "Share")} onPress={() => void share()} color={a.text} />
       </View>
 
       {related.length ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title="✨ Related reads" actionLabel="All stories" onAction={() => router.push("/articles")} color={a.text} />
+          <SectionHeader title={t("mobile.articles.related", "✨ Related reads")} actionLabel={t("mobile.articles.allStories", "All stories")} onAction={() => router.push("/articles")} color={a.text} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
             {related.map((r) => (
               <ArticleRailCard key={r.id} article={r} onPress={() => router.push({ pathname: "/articles/[slug]", params: { slug: r.slug } })} />
@@ -243,6 +257,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
 
 export default function ArticleScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
+  const t = useT();
   const a = useArea("articles");
   const q = useArticle(slug);
 
@@ -255,10 +270,10 @@ export default function ArticleScreen() {
       ) : isApiError(q.error) && q.error.status === 404 ? (
         <EmptyState
           emoji="📭"
-          title="This story isn't here"
-          message="It may have been unpublished or the link is wrong."
+          title={t("mobile.articles.missingTitle", "This story isn't here")}
+          message={t("mobile.articles.missingMessage", "It may have been unpublished or the link is wrong.")}
           color={a.color}
-          actionLabel="Back to the magazine"
+          actionLabel={t("mobile.articles.backToMagazine", "Back to the magazine")}
           onAction={() => (router.canGoBack() ? router.back() : router.replace("/articles"))}
         />
       ) : (

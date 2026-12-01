@@ -6,6 +6,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { ReactionButton, useOptimisticReaction, type ReactionState } from "@/features/content";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Icon, RichText } from "@/ui";
@@ -33,11 +34,12 @@ export interface PostCommentRowProps {
 export const PostCommentRow = memo(function PostCommentRow({ comment, pending, onDelete, onEdit, onReacted }: PostCommentRowProps) {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("feed");
+  const t = useT();
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const anonymous = comment.isAnonymous;
-  const name = anonymous ? "Anonymous member" : comment.authorName;
+  const name = anonymous ? t("mobile.feed.anonymousMember", "Anonymous member") : comment.authorName;
   const canOpen = !anonymous && !!comment.authorId;
 
   const send = useCallback(
@@ -59,7 +61,7 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
         onPress={() => canOpen && router.push(comment.isOwn ? "/profile" : `/u/${comment.authorId}`)}
         disabled={!canOpen}
         accessibilityRole={canOpen ? "link" : "image"}
-        accessibilityLabel={canOpen ? `${name}. Open profile` : name}
+        accessibilityLabel={canOpen ? t("mobile.feed.authorOpenProfileA11y", "{name}. Open profile", { name }) : name}
         style={{ width: 44, minHeight: 44, alignItems: "center" }}
       >
         <Avatar uri={anonymous ? null : comment.authorAvatar} name={anonymous ? null : comment.authorName} anonymous={anonymous} size={36} color={a.color} />
@@ -71,25 +73,37 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
               {name}
             </AppText>
             <AppText variant="caption" tone="muted">
-              {pending ? "Sending…" : comment.isEdited ? `${timeAgo(comment.createdAt)} · edited` : timeAgo(comment.createdAt)}
+              {pending
+                ? t("mobile.feed.sending", "Sending…")
+                : comment.isEdited
+                  ? t("mobile.feed.timeEdited", "{time} · edited", { time: timeAgo(comment.createdAt) })
+                  : timeAgo(comment.createdAt)}
             </AppText>
           </View>
           <RichText text={tr.text ?? comment.body} selectable />
         </View>
         {!pending ? (
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, flexWrap: "wrap" }}>
-            <ReactionButton compact reaction={reaction.reaction} count={reaction.count} onReact={(t) => void reaction.react(t)} color={a.color} />
+            <ReactionButton compact reaction={reaction.reaction} count={reaction.count} onReact={(r) => void reaction.react(r)} color={a.color} />
             {tr.available ? (
               <Pressable
                 onPress={() => void tr.toggle()}
                 disabled={tr.pending}
                 accessibilityRole="button"
-                accessibilityLabel={tr.showing ? `Translated to ${tr.localeName}. Show original` : `Translate to ${tr.localeName}`}
+                accessibilityLabel={
+                  tr.showing
+                    ? t("mobile.feed.translatedShowOriginalA11y", "Translated to {language}. Show original", { language: tr.localeName })
+                    : t("mobile.feed.translateTo", "Translate to {language}", { language: tr.localeName })
+                }
                 style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 32, paddingHorizontal: spacing.xs }}
               >
                 {tr.pending ? <ActivityIndicator size="small" color={a.color} /> : <Icon name="translate" size={14} color={a.text} />}
                 <AppText variant="caption" style={{ color: a.text, fontWeight: "600" }}>
-                  {tr.pending ? "Translating…" : tr.showing ? `Translated to ${tr.localeName} · Show original` : "Translate"}
+                  {tr.pending
+                    ? t("mobile.feed.translating", "Translating…")
+                    : tr.showing
+                      ? t("mobile.feed.translatedShowOriginal", "Translated to {language} · Show original", { language: tr.localeName })
+                      : t("mobile.feed.translate", "Translate")}
                 </AppText>
               </Pressable>
             ) : null}
@@ -97,7 +111,7 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
             <Pressable
               onPress={() => setMenu(true)}
               accessibilityRole="button"
-              accessibilityLabel="More options for this comment"
+              accessibilityLabel={t("mobile.feed.commentMoreOptions", "More options for this comment")}
               hitSlop={6}
               style={{ width: 44, height: 32, alignItems: "center", justifyContent: "center" }}
             >
@@ -108,15 +122,15 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
       </View>
       <ActionSheet
         visible={menu}
-        title="Comment"
+        title={t("mobile.feed.menuComment", "Comment")}
         onClose={() => setMenu(false)}
         actions={
           comment.isOwn
             ? [
-                { label: "Edit comment", icon: "edit", onPress: () => setEditing(true) },
-                { label: "Delete comment", icon: "delete-outline", destructive: true, onPress: () => onDelete(comment) },
+                { label: t("mobile.feed.editComment", "Edit comment"), icon: "edit", onPress: () => setEditing(true) },
+                { label: t("mobile.feed.deleteComment", "Delete comment"), icon: "delete-outline", destructive: true, onPress: () => onDelete(comment) },
               ]
-            : [{ label: "Report comment", hint: "Private — the author isn't told who reported", icon: "flag", destructive: true, onPress: () => setReporting(true) }]
+            : [{ label: t("mobile.feed.reportComment", "Report comment"), hint: t("mobile.feed.reportPrivateHint", "Private — the author isn't told who reported"), icon: "flag", destructive: true, onPress: () => setReporting(true) }]
         }
       />
       {comment.isOwn ? (

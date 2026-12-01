@@ -112,7 +112,7 @@ export type PlatformUserUploadResponse =
   | { ok: true; url: string; thumbUrl: string | null; width: number | null; height: number | null }
   | { ok: false; error: string };
 
-/** GET /api/public/i18n/[locale] — UI strings for one enabled locale (unknown → en). Missing keys are absent. */
+/** GET /api/public/i18n/[locale] — UI strings for one enabled locale (unknown → en). Missing keys are absent. `?scope=app` → only `mobile.*` + `error.*` keys (the mobile app). */
 export interface PlatformI18nCatalogue {
   locale: string;
   direction: "LTR" | "RTL";
@@ -457,6 +457,16 @@ export namespace Account {
   }
   export interface AccountNotificationsResponse { items: AccountNotification[]; nextCursor: string | null; unread: number }
   export interface AccountMarkNotificationsReadRequest { ids?: string[] }
+  /* push tokens (src/app/api/user/push-tokens, src/lib/push.ts) */
+  export type AccountPushPlatform = "ios" | "android" | "web";
+  /** POST /api/user/push-tokens. token must be `ExponentPushToken[…]` or `ExpoPushToken[…]`. */
+  export interface AccountRegisterPushTokenRequest { token: string; platform: AccountPushPlatform }
+  export interface AccountRegisterPushTokenResponse { ok: true }
+  /** DELETE /api/user/push-tokens (JSON body). */
+  export interface AccountUnregisterPushTokenRequest { token: string }
+  export interface AccountUnregisterPushTokenResponse { ok: true; removed: boolean }
+  /** `data` on every push sent by the server; `url` = the notification's actionUrl (web path) or null. */
+  export interface AccountPushData { url: string | null }
 
   /* ── sidebar ────────────────────────────────────────── */
   export type AccountStreakKind = "SOBER" | "MEDITATION" | "VOLUNTEERING" | "JOURNALING" | "CUSTOM";
@@ -3675,8 +3685,26 @@ export namespace AdminCore {
     locale: string;
     filter?: "all" | "missing" | "machine" | "reviewed" | "stale";
     q?: string;
+    /** "app" = mobile app strings (keys `mobile.*`), "web" = the rest. Default "all". */
+    scope?: "all" | "web" | "app";
     take?: number; // 1..200, default 50
     skip?: number;
+  }
+  /** POST /api/admin/translations/mobile-strings (OWNER/ADMIN). Keys must be `mobile.<area>.<name>`; context is stored as `mobile:…`. */
+  export interface AdminMobileString { key: string; english: string; context?: string | null }
+  export interface AdminMobileStringsRequest { strings: AdminMobileString[]; dryRun?: boolean; prune?: boolean }
+  export interface AdminMobileStringsResponse {
+    ok: true;
+    dryRun: boolean;
+    received: number;
+    added: string[];
+    /** English changed: existing translations are now stale. */
+    changed: string[];
+    unchanged: number;
+    /** `mobile.` keys no longer sent (deleted only with prune). */
+    removed: string[];
+    wrote: number;
+    pruned: number;
   }
   export interface AdminStringsResponse { rows: AdminTranslationString[]; total: number }
   export interface AdminStringSaveRequest { stringId: string; locale: string; value?: string; action?: "review" }

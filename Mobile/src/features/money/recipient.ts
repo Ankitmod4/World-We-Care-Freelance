@@ -7,6 +7,7 @@
  *  - charity  → WorldWeCare itself
  */
 import type { Href } from "expo-router";
+import { msg, type Msg } from "@/lib/i18n";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 export type RecipientKind = "charity" | "campaign" | "event" | "live" | "member";
@@ -53,21 +54,31 @@ export function checkoutTarget(t: DonateTarget): Pick<PM.DonationCheckoutRequest
   }
 }
 
-export const KIND_META: Record<RecipientKind, { emoji: string; label: string; note: string }> = {
-  charity: { emoji: "🌍", label: "World We Care", note: "Supports the whole community — events, places and wellbeing programmes." },
-  campaign: { emoji: "📣", label: "Campaign", note: "Your gift is earmarked for this campaign." },
-  event: { emoji: "📅", label: "Event", note: "Your gift goes to the event's host." },
-  live: { emoji: "🎥", label: "Live broadcast", note: "Your gift goes to the person on air right now." },
-  member: { emoji: "🙂", label: "Member", note: "Your gift goes straight to this member." },
+/** `label` / `note` are `msg()`s: translate with `t.msg(...)`. The charity label is the brand name. */
+export const KIND_META: Record<RecipientKind, { emoji: string; label: Msg; note: Msg }> = {
+  charity: {
+    emoji: "🌍",
+    label: msg("mobile.money.kindCharity", "World We Care"),
+    note: msg("mobile.money.kindCharityNote", "Supports the whole community — events, places and wellbeing programmes."),
+  },
+  campaign: { emoji: "📣", label: msg("mobile.money.kindCampaign", "Campaign"), note: msg("mobile.money.kindCampaignNote", "Your gift is earmarked for this campaign.") },
+  event: { emoji: "📅", label: msg("mobile.money.kindEvent", "Event"), note: msg("mobile.money.kindEventNote", "Your gift goes to the event's host.") },
+  live: { emoji: "🎥", label: msg("mobile.money.kindLive", "Live broadcast"), note: msg("mobile.money.kindLiveNote", "Your gift goes to the person on air right now.") },
+  member: { emoji: "🙂", label: msg("mobile.money.kindMember", "Member"), note: msg("mobile.money.kindMemberNote", "Your gift goes straight to this member.") },
 };
 
-/** "Back to …" after giving: the cause screen when we know it, else nothing. */
-export function backHref(t: DonateTarget, returnTo: PM.DonationSessionResponse["returnTo"] | null): { href: Href; label: string } | null {
-  if (returnTo?.kind === "campaign") return { href: returnTo.href as Href, label: "Back to the campaign" };
-  if (returnTo?.kind === "event") return { href: returnTo.href as Href, label: "Back to the event" };
-  if (t.slug && t.kind === "campaign") return { href: `/campaigns/${t.slug}`, label: "Back to the campaign" };
-  if (t.slug && t.kind === "event") return { href: `/events/${t.slug}`, label: "Back to the event" };
-  if (t.slug && t.kind === "live") return { href: `/live/${t.slug}`, label: "Back to the broadcast" };
-  if (t.id && t.kind === "member") return { href: `/u/${t.id}`, label: "Back to their profile" };
+const BACK_CAMPAIGN = msg("mobile.money.backToCampaign", "Back to the campaign");
+const BACK_EVENT = msg("mobile.money.backToEvent", "Back to the event");
+const BACK_LIVE = msg("mobile.money.backToBroadcast", "Back to the broadcast");
+const BACK_MEMBER = msg("mobile.money.backToProfile", "Back to their profile");
+
+/** "Back to …" after giving: the cause screen when we know it, else nothing. `label` is a `msg()`. */
+export function backHref(t: DonateTarget, returnTo: PM.DonationSessionResponse["returnTo"] | null): { href: Href; label: Msg } | null {
+  if (returnTo?.kind === "campaign") return { href: returnTo.href as Href, label: BACK_CAMPAIGN };
+  if (returnTo?.kind === "event") return { href: returnTo.href as Href, label: BACK_EVENT };
+  if (t.slug && t.kind === "campaign") return { href: `/campaigns/${t.slug}`, label: BACK_CAMPAIGN };
+  if (t.slug && t.kind === "event") return { href: `/events/${t.slug}`, label: BACK_EVENT };
+  if (t.slug && t.kind === "live") return { href: `/live/${t.slug}`, label: BACK_LIVE };
+  if (t.id && t.kind === "member") return { href: `/u/${t.id}`, label: BACK_MEMBER };
   return null;
 }

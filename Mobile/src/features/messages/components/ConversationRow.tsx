@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, StatusPill } from "@/ui";
@@ -14,16 +15,21 @@ export interface ConversationRowProps {
 /** Inbox row: avatar (with unread dot), name, "You: …" preview, time, unread bubble, "Request" pill. */
 export const ConversationRow = memo(function ConversationRow({ conversation: c, meId, onPress }: ConversationRowProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("messages");
   const unread = c.unread > 0;
   const mine = !!meId && c.lastSenderId === meId;
-  const preview = c.lastMessageText ? `${mine ? "You: " : ""}${c.lastMessageText}` : "Say hello 👋";
+  const preview = c.lastMessageText
+    ? mine
+      ? t("mobile.messages.previewYou", "You: {text}", { text: c.lastMessageText })
+      : c.lastMessageText
+    : t("mobile.messages.previewEmpty", "Say hello 👋");
   const when = timeAgo(c.lastMessageAt);
 
   const label = [
     c.otherName,
-    c.isAccepted ? null : "message request",
-    unread ? `${c.unread} unread` : null,
+    c.isAccepted ? null : t("mobile.messages.requestA11y", "message request"),
+    unread ? t.plural("mobile.messages.unreadA11y", c.unread, { one: "{count} unread", other: "{count} unread" }) : null,
     preview,
     when,
   ]
@@ -35,7 +41,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation: c, 
       onPress={() => onPress(c)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="Opens the conversation"
+      accessibilityHint={t("mobile.messages.openConversationHint", "Opens the conversation")}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
@@ -73,7 +79,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation: c, 
           <AppText variant="cardTitle" numberOfLines={1} style={{ flexShrink: 1, fontWeight: unread ? "800" : "700" }}>
             {c.otherName}
           </AppText>
-          {!c.isAccepted ? <StatusPill label="Request" color={statusColors.warning} /> : null}
+          {!c.isAccepted ? <StatusPill label={t("mobile.messages.requestPill", "Request")} color={statusColors.warning} /> : null}
           <View style={{ flex: 1 }} />
           <AppText variant="caption" style={{ color: unread ? a.text : colors.textSubtle, fontWeight: unread ? "700" : "400" }}>
             {when}

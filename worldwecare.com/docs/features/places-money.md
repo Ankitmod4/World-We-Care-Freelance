@@ -220,6 +220,10 @@ Conventions in this module:
   - `distanceKm` is the great-circle distance in km. It is null when there is no viewport or the place has no coordinates.
   - The read path never geocodes.
 - **Edge cases / notes for the mobile app:** Page-based pagination (`page`/`perPage`, max 200). With a viewport, the distance sort only applies inside one page. Use `perPage=200` on the map, as the web does. `coverUrl` is a relative `/uploads/...` path, so prefix it with the site origin. Directions on the web link to OpenStreetMap (`directionsUrl()` in `places.ts`). Mobile can open the native maps app with lat/lng.
+- **Mobile app (implemented):** `Mobile/src/app/(app)/places/index.tsx`, `Mobile/src/features/places/{hooks,location,format}.ts`, `components/{PlacesMap,PlacesMap.web,NearMeControls,MapPlaceSheet}.tsx`.
+  - **Near me:** a chip explains why location is needed, then asks for foreground permission (`expo-location`). Refused → a notice with "Try again", or "Open settings" once the OS won't ask again. The fix is kept in memory for the app session only. Tapping the chip again forgets it. Radius pills 5 / 10 / 25 / 50 km. The list is fetched with `lat`/`lng`/`km` and `perPage=200`. The app then sorts every loaded page by `distanceKm` and drops results in the corners of the server's square box, so "within 10 km" holds. Cards show "1.2 km away" only while Near me is on.
+  - **List | Map toggle:** the map fetches `mappable=1&perPage=200` with the same filters (plus the Near me centre, if on). Native (`react-native-maps`, Apple Maps on iOS, Google Maps on Android) shows one pin per place, coloured by the type's `colour`, and the user's dot when permission is granted. It fits the results and has a "show all" button. Tapping a pin opens a bottom card with "View details" and "Directions". The web has no `react-native-maps`. It shows an OpenStreetMap embed framed on the results, with pin chips to focus one place, the same card, and "Open in OpenStreetMap".
+  - Android needs `GOOGLE_MAPS_API_KEY` at build time (`app.config.ts`). Builds without it, other than Expo Go, show an "Open in Maps" fallback instead of the map.
 - **Status:** ✅ Complete
 
 ## Places → Place detail
@@ -234,7 +238,8 @@ Conventions in this module:
 - **API(s):** `GET /api/user/places/[slug]` (folder `[id]`, takes the slug) → `{ place: PlaceDetail }` from `getPlaceBySlug(slug, viewerId)`; APPROVED only, 404 otherwise; counts a view. Types: `PlacesMoney.PlaceDetailResponse`.
 - **Form fields:** n/a
 - **Business rules:** Hours are parsed defensively. Malformed entries are dropped, and `day` must be 0..6 (0 = Sunday). The view count increment is fire-and-forget.
-- **Edge cases / notes for the mobile app:** Until a detail API exists, mobile can show only the card fields from the list endpoint. Or it can open the web page in a WebView.
+- **Edge cases / notes for the mobile app:** Use `GET /api/user/places/[slug]` (above). Fetching it counts a view, so don't refetch on focus.
+- **Mobile app (implemented):** when the place has coordinates, the "Where to find it" card shows a small static map: native `MapView` in lite mode (a non-interactive map on iOS), or an OpenStreetMap embed on the web. Tapping it shows the place in the maps app. "Directions" opens Apple Maps on iOS and Google Maps directions on Android (`geo:` for "Open in maps"). The web uses OpenStreetMap.
 - **Status:** ✅ Complete (API added for the app)
 
 ## Places → Submit a place
@@ -298,6 +303,7 @@ Conventions in this module:
   - Side effect: an admin notification `PLACE_PENDING` goes to all admins (`places-admin.ts:382`).
   - Statuses: `PENDING → APPROVED | REJECTED` (admin). `CLOSED` exists in the enum but no member flow uses it. On approval a chat room is created for the place, and the submitter gets an in-app notification (`places-admin.ts:415`).
 - **Edge cases / notes for the mobile app:** There is no "my submissions" endpoint, so a member cannot see their pending places. No rate limit.
+- **Mobile app (implemented):** "Use my current location" in step 2 gets a fresh position fix and reverse-geocodes it. Native uses the OS geocoder; the web uses OpenStreetMap Nominatim. The address, town, postcode, country (matched by ISO code) and region (matched by name once the country's regions load) are filled in for the member to check. Members can't send coordinates (the server ignores them), so only the address is sent, and the server geocodes it as usual.
 - **Status:** ✅ Complete
 
 ## Places → Save / unsave a place

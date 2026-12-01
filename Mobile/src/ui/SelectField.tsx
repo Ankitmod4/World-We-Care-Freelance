@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
@@ -35,15 +36,18 @@ export function SelectField<T extends string>({
   value,
   options,
   onChange,
-  placeholder = "Choose…",
+  placeholder: placeholderProp,
   onClear,
-  clearLabel = "None",
+  clearLabel: clearLabelProp,
   error,
   hint,
   searchable,
   disabled,
 }: SelectFieldProps<T>) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
+  const placeholder = placeholderProp ?? t("mobile.ui.choose", "Choose…");
+  const clearLabel = clearLabelProp ?? t("mobile.ui.none", "None");
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
@@ -52,8 +56,8 @@ export function SelectField<T extends string>({
   const wide = width >= 640;
 
   const filtered = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return t ? options.filter((o) => o.label.toLowerCase().includes(t)) : options;
+    const needle = q.trim().toLowerCase();
+    return needle ? options.filter((o) => o.label.toLowerCase().includes(needle)) : options;
   }, [options, q]);
 
   const close = () => {
@@ -99,7 +103,7 @@ export function SelectField<T extends string>({
       ) : null}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: wide ? "center" : "flex-end", alignItems: "center" }} onPress={close} accessibilityLabel="Close">
+        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: wide ? "center" : "flex-end", alignItems: "center" }} onPress={close} accessibilityLabel={t("mobile.ui.close", "Close")}>
           <Pressable
             onPress={() => undefined}
             style={{
@@ -120,11 +124,11 @@ export function SelectField<T extends string>({
               <AppText variant="section" style={{ flex: 1 }}>
                 {label}
               </AppText>
-              <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={spacing.md}>
+              <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t("mobile.ui.close", "Close")} hitSlop={spacing.md}>
                 <Icon name="close" size={22} />
               </Pressable>
             </View>
-            {searchable ? <SearchField value={q} onChangeText={setQ} label={`Search ${label}`} placeholder="Search" /> : null}
+            {searchable ? <SearchField value={q} onChangeText={setQ} label={t("mobile.ui.searchLabel", "Search {label}", { label })} placeholder={t("mobile.ui.search", "Search")} /> : null}
             <FlatList
               data={filtered}
               keyExtractor={(o) => o.value}
@@ -176,7 +180,7 @@ export function SelectField<T extends string>({
                   </Pressable>
                 );
               }}
-              ListEmptyComponent={<AppText tone="muted">No matches.</AppText>}
+              ListEmptyComponent={<AppText tone="muted">{t("mobile.ui.noMatches", "No matches.")}</AppText>}
             />
           </Pressable>
         </Pressable>

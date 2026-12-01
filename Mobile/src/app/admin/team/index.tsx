@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { adminKey, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, ROLE_LABEL, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -25,15 +26,16 @@ import {
 import type { AdminCore } from "@/types/api-types";
 
 type Role = AdminCore.AdminRole;
-const ROLE_INFO: Record<Role, { label: string; hint: string }> = {
-  OWNER: { label: "Owner", hint: "Everything, including the team and payment keys." },
-  ADMIN: { label: "Admin", hint: "Everything except the team and payment keys." },
-  MODERATOR: { label: "Moderator", hint: "Moderation and content; no money or team." },
+const ROLE_HINT: Record<Role, Msg> = {
+  OWNER: msg("mobile.admin.team.roleHintOwner", "Everything, including the team and payment keys."),
+  ADMIN: msg("mobile.admin.team.roleHintAdmin", "Everything except the team and payment keys."),
+  MODERATOR: msg("mobile.admin.team.roleHintModerator", "Moderation and content; no money or team."),
 };
 
 export default function AdminTeam() {
   const { colors, spacing, radius } = useTheme();
   const { width } = useWindowDimensions();
+  const t = useT();
   const a = useArea("admin");
   const [q, setQ] = useState("");
   const [role, setRole] = useState<"all" | Role>("all");
@@ -47,10 +49,10 @@ export default function AdminTeam() {
     onSuccess: (r) => {
       setInvite(null);
       void confirmAction({
-        title: `${r.item.displayName} can sign in now`,
-        message: `Their password is:\n\n${r.initialPassword}\n\nCopy it now and share it securely — it won't be shown again.`,
-        confirmText: "I've copied it",
-        cancelText: "Close",
+        title: t("mobile.admin.team.createdTitle", "{name} can sign in now", { name: r.item.displayName }),
+        message: t("mobile.admin.team.createdMessage", "Their password is:\n\n{password}\n\nCopy it now and share it securely — it won't be shown again.", { password: r.initialPassword }),
+        confirmText: t("mobile.admin.team.copied", "I've copied it"),
+        cancelText: t("mobile.admin.team.close", "Close"),
       });
     },
   });
@@ -59,11 +61,11 @@ export default function AdminTeam() {
   const inv = invite;
   const err = inv
     ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inv.email.trim())
-      ? "Enter a valid email."
+      ? t("mobile.admin.team.emailInvalid", "Enter a valid email.")
       : inv.displayName.trim().length < 2 || inv.displayName.trim().length > 60
-        ? "Name must be 2–60 characters."
+        ? t("mobile.admin.team.nameLength", "Name must be 2–60 characters.")
         : inv.password && inv.password.length < 8
-          ? "Password must be at least 8 characters (or leave it blank to generate one)."
+          ? t("mobile.admin.team.passwordLength", "Password must be at least 8 characters (or leave it blank to generate one).")
           : null
     : null;
 
@@ -71,22 +73,22 @@ export default function AdminTeam() {
     <>
       <PageList
         area="admin"
-        title="Admin team 🛡️"
-        subtitle={d ? `${d.total} staff account${d.total === 1 ? "" : "s"}` : undefined}
-        action={canManage ? { label: "Invite", icon: "person-add-alt", onPress: () => setInvite({ email: "", displayName: "", password: "", role: "MODERATOR" }) } : undefined}
+        title={t("mobile.admin.team.title", "Admin team 🛡️")}
+        subtitle={d ? t.plural("mobile.admin.team.count", d.total, { one: "{count} staff account", other: "{count} staff accounts" }) : undefined}
+        action={canManage ? { label: t("mobile.admin.team.invite", "Invite"), icon: "person-add-alt", onPress: () => setInvite({ email: "", displayName: "", password: "", role: "MODERATOR" }) } : undefined}
         controls={
           <View style={{ gap: spacing.sm }}>
-            <SearchField value={q} onChangeText={(t) => { setQ(t); setPage(1); }} label="Search admins" placeholder="Search name or email" />
+            <SearchField value={q} onChangeText={(v) => { setQ(v); setPage(1); }} label={t("mobile.admin.team.searchLabel", "Search admins")} placeholder={t("mobile.admin.team.searchPlaceholder", "Search name or email")} />
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {(["all", "OWNER", "ADMIN", "MODERATOR"] as const).map((r) => (
-                <Chip key={r} label={r === "all" ? "All roles" : ROLE_INFO[r].label} color={a.color} activeColor={a.strong} textColor={a.text} active={role === r} onPress={() => { setRole(r); setPage(1); }} />
+                <Chip key={r} label={r === "all" ? t("mobile.admin.team.allRoles", "All roles") : ROLE_LABEL[r]} color={a.color} activeColor={a.strong} textColor={a.text} active={role === r} onPress={() => { setRole(r); setPage(1); }} />
               ))}
             </View>
             <SegmentedControl
               options={[
-                { value: "all", label: "All" },
-                { value: "active", label: "Active" },
-                { value: "inactive", label: "Deactivated" },
+                { value: "all", label: t("mobile.admin.team.filterAll", "All") },
+                { value: "active", label: t("mobile.admin.team.filterActive", "Active") },
+                { value: "inactive", label: t("mobile.admin.team.filterDeactivated", "Deactivated") },
               ]}
               value={status}
               onChange={(v) => { setStatus(v); setPage(1); }}
@@ -97,7 +99,7 @@ export default function AdminTeam() {
         data={d?.items ?? []}
         keyExtractor={(m) => m.id}
         renderItem={({ item: m }) => (
-          <Card onPress={() => router.push({ pathname: "/admin/team/[id]", params: { id: m.id } })} accessibilityLabel={`${m.displayName}, ${ROLE_INFO[m.role].label}`} color={a.color}>
+          <Card onPress={() => router.push({ pathname: "/admin/team/[id]", params: { id: m.id } })} accessibilityLabel={`${m.displayName}, ${ROLE_LABEL[m.role]}`} color={a.color}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
               <Avatar name={m.displayName} size={44} color={a.color} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -106,18 +108,18 @@ export default function AdminTeam() {
                   {m.email}
                 </AppText>
                 <AppText variant="caption" style={{ color: colors.textSubtle }}>
-                  {m.lastLoginAt ? `Last signed in ${timeAgo(m.lastLoginAt)}` : "Never signed in"}
+                  {m.lastLoginAt ? t("mobile.admin.team.lastSignedIn", "Last signed in {when}", { when: timeAgo(m.lastLoginAt) }) : t("mobile.admin.team.neverSignedIn", "Never signed in")}
                 </AppText>
               </View>
               <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-                <StatusPill label={ROLE_INFO[m.role].label} color={m.role === "OWNER" ? a.strong : m.role === "ADMIN" ? a.color : a.second} />
-                {!m.isActive ? <StatusPill label="Deactivated" color={statusColors.neutral} /> : null}
+                <StatusPill label={ROLE_LABEL[m.role]} color={m.role === "OWNER" ? a.strong : m.role === "ADMIN" ? a.color : a.second} />
+                {!m.isActive ? <StatusPill label={t("mobile.admin.team.deactivated", "Deactivated")} color={statusColors.neutral} /> : null}
               </View>
             </View>
           </Card>
         )}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-        ListEmptyComponent={list.isPending ? <LoadingView /> : list.isError ? <ErrorView error={list.error} onRetry={() => list.refetch()} /> : <EmptyState emoji="🛡️" title="Nobody matches" message="Try another filter." color={a.color} />}
+        ListEmptyComponent={list.isPending ? <LoadingView /> : list.isError ? <ErrorView error={list.error} onRetry={() => list.refetch()} /> : <EmptyState emoji="🛡️" title={t("mobile.admin.team.emptyTitle", "Nobody matches")} message={t("mobile.admin.team.emptyHint", "Try another filter.")} color={a.color} />}
         ListFooterComponent={d ? <Pager page={d.page} pageCount={d.totalPages} total={d.total} onPage={setPage} color={a.color} /> : undefined}
         refreshing={list.isRefetching}
         onRefresh={() => void list.refetch()}
@@ -130,20 +132,20 @@ export default function AdminTeam() {
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <AppText variant="section" style={{ flex: 1 }}>
-                    Invite an admin
+                    {t("mobile.admin.team.inviteTitle", "Invite an admin")}
                   </AppText>
-                  <Pressable onPress={() => setInvite(null)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={spacing.md}>
+                  <Pressable onPress={() => setInvite(null)} accessibilityRole="button" accessibilityLabel={t("mobile.admin.team.close", "Close")} hitSlop={spacing.md}>
                     <Icon name="close" size={22} />
                   </Pressable>
                 </View>
                 <AppText variant="caption" tone="muted">
-                  Only an owner can invite. Admin accounts are separate from member accounts.
+                  {t("mobile.admin.team.inviteHint", "Only an owner can invite. Admin accounts are separate from member accounts.")}
                 </AppText>
-                <TextField label="Email" value={inv.email} onChangeText={(t) => setInvite({ ...inv, email: t })} autoCapitalize="none" keyboardType="email-address" />
-                <TextField label="Name" value={inv.displayName} onChangeText={(t) => setInvite({ ...inv, displayName: t })} maxLength={60} />
-                <TextField label="Password (optional)" value={inv.password} onChangeText={(t) => setInvite({ ...inv, password: t })} secureTextEntry hint="Leave blank and a strong one is generated." />
+                <TextField label={t("mobile.admin.team.email", "Email")} value={inv.email} onChangeText={(v) => setInvite({ ...inv, email: v })} autoCapitalize="none" keyboardType="email-address" />
+                <TextField label={t("mobile.admin.team.name", "Name")} value={inv.displayName} onChangeText={(v) => setInvite({ ...inv, displayName: v })} maxLength={60} />
+                <TextField label={t("mobile.admin.team.passwordOptional", "Password (optional)")} value={inv.password} onChangeText={(v) => setInvite({ ...inv, password: v })} secureTextEntry hint={t("mobile.admin.team.passwordHint", "Leave blank and a strong one is generated.")} />
                 <View style={{ gap: spacing.sm }}>
-                  <AppText variant="label">Role</AppText>
+                  <AppText variant="label">{t("mobile.admin.team.role", "Role")}</AppText>
                   {(["MODERATOR", "ADMIN", "OWNER"] as const).map((r) => (
                     <Pressable
                       key={r}
@@ -154,12 +156,12 @@ export default function AdminTeam() {
                     >
                       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                         <AppText variant="label" style={{ flex: 1 }}>
-                          {ROLE_INFO[r].label}
+                          {ROLE_LABEL[r]}
                         </AppText>
                         {inv.role === r ? <Icon name="check-circle" size={18} color={a.color} /> : null}
                       </View>
                       <AppText variant="caption" tone="muted">
-                        {ROLE_INFO[r].hint}
+                        {t.msg(ROLE_HINT[r])}
                       </AppText>
                     </Pressable>
                   ))}
@@ -170,8 +172,8 @@ export default function AdminTeam() {
                   </AppText>
                 ) : null}
                 <GradientButton
-                  title="Create admin account"
-                  loadingTitle="Creating…"
+                  title={t("mobile.admin.team.createSubmit", "Create admin account")}
+                  loadingTitle={t("mobile.admin.team.creating", "Creating…")}
                   loading={create.isPending}
                   disabled={!!err}
                   gradient={[a.strong, a.deep]}

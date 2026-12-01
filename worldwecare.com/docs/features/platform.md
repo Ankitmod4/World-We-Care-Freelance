@@ -39,8 +39,10 @@ These names come from a grep of `process.env.*` across `src/`, `prisma/`, `scrip
 | `FFMPEG_SHA256` | Expected archive digest for the managed install | `src/lib/ffmpeg.ts` |
 | `MAX_UPLOAD_BODY_MB` | **Build-time** request body ceiling. Allowed range 16–65536, default 2048. next.config sets Next's limit to this value +256 MB | `src/lib/upload-limits.ts`, `next.config.ts` |
 | `NODE_ENV` | `production` turns on `Secure` cookies. `development` turns on Prisma warn logs | `src/lib/session.ts`, `src/lib/db.ts` |
+| `APPLE_TEAM_ID` | Apple Developer Team ID. Builds `/.well-known/apple-app-site-association` (iOS universal links); the route returns 404 when unset | `src/lib/app-links.ts` |
+| `ANDROID_CERT_SHA256` | Comma-separated SHA-256 signing-certificate fingerprints (EAS/upload key **and** the Play app-signing key). Builds `/.well-known/assetlinks.json`; 404 when unset | `src/lib/app-links.ts` |
 
-Total: **16** variables.
+Total: **18** variables.
 
 ### A.2 DB settings (`PlatformSetting` table, `platform_settings`)
 Settings are key/value JSON rows. The group is the prefix before the first `.` (`src/lib/settings.ts#setSettings`). Reads go through an in-process cache. The TTL comes from `cache.defaultTtlSeconds` (default 30 s, clamped to 5–3600). Every write clears the cache. Starting values are seeded by `prisma/seed.ts`. Each route accepts only the keys on its own allow-list.
@@ -67,6 +69,7 @@ Settings are key/value JSON rows. The group is the prefix before the first `.` (
 | `payments.enabled`, `payments.mode` (test/live), `payments.publishableKey`, `payments.secretKey` (sealed), `payments.webhookSecret` (sealed), `payments.currency` ("usd"), `payments.creditRecipient` (net/gross), `payments.payoutFeeBasisPoints` (100), `payments.payoutMinCents` (1000), `payments.payoutHoldDays` (14), `payments.payoutMethods` (["PAYPAL","BANK"]), `payments.minDonationCents` (100), `payments.maxDonationCents` (500000) | Stripe and payout policy. Defaults are `PAYMENT_DEFAULTS` in `src/lib/payments.ts` | code | GET: any money admin. PUT: **OWNER only**, via `/api/admin/payments/settings`. Key prefixes are validated |
 | `translation.googleApiKey` | Google Translate key (wins over the env var) | "" | admin translations routes (`src/lib/translations-admin.ts`) |
 | `translation.showPicker` | Shows the language picker in the web UI | true | admin translations routes |
+| `push.enabled` | Kill switch for mobile push (Expo). Absent = on | true (code) | ⚠️ no admin UI yet; set the row directly |
 | `media.ffmpegPath`, `media.ffprobePath`, `media.ffmpegInstalledAt`, `media.ffmpegArchiveSha256`, `media.ffmpegSource` | Written by the admin managed-ffmpeg installer | "" | `src/lib/ffmpeg.ts` (admin media tools) |
 
 **Mobile relevance:** mobile only sees the effects of these settings: upload limits (`GET /api/user/upload/video` returns `maxMB`/`maxSeconds`), donation config (`/api/public/donations/config`), and stream limits.
@@ -203,6 +206,12 @@ Mobile: send both cookies (`wwc-user-session`, `wwc-user-verified`). Treat `need
 ## E. Email templates
 Templates live in the `EmailTemplate` table. Admins edit them at `/admin/settings/email-templates` (`/api/admin/email-templates*`). The first four slugs are protected from deletion (`PROTECTED_SLUGS` in `src/app/api/admin/email-templates/[id]/route.ts`). Seeds only create missing templates, so admin edits are never overwritten. Links in emails point at **web** URLs. The app has matching screens (`/verify`, `/verify-email-change`, `/reset-password`) backed by `POST /api/user/auth/verify-email`, `POST /api/user/auth/confirm-email-change` and `POST /api/user/auth/reset-password`; they open from `worldwecare://…` links, and from the website URLs once iOS universal links / Android app links are configured for the production domain.
 
+**App links.** The verification files are route handlers built from env, so nothing secret is committed:
+- `GET /.well-known/apple-app-site-association` (`application/json`, no extension, no redirect): `applinks.details[0].appIDs = ["<APPLE_TEAM_ID>.com.worldwecare.app"]`, with components for each of `/verify`, `/verify-email-change`, `/reset-password`, `/post`, `/events`, `/articles`, `/places`, `/chatrooms`, `/messages`, `/live`, `/u` (exact and `/*`), plus `webcredentials`. Returns 404 when `APPLE_TEAM_ID` is unset.
+- `GET /.well-known/assetlinks.json`: `delegate_permission/common.handle_all_urls` for package `com.worldwecare.app` with the fingerprints from `ANDROID_CERT_SHA256`. Returns 404 when unset.
+- Source: `src/lib/app-links.ts`. The path list mirrors the Android intent filters in `Mobile/app.config.ts`; keep them in step. Middleware exempts `/.well-known` from the verification gate so these never redirect.
+- Mobile side: `Mobile/app.config.ts` adds `ios.associatedDomains` (`applinks:<domain>`, `applinks:www.<domain>`) and Android `intentFilters` (autoVerify) from `EXPO_PUBLIC_APP_DOMAIN`. Needs a dev/store build, and the site must be served over HTTPS on that domain.
+
 | Slug | Seeded by | Trigger (sender) | Recipient | Variables | Subject (seed) |
 |---|---|---|---|---|---|
 | `welcome` | `prisma/seed.ts` | Once, right after a member first confirms their email (`confirmEmailToken` in `src/lib/verification.ts`, used by `/verify` and `POST /api/user/auth/verify-email`). Best-effort. Also available through admin "send email" or "test" | Member | name, email, siteName, appUrl | "Welcome to {{siteName}}, {{name}}" |
@@ -217,7 +226,7 @@ Admin tools: `POST /api/admin/users/[id]/send-email` sends any template to a use
 ---
 
 ## F. In-app notification types
-`UserNotification` rows are created by `createUserNotification` / `createManyUserNotifications` (`src/lib/notifications.ts`). Both are best-effort and never throw. Members read them with `GET /api/user/notifications?cursor=&limit=` (limit 10–50, default 25; keyset cursor `<ISO>_<id>`; response `{items,nextCursor,unread}`) and mark them read with `POST /api/user/notifications/read` (`ids?`; omit to mark all). **No push and no SSE for member notifications. Mobile must poll.** `actionUrl` values are web paths that mobile has to map to screens.
+`UserNotification` rows are created by `createUserNotification` / `createManyUserNotifications` (`src/lib/notifications.ts`). Both are best-effort and never throw. Members read them with `GET /api/user/notifications?cursor=&limit=` (limit 10–50, default 25; keyset cursor `<ISO>_<id>`; response `{items,nextCursor,unread}`) and mark them read with `POST /api/user/notifications/read` (`ids?`; omit to mark all). **Push:** after the row is written, both helpers fire-and-forget `sendPushToUsers` (`src/lib/push.ts`). It posts to the Expo push API (`https://exp.host/--/api/v2/push/send`, chunks of 100, 5 s timeout, never throws) for every `DevicePushToken` of the recipients. Payload: `title`, `body`, `data: { url: actionUrl }`, Android channel `default`. Tickets with `DeviceNotRegistered` delete the token. Kill switch: setting `push.enabled` (default true). Inactive and banned users are skipped; their tokens are removed on deactivate, delete, admin ban and admin delete. DMs deliberately create no notification, and so no push. Devices register with `POST /api/user/push-tokens` and unregister with `DELETE /api/user/push-tokens` (account.md → Notifications → Push). There is still **no SSE for member notifications**: the web polls, and the app also refreshes the inbox when a push arrives. `actionUrl` values are web paths that mobile maps to screens (`Mobile/src/lib/utils/web-path.ts`), falling back to the Notifications tab.
 
 ### F.1 UserNotifType (member)
 | Type | Created by | Recipient | Title / body |
@@ -297,6 +306,7 @@ Source: `src/lib/video-upload.ts`, `src/lib/video.ts`, `src/lib/video-status.ts`
 - **UI strings:** `TranslationString` (dotted `key`, `english`, `sourceHash`, `context`) and `Translation` (per locale; `source` GOOGLE/HUMAN; `reviewedAt`). `scripts/extract-strings.ts` (`i18n:extract`) loads keys from the source code. Admins manage them under `/api/admin/translations/*` (locales, strings, extract, translate, content). Machine translation uses Google.
 - **How clients get them:** `src/app/layout.tsx` reads the `wwc-locale` cookie, resolves it to an enabled locale (unknown codes fall back to `en`), loads that locale's messages with `getMessages()` (per-process cache, 60 s TTL, cleared on admin save), and passes them to `<LocaleProvider>`. The web picker sets the cookie client-side (`max-age` 1 year). The picker is shown only when `translation.showPicker` is on.
 - **API for apps:** `GET /api/public/locales` lists the enabled locales; `GET /api/public/i18n/<code>` returns `{ locale, direction, messages }` for one (unknown or disabled codes fall back to `en`; missing keys are absent, so fall back to English). Cached 60 s.
+- **Mobile app strings:** the app pushes its own UI strings (keys `mobile.<area>.<name>`, `context` `mobile:<file>`) with `POST /api/admin/translations/mobile-strings` `{ strings:[{key,english,context}], dryRun?, prune? }` (OWNER/ADMIN; `npm run i18n:push-mobile` in `Mobile/`, see `Mobile/docs/i18n.md`). Changed English makes translations stale, the same as the web extractor. The web extractor's `--prune` never removes `mobile.` keys. The admin list takes `scope=web|app`. The app loads `GET /api/public/i18n/<code>?scope=app` (only `mobile.*` + `error.*`) and sends `x-wwc-locale` when its language isn't English.
 - **Member content:** `POST /api/user/translate-content` `{ refs:[{kind,id,field}] }` translates content on demand into the viewer's locale. It works signed out, is rate-limited per IP, and caches results in `ContentTranslation`.
 
 ---
@@ -305,7 +315,7 @@ Source: `src/lib/video-upload.ts`, `src/lib/video.ts`, `src/lib/video-status.ts`
 **Gaps**
 1. The digest has no scheduler; the operator must add an hourly cron.
 2. `sweepStreams()` is never called, and `recordingDeletedAt` is never set.
-3. No push notifications and no device-token model; member notifications must be polled.
+3. ~~No push notifications and no device-token model.~~ Fixed: `DevicePushToken` + `POST`/`DELETE /api/user/push-tokens`; every in-app notification is mirrored as an Expo push (§ F). `push.enabled` has no admin UI yet.
 4. Unused enum values: `UserNotifType.DIRECT_MESSAGE`; `AdminNotifType` `USER_EMAIL_VERIFIED`, `USER_BANNED`, `USER_DELETED`, `POST_REMOVED`, `CONFESSION_PENDING`. New confessions and gratitude posts do not alert admins.
 5. Gratitude notifications use the `SYSTEM` type.
 6. ~~No API for the UI translation catalogue or the locale list.~~ Fixed: `GET /api/public/locales`, `GET /api/public/i18n/[locale]`.
@@ -317,6 +327,6 @@ Source: `src/lib/video-upload.ts`, `src/lib/video.ts`, `src/lib/video-status.ts`
 
 **Questions**
 - Who runs the digest cron and the media sweep in production, and how often?
-- Should DMs create notifications and push?
+- Should DMs create notifications and push? (Currently no, deliberately.)
 - Will mobile need translation keys that are not in the web source? `i18n:extract --prune` would delete them.
 - Is S3/CDN storage planned?

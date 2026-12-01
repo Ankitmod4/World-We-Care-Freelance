@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useCampaignCategories, useCampaigns } from "@/features/content";
 import { CampaignCard } from "@/features/content/components/CampaignCard";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, IconButton, LoadingView, PageList, SegmentedControl } from "@/ui";
 
@@ -10,6 +11,7 @@ type Scope = "live" | "all";
 
 export default function CampaignsScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("campaigns");
   const [scope, setScope] = useState<Scope>("live");
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
@@ -32,13 +34,13 @@ export default function CampaignsScreen() {
     <View style={{ gap: spacing.md }}>
       <SegmentedControl<Scope>
         options={[
-          { value: "live", label: "Live", count: cats.data ? liveTotal : undefined },
-          { value: "all", label: "All" },
+          { value: "live", label: t("mobile.campaigns.statusLive", "Live"), count: cats.data ? liveTotal : undefined },
+          { value: "all", label: t("mobile.campaigns.scopeAll", "All") },
         ]}
         value={scope}
         onChange={setScope}
         color={a.strong}
-        accessibilityLabel="Which campaigns to show"
+        accessibilityLabel={t("mobile.campaigns.scopeA11y", "Which campaigns to show")}
       />
       <CategoryChips options={options} value={category} onChange={setCategory} palette={a} />
     </View>
@@ -51,19 +53,19 @@ export default function CampaignsScreen() {
   ) : category ? (
     <EmptyState
       emoji="🔍"
-      title={`Nothing in ${catName ?? "this category"} yet`}
-      message={scope === "live" ? "No live campaigns here right now." : "No campaigns here yet."}
+      title={catName ? t("mobile.campaigns.emptyCategory", "Nothing in {name} yet", { name: catName }) : t("mobile.campaigns.emptyThisCategory", "Nothing in this category yet")}
+      message={scope === "live" ? t("mobile.campaigns.emptyCategoryLive", "No live campaigns here right now.") : t("mobile.campaigns.emptyCategoryAll", "No campaigns here yet.")}
       color={a.color}
-      actionLabel="Clear filters"
+      actionLabel={t("mobile.campaigns.clearFilters", "Clear filters")}
       onAction={() => setCategory("")}
     />
   ) : (
     <EmptyState
       emoji="📣"
-      title={scope === "live" ? "No live campaigns right now" : "No campaigns yet"}
-      message="Have a cause people could rally around? Pitch it and our team will help it launch."
+      title={scope === "live" ? t("mobile.campaigns.emptyLiveTitle", "No live campaigns right now") : t("mobile.campaigns.emptyAllTitle", "No campaigns yet")}
+      message={t("mobile.campaigns.emptyMessage", "Have a cause people could rally around? Pitch it and our team will help it launch.")}
       color={a.color}
-      actionLabel="Start a campaign"
+      actionLabel={t("mobile.campaigns.startCampaign", "Start a campaign")}
       onAction={() => router.push("/campaigns/new")}
     />
   );
@@ -71,10 +73,10 @@ export default function CampaignsScreen() {
   return (
     <PageList
       area="campaigns"
-      title="Campaigns 📣"
-      subtitle="Causes the community is rallying around."
-      action={{ label: "Start", icon: "add", onPress: () => router.push("/campaigns/new") }}
-      right={<IconButton icon="person-outline" label="My campaigns" tone="glass" onPress={() => router.push("/campaigns/mine")} />}
+      title={t("mobile.campaigns.title", "Campaigns 📣")}
+      subtitle={t("mobile.campaigns.subtitle", "Causes the community is rallying around.")}
+      action={{ label: t("mobile.campaigns.start", "Start"), icon: "add", onPress: () => router.push("/campaigns/new") }}
+      right={<IconButton icon="person-outline" label={t("mobile.campaigns.myCampaigns", "My campaigns")} tone="glass" onPress={() => router.push("/campaigns/mine")} />}
       controls={controls}
       data={list.campaigns}
       keyExtractor={(c) => c.id}

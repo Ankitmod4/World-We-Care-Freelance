@@ -9,6 +9,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { BalanceTiles, DonateButton, DonationRowItem, money, useDonationHistory, usePayoutsOverview } from "@/features/money";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Card, EmptyState, ErrorView, GradientButton, ListRow, LoadingView, Page, SegmentedControl } from "@/ui";
 
@@ -17,6 +18,7 @@ type Tab = "given" | "received";
 export default function MoneyScreen() {
   const a = useArea("money");
   const { spacing } = useTheme();
+  const t = useT();
   const history = useDonationHistory();
   const payouts = usePayoutsOverview();
   const [tab, setTab] = useState<Tab>("given");
@@ -29,7 +31,7 @@ export default function MoneyScreen() {
   if (history.isPending) return <LoadingView />;
   if (!history.data) {
     return (
-      <Page area="money" title="Giving & payouts 💚" back>
+      <Page area="money" title={t("mobile.money.title", "Giving & payouts 💚")} back>
         <ErrorView error={history.error} onRetry={refresh} />
       </Page>
     );
@@ -46,8 +48,8 @@ export default function MoneyScreen() {
   return (
     <Page
       area="money"
-      title="Giving & payouts 💚"
-      subtitle="Your donations, and what others have given you."
+      title={t("mobile.money.title", "Giving & payouts 💚")}
+      subtitle={t("mobile.money.subtitle", "Your donations, and what others have given you.")}
       back
       refreshing={history.isRefetching || payouts.isRefetching}
       onRefresh={refresh}
@@ -57,12 +59,22 @@ export default function MoneyScreen() {
           <BalanceTiles balance={balance} />
           {limits ? (
             canWithdraw ? (
-              <GradientButton title={`Withdraw · ${money(balance.availableCents, balance.currency)} available`} icon="account-balance-wallet" gradient={[a.strong, a.deep]} onPress={() => router.push("/money/withdraw")} />
+              <GradientButton
+                title={t("mobile.money.withdrawAvailable", "Withdraw · {amount} available", { amount: money(balance.availableCents, balance.currency) })}
+                icon="account-balance-wallet" gradient={[a.strong, a.deep]} onPress={() => router.push("/money/withdraw")} />
             ) : (
               <AppText variant="caption" tone="muted" align="center">
                 {!limits.enabled
-                  ? "Withdrawals aren't switched on at the moment."
-                  : `You can withdraw once ${money(limits.minCents, limits.currency)} is available. Gifts become available ${limits.holdDays} days after they arrive.`}
+                  ? t("mobile.money.withdrawalsOff", "Withdrawals aren't switched on at the moment.")
+                  : t.plural(
+                      "mobile.money.withdrawMinHint",
+                      limits.holdDays,
+                      {
+                        one: "You can withdraw once {min} is available. Gifts become available {count} day after they arrive.",
+                        other: "You can withdraw once {min} is available. Gifts become available {count} days after they arrive.",
+                      },
+                      { min: money(limits.minCents, limits.currency) },
+                    )}
               </AppText>
             )
           ) : null}
@@ -70,20 +82,26 @@ export default function MoneyScreen() {
       ) : null}
 
       <Card padding={0} style={{ gap: 0, overflow: "hidden" }}>
-        <ListRow title="Withdrawal requests" subtitle="Request a payout and track it" icon="receipt-long" color={a.text} onPress={() => router.push("/money/withdraw")} />
-        <ListRow title="Payout methods" subtitle="PayPal, bank, Wise or cheque" icon="account-balance" color={a.text} onPress={() => router.push("/money/methods")} />
+        <ListRow
+          title={t("mobile.money.withdrawalRequests", "Withdrawal requests")}
+          subtitle={t("mobile.money.withdrawalRequestsHint", "Request a payout and track it")}
+          icon="receipt-long" color={a.text} onPress={() => router.push("/money/withdraw")} />
+        <ListRow
+          title={t("mobile.money.payoutMethods", "Payout methods")}
+          subtitle={t("mobile.money.payoutMethodsHint", "PayPal, bank, Wise or cheque")}
+          icon="account-balance" color={a.text} onPress={() => router.push("/money/methods")} />
       </Card>
 
       <View style={{ gap: spacing.md }}>
         <SegmentedControl
           options={[
-            { value: "given", label: "Given", count: given.length },
-            { value: "received", label: "Received", count: received.length },
+            { value: "given", label: t("mobile.money.tabGiven", "Given"), count: given.length },
+            { value: "received", label: t("mobile.money.tabReceived", "Received"), count: received.length },
           ]}
           value={tab}
           onChange={setTab}
           color={a.strong}
-          accessibilityLabel="Show donations given or received"
+          accessibilityLabel={t("mobile.money.tabsA11y", "Show donations given or received")}
         />
         {rows.length ? (
           <View style={{ gap: spacing.sm }}>
@@ -92,21 +110,25 @@ export default function MoneyScreen() {
             ))}
             {rows.length >= 50 ? (
               <AppText variant="caption" tone="muted" align="center">
-                Showing your 50 most recent.
+                {t("mobile.money.showingRecent", "Showing your {count} most recent.", { count: t.number(50) })}
               </AppText>
             ) : null}
           </View>
         ) : (
           <EmptyState
             emoji={tab === "given" ? "💝" : "🎁"}
-            title="No donations yet"
-            message={tab === "given" ? "When you support a campaign, event, broadcast or member, it shows up here." : "Gifts people send you — on your events, broadcasts or profile — appear here."}
+            title={t("mobile.money.noDonations", "No donations yet")}
+            message={
+              tab === "given"
+                ? t("mobile.money.noDonationsGiven", "When you support a campaign, event, broadcast or member, it shows up here.")
+                : t("mobile.money.noDonationsReceived", "Gifts people send you — on your events, broadcasts or profile — appear here.")
+            }
             color={a.color}
           />
         )}
       </View>
 
-      <DonateButton kind="charity" name="World We Care" title="Donate to World We Care 💚" />
+      <DonateButton kind="charity" name="World We Care" title={t("mobile.money.donateToCharity", "Donate to World We Care 💚")} />
     </Page>
   );
 }

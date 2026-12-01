@@ -11,13 +11,14 @@ import {
   useAdminSession,
   type AdminPermission,
 } from "@/features/admin";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, statusColors, useArea, useTheme, type AreaName } from "@/theme";
 import { AppText, Card, ErrorView, GroupHeading, IconButton, Page, SectionHeader, StatTile, StatusPill } from "@/ui";
 
 interface Tile {
-  title: string;
-  hint: string;
+  title: Msg;
+  hint: Msg;
   emoji: string;
   area: AreaName;
   href: Href;
@@ -25,80 +26,81 @@ interface Tile {
   needs?: AdminPermission;
 }
 
-const GROUPS: readonly { label: string; tiles: readonly Tile[] }[] = [
+const GROUPS: readonly { label: Msg; tiles: readonly Tile[] }[] = [
   {
-    label: "People & safety",
+label: msg("mobile.admin.home.group.peopleSafety", "People & safety"),
     tiles: [
-      { title: "Members", hint: "Accounts, bans, activity", emoji: "👥", area: "social", href: "/admin/users" },
-      { title: "Post moderation", hint: "Wall posts & comments", emoji: "🧹", area: "profile", href: "/admin/posts" },
-      { title: "Reports", hint: "Flagged posts & comments", emoji: "🚩", area: "danger", href: "/admin/reports" },
-      { title: "Banned words", hint: "Masked automatically", emoji: "🤐", area: "settings", href: "/admin/banned-words" },
-      { title: "Chat rooms", hint: "Rooms, members, messages", emoji: "💬", area: "search", href: "/admin/chat" },
-      { title: "Live", hint: "Broadcast moderation", emoji: "🎥", area: "live", href: "/admin/live" },
-      { title: "Admin team", hint: "Staff accounts & roles", emoji: "🛡️", area: "admin", href: "/admin/team" },
+      { title: msg("mobile.admin.home.tile.members", "Members"), hint: msg("mobile.admin.home.tile.membersHint", "Accounts, bans, activity"), emoji: "👥", area: "social", href: "/admin/users" },
+      { title: msg("mobile.admin.home.tile.postModeration", "Post moderation"), hint: msg("mobile.admin.home.tile.postModerationHint", "Wall posts & comments"), emoji: "🧹", area: "profile", href: "/admin/posts" },
+      { title: msg("mobile.admin.home.tile.reports", "Reports"), hint: msg("mobile.admin.home.tile.reportsHint", "Flagged posts & comments"), emoji: "🚩", area: "danger", href: "/admin/reports" },
+      { title: msg("mobile.admin.home.tile.bannedWords", "Banned words"), hint: msg("mobile.admin.home.tile.bannedWordsHint", "Masked automatically"), emoji: "🤐", area: "settings", href: "/admin/banned-words" },
+      { title: msg("mobile.admin.home.tile.chatRooms", "Chat rooms"), hint: msg("mobile.admin.home.tile.chatRoomsHint", "Rooms, members, messages"), emoji: "💬", area: "search", href: "/admin/chat" },
+      { title: msg("mobile.admin.home.tile.live", "Live"), hint: msg("mobile.admin.home.tile.liveHint", "Broadcast moderation"), emoji: "🎥", area: "live", href: "/admin/live" },
+      { title: msg("mobile.admin.home.tile.adminTeam", "Admin team"), hint: msg("mobile.admin.home.tile.adminTeamHint", "Staff accounts & roles"), emoji: "🛡️", area: "admin", href: "/admin/team" },
     ],
   },
   {
-    label: "Money",
+label: msg("mobile.admin.home.group.money", "Money"),
     tiles: [
-      { title: "Payouts", hint: "Withdrawal requests", emoji: "💸", area: "progress", href: "/admin/payouts", needs: "money" },
-      { title: "Donations", hint: "Ledger & totals", emoji: "💝", area: "campaigns", href: "/admin/donations", needs: "money" },
-      { title: "Payment settings", hint: "Stripe, fees, limits", emoji: "💳", area: "settings", href: "/admin/payments", needs: "money" },
+      { title: msg("mobile.admin.home.tile.payouts", "Payouts"), hint: msg("mobile.admin.home.tile.payoutsHint", "Withdrawal requests"), emoji: "💸", area: "progress", href: "/admin/payouts", needs: "money" },
+      { title: msg("mobile.admin.home.tile.donations", "Donations"), hint: msg("mobile.admin.home.tile.donationsHint", "Ledger & totals"), emoji: "💝", area: "campaigns", href: "/admin/donations", needs: "money" },
+      { title: msg("mobile.admin.home.tile.paymentSettings", "Payment settings"), hint: msg("mobile.admin.home.tile.paymentSettingsHint", "Stripe, fees, limits"), emoji: "💳", area: "settings", href: "/admin/payments", needs: "money" },
     ],
   },
   {
-    label: "System",
+label: msg("mobile.admin.home.group.system", "System"),
     tiles: [
-      { title: "Settings", hint: "Site, email, storage, cache, streaming", emoji: "⚙️", area: "settings", href: "/admin/settings" },
-      { title: "Email templates", hint: "What members receive", emoji: "✉️", area: "notifications", href: "/admin/email-templates" },
-      { title: "Email logs", hint: "Sent, failed, queued", emoji: "📬", area: "notifications", href: "/admin/email-logs" },
-      { title: "Translations", hint: "Languages & strings", emoji: "🌐", area: "search", href: "/admin/translations" },
-      { title: "Media tools", hint: "Video processing (ffmpeg)", emoji: "🎞️", area: "saved", href: "/admin/media" },
+      { title: msg("mobile.admin.home.tile.settings", "Settings"), hint: msg("mobile.admin.home.tile.settingsHint", "Site, email, storage, cache, streaming"), emoji: "⚙️", area: "settings", href: "/admin/settings" },
+      { title: msg("mobile.admin.home.tile.emailTemplates", "Email templates"), hint: msg("mobile.admin.home.tile.emailTemplatesHint", "What members receive"), emoji: "✉️", area: "notifications", href: "/admin/email-templates" },
+      { title: msg("mobile.admin.home.tile.emailLogs", "Email logs"), hint: msg("mobile.admin.home.tile.emailLogsHint", "Sent, failed, queued"), emoji: "📬", area: "notifications", href: "/admin/email-logs" },
+      { title: msg("mobile.admin.home.tile.translations", "Translations"), hint: msg("mobile.admin.home.tile.translationsHint", "Languages & strings"), emoji: "🌐", area: "search", href: "/admin/translations" },
+      { title: msg("mobile.admin.home.tile.mediaTools", "Media tools"), hint: msg("mobile.admin.home.tile.mediaToolsHint", "Video processing (ffmpeg)"), emoji: "🎞️", area: "saved", href: "/admin/media" },
     ],
   },
   {
-    label: "Content",
+label: msg("mobile.admin.home.group.content", "Content"),
     tiles: [
-      { title: "Articles", hint: "Magazine stories", emoji: "📄", area: "journal", href: "/admin/articles" },
-      { title: "Campaigns", hint: "Causes & attachments", emoji: "📣", area: "campaigns", href: "/admin/campaigns" },
-      { title: "Events", hint: "Calendar & RSVPs", emoji: "📅", area: "events", href: "/admin/events" },
-      { title: "Petitions", hint: "Review & close", emoji: "📜", area: "petitions", href: "/admin/petitions" },
-      { title: "Library", hint: "Themes, clips, comments", emoji: "🎬", area: "saved", href: "/admin/library" },
-      { title: "Daily reflections", hint: "Quote & question calendar", emoji: "🌤️", area: "journal", href: "/admin/reflections" },
+      { title: msg("mobile.admin.home.tile.articles", "Articles"), hint: msg("mobile.admin.home.tile.articlesHint", "Magazine stories"), emoji: "📄", area: "journal", href: "/admin/articles" },
+      { title: msg("mobile.admin.home.tile.campaigns", "Campaigns"), hint: msg("mobile.admin.home.tile.campaignsHint", "Causes & attachments"), emoji: "📣", area: "campaigns", href: "/admin/campaigns" },
+      { title: msg("mobile.admin.home.tile.events", "Events"), hint: msg("mobile.admin.home.tile.eventsHint", "Calendar & RSVPs"), emoji: "📅", area: "events", href: "/admin/events" },
+      { title: msg("mobile.admin.home.tile.petitions", "Petitions"), hint: msg("mobile.admin.home.tile.petitionsHint", "Review & close"), emoji: "📜", area: "petitions", href: "/admin/petitions" },
+      { title: msg("mobile.admin.home.tile.library", "Library"), hint: msg("mobile.admin.home.tile.libraryHint", "Themes, clips, comments"), emoji: "🎬", area: "saved", href: "/admin/library" },
+      { title: msg("mobile.admin.home.tile.dailyReflections", "Daily reflections"), hint: msg("mobile.admin.home.tile.dailyReflectionsHint", "Quote & question calendar"), emoji: "🌤️", area: "journal", href: "/admin/reflections" },
     ],
   },
   {
-    label: "Community",
+label: msg("mobile.admin.home.group.community", "Community"),
     tiles: [
-      { title: "Gratitude", hint: "Moderation queue", emoji: "💛", area: "notifications", href: "/admin/gratitude" },
-      { title: "Town heroes", hint: "Nominations", emoji: "⭐", area: "social", href: "/admin/heroes" },
-      { title: "Places", hint: "Directory & map", emoji: "📍", area: "places", href: "/admin/places" },
-      { title: "Place reports", hint: "Members' reports", emoji: "🚩", area: "danger", href: "/admin/places/reports" },
+      { title: msg("mobile.admin.home.tile.gratitude", "Gratitude"), hint: msg("mobile.admin.home.tile.gratitudeHint", "Moderation queue"), emoji: "💛", area: "notifications", href: "/admin/gratitude" },
+      { title: msg("mobile.admin.home.tile.townHeroes", "Town heroes"), hint: msg("mobile.admin.home.tile.townHeroesHint", "Nominations"), emoji: "⭐", area: "social", href: "/admin/heroes" },
+      { title: msg("mobile.admin.home.tile.places", "Places"), hint: msg("mobile.admin.home.tile.placesHint", "Directory & map"), emoji: "📍", area: "places", href: "/admin/places" },
+      { title: msg("mobile.admin.home.tile.placeReports", "Place reports"), hint: msg("mobile.admin.home.tile.placeReportsHint", "Members' reports"), emoji: "🚩", area: "danger", href: "/admin/places/reports" },
     ],
   },
   {
-    label: "Taxonomies",
+label: msg("mobile.admin.home.group.taxonomies", "Taxonomies"),
     tiles: [
-      { title: "Article categories", hint: "Magazine sections", emoji: "🗂️", area: "journal", href: "/admin/categories/article" },
-      { title: "Event categories", hint: "Event types", emoji: "🏷️", area: "events", href: "/admin/categories/event" },
-      { title: "Gratitude categories", hint: "Wall tabs", emoji: "💛", area: "notifications", href: "/admin/categories/gratitude" },
-      { title: "Hero categories", hint: "Kinds of heroes", emoji: "⭐", area: "social", href: "/admin/categories/hero" },
-      { title: "Live categories", hint: "Stream topics", emoji: "🎥", area: "live", href: "/admin/categories/live" },
-      { title: "Campaign categories", hint: "Kinds of causes", emoji: "📣", area: "campaigns", href: "/admin/categories/campaign" },
-      { title: "Petition categories", hint: "Petition topics", emoji: "📜", area: "petitions", href: "/admin/categories/petition" },
-      { title: "Geography", hint: "Regions → states", emoji: "🌍", area: "search", href: "/admin/geography" },
+      { title: msg("mobile.admin.home.tile.articleCategories", "Article categories"), hint: msg("mobile.admin.home.tile.articleCategoriesHint", "Magazine sections"), emoji: "🗂️", area: "journal", href: "/admin/categories/article" },
+      { title: msg("mobile.admin.home.tile.eventCategories", "Event categories"), hint: msg("mobile.admin.home.tile.eventCategoriesHint", "Event types"), emoji: "🏷️", area: "events", href: "/admin/categories/event" },
+      { title: msg("mobile.admin.home.tile.gratitudeCategories", "Gratitude categories"), hint: msg("mobile.admin.home.tile.gratitudeCategoriesHint", "Wall tabs"), emoji: "💛", area: "notifications", href: "/admin/categories/gratitude" },
+      { title: msg("mobile.admin.home.tile.heroCategories", "Hero categories"), hint: msg("mobile.admin.home.tile.heroCategoriesHint", "Kinds of heroes"), emoji: "⭐", area: "social", href: "/admin/categories/hero" },
+      { title: msg("mobile.admin.home.tile.liveCategories", "Live categories"), hint: msg("mobile.admin.home.tile.liveCategoriesHint", "Stream topics"), emoji: "🎥", area: "live", href: "/admin/categories/live" },
+      { title: msg("mobile.admin.home.tile.campaignCategories", "Campaign categories"), hint: msg("mobile.admin.home.tile.campaignCategoriesHint", "Kinds of causes"), emoji: "📣", area: "campaigns", href: "/admin/categories/campaign" },
+      { title: msg("mobile.admin.home.tile.petitionCategories", "Petition categories"), hint: msg("mobile.admin.home.tile.petitionCategoriesHint", "Petition topics"), emoji: "📜", area: "petitions", href: "/admin/categories/petition" },
+      { title: msg("mobile.admin.home.tile.geography", "Geography"), hint: msg("mobile.admin.home.tile.geographyHint", "Regions → states"), emoji: "🌍", area: "search", href: "/admin/geography" },
     ],
   },
 ];
 
 function QueueCard({ label, emoji, count, href, color }: { label: string; emoji: string; count: number | undefined; href: Href; color: string }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const busy = (count ?? 0) > 0;
   return (
     <Pressable
       onPress={() => router.push(href)}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${count ?? "loading"} waiting`}
+      accessibilityLabel={count === undefined ? t("mobile.admin.home.queueLoadingA11y", "{label}: loading", { label }) : t.plural("mobile.admin.home.queueWaitingA11y", count, { one: "{label}: {count} waiting", other: "{label}: {count} waiting" }, { label })}
       style={({ pressed }) => ({
         flexGrow: 1,
         flexBasis: 150,
@@ -115,7 +117,7 @@ function QueueCard({ label, emoji, count, href, color }: { label: string; emoji:
     >
       <AppText style={{ fontSize: 22, lineHeight: 28 }}>{emoji}</AppText>
       <View style={{ flex: 1 }}>
-        <AppText style={{ fontSize: 20, lineHeight: 24, fontWeight: "700", fontVariant: ["tabular-nums"], color: busy ? color : colors.text }}>{count ?? "–"}</AppText>
+        <AppText style={{ fontSize: 20, lineHeight: 24, fontWeight: "700", fontVariant: ["tabular-nums"], color: busy ? color : colors.text }}>{count === undefined ? "–" : t.number(count)}</AppText>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
           {label}
         </AppText>
@@ -126,6 +128,7 @@ function QueueCard({ label, emoji, count, href, color }: { label: string; emoji:
 
 export default function AdminHome() {
   const { spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("admin");
   const { width } = useWindowDimensions();
   const logout = useAdminSession((s) => s.logout);
@@ -150,22 +153,33 @@ export default function AdminHome() {
   const refetchAll = () => [dash, bell].forEach((q) => void q.refetch());
 
   const signOut = async () => {
-    if (await confirmAction({ title: "Sign out of the console?", message: "Your member account stays signed in.", confirmText: "Sign out" })) await logout();
+    const ok = await confirmAction({
+      title: t("mobile.admin.home.signOutConfirmTitle", "Sign out of the console?"),
+      message: t("mobile.admin.home.signOutConfirmMessage", "Your member account stays signed in."),
+      confirmText: t("mobile.admin.home.signOut", "Sign out"),
+    });
+    if (ok) await logout();
   };
 
-  const groups = GROUPS.map((g) => ({ ...g, tiles: g.tiles.filter((t) => !t.needs || adminCan(role, t.needs)) })).filter((g) => g.tiles.length > 0);
+  const groups = GROUPS.map((g) => ({ ...g, tiles: g.tiles.filter((tile) => !tile.needs || adminCan(role, tile.needs)) })).filter((g) => g.tiles.length > 0);
   const growth = d ? d.users.last7Days - d.users.previous7Days : 0;
 
   return (
     <Page
       area="admin"
-      title="Admin console 🛠️"
-      subtitle={admin ? `Signed in as ${admin.name}` : email ? `Signed in as ${email}` : "Content & catalog"}
+      title={t("mobile.admin.home.title", "Admin console 🛠️")}
+      subtitle={
+        admin
+          ? t("mobile.admin.home.signedInAs", "Signed in as {name}", { name: admin.name })
+          : email
+            ? t("mobile.admin.home.signedInAs", "Signed in as {name}", { name: email })
+            : t("mobile.admin.home.subtitle", "Content & catalog")
+      }
       back={router.canGoBack()}
       right={
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          <IconButton icon="notifications-none" label="Admin alerts" tone="glass" badge={bell.data?.unread || undefined} onPress={() => router.push("/admin/notifications")} />
-          <IconButton icon="logout" label="Sign out of the console" tone="glass" onPress={() => void signOut()} />
+          <IconButton icon="notifications-none" label={t("mobile.admin.home.alerts", "Admin alerts")} tone="glass" badge={bell.data?.unread || undefined} onPress={() => router.push("/admin/notifications")} />
+          <IconButton icon="logout" label={t("mobile.admin.home.signOutA11y", "Sign out of the console")} tone="glass" onPress={() => void signOut()} />
         </View>
       }
       controls={
@@ -184,53 +198,60 @@ export default function AdminHome() {
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title="Needs review ⏳" />
+        <SectionHeader title={t("mobile.admin.home.needsReview", "Needs review ⏳")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          <QueueCard label="Reported posts" emoji="🚩" count={qs?.postReports} href="/admin/reports" color={statusColors.danger} />
-          <QueueCard label="Events" emoji="📅" count={qs?.events} href="/admin/events" color={areas.events.strong} />
-          <QueueCard label="Places" emoji="📍" count={qs?.places} href="/admin/places" color={areas.places.strong} />
-          <QueueCard label="Place reports" emoji="🚩" count={qs?.placeReports} href="/admin/places/reports" color={statusColors.danger} />
-          <QueueCard label="Gratitude" emoji="💛" count={qs?.gratitude} href="/admin/gratitude" color={areas.notifications.strong} />
-          <QueueCard label="Town heroes" emoji="⭐" count={qs?.heroes} href="/admin/heroes" color={areas.social.strong} />
-          <QueueCard label="Campaigns" emoji="📣" count={qs?.campaigns} href="/admin/campaigns" color={areas.campaigns.strong} />
-          <QueueCard label="Petitions" emoji="📜" count={qs?.petitions} href="/admin/petitions" color={areas.petitions.strong} />
+          <QueueCard label={t("mobile.admin.home.queueReportedPosts", "Reported posts")} emoji="🚩" count={qs?.postReports} href="/admin/reports" color={statusColors.danger} />
+          <QueueCard label={t("mobile.admin.home.queueEvents", "Events")} emoji="📅" count={qs?.events} href="/admin/events" color={areas.events.strong} />
+          <QueueCard label={t("mobile.admin.home.queuePlaces", "Places")} emoji="📍" count={qs?.places} href="/admin/places" color={areas.places.strong} />
+          <QueueCard label={t("mobile.admin.home.queuePlaceReports", "Place reports")} emoji="🚩" count={qs?.placeReports} href="/admin/places/reports" color={statusColors.danger} />
+          <QueueCard label={t("mobile.admin.home.queueGratitude", "Gratitude")} emoji="💛" count={qs?.gratitude} href="/admin/gratitude" color={areas.notifications.strong} />
+          <QueueCard label={t("mobile.admin.home.queueTownHeroes", "Town heroes")} emoji="⭐" count={qs?.heroes} href="/admin/heroes" color={areas.social.strong} />
+          <QueueCard label={t("mobile.admin.home.queueCampaigns", "Campaigns")} emoji="📣" count={qs?.campaigns} href="/admin/campaigns" color={areas.campaigns.strong} />
+          <QueueCard label={t("mobile.admin.home.queuePetitions", "Petitions")} emoji="📜" count={qs?.petitions} href="/admin/petitions" color={areas.petitions.strong} />
         </View>
       </View>
 
       {d ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title="Overview 📊" />
+          <SectionHeader title={t("mobile.admin.home.overview", "Overview 📊")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            <StatTile emoji="👥" value={d.users.total} label="Members" color={areas.social.color} onPress={() => router.push("/admin/users")} />
-            <StatTile emoji="🌱" value={`${d.users.last7Days}${growth > 0 ? " ↑" : growth < 0 ? " ↓" : ""}`} label="New this week" color={areas.social.color} />
-            <StatTile emoji="✍️" value={d.posts.published} label={`Posts · ${d.posts.today} today`} color={areas.profile.color} onPress={() => router.push("/admin/posts")} />
-            <StatTile emoji="💬" value={d.posts.publishedComments} label="Comments" color={areas.profile.color} />
-            <StatTile emoji="✅" value={d.reports.resolvedLast7Days} label="Reports closed (7d)" color={statusColors.success} />
-            <StatTile emoji="🛡️" value={d.admins.active} label="Active admins" color={a.color} onPress={() => router.push("/admin/team")} />
+            <StatTile emoji="👥" value={d.users.total} label={t("mobile.admin.home.statMembers", "Members")} color={areas.social.color} onPress={() => router.push("/admin/users")} />
+            <StatTile emoji="🌱" value={`${t.number(d.users.last7Days)}${growth > 0 ? " ↑" : growth < 0 ? " ↓" : ""}`} label={t("mobile.admin.home.statNewThisWeek", "New this week")} color={areas.social.color} />
+            <StatTile emoji="✍️" value={d.posts.published} label={t("mobile.admin.home.statPosts", "Posts · {count} today", { count: t.number(d.posts.today) })} color={areas.profile.color} onPress={() => router.push("/admin/posts")} />
+            <StatTile emoji="💬" value={d.posts.publishedComments} label={t("mobile.admin.home.statComments", "Comments")} color={areas.profile.color} />
+            <StatTile emoji="✅" value={d.reports.resolvedLast7Days} label={t("mobile.admin.home.statReportsClosed", "Reports closed (7d)")} color={statusColors.success} />
+            <StatTile emoji="🛡️" value={d.admins.active} label={t("mobile.admin.home.statActiveAdmins", "Active admins")} color={a.color} onPress={() => router.push("/admin/team")} />
           </View>
           <AppText variant="caption" tone="muted">
-            {d.users.verifiedRate}% verified · {d.users.unverifiedOver3Days} unverified for 3+ days · {d.geography.activeCountries} countries, {d.geography.activeStates} states active
+            {t("mobile.admin.home.usersSummary", "{rate}% verified · {unverified} unverified for 3+ days · {countries} countries, {states} states active", {
+              rate: t.number(d.users.verifiedRate),
+              unverified: t.number(d.users.unverifiedOver3Days),
+              countries: t.number(d.geography.activeCountries),
+              states: t.number(d.geography.activeStates),
+            })}
           </AppText>
         </View>
       ) : null}
 
       {groups.map((g) => (
-        <View key={g.label} style={{ gap: spacing.md }}>
-          <GroupHeading label={g.label} count={g.tiles.length} color={a.text} />
+        <View key={g.label.key} style={{ gap: spacing.md }}>
+          <GroupHeading label={t.msg(g.label)} count={g.tiles.length} color={a.text} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            {g.tiles.map((t) => {
-              const area = areas[t.area];
+            {g.tiles.map((tile) => {
+              const area = areas[tile.area];
+              const title = t.msg(tile.title);
+              const hint = t.msg(tile.hint);
               return (
-                <View key={t.title} style={{ width: `${(100 - (cols - 1) * 2) / cols}%` }}>
-                  <Card onPress={() => router.push(t.href)} accessibilityLabel={`${t.title}. ${t.hint}`} color={area.color} style={{ minHeight: 112 }}>
+                <View key={tile.title.key} style={{ width: `${(100 - (cols - 1) * 2) / cols}%` }}>
+                  <Card onPress={() => router.push(tile.href)} accessibilityLabel={t("mobile.admin.home.tileA11y", "{title}. {hint}", { title, hint })} color={area.color} style={{ minHeight: 112 }}>
                     <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: alpha(area.color, "22") }}>
-                      <AppText style={{ fontSize: 20, lineHeight: 26 }}>{t.emoji}</AppText>
+                      <AppText style={{ fontSize: 20, lineHeight: 26 }}>{tile.emoji}</AppText>
                     </View>
                     <AppText variant="cardTitle" numberOfLines={1}>
-                      {t.title}
+                      {title}
                     </AppText>
                     <AppText variant="caption" tone="muted" numberOfLines={1}>
-                      {t.hint}
+                      {hint}
                     </AppText>
                   </Card>
                 </View>
@@ -242,7 +263,7 @@ export default function AdminHome() {
 
       {role === "MODERATOR" ? (
         <AppText variant="caption" tone="muted" align="center">
-          As a moderator you won't see money screens, team changes or content deletes. Those need an owner or admin.
+          {t("mobile.admin.home.moderatorNote", "As a moderator you won't see money screens, team changes or content deletes. Those need an owner or admin.")}
         </AppText>
       ) : null}
     </Page>

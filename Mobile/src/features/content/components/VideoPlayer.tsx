@@ -16,6 +16,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import * as WebBrowser from "expo-web-browser";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
 import { AppText, Icon } from "@/ui";
@@ -27,6 +28,7 @@ const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as c
 
 export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 9, title, color, paused = false }: VideoPlayerProps) {
   const { colors, radius, spacing } = useTheme();
+  const t = useT();
   const backdrop = useMediaBackdrop();
   const [started, setStarted] = useState(false);
   const src = videoSource(videoUrl, embedUrl);
@@ -52,7 +54,7 @@ export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 
       }}
       disabled={!target}
       accessibilityRole="button"
-      accessibilityLabel={src.embed ? `Play ${title} on ${src.embed.provider}` : `Play ${title}`}
+      accessibilityLabel={src.embed ? t("mobile.media.playOnA11y", "Play {title} on {provider}", { title, provider: src.embed.provider }) : t("mobile.media.playA11y", "Play {title}", { title })}
       style={[box, { backgroundColor: colors.surfaceMuted }]}
     >
       {poster ? <Image source={poster} style={FILL} contentFit="cover" /> : <LinearGradient colors={[color, colors.text]} style={FILL} />}
@@ -62,7 +64,7 @@ export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 
         </View>
         {src.embed ? (
           <AppText variant="caption" style={{ color: colors.onHero, fontWeight: "700" }}>
-            Play on {src.embed.provider}
+            {t("mobile.media.playOn", "Play on {provider}", { provider: src.embed.provider })}
           </AppText>
         ) : null}
       </View>

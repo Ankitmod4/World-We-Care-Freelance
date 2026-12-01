@@ -1,20 +1,21 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
-/** Same order, emoji and words as the website picker (src/lib/reactions.ts). */
-export const REACTIONS: readonly { type: C.ContentReactionType; emoji: string; label: string }[] = [
-  { type: "LIKE", emoji: "👍", label: "Like" },
-  { type: "HEART", emoji: "❤️", label: "Love" },
-  { type: "CARE", emoji: "🤗", label: "Sending love" },
-  { type: "STRENGTH", emoji: "💪", label: "You've got this" },
-  { type: "PROUD", emoji: "🌟", label: "Proud of you" },
-  { type: "SAME", emoji: "🙋", label: "Same here" },
+/** Same order, emoji and words as the website picker (src/lib/reactions.ts). Translate `label` with `t.msg()`. */
+export const REACTIONS: readonly { type: C.ContentReactionType; emoji: string; label: Msg }[] = [
+  { type: "LIKE", emoji: "👍", label: msg("mobile.content.reactionLike", "Like") },
+  { type: "HEART", emoji: "❤️", label: msg("mobile.content.reactionLove", "Love") },
+  { type: "CARE", emoji: "🤗", label: msg("mobile.content.reactionCare", "Sending love") },
+  { type: "STRENGTH", emoji: "💪", label: msg("mobile.content.reactionStrength", "You've got this") },
+  { type: "PROUD", emoji: "🌟", label: msg("mobile.content.reactionProud", "Proud of you") },
+  { type: "SAME", emoji: "🙋", label: msg("mobile.content.reactionSame", "Same here") },
 ];
 
-export const reactionOf = (t: C.ContentReactionType | null) => REACTIONS.find((r) => r.type === t) ?? null;
+export const reactionOf = (type: C.ContentReactionType | null) => REACTIONS.find((r) => r.type === type) ?? null;
 
 export interface ReactionButtonProps {
   reaction: C.ContentReactionType | null;
@@ -31,12 +32,13 @@ export interface ReactionButtonProps {
  */
 export function ReactionButton({ reaction, count, onReact, color, compact }: ReactionButtonProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const mine = reactionOf(reaction);
 
-  const pick = (t: C.ContentReactionType) => {
+  const pick = (type: C.ContentReactionType) => {
     setOpen(false);
-    onReact(t);
+    onReact(type);
   };
 
   return (
@@ -47,7 +49,11 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
           onLongPress={() => setOpen(true)}
           accessibilityRole="button"
           accessibilityState={{ selected: !!reaction }}
-          accessibilityLabel={mine ? `You reacted ${mine.label}. ${count} reactions. Tap to remove, long-press to change.` : `React. ${count} reactions. Long-press for more reactions.`}
+          accessibilityLabel={
+            mine
+              ? t("mobile.content.reactedA11y", "You reacted {reaction}. {count} reactions. Tap to remove, long-press to change.", { reaction: t.msg(mine.label), count: t.number(count) })
+              : t("mobile.content.reactA11y", "React. {count} reactions. Long-press for more reactions.", { count: t.number(count) })
+          }
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",
@@ -62,13 +68,13 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
         >
           {mine ? <AppText style={{ fontSize: compact ? 14 : 17 }}>{mine.emoji}</AppText> : <Icon name="thumb-up-off-alt" size={compact ? 16 : 19} color={colors.textMuted} />}
           <AppText variant={compact ? "caption" : "label"} style={{ color: reaction ? color : colors.textMuted, fontWeight: "700" }}>
-            {count > 0 ? count : compact ? "" : "React"}
+            {count > 0 ? count : compact ? "" : t("mobile.content.react", "React")}
           </AppText>
         </Pressable>
         <Pressable
           onPress={() => setOpen((o) => !o)}
           accessibilityRole="button"
-          accessibilityLabel={open ? "Close reactions" : "Choose a reaction"}
+          accessibilityLabel={open ? t("mobile.content.closeReactions", "Close reactions") : t("mobile.content.chooseReaction", "Choose a reaction")}
           hitSlop={6}
           style={{
             minHeight: compact ? 32 : 44,
@@ -94,7 +100,7 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
               key={r.type}
               onPress={() => pick(r.type)}
               accessibilityRole="menuitem"
-              accessibilityLabel={reaction === r.type ? `Remove ${r.label}` : r.label}
+              accessibilityLabel={reaction === r.type ? t("mobile.content.removeReactionA11y", "Remove {reaction}", { reaction: t.msg(r.label) }) : t.msg(r.label)}
               style={({ pressed }) => ({
                 width: 44,
                 height: 44,

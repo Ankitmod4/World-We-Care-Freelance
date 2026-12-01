@@ -38,6 +38,7 @@ This module covers everything about a member's identity and personal space: sign
 26. [Social → Members directory](#social--members-directory)
 27. [Social → Block / unblock](#social--block--unblock)
 28. [Notifications → Inbox](#notifications--inbox)
+28a. [Notifications → Push (device tokens)](#notifications--push-device-tokens)
 29. [Navigation → Sidebar summary](#navigation--sidebar-summary)
 30. [Search → Site-wide search](#search--site-wide-search)
 31. [Saved → Saved posts, articles & clips](#saved--saved-posts-articles--clips)
@@ -88,6 +89,8 @@ This module covers everything about a member's identity and personal space: sign
 | GET | /api/user/blocks | Block / unblock | Member |
 | GET | /api/user/notifications | Notifications | Member |
 | POST | /api/user/notifications/read | Notifications | Member |
+| POST | /api/user/push-tokens | Push (device tokens) | Member |
+| DELETE | /api/user/push-tokens | Push (device tokens) | Member |
 | GET | /api/user/sidebar | Sidebar summary | Member |
 | GET | /api/user/search | Search | Member |
 | GET | /api/user/saved | Saved | Member |
@@ -316,13 +319,13 @@ Total: 51 endpoints (42 route files).
 - **Who can use it:** Anyone (no auth check).
 - **Source files:** `src/app/api/user/auth/logout/route.ts`, `src/lib/user-auth.ts` (`clearUserCookie`)
 - **User flow:**
-  1. The user taps Sign out and the app calls `POST /api/user/auth/logout`.
+  1. The user taps Sign out. The app first calls `DELETE /api/user/push-tokens {token}` for this device (best effort), then `POST /api/user/auth/logout`.
   2. The app ignores the redirect, clears its local cookie jar and cached user data, and shows the Auth stack.
 - **Suggested mobile screen(s):** "Sign out" row in Settings or the menu, with a confirm dialog.
 - **API(s):**
   - `POST /api/user/auth/logout`
   - Auth required: no
-  - Request: no body.
+  - Request: no body, or JSON `{ "pushToken": "ExponentPushToken[…]" }` (optional). When the session is valid, that one push token is removed for this member, as a backstop for the app's `DELETE /api/user/push-tokens`. Other devices keep their tokens.
   - Response: `303 See Other`, `Location: /`, with Set-Cookie headers that clear `wwc-user-session` and `wwc-user-verified`. There is no JSON body.
   - Errors: none.
 - **Form fields:** none.
@@ -1034,7 +1037,7 @@ Total: 51 endpoints (42 route files).
 - **Status:** ✅ Complete
 
 ## Notifications → Inbox
-- **Description:** The member's in-app notifications (follows, likes, comments, chat, approvals, payouts and so on), with an unread count and mark-as-read. There is no push or SSE; the web polls.
+- **Description:** The member's in-app notifications (follows, likes, comments, chat, approvals, payouts and so on), with an unread count and mark-as-read. Every new notification is also mirrored as a mobile push (see [Push](#notifications--push-device-tokens)); there is no SSE, so the web polls.
 - **Who can use it:** Verified member.
 - **Source files:** `src/app/api/user/notifications/route.ts`, `src/app/api/user/notifications/read/route.ts`, `src/lib/notifications.ts`, `src/app/notifications/page.tsx`, `src/components/site/notifications-client.tsx`, `src/components/site/site-header-app.tsx` (bell, limit=8), `src/components/site/bottom-nav.tsx` (polls `limit=1` every 30s for the unread badge)
 - **User flow:**
@@ -1071,6 +1074,39 @@ Total: 51 endpoints (42 route files).
 - **Edge cases / notes for the mobile app:**
   - `limit=1` is clamped up to 10.
   - `actionUrl` values are web paths such as `/u/<id>` and `/chatrooms/<slug>`; build a route map.
+- **Status:** ✅ Complete
+
+## Notifications → Push (device tokens)
+- **Description:** Registers this phone for push notifications via the Expo push service. Whenever `createUserNotification` / `createManyUserNotifications` writes an in-app notification, the server pushes the same title/body to every registered device of that member (fire-and-forget). DMs do not create notifications, so they do not push.
+- **Who can use it:** Verified member (normal middleware gate).
+- **Source files:** `src/app/api/user/push-tokens/route.ts`, `src/lib/push.ts`, `src/lib/notifications.ts`, `prisma/schema.prisma` (`DevicePushToken`); mobile `Mobile/src/features/notifications/push.ts`, `components/PushPrimer.tsx`, `components/PushSettingRow.tsx`
+- **User flow:**
+  1. After sign-in (never on cold start) the app shows a one-time "Stay in the loop?" card. "Turn on" shows the OS permission dialog; "Not now" never asks again (Settings still can).
+  2. With permission granted, the app gets its Expo token (`getExpoPushTokenAsync({ projectId })`) and calls `POST /api/user/push-tokens`. It re-registers silently on every launch to keep `lastSeenAt` fresh and pick up token rotation.
+  3. Settings → App → "Push notifications" shows the permission state; a switch turns push on/off for this device (off = `DELETE`), and "Open settings" appears when the OS permission is denied.
+  4. Tapping a push (including the one that cold-started the app) routes `data.url` through the app's web-path map; unmapped paths open the Notifications tab.
+  5. Sign out calls `DELETE` for this device's token before logging out.
+- **API(s):**
+  - `POST /api/user/push-tokens`
+    - Auth: Member. Rate limit: 30 per 10 minutes per member.
+    - Body: `token` (string, required, `ExponentPushToken[…]` or `ExpoPushToken[…]`, ≤255 chars); `platform` (`"ios" | "android" | "web"`, required).
+    - Upserts by token. A token last registered to another member **moves** to this member (shared phone, account switch).
+    - Response 200: `{ "ok": true }`
+    - Errors: 400 `{ error: "Invalid push token." }` / `{ error: "platform must be one of ios, android, web." }`; 401; 403 `needsVerification`; 429.
+  - `DELETE /api/user/push-tokens`
+    - Auth: Member. Body (JSON): `{ "token": string }`.
+    - Removes the token only if it belongs to this member.
+    - Response 200: `{ "ok": true, "removed": boolean }`
+    - Errors: 400 `{ error: "token is required." }`; 401.
+  - Push payload (what the device receives): `title` = notification title, `body` = notification body (if any), `data = { url: actionUrl | null }`, `sound: "default"`, Android `channelId: "default"`.
+  - Types: `Account.AccountRegisterPushTokenRequest`, `AccountUnregisterPushTokenRequest`, `AccountPushData` in `docs/api-types.ts`.
+- **Business rules:**
+  - Best effort: chunks of 100 to `https://exp.host/--/api/v2/push/send`, 5 s timeout, never throws. Tickets with `DeviceNotRegistered` delete that token.
+  - Kill switch: platform setting `push.enabled` (default `true`); `false` stops all sends.
+  - Inactive or banned accounts get no pushes. Tokens are deleted when the member deactivates or deletes their account, and when an admin bans or deletes the user. The token table has no FK to `User`, so this is done in code.
+- **Edge cases / notes for the mobile app:**
+  - Needs a development or store build (not Expo Go) with `extra.eas.projectId` (env `EAS_PROJECT_ID`). On web, simulators, or without a project id the app skips push and logs once.
+  - A push received in the foreground shows a banner and invalidates the notifications query.
 - **Status:** ✅ Complete
 
 ## Navigation → Sidebar summary
@@ -1458,6 +1494,6 @@ All emails go through `sendEmail` (`src/lib/email.ts`), which uses DB-stored tem
 9. **Logout.** It is not revoked server-side and responds with a 303 redirect instead of JSON. Login has no rate limit.
 10. **Unpaginated lists.** Followers and following are capped at 200; saved articles and clips at 50; the blocked list is unbounded.
 11. **In-memory limits.** Rate limits and spent captcha nonces live in process memory and are not shared between workers.
-12. **No push notifications** and no device-token endpoint; the web polls every 30 seconds.
+12. ~~No push notifications and no device-token endpoint.~~ Fixed: `POST`/`DELETE /api/user/push-tokens`; every in-app notification is mirrored as an Expo push. The web still polls every 30 seconds.
 13. **Deactivation can't be self-reversed.** Only an admin can reactivate an account.
 14. **Saved articles** are not filtered by publish status.

@@ -14,6 +14,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Rea
 import { ActivityIndicator, AppState, Linking, Pressable, useWindowDimensions, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { errorMessage } from "@/lib/api";
+import { getT, msg, useT } from "@/lib/i18n";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
@@ -42,7 +43,7 @@ type Phase = "checking" | "permission" | "blocked" | "opening" | "preview" | "st
 
 /** How long a "disconnected" peer may stay that way before we call it dropped. */
 const DISCONNECT_GRACE_MS = 8000;
-const DROPPED_MESSAGE = "Your connection to the streaming server dropped. Check your signal, then tap Reconnect.";
+const DROPPED_MESSAGE = msg("mobile.live.connectionDropped", "Your connection to the streaming server dropped. Check your signal, then tap Reconnect.");
 
 function CircleButton({ icon, label, onPress, pressed, disabled }: { icon: IconName; label: string; onPress: () => void; pressed?: boolean; disabled?: boolean }) {
   const { colors, radius } = useTheme();
@@ -84,21 +85,26 @@ function PillButton({ label, a11y, icon, onPress, busy, disabled, strong }: { la
 function NeedsAppBuild({ stream }: Pick<WhipBroadcasterProps, "stream">) {
   const { colors, spacing, radius } = useTheme();
   const { height } = useWindowDimensions();
+  const t = useT();
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={{ height: Math.round(height * 0.32), borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.text, alignItems: "center", justifyContent: "center", padding: spacing.md }}>
-        <StageNote emoji="📱" title="Going live needs the World We Care app build (not Expo Go)" message="Everything else in the studio — recording, viewers, chat and End — works here." />
+        <StageNote
+          emoji="📱"
+          title={t("mobile.live.needsAppBuild", "Going live needs the World We Care app build (not Expo Go)")}
+          message={t("mobile.live.needsAppBuildHint", "Everything else in the studio — recording, viewers, chat and End — works here.")}
+        />
       </View>
       {stream.status !== "ENDED" ? (
         <View style={{ alignItems: "flex-start" }}>
           <Pressable
             onPress={() => openOnWeb(broadcastWebPath(stream.slug))}
             accessibilityRole="link"
-            accessibilityLabel="Open the broadcaster on the website instead"
+            accessibilityLabel={t("mobile.live.openBroadcasterWebA11y", "Open the broadcaster on the website instead")}
             style={{ minHeight: 44, justifyContent: "center" }}
           >
             <AppText variant="label" style={{ color: colors.textMuted, textDecorationLine: "underline" }}>
-              Or open the broadcaster on the website
+              {t("mobile.live.openBroadcasterWeb", "Or open the broadcaster on the website")}
             </AppText>
           </Pressable>
         </View>
@@ -117,6 +123,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
   const rtc = loadWebRTC();
   const { colors, spacing, radius } = useTheme();
   const a = useArea("live");
+  const t = useT();
   const { height: windowHeight } = useWindowDimensions();
   const mediaRef = useRef<NativeMediaStream | null>(null);
   const handleRef = useRef<NativeStreamHandle | null>(null);
@@ -170,7 +177,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
       setPhase("preview");
     } catch (err) {
       if (!mounted.current) return;
-      setError(err instanceof StreamError ? err.message : "Couldn't start your camera.");
+      setError(err instanceof StreamError ? err.message : getT()("mobile.live.cameraStartFailed", "Couldn't start your camera."));
       setPhase("error");
     }
   }, [rtc]);
@@ -226,7 +233,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
       const dropped = () => {
         if (!mounted.current || !handleRef.current) return;
         void closeWhip();
-        setError(DROPPED_MESSAGE);
+        setError(getT().msg(DROPPED_MESSAGE));
         setPhase((p) => (p === "live" || p === "starting" ? "preview" : p));
       };
       if (s === "failed") dropped();
@@ -263,7 +270,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
       handleRef.current = handle;
     } catch (err) {
       if (!mounted.current) return;
-      setError(err instanceof StreamError ? err.message : "Couldn't reach the streaming server.");
+      setError(err instanceof StreamError ? err.message : getT()("mobile.live.serverUnreachableShort", "Couldn't reach the streaming server."));
       setPhase("preview");
       return;
     }
@@ -277,7 +284,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
     if (!mounted.current) return;
     if (!confirmed.live) {
       await closeWhip();
-      setError(confirmed.problem ?? NO_VIDEO_MESSAGE);
+      setError(confirmed.problem ? getT().server(confirmed.problem) : getT().msg(NO_VIDEO_MESSAGE));
       setPhase("preview");
       return;
     }
@@ -292,12 +299,12 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
 
   const toggleMic = () => {
     const on = !micOn;
-    mediaRef.current?.getAudioTracks().forEach((t) => (t.enabled = on));
+    mediaRef.current?.getAudioTracks().forEach((tr) => (tr.enabled = on));
     setMicOn(on);
   };
   const toggleCam = () => {
     const on = !camOn;
-    mediaRef.current?.getVideoTracks().forEach((t) => (t.enabled = on));
+    mediaRef.current?.getVideoTracks().forEach((tr) => (tr.enabled = on));
     setCamOn(on);
   };
   const flip = async () => {
@@ -309,7 +316,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
       await switchFacing(media, next);
       setFacing(next);
     } catch {
-      setError("Couldn't switch cameras on this device.");
+      setError(getT()("mobile.live.switchCameraFailed", "Couldn't switch cameras on this device."));
     } finally {
       if (mounted.current) setFlipping(false);
     }
@@ -327,32 +334,41 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
     };
   }, [cameraOn]);
   const resuming = stream.status === "LIVE" && !liveNow;
+  const dropped = error === t.msg(DROPPED_MESSAGE);
   const hasCamera = phase === "preview" || phase === "starting" || phase === "live";
   const stageHeight = Math.round(windowHeight * 0.42);
   const RTCView = rtc?.RTCView;
 
   let cover: ReactNode = null;
   if (phase === "checking" || phase === "opening") {
-    cover = <ActivityIndicator color={colors.onHero} accessibilityLabel={phase === "opening" ? "Starting your camera" : "Checking permissions"} />;
+    cover = <ActivityIndicator color={colors.onHero} accessibilityLabel={phase === "opening" ? t("mobile.live.startingCamera", "Starting your camera") : t("mobile.live.checkingPermissions", "Checking permissions")} />;
   } else if (phase === "permission") {
     cover = (
       <View style={{ alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg }}>
-        <StageNote emoji="🎥" title="Let's set up your camera" message="To go live, World We Care needs your camera and microphone. Nothing is shared until you tap Go live." />
-        <PillButton label="Allow camera & microphone" a11y="Allow camera and microphone" icon="videocam" strong onPress={() => void askPermissions()} />
+        <StageNote
+          emoji="🎥"
+          title={t("mobile.live.permissionTitle", "Let's set up your camera")}
+          message={t("mobile.live.permissionMessage", "To go live, World We Care needs your camera and microphone. Nothing is shared until you tap Go live.")}
+        />
+        <PillButton label={t("mobile.live.allowCamMic", "Allow camera & microphone")} a11y={t("mobile.live.allowCamMicA11y", "Allow camera and microphone")} icon="videocam" strong onPress={() => void askPermissions()} />
       </View>
     );
   } else if (phase === "blocked") {
     cover = (
       <View style={{ alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg }}>
-        <StageNote emoji="🔒" title="Camera or microphone is turned off" message="Turn on Camera and Microphone for World We Care in Settings, then come back here." />
+        <StageNote
+          emoji="🔒"
+          title={t("mobile.live.blockedTitle", "Camera or microphone is turned off")}
+          message={t("mobile.live.blockedMessage", "Turn on Camera and Microphone for World We Care in Settings, then come back here.")}
+        />
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap", justifyContent: "center" }}>
-          <PillButton label="Open Settings" a11y="Open Settings to allow camera and microphone" icon="settings" strong onPress={() => void Linking.openSettings()} />
-          <PillButton label="Check again" a11y="Check camera and microphone permission again" icon="refresh" onPress={() => void checkPermissions()} />
+          <PillButton label={t("mobile.live.openSettings", "Open Settings")} a11y={t("mobile.live.openSettingsA11y", "Open Settings to allow camera and microphone")} icon="settings" strong onPress={() => void Linking.openSettings()} />
+          <PillButton label={t("mobile.live.checkAgain", "Check again")} a11y={t("mobile.live.checkAgainA11y", "Check camera and microphone permission again")} icon="refresh" onPress={() => void checkPermissions()} />
         </View>
       </View>
     );
   } else if (phase === "error") {
-    cover = <StageNote emoji="📷" title="Camera unavailable" />;
+    cover = <StageNote emoji="📷" title={t("mobile.live.cameraUnavailable", "Camera unavailable")} />;
   } else if (!camOn) {
     cover = (
       <View style={{ alignItems: "center", gap: spacing.sm }}>
@@ -360,7 +376,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
           <AppText style={{ fontSize: 26, lineHeight: 32, fontWeight: "700", color: colors.onHero }}>{stream.title.trim().charAt(0).toUpperCase() || "?"}</AppText>
         </View>
         <AppText variant="caption" style={{ color: colors.onHeroMuted }}>
-          Your camera is off
+          {t("mobile.live.cameraIsOff", "Your camera is off")}
         </AppText>
       </View>
     );
@@ -376,7 +392,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
             objectFit="cover"
             zOrder={0}
             accessible
-            accessibilityLabel="Your camera preview"
+            accessibilityLabel={t("mobile.live.cameraPreview", "Your camera preview")}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: camOn ? 1 : 0 }}
           />
         ) : null}
@@ -392,7 +408,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
                 {recording ? <RecordingPill /> : null}
               </>
             ) : (
-              <MediaPill label={phase === "starting" ? "Connecting…" : "Preview — nobody can see this yet"} />
+              <MediaPill label={phase === "starting" ? t("mobile.live.connecting", "Connecting…") : t("mobile.live.previewPill", "Preview — nobody can see this yet")} />
             )}
           </View>
         ) : null}
@@ -408,17 +424,17 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs + spacing.xxs, padding: spacing.xs + spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.scrim }}>
               {hasCamera ? (
                 <>
-                  <CircleButton icon={micOn ? "mic" : "mic-off"} label={micOn ? "Mute your microphone" : "Unmute your microphone"} pressed={!micOn} onPress={toggleMic} />
-                  <CircleButton icon={camOn ? "videocam" : "videocam-off"} label={camOn ? "Turn your camera off" : "Turn your camera on"} pressed={!camOn} onPress={toggleCam} />
-                  <CircleButton icon="cameraswitch" label={facing === "user" ? "Switch to the back camera" : "Switch to the front camera"} onPress={() => void flip()} disabled={flipping || !camOn} />
+                  <CircleButton icon={micOn ? "mic" : "mic-off"} label={micOn ? t("mobile.live.micMute", "Mute your microphone") : t("mobile.live.micUnmute", "Unmute your microphone")} pressed={!micOn} onPress={toggleMic} />
+                  <CircleButton icon={camOn ? "videocam" : "videocam-off"} label={camOn ? t("mobile.live.camOff", "Turn your camera off") : t("mobile.live.camOn", "Turn your camera on")} pressed={!camOn} onPress={toggleCam} />
+                  <CircleButton icon="cameraswitch" label={facing === "user" ? t("mobile.live.switchToBack", "Switch to the back camera") : t("mobile.live.switchToFront", "Switch to the front camera")} onPress={() => void flip()} disabled={flipping || !camOn} />
                 </>
               ) : null}
               {phase === "error" ? (
-                <PillButton label="Try again" a11y="Try the camera again" icon="refresh" onPress={() => void openCamera()} />
+                <PillButton label={t("mobile.live.tryAgain", "Try again")} a11y={t("mobile.live.tryCameraAgain", "Try the camera again")} icon="refresh" onPress={() => void openCamera()} />
               ) : !liveNow && stream.status !== "ENDED" ? (
                 <PillButton
-                  label={phase === "starting" ? "Connecting…" : resuming || error === DROPPED_MESSAGE ? "Reconnect" : "Go live"}
-                  a11y={resuming || error === DROPPED_MESSAGE ? "Reconnect your camera to the broadcast" : "Go live"}
+                  label={phase === "starting" ? t("mobile.live.connecting", "Connecting…") : resuming || dropped ? t("mobile.live.reconnect", "Reconnect") : t("mobile.live.goLive", "Go live")}
+                  a11y={resuming || dropped ? t("mobile.live.reconnectA11y", "Reconnect your camera to the broadcast") : t("mobile.live.goLive", "Go live")}
                   icon="sensors"
                   strong
                   busy={phase === "starting"}
@@ -441,7 +457,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
       ) : null}
       {phase === "live" ? (
         <AppText variant="caption" tone="muted">
-          Keep this screen open while you're live — leaving it stops your camera.
+          {t("mobile.live.keepScreenOpen", "Keep this screen open while you're live — leaving it stops your camera.")}
         </AppText>
       ) : null}
     </View>

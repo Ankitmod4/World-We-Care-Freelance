@@ -12,6 +12,7 @@
  *  - stop = DELETE <Location> with the same Bearer header.
  * The token is kept in memory only — never persisted or logged.
  */
+import { getT } from "@/lib/i18n";
 
 const GATHER_TIMEOUT_MS = 3000;
 const H264 = /h264/i;
@@ -98,14 +99,14 @@ async function exchange(url: string, token: string, offer: RTCSessionDescription
       body: offer.sdp ?? "",
     });
   } catch {
-    throw new StreamError("Couldn't reach the streaming server. Check your connection and try again.");
+    throw new StreamError(getT()("mobile.live.serverUnreachable", "Couldn't reach the streaming server. Check your connection and try again."));
   }
-  if (res.status === 401 || res.status === 403) throw new StreamError("Your place in this session has expired. Rejoin to continue.");
-  if (res.status === 404) throw new StreamError("That session isn't open on the streaming server.");
-  if (!res.ok) throw new StreamError(`The streaming server refused the connection (${res.status}).`);
+  if (res.status === 401 || res.status === 403) throw new StreamError(getT()("mobile.live.sessionExpired", "Your place in this session has expired. Rejoin to continue."));
+  if (res.status === 404) throw new StreamError(getT()("mobile.live.sessionNotOpen", "That session isn't open on the streaming server."));
+  if (!res.ok) throw new StreamError(getT()("mobile.live.serverRefused", "The streaming server refused the connection ({status}).", { status: res.status }));
 
   const answer = await res.text();
-  if (!answer.trim()) throw new StreamError("The streaming server sent an empty reply.");
+  if (!answer.trim()) throw new StreamError(getT()("mobile.live.serverEmptyReply", "The streaming server sent an empty reply."));
   // Location is relative to the request URL (WHIP spec).
   const raw = res.headers.get("Location");
   const location = raw ? new URL(raw, url).toString() : null;
@@ -144,14 +145,14 @@ export async function publish(url: string, token: string, stream: MediaStream): 
     return attachClose(pc, location, token);
   } catch (err) {
     pc.close();
-    throw err instanceof StreamError ? err : new StreamError("Couldn't start your camera stream.");
+    throw err instanceof StreamError ? err : new StreamError(getT()("mobile.live.cameraStreamFailed", "Couldn't start your camera stream."));
   }
 }
 
 /** Camera + mic (ideal 1280×720, echo cancellation + noise suppression), with readable failures. */
 export async function getLocalMedia(maxHeight = 720): Promise<MediaStream> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-    throw new StreamError("This browser can't use your camera. Try Chrome, Edge, Firefox or Safari.");
+    throw new StreamError(getT()("mobile.live.browserNoCamera", "This browser can't use your camera. Try Chrome, Edge, Firefox or Safari."));
   }
   const height = Math.min(720, maxHeight);
   try {
@@ -161,9 +162,9 @@ export async function getLocalMedia(maxHeight = 720): Promise<MediaStream> {
     });
   } catch (err) {
     const name = err instanceof Error ? err.name : "";
-    if (name === "NotAllowedError" || name === "SecurityError") throw new StreamError("Your browser blocked access to the camera and microphone. Allow it in the address bar, then try again.");
-    if (name === "NotFoundError" || name === "OverconstrainedError") throw new StreamError("No camera or microphone was found on this device.");
-    if (name === "NotReadableError") throw new StreamError("Something else is already using the camera. Close other video apps and try again.");
-    throw new StreamError("Couldn't start your camera.");
+    if (name === "NotAllowedError" || name === "SecurityError") throw new StreamError(getT()("mobile.live.browserBlocked", "Your browser blocked access to the camera and microphone. Allow it in the address bar, then try again."));
+    if (name === "NotFoundError" || name === "OverconstrainedError") throw new StreamError(getT()("mobile.live.noCamMic", "No camera or microphone was found on this device."));
+    if (name === "NotReadableError") throw new StreamError(getT()("mobile.live.cameraBusy", "Something else is already using the camera. Close other video apps and try again."));
+    throw new StreamError(getT()("mobile.live.cameraStartFailed", "Couldn't start your camera."));
   }
 }

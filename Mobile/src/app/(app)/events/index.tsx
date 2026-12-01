@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useEventCategories, useEvents } from "@/features/content";
 import { EventCard } from "@/features/content/components/EventCard";
 import { zonedMonth } from "@/features/content/components/EventZone";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, GroupHeading, LoadingView, PageList, SearchField, SegmentedControl } from "@/ui";
 import type { Content } from "@/types/api-types";
@@ -15,8 +16,8 @@ type Row = { kind: "month"; key: string; label: string; count: number } | { kind
 function useDebounced<T>(value: T, ms = 350): T {
   const [v, setV] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(timer);
   }, [value, ms]);
   return v;
 }
@@ -42,6 +43,7 @@ function withMonths(events: Content.EventCard[]): Row[] {
 
 export default function EventsCalendar() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("events");
   const [tab, setTab] = useState<Tab>("upcoming");
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
@@ -63,15 +65,21 @@ export default function EventsCalendar() {
     <View style={{ gap: spacing.md }}>
       <SegmentedControl<Tab>
         options={[
-          { value: "upcoming", label: "🗓️ Upcoming" },
-          { value: "past", label: "🕰️ Past" },
+          { value: "upcoming", label: t("mobile.events.tabUpcoming", "🗓️ Upcoming") },
+          { value: "past", label: t("mobile.events.tabPast", "🕰️ Past") },
         ]}
         value={tab}
         onChange={setTab}
         color={a.strong}
-        accessibilityLabel="Which events to show"
+        accessibilityLabel={t("mobile.events.tabsA11y", "Which events to show")}
       />
-      <SearchField value={search} onChangeText={setSearch} label="Search events" placeholder="Search by title, summary or city" returnKeyType="search" />
+      <SearchField
+        value={search}
+        onChangeText={setSearch}
+        label={t("mobile.events.searchLabel", "Search events")}
+        placeholder={t("mobile.events.searchPlaceholder", "Search by title, summary or city")}
+        returnKeyType="search"
+      />
       <CategoryChips
         options={(cats.data ?? []).map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: tab === "upcoming" ? c.upcomingCount : undefined }))}
         value={category}
@@ -83,10 +91,18 @@ export default function EventsCalendar() {
 
   const intro = (
     <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
-      <Button title="🎟️ My events" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/events/mine")} accessibilityLabel="My events: the ones you host and the ones you're going to" />
+      <Button
+        title={t("mobile.events.myEventsButton", "🎟️ My events")}
+        variant="tonal"
+        size="sm"
+        color={a.color}
+        textColor={a.text}
+        onPress={() => router.push("/events/mine")}
+        accessibilityLabel={t("mobile.events.myEventsA11y", "My events: the ones you host and the ones you're going to")}
+      />
       {list.total ? (
         <AppText variant="caption" tone="muted" style={{ flex: 1, textAlign: "right" }}>
-          {list.total} {tab === "past" ? "past" : "coming up"}
+          {tab === "past" ? t("mobile.events.countPast", "{count} past", { count: t.number(list.total) }) : t("mobile.events.countUpcoming", "{count} coming up", { count: t.number(list.total) })}
         </AppText>
       ) : null}
     </View>
@@ -99,24 +115,38 @@ export default function EventsCalendar() {
   ) : filtered ? (
     <EmptyState
       emoji="🔍"
-      title={q ? `Nothing for “${q}”` : "Nothing in this category yet"}
-      message={tab === "upcoming" ? "Try another search or category — or host one yourself." : "No past events match these filters."}
+      title={q ? t("mobile.events.nothingFor", "Nothing for “{q}”", { q }) : t("mobile.events.emptyCategory", "Nothing in this category yet")}
+      message={tab === "upcoming" ? t("mobile.events.emptyFilteredUpcoming", "Try another search or category — or host one yourself.") : t("mobile.events.emptyFilteredPast", "No past events match these filters.")}
       color={a.color}
-      actionLabel="Clear filters"
+      actionLabel={t("mobile.events.clearFilters", "Clear filters")}
       onAction={clear}
     />
   ) : tab === "upcoming" ? (
-    <EmptyState emoji="📅" title="No events coming up" message="Be the first to bring people together." color={a.color} actionLabel="Host an event" onAction={() => router.push("/events/new")} />
+    <EmptyState
+      emoji="📅"
+      title={t("mobile.events.emptyUpcomingTitle", "No events coming up")}
+      message={t("mobile.events.emptyUpcomingMessage", "Be the first to bring people together.")}
+      color={a.color}
+      actionLabel={t("mobile.events.hostAnEvent", "Host an event")}
+      onAction={() => router.push("/events/new")}
+    />
   ) : (
-    <EmptyState emoji="🕰️" title="No past events yet" message="Once events have happened, you'll find them here." color={a.color} actionLabel="See what's coming up" onAction={() => setTab("upcoming")} />
+    <EmptyState
+      emoji="🕰️"
+      title={t("mobile.events.emptyPastTitle", "No past events yet")}
+      message={t("mobile.events.emptyPastMessage", "Once events have happened, you'll find them here.")}
+      color={a.color}
+      actionLabel={t("mobile.events.seeUpcoming", "See what's coming up")}
+      onAction={() => setTab("upcoming")}
+    />
   );
 
   return (
     <PageList<Row>
       area="events"
-      title="Events 📅"
-      subtitle="Meetups, clean-ups and gatherings near you and online."
-      action={{ label: "Host", icon: "add", onPress: () => router.push("/events/new") }}
+      title={t("mobile.events.title", "Events 📅")}
+      subtitle={t("mobile.events.subtitle", "Meetups, clean-ups and gatherings near you and online.")}
+      action={{ label: t("mobile.events.host", "Host"), icon: "add", onPress: () => router.push("/events/new") }}
       controls={controls}
       intro={intro}
       data={list.isError && !list.data ? [] : rows}

@@ -7,6 +7,7 @@ import { Fragment, memo } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { PostImageGrid } from "@/features/feed/components/PostImages";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Icon } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
@@ -52,6 +53,7 @@ function isReaction(e: string): e is M.ChatReactionEmoji {
 
 export const MessageBubble = memo(function MessageBubble({ m, first, last, calm, canReact, onLongPress, onReact, onRetry, onDiscard }: MessageBubbleProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("chat");
   const { width } = useWindowDimensions();
   const own = m.isOwn;
@@ -74,7 +76,15 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
 
   const openProfile = () => profileId && router.push({ pathname: "/u/[id]", params: { id: profileId } });
 
-  const spoken = [own ? "You" : name, m.body || (m.attachments.length ? `${m.attachments.length} photo${m.attachments.length > 1 ? "s" : ""}` : ""), clockTime(m.createdAt), m.edited ? "edited" : null, m.isPinned ? "pinned" : null, sending ? "sending" : null, failed ? "not sent" : null]
+  const spoken = [
+    own ? t("mobile.chat.you", "You") : name,
+    m.body || (m.attachments.length ? t.plural("mobile.chat.photoCount", m.attachments.length, { one: "{count} photo", other: "{count} photos" }) : ""),
+    clockTime(m.createdAt, t),
+    m.edited ? t("mobile.chat.edited", "edited") : null,
+    m.isPinned ? t("mobile.chat.pinned", "pinned") : null,
+    sending ? t("mobile.chat.sendingA11y", "sending") : null,
+    failed ? t("mobile.chat.notSentA11y", "not sent") : null,
+  ]
     .filter(Boolean)
     .join(", ");
 
@@ -84,7 +94,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
         <View style={{ width: AVATAR }}>
           {first ? (
             profileId ? (
-              <Pressable onPress={openProfile} accessibilityRole="button" accessibilityLabel={`Open ${name}'s profile`} hitSlop={6}>
+              <Pressable onPress={openProfile} accessibilityRole="button" accessibilityLabel={t("mobile.chat.openProfileA11y", "Open {name}'s profile", { name })} hitSlop={6}>
                 <Avatar uri={m.authorAvatar} name={name} size={AVATAR} color={a.strong} />
               </Pressable>
             ) : (
@@ -106,8 +116,8 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
           delayLongPress={300}
           accessibilityRole="button"
           accessibilityLabel={spoken}
-          accessibilityHint="Double tap and hold for options"
-          accessibilityActions={[{ name: "longpress", label: "Message options" }]}
+          accessibilityHint={t("mobile.chat.bubbleHint", "Double tap and hold for options")}
+          accessibilityActions={[{ name: "longpress", label: t("mobile.chat.messageOptions", "Message options") }]}
           onAccessibilityAction={(e) => e.nativeEvent.actionName === "longpress" && onLongPress(m)}
           style={({ pressed }) => ({
             backgroundColor: bg,
@@ -137,7 +147,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
                 ↩ {m.replyTo.authorName}
               </AppText>
               <AppText variant="caption" numberOfLines={2} style={{ color: solid ? colors.onHeroMuted : colors.textMuted }}>
-                {m.replyTo.body || "📷 Photo"}
+                {m.replyTo.body || t("mobile.chat.photoPreview", "📷 Photo")}
               </AppText>
             </View>
           ) : null}
@@ -160,7 +170,11 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
                   onPress={() => isReaction(re.emoji) && onReact(m.id, re.emoji)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: re.mine, disabled: !enabled }}
-                  accessibilityLabel={`${re.emoji} ${re.count}${re.mine ? ", you reacted. Tap to remove" : ". Tap to react"}`}
+                  accessibilityLabel={
+                    re.mine
+                      ? t("mobile.chat.reactionMineA11y", "{emoji} {count}, you reacted. Tap to remove", { emoji: re.emoji, count: t.number(re.count) })
+                      : t("mobile.chat.reactionA11y", "{emoji} {count}. Tap to react", { emoji: re.emoji, count: t.number(re.count) })
+                  }
                   hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }}
                   style={({ pressed }) => ({
                     flexDirection: "row",
@@ -177,7 +191,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
                 >
                   <AppText style={{ fontSize: 14, lineHeight: 18 }}>{re.emoji}</AppText>
                   <AppText variant="caption" style={{ fontWeight: "700", color: re.mine ? a.text : colors.textMuted, fontVariant: ["tabular-nums"] }}>
-                    {re.count}
+                    {t.number(re.count)}
                   </AppText>
                 </Pressable>
               );
@@ -189,16 +203,16 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
           <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.xs }}>
             <Icon name="error-outline" size={14} color={colors.danger} />
             <AppText variant="caption" style={{ color: colors.danger, flexShrink: 1 }} accessibilityLiveRegion="polite">
-              {m.local.error ?? "Not sent."}
+              {m.local.error ?? t("mobile.chat.notSent", "Not sent.")}
             </AppText>
-            <Pressable onPress={() => onRetry(m.id)} accessibilityRole="button" accessibilityLabel="Retry sending" style={{ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: spacing.sm }}>
+            <Pressable onPress={() => onRetry(m.id)} accessibilityRole="button" accessibilityLabel={t("mobile.chat.retrySending", "Retry sending")} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: spacing.sm }}>
               <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
-                Retry
+                {t("mobile.chat.retry", "Retry")}
               </AppText>
             </Pressable>
-            <Pressable onPress={() => onDiscard(m.id)} accessibilityRole="button" accessibilityLabel="Discard this message" style={{ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: spacing.sm }}>
+            <Pressable onPress={() => onDiscard(m.id)} accessibilityRole="button" accessibilityLabel={t("mobile.chat.discardMessage", "Discard this message")} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: spacing.sm }}>
               <AppText variant="caption" tone="muted" style={{ fontWeight: "700" }}>
-                Discard
+                {t("mobile.chat.discard", "Discard")}
               </AppText>
             </Pressable>
           </View>
@@ -207,15 +221,21 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
             {m.isPinned ? <Icon name="push-pin" size={12} color={a.text} /> : null}
             {own && m.isAnonymous ? (
               <AppText variant="micro" tone="muted" style={{ letterSpacing: 0 }}>
-                🕶️ anonymous ·
+                {t("mobile.chat.anonymousTag", "🕶️ anonymous ·")}
               </AppText>
             ) : null}
             <AppText variant="micro" tone="subtle" style={{ letterSpacing: 0, fontWeight: "600" }}>
-              {[sending ? "Sending…" : last ? clockTime(m.createdAt) : null, m.edited ? "edited" : null, m.isPinned ? "pinned" : null].filter(Boolean).join(" · ")}
+              {[
+                sending ? t("mobile.chat.sending", "Sending…") : last ? clockTime(m.createdAt, t) : null,
+                m.edited ? t("mobile.chat.edited", "edited") : null,
+                m.isPinned ? t("mobile.chat.pinned", "pinned") : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </AppText>
             {m.pending ? (
               <AppText variant="micro" style={{ letterSpacing: 0, color: colors.warning }}>
-                · awaiting approval
+                {t("mobile.chat.awaitingApproval", "· awaiting approval")}
               </AppText>
             ) : null}
             {sending ? <Icon name="schedule" size={12} color={colors.textSubtle} /> : null}

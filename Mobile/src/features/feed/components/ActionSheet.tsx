@@ -1,6 +1,7 @@
 /** Small bottom action sheet for overflow menus (post / comment). */
 import { Modal, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 
@@ -15,9 +16,10 @@ export interface SheetAction {
 export function ActionSheet({ visible, title, actions, onClose }: { visible: boolean; title: string; actions: SheetAction[]; onClose: () => void }) {
   const { colors, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
+  const t = useT();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
+      <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("mobile.feed.closeMenu", "Close menu")} />
       <View
         style={{
           backgroundColor: colors.surface,
@@ -75,11 +77,11 @@ export function ActionSheet({ visible, title, actions, onClose }: { visible: boo
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Cancel"
+          accessibilityLabel={t("mobile.common.cancel", "Cancel")}
           style={{ minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: spacing.xs }}
         >
           <AppText variant="label" tone="muted">
-            Cancel
+            {t("mobile.common.cancel", "Cancel")}
           </AppText>
         </Pressable>
       </View>

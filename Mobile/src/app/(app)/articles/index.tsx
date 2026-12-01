@@ -4,14 +4,15 @@ import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useArticleCategoryTiles, useArticles } from "@/features/content";
 import { ArticleCard, ArticleHeroCard } from "@/features/content/components/ArticleCard";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, SearchField } from "@/ui";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(timer);
   }, [value, ms]);
   return v;
 }
@@ -20,6 +21,7 @@ const open = (slug: string) => router.push({ pathname: "/articles/[slug]", param
 
 export default function ArticlesScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("articles");
   const [text, setText] = useState("");
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
@@ -29,15 +31,21 @@ export default function ArticlesScreen() {
   const list = useArticles(category, q);
   // Tiles carry the emoji and list every category; fall back to the list response's chips.
   const tiles = useArticleCategoryTiles();
-  const chipOptions = tiles.data?.length ? tiles.data.map((t) => ({ slug: t.slug, name: t.name, emoji: t.emoji, count: t.count })) : list.categories;
+  const chipOptions = tiles.data?.length ? tiles.data.map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: c.count })) : list.categories;
 
   const [featured, ...rest] = list.articles;
   const filtered = !!q || !!category;
   const categoryName = (tiles.data ?? list.categories).find((c) => c.slug === category)?.name;
 
   const subtitle = list.isPending
-    ? "Stories, ideas and kind advice."
-    : `${list.total} ${list.total === 1 ? "story" : "stories"}${categoryName ? ` in ${categoryName}` : ""}${q ? ` matching “${q}”` : ""}`;
+    ? t("mobile.articles.subtitle", "Stories, ideas and kind advice.")
+    : categoryName && q
+      ? t.plural("mobile.articles.countInMatching", list.total, { one: "{count} story in {category} matching “{q}”", other: "{count} stories in {category} matching “{q}”" }, { category: categoryName, q })
+      : categoryName
+        ? t.plural("mobile.articles.countIn", list.total, { one: "{count} story in {category}", other: "{count} stories in {category}" }, { category: categoryName })
+        : q
+          ? t.plural("mobile.articles.countMatching", list.total, { one: "{count} story matching “{q}”", other: "{count} stories matching “{q}”" }, { q })
+          : t.plural("mobile.articles.count", list.total, { one: "{count} story", other: "{count} stories" });
 
   const clear = () => {
     setText("");
@@ -47,11 +55,11 @@ export default function ArticlesScreen() {
   return (
     <PageList
       area="articles"
-      title="Magazine 📰"
+      title={t("mobile.articles.title", "Magazine 📰")}
       subtitle={subtitle}
       controls={
         <View style={{ gap: spacing.md }}>
-          <SearchField value={text} onChangeText={setText} label="Search articles" placeholder="Search stories…" />
+          <SearchField value={text} onChangeText={setText} label={t("mobile.articles.searchLabel", "Search articles")} placeholder={t("mobile.articles.searchPlaceholder", "Search stories…")} />
           <CategoryChips options={chipOptions} value={category} onChange={setCategory} palette={a} />
         </View>
       }
@@ -68,14 +76,14 @@ export default function ArticlesScreen() {
         ) : featured ? undefined : filtered ? (
           <EmptyState
             emoji="🔍"
-            title={q ? `Nothing for “${q}”` : "Nothing in this category yet"}
-            message="Try another word or browse every story."
+            title={q ? t("mobile.articles.nothingFor", "Nothing for “{q}”", { q }) : t("mobile.articles.emptyCategory", "Nothing in this category yet")}
+            message={t("mobile.articles.emptyFilteredHint", "Try another word or browse every story.")}
             color={a.color}
-            actionLabel="Clear filters"
+            actionLabel={t("mobile.articles.clearFilters", "Clear filters")}
             onAction={clear}
           />
         ) : (
-          <EmptyState emoji="📰" title="No articles yet" message="Fresh stories from the community land here soon." color={a.color} />
+          <EmptyState emoji="📰" title={t("mobile.articles.emptyTitle", "No articles yet")} message={t("mobile.articles.emptyMessage", "Fresh stories from the community land here soon.")} color={a.color} />
         )
       }
       onEndReachedThreshold={0.5}

@@ -8,6 +8,7 @@
 import { memo, type ReactNode } from "react";
 import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { router, type Href } from "expo-router";
+import { useT } from "@/lib/i18n";
 import { areas, alpha, useArea, useTheme, type AreaName } from "@/theme";
 import { AppText, SectionHeader } from "@/ui";
 import { Cover } from "./Cover";
@@ -88,14 +89,15 @@ export interface RailProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Rail({ title, area, href, children, empty, loading = false, actionLabel = "See all", style }: RailProps) {
+export function Rail({ title, area, href, children, empty, loading = false, actionLabel, style }: RailProps) {
   const { spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea(area);
   const has = children.length > 0;
   if (!has && !loading && empty === undefined) return null;
   return (
     <View style={[{ gap: spacing.sm }, style]}>
-      <SectionHeader title={title} actionLabel={actionLabel} onAction={() => router.push(href)} color={a.text} />
+      <SectionHeader title={title} actionLabel={actionLabel ?? t("mobile.content.seeAll", "See all")} onAction={() => router.push(href)} color={a.text} />
       {has || loading ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.md }}>
           {has ? children : [<MiniCardSkeleton key="s1" />, <MiniCardSkeleton key="s2" />]}

@@ -4,6 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorMessage, isApiError, sseSupported, useEventStream } from "@/lib/api";
 import { useSession } from "@/features/auth";
+import { getT } from "@/lib/i18n";
 import { toast } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 import { LIVE_COMMENTS_PAGE, liveApi, liveCommentsStreamPath } from "./api";
@@ -258,4 +259,7 @@ export function safeHex(c: string | null | undefined): string | null {
 }
 
 /** "14 watching" / "1 watching". */
-export const watchingLabel = (n: number) => `${n.toLocaleString()} watching`;
+export const watchingLabel = (n: number) => {
+  const t = getT();
+  return t("mobile.live.watchingCount", "{count} watching", { count: t.number(n) });
+};

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, heroesAdmin, useAdminPagedQuery } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
@@ -11,6 +12,7 @@ type Status = AdminContent.AdminTownHeroStatus | "ALL";
 
 export default function AdminHeroes() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("social");
   const [status, setStatus] = useState<Status>("PENDING");
   const [q, setQ] = useState("");
@@ -21,17 +23,21 @@ export default function AdminHeroes() {
   return (
     <PageList
       area="social"
-      title="Town heroes ⭐"
-      subtitle={first ? `${first.pendingCount} nominations waiting · ${first.total} shown here` : "Nominations from members"}
+      title={t("mobile.admin.heroesTitle", "Town heroes ⭐")}
+      subtitle={
+        first
+          ? t("mobile.admin.heroesSubtitleCounts", "{pending} nominations waiting · {total} shown here", { pending: t.number(first.pendingCount), total: t.number(first.total) })
+          : t("mobile.admin.heroesSubtitle", "Nominations from members")
+      }
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={setQ} label="Search heroes" placeholder="Search name, town or story" />
+          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.heroesSearchLabel", "Search heroes")} placeholder={t("mobile.admin.heroesSearchPlaceholder", "Search name, town or story")} />
           <SegmentedControl<Status>
             options={[
-              { value: "PENDING", label: "Pending", count: first?.pendingCount },
-              { value: "APPROVED", label: "Published" },
-              { value: "REJECTED", label: "Rejected" },
-              { value: "ALL", label: "All" },
+              { value: "PENDING", label: t("mobile.admin.heroesFilterPending", "Pending"), count: first?.pendingCount },
+              { value: "APPROVED", label: t("mobile.admin.heroesFilterPublished", "Published") },
+              { value: "REJECTED", label: t("mobile.admin.heroesFilterRejected", "Rejected") },
+              { value: "ALL", label: t("mobile.admin.heroesFilterAll", "All") },
             ]}
             value={status}
             onChange={setStatus}
@@ -49,10 +55,19 @@ export default function AdminHeroes() {
           pills={
             <>
               <StatusPill label={`${item.category.emoji ?? ""} ${item.category.name}`.trim()} color={a.color} />
-              {item.isFeatured ? <StatusPill label="★ Featured" color={a.second} /> : null}
+              {item.isFeatured ? <StatusPill label={t("mobile.admin.heroesFeaturedPill", "★ Featured")} color={a.second} /> : null}
             </>
           }
-          meta={[item.town, `nominated by ${item.nominatorRealName ?? item.nominatorName ?? "a member"}${item.isAnonymous ? " (anonymous)" : ""}`, `${item.heartCount} hearts`, timeAgo(item.createdAt)].filter(Boolean).join(" · ")}
+          meta={[
+            item.town,
+            item.isAnonymous
+              ? t("mobile.admin.heroesNominatedByAnon", "nominated by {name} (anonymous)", { name: item.nominatorRealName ?? item.nominatorName ?? t("mobile.admin.heroesAMember", "a member") })
+              : t("mobile.admin.heroesNominatedBy", "nominated by {name}", { name: item.nominatorRealName ?? item.nominatorName ?? t("mobile.admin.heroesAMember", "a member") }),
+            t("mobile.admin.heroesHearts", "{count} hearts", { count: t.number(item.heartCount) }),
+            timeAgo(item.createdAt),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           imageUrl={item.photoUrl}
           emoji={item.category.emoji ?? "⭐"}
           gradient={[a.color, a.deep]}
@@ -66,14 +81,19 @@ export default function AdminHeroes() {
         ) : list.isError ? (
           <ErrorView error={list.error} onRetry={() => list.refetch()} />
         ) : (
-          <EmptyState emoji={status === "PENDING" ? "✅" : "⭐"} title={status === "PENDING" ? "No nominations waiting" : "Nothing here"} message="Members nominate heroes from the app." color={a.color} />
+          <EmptyState
+            emoji={status === "PENDING" ? "✅" : "⭐"}
+            title={status === "PENDING" ? t("mobile.admin.heroesEmptyPendingTitle", "No nominations waiting") : t("mobile.admin.heroesNothingHere", "Nothing here")}
+            message={t("mobile.admin.heroesEmptyMessage", "Members nominate heroes from the app.")}
+            color={a.color}
+          />
         )
       }
       onEndReachedThreshold={0.5}
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} accessibilityLabel="Loading more nominations" /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} accessibilityLabel={t("mobile.admin.heroesLoadingMore", "Loading more nominations")} /> : undefined}
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
     />

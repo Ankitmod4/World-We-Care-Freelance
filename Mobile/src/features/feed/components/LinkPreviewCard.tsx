@@ -7,6 +7,7 @@ import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
+import { useT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText, Icon } from "@/ui";
 import { utilsApi } from "../api/feed-api";
@@ -25,6 +26,7 @@ function absoluteImage(image: string | undefined, pageUrl: string): string | und
 
 export const LinkPreviewCard = memo(function LinkPreviewCard({ url, color }: { url: string; color: string }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const q = useQuery({
     queryKey: ["linkPreview", url],
     queryFn: async () => (await utilsApi.linkPreview(url)).preview,
@@ -41,7 +43,7 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({ url, color }: { u
     <Pressable
       onPress={() => void WebBrowser.openBrowserAsync(p.url || url)}
       accessibilityRole="link"
-      accessibilityLabel={`Open link: ${p.title ?? site}`}
+      accessibilityLabel={t("mobile.feed.openLink", "Open link: {title}", { title: p.title ?? site ?? "" })}
       style={({ pressed }) => ({
         flexDirection: "row",
         borderRadius: radius.lg,

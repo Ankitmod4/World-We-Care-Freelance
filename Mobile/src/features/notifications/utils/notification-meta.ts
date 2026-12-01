@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n";
 import { areas, statusColors } from "@/theme";
 import type { IconName } from "@/ui";
 import type { Account } from "@/types/api-types";
@@ -52,11 +53,20 @@ export function notificationMeta(type: Account.AccountNotificationType): Notific
   }
 }
 
-/** "Today" / "This week" / "Earlier" bucket for grouping the inbox. */
-export function notificationBucket(iso: string, now = new Date()): "Today" | "This week" | "Earlier" {
+export type NotificationBucket = "today" | "week" | "earlier";
+
+/** Heading per bucket; translate at render time with `t.msg(...)`. */
+export const NOTIFICATION_BUCKET_LABEL = {
+  today: msg("mobile.notifications.bucketToday", "Today"),
+  week: msg("mobile.notifications.bucketThisWeek", "This week"),
+  earlier: msg("mobile.notifications.bucketEarlier", "Earlier"),
+} as const;
+
+/** Today / this week / earlier bucket for grouping the inbox. */
+export function notificationBucket(iso: string, now = new Date()): NotificationBucket {
   const d = new Date(iso);
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (d.getTime() >= startOfToday) return "Today";
-  if (d.getTime() >= startOfToday - 6 * 86_400_000) return "This week";
-  return "Earlier";
+  if (d.getTime() >= startOfToday) return "today";
+  if (d.getTime() >= startOfToday - 6 * 86_400_000) return "week";
+  return "earlier";
 }

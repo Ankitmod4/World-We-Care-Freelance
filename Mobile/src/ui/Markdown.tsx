@@ -12,6 +12,7 @@ import * as WebBrowser from "expo-web-browser";
 import { mediaUrl } from "@/lib/utils/media";
 import { safeUrl, toEmbed } from "@/lib/utils/embeds";
 import { openWebPath } from "@/lib/utils/web-path";
+import { getT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
@@ -193,7 +194,7 @@ export const Markdown = memo(function Markdown({ text, color }: MarkdownProps) {
       const target = info?.src ?? safeUrl(url);
       out.push(
         <AppText key={key} accessibilityRole="link" onPress={() => target && openLink(target)} style={{ color: p.link, fontWeight: "600" }}>
-          <Icon name="play-circle-outline" size={16} color={p.link} /> {info ? `Play ${info.title}` : url}
+          <Icon name="play-circle-outline" size={16} color={p.link} /> {info ? getT()("mobile.ui.playEmbed", "Play {title}", { title: info.title }) : url}
         </AppText>,
       );
       i++;

@@ -3,6 +3,7 @@
  * helper used by the campaign screens.
  */
 import { View } from "react-native";
+import { getT, useT } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Card, Icon, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
@@ -11,17 +12,20 @@ import { compact } from "../format";
 
 /** Status pill label and colour for a campaign status. */
 export function campaignStatusMeta(status: C.CampaignStatus, finished = false): { label: string; color: string } {
+  const t = getT();
   switch (status) {
     case "PENDING":
-      return { label: "In review", color: statusColors.warning };
+      return { label: t("mobile.campaigns.statusPending", "In review"), color: statusColors.warning };
     case "REJECTED":
-      return { label: "Not approved", color: statusColors.danger };
+      return { label: t("mobile.campaigns.statusRejected", "Not approved"), color: statusColors.danger };
     case "DRAFT":
-      return { label: "Draft", color: statusColors.neutral };
+      return { label: t("mobile.campaigns.statusDraft", "Draft"), color: statusColors.neutral };
     case "ARCHIVED":
-      return { label: "Archived", color: statusColors.neutral };
+      return { label: t("mobile.campaigns.statusArchived", "Archived"), color: statusColors.neutral };
     default:
-      return finished ? { label: "Finished", color: statusColors.neutral } : { label: "Live", color: statusColors.success };
+      return finished
+        ? { label: t("mobile.campaigns.statusFinished", "Finished"), color: statusColors.neutral }
+        : { label: t("mobile.campaigns.statusLive", "Live"), color: statusColors.success };
   }
 }
 
@@ -32,12 +36,21 @@ export interface CampaignCardProps {
 
 export function CampaignCard({ campaign: c, onPress }: CampaignCardProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("campaigns");
   const emoji = c.emoji ?? c.category?.emoji ?? a.emoji;
   const linked = [
-    c._count.articles ? `${c._count.articles} ${c._count.articles === 1 ? "article" : "articles"}` : null,
-    c._count.events ? `${c._count.events} ${c._count.events === 1 ? "event" : "events"}` : null,
+    c._count.articles ? t.plural("mobile.campaigns.articlesCount", c._count.articles, { one: "{count} article", other: "{count} articles" }) : null,
+    c._count.events ? t.plural("mobile.campaigns.eventsCount", c._count.events, { one: "{count} event", other: "{count} events" }) : null,
   ].filter((x): x is string => !!x);
+  const spoken = [
+    c.title,
+    t.plural("mobile.campaigns.supportersCount", c.supporterCount, { one: "{count} supporter", other: "{count} supporters" }),
+    c.supporting ? t("mobile.campaigns.youSupportA11y", "You support this") : null,
+    c.finished ? t("mobile.campaigns.statusFinished", "Finished") : null,
+  ]
+    .filter(Boolean)
+    .join(". ");
 
   return (
     <Card
@@ -45,7 +58,7 @@ export function CampaignCard({ campaign: c, onPress }: CampaignCardProps) {
       color={a.color}
       padding={0}
       style={{ overflow: "hidden", gap: 0 }}
-      accessibilityLabel={`${c.title}. ${c.supporterCount} supporters${c.supporting ? ". You support this" : ""}${c.finished ? ". Finished" : ""}`}
+      accessibilityLabel={spoken}
     >
       <Cover uri={c.coverUrl} emoji={emoji} palette={{ color: a.color, deep: a.deep }} aspectRatio={16 / 8} rounded={0} alt={c.title}>
         <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
@@ -60,7 +73,7 @@ export function CampaignCard({ campaign: c, onPress }: CampaignCardProps) {
           <View style={{ flex: 1 }} />
           {c.supporting ? (
             <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
-              <StatusPill label="Supporting ✓" color={a.strong} />
+              <StatusPill label={t("mobile.campaigns.supportingPill", "Supporting ✓")} color={a.strong} />
             </View>
           ) : null}
           {c.finished || c.status !== "PUBLISHED" ? (
@@ -91,7 +104,7 @@ export function CampaignCard({ campaign: c, onPress }: CampaignCardProps) {
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <Icon name="favorite" size={15} color={a.text} />
             <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
-              {compact(c.supporterCount)} {c.supporterCount === 1 ? "supporter" : "supporters"}
+              {t.plural("mobile.campaigns.supportersCount", c.supporterCount, { one: "{count} supporter", other: "{count} supporters" }, { count: compact(c.supporterCount) })}
             </AppText>
           </View>
           {linked.length ? (

@@ -2,6 +2,7 @@ import { ActivityIndicator, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { PostCard } from "@/features/feed";
 import { ReflectionCard } from "@/features/journal";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { ProfileCard, useJourneyStats, useMe, useMyPosts, useSidebar } from "@/features/profile";
 import { alpha, areas, useArea, useTheme } from "@/theme";
 import {
@@ -18,22 +19,23 @@ import {
   type IconName,
 } from "@/ui";
 
-const SHORTCUTS: readonly { title: string; subtitle: string; icon: IconName; color: string; href: Href }[] = [
-  { title: "Journal", subtitle: "Private entries and today's reflection", icon: "menu-book", color: areas.journal.color, href: "/journal" },
-  { title: "Progress", subtitle: "Streaks and badges", icon: "emoji-events", color: areas.progress.color, href: "/progress" },
-  { title: "Saved", subtitle: "Posts, articles and clips you kept", icon: "bookmark-border", color: areas.saved.color, href: "/saved" },
-  { title: "Members", subtitle: "Find people and who to follow", icon: "groups", color: areas.social.color, href: "/members" },
-  { title: "My events", subtitle: "Events you host and are going to", icon: "event-available", color: areas.events.color, href: "/events/mine" },
-  { title: "My petitions", subtitle: "Petitions you started", icon: "how-to-vote", color: areas.petitions.color, href: "/petitions/mine" },
-  { title: "My campaigns", subtitle: "Submitted and supported causes", icon: "campaign", color: areas.campaigns.color, href: "/campaigns/mine" },
-  { title: "Donations & payouts", subtitle: "Your giving, balance and withdrawals", icon: "volunteer-activism", color: areas.money.color, href: "/money" },
-  { title: "Search", subtitle: "Members, rooms, articles, events…", icon: "search", color: areas.search.color, href: "/search" },
-  { title: "Settings", subtitle: "Account, privacy and appearance", icon: "settings", color: areas.settings.color, href: "/settings" },
+const SHORTCUTS: readonly { title: Msg; subtitle: Msg; icon: IconName; color: string; href: Href }[] = [
+  { title: msg("mobile.profile.journal", "Journal"), subtitle: msg("mobile.profile.journalHint", "Private entries and today's reflection"), icon: "menu-book", color: areas.journal.color, href: "/journal" },
+  { title: msg("mobile.profile.progress", "Progress"), subtitle: msg("mobile.profile.progressHint", "Streaks and badges"), icon: "emoji-events", color: areas.progress.color, href: "/progress" },
+  { title: msg("mobile.profile.savedLink", "Saved"), subtitle: msg("mobile.profile.savedHint", "Posts, articles and clips you kept"), icon: "bookmark-border", color: areas.saved.color, href: "/saved" },
+  { title: msg("mobile.profile.members", "Members"), subtitle: msg("mobile.profile.membersHint", "Find people and who to follow"), icon: "groups", color: areas.social.color, href: "/members" },
+  { title: msg("mobile.profile.myEvents", "My events"), subtitle: msg("mobile.profile.myEventsHint", "Events you host and are going to"), icon: "event-available", color: areas.events.color, href: "/events/mine" },
+  { title: msg("mobile.profile.myPetitions", "My petitions"), subtitle: msg("mobile.profile.myPetitionsHint", "Petitions you started"), icon: "how-to-vote", color: areas.petitions.color, href: "/petitions/mine" },
+  { title: msg("mobile.profile.myCampaigns", "My campaigns"), subtitle: msg("mobile.profile.myCampaignsHint", "Submitted and supported causes"), icon: "campaign", color: areas.campaigns.color, href: "/campaigns/mine" },
+  { title: msg("mobile.profile.money", "Donations & payouts"), subtitle: msg("mobile.profile.moneyHint", "Your giving, balance and withdrawals"), icon: "volunteer-activism", color: areas.money.color, href: "/money" },
+  { title: msg("mobile.profile.search", "Search"), subtitle: msg("mobile.profile.searchHint", "Members, rooms, articles, events…"), icon: "search", color: areas.search.color, href: "/search" },
+  { title: msg("mobile.profile.settings", "Settings"), subtitle: msg("mobile.profile.settingsHint", "Account, privacy and appearance"), icon: "settings", color: areas.settings.color, href: "/settings" },
 ];
 
 export default function MyProfileScreen() {
   const { colors, spacing } = useTheme();
   const a = useArea("profile");
+  const t = useT();
   const me = useMe();
   const stats = useJourneyStats();
   const sidebar = useSidebar();
@@ -56,35 +58,35 @@ export default function MyProfileScreen() {
         createdAt={me.createdAt}
         actions={
           <>
-            <Button title="Edit profile" icon="edit" variant="secondary" size="sm" color={a.color} onPress={() => router.push("/profile-edit")} />
-            <Button title="Members" icon="person-add-alt" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/members")} />
+            <Button title={t("mobile.profile.editProfile", "Edit profile")} icon="edit" variant="secondary" size="sm" color={a.color} onPress={() => router.push("/profile-edit")} />
+            <Button title={t("mobile.profile.members", "Members")} icon="person-add-alt" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/members")} />
           </>
         }
       />
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <StatTile emoji="✍️" value={s?.posts ?? "–"} label="Posts" color={a.color} />
-        <StatTile emoji="💬" value={s?.replies ?? "–"} label="Replies" color={a.color} />
-        <StatTile emoji="🏠" value={s?.rooms ?? "–"} label="Rooms" color={a.color} />
+        <StatTile emoji="✍️" value={s?.posts ?? "–"} label={t("mobile.profile.statPosts", "Posts")} color={a.color} />
+        <StatTile emoji="💬" value={s?.replies ?? "–"} label={t("mobile.profile.statReplies", "Replies")} color={a.color} />
+        <StatTile emoji="🏠" value={s?.rooms ?? "–"} label={t("mobile.profile.statRooms", "Rooms")} color={a.color} />
         <StatTile
           emoji="🤝"
           value={s?.followers ?? "–"}
-          label="Followers"
+          label={t("mobile.profile.statFollowers", "Followers")}
           color={areas.social.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: me.id, tab: "followers" } })}
         />
         <StatTile
           emoji="👣"
           value={s?.following ?? "–"}
-          label="Following"
+          label={t("mobile.profile.statFollowing", "Following")}
           color={areas.social.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: me.id, tab: "following" } })}
         />
-        <StatTile emoji="🔖" value={s?.saved ?? "–"} label="Saved" color={areas.saved.color} onPress={() => router.push("/saved")} />
+        <StatTile emoji="🔖" value={s?.saved ?? "–"} label={t("mobile.profile.statSaved", "Saved")} color={areas.saved.color} onPress={() => router.push("/saved")} />
       </View>
 
       {top || badges.length ? (
-        <Card onPress={() => router.push("/progress")} accessibilityLabel="Your progress" color={areas.progress.color} tinted>
+        <Card onPress={() => router.push("/progress")} accessibilityLabel={t("mobile.profile.yourProgress", "Your progress")} color={areas.progress.color} tinted>
           {top ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
               <AppText style={{ fontSize: 30, lineHeight: 36 }}>{top.emoji}</AppText>
@@ -93,7 +95,7 @@ export default function MyProfileScreen() {
                   {top.days} {top.unit}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {top.label ?? top.name} · your longest streak
+                  {t("mobile.profile.longestStreak", "{name} · your longest streak", { name: top.label ?? top.name })}
                 </AppText>
               </View>
             </View>
@@ -110,7 +112,7 @@ export default function MyProfileScreen() {
                 </View>
               ))}
               <AppText variant="caption" tone="muted" style={{ marginLeft: spacing.xs }}>
-                {sidebar.data?.badgeCount ?? badges.length} badge{(sidebar.data?.badgeCount ?? badges.length) === 1 ? "" : "s"}
+                {t.plural("mobile.profile.badgeCount", sidebar.data?.badgeCount ?? badges.length, { one: "{count} badge", other: "{count} badges" })}
               </AppText>
             </View>
           ) : null}
@@ -121,23 +123,23 @@ export default function MyProfileScreen() {
 
       <Card padding={spacing.sm}>
         {SHORTCUTS.map((sc, i) => (
-          <View key={sc.title} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.borderSoft } : undefined}>
-            <ListRow title={sc.title} subtitle={sc.subtitle} icon={sc.icon} color={sc.color} onPress={() => router.push(sc.href)} />
+          <View key={sc.title.key} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.borderSoft } : undefined}>
+            <ListRow title={t.msg(sc.title)} subtitle={t.msg(sc.subtitle)} icon={sc.icon} color={sc.color} onPress={() => router.push(sc.href)} />
           </View>
         ))}
       </Card>
 
-      <SectionHeader title="Your posts ✍️" />
+      <SectionHeader title={t("mobile.profile.yourPosts", "Your posts ✍️")} />
     </View>
   );
 
   return (
     <PageList
       area="profile"
-      title="Your profile 🙂"
-      subtitle={s ? `Member since ${new Date(s.memberSince).getFullYear()}` : undefined}
+      title={t("mobile.profile.title", "Your profile 🙂")}
+      subtitle={s ? t("mobile.profile.memberSinceYear", "Member since {year}", { year: new Date(s.memberSince).getFullYear() }) : undefined}
       back={false}
-      right={<IconButton icon="settings" label="Settings" tone="glass" onPress={() => router.push("/settings")} />}
+      right={<IconButton icon="settings" label={t("mobile.profile.settings", "Settings")} tone="glass" onPress={() => router.push("/settings")} />}
       intro={intro}
       data={posts.posts}
       keyExtractor={(p) => p.id}
@@ -151,10 +153,10 @@ export default function MyProfileScreen() {
         ) : (
           <EmptyState
             emoji="🌱"
-            title="No posts yet"
-            message="When you share something on the feed, it shows up here."
+            title={t("mobile.profile.noPosts", "No posts yet")}
+            message={t("mobile.profile.noPostsMessage", "When you share something on the feed, it shows up here.")}
             color={a.color}
-            actionLabel="Go to the feed"
+            actionLabel={t("mobile.profile.goToFeed", "Go to the feed")}
             onAction={() => router.push("/")}
           />
         )

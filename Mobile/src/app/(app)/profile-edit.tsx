@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { MAX_NAME, profileSchema, type ProfileForm } from "@/features/auth";
+import { MAX_NAME, makeProfileSchema, type ProfileForm } from "@/features/auth";
 import { pickImage, uploadImage } from "@/features/media";
 import { useMe, useUpdateProfile } from "@/features/profile";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, useArea, useTheme } from "@/theme";
@@ -16,6 +17,8 @@ import { AppText, Avatar, Button, Card, GradientButton, Icon, Page, StickyBar, T
 export default function EditProfileScreen() {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("profile");
+  const t = useT();
+  const schema = useMemo(() => makeProfileSchema(t), [t]);
   const me = useMe();
   const update = useUpdateProfile();
   // Media is uploaded as soon as it's picked; the profile only changes on Save.
@@ -25,7 +28,7 @@ export default function EditProfileScreen() {
 
   // Loaded once into local state, so a background refresh never overwrites typing (Design.md §10).
   const { control, handleSubmit, formState, watch } = useForm<ProfileForm>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodResolver(schema),
     mode: "onChange",
     defaultValues: { displayName: me?.displayName ?? "", bio: me?.bio ?? "", location: me?.location ?? "" },
   });
@@ -63,7 +66,7 @@ export default function EditProfileScreen() {
       },
       {
         onSuccess: () => {
-          toast("Profile saved ✨", "success");
+          toast(t("mobile.profile.saved", "Profile saved ✨"), "success");
           router.back();
         },
         onError: (e) => toast(errorMessage(e), "error"),
@@ -72,26 +75,26 @@ export default function EditProfileScreen() {
   );
 
   const leave = async () => {
-    if (changed && !(await confirmAction({ title: "Discard your changes?", confirmText: "Discard", destructive: true }))) return;
+    if (changed && !(await confirmAction({ title: t("mobile.profile.discardTitle", "Discard your changes?"), confirmText: t("mobile.profile.discard", "Discard"), destructive: true }))) return;
     router.back();
   };
 
-  const status = firstError ?? (!changed ? "No changes yet" : "Ready to save ✨");
+  const status = firstError ?? (!changed ? t("mobile.profile.noChanges", "No changes yet") : t("mobile.profile.readyToSave", "Ready to save ✨"));
   const statusTone = firstError ? "danger" : changed ? "success" : "muted";
   const cover = mediaUrl(coverUrl);
 
   return (
     <Page
       area="profile"
-      title="Edit profile ✏️"
-      subtitle="This is how other members see you."
+      title={t("mobile.profile.editTitle", "Edit profile ✏️")}
+      subtitle={t("mobile.profile.editSubtitle", "This is how other members see you.")}
       onBack={() => void leave()}
       back
       footer={
         <StickyBar status={status} statusTone={statusTone}>
           <GradientButton
-            title="Save profile"
-            loadingTitle="Saving…"
+            title={t("mobile.profile.save", "Save profile")}
+            loadingTitle={t("mobile.profile.saving", "Saving…")}
             loading={update.isPending}
             disabled={!changed || !!firstError || uploading !== null}
             gradient={[a.strong, a.deep]}
@@ -105,7 +108,7 @@ export default function EditProfileScreen() {
         <Pressable
           onPress={() => void choose("cover")}
           accessibilityRole="button"
-          accessibilityLabel={cover ? "Change cover photo" : "Add a cover photo"}
+          accessibilityLabel={cover ? t("mobile.profile.changeCover", "Change cover photo") : t("mobile.profile.addCover", "Add a cover photo")}
           style={{
             aspectRatio: 16 / 7,
             borderRadius: radius.xl,
@@ -126,9 +129,9 @@ export default function EditProfileScreen() {
               <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha(a.color, "26") }}>
                 <Icon name="add-photo-alternate" size={22} color={a.text} />
               </View>
-              <AppText variant="label">{uploading === "cover" ? "Uploading…" : "Add a cover photo"}</AppText>
+              <AppText variant="label">{uploading === "cover" ? t("mobile.profile.uploading", "Uploading…") : t("mobile.profile.addCover", "Add a cover photo")}</AppText>
               <AppText variant="caption" tone="muted">
-                Optional — otherwise you get a colourful card.
+                {t("mobile.profile.coverHint", "Optional — otherwise you get a colourful card.")}
               </AppText>
             </>
           )}
@@ -136,21 +139,21 @@ export default function EditProfileScreen() {
             <View style={{ position: "absolute", right: spacing.sm, top: spacing.sm, flexDirection: "row", gap: spacing.xs }}>
               <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
                 <AppText variant="caption" style={{ color: colors.onHero, fontWeight: "700" }}>
-                  {uploading === "cover" ? "Uploading…" : "Change"}
+                  {uploading === "cover" ? t("mobile.profile.uploading", "Uploading…") : t("mobile.profile.change", "Change")}
                 </AppText>
               </View>
             </View>
           ) : null}
         </Pressable>
         {cover ? (
-          <Button title="Remove cover" variant="ghost" size="sm" color={colors.danger} onPress={() => setCoverUrl(null)} style={{ alignSelf: "flex-end" }} />
+          <Button title={t("mobile.profile.removeCover", "Remove cover")} variant="ghost" size="sm" color={colors.danger} onPress={() => setCoverUrl(null)} style={{ alignSelf: "flex-end" }} />
         ) : null}
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: cover ? 0 : spacing.md }}>
           <Pressable
             onPress={() => void choose("avatar")}
             accessibilityRole="button"
-            accessibilityLabel="Change profile photo"
+            accessibilityLabel={t("mobile.profile.changePhoto", "Change profile photo")}
             style={{ borderRadius: 48, borderWidth: 3, borderColor: colors.surface }}
           >
             <Avatar uri={avatarUrl} name={values.displayName || me.displayName} size={88} color={a.color} />
@@ -173,12 +176,12 @@ export default function EditProfileScreen() {
             </View>
           </Pressable>
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <AppText variant="label">{uploading === "avatar" ? "Uploading photo…" : "Profile photo"}</AppText>
+            <AppText variant="label">{uploading === "avatar" ? t("mobile.profile.uploadingPhoto", "Uploading photo…") : t("mobile.profile.photo", "Profile photo")}</AppText>
             {avatarUrl ? (
-              <Button title="Remove photo" variant="ghost" size="sm" color={colors.danger} onPress={() => setAvatarUrl(null)} style={{ alignSelf: "flex-start" }} />
+              <Button title={t("mobile.profile.removePhoto", "Remove photo")} variant="ghost" size="sm" color={colors.danger} onPress={() => setAvatarUrl(null)} style={{ alignSelf: "flex-start" }} />
             ) : (
               <AppText variant="caption" tone="muted">
-                Tap to add one. Without it we show your initials.
+                {t("mobile.profile.photoHint", "Tap to add one. Without it we show your initials.")}
               </AppText>
             )}
           </View>
@@ -191,7 +194,7 @@ export default function EditProfileScreen() {
           name="displayName"
           render={({ field }) => (
             <TextField
-              label="Display name"
+              label={t("mobile.profile.displayName", "Display name")}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -208,8 +211,8 @@ export default function EditProfileScreen() {
           name="bio"
           render={({ field }) => (
             <TextField
-              label="Bio"
-              placeholder="A line or two about you (optional)"
+              label={t("mobile.profile.bio", "Bio")}
+              placeholder={t("mobile.profile.bioPlaceholder", "A line or two about you (optional)")}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -226,8 +229,8 @@ export default function EditProfileScreen() {
           name="location"
           render={({ field }) => (
             <TextField
-              label="Location"
-              placeholder="City or region (optional)"
+              label={t("mobile.profile.location", "Location")}
+              placeholder={t("mobile.profile.locationPlaceholder", "City or region (optional)")}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}

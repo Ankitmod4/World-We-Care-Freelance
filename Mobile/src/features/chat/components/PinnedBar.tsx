@@ -1,12 +1,14 @@
 /** Up to 3 pinned messages (newest first). Tap to cycle through them. */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Icon } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 export function PinnedBar({ pinned }: { pinned: M.ChatPinnedPreview[] }) {
   const { spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("chat");
   const [i, setI] = useState(0);
   if (!pinned.length) return null;
@@ -20,7 +22,11 @@ export function PinnedBar({ pinned }: { pinned: M.ChatPinnedPreview[] }) {
       onPress={() => many && setI((n) => n + 1)}
       disabled={!many}
       accessibilityRole={many ? "button" : "text"}
-      accessibilityLabel={`Pinned ${at + 1} of ${pinned.length}: ${p.authorName}: ${p.body}${many ? ". Tap for the next one" : ""}`}
+      accessibilityLabel={
+        many
+          ? t("mobile.chat.pinnedA11yMany", "Pinned {index} of {total}: {name}: {body}. Tap for the next one", { index: t.number(at + 1), total: t.number(pinned.length), name: p.authorName, body: p.body })
+          : t("mobile.chat.pinnedA11y", "Pinned {index} of {total}: {name}: {body}", { index: t.number(at + 1), total: t.number(pinned.length), name: p.authorName, body: p.body })
+      }
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
@@ -45,7 +51,7 @@ export function PinnedBar({ pinned }: { pinned: M.ChatPinnedPreview[] }) {
       </View>
       {many ? (
         <AppText variant="micro" tone="muted" style={{ letterSpacing: 0 }}>
-          {at + 1}/{pinned.length}
+          {`${t.number(at + 1)}/${t.number(pinned.length)}`}
         </AppText>
       ) : null}
     </Pressable>

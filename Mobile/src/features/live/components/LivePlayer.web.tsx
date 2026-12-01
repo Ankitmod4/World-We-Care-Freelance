@@ -14,6 +14,7 @@ import { View } from "react-native";
 import type Hls from "hls.js";
 import { env } from "@/config/env";
 import { useMediaBackdrop } from "@/features/content/components/video-source";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { liveWebPath } from "../api";
 import { StreamThumb } from "./LiveCard";
@@ -40,12 +41,13 @@ function openPlayer(slug: string) {
 
 export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerProps) {
   const [unsupported, setUnsupported] = useState(false);
+  const t = useT();
 
   if (stream.status !== "LIVE") return <StreamThumb stream={stream}>{idleOrEndedNote(stream)}</StreamThumb>;
   if (!watchUrl || unsupported) {
     return (
       <StreamThumb stream={stream} viewers={viewers}>
-        <WatchButton label="Open the player" onPress={() => openPlayer(stream.slug)} />
+        <WatchButton label={t("mobile.live.openPlayer", "Open the player")} onPress={() => openPlayer(stream.slug)} />
       </StreamThumb>
     );
   }
@@ -54,6 +56,7 @@ export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError }: LiveP
 
 function LiveVideo({ stream, watchUrl, viewers, onPlaybackError, onUnsupported }: LivePlayerProps & { watchUrl: string; onUnsupported: () => void }) {
   const { radius, spacing } = useTheme();
+  const t = useT();
   const backdrop = useMediaBackdrop();
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
@@ -119,7 +122,7 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError, onUnsupported }
         muted={muted}
         playsInline
         controls
-        aria-label={`${stream.title} — live`}
+        aria-label={t("mobile.live.videoA11y", "{title} — live", { title: stream.title })}
         onPlaying={playing}
         onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
         onError={() => {
@@ -135,7 +138,7 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError, onUnsupported }
         {stream.recording ? <RecordingPill /> : null}
       </View>
       <View style={{ position: "absolute", top: spacing.sm, right: spacing.sm }}>
-        <MediaControl icon={muted ? "volume-off" : "volume-up"} label={muted ? "Unmute" : "Mute"} onPress={() => setMuted((m) => !m)} />
+        <MediaControl icon={muted ? "volume-off" : "volume-up"} label={muted ? t("mobile.live.unmute", "Unmute") : t("mobile.live.mute", "Mute")} onPress={() => setMuted((m) => !m)} />
       </View>
     </View>
   );

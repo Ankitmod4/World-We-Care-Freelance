@@ -16,6 +16,7 @@ import { ActionPill, ReactionButton, VideoPlayer, useOptimisticReaction } from "
 import { gratitudeApi } from "@/features/feed/api/feed-api";
 import { feedKeys, useTranslation } from "@/features/feed/hooks/use-feed";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -55,11 +56,12 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
   const { colors, spacing, radius } = useTheme();
   const a = useArea("gratitude");
   const qc = useQueryClient();
+  const t = useT();
   const [deleting, setDeleting] = useState(false);
   const [bodyLines, setBodyLines] = useState(0);
 
   const anonymous = item.isAnonymous || !item.authorId;
-  const name = anonymous ? "Anonymous" : item.authorName;
+  const name = anonymous ? t("mobile.gratitude.anonymous", "Anonymous") : item.authorName;
   const approved = item.status === "APPROVED";
   const catEmoji = item.category?.emoji ?? a.emoji;
 
@@ -78,9 +80,9 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
 
   const remove = async () => {
     const ok = await confirmAction({
-      title: "Delete this gratitude post?",
-      message: "This permanently deletes it, along with its reactions and comments.",
-      confirmText: "Delete",
+      title: t("mobile.gratitude.deleteConfirmTitle", "Delete this gratitude post?"),
+      message: t("mobile.gratitude.deleteConfirmMessage", "This permanently deletes it, along with its reactions and comments."),
+      confirmText: t("mobile.gratitude.delete", "Delete"),
       destructive: true,
     });
     if (!ok) return;
@@ -90,7 +92,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
       dropGratitudeEntry(qc, item.id);
       qc.removeQueries({ queryKey: feedKeys.gratitude.entry(item.id) });
       void qc.invalidateQueries({ queryKey: feedKeys.gratitude.all });
-      toast("Gratitude post deleted.", "success");
+      toast(t("mobile.gratitude.deleted", "Gratitude post deleted."), "success");
       onDeleted?.();
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -127,7 +129,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
       </View>
       {!full && bodyLines > CLAMP ? (
         <AppText variant="label" style={{ color: a.text, fontWeight: "700" }}>
-          Read more
+          {t("mobile.gratitude.readMore", "Read more")}
         </AppText>
       ) : null}
       {image ? (
@@ -138,7 +140,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
             contentFit="cover"
             cachePolicy="memory-disk"
             transition={150}
-            accessibilityLabel={`Photo shared by ${name}`}
+            accessibilityLabel={t("mobile.gratitude.photoBy", "Photo shared by {name}", { name })}
           />
         </View>
       ) : null}
@@ -176,7 +178,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
             onPress={openAuthor}
             disabled={anonymous}
             accessibilityRole={anonymous ? "text" : "link"}
-            accessibilityLabel={anonymous ? "Shared anonymously" : `Open ${name}'s profile`}
+            accessibilityLabel={anonymous ? t("mobile.gratitude.sharedAnonymously", "Shared anonymously") : t("mobile.gratitude.openProfile", "Open {name}'s profile", { name })}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, flex: 1, minHeight: 44, opacity: pressed ? 0.8 : 1 })}
           >
             <Avatar uri={anonymous ? undefined : mediaUrl(item.authorAvatar)} name={name} anonymous={anonymous} size={40} ringColor={a.color} />
@@ -185,7 +187,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
                 {name}
                 {item.isOwn ? (
                   <AppText variant="caption" tone="muted">
-                    {"  · you"}
+                    {"  · " + t("mobile.gratitude.you", "you")}
                   </AppText>
                 ) : null}
               </AppText>
@@ -200,20 +202,20 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         {item.category || (item.isOwn && !approved) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
             {item.category ? <Chip label={item.category.name} emoji={catEmoji} color={a.color} textColor={a.text} /> : null}
-            {item.isOwn && item.status === "PENDING" ? <StatusPill label="Waiting for review" color={statusColors.warning} /> : null}
-            {item.isOwn && item.status === "REJECTED" ? <StatusPill label="Not approved" color={statusColors.danger} /> : null}
+            {item.isOwn && item.status === "PENDING" ? <StatusPill label={t("mobile.gratitude.statusPending", "Waiting for review")} color={statusColors.warning} /> : null}
+            {item.isOwn && item.status === "REJECTED" ? <StatusPill label={t("mobile.gratitude.statusRejected", "Not approved")} color={statusColors.danger} /> : null}
           </View>
         ) : null}
         {item.isOwn && item.status === "REJECTED" && item.rejectionReason ? (
           <View style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderLeftWidth: 3, borderLeftColor: statusColors.danger }}>
             <AppText variant="caption" style={{ color: statusColors.danger, fontWeight: "700" }}>
-              Reason: <AppText variant="caption">{item.rejectionReason}</AppText>
+              {t("mobile.gratitude.reasonLabel", "Reason:")} <AppText variant="caption">{item.rejectionReason}</AppText>
             </AppText>
           </View>
         ) : null}
         {item.isOwn && item.status === "PENDING" ? (
           <AppText variant="caption" tone="muted">
-            Only you can see this until a moderator approves it.
+            {t("mobile.gratitude.pendingHint", "Only you can see this until a moderator approves it.")}
           </AppText>
         ) : null}
 
@@ -222,7 +224,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
           <Pressable
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel={`Open gratitude post by ${name}`}
+            accessibilityLabel={t("mobile.gratitude.openPostBy", "Open gratitude post by {name}", { name })}
             style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
           >
             {content}
@@ -231,19 +233,27 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
           content
         )}
 
-        {video ? <VideoPlayer videoUrl={video.url} posterUrl={video.posterUrl} aspectRatio={videoRatio} title={`Video shared by ${name}`} color={a.strong} /> : null}
+        {video ? <VideoPlayer videoUrl={video.url} posterUrl={video.posterUrl} aspectRatio={videoRatio} title={t("mobile.gratitude.videoBy", "Video shared by {name}", { name })} color={a.strong} /> : null}
 
         {tr.available ? (
           <View style={{ flexDirection: "row" }}>
             <Button
-              title={tr.pending ? "Translating…" : tr.showing ? "Show original" : `Translate${tr.localeName ? ` to ${tr.localeName}` : ""}`}
+              title={
+                tr.pending
+                  ? t("mobile.feed.translating", "Translating…")
+                  : tr.showing
+                    ? t("mobile.feed.showOriginal", "Show original")
+                    : tr.localeName
+                      ? t("mobile.feed.translateTo", "Translate to {language}", { language: tr.localeName })
+                      : t("mobile.feed.translate", "Translate")
+              }
               icon="translate"
               variant="ghost"
               size="sm"
               color={a.text}
               loading={tr.pending}
               onPress={() => void tr.toggle()}
-              accessibilityLabel={tr.showing ? "Show the original text" : "Translate this post"}
+              accessibilityLabel={tr.showing ? t("mobile.feed.showOriginalA11y", "Show the original text") : t("mobile.feed.translatePostA11y", "Translate this post")}
             />
           </View>
         ) : null}
@@ -252,12 +262,12 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm }}>
           {approved ? (
             <>
-              <ReactionButton reaction={heart.reaction} count={heart.count} onReact={(t) => void heart.react(t)} color={a.text} />
-              {onPress ? <ActionPill icon="chat-bubble-outline" label="Comments" count={item.commentCount} onPress={onPress} color={a.text} /> : null}
+              <ReactionButton reaction={heart.reaction} count={heart.count} onReact={(r) => void heart.react(r)} color={a.text} />
+              {onPress ? <ActionPill icon="chat-bubble-outline" label={t("mobile.gratitude.comments", "Comments")} count={item.commentCount} onPress={onPress} color={a.text} /> : null}
             </>
           ) : null}
           {item.isOwn ? (
-            <ActionPill icon="delete-outline" label={deleting ? "Deleting…" : "Delete"} onPress={() => void remove()} color={statusColors.danger} disabled={deleting} />
+            <ActionPill icon="delete-outline" label={deleting ? t("mobile.gratitude.deleting", "Deleting…") : t("mobile.gratitude.delete", "Delete")} onPress={() => void remove()} color={statusColors.danger} disabled={deleting} />
           ) : null}
         </View>
       </LinearGradient>

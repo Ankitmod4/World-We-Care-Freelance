@@ -22,6 +22,7 @@ import type {
   RTCPeerConnection as RNPeerConnection,
   RTCRtpTransceiver as RNTransceiver,
 } from "react-native-webrtc";
+import { getT } from "@/lib/i18n";
 import { orderVideoCodecs, StreamError } from "./whip";
 
 export type WebRTC = typeof import("react-native-webrtc");
@@ -106,15 +107,15 @@ export async function getNativeMedia(rtc: WebRTC, facing: Facing = "user"): Prom
     media = await rtc.mediaDevices.getUserMedia({ video: videoConstraints(facing), audio: true });
   } catch (err) {
     const name = typeof err === "object" && err !== null && "name" in err ? String((err as { name: unknown }).name) : "";
-    if (name === "SecurityError" || name === "NotAllowedError") throw new StreamError("The app isn't allowed to use your camera and microphone. Allow both in Settings, then try again.");
-    if (name === "NotFoundError" || name === "OverconstrainedError") throw new StreamError("No camera or microphone was found on this device.");
-    if (name === "NotReadableError") throw new StreamError("Something else is already using the camera. Close other video apps and try again.");
-    throw new StreamError("Couldn't start your camera.");
+    if (name === "SecurityError" || name === "NotAllowedError") throw new StreamError(getT()("mobile.live.appNotAllowed", "The app isn't allowed to use your camera and microphone. Allow both in Settings, then try again."));
+    if (name === "NotFoundError" || name === "OverconstrainedError") throw new StreamError(getT()("mobile.live.noCamMic", "No camera or microphone was found on this device."));
+    if (name === "NotReadableError") throw new StreamError(getT()("mobile.live.cameraBusy", "Something else is already using the camera. Close other video apps and try again."));
+    throw new StreamError(getT()("mobile.live.cameraStartFailed", "Couldn't start your camera."));
   }
   // getUserMedia silently drops a kind whose permission was refused.
   if (media.getVideoTracks().length === 0 || media.getAudioTracks().length === 0) {
     stopMedia(media);
-    throw new StreamError("Going live needs both the camera and the microphone. Allow both in Settings, then try again.");
+    throw new StreamError(getT()("mobile.live.needsCamAndMic", "Going live needs both the camera and the microphone. Allow both in Settings, then try again."));
   }
   return media;
 }
@@ -185,14 +186,14 @@ async function exchange(url: string, token: string, sdp: string): Promise<{ answ
       body: sdp,
     });
   } catch {
-    throw new StreamError("Couldn't reach the streaming server. Check your connection and try again.");
+    throw new StreamError(getT()("mobile.live.serverUnreachable", "Couldn't reach the streaming server. Check your connection and try again."));
   }
-  if (res.status === 401 || res.status === 403) throw new StreamError("Your place in this session has expired. Rejoin to continue.");
-  if (res.status === 404) throw new StreamError("That session isn't open on the streaming server.");
-  if (!res.ok) throw new StreamError(`The streaming server refused the connection (${res.status}).`);
+  if (res.status === 401 || res.status === 403) throw new StreamError(getT()("mobile.live.sessionExpired", "Your place in this session has expired. Rejoin to continue."));
+  if (res.status === 404) throw new StreamError(getT()("mobile.live.sessionNotOpen", "That session isn't open on the streaming server."));
+  if (!res.ok) throw new StreamError(getT()("mobile.live.serverRefused", "The streaming server refused the connection ({status}).", { status: res.status }));
 
   const answer = await res.text();
-  if (!answer.trim()) throw new StreamError("The streaming server sent an empty reply.");
+  if (!answer.trim()) throw new StreamError(getT()("mobile.live.serverEmptyReply", "The streaming server sent an empty reply."));
   const raw = res.headers.get("Location");
   return { answer, location: raw ? resolveLocation(raw, url) : null };
 }
@@ -234,6 +235,6 @@ export async function publishNative(rtc: WebRTC, url: string, token: string, med
   } catch (err) {
     pc.removeEventListener("connectionstatechange", onChange);
     pc.close();
-    throw err instanceof StreamError ? err : new StreamError("Couldn't start your camera stream.");
+    throw err instanceof StreamError ? err : new StreamError(getT()("mobile.live.cameraStreamFailed", "Couldn't start your camera stream."));
   }
 }

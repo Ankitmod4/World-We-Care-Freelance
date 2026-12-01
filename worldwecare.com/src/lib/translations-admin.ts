@@ -224,6 +224,8 @@ export async function listStrings(opts: {
   locale: string;
   filter?: "all" | "missing" | "machine" | "reviewed" | "stale";
   q?: string;
+  /** "web" = the website's strings, "app" = the mobile app's (`mobile.` keys). */
+  scope?: "all" | "web" | "app";
   take?: number;
   skip?: number;
 }): Promise<{ rows: StringRow[]; total: number }> {
@@ -231,9 +233,15 @@ export async function listStrings(opts: {
   const skip = Math.max(0, opts.skip ?? 0);
   const q = opts.q?.trim();
 
+  const scopeWhere =
+    opts.scope === "app"
+      ? { key: { startsWith: "mobile." } }
+      : opts.scope === "web"
+        ? { NOT: { key: { startsWith: "mobile." } } }
+        : {};
   const where = q
-    ? { OR: [{ key: { contains: q } }, { english: { contains: q } }] }
-    : {};
+    ? { AND: [scopeWhere, { OR: [{ key: { contains: q } }, { english: { contains: q } }] }] }
+    : scopeWhere;
 
   const strings = await prisma.translationString.findMany({
     where,

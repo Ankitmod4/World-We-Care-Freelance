@@ -6,6 +6,24 @@
 
 import type { Prisma, UserNotifType } from "@prisma/client";
 import { prisma } from "./db";
+import { sendPushToUsers } from "./push";
+
+/**
+ * Mirror a freshly written notification to the members' phones.
+ * Fire-and-forget: the caller never waits on Expo, and sendPushToUsers
+ * never throws. DMs deliberately do not create notifications, so they
+ * never push either.
+ */
+function pushFor(
+  userIds: string[],
+  n: { title: string; body?: string | null; actionUrl?: string | null },
+): void {
+  void sendPushToUsers(userIds, {
+    title: n.title,
+    body: n.body ?? null,
+    data: { url: n.actionUrl ?? null },
+  });
+}
 
 export async function createUserNotification(input: {
   userId: string;
@@ -27,7 +45,9 @@ export async function createUserNotification(input: {
     });
   } catch (err) {
     console.warn("[notifications] create failed:", err);
+    return;
   }
+  pushFor([input.userId], input);
 }
 
 export async function createManyUserNotifications(
@@ -48,7 +68,9 @@ export async function createManyUserNotifications(
     });
   } catch (err) {
     console.warn("[notifications] createMany failed:", err);
+    return;
   }
+  pushFor(unique, base);
 }
 
 export async function unreadCount(userId: string): Promise<number> {

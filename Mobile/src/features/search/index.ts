@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/lib/api";
+import { msg, type Msg } from "@/lib/i18n";
 import type { Account } from "@/types/api-types";
 
 export const searchApi = {
@@ -12,14 +13,14 @@ export const searchApi = {
     api.get<Account.AccountSearchResponse>("/api/user/search", { q, countryId }, signal),
 };
 
-/** Section label + default emoji per kind (account.md → Search). */
-export const SEARCH_KINDS: readonly { kind: Account.AccountSearchKind; label: string; emoji: string }[] = [
-  { kind: "member", label: "Members", emoji: "🙂" },
-  { kind: "room", label: "Chatrooms", emoji: "💬" },
-  { kind: "article", label: "Articles", emoji: "📄" },
-  { kind: "event", label: "Events", emoji: "📅" },
-  { kind: "campaign", label: "Campaigns", emoji: "📣" },
-  { kind: "place", label: "Places", emoji: "📍" },
+/** Section label + default emoji per kind (account.md → Search). Translate the label with `t.msg`. */
+export const SEARCH_KINDS: readonly { kind: Account.AccountSearchKind; label: Msg; emoji: string }[] = [
+  { kind: "member", label: msg("mobile.search.kindMembers", "Members"), emoji: "🙂" },
+  { kind: "room", label: msg("mobile.search.kindRooms", "Chatrooms"), emoji: "💬" },
+  { kind: "article", label: msg("mobile.search.kindArticles", "Articles"), emoji: "📄" },
+  { kind: "event", label: msg("mobile.search.kindEvents", "Events"), emoji: "📅" },
+  { kind: "campaign", label: msg("mobile.search.kindCampaigns", "Campaigns"), emoji: "📣" },
+  { kind: "place", label: msg("mobile.search.kindPlaces", "Places"), emoji: "📍" },
 ];
 
 function useDebounced<T>(value: T, ms: number): T {

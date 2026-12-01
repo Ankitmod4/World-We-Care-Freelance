@@ -16,6 +16,7 @@ import { gratitudeApi } from "@/features/feed/api/feed-api";
 import { GratitudeCard, patchGratitudeEntry } from "@/features/feed/components/GratitudeCard";
 import { feedKeys, useGratitudeComments, useGratitudeEntry } from "@/features/feed/hooks/use-feed";
 import { ApiError, isApiError } from "@/lib/api";
+import { getT, useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, LoadingView, Page } from "@/ui";
 
@@ -26,6 +27,7 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace("/grat
 export default function GratitudeDetailScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("gratitude");
   const qc = useQueryClient();
   const entry = useGratitudeEntry(id);
@@ -37,7 +39,7 @@ export default function GratitudeDetailScreen() {
       comments.data?.map((c) => ({
         id: c.id,
         parentId: c.parentId,
-        authorName: c.isAnonymous ? "Anonymous" : c.authorName,
+        authorName: c.isAnonymous ? t("mobile.gratitude.anonymous", "Anonymous") : c.authorName,
         authorAvatar: c.isAnonymous ? null : c.authorAvatar,
         body: c.body,
         isAnonymous: c.isAnonymous,
@@ -46,7 +48,7 @@ export default function GratitudeDetailScreen() {
         isOwn: c.isOwn,
         createdAt: c.createdAt,
       })),
-    [comments.data],
+    [comments.data, t],
   );
 
   const refresh = async (commentCount: number) => {
@@ -57,14 +59,14 @@ export default function GratitudeDetailScreen() {
   if (!entry.data) {
     const missing = !id || (isApiError(entry.error) && entry.error.status === 404);
     return (
-      <Page area="gratitude" title="Gratitude 🙏" back>
+      <Page area="gratitude" title={t("mobile.gratitude.detailTitle", "Gratitude 🙏")} back>
         {missing ? (
           <EmptyState
             emoji="🍃"
-            title="This gratitude post isn't here"
-            message="It may have been deleted, or it's still waiting for review."
+            title={t("mobile.gratitude.missingTitle", "This gratitude post isn't here")}
+            message={t("mobile.gratitude.missingMessage", "It may have been deleted, or it's still waiting for review.")}
             color={a.color}
-            actionLabel="Back to the wall"
+            actionLabel={t("mobile.gratitude.backToWall", "Back to the wall")}
             onAction={goBack}
           />
         ) : entry.isPending ? (
@@ -80,8 +82,8 @@ export default function GratitudeDetailScreen() {
   return (
     <Page
       area="gratitude"
-      title={`Gratitude ${item.category?.emoji ?? a.emoji}`}
-      subtitle={item.category?.name ?? "From the gratitude wall"}
+      title={t("mobile.gratitude.detailTitleEmoji", "Gratitude {emoji}", { emoji: item.category?.emoji ?? a.emoji })}
+      subtitle={item.category?.name ?? t("mobile.gratitude.fromWall", "From the gratitude wall")}
       back
       refreshing={entry.isRefetching || comments.isRefetching}
       onRefresh={() => {
@@ -113,17 +115,20 @@ export default function GratitudeDetailScreen() {
               return { reaction: r.myReaction, count: r.likeCount };
             } catch {
               // An unknown comment id comes back as a raw 400 (spec) — keep the message human.
-              throw new ApiError(400, "Couldn't add your reaction. Pull to refresh and try again.");
+              const tt = getT();
+              throw new ApiError(400, tt("mobile.gratitude.reactFailed", "Couldn't add your reaction. Pull to refresh and try again."));
             }
           }}
         />
       ) : (
         <View style={{ padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, gap: spacing.xs }}>
           <AppText variant="label" style={{ fontWeight: "700" }}>
-            💬 Comments open once it's approved
+            {t("mobile.gratitude.commentsAfterApproval", "💬 Comments open once it's approved")}
           </AppText>
           <AppText variant="caption" tone="muted">
-            {item.status === "REJECTED" ? "This post wasn't approved, so it can't get reactions or comments." : "A moderator will look at it soon. Reactions and comments open after that."}
+            {item.status === "REJECTED"
+              ? t("mobile.gratitude.rejectedNoComments", "This post wasn't approved, so it can't get reactions or comments.")
+              : t("mobile.gratitude.pendingNoComments", "A moderator will look at it soon. Reactions and comments open after that.")}
           </AppText>
         </View>
       )}

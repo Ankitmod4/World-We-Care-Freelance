@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Image } from "expo-image";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Icon, RichText } from "@/ui";
@@ -47,20 +48,28 @@ export const MessageBubble = memo(function MessageBubble({
   otherName,
 }: MessageBubbleProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("messages");
   const big = radius.xl - 2;
   const small = spacing.xs + 2;
-  const time = clockTime(content.createdAt);
+  const time = clockTime(content.createdAt, t);
   const src = content.image ? (content.image.startsWith("/") || /^https?:/i.test(content.image) ? mediaUrl(content.image) : content.image) : undefined;
 
   const corners = own
     ? { borderTopLeftRadius: big, borderBottomLeftRadius: big, borderTopRightRadius: joinedAbove ? small : big, borderBottomRightRadius: joinedBelow ? small : big }
     : { borderTopRightRadius: big, borderBottomRightRadius: big, borderTopLeftRadius: joinedAbove ? small : big, borderBottomLeftRadius: joinedBelow ? small : big };
 
-  const who = own ? "You" : otherName;
+  const who = own ? t("mobile.messages.you", "You") : otherName;
   const spoken = content.deleted
-    ? `${who}: message deleted, ${time}`
-    : `${who}: ${content.body || "Photo"}${content.image && content.body ? ", with a photo" : ""}, ${time}${failed ? ", not sent" : sending ? ", sending" : receipt ? `, ${receipt}` : ""}`;
+    ? t("mobile.messages.bubbleDeletedA11y", "{who}: message deleted, {time}", { who, time })
+    : [
+        t("mobile.messages.bubbleA11y", "{who}: {text}", { who, text: content.body || t("mobile.messages.photo", "Photo") }),
+        content.image && content.body ? t("mobile.messages.withPhotoA11y", "with a photo") : null,
+        time,
+        failed ? t("mobile.messages.notSentA11y", "not sent") : sending ? t("mobile.messages.sendingA11y", "sending") : receipt || null,
+      ]
+        .filter(Boolean)
+        .join(", ");
 
   return (
     <View style={{ alignItems: own ? "flex-end" : "flex-start", marginTop: joinedAbove ? 2 : spacing.sm }}>
@@ -70,8 +79,8 @@ export const MessageBubble = memo(function MessageBubble({
         disabled={!onLongPress}
         accessibilityRole={onLongPress ? "button" : "text"}
         accessibilityLabel={spoken}
-        accessibilityHint={onLongPress ? "Long press for options" : undefined}
-        accessibilityActions={onLongPress ? [{ name: "longpress", label: "Message options" }] : undefined}
+        accessibilityHint={onLongPress ? t("mobile.messages.longPressHint", "Long press for options") : undefined}
+        accessibilityActions={onLongPress ? [{ name: "longpress", label: t("mobile.messages.optionsA11y", "Message options") }] : undefined}
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === "longpress") onLongPress?.();
         }}
@@ -92,7 +101,7 @@ export const MessageBubble = memo(function MessageBubble({
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
             <Icon name="block" size={14} color={colors.textSubtle} />
             <AppText variant="caption" style={{ fontStyle: "italic", color: colors.textSubtle }}>
-              This message was deleted
+              {t("mobile.messages.deleted", "This message was deleted")}
             </AppText>
           </View>
         ) : (
@@ -125,12 +134,12 @@ export const MessageBubble = memo(function MessageBubble({
             <Pressable
               onPress={onRetry}
               accessibilityRole="button"
-              accessibilityLabel="Retry sending"
+              accessibilityLabel={t("mobile.messages.retryA11y", "Retry sending")}
               hitSlop={spacing.sm}
               style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs }}
             >
               <AppText variant="caption" style={{ color: a.text, fontWeight: "700" }}>
-                Retry
+                {t("mobile.messages.retry", "Retry")}
               </AppText>
             </Pressable>
           ) : null}
@@ -138,12 +147,12 @@ export const MessageBubble = memo(function MessageBubble({
             <Pressable
               onPress={onDiscard}
               accessibilityRole="button"
-              accessibilityLabel="Remove unsent message"
+              accessibilityLabel={t("mobile.messages.removeUnsentA11y", "Remove unsent message")}
               hitSlop={spacing.sm}
               style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs }}
             >
               <AppText variant="caption" tone="muted" style={{ fontWeight: "700" }}>
-                Remove
+                {t("mobile.messages.remove", "Remove")}
               </AppText>
             </Pressable>
           ) : null}
@@ -152,7 +161,7 @@ export const MessageBubble = memo(function MessageBubble({
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs }}>
           <ActivityIndicator size="small" color={a.color} />
           <AppText variant="caption" tone="subtle">
-            Sending…
+            {t("mobile.messages.sending", "Sending…")}
           </AppText>
         </View>
       ) : !joinedBelow || receipt ? (

@@ -17,6 +17,7 @@ import {
   type GalleryImage,
 } from "@/features/admin";
 import { useCountries } from "@/features/auth";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -81,6 +82,7 @@ const EMPTY: Form = {
 
 export default function EventEditor() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("events");
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
@@ -122,21 +124,21 @@ export default function EventEditor() {
 
   // Validated on the device first (Design.md §10) — the same rules the server applies.
   const blocker = !f.title.trim()
-    ? "Add a title."
+    ? t("mobile.admin.eventsNeedTitle", "Add a title.")
     : !f.description.trim()
-      ? "Describe the event."
+      ? t("mobile.admin.eventsNeedDescription", "Describe the event.")
       : !startsIso
-        ? "Start: use YYYY-MM-DD HH:mm."
+        ? t("mobile.admin.eventsStartFormat", "Start: use YYYY-MM-DD HH:mm.")
         : f.endsAt && !endsIso
-          ? "End: use YYYY-MM-DD HH:mm."
+          ? t("mobile.admin.eventsEndFormat", "End: use YYYY-MM-DD HH:mm.")
           : endsIso && endsIso <= startsIso
-            ? "It has to end after it starts."
+            ? t("mobile.admin.eventsEndAfterStart", "It has to end after it starts.")
             : online && !/^https?:\/\//i.test(f.joinUrl.trim())
-              ? "Online events need a join link (http/https)."
+              ? t("mobile.admin.eventsNeedJoinLink", "Online events need a join link (http/https).")
               : !online && !f.venueName.trim() && !f.addressLine.trim()
-                ? "Add a venue or address, or mark it online."
+                ? t("mobile.admin.eventsNeedVenue", "Add a venue or address, or mark it online.")
                 : cap !== null && (!Number.isInteger(cap) || cap <= 0)
-                  ? "Capacity must be a whole number above 0."
+                  ? t("mobile.admin.eventsCapacityInvalid", "Capacity must be a whole number above 0.")
                   : null;
 
   const body: AdminContent.AdminEventWriteRequest = {
@@ -161,30 +163,58 @@ export default function EventEditor() {
 
   const invalidate = [["admin", "events"], ["admin", "event", id]];
   const create = useAdminMutation(eventsAdmin.create, {
-    success: "Event created ✨",
+    success: t("mobile.admin.eventsCreated", "Event created ✨"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
       router.replace({ pathname: "/admin/events/[id]", params: { id: r.id } });
     },
   });
-  const update = useAdminMutation((b: AdminContent.AdminEventUpdateRequest) => eventsAdmin.update(id, b), { success: "Event saved ✨", invalidate, onSuccess: markSaved });
+  const update = useAdminMutation((b: AdminContent.AdminEventUpdateRequest) => eventsAdmin.update(id, b), {
+    success: t("mobile.admin.eventsSaved", "Event saved ✨"),
+    invalidate,
+    onSuccess: markSaved,
+  });
   const review = useAdminMutation((b: AdminContent.AdminEventReviewRequest) => eventsAdmin.review(id, b), {
-    success: (r) => ("cancelled" in r ? `Cancelled. ${r.cancelled} member${r.cancelled === 1 ? "" : "s"} who RSVP'd were told.` : r.status === "APPROVED" ? "Approved — it's on the calendar 🎉" : "Rejected. The host was told why."),
+    success: (r) =>
+      "cancelled" in r
+        ? t.plural("mobile.admin.eventsCancelledToast", r.cancelled, { one: "Cancelled. {count} member who RSVP'd were told.", other: "Cancelled. {count} members who RSVP'd were told." })
+        : r.status === "APPROVED"
+          ? t("mobile.admin.eventsApprovedToast", "Approved — it's on the calendar 🎉")
+          : t("mobile.admin.eventsRejectedToast", "Rejected. The host was told why."),
     invalidate,
   });
-  const remove = useAdminMutation(() => eventsAdmin.remove(id), { success: "Event deleted.", invalidate, onSuccess: () => router.replace("/admin/events") });
+  const remove = useAdminMutation(() => eventsAdmin.remove(id), {
+    success: t("mobile.admin.eventsDeleted", "Event deleted."),
+    invalidate,
+    onSuccess: () => router.replace("/admin/events"),
+  });
 
   const reject = async () => {
-    const reason = await promptText({ title: "Why isn't it approved?", message: "The host sees this reason.", confirmText: "Reject", destructive: true });
+    const reason = await promptText({
+      title: t("mobile.admin.eventsRejectTitle", "Why isn't it approved?"),
+      message: t("mobile.admin.eventsRejectMessage", "The host sees this reason."),
+      confirmText: t("mobile.admin.eventsReject", "Reject"),
+      destructive: true,
+    });
     if (reason !== null) review.mutate({ action: "reject", reason: reason || undefined });
   };
   const cancel = async () => {
-    const reason = await promptText({ title: "Cancel this event?", message: `Everyone who RSVP'd (${e?.rsvpCount ?? 0}) gets a notification. Add a reason (optional).`, confirmText: "Cancel event", destructive: true });
+    const reason = await promptText({
+      title: t("mobile.admin.eventsCancelTitle", "Cancel this event?"),
+      message: t("mobile.admin.eventsCancelMessage", "Everyone who RSVP'd ({count}) gets a notification. Add a reason (optional).", { count: t.number(e?.rsvpCount ?? 0) }),
+      confirmText: t("mobile.admin.eventsCancelEvent", "Cancel event"),
+      destructive: true,
+    });
     if (reason !== null) review.mutate({ action: "cancel", reason: reason || undefined });
   };
   const del = async () => {
-    if (await confirmAction({ title: "Delete this event?", message: "This permanently deletes the event and every RSVP on it.", confirmText: "Delete", destructive: true })) remove.mutate(undefined);
+    if (await confirmAction({
+        title: t("mobile.admin.eventsDeleteConfirmTitle", "Delete this event?"),
+        message: t("mobile.admin.eventsDeleteConfirmMessage", "This permanently deletes the event and every RSVP on it."),
+        confirmText: t("mobile.admin.eventsDelete", "Delete"),
+        destructive: true,
+      })) remove.mutate(undefined);
   };
 
   if (!isNew && detail.isPending) return <LoadingView />;
@@ -193,16 +223,23 @@ export default function EventEditor() {
   return (
     <Page
       area="events"
-      title={isNew ? "New event 📅" : "Edit event ✏️"}
-      subtitle={e ? `${e.rsvpCount} going${e.capacity ? ` of ${e.capacity}` : ""} · host ${e.hostNameSnapshot}` : "Times are entered in the event's timezone."}
+      title={isNew ? t("mobile.admin.eventsNewTitle", "New event 📅") : t("mobile.admin.eventsEditTitle", "Edit event ✏️")}
+      subtitle={
+        e
+          ? e.capacity
+            ? t("mobile.admin.eventsEditSubtitleCapacity", "{count} going of {capacity} · host {host}", { count: t.number(e.rsvpCount), capacity: t.number(e.capacity), host: e.hostNameSnapshot })
+            : t("mobile.admin.eventsEditSubtitle", "{count} going · host {host}", { count: t.number(e.rsvpCount), host: e.hostNameSnapshot })
+          : t("mobile.admin.eventsNewSubtitle", "Times are entered in the event's timezone.")
+      }
       back
       onBack={() => void leave()}
-      action={e?.status === "APPROVED" ? { label: "View", icon: "open-in-new", onPress: () => openOnWeb(`/events/${e.slug}`) } : undefined}
+      action={e?.status === "APPROVED" ? { label: t("mobile.admin.eventsView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/events/${e.slug}`) } : undefined}
       footer={
-        <StickyBar status={blocker ?? (dirty ? "Ready to save ✨" : "No changes yet")} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+        <StickyBar
+          status={blocker ?? (dirty ? t("mobile.admin.eventsReadyToSave", "Ready to save ✨") : t("mobile.admin.eventsNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
-            title={isNew ? "Create event" : "Save changes"}
-            loadingTitle="Saving…"
+            title={isNew ? t("mobile.admin.eventsCreate", "Create event") : t("mobile.admin.eventsSaveChanges", "Save changes")}
+            loadingTitle={t("mobile.admin.eventsSaving", "Saving…")}
             loading={create.isPending || update.isPending}
             disabled={!!blocker || !dirty}
             gradient={[a.strong, a.deep]}
@@ -216,95 +253,146 @@ export default function EventEditor() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <Icon name={e.status === "PENDING" ? "hourglass-top" : e.status === "APPROVED" ? "event-available" : "event-busy"} size={20} color={e.status === "PENDING" ? statusColors.warning : a.text} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              {e.status === "PENDING" ? "Waiting for review" : e.status === "APPROVED" ? "Live on the calendar" : e.status === "REJECTED" ? "Rejected" : "Cancelled"}
+              {e.status === "PENDING"
+                ? t("mobile.admin.eventsStatusWaiting", "Waiting for review")
+                : e.status === "APPROVED"
+                  ? t("mobile.admin.eventsStatusLive", "Live on the calendar")
+                  : e.status === "REJECTED"
+                    ? t("mobile.admin.eventsFilterRejected", "Rejected")
+                    : t("mobile.admin.eventsFilterCancelled", "Cancelled")}
             </AppText>
           </View>
-          {e.rejectionReason ? <AppText tone="muted">Reason: {e.rejectionReason}</AppText> : null}
+          {e.rejectionReason ? <AppText tone="muted">{t("mobile.admin.eventsReason", "Reason: {reason}", { reason: e.rejectionReason })}</AppText> : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {e.status !== "APPROVED" && e.status !== "CANCELLED" ? (
-              <Button title="Approve" icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
+              <Button title={t("mobile.admin.eventsApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
             ) : null}
-            {e.status === "PENDING" ? <Button title="Reject" icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} /> : null}
-            {e.status === "APPROVED" ? <Button title="Cancel event" icon="event-busy" variant="danger" disabled={review.isPending} onPress={() => void cancel()} /> : null}
+            {e.status === "PENDING" ? <Button title={t("mobile.admin.eventsReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} /> : null}
+            {e.status === "APPROVED" ? <Button title={t("mobile.admin.eventsCancelEvent", "Cancel event")} icon="event-busy" variant="danger" disabled={review.isPending} onPress={() => void cancel()} /> : null}
           </View>
         </Card>
       ) : null}
 
-      <FormSection step={1} title="The basics" color={a.strong}>
-        <TitleInput label="Title" placeholder="Event title" value={f.title} onChangeText={(t) => set("title", t)} maxLength={200} color={a.color} />
-        <LedeInput label="Summary" placeholder="One line for the calendar card (optional)" value={f.summary} onChangeText={(t) => set("summary", t)} maxLength={400} color={a.color} />
+      <FormSection step={1} title={t("mobile.admin.eventsSectionBasics", "The basics")} color={a.strong}>
+        <TitleInput
+          label={t("mobile.admin.eventsFieldTitle", "Title")}
+          placeholder={t("mobile.admin.eventsFieldTitlePlaceholder", "Event title")} value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} color={a.color} />
+        <LedeInput
+          label={t("mobile.admin.eventsSummary", "Summary")}
+          placeholder={t("mobile.admin.eventsSummaryPlaceholder", "One line for the calendar card (optional)")} value={f.summary} onChangeText={(v) => set("summary", v)} maxLength={400} color={a.color} />
         <SelectField
-          label="Category"
+          label={t("mobile.admin.eventsCategory", "Category")}
           value={f.categoryId}
           options={(cats.data ?? []).filter((c) => c.isActive !== false || c.id === f.categoryId).map((c) => ({ value: c.id, label: c.name, emoji: c.emoji }))}
           onChange={(v) => set("categoryId", v)}
           onClear={() => set("categoryId", "")}
-          clearLabel="No category"
-          placeholder="Choose a category"
+          clearLabel={t("mobile.admin.eventsNoCategory", "No category")}
+          placeholder={t("mobile.admin.eventsChooseCategory", "Choose a category")}
         />
-        <TextField label="Description" value={f.description} onChangeText={(t) => set("description", t)} multiline placeholder="What happens, who it's for, what to bring… (Markdown)" style={{ minHeight: 160, textAlignVertical: "top", paddingVertical: spacing.md }} />
+        <TextField
+          label={t("mobile.admin.eventsDescription", "Description")}
+          value={f.description}
+          onChangeText={(v) => set("description", v)}
+          multiline
+          placeholder={t("mobile.admin.eventsDescriptionPlaceholder", "What happens, who it's for, what to bring… (Markdown)")} style={{ minHeight: 160, textAlignVertical: "top", paddingVertical: spacing.md }} />
       </FormSection>
 
-      <FormSection step={2} title="When" color={a.strong}>
+      <FormSection step={2} title={t("mobile.admin.eventsSectionWhen", "When")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label="Starts" value={f.startsAt} onChangeText={(t) => set("startsAt", t)} placeholder="YYYY-MM-DD HH:mm" hint={startsIso ? readableDateTime(startsIso) : "Your device's local time"} />
+            <TextField
+              label={t("mobile.admin.eventsStarts", "Starts")}
+              value={f.startsAt}
+              onChangeText={(v) => set("startsAt", v)}
+              placeholder="YYYY-MM-DD HH:mm"
+              hint={startsIso ? readableDateTime(startsIso) : t("mobile.admin.eventsDeviceTime", "Your device's local time")}
+            />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label="Ends (optional)" value={f.endsAt} onChangeText={(t) => set("endsAt", t)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso) : undefined} />
+            <TextField label={t("mobile.admin.eventsEnds", "Ends (optional)")} value={f.endsAt} onChangeText={(v) => set("endsAt", v)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso) : undefined} />
           </View>
         </View>
-        <TextField label="Timezone" value={f.timezone} onChangeText={(t) => set("timezone", t)} placeholder="Europe/London" autoCapitalize="none" hint={`Shown to members in this zone. This device is ${deviceTz}.`} />
+        <TextField
+          label={t("mobile.admin.eventsTimezone", "Timezone")}
+          value={f.timezone}
+          onChangeText={(v) => set("timezone", v)}
+          placeholder="Europe/London"
+          autoCapitalize="none"
+          hint={t("mobile.admin.eventsTimezoneHint", "Shown to members in this zone. This device is {tz}.", { tz: deviceTz })}
+        />
       </FormSection>
 
-      <FormSection step={3} title="Where" color={a.strong}>
+      <FormSection step={3} title={t("mobile.admin.eventsSectionWhere", "Where")} color={a.strong}>
         <SegmentedControl<Form["mode"]>
           options={[
-            { value: "inPerson", label: "📍 In person" },
-            { value: "online", label: "💻 Online" },
+            { value: "inPerson", label: t("mobile.admin.eventsModeInPerson", "📍 In person") },
+            { value: "online", label: t("mobile.admin.eventsModeOnline", "💻 Online") },
           ]}
           value={f.mode}
           onChange={(m) => set("mode", m)}
           color={a.strong}
         />
         {online ? (
-          <TextField label="Join link" value={f.joinUrl} onChangeText={(t) => set("joinUrl", t)} placeholder="https://meet…" autoCapitalize="none" keyboardType="url" />
+          <TextField label={t("mobile.admin.eventsJoinLink", "Join link")} value={f.joinUrl} onChangeText={(v) => set("joinUrl", v)} placeholder="https://meet…" autoCapitalize="none" keyboardType="url" />
         ) : (
           <>
-            <TextField label="Venue" value={f.venueName} onChangeText={(t) => set("venueName", t)} placeholder="Community hall" />
-            <TextField label="Address" value={f.addressLine} onChangeText={(t) => set("addressLine", t)} placeholder="12 High Street" />
+            <TextField
+              label={t("mobile.admin.eventsVenue", "Venue")}
+              value={f.venueName}
+              onChangeText={(v) => set("venueName", v)}
+              placeholder={t("mobile.admin.eventsVenuePlaceholder", "Community hall")}
+            />
+            <TextField
+              label={t("mobile.admin.eventsAddress", "Address")}
+              value={f.addressLine}
+              onChangeText={(v) => set("addressLine", v)}
+              placeholder={t("mobile.admin.eventsAddressPlaceholder", "12 High Street")}
+            />
           </>
         )}
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 180 }}>
-            <TextField label="City" value={f.city} onChangeText={(t) => set("city", t)} />
+            <TextField label={t("mobile.admin.eventsCity", "City")} value={f.city} onChangeText={(v) => set("city", v)} />
           </View>
           <View style={{ width: 140 }}>
-            <TextField label="Capacity" value={f.capacity} onChangeText={(t) => set("capacity", t.replace(/[^\d]/g, ""))} keyboardType="number-pad" placeholder="No limit" />
+            <TextField
+              label={t("mobile.admin.eventsCapacity", "Capacity")}
+              value={f.capacity}
+              onChangeText={(v) => set("capacity", v.replace(/[^\d]/g, ""))}
+              keyboardType="number-pad"
+              placeholder={t("mobile.admin.eventsNoLimit", "No limit")}
+            />
           </View>
         </View>
         <SelectField
-          label="Country"
+          label={t("mobile.admin.eventsCountry", "Country")}
           value={f.countryId}
           options={(countries.data ?? []).map((x) => ({ value: x.id, label: x.name, emoji: x.emojiFlag }))}
           onChange={(v) => set("countryId", v)}
           onClear={() => set("countryId", "")}
-          clearLabel="Not set"
-          placeholder="Not set"
+          clearLabel={t("mobile.admin.eventsNotSet", "Not set")}
+          placeholder={t("mobile.admin.eventsNotSet", "Not set")}
           searchable
         />
       </FormSection>
 
-      <FormSection step={4} title="Photos" color={a.strong}>
-        <ImageField label="Cover photo" value={f.coverUrl} onChange={(u) => set("coverUrl", u)} category="events" color={a.color} hint="Optional — otherwise it gets a 🎉 card." />
+      <FormSection step={4} title={t("mobile.admin.eventsSectionPhotos", "Photos")} color={a.strong}>
+        <ImageField
+          label={t("mobile.admin.eventsCoverPhoto", "Cover photo")}
+          value={f.coverUrl}
+          onChange={(u) => set("coverUrl", u)}
+          category="events"
+          color={a.color}
+          hint={t("mobile.admin.eventsCoverHint", "Optional — otherwise it gets a 🎉 card.")}
+        />
         <GalleryField value={f.photos} onChange={(p) => set("photos", p)} category="events" color={a.color} max={12} />
       </FormSection>
 
       {!isNew ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.eventsDangerZone", "Danger zone ⚠️")}</AppText>
           <View style={{ flexDirection: "row" }}>
-            <Button title="Delete event" icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+            <Button title={t("mobile.admin.eventsDeleteEvent", "Delete event")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
           </View>
         </Card>
       ) : null}

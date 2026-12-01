@@ -24,8 +24,12 @@ export const authApi = {
   login: (body: Account.AccountLoginRequest) =>
     api.post<Account.AccountLoginResponse>("/api/user/auth/login", body),
 
-  /** POST /api/user/auth/logout: clears cookies with a 303 redirect, so there is no JSON body. */
-  logout: () => request<void>("/api/user/auth/logout", { method: "POST", parse: "none" }),
+  /**
+   * POST /api/user/auth/logout: clears cookies with a 303 redirect, so there is no JSON body.
+   * `pushToken` (optional) removes this device's push token server-side as a backstop.
+   */
+  logout: (pushToken?: string | null) =>
+    request<void>("/api/user/auth/logout", { method: "POST", parse: "none", ...(pushToken ? { body: { pushToken } } : {}) }),
 
   /** POST /api/user/auth/refresh-verified: mints the "verified" cookie once the email is confirmed. */
   refreshVerified: () =>

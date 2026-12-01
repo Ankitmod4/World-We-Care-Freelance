@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCountries } from "@/features/auth";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Chip, ErrorView, Icon, LoadingView, SearchField } from "@/ui";
 
@@ -14,6 +15,7 @@ export function CountryFilter({ value, onChange }: { value: string; onChange: (c
   const a = useArea("feed");
   const color = a.color;
   const insets = useSafeAreaInsets();
+  const t = useT();
   const countries = useCountries();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -23,8 +25,8 @@ export function CountryFilter({ value, onChange }: { value: string; onChange: (c
     const all = countries.data ?? [];
     const s = q.trim().toLowerCase();
     const list = s ? all.filter((c) => c.name.toLowerCase().includes(s)) : all;
-    return [{ id: "", name: "Everywhere", emojiFlag: "🌍" }, ...list];
-  }, [countries.data, q]);
+    return [{ id: "", name: t("mobile.feed.everywhere", "Everywhere"), emojiFlag: "🌍" }, ...list];
+  }, [countries.data, q, t]);
 
   const pick = (id: string) => {
     setOpen(false);
@@ -37,10 +39,10 @@ export function CountryFilter({ value, onChange }: { value: string; onChange: (c
       {selected ? (
         <Chip label={selected.name} emoji={selected.emojiFlag ?? "📍"} color={color} activeColor={a.strong} active onPress={() => setOpen(true)} onClear={() => onChange("")} />
       ) : (
-        <Chip label="Everywhere ▾" emoji="🌍" color={color} textColor={a.text} onPress={() => setOpen(true)} />
+        <Chip label={t("mobile.feed.everywhereChip", "Everywhere ▾")} emoji="🌍" color={color} textColor={a.text} onPress={() => setOpen(true)} />
       )}
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close" />
+        <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel={t("mobile.feed.close", "Close")} />
         <View
           style={{
             maxHeight: "75%",
@@ -54,9 +56,9 @@ export function CountryFilter({ value, onChange }: { value: string; onChange: (c
         >
           <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
           <AppText variant="section" accessibilityRole="header">
-            Posts from… 🌍
+            {t("mobile.feed.countryFilterTitle", "Posts from… 🌍")}
           </AppText>
-          <SearchField label="Search countries" value={q} onChangeText={setQ} placeholder="Search countries" />
+          <SearchField label={t("mobile.feed.searchCountries", "Search countries")} value={q} onChangeText={setQ} placeholder={t("mobile.feed.searchCountries", "Search countries")} />
           {countries.isPending ? (
             <LoadingView />
           ) : countries.isError ? (

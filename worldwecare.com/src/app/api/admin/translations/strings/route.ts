@@ -20,6 +20,8 @@ export async function GET(request: NextRequest) {
       locale,
       filter: (sp.get("filter") as "all" | "missing" | "machine" | "reviewed" | "stale") ?? "all",
       q: sp.get("q") ?? undefined,
+      // "app" = the mobile app's strings (keys `mobile.*`, context `mobile:*`).
+      scope: (["web", "app"] as const).find((v) => v === sp.get("scope")) ?? "all",
       take: Number(sp.get("take")) || undefined,
       skip: Number(sp.get("skip")) || undefined,
     }),

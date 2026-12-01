@@ -1,6 +1,7 @@
 /** Long-press sheet: quick reactions on top, then the actions this member may take. */
 import { Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
@@ -29,6 +30,7 @@ export interface MessageActionSheetProps {
 
 export function MessageActionSheet({ visible, preview, reactions, onReact, actions, onClose }: MessageActionSheetProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("chat");
   const insets = useSafeAreaInsets();
 
@@ -49,7 +51,7 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
         key={x.key}
         onPress={() => run(x.onPress)}
         accessibilityRole="button"
-        accessibilityLabel={x.hint ? `${x.label}. ${x.hint}` : x.label}
+        accessibilityLabel={x.hint ? t("mobile.chat.actionWithHintA11y", "{label}. {hint}", { label: x.label, hint: x.hint }) : x.label}
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
@@ -79,7 +81,7 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
+      <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("mobile.chat.closeMenu", "Close menu")} />
       <View
         style={{
           maxHeight: "80%",
@@ -94,10 +96,10 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
         <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: spacing.md }} />
         <ScrollView contentContainerStyle={{ gap: spacing.xs }}>
           <AppText variant="caption" tone="muted" numberOfLines={2} style={{ marginBottom: spacing.xs }}>
-            “{preview}”
+            {t("mobile.chat.quotedPreview", "“{text}”", { text: preview })}
           </AppText>
           {reactions ? (
-            <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.sm }} accessibilityRole="toolbar" accessibilityLabel="React">
+            <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.sm }} accessibilityRole="toolbar" accessibilityLabel={t("mobile.chat.react", "React")}>
               {CHAT_REACTIONS.map((emoji) => {
                 const mine = reactions.some((r) => r.emoji === emoji && r.mine);
                 return (
@@ -106,7 +108,7 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
                     onPress={() => run(() => onReact(emoji))}
                     accessibilityRole="button"
                     accessibilityState={{ selected: mine }}
-                    accessibilityLabel={mine ? `Remove ${emoji} reaction` : `React ${emoji}`}
+                    accessibilityLabel={mine ? t("mobile.chat.removeReactionA11y", "Remove {emoji} reaction", { emoji }) : t("mobile.chat.reactA11y", "React {emoji}", { emoji })}
                     style={({ pressed }) => ({
                       width: 48,
                       height: 48,
@@ -128,13 +130,13 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
           {own.map(row)}
           {mod.length ? (
             <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase", marginTop: spacing.sm, marginLeft: spacing.xs }}>
-              Moderator tools 🛡️
+              {t("mobile.chat.moderatorTools", "Moderator tools 🛡️")}
             </AppText>
           ) : null}
           {mod.map(row)}
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Cancel" style={{ minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: spacing.xs }}>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("mobile.common.cancel", "Cancel")} style={{ minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: spacing.xs }}>
             <AppText variant="label" tone="muted">
-              Cancel
+              {t("mobile.common.cancel", "Cancel")}
             </AppText>
           </Pressable>
         </ScrollView>

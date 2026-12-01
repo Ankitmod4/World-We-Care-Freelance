@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { AuthShell, FormError } from "@/features/auth";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, GradientButton, Icon, TextField } from "@/ui";
 import { useAdminSession } from "../store/admin-session";
@@ -10,6 +11,7 @@ import { useAdminSession } from "../store/admin-session";
 /** Staff sign-in (POST /api/admin/auth/login). Separate from the member account. */
 export function AdminLogin() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("admin");
   const login = useAdminSession((s) => s.login);
   const [email, setEmail] = useState("");
@@ -20,7 +22,7 @@ export function AdminLogin() {
 
   const submit = async () => {
     if (!email.trim() || !password) {
-      setError("Email and password are required.");
+      setError(t("mobile.admin.login.required", "Email and password are required."));
       return;
     }
     setBusy(true);
@@ -36,13 +38,13 @@ export function AdminLogin() {
 
   return (
     <AuthShell
-      title="Staff sign in 🛠️"
-      subtitle="The admin console is for the World We Care team. Your member account isn't affected."
+      title={t("mobile.admin.login.title", "Staff sign in 🛠️")}
+      subtitle={t("mobile.admin.login.subtitle", "The admin console is for the World We Care team. Your member account isn't affected.")}
       onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       compactHero
     >
       <TextField
-        label="Admin email"
+        label={t("mobile.admin.login.email", "Admin email")}
         placeholder="you@worldwecare.org"
         value={email}
         onChangeText={setEmail}
@@ -52,12 +54,12 @@ export function AdminLogin() {
         autoComplete="email"
       />
       <TextField
-        label="Password"
+        label={t("mobile.admin.login.password", "Password")}
         value={password}
         onChangeText={setPassword}
         leading={<Icon name="lock-outline" size={20} />}
         trailing={
-          <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"} hitSlop={spacing.md}>
+          <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? t("mobile.admin.login.hidePassword", "Hide password") : t("mobile.admin.login.showPassword", "Show password")} hitSlop={spacing.md}>
             <Icon name={show ? "visibility-off" : "visibility"} size={20} />
           </Pressable>
         }
@@ -67,10 +69,10 @@ export function AdminLogin() {
         onSubmitEditing={() => void submit()}
       />
       {error ? <FormError message={error} /> : null}
-      <GradientButton title="Sign in to the console" loadingTitle="Signing in…" loading={busy} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
+      <GradientButton title={t("mobile.admin.login.submit", "Sign in to the console")} loadingTitle={t("mobile.admin.login.submitting", "Signing in…")} loading={busy} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
       <View style={{ alignItems: "center" }}>
         <AppText variant="caption" tone="muted" align="center">
-          Admin accounts are created by an owner in the admin team settings.
+          {t("mobile.admin.login.footer", "Admin accounts are created by an owner in the admin team settings.")}
         </AppText>
       </View>
     </AuthShell>

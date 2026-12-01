@@ -8,6 +8,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { LiveCard, liveApi, liveKeys, useMyStreams } from "@/features/live";
 import { alpha, useArea, useTheme } from "@/theme";
@@ -16,6 +17,7 @@ import type { MessagingLive as L } from "@/types/api-types";
 
 export default function MyStreamsScreen() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("live");
   const qc = useQueryClient();
   const q = useMyStreams();
@@ -33,11 +35,16 @@ export default function MyStreamsScreen() {
   );
 
   const end = async (s: L.LiveStreamCard) => {
-    if (!(await confirmAction({ title: "End this broadcast?", message: "Everyone watching will be disconnected.", confirmText: "End", destructive: true }))) return;
+    if (!(await confirmAction({
+        title: t("mobile.live.endConfirmTitle", "End this broadcast?"),
+        message: t("mobile.live.endConfirmMessage", "Everyone watching will be disconnected."),
+        confirmText: t("mobile.live.end", "End"),
+        destructive: true,
+      }))) return;
     setEnding(s.id);
     try {
       await liveApi.end(s.slug);
-      toast("Broadcast ended", "success");
+      toast(t("mobile.live.broadcastEnded", "Broadcast ended"), "success");
       void qc.invalidateQueries({ queryKey: liveKeys.all });
     } catch (err) {
       toast(errorMessage(err), "error");
@@ -49,24 +56,24 @@ export default function MyStreamsScreen() {
   return (
     <PageList
       area="live"
-      title="My streams 🎬"
-      subtitle="Everything you've set up, newest first."
+      title={t("mobile.live.myStreamsTitle", "My streams 🎬")}
+      subtitle={t("mobile.live.myStreamsSubtitle", "Everything you've set up, newest first.")}
       back
-      action={q.data && !blocked ? { label: "Go live", icon: "sensors", onPress: () => router.push("/live/new") } : undefined}
+      action={q.data && !blocked ? { label: t("mobile.live.goLive", "Go live"), icon: "sensors", onPress: () => router.push("/live/new") } : undefined}
       intro={
         <View style={{ gap: spacing.md }}>
           {list.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              <StatTile emoji="🔴" value={stats.live} label="Live now" color={a.color} />
-              <StatTile emoji="🎬" value={stats.total} label="Streams" color={a.color} />
-              <StatTile emoji="👀" value={stats.peak.toLocaleString()} label="Best peak" color={a.color} />
+              <StatTile emoji="🔴" value={stats.live} label={t("mobile.live.statLiveNow", "Live now")} color={a.color} />
+              <StatTile emoji="🎬" value={stats.total} label={t("mobile.live.statStreams", "Streams")} color={a.color} />
+              <StatTile emoji="👀" value={t.number(stats.peak)} label={t("mobile.live.statBestPeak", "Best peak")} color={a.color} />
             </View>
           ) : null}
           {blocked ? (
             <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
               <Icon name="info-outline" size={18} color={a.text} />
               <AppText variant="caption" style={{ flex: 1, color: colors.text }}>
-                {blocked}
+                {t.server(blocked)}
               </AppText>
             </View>
           ) : null}
@@ -81,11 +88,11 @@ export default function MyStreamsScreen() {
           onPress={() => router.push(item.status === "ENDED" ? `/live/${item.slug}` : `/live/studio/${item.slug}`)}
           footer={
             item.status === "ENDED" ? (
-              <Button title="View chat" size="sm" variant="secondary" icon="chat-bubble-outline" onPress={() => router.push(`/live/${item.slug}`)} />
+              <Button title={t("mobile.live.viewChat", "View chat")} size="sm" variant="secondary" icon="chat-bubble-outline" onPress={() => router.push(`/live/${item.slug}`)} />
             ) : (
               <>
-                <Button title={item.status === "LIVE" ? "Open studio" : "Open broadcast"} size="sm" icon="tune" color={a.strong} onPress={() => router.push(`/live/studio/${item.slug}`)} />
-                <Button title="End" size="sm" variant="danger" icon="stop-circle" loading={ending === item.id} loadingTitle="Ending…" onPress={() => void end(item)} />
+                <Button title={item.status === "LIVE" ? t("mobile.live.openStudio", "Open studio") : t("mobile.live.openBroadcast", "Open broadcast")} size="sm" icon="tune" color={a.strong} onPress={() => router.push(`/live/studio/${item.slug}`)} />
+                <Button title={t("mobile.live.end", "End")} size="sm" variant="danger" icon="stop-circle" loading={ending === item.id} loadingTitle={t("mobile.live.ending", "Ending…")} onPress={() => void end(item)} />
               </>
             )
           }
@@ -100,10 +107,14 @@ export default function MyStreamsScreen() {
         ) : (
           <EmptyState
             emoji="🎥"
-            title="You haven't gone live yet"
-            message={blocked ? "When going live is open to you, your streams will show up here." : "Set up a stream, check your camera, and share a moment with the community."}
+            title={t("mobile.live.mineEmptyTitle", "You haven't gone live yet")}
+            message={
+              blocked
+                ? t("mobile.live.mineEmptyBlocked", "When going live is open to you, your streams will show up here.")
+                : t("mobile.live.mineEmptyHint", "Set up a stream, check your camera, and share a moment with the community.")
+            }
             color={a.color}
-            actionLabel={blocked ? undefined : "Go live"}
+            actionLabel={blocked ? undefined : t("mobile.live.goLive", "Go live")}
             onAction={blocked ? undefined : () => router.push("/live/new")}
           />
         )

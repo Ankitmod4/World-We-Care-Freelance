@@ -8,11 +8,13 @@ import { useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips } from "@/features/content";
 import { LiveCard, useLiveBrowse, useMyStreams } from "@/features/live";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Button, Card, EmptyState, ErrorView, Icon, IconButton, LoadingView, PageList } from "@/ui";
 
 export default function LiveHomeScreen() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("live");
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ category?: string }>();
@@ -36,25 +38,29 @@ export default function LiveHomeScreen() {
     <PageList
       key={`cols-${cols}`}
       area="live"
-      title="Live now 🎥"
-      subtitle={streams.length ? `${streams.length} live · ${totalViewers.toLocaleString()} watching` : "Watch members broadcast live, and go live yourself."}
-      action={canGoLive ? { label: "Go live", icon: "sensors", onPress: () => router.push("/live/new") } : undefined}
-      right={<IconButton icon="video-library" label="My streams" tone="glass" onPress={() => router.push("/live/mine")} />}
+      title={t("mobile.live.homeTitle", "Live now 🎥")}
+      subtitle={
+        streams.length
+          ? t.plural("mobile.live.homeSubtitle", streams.length, { one: "{count} live · {viewers} watching", other: "{count} live · {viewers} watching" }, { viewers: t.number(totalViewers) })
+          : t("mobile.live.homeSubtitleEmpty", "Watch members broadcast live, and go live yourself.")
+      }
+      action={canGoLive ? { label: t("mobile.live.goLive", "Go live"), icon: "sensors", onPress: () => router.push("/live/new") } : undefined}
+      right={<IconButton icon="video-library" label={t("mobile.live.myStreams", "My streams")} tone="glass" onPress={() => router.push("/live/mine")} />}
       controls={<CategoryChips options={chips} value={category} onChange={setCategory} palette={a} />}
       intro={
         <View style={{ gap: spacing.md }}>
           {active ? (
-            <Card tinted color={a.color} onPress={() => router.push(`/live/studio/${active.slug}`)} accessibilityLabel={`Open the studio for ${active.title}`}>
+            <Card tinted color={a.color} onPress={() => router.push(`/live/studio/${active.slug}`)} accessibilityLabel={t("mobile.live.openStudioFor", "Open the studio for {title}", { title: active.title })}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: a.strong }}>
                   <Icon name={active.status === "LIVE" ? "sensors" : "videocam"} size={20} color={colors.onHero} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <AppText variant="label" style={{ color: a.text }}>
-                    {active.status === "LIVE" ? "You're live right now" : "Your stream is ready"}
+                    {active.status === "LIVE" ? t("mobile.live.youreLiveNow", "You're live right now") : t("mobile.live.streamReady", "Your stream is ready")}
                   </AppText>
                   <AppText variant="caption" tone="muted" numberOfLines={1}>
-                    {active.title} · Open the studio ›
+                    {t("mobile.live.openStudioLine", "{title} · Open the studio ›", { title: active.title })}
                   </AppText>
                 </View>
               </View>
@@ -64,8 +70,8 @@ export default function LiveHomeScreen() {
             <View accessibilityRole="text" style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
               <Icon name="info-outline" size={18} color={a.text} />
               <AppText variant="caption" style={{ flex: 1, color: colors.text }}>
-                <AppText variant="caption" style={{ fontWeight: "700", color: colors.text }}>Going live: </AppText>
-                {blocked}
+                <AppText variant="caption" style={{ fontWeight: "700", color: colors.text }}>{t("mobile.live.goingLiveLabel", "Going live:")} </AppText>
+                {t.server(blocked)}
               </AppText>
             </View>
           ) : null}
@@ -83,18 +89,22 @@ export default function LiveHomeScreen() {
         ) : q.isError ? (
           <ErrorView error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data?.unknownCategory ? (
-          <EmptyState emoji="🧭" title="That category isn't available" message="It may have been retired. Have a look at everything that's live instead." color={a.color} actionLabel="Clear filter" onAction={() => setCategory("")} />
+          <EmptyState emoji="🧭" title={t("mobile.live.categoryUnavailable", "That category isn't available")} message={t("mobile.live.categoryUnavailableHint", "It may have been retired. Have a look at everything that's live instead.")} color={a.color} actionLabel={t("mobile.live.clearFilter", "Clear filter")} onAction={() => setCategory("")} />
         ) : category ? (
           <View style={{ gap: spacing.md }}>
-            <EmptyState emoji="🎥" title="Nobody's live in this category" message="Streams appear here the moment someone goes live." color={a.color} actionLabel="Clear filter" onAction={() => setCategory("")} />
+            <EmptyState emoji="🎥" title={t("mobile.live.emptyCategory", "Nobody's live in this category")} message={t("mobile.live.emptyCategoryHint", "Streams appear here the moment someone goes live.")} color={a.color} actionLabel={t("mobile.live.clearFilter", "Clear filter")} onAction={() => setCategory("")} />
           </View>
         ) : (
           <EmptyState
             emoji="🎥"
-            title="Nobody's live right now"
-            message={canGoLive ? "Be the first — share a session, a talk or a moment with the community." : "Streams appear here the moment someone goes live. Pull down to refresh."}
+            title={t("mobile.live.emptyTitle", "Nobody's live right now")}
+            message={
+              canGoLive
+                ? t("mobile.live.emptyCanGoLive", "Be the first — share a session, a talk or a moment with the community.")
+                : t("mobile.live.emptyPullToRefresh", "Streams appear here the moment someone goes live. Pull down to refresh.")
+            }
             color={a.color}
-            actionLabel={canGoLive ? "Go live" : undefined}
+            actionLabel={canGoLive ? t("mobile.live.goLive", "Go live") : undefined}
             onAction={canGoLive ? () => router.push("/live/new") : undefined}
           />
         )
@@ -102,7 +112,7 @@ export default function LiveHomeScreen() {
       ListFooterComponent={
         streams.length ? (
           <View style={{ paddingTop: spacing.xl, alignItems: "center" }}>
-            <Button title="My streams" variant="ghost" icon="video-library" onPress={() => router.push("/live/mine")} />
+            <Button title={t("mobile.live.myStreams", "My streams")} variant="ghost" icon="video-library" onPress={() => router.push("/live/mine")} />
           </View>
         ) : undefined
       }

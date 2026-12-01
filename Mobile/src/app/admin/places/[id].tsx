@@ -18,6 +18,7 @@ import {
 } from "@/features/admin";
 import { PLACE_TYPES } from "@/features/admin/utils/place-types";
 import { useCountries } from "@/features/auth";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -91,6 +92,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export default function PlaceEditor() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("places");
   // DELETE refuses MODERATOR (admin-content.md), so the button is hidden for them.
   const canDelete = useAdminCan("deleteContent");
@@ -135,13 +137,13 @@ export default function PlaceEditor() {
   const lng = f.longitude.trim() ? Number(f.longitude) : null;
   const badHours = f.hours.some((h) => !h.closed && ((h.opens && !TIME_RE.test(h.opens)) || (h.closes && !TIME_RE.test(h.closes))));
   const blocker = !f.name.trim()
-    ? "Add the place's name."
+    ? t("mobile.admin.placesNeedName", "Add the place's name.")
     : f.website.trim() && !/^https?:\/\//i.test(f.website.trim())
-      ? "The website must start with http:// or https://."
+      ? t("mobile.admin.placesWebsiteInvalid", "The website must start with http:// or https://.")
       : (lat !== null && (Number.isNaN(lat) || lat < -90 || lat > 90)) || (lng !== null && (Number.isNaN(lng) || lng < -180 || lng > 180))
-        ? "Coordinates are out of range."
+        ? t("mobile.admin.placesCoordsOutOfRange", "Coordinates are out of range.")
         : badHours
-          ? "Opening hours: use HH:mm."
+          ? t("mobile.admin.placesHoursFormat", "Opening hours: use HH:mm.")
           : null;
 
   const body: AdminContent.AdminPlaceWriteRequest = {
@@ -169,30 +171,54 @@ export default function PlaceEditor() {
 
   const invalidate = [["admin", "places"], ["admin", "place", id]];
   const create = useAdminMutation(placesAdmin.create, {
-    success: "Place added ✨",
+    success: t("mobile.admin.placesAdded", "Place added ✨"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
       router.replace({ pathname: "/admin/places/[id]", params: { id: r.id } });
     },
   });
-  const update = useAdminMutation((b: AdminContent.AdminPlaceUpdateRequest) => placesAdmin.update(id, b), { success: "Place saved ✨", invalidate, onSuccess: markSaved });
+  const update = useAdminMutation((b: AdminContent.AdminPlaceUpdateRequest) => placesAdmin.update(id, b), {
+    success: t("mobile.admin.placesSaved", "Place saved ✨"),
+    invalidate,
+    onSuccess: markSaved,
+  });
   const review = useAdminMutation((b: AdminContent.AdminPlaceReviewRequest) => placesAdmin.review(id, b), {
-    success: (r) => (r.status === "APPROVED" ? "Approved — it's in the directory 🎉" : "Rejected. The member was told."),
+    success: (r) =>
+      r.status === "APPROVED" ? t("mobile.admin.placesApprovedToast", "Approved — it's in the directory 🎉") : t("mobile.admin.placesRejectedToast", "Rejected. The member was told."),
     invalidate,
   });
   const geocode = useAdminMutation(() => placesAdmin.geocode(id), {
-    success: (r) => (r.ok && r.latitude !== null ? `Found it: ${r.latitude.toFixed(4)}, ${r.longitude?.toFixed(4)} 📍` : `Couldn't place it on the map${r.geocodeError ? `: ${r.geocodeError}` : "."}`),
+    success: (r) =>
+      r.ok && r.latitude !== null
+        ? t("mobile.admin.placesGeocodeFound", "Found it: {lat}, {lng} 📍", { lat: r.latitude.toFixed(4), lng: r.longitude?.toFixed(4) ?? "" })
+        : r.geocodeError
+          ? t("mobile.admin.placesGeocodeFailedReason", "Couldn't place it on the map: {error}", { error: r.geocodeError })
+          : t("mobile.admin.placesGeocodeFailed", "Couldn't place it on the map."),
     invalidate,
   });
-  const remove = useAdminMutation(() => placesAdmin.remove(id), { success: "Place deleted.", invalidate, onSuccess: () => router.replace("/admin/places") });
+  const remove = useAdminMutation(() => placesAdmin.remove(id), {
+    success: t("mobile.admin.placesDeleted", "Place deleted."),
+    invalidate,
+    onSuccess: () => router.replace("/admin/places"),
+  });
 
   const reject = async () => {
-    const note = await promptText({ title: "Why isn't it added?", message: "The member who submitted it sees this.", confirmText: "Reject", destructive: true });
+    const note = await promptText({
+      title: t("mobile.admin.placesRejectTitle", "Why isn't it added?"),
+      message: t("mobile.admin.placesRejectMessage", "The member who submitted it sees this."),
+      confirmText: t("mobile.admin.placesReject", "Reject"),
+      destructive: true,
+    });
     if (note !== null) review.mutate({ action: "reject", note: note || undefined });
   };
   const del = async () => {
-    if (await confirmAction({ title: "Delete this place?", message: "This permanently deletes the listing, its photos, saves and reports.", confirmText: "Delete", destructive: true })) remove.mutate(undefined);
+    if (await confirmAction({
+        title: t("mobile.admin.placesDeleteConfirmTitle", "Delete this place?"),
+        message: t("mobile.admin.placesDeleteConfirmMessage", "This permanently deletes the listing, its photos, saves and reports."),
+        confirmText: t("mobile.admin.placesDelete", "Delete"),
+        destructive: true,
+      })) remove.mutate(undefined);
   };
 
   if (!isNew && detail.isPending) return <LoadingView />;
@@ -201,16 +227,23 @@ export default function PlaceEditor() {
   return (
     <Page
       area="places"
-      title={isNew ? "Add a place 📍" : "Edit place ✏️"}
-      subtitle={p ? `${p.viewCount} views · ${p.saveCount} saves${p.submitterSnapshot ? ` · submitted by ${p.submitterSnapshot}` : ""}` : "Admin-added places go live straight away."}
+      title={isNew ? t("mobile.admin.placesAddTitle", "Add a place 📍") : t("mobile.admin.placesEditTitle", "Edit place ✏️")}
+      subtitle={
+        p
+          ? p.submitterSnapshot
+            ? t("mobile.admin.placesEditSubtitleSubmitted", "{views} views · {saves} saves · submitted by {name}", { views: t.number(p.viewCount), saves: t.number(p.saveCount), name: p.submitterSnapshot })
+            : t("mobile.admin.placesEditSubtitle", "{views} views · {saves} saves", { views: t.number(p.viewCount), saves: t.number(p.saveCount) })
+          : t("mobile.admin.placesAddSubtitle", "Admin-added places go live straight away.")
+      }
       back
       onBack={() => void leave()}
-      action={p?.status === "APPROVED" ? { label: "View", icon: "open-in-new", onPress: () => openOnWeb(`/places/${p.slug}`) } : undefined}
+      action={p?.status === "APPROVED" ? { label: t("mobile.admin.placesView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/places/${p.slug}`) } : undefined}
       footer={
-        <StickyBar status={blocker ?? (dirty ? "Ready to save ✨" : "No changes yet")} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+        <StickyBar
+          status={blocker ?? (dirty ? t("mobile.admin.placesReadyToSave", "Ready to save ✨") : t("mobile.admin.placesNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
-            title={isNew ? "Add place" : "Save changes"}
-            loadingTitle="Saving…"
+            title={isNew ? t("mobile.admin.placesAddPlace", "Add place") : t("mobile.admin.placesSaveChanges", "Save changes")}
+            loadingTitle={t("mobile.admin.placesSaving", "Saving…")}
             loading={create.isPending || update.isPending}
             disabled={!!blocker || !dirty}
             gradient={[a.strong, a.deep]}
@@ -224,60 +257,80 @@ export default function PlaceEditor() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <Icon name="hourglass-top" size={20} color={statusColors.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              Waiting for review
+              {t("mobile.admin.placesWaitingForReview", "Waiting for review")}
             </AppText>
           </View>
           <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-            <Button title="Approve" icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
-            <Button title="Reject" icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} />
+            <Button title={t("mobile.admin.placesApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
+            <Button title={t("mobile.admin.placesReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} />
           </View>
         </Card>
       ) : null}
       {p?.reviewNote ? (
         <Card color={statusColors.neutral} tinted>
-          <AppText variant="label">Review note</AppText>
+          <AppText variant="label">{t("mobile.admin.placesReviewNote", "Review note")}</AppText>
           <AppText tone="muted">{p.reviewNote}</AppText>
         </Card>
       ) : null}
 
-      <FormSection step={1} title="The basics" color={a.strong}>
-        <TitleInput label="Name" placeholder="Place name" value={f.name} onChangeText={(t) => set("name", t)} maxLength={200} color={a.color} />
-        <LedeInput label="Summary" placeholder="One line about what they offer" value={f.summary} onChangeText={(t) => set("summary", t)} maxLength={400} color={a.color} />
+      <FormSection step={1} title={t("mobile.admin.placesSectionBasics", "The basics")} color={a.strong}>
+        <TitleInput
+          label={t("mobile.admin.placesName", "Name")}
+          placeholder={t("mobile.admin.placesNamePlaceholder", "Place name")} value={f.name} onChangeText={(v) => set("name", v)} maxLength={200} color={a.color} />
+        <LedeInput
+          label={t("mobile.admin.placesSummary", "Summary")}
+          placeholder={t("mobile.admin.placesSummaryPlaceholder", "One line about what they offer")} value={f.summary} onChangeText={(v) => set("summary", v)} maxLength={400} color={a.color} />
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <SelectField label="Type" value={f.type} options={PLACE_TYPES} onChange={(v) => set("type", v)} />
+            <SelectField
+              label={t("mobile.admin.placesType", "Type")}
+              value={f.type}
+              options={PLACE_TYPES.map((x) => ({ ...x, label: t.msg(x.label) }))}
+              onChange={(v) => set("type", v)}
+            />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
             <SelectField<AdminContent.AdminPlaceStatus>
-              label="Status"
+              label={t("mobile.admin.placesStatus", "Status")}
               value={f.status}
               options={[
-                { value: "APPROVED", label: "Approved (live)" },
-                { value: "PENDING", label: "Pending review" },
-                { value: "REJECTED", label: "Rejected" },
-                { value: "CLOSED", label: "Closed" },
+                { value: "APPROVED", label: t("mobile.admin.placesStatusApproved", "Approved (live)") },
+                { value: "PENDING", label: t("mobile.admin.placesStatusPending", "Pending review") },
+                { value: "REJECTED", label: t("mobile.admin.placesFilterRejected", "Rejected") },
+                { value: "CLOSED", label: t("mobile.admin.placesFilterClosed", "Closed") },
               ]}
               onChange={(v) => set("status", v)}
             />
           </View>
         </View>
-        <Checkbox checked={f.isDonor} onChange={(c) => set("isDonor", c)} label="🎁 This business donates (shown first, with a donor badge)" />
-        <TextField label="About" value={f.about} onChangeText={(t) => set("about", t)} multiline placeholder="Longer description (Markdown)" style={{ minHeight: 140, textAlignVertical: "top", paddingVertical: spacing.md }} />
-        <TextField label="What they need" value={f.needs} onChangeText={(t) => set("needs", t)} multiline placeholder="Volunteers, tinned food, blankets…" />
+        <Checkbox checked={f.isDonor} onChange={(c) => set("isDonor", c)} label={t("mobile.admin.placesDonorCheckbox", "🎁 This business donates (shown first, with a donor badge)")} />
+        <TextField
+          label={t("mobile.admin.placesAbout", "About")}
+          value={f.about}
+          onChangeText={(v) => set("about", v)}
+          multiline
+          placeholder={t("mobile.admin.placesAboutPlaceholder", "Longer description (Markdown)")} style={{ minHeight: 140, textAlignVertical: "top", paddingVertical: spacing.md }} />
+        <TextField
+          label={t("mobile.admin.placesNeeds", "What they need")}
+          value={f.needs}
+          onChangeText={(v) => set("needs", v)}
+          multiline
+          placeholder={t("mobile.admin.placesNeedsPlaceholder", "Volunteers, tinned food, blankets…")}
+        />
       </FormSection>
 
-      <FormSection step={2} title="Where" color={a.strong}>
-        <TextField label="Address" value={f.addressLine} onChangeText={(t) => set("addressLine", t)} leading={<Icon name="place" size={20} />} />
+      <FormSection step={2} title={t("mobile.admin.placesSectionWhere", "Where")} color={a.strong}>
+        <TextField label={t("mobile.admin.placesAddress", "Address")} value={f.addressLine} onChangeText={(v) => set("addressLine", v)} leading={<Icon name="place" size={20} />} />
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 2, minWidth: 180 }}>
-            <TextField label="City" value={f.city} onChangeText={(t) => set("city", t)} />
+            <TextField label={t("mobile.admin.placesCity", "City")} value={f.city} onChangeText={(v) => set("city", v)} />
           </View>
           <View style={{ flex: 1, minWidth: 120 }}>
-            <TextField label="Postcode" value={f.postcode} onChangeText={(t) => set("postcode", t)} autoCapitalize="characters" />
+            <TextField label={t("mobile.admin.placesPostcode", "Postcode")} value={f.postcode} onChangeText={(v) => set("postcode", v)} autoCapitalize="characters" />
           </View>
         </View>
         <SelectField
-          label="Country"
+          label={t("mobile.admin.placesCountry", "Country")}
           value={f.countryId}
           options={(countries.data ?? []).map((x) => ({ value: x.id, label: x.name, emoji: x.emojiFlag }))}
           onChange={(v) => {
@@ -288,67 +341,89 @@ export default function PlaceEditor() {
             set("countryId", "");
             set("stateId", "");
           }}
-          clearLabel="Not set"
-          placeholder="Not set"
+          clearLabel={t("mobile.admin.placesNotSet", "Not set")}
+          placeholder={t("mobile.admin.placesNotSet", "Not set")}
           searchable
         />
         {states.data?.items.length ? (
           <SelectField
-            label="State / region"
+            label={t("mobile.admin.placesState", "State / region")}
             value={f.stateId}
             options={states.data.items.map((s) => ({ value: s.id, label: s.name }))}
             onChange={(v) => set("stateId", v)}
             onClear={() => set("stateId", "")}
-            clearLabel="Not set"
-            placeholder="Not set"
+            clearLabel={t("mobile.admin.placesNotSet", "Not set")}
+            placeholder={t("mobile.admin.placesNotSet", "Not set")}
             searchable
           />
         ) : null}
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 140 }}>
-            <TextField label="Latitude" value={f.latitude} onChangeText={(t) => set("latitude", t)} keyboardType="numbers-and-punctuation" placeholder="Auto" />
+            <TextField
+              label={t("mobile.admin.placesLatitude", "Latitude")}
+              value={f.latitude}
+              onChangeText={(v) => set("latitude", v)}
+              keyboardType="numbers-and-punctuation"
+              placeholder={t("mobile.admin.placesAuto", "Auto")}
+            />
           </View>
           <View style={{ flex: 1, minWidth: 140 }}>
-            <TextField label="Longitude" value={f.longitude} onChangeText={(t) => set("longitude", t)} keyboardType="numbers-and-punctuation" placeholder="Auto" />
+            <TextField
+              label={t("mobile.admin.placesLongitude", "Longitude")}
+              value={f.longitude}
+              onChangeText={(v) => set("longitude", v)}
+              keyboardType="numbers-and-punctuation"
+              placeholder={t("mobile.admin.placesAuto", "Auto")}
+            />
           </View>
         </View>
         {p ? (
           <View style={{ gap: spacing.xs }}>
             <AppText variant="caption" tone={p.geocodeError ? "danger" : "muted"}>
-              {p.geocodeError ? `Map lookup failed: ${p.geocodeError}` : p.geocodedAt ? `Placed on the map ${readableDateTime(p.geocodedAt)}` : "Not looked up on the map yet."}
+              {p.geocodeError
+                ? t("mobile.admin.placesGeocodeError", "Map lookup failed: {error}", { error: p.geocodeError })
+                : p.geocodedAt
+                  ? t("mobile.admin.placesGeocodedAt", "Placed on the map {date}", { date: readableDateTime(p.geocodedAt) })
+                  : t("mobile.admin.placesNotGeocoded", "Not looked up on the map yet.")}
             </AppText>
-            <Button title="Find on map again" icon="my-location" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={geocode.isPending} onPress={() => geocode.mutate(undefined)} style={{ alignSelf: "flex-start" }} />
+            <Button
+              title={t("mobile.admin.placesFindOnMap", "Find on map again")}
+              icon="my-location" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={geocode.isPending} onPress={() => geocode.mutate(undefined)} style={{ alignSelf: "flex-start" }} />
           </View>
         ) : (
           <AppText variant="caption" tone="muted">
-            Leave coordinates empty and the server looks the address up.
+            {t("mobile.admin.placesCoordsHint", "Leave coordinates empty and the server looks the address up.")}
           </AppText>
         )}
       </FormSection>
 
-      <FormSection step={3} title="Contact" color={a.strong}>
-        <TextField label="Phone" value={f.phone} onChangeText={(t) => set("phone", t)} keyboardType="phone-pad" leading={<Icon name="phone" size={20} />} />
-        <TextField label="Email" value={f.email} onChangeText={(t) => set("email", t)} keyboardType="email-address" autoCapitalize="none" leading={<Icon name="mail-outline" size={20} />} />
-        <TextField label="Website" value={f.website} onChangeText={(t) => set("website", t)} keyboardType="url" autoCapitalize="none" placeholder="https://…" leading={<Icon name="language" size={20} />} />
+      <FormSection step={3} title={t("mobile.admin.placesSectionContact", "Contact")} color={a.strong}>
+        <TextField label={t("mobile.admin.placesPhone", "Phone")} value={f.phone} onChangeText={(v) => set("phone", v)} keyboardType="phone-pad" leading={<Icon name="phone" size={20} />} />
+        <TextField
+          label={t("mobile.admin.placesEmail", "Email")}
+          value={f.email} onChangeText={(v) => set("email", v)} keyboardType="email-address" autoCapitalize="none" leading={<Icon name="mail-outline" size={20} />} />
+        <TextField
+          label={t("mobile.admin.placesWebsite", "Website")}
+          value={f.website} onChangeText={(v) => set("website", v)} keyboardType="url" autoCapitalize="none" placeholder="https://…" leading={<Icon name="language" size={20} />} />
       </FormSection>
 
-      <FormSection step={4} title="Opening hours" color={a.strong}>
+      <FormSection step={4} title={t("mobile.admin.placesSectionHours", "Opening hours")} color={a.strong}>
         <HoursField value={f.hours} onChange={(h) => set("hours", h)} color={a.color} />
       </FormSection>
 
-      <FormSection step={5} title="Photos" color={a.strong}>
-        <ImageField label="Cover photo" value={f.coverUrl} onChange={(u) => set("coverUrl", u)} category="places" color={a.color} />
+      <FormSection step={5} title={t("mobile.admin.placesSectionPhotos", "Photos")} color={a.strong}>
+        <ImageField label={t("mobile.admin.placesCoverPhoto", "Cover photo")} value={f.coverUrl} onChange={(u) => set("coverUrl", u)} category="places" color={a.color} />
         <GalleryField value={f.photos} onChange={(x) => set("photos", x)} category="places" color={a.color} max={10} />
       </FormSection>
 
       {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.placesDangerZone", "Danger zone ⚠️")}</AppText>
           <AppText variant="caption" tone="muted">
-            Only an owner or admin can delete places.
+            {t("mobile.admin.placesDeleteOwnerOnly", "Only an owner or admin can delete places.")}
           </AppText>
           <View style={{ flexDirection: "row" }}>
-            <Button title="Delete place" icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+            <Button title={t("mobile.admin.placesDeletePlace", "Delete place")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
           </View>
         </Card>
       ) : null}

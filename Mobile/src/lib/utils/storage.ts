@@ -43,3 +43,15 @@ export async function getJson<T>(key: string, isValid: (v: unknown) => v is T): 
 export function setJson(key: string, value: unknown): Promise<void> {
   return setItem(key, JSON.stringify(value));
 }
+
+export async function removeItem(key: string): Promise<void> {
+  try {
+    if (Platform.OS === "web") {
+      if (typeof localStorage !== "undefined") localStorage.removeItem(PREFIX + key);
+      return;
+    }
+    await SecureStore.deleteItemAsync(PREFIX + key);
+  } catch {
+    // Not fatal.
+  }
+}

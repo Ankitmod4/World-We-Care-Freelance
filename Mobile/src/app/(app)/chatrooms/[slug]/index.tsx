@@ -27,7 +27,7 @@ import {
   buildTimelineRows,
   displayName,
   isCalmTier,
-  plural,
+  memberCount,
   roomColor,
   roomTitle,
   useChatMembers,
@@ -45,6 +45,7 @@ import {
 import { useSession } from "@/features/auth";
 import { ReportSheet } from "@/features/feed/components/ReportSheet";
 import { errorMessage } from "@/lib/api";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Button, Chip, ErrorView, GradientButton, Icon, IconButton, LoadingView, PageHeader, promptText, StatusPill, usePageGutter } from "@/ui";
@@ -54,12 +55,13 @@ export default function ChatRoomScreen() {
   const { slug: raw } = useLocalSearchParams<{ slug: string }>();
   const slug = typeof raw === "string" ? raw : "";
   const { colors } = useTheme();
+  const t = useT();
   const room = useChatRoom(slug);
 
   if (room.data) return <Room room={room.data} />;
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <PageHeader area="chat" title="Chat room 💬" />
+      <PageHeader area="chat" title={t("mobile.chat.roomFallbackTitle", "Chat room 💬")} />
       {room.isError ? (
         <ErrorView error={room.error} onRetry={() => void room.refetch()} />
       ) : (
@@ -69,9 +71,17 @@ export default function ChatRoomScreen() {
   );
 }
 
-const OPENERS: Record<"calm" | "open", readonly string[]> = {
-  calm: ["Hi, I'm new here 👋", "Rough day today — just wanted to say hi", "How is everyone holding up? 🌿"],
-  open: ["Good morning, everyone! ☀️", "What's one good thing from your day?", "Hi! Happy to be here 👋"],
+const OPENERS: Record<"calm" | "open", readonly Msg[]> = {
+  calm: [
+    msg("mobile.chat.openerCalmNew", "Hi, I'm new here 👋"),
+    msg("mobile.chat.openerCalmRoughDay", "Rough day today — just wanted to say hi"),
+    msg("mobile.chat.openerCalmHolding", "How is everyone holding up? 🌿"),
+  ],
+  open: [
+    msg("mobile.chat.openerGoodMorning", "Good morning, everyone! ☀️"),
+    msg("mobile.chat.openerGoodThing", "What's one good thing from your day?"),
+    msg("mobile.chat.openerHappy", "Hi! Happy to be here 👋"),
+  ],
 };
 
 function rulesOf(text: string | null): string[] {
@@ -87,6 +97,7 @@ function rulesOf(text: string | null): string[] {
 
 function Room({ room }: { room: M.ChatRoomDetail }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("chat");
   const gutter = usePageGutter();
   const tiers = useTierStyles();
@@ -95,7 +106,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   const me = useSession((s) => s.user);
   const slug = room.slug;
 
-  const t = useRoomTimeline(slug, { canRead: room.canRead, isMember: room.isMember, autoJoins: room.tier === "PUBLIC" && !room.isMember });
+  const tl = useRoomTimeline(slug, { canRead: room.canRead, isMember: room.isMember, autoJoins: room.tier === "PUBLIC" && !room.isMember });
   const members = useChatMembers(slug, room.canRead);
   const join = useJoinRoom(slug);
   const cancelRequest = useLeaveRoom(slug);
@@ -107,14 +118,14 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   const [fill, setFill] = useState<{ text: string; n: number } | null>(null);
   const [help, setHelp] = useState<{ open: boolean; result: M.ChatPanicResponse | null; error: string | null }>({ open: false, result: null, error: null });
 
-  const rows = useMemo(() => buildTimelineRows(t.messages), [t.messages]);
+  const rows = useMemo(() => buildTimelineRows(tl.messages, t), [tl.messages, t]);
   const listRef = useRef<FlatList<TimelineRow>>(null);
   const send = useCallback(
     (input: SendInput) => {
       listRef.current?.scrollToOffset({ offset: 0, animated: true });
-      return t.send(input);
+      return tl.send(input);
     },
-    [t.send],
+    [tl.send],
   );
   const canReact = room.canRead && !room.banned;
   const showComposer = room.canRead && room.canPost;
@@ -133,10 +144,10 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     // Already alerted on this visit: just show the help again (the server has no rate limit).
     if (help.result) return setHelp((h) => ({ ...h, open: true }));
     const ok = await confirmAction({
-      title: "Ask for help now? 🫶",
-      message: "We'll quietly alert this room's moderators and show you crisis lines you can call or text right away.",
-      confirmText: "Get help",
-      cancelText: "Not now",
+      title: t("mobile.chat.panicConfirmTitle", "Ask for help now? 🫶"),
+      message: t("mobile.chat.panicConfirmMessage", "We'll quietly alert this room's moderators and show you crisis lines you can call or text right away."),
+      confirmText: t("mobile.chat.getHelp", "Get help"),
+      cancelText: t("mobile.chat.notNow", "Not now"),
     });
     if (ok) firePanic();
   };
@@ -146,54 +157,64 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     if (m.local) {
       return m.local.status === "failed"
         ? [
-            { key: "retry", label: "Try sending again", icon: "refresh", onPress: () => t.retry(m.id) },
-            { key: "discard", label: "Discard", icon: "delete-outline", destructive: true, onPress: () => t.discard(m.id) },
+            { key: "retry", label: t("mobile.chat.trySendingAgain", "Try sending again"), icon: "refresh", onPress: () => tl.retry(m.id) },
+            { key: "discard", label: t("mobile.chat.discard", "Discard"), icon: "delete-outline", destructive: true, onPress: () => tl.discard(m.id) },
           ]
         : [];
     }
     const list: MessageAction[] = [];
-    if (showComposer) list.push({ key: "reply", label: "Reply", icon: "reply", onPress: () => setReplyTo(m) });
+    if (showComposer) list.push({ key: "reply", label: t("mobile.chat.reply", "Reply"), icon: "reply", onPress: () => setReplyTo(m) });
     if (!m.isOwn && !m.isAnonymous && m.authorId) {
       const id = m.authorId;
-      list.push({ key: "profile", label: `View ${m.authorName}'s profile`, icon: "person-outline", onPress: () => router.push({ pathname: "/u/[id]", params: { id } }) });
+      list.push({ key: "profile", label: t("mobile.chat.viewProfile", "View {name}'s profile", { name: m.authorName }), icon: "person-outline", onPress: () => router.push({ pathname: "/u/[id]", params: { id } }) });
     }
     if (m.isOwn) {
       list.push({
         key: "edit",
-        label: "Edit",
+        label: t("mobile.chat.edit", "Edit"),
         icon: "edit",
         onPress: () =>
-          void promptText({ title: "Edit message ✏️", initial: m.body, required: true, multiline: true, confirmText: "Save" }).then((text) => {
-            if (text !== null && text.trim() !== m.body) void t.edit(m.id, text);
+          void promptText({ title: t("mobile.chat.editMessageTitle", "Edit message ✏️"), initial: m.body, required: true, multiline: true, confirmText: t("mobile.chat.save", "Save") }).then((text) => {
+            if (text !== null && text.trim() !== m.body) void tl.edit(m.id, text);
           }),
       });
       list.push({
         key: "delete",
-        label: "Delete",
-        hint: "Removes it for everyone",
+        label: t("mobile.chat.delete", "Delete"),
+        hint: t("mobile.chat.deleteHint", "Removes it for everyone"),
         icon: "delete-outline",
         destructive: true,
         onPress: () =>
-          void confirmAction({ title: "Delete this message?", message: "It's removed for everyone, along with its reactions. This can't be undone.", confirmText: "Delete", destructive: true }).then(
-            (ok) => ok && void t.deleteOwn(m.id),
+          void confirmAction({
+            title: t("mobile.chat.deleteConfirmTitle", "Delete this message?"),
+            message: t("mobile.chat.deleteConfirmMessage", "It's removed for everyone, along with its reactions. This can't be undone."),
+            confirmText: t("mobile.chat.delete", "Delete"),
+            destructive: true,
+          }).then(
+            (ok) => ok && void tl.deleteOwn(m.id),
           ),
       });
     } else {
-      list.push({ key: "report", label: "Report", hint: "Privately flag it for the team", icon: "flag", destructive: true, onPress: () => setReportId(m.id) });
+      list.push({ key: "report", label: t("mobile.chat.report", "Report"), hint: t("mobile.chat.reportHint", "Privately flag it for the team"), icon: "flag", destructive: true, onPress: () => setReportId(m.id) });
     }
     if (room.isModerator) {
-      list.push({ key: "pin", label: m.isPinned ? "Unpin" : "Pin to the top", icon: "push-pin", moderator: true, onPress: () => void t.moderate(m.id, m.isPinned ? "unpin" : "pin") });
-      if (m.pending) list.push({ key: "approve", label: "Approve", icon: "check-circle-outline", moderator: true, onPress: () => void t.moderate(m.id, "approve") });
+      list.push({ key: "pin", label: m.isPinned ? t("mobile.chat.unpin", "Unpin") : t("mobile.chat.pinToTop", "Pin to the top"), icon: "push-pin", moderator: true, onPress: () => void tl.moderate(m.id, m.isPinned ? "unpin" : "pin") });
+      if (m.pending) list.push({ key: "approve", label: t("mobile.chat.approve", "Approve"), icon: "check-circle-outline", moderator: true, onPress: () => void tl.moderate(m.id, "approve") });
       list.push({
         key: "remove",
-        label: "Remove from room",
-        hint: "Hidden for everyone; kept for admin review",
+        label: t("mobile.chat.removeFromRoom", "Remove from room"),
+        hint: t("mobile.chat.removeHint", "Hidden for everyone; kept for admin review"),
         icon: "remove-circle-outline",
         destructive: true,
         moderator: true,
         onPress: () =>
-          void confirmAction({ title: "Remove this message?", message: "It's hidden from the room and kept for the admin team to review.", confirmText: "Remove", destructive: true }).then(
-            (ok) => ok && void t.moderate(m.id, "remove"),
+          void confirmAction({
+            title: t("mobile.chat.removeConfirmTitle", "Remove this message?"),
+            message: t("mobile.chat.removeConfirmMessage", "It's hidden from the room and kept for the admin team to review."),
+            confirmText: t("mobile.chat.remove", "Remove"),
+            destructive: true,
+          }).then(
+            (ok) => ok && void tl.moderate(m.id, "remove"),
           ),
       });
     }
@@ -217,14 +238,14 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         calm={calm}
         canReact={canReact}
         onLongPress={setTarget}
-        onReact={(id, emoji) => void t.react(id, emoji)}
-        onRetry={t.retry}
-        onDiscard={t.discard}
+        onReact={(id, emoji) => void tl.react(id, emoji)}
+        onRetry={tl.retry}
+        onDiscard={tl.discard}
       />
     );
 
   const tint = roomColor(room.color, tier.color);
-  const loaded = !!t.query.data;
+  const loaded = !!tl.query.data;
 
   /* ── body ── */
   let body: React.ReactNode;
@@ -244,7 +265,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         {rules.length ? (
           <View style={{ padding: spacing.md, gap: spacing.sm, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0D") }}>
             <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
-              Room rules
+              {t("mobile.chat.roomRules", "Room rules")}
             </AppText>
             {rules.map((r) => (
               <View key={r} style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
@@ -255,21 +276,29 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           </View>
         ) : null}
         {room.banned ? (
-          <Notice icon="block" text="You can't post in this room. If you think this is a mistake, contact the World We Care team." />
+          <Notice icon="block" text={t("mobile.chat.bannedNotice", "You can't post in this room. If you think this is a mistake, contact the World We Care team.")} />
         ) : room.status === "ARCHIVED" ? (
-          <Notice icon="inventory-2" text="This room is archived, so it can't take new members." />
+          <Notice icon="inventory-2" text={t("mobile.chat.archivedNoJoin", "This room is archived, so it can't take new members.")} />
         ) : room.requestPending ? (
           <View style={{ gap: spacing.sm }} accessibilityLiveRegion="polite">
-            <Notice icon="hourglass-empty" text="Request sent — pending. A moderator reviews every request to keep this room safe. We'll notify you when you're in." />
+            <Notice
+              icon="hourglass-empty"
+              text={t("mobile.chat.requestPendingNotice", "Request sent — pending. A moderator reviews every request to keep this room safe. We'll notify you when you're in.")}
+            />
             <Button
-              title="Cancel request"
+              title={t("mobile.chat.cancelRequest", "Cancel request")}
               variant="tonal"
               color={a.color}
               textColor={a.text}
               loading={cancelRequest.isPending}
-              accessibilityLabel="Cancel your request to join this room"
+              accessibilityLabel={t("mobile.chat.cancelRequestA11y", "Cancel your request to join this room")}
               onPress={() =>
-                void confirmAction({ title: "Cancel your request?", message: "You can ask to join again any time.", confirmText: "Cancel request", cancelText: "Keep it" }).then(
+                void confirmAction({
+                  title: t("mobile.chat.cancelRequestConfirmTitle", "Cancel your request?"),
+                  message: t("mobile.chat.cancelRequestConfirmMessage", "You can ask to join again any time."),
+                  confirmText: t("mobile.chat.cancelRequest", "Cancel request"),
+                  cancelText: t("mobile.chat.keepIt", "Keep it"),
+                }).then(
                   (ok) => ok && cancelRequest.mutate(),
                 )
               }
@@ -279,14 +308,14 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           <View style={{ gap: spacing.sm }}>
             <AppText align="center" variant="caption" tone="muted">
               {room.joinNeedsApproval
-                ? "A moderator approves each new member, so it stays a safe space."
+                ? t("mobile.chat.joinApprovalHint", "A moderator approves each new member, so it stays a safe space.")
                 : calm
-                  ? "Members only, so it stays a safe space. Joining is instant."
-                  : "Join to read and post. It's instant."}
+                  ? t("mobile.chat.joinCalmHint", "Members only, so it stays a safe space. Joining is instant.")
+                  : t("mobile.chat.joinOpenHint", "Join to read and post. It's instant.")}
             </AppText>
             <GradientButton
-              title={room.joinNeedsApproval ? "Request to join" : "Join room"}
-              loadingTitle={room.joinNeedsApproval ? "Sending…" : "Joining…"}
+              title={room.joinNeedsApproval ? t("mobile.chat.requestToJoin", "Request to join") : t("mobile.chat.joinRoom", "Join room")}
+              loadingTitle={room.joinNeedsApproval ? t("mobile.chat.sending", "Sending…") : t("mobile.chat.joining", "Joining…")}
               loading={join.isPending}
               icon="group-add"
               gradient={[a.strong, a.deep]}
@@ -296,8 +325,8 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         )}
       </ScrollView>
     );
-  } else if (t.query.isError && !loaded) {
-    body = <ErrorView error={t.query.error} onRetry={() => void t.query.refetch()} />;
+  } else if (tl.query.isError && !loaded) {
+    body = <ErrorView error={tl.query.error} onRetry={() => void tl.query.refetch()} />;
   } else if (!loaded) {
     body = <LoadingView />;
   } else if (!rows.length) {
@@ -308,16 +337,17 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
             👋
           </AppText>
           <AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: "700" }} align="center">
-            Say hello 👋
+            {t("mobile.chat.sayHello", "Say hello 👋")}
           </AppText>
           <AppText tone="muted" align="center">
-            {showComposer ? "It's quiet in here. Start the conversation — pick an opener or write your own." : "No messages yet."}
+            {showComposer ? t("mobile.chat.quietHint", "It's quiet in here. Start the conversation — pick an opener or write your own.") : t("mobile.chat.noMessages", "No messages yet.")}
           </AppText>
           {showComposer ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: spacing.xs }}>
-              {OPENERS[calm ? "calm" : "open"].map((o) => (
-                <Chip key={o} label={o} color={a.color} textColor={a.text} onPress={() => setFill((f) => ({ text: o, n: (f?.n ?? 0) + 1 }))} />
-              ))}
+              {OPENERS[calm ? "calm" : "open"].map((o) => {
+                const text = t.msg(o);
+                return <Chip key={o.key} label={text} color={a.color} textColor={a.text} onPress={() => setFill((f) => ({ text, n: (f?.n ?? 0) + 1 }))} />;
+              })}
             </View>
           ) : null}
         </View>
@@ -331,16 +361,16 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderRow}
-        onEndReached={t.loadOlder}
+        onEndReached={tl.loadOlder}
         onEndReachedThreshold={0.4}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: gutter, paddingVertical: spacing.md }}
         ListFooterComponent={
-          t.loadingOlder ? (
+          tl.loadingOlder ? (
             <ActivityIndicator color={a.color} style={{ marginVertical: spacing.md }} />
-          ) : !t.hasOlder ? (
+          ) : !tl.hasOlder ? (
             <AppText variant="caption" tone="subtle" align="center" style={{ marginVertical: spacing.lg }}>
-              {`The start of ${room.name} ${room.emoji ?? "💬"}`}
+              {t("mobile.chat.startOfRoom", "The start of {room}", { room: roomTitle(room) })}
             </AppText>
           ) : undefined
         }
@@ -357,7 +387,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           {room.postNeedsApproval ? (
             <View style={{ paddingHorizontal: gutter, paddingTop: spacing.sm }}>
               <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
-                🛡️ Your first message here is reviewed by a moderator before others can see it.
+                {t("mobile.chat.firstMessageReviewed", "🛡️ Your first message here is reviewed by a moderator before others can see it.")}
               </AppText>
             </View>
           ) : null}
@@ -377,7 +407,13 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         <View style={{ paddingHorizontal: gutter, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
           <Notice
             icon={room.banned ? "block" : "lock-outline"}
-            text={room.banned ? "You can't post in this room." : room.status === "ARCHIVED" ? "This room is archived — you can read, but not post." : "This room is read-only for you."}
+            text={
+              room.banned
+                ? t("mobile.chat.cantPost", "You can't post in this room.")
+                : room.status === "ARCHIVED"
+                  ? t("mobile.chat.archivedReadOnly", "This room is archived — you can read, but not post.")
+                  : t("mobile.chat.readOnly", "This room is read-only for you.")
+            }
           />
         </View>
       );
@@ -385,7 +421,12 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   }
 
   const sheetActions = target ? actionsFor(target) : [];
-  const subtitle = [plural(room.memberCount, "member"), room.tier !== "PUBLIC" ? `${tier.emoji} ${tier.label}` : null, room.slowModeSeconds > 0 ? `🐢 ${room.slowModeSeconds}s slow mode` : null]
+  const memberLabel = memberCount(t, room.memberCount);
+  const subtitle = [
+    memberLabel,
+    room.tier !== "PUBLIC" ? `${tier.emoji} ${tier.label}` : null,
+    room.slowModeSeconds > 0 ? t("mobile.chat.slowMode", "🐢 {seconds}s slow mode", { seconds: t.number(room.slowModeSeconds) }) : null,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -399,7 +440,16 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           <View>
             <IconButton
               icon="groups"
-              label={room.pendingRequests ? `Who's here, ${plural(room.memberCount, "member")}. ${plural(room.pendingRequests, "join request")} waiting` : `Who's here, ${plural(room.memberCount, "member")}`}
+              label={
+                room.pendingRequests
+                  ? t.plural(
+                      "mobile.chat.whosHereRequestsA11y",
+                      room.pendingRequests,
+                      { one: "Who's here, {members}. {count} join request waiting", other: "Who's here, {members}. {count} join requests waiting" },
+                      { members: memberLabel },
+                    )
+                  : t("mobile.chat.whosHereA11y", "Who's here, {members}", { members: memberLabel })
+              }
               tone="glass"
               onPress={() => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } })}
             />
@@ -411,14 +461,14 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           </View>
         }
       >
-        {showHelp || (room.canRead && room.pinned.length) || (room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost) || (t.live.supported && loaded && !t.live.connected) ? (
+        {showHelp || (room.canRead && room.pinned.length) || (room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost) || (tl.live.supported && loaded && !tl.live.connected) ? (
           <View style={{ gap: spacing.sm }}>
             {showHelp ? (
               <Pressable
                 onPress={() => void askForHelp()}
                 accessibilityRole="button"
-                accessibilityLabel="I need help now"
-                accessibilityHint="Alerts the room's moderators and shows crisis lines"
+                accessibilityLabel={t("mobile.chat.needHelpNow", "I need help now")}
+                accessibilityHint={t("mobile.chat.needHelpNowHint", "Alerts the room's moderators and shows crisis lines")}
                 style={({ pressed }) => ({
                   flexDirection: "row",
                   alignItems: "center",
@@ -433,10 +483,10 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
               >
                 <AppText style={{ fontSize: 16, lineHeight: 20 }}>🫶</AppText>
                 <AppText variant="label" style={{ flex: 1, color: colors.text }}>
-                  I need help now
+                  {t("mobile.chat.needHelpNow", "I need help now")}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {help.result ? "Help is on the way" : "Talk to someone"}
+                  {help.result ? t("mobile.chat.helpOnTheWay", "Help is on the way") : t("mobile.chat.talkToSomeone", "Talk to someone")}
                 </AppText>
                 <Icon name="chevron-right" size={18} />
               </Pressable>
@@ -445,14 +495,14 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
             {room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, paddingLeft: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
                 <AppText variant="caption" style={{ flex: 1 }}>
-                  You're reading as a guest. Join to keep it in “Your rooms” — or just say hello.
+                  {t("mobile.chat.guestBanner", "You're reading as a guest. Join to keep it in “Your rooms” — or just say hello.")}
                 </AppText>
-                <Button title="Join" size="sm" variant="tonal" color={a.color} textColor={a.text} loading={join.isPending} onPress={() => join.mutate()} />
+                <Button title={t("mobile.chat.join", "Join")} size="sm" variant="tonal" color={a.color} textColor={a.text} loading={join.isPending} onPress={() => join.mutate()} />
               </View>
             ) : null}
-            {t.live.supported && loaded && !t.live.connected ? (
+            {tl.live.supported && loaded && !tl.live.connected ? (
               <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
-                Reconnecting…
+                {t("mobile.chat.reconnecting", "Reconnecting…")}
               </AppText>
             ) : null}
           </View>
@@ -464,9 +514,16 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
 
       <MessageActionSheet
         visible={!!target}
-        preview={target ? `${target.isOwn ? "You" : displayName(target)}: ${target.body || "📷 Photo"}` : ""}
+        preview={
+          target
+            ? t("mobile.chat.actionPreview", "{name}: {body}", {
+                name: target.isOwn ? t("mobile.chat.you", "You") : displayName(target),
+                body: target.body || t("mobile.chat.photoPreview", "📷 Photo"),
+              })
+            : ""
+        }
         reactions={target && canReact && !target.local ? target.reactions : null}
-        onReact={(emoji) => target && void t.react(target.id, emoji)}
+        onReact={(emoji) => target && void tl.react(target.id, emoji)}
         actions={sheetActions}
         onClose={() => setTarget(null)}
       />
@@ -474,7 +531,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         visible={!!reportId}
         what="message"
         onClose={() => setReportId(null)}
-        onSubmit={(b) => (reportId ? t.report(reportId, b.reason, b.notes) : Promise.reject(new Error("No message")))}
+        onSubmit={(b) => (reportId ? tl.report(reportId, b.reason, b.notes) : Promise.reject(new Error("No message")))}
       />
       <CrisisHelpSheet visible={help.open} result={help.result} error={help.error} onRetry={firePanic} onClose={() => setHelp((h) => ({ ...h, open: false }))} />
     </KeyboardAvoidingView>

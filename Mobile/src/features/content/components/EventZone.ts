@@ -3,6 +3,19 @@
  * organiser's IANA zone, not the device zone (content.md "Events").
  */
 
+import { getT } from "@/lib/i18n";
+
+/** The app language for Intl display (falls back to the device locale if the tag is unknown). */
+function appLocale(): string | undefined {
+  const l = getT().locale;
+  try {
+    new Intl.DateTimeFormat(l);
+    return l;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The device's IANA zone ("Europe/London"), or "UTC". */
 export const deviceTimeZone: string = (() => {
   try {
@@ -69,15 +82,15 @@ export function zonedInputToIso(value: string, timeZone: string): string | null 
 export function zonedReadable(iso: string, timeZone?: string | null): string {
   const d = new Date(iso);
   const tz = timeZone && isValidTimeZone(timeZone) ? timeZone.trim() : undefined;
-  const date = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: tz }).format(d);
-  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: tz }).format(d);
+  const date = new Intl.DateTimeFormat(appLocale(), { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: tz }).format(d);
+  const time = new Intl.DateTimeFormat(appLocale(), { hour: "numeric", minute: "2-digit", timeZone: tz }).format(d);
   return `${date} · ${time}`;
 }
 
 /** "SAT" weekday in the zone. */
 export function zonedWeekday(iso: string, timeZone?: string | null): string {
   const tz = timeZone && isValidTimeZone(timeZone) ? timeZone : undefined;
-  return new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: tz }).format(new Date(iso)).toUpperCase();
+  return new Intl.DateTimeFormat(appLocale(), { weekday: "short", timeZone: tz }).format(new Date(iso)).toUpperCase();
 }
 
 /** Month group label and sortable key ("December 2026", "2026-12") in the zone. */
@@ -87,7 +100,7 @@ export function zonedMonth(iso: string, timeZone?: string | null): { key: string
   const parts = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "2-digit", timeZone: tz }).formatToParts(d);
   const y = parts.find((p) => p.type === "year")?.value ?? "";
   const mo = parts.find((p) => p.type === "month")?.value ?? "";
-  return { key: `${y}-${mo}`, label: new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: tz }).format(d) };
+  return { key: `${y}-${mo}`, label: new Intl.DateTimeFormat(appLocale(), { month: "long", year: "numeric", timeZone: tz }).format(d) };
 }
 
 /** Has the event finished (or started, when it has no end)? */

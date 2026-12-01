@@ -13,6 +13,7 @@ import {
   useEditForm,
   type GalleryImage,
 } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -53,6 +54,7 @@ const EMPTY: Form = { title: "", excerpt: "", body: "", coverUrl: null, coverAlt
 
 export default function ArticleEditor() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("journal");
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
@@ -94,7 +96,7 @@ export default function ArticleEditor() {
   };
 
   const create = useAdminMutation(articlesAdmin.create, {
-    success: "Article created ✨",
+    success: t("mobile.admin.articlesCreated", "Article created ✨"),
     invalidate: [["admin", "articles"]],
     onSuccess: (r) => {
       markSaved();
@@ -102,22 +104,33 @@ export default function ArticleEditor() {
     },
   });
   const update = useAdminMutation((b: AdminContent.AdminUpdateArticleRequest) => articlesAdmin.update(id, b), {
-    success: "Article saved ✨",
+    success: t("mobile.admin.articlesSaved", "Article saved ✨"),
     invalidate: [["admin", "articles"], ["admin", "article", id]],
     onSuccess: markSaved,
   });
   const remove = useAdminMutation(() => articlesAdmin.remove(id), {
-    success: "Article deleted.",
+    success: t("mobile.admin.articlesDeleted", "Article deleted."),
     invalidate: [["admin", "articles"]],
     onSuccess: () => router.replace("/admin/articles"),
   });
 
-  const blocker = !f.title.trim() ? "Add a title." : !f.body.trim() ? "Write the article body." : f.excerpt.length > 400 ? "Keep the excerpt under 400 characters." : null;
+  const blocker = !f.title.trim()
+    ? t("mobile.admin.articlesNeedTitle", "Add a title.")
+    : !f.body.trim()
+      ? t("mobile.admin.articlesNeedBody", "Write the article body.")
+      : f.excerpt.length > 400
+        ? t("mobile.admin.articlesExcerptTooLong", "Keep the excerpt under 400 characters.")
+        : null;
   const busy = create.isPending || update.isPending;
 
   const save = () => (isNew ? create.mutate(body) : update.mutate(body));
   const del = async () => {
-    if (await confirmAction({ title: "Delete this article?", message: "This permanently deletes the article, its comments and its images.", confirmText: "Delete", destructive: true })) remove.mutate(undefined);
+    if (await confirmAction({
+        title: t("mobile.admin.articlesDeleteConfirmTitle", "Delete this article?"),
+        message: t("mobile.admin.articlesDeleteConfirmMessage", "This permanently deletes the article, its comments and its images."),
+        confirmText: t("mobile.admin.articlesDelete", "Delete"),
+        destructive: true,
+      })) remove.mutate(undefined);
   };
 
   if (!isNew && article.isPending) return <LoadingView />;
@@ -126,16 +139,20 @@ export default function ArticleEditor() {
   return (
     <Page
       area="journal"
-      title={isNew ? "Write an article ✍️" : "Edit article ✏️"}
-      subtitle={art ? `/${art.slug} · ${art.readMinutes} min read · ${art.viewCount} views` : "Drafts stay private until you publish."}
+      title={isNew ? t("mobile.admin.articlesWriteTitle", "Write an article ✍️") : t("mobile.admin.articlesEditTitle", "Edit article ✏️")}
+      subtitle={
+        art
+          ? t("mobile.admin.articlesEditSubtitle", "/{slug} · {minutes} min read · {views} views", { slug: art.slug, minutes: art.readMinutes, views: t.number(art.viewCount) })
+          : t("mobile.admin.articlesDraftsPrivate", "Drafts stay private until you publish.")
+      }
       back
       onBack={() => void leave()}
-      action={art?.status === "PUBLISHED" ? { label: "View", icon: "open-in-new", onPress: () => openOnWeb(`/articles/${art.slug}`) } : undefined}
+      action={art?.status === "PUBLISHED" ? { label: t("mobile.admin.articlesView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/articles/${art.slug}`) } : undefined}
       right={
         art ? (
           <IconButton
             icon="forum"
-            label={`Moderate comments (${art.commentCount})`}
+            label={t("mobile.admin.articlesModerateComments", "Moderate comments ({count})", { count: art.commentCount })}
             tone="glass"
             badge={art.commentCount || undefined}
             onPress={() => router.push({ pathname: "/admin/articles/comments", params: { id: art.id, title: art.title } })}
@@ -143,10 +160,24 @@ export default function ArticleEditor() {
         ) : undefined
       }
       footer={
-        <StickyBar status={blocker ?? (dirty ? (f.status === "PUBLISHED" ? "Ready to publish ✨" : "Ready to save ✨") : "No changes yet")} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+        <StickyBar
+          status={
+            blocker ??
+            (dirty
+              ? f.status === "PUBLISHED"
+                ? t("mobile.admin.articlesReadyToPublish", "Ready to publish ✨")
+                : t("mobile.admin.articlesReadyToSave", "Ready to save ✨")
+              : t("mobile.admin.articlesNoChanges", "No changes yet"))
+          } statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
-            title={isNew ? (f.status === "PUBLISHED" ? "Publish" : "Save draft") : "Save changes"}
-            loadingTitle="Saving…"
+            title={
+              isNew
+                ? f.status === "PUBLISHED"
+                  ? t("mobile.admin.articlesPublish", "Publish")
+                  : t("mobile.admin.articlesSaveDraft", "Save draft")
+                : t("mobile.admin.articlesSaveChanges", "Save changes")
+            }
+            loadingTitle={t("mobile.admin.articlesSaving", "Saving…")}
             loading={busy}
             disabled={!!blocker || !dirty}
             gradient={[a.strong, a.deep]}
@@ -155,63 +186,85 @@ export default function ArticleEditor() {
         </StickyBar>
       }
     >
-      <FormSection step={1} title="The basics" color={a.strong}>
-        <TitleInput label="Title" placeholder="Article title" value={f.title} onChangeText={(t) => set("title", t)} maxLength={200} color={a.color} />
-        <LedeInput label="Excerpt" placeholder="A one-line summary shown on cards (optional)" value={f.excerpt} onChangeText={(t) => set("excerpt", t)} maxLength={400} color={a.color} />
+      <FormSection step={1} title={t("mobile.admin.articlesSectionBasics", "The basics")} color={a.strong}>
+        <TitleInput label={t("mobile.admin.articlesFieldTitle", "Title")} placeholder={t("mobile.admin.articlesFieldTitlePlaceholder", "Article title")} value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} color={a.color} />
+        <LedeInput
+          label={t("mobile.admin.articlesFieldExcerpt", "Excerpt")}
+          placeholder={t("mobile.admin.articlesFieldExcerptPlaceholder", "A one-line summary shown on cards (optional)")} value={f.excerpt} onChangeText={(v) => set("excerpt", v)} maxLength={400} color={a.color} />
         <SelectField
-          label="Category"
+          label={t("mobile.admin.articlesFieldCategory", "Category")}
           value={f.categoryId}
           options={(categories.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emoji }))}
           onChange={(v) => set("categoryId", v)}
           onClear={() => set("categoryId", "")}
-          clearLabel="No category"
-          placeholder="No category"
+          clearLabel={t("mobile.admin.articlesNoCategory", "No category")}
+          placeholder={t("mobile.admin.articlesNoCategory", "No category")}
         />
       </FormSection>
 
-      <FormSection step={2} title="Cover & media" color={a.strong}>
-        <ImageField label="Cover photo" value={f.coverUrl} onChange={(u) => set("coverUrl", u)} category="articles" color={a.color} hint="Optional — otherwise the card gets colourful art." />
-        {f.coverUrl ? <TextField label="Cover description (alt text)" value={f.coverAlt} onChangeText={(t) => set("coverAlt", t)} /> : null}
-        <TextField label="Video link (optional)" placeholder="https://youtube.com/…" value={f.videoUrl} onChangeText={(t) => set("videoUrl", t)} autoCapitalize="none" keyboardType="url" hint="YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud." />
+      <FormSection step={2} title={t("mobile.admin.articlesSectionMedia", "Cover & media")} color={a.strong}>
+        <ImageField
+          label={t("mobile.admin.articlesCoverPhoto", "Cover photo")}
+          value={f.coverUrl}
+          onChange={(u) => set("coverUrl", u)}
+          category="articles"
+          color={a.color}
+          hint={t("mobile.admin.articlesCoverHint", "Optional — otherwise the card gets colourful art.")}
+        />
+        {f.coverUrl ? <TextField label={t("mobile.admin.articlesCoverAlt", "Cover description (alt text)")} value={f.coverAlt} onChangeText={(v) => set("coverAlt", v)} /> : null}
+        <TextField
+          label={t("mobile.admin.articlesVideoLink", "Video link (optional)")}
+          placeholder="https://youtube.com/…"
+          value={f.videoUrl}
+          onChangeText={(v) => set("videoUrl", v)}
+          autoCapitalize="none"
+          keyboardType="url"
+          hint={t("mobile.admin.articlesVideoHint", "YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud.")}
+        />
         <GalleryField value={f.photos} onChange={(p) => set("photos", p)} category="articles" color={a.color} max={10} />
       </FormSection>
 
-      <FormSection step={3} title="The story" hint="Markdown: **bold**, *italic*, # Heading, - list, > quote, [link](https://…)" color={a.strong}>
+      <FormSection
+        step={3}
+        title={t("mobile.admin.articlesSectionStory", "The story")}
+        hint={t("mobile.admin.articlesMarkdownHint", "Markdown: **bold**, *italic*, # Heading, - list, > quote, [link](https://…)")} color={a.strong}>
         <TextField
-          label="Body"
+          label={t("mobile.admin.articlesFieldBody", "Body")}
           value={f.body}
-          onChangeText={(t) => set("body", t)}
+          onChangeText={(v) => set("body", v)}
           multiline
-          placeholder="Start writing…"
+          placeholder={t("mobile.admin.articlesBodyPlaceholder", "Start writing…")}
           style={{ minHeight: 280, textAlignVertical: "top", paddingVertical: spacing.md }}
-          hint={`${f.body.trim().split(/\s+/).filter(Boolean).length} words`}
+          hint={t.plural("mobile.admin.articlesWordCount", f.body.trim().split(/\s+/).filter(Boolean).length, { one: "{count} word", other: "{count} words" })}
         />
       </FormSection>
 
-      <FormSection step={4} title="Publishing" color={a.strong}>
+      <FormSection step={4} title={t("mobile.admin.articlesSectionPublishing", "Publishing")} color={a.strong}>
         <SegmentedControl<AdminContent.AdminArticleStatus>
           options={[
-            { value: "DRAFT", label: "Draft" },
-            { value: "PUBLISHED", label: "Published" },
-            { value: "ARCHIVED", label: "Archived" },
+            { value: "DRAFT", label: t("mobile.admin.articlesStatusDraft", "Draft") },
+            { value: "PUBLISHED", label: t("mobile.admin.articlesStatusPublished", "Published") },
+            { value: "ARCHIVED", label: t("mobile.admin.articlesStatusArchived", "Archived") },
           ]}
           value={f.status}
           onChange={(s) => set("status", s)}
           color={a.strong}
         />
-        <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label="★ Feature this article at the top of the magazine" />
+        <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.articlesFeatureCheckbox", "★ Feature this article at the top of the magazine")} />
         {art?.publishedAt ? (
           <AppText variant="caption" tone="muted">
-            Published {new Date(art.publishedAt).toLocaleString()}
+            {t("mobile.admin.articlesPublishedAt", "Published {date}", {
+              date: t.date(art.publishedAt, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }),
+            })}
           </AppText>
         ) : null}
       </FormSection>
 
       {!isNew ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.articlesDangerZone", "Danger zone ⚠️")}</AppText>
           <View style={{ flexDirection: "row" }}>
-            <Button title="Delete article" icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+            <Button title={t("mobile.admin.articlesDeleteArticle", "Delete article")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
           </View>
         </Card>
       ) : null}

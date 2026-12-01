@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Button, GradientButton, toast } from "@/ui";
 import { REFLECTION_MAX, useDailyReflection, useSaveReflection } from "../api";
@@ -13,6 +14,7 @@ import { REFLECTION_MAX, useDailyReflection, useSaveReflection } from "../api";
 export function ReflectionCard() {
   const { colors, spacing, radius, typography } = useTheme();
   const a = useArea("journal");
+  const t = useT();
   const reflection = useDailyReflection();
   const save = useSaveReflection();
   const saved = reflection.data?.question?.reflection?.body ?? "";
@@ -31,7 +33,7 @@ export function ReflectionCard() {
       {
         onSuccess: () => {
           setEditing(false);
-          toast("Saved to your journal 📓", "success");
+          toast(t("mobile.journal.savedToJournal", "Saved to your journal 📓"), "success");
         },
         onError: (e) => {
           toast(errorMessage(e), "error");
@@ -54,7 +56,7 @@ export function ReflectionCard() {
         style={{ padding: spacing.lg, gap: spacing.md }}
       >
         <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
-          Today's reflection 🌤️
+          {t("mobile.journal.reflectionHeading", "Today's reflection 🌤️")}
         </AppText>
 
         {data.quote ? (
@@ -78,9 +80,9 @@ export function ReflectionCard() {
                   onChangeText={setDraft}
                   multiline
                   maxLength={REFLECTION_MAX}
-                  placeholder="Write a few words… only you can see this."
+                  placeholder={t("mobile.journal.reflectionPlaceholder", "Write a few words… only you can see this.")}
                   placeholderTextColor={colors.textSubtle}
-                  accessibilityLabel={`Your answer to: ${data.question.body}`}
+                  accessibilityLabel={t("mobile.journal.reflectionA11y", "Your answer to: {question}", { question: data.question.body })}
                   style={[
                     typography.body,
                     {
@@ -97,12 +99,14 @@ export function ReflectionCard() {
                 />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                   <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-                    {trimmed.length === 0 ? "Private — saved to your journal." : `${trimmed.length}/${REFLECTION_MAX}`}
+                    {trimmed.length === 0
+                      ? t("mobile.journal.reflectionPrivate", "Private — saved to your journal.")
+                      : t("mobile.journal.charCount", "{count}/{max}", { count: t.number(trimmed.length), max: t.number(REFLECTION_MAX) })}
                   </AppText>
-                  {saved ? <Button title="Cancel" variant="ghost" size="sm" color={a.text} onPress={() => { setDraft(saved); setEditing(false); }} /> : null}
+                  {saved ? <Button title={t("mobile.common.cancel", "Cancel")} variant="ghost" size="sm" color={a.text} onPress={() => { setDraft(saved); setEditing(false); }} /> : null}
                   <GradientButton
-                    title="Save"
-                    loadingTitle="Saving…"
+                    title={t("mobile.journal.save", "Save")}
+                    loadingTitle={t("mobile.journal.saving", "Saving…")}
                     loading={save.isPending}
                     disabled={trimmed.length === 0 || trimmed === saved}
                     gradient={[a.strong, a.deep]}
@@ -114,7 +118,7 @@ export function ReflectionCard() {
             ) : (
               <View style={{ gap: spacing.sm }}>
                 <AppText tone="muted">{saved}</AppText>
-                <Button title="Edit my answer" icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => setEditing(true)} style={{ alignSelf: "flex-start" }} />
+                <Button title={t("mobile.journal.editAnswer", "Edit my answer")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => setEditing(true)} style={{ alignSelf: "flex-start" }} />
               </View>
             )}
           </View>

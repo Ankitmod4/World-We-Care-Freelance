@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/api";
+import { getT, useT } from "@/lib/i18n";
 import { toast } from "@/ui";
 import { useOptimisticToggle } from "@/features/content";
 import { useArea } from "@/theme";
 import { PLACE_TYPES, safeHex } from "./format";
 import type { PlacesMoney as PM } from "@/types/api-types";
-import { geoApi, placesApi } from "./api";
+import { geoApi, PLACES_PAGE, placesApi } from "./api";
 
 /** Query keys: prefix ["places"] so the whole directory can be invalidated. */
 export const placesKeys = {
@@ -44,10 +45,26 @@ export interface PlacesFilters {
   stateId: string;
   q: string;
   saved: boolean;
+  /** "Near me": centre + radius. The server boxes the search and fills distanceKm. */
+  near?: { lat: number; lng: number; km: number } | null;
+  /** Map view: only places with coordinates. */
+  mappable?: boolean;
 }
 
-/** Paged directory list. Keeps the previous page on screen while a new filter loads. */
+/** Radius choices for "Near me" (km). */
+export const NEAR_RADII = [5, 10, 25, 50] as const;
+export type NearRadius = (typeof NEAR_RADII)[number];
+
+/**
+ * Paged directory list. Keeps the previous page on screen while a new filter loads.
+ *
+ * Near me / map: pages are 200 (the max), because the server only sorts by
+ * distance inside one page. Near me then sorts every loaded page by distance
+ * and drops the corners of the server's square box, so "within 10 km" is true.
+ */
 export function usePlaces(f: PlacesFilters) {
+  const near = f.near ?? null;
+  const big = !!near || !!f.mappable;
   const query = useInfiniteQuery({
     queryKey: placesKeys.list(f),
     queryFn: ({ pageParam, signal }) =>
@@ -59,6 +76,11 @@ export function usePlaces(f: PlacesFilters) {
           stateId: f.stateId || undefined,
           saved: f.saved ? "1" : undefined,
           q: f.q || undefined,
+          lat: near?.lat,
+          lng: near?.lng,
+          km: near?.km,
+          mappable: f.mappable ? "1" : undefined,
+          perPage: big ? 200 : PLACES_PAGE,
           page: pageParam,
         },
         signal,
@@ -67,7 +89,14 @@ export function usePlaces(f: PlacesFilters) {
     getNextPageParam: (last) => (last.page < last.pageCount ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
   });
-  return { ...query, places: query.data?.pages.flatMap((p) => p.places) ?? [], total: query.data?.pages[0]?.total ?? 0 };
+  const places = useMemo(() => {
+    const all = query.data?.pages.flatMap((p) => p.places) ?? [];
+    if (!near) return all;
+    return all
+      .filter((p) => p.distanceKm === null || p.distanceKm <= near.km)
+      .sort((x, y) => (x.distanceKm ?? Number.POSITIVE_INFINITY) - (y.distanceKm ?? Number.POSITIVE_INFINITY));
+  }, [query.data, near]);
+  return { ...query, places, total: query.data?.pages[0]?.total ?? 0 };
 }
 
 /** One place. Each fetch counts a view, so don't refetch on focus. */
@@ -110,7 +139,7 @@ export function useSaveFilterSet() {
     mutationFn: (b: PM.SavePlaceFilterSetRequest) => placesApi.saveFilterSet(b),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: placesKeys.filterSets });
-      toast(`Saved “${r.set.name}” ✨`, "success");
+      toast(getT()("mobile.places.filterSetSaved", "Saved “{name}” ✨", { name: r.set.name }), "success");
     },
     onError: (err) => toast(errorMessage(err), "error"),
   });
@@ -153,14 +182,20 @@ export interface PlaceTypeInfo {
  */
 export function usePlaceTypeInfo(countryId: string) {
   const a = useArea("places");
+  const tr = useT();
   const tiles = usePlaceTypes(countryId);
+  // Labels/blurbs: the server sends the same fixed English as PLACE_TYPES, so
+  // the app's translation is used (English unchanged).
   const list = useMemo<PlaceTypeInfo[]>(() => {
     const live = tiles.data ?? [];
     return PLACE_TYPES.map((t) => {
       const l = live.find((x) => x.value === t.value);
-      return { value: t.value, label: l?.label ?? t.label, emoji: l?.emoji ?? t.emoji, color: safeHex(l?.colour, a.color), blurb: l?.blurb, count: l ? l.count : null };
+      return { value: t.value, label: tr.msg(t.label), emoji: l?.emoji ?? t.emoji, color: safeHex(l?.colour, a.color), blurb: l?.blurb ? tr.msg(t.blurb) : undefined, count: l ? l.count : null };
     });
-  }, [tiles.data, a.color]);
-  const metaFor = useCallback((type: PM.PlaceType) => list.find((t) => t.value === type) ?? { value: type, label: "Place", emoji: a.emoji, color: a.color, count: null }, [list, a.color, a.emoji]);
+  }, [tiles.data, a.color, tr]);
+  const metaFor = useCallback(
+    (type: PM.PlaceType) => list.find((t) => t.value === type) ?? { value: type, label: tr("mobile.places.placeFallback", "Place"), emoji: a.emoji, color: a.color, count: null },
+    [list, a.color, a.emoji, tr],
+  );
   return { tiles: list, metaFor, query: tiles };
 }

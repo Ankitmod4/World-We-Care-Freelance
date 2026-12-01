@@ -12,6 +12,7 @@ import { View } from "react-native";
 import { useEvent, useEventListener } from "expo";
 import { useFocusEffect } from "expo-router";
 import { useVideoPlayer, VideoView, type VideoSource } from "expo-video";
+import { useT } from "@/lib/i18n";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { useMediaBackdrop } from "@/features/content/components/video-source";
 import { useTheme } from "@/theme";
@@ -24,11 +25,12 @@ import { idleOrEndedNote, WatchButton, type LivePlayerProps } from "./StageParts
 export type { LivePlayerProps } from "./StageParts";
 
 export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerProps) {
+  const t = useT();
   if (stream.status !== "LIVE") return <StreamThumb stream={stream}>{idleOrEndedNote(stream)}</StreamThumb>;
   if (!watchUrl) {
     return (
       <StreamThumb stream={stream} viewers={viewers}>
-        <WatchButton label="Watch on the web" onPress={() => openOnWeb(liveWebPath(stream.slug))} />
+        <WatchButton label={t("mobile.live.watchOnWeb", "Watch on the web")} onPress={() => openOnWeb(liveWebPath(stream.slug))} />
       </StreamThumb>
     );
   }
@@ -37,6 +39,7 @@ export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError }: LiveP
 
 function LiveVideo({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerProps & { watchUrl: string }) {
   const { radius, spacing } = useTheme();
+  const t = useT();
   const backdrop = useMediaBackdrop();
   const view = useRef<VideoView>(null);
   const retry = useLiveRetry(watchUrl);
@@ -105,7 +108,7 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerPro
         nativeControls={false}
         fullscreenOptions={{ enable: true }}
         allowsPictureInPicture
-        accessibilityLabel={`${stream.title} — live`}
+        accessibilityLabel={t("mobile.live.videoA11y", "{title} — live", { title: stream.title })}
       />
       <LivePhaseOverlay phase={retry.phase} />
       <View pointerEvents="none" style={{ position: "absolute", top: spacing.sm, left: spacing.sm, flexDirection: "row", gap: spacing.xs }}>
@@ -114,9 +117,9 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerPro
         {stream.recording ? <RecordingPill /> : null}
       </View>
       <View style={{ position: "absolute", bottom: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.sm }}>
-        <MediaControl icon={isPlaying ? "pause" : "play-arrow"} label={isPlaying ? "Pause" : "Play"} onPress={() => (isPlaying ? player.pause() : player.play())} />
-        <MediaControl icon={muted ? "volume-off" : "volume-up"} label={muted ? "Unmute" : "Mute"} onPress={() => setMuted((m) => !m)} />
-        <MediaControl icon="fullscreen" label="Fullscreen" onPress={() => void view.current?.enterFullscreen()} />
+        <MediaControl icon={isPlaying ? "pause" : "play-arrow"} label={isPlaying ? t("mobile.live.pause", "Pause") : t("mobile.live.play", "Play")} onPress={() => (isPlaying ? player.pause() : player.play())} />
+        <MediaControl icon={muted ? "volume-off" : "volume-up"} label={muted ? t("mobile.live.unmute", "Unmute") : t("mobile.live.mute", "Mute")} onPress={() => setMuted((m) => !m)} />
+        <MediaControl icon="fullscreen" label={t("mobile.live.fullscreen", "Fullscreen")} onPress={() => void view.current?.enterFullscreen()} />
       </View>
     </View>
   );

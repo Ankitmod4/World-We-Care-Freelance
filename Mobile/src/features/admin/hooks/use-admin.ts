@@ -8,6 +8,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { errorMessage, isApiError } from "@/lib/api";
+import { getT } from "@/lib/i18n";
 import { toast } from "@/ui";
 import { useAdminSession } from "../store/admin-session";
 
@@ -80,7 +81,8 @@ export function useAdminMutation<V, R>(fn: (v: V) => Promise<R>, opts: AdminMuta
         return;
       }
       if (isApiError(e) && e.status === 403) {
-        toast(e.message && e.message !== "Forbidden" ? e.message : "Only an owner or admin can do that.", "error");
+        const t = getT();
+        toast(e.message && e.message !== "Forbidden" ? t.server(e.message) : t("mobile.admin.forbidden", "Only an owner or admin can do that."), "error");
         return;
       }
       toast(errorMessage(e), "error");

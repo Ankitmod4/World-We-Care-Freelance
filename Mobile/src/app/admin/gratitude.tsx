@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Image } from "expo-image";
 import { adminKey, gratitudeAdmin, humanize, statusColor, useAdminCursorQuery, useAdminMutation } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -13,6 +14,7 @@ type Status = AdminContent.AdminGratitudeStatus | "ALL";
 
 export default function GratitudeQueue() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("notifications");
   const [status, setStatus] = useState<Status>("PENDING");
   const list = useAdminCursorQuery(adminKey("gratitude", status), (cursor) => gratitudeAdmin.list({ status, cursor }));
@@ -20,27 +22,37 @@ export default function GratitudeQueue() {
   const pending = list.data?.pages[0]?.pendingCount;
 
   const moderate = useAdminMutation(({ id, b }: { id: string; b: AdminContent.AdminGratitudeModerateRequest }) => gratitudeAdmin.moderate(id, b), {
-    success: (r) => (r.item.status === "APPROVED" ? "Approved — it's on the wall 💛" : "Rejected. The author was told."),
+    success: (r) =>
+      r.item.status === "APPROVED" ? t("mobile.admin.gratitudeApprovedToast", "Approved — it's on the wall 💛") : t("mobile.admin.gratitudeRejectedToast", "Rejected. The author was told."),
     invalidate: [["admin", "gratitude"]],
   });
 
   const reject = async (id: string) => {
-    const reason = await promptText({ title: "Why isn't it approved?", message: "The author sees this reason.", confirmText: "Reject", destructive: true });
+    const reason = await promptText({
+      title: t("mobile.admin.gratitudeRejectTitle", "Why isn't it approved?"),
+      message: t("mobile.admin.gratitudeRejectMessage", "The author sees this reason."),
+      confirmText: t("mobile.admin.gratitudeReject", "Reject"),
+      destructive: true,
+    });
     if (reason !== null) moderate.mutate({ id, b: { action: "reject", reason: reason || undefined } });
   };
 
   return (
     <PageList
       area="notifications"
-      title="Gratitude 💛"
-      subtitle={pending !== undefined ? `${pending} waiting for review` : "Every entry is reviewed before it's shown"}
+      title={t("mobile.admin.gratitudeTitle", "Gratitude 💛")}
+      subtitle={
+        pending !== undefined
+          ? t("mobile.admin.gratitudePendingCount", "{count} waiting for review", { count: t.number(pending) })
+          : t("mobile.admin.gratitudeSubtitle", "Every entry is reviewed before it's shown")
+      }
       controls={
         <SegmentedControl<Status>
           options={[
-            { value: "PENDING", label: "Pending", count: pending },
-            { value: "APPROVED", label: "Approved" },
-            { value: "REJECTED", label: "Rejected" },
-            { value: "ALL", label: "All" },
+            { value: "PENDING", label: t("mobile.admin.gratitudeFilterPending", "Pending"), count: pending },
+            { value: "APPROVED", label: t("mobile.admin.gratitudeFilterApproved", "Approved") },
+            { value: "REJECTED", label: t("mobile.admin.gratitudeFilterRejected", "Rejected") },
+            { value: "ALL", label: t("mobile.admin.gratitudeFilterAll", "All") },
           ]}
           value={status}
           onChange={setStatus}
@@ -57,10 +69,10 @@ export default function GratitudeQueue() {
             <View style={{ flex: 1 }}>
               <AppText variant="label">
                 {item.authorName}
-                {item.isAnonymous ? " (posted anonymously)" : ""}
+                {item.isAnonymous ? t("mobile.admin.gratitudeAnonymousSuffix", " (posted anonymously)") : ""}
               </AppText>
               <AppText variant="caption" tone="muted">
-                {timeAgo(item.createdAt)} · {item.heartCount} reactions
+                {t("mobile.admin.gratitudeMeta", "{ago} · {count} reactions", { ago: timeAgo(item.createdAt), count: t.number(item.heartCount) })}
               </AppText>
             </View>
             <StatusPill label={humanize(item.status)} color={statusColor(item.status)} />
@@ -68,7 +80,9 @@ export default function GratitudeQueue() {
           <AppText>{item.body}</AppText>
           {item.imageUrl ? <Image source={mediaUrl(item.imageUrl)} style={{ width: "100%", aspectRatio: 4 / 3, maxHeight: 320, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }} contentFit="cover" /> : null}
           {item.video ? (
-            <Button title="Watch video" icon="play-circle-outline" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => openOnWeb(item.video?.url ?? "")} style={{ alignSelf: "flex-start" }} />
+            <Button
+              title={t("mobile.admin.gratitudeWatchVideo", "Watch video")}
+              icon="play-circle-outline" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => openOnWeb(item.video?.url ?? "")} style={{ alignSelf: "flex-start" }} />
           ) : null}
           {item.rejectionReason ? (
             <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "center" }}>
@@ -80,9 +94,9 @@ export default function GratitudeQueue() {
           ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.sm }}>
             {item.status !== "APPROVED" ? (
-              <Button title="Approve" icon="check" size="sm" color={statusColors.success} disabled={moderate.isPending} onPress={() => moderate.mutate({ id: item.id, b: { action: "approve" } })} />
+              <Button title={t("mobile.admin.gratitudeApprove", "Approve")} icon="check" size="sm" color={statusColors.success} disabled={moderate.isPending} onPress={() => moderate.mutate({ id: item.id, b: { action: "approve" } })} />
             ) : null}
-            {item.status !== "REJECTED" ? <Button title="Reject" icon="close" variant="danger" size="sm" disabled={moderate.isPending} onPress={() => void reject(item.id)} /> : null}
+            {item.status !== "REJECTED" ? <Button title={t("mobile.admin.gratitudeReject", "Reject")} icon="close" variant="danger" size="sm" disabled={moderate.isPending} onPress={() => void reject(item.id)} /> : null}
           </View>
         </Card>
       )}
@@ -93,14 +107,19 @@ export default function GratitudeQueue() {
         ) : list.isError ? (
           <ErrorView error={list.error} onRetry={() => list.refetch()} />
         ) : (
-          <EmptyState emoji={status === "PENDING" ? "✅" : "💛"} title={status === "PENDING" ? "All caught up" : "Nothing here"} message="New gratitude posts wait here until someone reviews them." color={a.color} />
+          <EmptyState
+            emoji={status === "PENDING" ? "✅" : "💛"}
+            title={status === "PENDING" ? t("mobile.admin.gratitudeAllCaughtUp", "All caught up") : t("mobile.admin.gratitudeNothingHere", "Nothing here")}
+            message={t("mobile.admin.gratitudeEmptyMessage", "New gratitude posts wait here until someone reviews them.")}
+            color={a.color}
+          />
         )
       }
       onEndReachedThreshold={0.5}
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} accessibilityLabel={t("mobile.admin.gratitudeLoadingMore", "Loading more entries")} /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => void list.refetch()}
     />

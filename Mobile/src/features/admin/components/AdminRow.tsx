@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { statusColors, useTheme } from "@/theme";
 import { AppText, Card, StatusPill } from "@/ui";
@@ -27,8 +28,55 @@ export function statusColor(status: string): string {
   }
 }
 
-/** "PENDING" → "Pending", "NOT_APPROPRIATE" → "Not appropriate". */
+/** Enum values shown as labels, so they can be translated (anything else falls back to humanizing the value). */
+const ENUM_LABEL: Record<string, Msg> = {
+  PUBLISHED: msg("mobile.admin.status.published", "Published"),
+  APPROVED: msg("mobile.admin.status.approved", "Approved"),
+  RESOLVED: msg("mobile.admin.status.resolved", "Resolved"),
+  ACTIVE: msg("mobile.admin.status.active", "Active"),
+  PENDING: msg("mobile.admin.status.pending", "Pending"),
+  DRAFT: msg("mobile.admin.status.draft", "Draft"),
+  OPEN: msg("mobile.admin.status.open", "Open"),
+  REJECTED: msg("mobile.admin.status.rejected", "Rejected"),
+  CANCELLED: msg("mobile.admin.status.cancelled", "Cancelled"),
+  REMOVED: msg("mobile.admin.status.removed", "Removed"),
+  ARCHIVED: msg("mobile.admin.status.archived", "Archived"),
+  CLOSED: msg("mobile.admin.status.closed", "Closed"),
+  DISMISSED: msg("mobile.admin.status.dismissed", "Dismissed"),
+  INACTIVE: msg("mobile.admin.status.inactive", "Inactive"),
+  BANNED: msg("mobile.admin.status.banned", "Banned"),
+  MUTED: msg("mobile.admin.status.muted", "Muted"),
+  HIDDEN: msg("mobile.admin.status.hidden", "Hidden"),
+  REQUESTED: msg("mobile.admin.status.requested", "Requested"),
+  PAID: msg("mobile.admin.status.paid", "Paid"),
+  SUCCEEDED: msg("mobile.admin.status.succeeded", "Succeeded"),
+  FAILED: msg("mobile.admin.status.failed", "Failed"),
+  REFUNDED: msg("mobile.admin.status.refunded", "Refunded"),
+  DISPUTED: msg("mobile.admin.status.disputed", "Disputed"),
+  SENT: msg("mobile.admin.status.sent", "Sent"),
+  QUEUED: msg("mobile.admin.status.queued", "Queued"),
+  SPAM: msg("mobile.admin.status.spam", "Spam"),
+  HARASSMENT: msg("mobile.admin.status.harassment", "Harassment"),
+  HATE_SPEECH: msg("mobile.admin.status.hateSpeech", "Hate speech"),
+  SELF_HARM: msg("mobile.admin.status.selfHarm", "Self harm"),
+  MISINFORMATION: msg("mobile.admin.status.misinformation", "Misinformation"),
+  ADULT_CONTENT: msg("mobile.admin.status.adultContent", "Adult content"),
+  OFF_TOPIC: msg("mobile.admin.status.offTopic", "Off topic"),
+  OTHER: msg("mobile.admin.status.other", "Other"),
+  PUBLIC: msg("mobile.admin.status.public", "Public"),
+  UNLISTED: msg("mobile.admin.status.unlisted", "Unlisted"),
+  PRIVATE: msg("mobile.admin.status.private", "Private"),
+  CRISIS: msg("mobile.admin.status.crisis", "Crisis"),
+  SUPPORT: msg("mobile.admin.status.support", "Support"),
+  BANK: msg("mobile.admin.status.bankTransfer", "Bank"),
+  CHECK: msg("mobile.admin.status.chequePayment", "Check"),
+  CAVALRY: msg("mobile.admin.status.cavalry", "Cavalry"),
+};
+
+/** "PENDING" → "Pending", "NOT_APPROPRIATE" → "Not appropriate" (translated for known values). */
 export function humanize(value: string): string {
+  const known = ENUM_LABEL[value];
+  if (known) return getT().msg(known);
   const s = value.replace(/_/g, " ").toLowerCase();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -52,6 +100,7 @@ export interface AdminRowProps {
 /** List row card: thumbnail (or gradient art + emoji), title, lines, status pill. */
 export const AdminRow = memo(function AdminRow({ title, subtitle, meta, status, pills, imageUrl, emoji, gradient, onPress, actions }: AdminRowProps) {
   const { colors, spacing, radius } = useTheme();
+  useT(); // re-render (and re-translate status labels) when the app language changes
   const src = mediaUrl(imageUrl);
   const box = { width: 72, height: 72, borderRadius: radius.md, overflow: "hidden" as const };
 

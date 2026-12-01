@@ -18,6 +18,7 @@ import {
   useRequestPayout,
 } from "@/features/money";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Button, Card, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SectionHeader, StatTile, TextField, toast } from "@/ui";
@@ -26,14 +27,20 @@ import type { PlacesMoney as PM } from "@/types/api-types";
 function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: boolean; onPress: () => void }) {
   const a = useArea("money");
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const meta = METHOD_META[m.type];
+  const a11yParts = [
+    t("mobile.money.methodOptionA11y", "{name}, {hint}", { name: m.label ?? m.typeLabel, hint: m.displayHint }),
+    m.isDefault ? t("mobile.money.methodOptionDefaultA11y", "default") : null,
+    m.readable ? null : t("mobile.money.methodOptionUnreadableA11y", "can't be read — re-add it"),
+  ];
   return (
     <Pressable
       onPress={onPress}
       disabled={!m.readable}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: !m.readable }}
-      accessibilityLabel={`${m.label ?? m.typeLabel}, ${m.displayHint}${m.isDefault ? ", default" : ""}${m.readable ? "" : ", can't be read — re-add it"}`}
+      accessibilityLabel={a11yParts.filter(Boolean).join(", ")}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
@@ -54,10 +61,10 @@ function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: 
       <View style={{ flex: 1 }}>
         <AppText variant="label" numberOfLines={1}>
           {m.label ?? m.typeLabel}
-          {m.isDefault ? " · Default" : ""}
+          {m.isDefault ? t("mobile.money.defaultSuffix", " · Default") : ""}
         </AppText>
         <AppText variant="caption" tone={m.readable ? "muted" : "danger"} numberOfLines={1}>
-          {m.readable ? m.displayHint : "Can't be read — remove and add it again"}
+          {m.readable ? m.displayHint : t("mobile.money.methodUnreadableShort", "Can't be read — remove and add it again")}
         </AppText>
       </View>
       <Icon name={selected ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={selected ? a.strong : colors.textMuted} />
@@ -68,6 +75,7 @@ function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: 
 export default function WithdrawScreen() {
   const a = useArea("money");
   const { spacing } = useTheme();
+  const t = useT();
   const q = usePayoutsOverview();
   const request = useRequestPayout();
   const cancel = useCancelPayout();
@@ -86,7 +94,7 @@ export default function WithdrawScreen() {
   if (q.isPending) return <LoadingView />;
   if (!q.data) {
     return (
-      <Page area="money" title="Withdraw 💸" back>
+      <Page area="money" title={t("mobile.money.withdrawTitle", "Withdraw 💸")} back>
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       </Page>
     );
@@ -99,14 +107,15 @@ export default function WithdrawScreen() {
   const readable = q.data.methods.filter((m) => m.readable);
 
   // Same checks, same order, same wording as requestPayout() on the server.
+  const needMethod = t("mobile.money.chooseMethod", "Choose a payout method.");
   const problem = (() => {
-    if (!limits.enabled) return "Payouts aren't switched on at the moment.";
-    if (amount.trim() && cents === null) return "Use digits with up to 2 decimals, like 25.00.";
-    if (!cents || cents <= 0) return "Enter an amount.";
-    if (cents < limits.minCents) return `The smallest withdrawal is ${money(limits.minCents, cur)}.`;
-    if (!methodId) return "Choose a payout method.";
-    if (netCents <= 0) return "That amount is entirely consumed by the fee.";
-    if (cents > balance.availableCents) return `You can withdraw up to ${money(balance.availableCents, cur)} right now.`;
+    if (!limits.enabled) return t("mobile.money.payoutsOff", "Payouts aren't switched on at the moment.");
+    if (amount.trim() && cents === null) return t("mobile.money.withdrawAmountFormat", "Use digits with up to 2 decimals, like 25.00.");
+    if (!cents || cents <= 0) return t("mobile.money.enterAmount", "Enter an amount.");
+    if (cents < limits.minCents) return t("mobile.money.withdrawMin", "The smallest withdrawal is {amount}.", { amount: money(limits.minCents, cur) });
+    if (!methodId) return needMethod;
+    if (netCents <= 0) return t("mobile.money.feeConsumesAll", "That amount is entirely consumed by the fee.");
+    if (cents > balance.availableCents) return t("mobile.money.withdrawMax", "You can withdraw up to {amount} right now.", { amount: money(balance.availableCents, cur) });
     return null;
   })();
   const tooLow = balance.availableCents < limits.minCents;
@@ -115,9 +124,19 @@ export default function WithdrawScreen() {
     if (problem || !cents || !methodId) return;
     const method = q.data.methods.find((m) => m.id === methodId);
     const ok = await confirmAction({
-      title: `Withdraw ${money(cents, cur)}?`,
-      message: `Fee ${money(feeCents, cur)} (${percentFromBp(limits.feeBasisPoints)}). You'll receive ${money(netCents, cur)} to ${method?.label ?? method?.typeLabel ?? "your method"} (${method?.displayHint ?? ""}). Our team sends payouts by hand, usually within a few working days.`,
-      confirmText: "Request payout",
+      title: t("mobile.money.withdrawConfirmTitle", "Withdraw {amount}?", { amount: money(cents, cur) }),
+      message: t(
+        "mobile.money.withdrawConfirmMessage",
+        "Fee {fee} ({percent}). You'll receive {net} to {method} ({hint}). Our team sends payouts by hand, usually within a few working days.",
+        {
+          fee: money(feeCents, cur),
+          percent: percentFromBp(limits.feeBasisPoints),
+          net: money(netCents, cur),
+          method: method?.label ?? method?.typeLabel ?? t("mobile.money.yourMethod", "your method"),
+          hint: method?.displayHint ?? "",
+        },
+      ),
+      confirmText: t("mobile.money.requestPayout", "Request payout"),
     });
     if (!ok) return;
     setServerError(null);
@@ -126,7 +145,7 @@ export default function WithdrawScreen() {
       {
         onSuccess: () => {
           setAmount("");
-          toast("Withdrawal requested 💚 We'll let you know when it's sent.", "success");
+          toast(t("mobile.money.withdrawRequested", "Withdrawal requested 💚 We'll let you know when it's sent."), "success");
         },
         onError: (err) => setServerError(errorMessage(err)),
       },
@@ -135,43 +154,73 @@ export default function WithdrawScreen() {
 
   const onCancel = async (row: PM.Payout) => {
     const ok = await confirmAction({
-      title: "Cancel this request?",
-      message: `${money(row.amountCents, row.currency)} goes back to your available balance.`,
-      confirmText: "Cancel request",
-      cancelText: "Keep it",
+      title: t("mobile.money.cancelConfirmTitle", "Cancel this request?"),
+      message: t("mobile.money.cancelConfirmMessage", "{amount} goes back to your available balance.", { amount: money(row.amountCents, row.currency) }),
+      confirmText: t("mobile.money.cancelRequest", "Cancel request"),
+      cancelText: t("mobile.money.keepIt", "Keep it"),
       destructive: true,
     });
     if (ok) cancel.mutate(row.id);
   };
 
   return (
-    <Page area="money" title="Withdraw 💸" subtitle="Move donations you've received to your own account." back refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <Page
+      area="money"
+      title={t("mobile.money.withdrawTitle", "Withdraw 💸")}
+      subtitle={t("mobile.money.withdrawSubtitle", "Move donations you've received to your own account.")}
+      back
+      refreshing={q.isRefetching}
+      onRefresh={() => void q.refetch()}
+    >
       <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-        <StatTile emoji="💚" value={money(balance.availableCents, balance.currency)} label="Available" color={a.color} />
-        <StatTile emoji="⏳" value={money(balance.onHoldCents, balance.currency)} label="On hold" color={statusColors.warning} />
+        <StatTile emoji="💚" value={money(balance.availableCents, balance.currency)} label={t("mobile.money.available", "Available")} color={a.color} />
+        <StatTile emoji="⏳" value={money(balance.onHoldCents, balance.currency)} label={t("mobile.money.onHold", "On hold")} color={statusColors.warning} />
       </View>
 
       {!limits.enabled ? (
         <Card color={statusColors.warning} tinted>
           <AppText variant="cardTitle" accessibilityRole="alert">
-            Payouts are paused ⏸️
+            {t("mobile.money.payoutsPaused", "Payouts are paused ⏸️")}
           </AppText>
-          <AppText tone="muted">Withdrawals aren't switched on at the moment. Your balance is safe and will be here when they are.</AppText>
+          <AppText tone="muted">{t("mobile.money.payoutsPausedMessage", "Withdrawals aren't switched on at the moment. Your balance is safe and will be here when they are.")}</AppText>
         </Card>
       ) : readable.length === 0 ? (
-        <EmptyState emoji="🏦" title="Add a payout method first" message="Tell us where to send your money — PayPal, a bank account and more." color={a.color} actionLabel="Add a method" onAction={() => router.push("/money/methods")} />
+        <EmptyState
+          emoji="🏦"
+          title={t("mobile.money.addMethodFirst", "Add a payout method first")}
+          message={t("mobile.money.addMethodFirstMessage", "Tell us where to send your money — PayPal, a bank account and more.")}
+          color={a.color}
+          actionLabel={t("mobile.money.addMethod", "Add a method")}
+          onAction={() => router.push("/money/methods")}
+        />
       ) : tooLow ? (
         <EmptyState
           emoji="🌱"
-          title="Not quite enough yet"
-          message={`The smallest withdrawal is ${money(limits.minCents, cur)}. You have ${money(balance.availableCents, cur)} available${balance.onHoldCents ? ` and ${money(balance.onHoldCents, cur)} on hold` : ""}.`}
+          title={t("mobile.money.notEnough", "Not quite enough yet")}
+          message={
+            balance.onHoldCents
+              ? t("mobile.money.notEnoughOnHold", "The smallest withdrawal is {min}. You have {available} available and {onHold} on hold.", {
+                  min: money(limits.minCents, cur),
+                  available: money(balance.availableCents, cur),
+                  onHold: money(balance.onHoldCents, cur),
+                })
+              : t("mobile.money.notEnoughMessage", "The smallest withdrawal is {min}. You have {available} available.", {
+                  min: money(limits.minCents, cur),
+                  available: money(balance.availableCents, cur),
+                })
+          }
           color={a.color}
         />
       ) : (
         <>
-          <FormSection step={1} title="How much? 💸" hint={`Between ${money(limits.minCents, cur)} and ${money(balance.availableCents, cur)}.`} color={a.strong}>
+          <FormSection
+            step={1}
+            title={t("mobile.money.howMuch", "How much? 💸")}
+            hint={t("mobile.money.amountRange", "Between {min} and {max}.", { min: money(limits.minCents, cur), max: money(balance.availableCents, cur) })}
+            color={a.strong}
+          >
             <TextField
-              label={`Amount (${cur.toUpperCase()})`}
+              label={t("mobile.money.amountLabel", "Amount ({currency})", { currency: cur.toUpperCase() })}
               value={amount}
               onChangeText={(v) => {
                 setAmount(v.replace(/[^\d.,]/g, ""));
@@ -180,37 +229,37 @@ export default function WithdrawScreen() {
               keyboardType="decimal-pad"
               placeholder={(limits.minCents / 100).toFixed(2)}
               maxLength={12}
-              error={amount.trim() && problem && problem !== "Choose a payout method." ? problem : undefined}
+              error={amount.trim() && problem && problem !== needMethod ? problem : undefined}
               trailing={
                 <Pressable
                   onPress={() => setAmount((balance.availableCents / 100).toFixed(2))}
                   accessibilityRole="button"
-                  accessibilityLabel={`Use the full available amount, ${money(balance.availableCents, cur)}`}
+                  accessibilityLabel={t("mobile.money.useMaxA11y", "Use the full available amount, {amount}", { amount: money(balance.availableCents, cur) })}
                   hitSlop={spacing.sm}
                   style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs }}
                 >
                   <AppText variant="label" style={{ color: a.text }}>
-                    Max
+                    {t("mobile.money.max", "Max")}
                   </AppText>
                 </Pressable>
               }
             />
           </FormSection>
 
-          <FormSection step={2} title="Pay to 🏦" color={a.strong}>
+          <FormSection step={2} title={t("mobile.money.payTo", "Pay to 🏦")} color={a.strong}>
             <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
               {q.data.methods.map((m) => (
                 <MethodOption key={m.id} m={m} selected={m.id === methodId} onPress={() => setMethodId(m.id)} />
               ))}
             </View>
-            <Button title="Manage methods" icon="tune" variant="ghost" size="sm" color={a.text} textColor={a.text} onPress={() => router.push("/money/methods")} />
+            <Button title={t("mobile.money.manageMethods", "Manage methods")} icon="tune" variant="ghost" size="sm" color={a.text} textColor={a.text} onPress={() => router.push("/money/methods")} />
           </FormSection>
 
           <Card color={a.second} tinted padding={spacing.lg}>
-            <AppText variant="cardTitle">Breakdown 🧾</AppText>
+            <AppText variant="cardTitle">{t("mobile.money.breakdown", "Breakdown 🧾")}</AppText>
             {[
-              ["Withdrawal", money(cents ?? 0, cur)],
-              [`Fee (${percentFromBp(limits.feeBasisPoints)})`, `−${money(feeCents, cur)}`],
+              [t("mobile.money.withdrawal", "Withdrawal"), money(cents ?? 0, cur)],
+              [t("mobile.money.feeWithPercent", "Fee ({percent})", { percent: percentFromBp(limits.feeBasisPoints) }), `−${money(feeCents, cur)}`],
             ].map(([k, v]) => (
               <View key={k} style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <AppText tone="muted">{k}</AppText>
@@ -219,12 +268,15 @@ export default function WithdrawScreen() {
                 </AppText>
               </View>
             ))}
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }} accessible accessibilityLabel={`You receive ${money(Math.max(0, netCents), cur)}`}>
-              <AppText variant="label">You receive</AppText>
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }} accessible accessibilityLabel={t("mobile.money.youReceiveA11y", "You receive {amount}", { amount: money(Math.max(0, netCents), cur) })}>
+              <AppText variant="label">{t("mobile.money.youReceiveLabel", "You receive")}</AppText>
               <AppText style={{ fontSize: 18, lineHeight: 23, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>{money(Math.max(0, netCents), cur)}</AppText>
             </View>
             <AppText variant="caption" tone="muted">
-              ⏳ New gifts are held for {limits.holdDays} {limits.holdDays === 1 ? "day" : "days"} before they can be withdrawn. Our team reviews each request and sends it by hand.
+              {t.plural("mobile.money.holdNote", limits.holdDays, {
+                one: "⏳ New gifts are held for {count} day before they can be withdrawn. Our team reviews each request and sends it by hand.",
+                other: "⏳ New gifts are held for {count} days before they can be withdrawn. Our team reviews each request and sends it by hand.",
+              })}
             </AppText>
           </Card>
 
@@ -234,10 +286,10 @@ export default function WithdrawScreen() {
             </AppText>
           ) : null}
           <GradientButton
-            title={cents && !problem ? `Request ${money(netCents, cur)} payout` : "Request payout"}
+            title={cents && !problem ? t("mobile.money.requestAmountPayout", "Request {amount} payout", { amount: money(netCents, cur) }) : t("mobile.money.requestPayout", "Request payout")}
             icon="send"
             loading={request.isPending}
-            loadingTitle="Requesting…"
+            loadingTitle={t("mobile.money.requesting", "Requesting…")}
             disabled={!!problem}
             gradient={[a.strong, a.deep]}
             onPress={() => void submit()}
@@ -247,11 +299,16 @@ export default function WithdrawScreen() {
       )}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title="Your requests 📨" />
+        <SectionHeader title={t("mobile.money.yourRequests", "Your requests 📨")} />
         {payouts.length ? (
           payouts.map((p) => <PayoutRowItem key={p.id} row={p} onCancel={(r) => void onCancel(r)} cancelling={cancel.isPending && cancel.variables === p.id} />)
         ) : (
-          <EmptyState emoji="📭" title="No withdrawals yet" message="Requests you make show here with their status." color={a.color} />
+          <EmptyState
+            emoji="📭"
+            title={t("mobile.money.noWithdrawals", "No withdrawals yet")}
+            message={t("mobile.money.noWithdrawalsMessage", "Requests you make show here with their status.")}
+            color={a.color}
+          />
         )}
       </View>
     </Page>

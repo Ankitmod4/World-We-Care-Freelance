@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { Cover, useMyCampaigns } from "@/features/content";
 import { CampaignCard, campaignStatusMeta } from "@/features/content/components/CampaignCard";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Card, EmptyState, ErrorView, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
@@ -15,14 +16,20 @@ const viewable = (s: C.CampaignStatus) => s === "PUBLISHED" || s === "PENDING" |
 
 function SubmissionCard({ campaign: c }: { campaign: C.MySubmittedCampaign }) {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("campaigns");
   const status = campaignStatusMeta(c.status);
   const open = viewable(c.status);
+  const note = c.reviewNote
+    ? c.status === "REJECTED"
+      ? t("mobile.campaigns.reason", "Reason: {note}", { note: c.reviewNote })
+      : t("mobile.campaigns.note", "Note: {note}", { note: c.reviewNote })
+    : null;
   return (
     <Card
       onPress={open ? () => router.push(`/campaigns/${c.slug}`) : undefined}
       color={a.color}
-      accessibilityLabel={`${c.title}. ${status.label}${c.reviewNote ? `. Note: ${c.reviewNote}` : ""}`}
+      accessibilityLabel={[c.title, status.label, note].filter(Boolean).join(". ")}
     >
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <Cover uri={c.coverUrl} emoji={c.category?.emoji ?? a.emoji} palette={{ color: a.color, deep: a.deep }} size={76} />
@@ -35,15 +42,14 @@ function SubmissionCard({ campaign: c }: { campaign: C.MySubmittedCampaign }) {
             {c.title}
           </AppText>
           <AppText variant="caption" tone="muted">
-            Sent {timeAgo(c.createdAt)}
+            {t("mobile.campaigns.sentAgo", "Sent {time}", { time: timeAgo(c.createdAt) })}
           </AppText>
         </View>
       </View>
       {c.reviewNote ? (
         <View style={{ borderLeftWidth: 3, borderLeftColor: c.status === "REJECTED" ? statusColors.danger : a.color, paddingLeft: spacing.sm }}>
           <AppText variant="caption" tone="muted">
-            {c.status === "REJECTED" ? "Reason: " : "Note: "}
-            {c.reviewNote}
+            {note}
           </AppText>
         </View>
       ) : null}
@@ -53,6 +59,7 @@ function SubmissionCard({ campaign: c }: { campaign: C.MySubmittedCampaign }) {
 
 export default function MyCampaignsScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("campaigns");
   const [tab, setTab] = useState<Tab>("submitted");
   const q = useMyCampaigns();
@@ -60,13 +67,13 @@ export default function MyCampaignsScreen() {
   const controls = (
     <SegmentedControl<Tab>
       options={[
-        { value: "submitted", label: "Submitted", count: q.data?.submitted.length },
-        { value: "supporting", label: "Supporting", count: q.data?.supported.length },
+        { value: "submitted", label: t("mobile.campaigns.tabSubmitted", "Submitted"), count: q.data?.submitted.length },
+        { value: "supporting", label: t("mobile.campaigns.tabSupporting", "Supporting"), count: q.data?.supported.length },
       ]}
       value={tab}
       onChange={setTab}
       color={a.strong}
-      accessibilityLabel="What to show"
+      accessibilityLabel={t("mobile.campaigns.tabsA11y", "What to show")}
     />
   );
 
@@ -77,29 +84,29 @@ export default function MyCampaignsScreen() {
   ) : tab === "submitted" ? (
     <EmptyState
       emoji="📣"
-      title="Nothing submitted yet"
-      message="Pitch a cause and our team will help it launch."
+      title={t("mobile.campaigns.submittedEmptyTitle", "Nothing submitted yet")}
+      message={t("mobile.campaigns.submittedEmptyMessage", "Pitch a cause and our team will help it launch.")}
       color={a.color}
-      actionLabel="Start a campaign"
+      actionLabel={t("mobile.campaigns.startCampaign", "Start a campaign")}
       onAction={() => router.push("/campaigns/new")}
     />
   ) : (
     <EmptyState
       emoji="🤝"
-      title="You're not supporting any campaigns yet"
-      message="Tap “I support this” on a campaign to follow it here."
+      title={t("mobile.campaigns.supportingEmptyTitle", "You're not supporting any campaigns yet")}
+      message={t("mobile.campaigns.supportingEmptyMessage", "Tap “I support this” on a campaign to follow it here.")}
       color={a.color}
-      actionLabel="Browse campaigns"
+      actionLabel={t("mobile.campaigns.browse", "Browse campaigns")}
       onAction={() => router.push("/campaigns")}
     />
   );
 
   const common = {
     area: "campaigns" as const,
-    title: "My campaigns 🗂️",
-    subtitle: "What you've pitched and what you're backing.",
+    title: t("mobile.campaigns.mineTitle", "My campaigns 🗂️"),
+    subtitle: t("mobile.campaigns.mineSubtitle", "What you've pitched and what you're backing."),
     back: true,
-    action: { label: "Start", icon: "add" as const, onPress: () => router.push("/campaigns/new") },
+    action: { label: t("mobile.campaigns.start", "Start"), icon: "add" as const, onPress: () => router.push("/campaigns/new") },
     controls,
     ItemSeparatorComponent: () => <View style={{ height: spacing.md }} />,
     ListEmptyComponent: empty,

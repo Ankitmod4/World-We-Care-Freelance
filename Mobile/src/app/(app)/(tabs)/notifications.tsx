@@ -1,14 +1,15 @@
 import { memo, useMemo } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { notificationBucket, notificationMeta, useMarkRead, useNotifications } from "@/features/notifications";
+import { NOTIFICATION_BUCKET_LABEL, notificationBucket, notificationMeta, useMarkRead, useNotifications } from "@/features/notifications";
 import { errorMessage } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
 
-type Row = { kind: "heading"; label: string; count: number } | { kind: "item"; n: Account.AccountNotification };
+type Row = { kind: "heading"; id: string; label: string; count: number; urgent?: boolean } | { kind: "item"; n: Account.AccountNotification };
 
 const NotificationRow = memo(function NotificationRow({
   n,
@@ -18,6 +19,7 @@ const NotificationRow = memo(function NotificationRow({
   onOpen: (n: Account.AccountNotification) => void;
 }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const meta = notificationMeta(n.type);
   const crisis = n.type === "CRISIS_ALERT";
 
@@ -25,7 +27,15 @@ const NotificationRow = memo(function NotificationRow({
     <Pressable
       onPress={() => onOpen(n)}
       accessibilityRole="button"
-      accessibilityLabel={`${n.isRead ? "" : "Unread. "}${n.title}${n.body ? `. ${n.body}` : ""}. ${timeAgo(n.createdAt)}`}
+      accessibilityLabel={
+        n.body
+          ? n.isRead
+            ? t("mobile.notifications.rowA11yBody", "{title}. {body}. {time}", { title: n.title, body: n.body, time: timeAgo(n.createdAt) })
+            : t("mobile.notifications.rowA11yUnreadBody", "Unread. {title}. {body}. {time}", { title: n.title, body: n.body, time: timeAgo(n.createdAt) })
+          : n.isRead
+            ? t("mobile.notifications.rowA11y", "{title}. {time}", { title: n.title, time: timeAgo(n.createdAt) })
+            : t("mobile.notifications.rowA11yUnread", "Unread. {title}. {time}", { title: n.title, time: timeAgo(n.createdAt) })
+      }
       style={({ pressed }) => ({
         flexDirection: "row",
         gap: spacing.md,
@@ -67,6 +77,7 @@ const NotificationRow = memo(function NotificationRow({
 
 export default function NotificationsScreen() {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("notifications");
   const inbox = useNotifications();
   const markRead = useMarkRead();
@@ -77,7 +88,7 @@ export default function NotificationsScreen() {
     const crisis = inbox.items.filter((n) => n.type === "CRISIS_ALERT" && !n.isRead);
     const rest = inbox.items.filter((n) => !(n.type === "CRISIS_ALERT" && !n.isRead));
     if (crisis.length) {
-      out.push({ kind: "heading", label: "Needs you now", count: crisis.length });
+      out.push({ kind: "heading", id: "crisis", label: t("mobile.notifications.needsYouNow", "Needs you now"), count: crisis.length, urgent: true });
       crisis.forEach((n) => out.push({ kind: "item", n }));
     }
     let current = "";
@@ -85,12 +96,17 @@ export default function NotificationsScreen() {
       const bucket = notificationBucket(n.createdAt);
       if (bucket !== current) {
         current = bucket;
-        out.push({ kind: "heading", label: bucket, count: rest.filter((x) => notificationBucket(x.createdAt) === bucket).length });
+        out.push({
+          kind: "heading",
+          id: bucket,
+          label: t.msg(NOTIFICATION_BUCKET_LABEL[bucket]),
+          count: rest.filter((x) => notificationBucket(x.createdAt) === bucket).length,
+        });
       }
       out.push({ kind: "item", n });
     }
     return out;
-  }, [inbox.items]);
+  }, [inbox.items, t]);
 
   const open = (n: Account.AccountNotification) => {
     if (!n.isRead) markRead.mutate([n.id]);
@@ -99,25 +115,29 @@ export default function NotificationsScreen() {
 
   const markAll = () =>
     markRead.mutate(undefined, {
-      onSuccess: () => toast("All caught up ✨", "success"),
+      onSuccess: () => toast(t("mobile.notifications.allCaughtUpToast", "All caught up ✨"), "success"),
       onError: (e) => toast(errorMessage(e), "error"),
     });
 
-  const subtitle = inbox.isPending ? "Loading…" : inbox.unread > 0 ? `${inbox.unread} unread` : "You're all caught up";
+  const subtitle = inbox.isPending
+    ? t("mobile.notifications.loading", "Loading…")
+    : inbox.unread > 0
+      ? t.plural("mobile.notifications.unreadCount", inbox.unread, { one: "{count} unread", other: "{count} unread" })
+      : t("mobile.notifications.allCaughtUp", "You're all caught up");
 
   return (
     <PageList<Row>
       area="notifications"
-      title="Alerts 🔔"
+      title={t("mobile.notifications.title", "Alerts 🔔")}
       subtitle={subtitle}
       back={false}
-      action={inbox.unread > 0 ? { label: "Mark all read", icon: "done-all", onPress: markAll } : undefined}
+      action={inbox.unread > 0 ? { label: t("mobile.notifications.markAllRead", "Mark all read"), icon: "done-all", onPress: markAll } : undefined}
       data={inbox.isPending || inbox.isError ? [] : rows}
-      keyExtractor={(r) => (r.kind === "heading" ? `h-${r.label}` : r.n.id)}
+      keyExtractor={(r) => (r.kind === "heading" ? `h-${r.id}` : r.n.id)}
       renderItem={({ item }) =>
         item.kind === "heading" ? (
           <View style={{ paddingTop: spacing.sm }}>
-            <GroupHeading label={item.label} count={item.count} color={item.label === "Needs you now" ? statusColors.danger : a.text} />
+            <GroupHeading label={item.label} count={item.count} color={item.urgent ? statusColors.danger : a.text} />
           </View>
         ) : (
           <NotificationRow n={item.n} onOpen={open} />
@@ -132,8 +152,8 @@ export default function NotificationsScreen() {
         ) : (
           <EmptyState
             emoji="🌿"
-            title="You're all caught up"
-            message="Replies, follows and updates on things you've shared will show up here."
+            title={t("mobile.notifications.allCaughtUp", "You're all caught up")}
+            message={t("mobile.notifications.emptyMessage", "Replies, follows and updates on things you've shared will show up here.")}
             color={a.color}
           />
         )

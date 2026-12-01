@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { adminKey, isoDateOnly, reflectionsAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { statusColors, useArea, useTheme } from "@/theme";
 import {
@@ -46,13 +47,14 @@ interface Editing {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
-function monthLabel(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+function monthLabel(date: string, t: TFunction): string {
+  return t.date(`${date}T00:00:00Z`, { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 export default function ReflectionsCalendar() {
   const { colors, spacing, radius } = useTheme();
   const { width } = useWindowDimensions();
+  const t = useT();
   const a = useArea("journal");
   const [kind, setKind] = useState<Kind>("question");
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -71,34 +73,40 @@ export default function ReflectionsCalendar() {
     const out: ListItem[] = [];
     let current = "";
     for (const r of rows) {
-      const m = monthLabel(r.date);
+      const m = monthLabel(r.date, t);
       if (m !== current) {
         current = m;
-        out.push({ type: "month", label: m, count: rows.filter((x) => monthLabel(x.date) === m).length });
+        out.push({ type: "month", label: m, count: rows.filter((x) => monthLabel(x.date, t) === m).length });
       }
       out.push({ type: "row", row: r });
     }
     return out;
-  }, [rows]);
+  }, [rows, t]);
 
   const save = useAdminMutation(
     (e: Editing) => {
       const body = { kind: e.kind, body: e.body.trim(), displayDate: e.date, isActive: e.isActive, ...(e.kind === "quote" && e.attribution.trim() ? { attribution: e.attribution.trim() } : {}) };
       return e.id ? reflectionsAdmin.update({ ...body, id: e.id }) : reflectionsAdmin.create(body);
     },
-    { success: "Saved to the calendar ✨", invalidate: [key], onSuccess: () => setEditing(null) },
+    { success: t("mobile.admin.reflections.saved", "Saved to the calendar ✨"), invalidate: [key], onSuccess: () => setEditing(null) },
   );
   const toggle = useAdminMutation(
     (r: Row) => reflectionsAdmin.update({ kind: r.kind, id: r.id, body: r.body, displayDate: r.date, isActive: !r.isActive, ...(r.attribution ? { attribution: r.attribution } : {}) }),
-    { success: "Updated.", invalidate: [key] },
+    { success: t("mobile.admin.reflections.updated", "Updated."), invalidate: [key] },
   );
-  const remove = useAdminMutation((r: Row) => reflectionsAdmin.remove({ kind: r.kind, id: r.id }), { success: "Deleted.", invalidate: [key] });
+  const remove = useAdminMutation((r: Row) => reflectionsAdmin.remove({ kind: r.kind, id: r.id }), { success: t("mobile.admin.reflections.deleted", "Deleted."), invalidate: [key] });
 
   const del = async (r: Row) => {
     const ok = await confirmAction({
-      title: `Delete this ${r.kind}?`,
-      message: r.kind === "question" && r.answers ? `${r.answers} members answered it. Their answers stay in their journals, without the question.` : "It disappears from that day.",
-      confirmText: "Delete",
+      title: r.kind === "quote" ? t("mobile.admin.reflections.deleteQuoteTitle", "Delete this quote?") : t("mobile.admin.reflections.deleteQuestionTitle", "Delete this question?"),
+      message:
+        r.kind === "question" && r.answers
+          ? t.plural("mobile.admin.reflections.deleteAnswered", r.answers, {
+              one: "{count} member answered it. Their answers stay in their journals, without the question.",
+              other: "{count} members answered it. Their answers stay in their journals, without the question.",
+            })
+          : t("mobile.admin.reflections.deleteMessage", "It disappears from that day."),
+      confirmText: t("mobile.admin.reflections.delete", "Delete"),
       destructive: true,
     });
     if (ok) remove.mutate(r);
@@ -108,13 +116,15 @@ export default function ReflectionsCalendar() {
   const taken = editing ? rows.some((r) => r.date === editing.date && r.id !== editing.id) && editing.kind === kind : false;
   const blocker = editing
     ? !editing.body.trim()
-      ? "Write the text."
+      ? t("mobile.admin.reflections.textRequired", "Write the text.")
       : editing.body.trim().length > max
-        ? `Keep it under ${max} characters.`
+        ? t("mobile.admin.reflections.tooLong", "Keep it under {max} characters.", { max: t.number(max) })
         : !DATE_RE.test(editing.date)
-          ? "Use the date format YYYY-MM-DD."
+          ? t("mobile.admin.reflections.dateFormat", "Use the date format YYYY-MM-DD.")
           : taken
-            ? `That day already has a ${editing.kind}.`
+            ? editing.kind === "quote"
+              ? t("mobile.admin.reflections.dayTakenQuote", "That day already has a quote.")
+              : t("mobile.admin.reflections.dayTakenQuestion", "That day already has a question.")
             : null
     : null;
 
@@ -124,14 +134,14 @@ export default function ReflectionsCalendar() {
     <>
       <PageList<ListItem>
         area="journal"
-        title="Daily reflections 🌤️"
-        subtitle="One quote and one question per day (UTC). Latest 60 of each."
-        action={{ label: "Add", icon: "add", onPress: () => setEditing({ kind, id: null, body: "", attribution: "", date: today, isActive: true }) }}
+        title={t("mobile.admin.reflections.title", "Daily reflections 🌤️")}
+        subtitle={t("mobile.admin.reflections.subtitle", "One quote and one question per day (UTC). Latest 60 of each.")}
+        action={{ label: t("mobile.admin.reflections.add", "Add"), icon: "add", onPress: () => setEditing({ kind, id: null, body: "", attribution: "", date: today, isActive: true }) }}
         controls={
           <SegmentedControl<Kind>
             options={[
-              { value: "question", label: "❓ Questions", count: list.data?.questions.length },
-              { value: "quote", label: "💬 Quotes", count: list.data?.quotes.length },
+              { value: "question", label: t("mobile.admin.reflections.tabQuestions", "❓ Questions"), count: list.data?.questions.length },
+              { value: "quote", label: t("mobile.admin.reflections.tabQuotes", "💬 Quotes"), count: list.data?.quotes.length },
             ]}
             value={kind}
             onChange={setKind}
@@ -151,12 +161,12 @@ export default function ReflectionsCalendar() {
                 <View style={{ width: 52, borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border, alignItems: "center", backgroundColor: colors.surface }}>
                   <View style={{ alignSelf: "stretch", backgroundColor: a.strong, paddingVertical: 2 }}>
                     <AppText variant="micro" align="center" style={{ color: colors.onHero, textTransform: "uppercase" }}>
-                      {new Date(`${item.row.date}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" })}
+                      {t.date(`${item.row.date}T00:00:00Z`, { month: "short", timeZone: "UTC" })}
                     </AppText>
                   </View>
                   <AppText style={{ fontSize: 20, lineHeight: 26, fontWeight: "700" }}>{Number(item.row.date.slice(8, 10))}</AppText>
                   <AppText variant="micro" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0 }}>
-                    {new Date(`${item.row.date}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })}
+                    {t.date(`${item.row.date}T00:00:00Z`, { weekday: "short", timeZone: "UTC" })}
                   </AppText>
                 </View>
                 <View style={{ flex: 1, gap: spacing.xs }}>
@@ -167,15 +177,15 @@ export default function ReflectionsCalendar() {
                     </AppText>
                   ) : null}
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-                    {item.row.date === today ? <StatusPill label="Today" color={statusColors.success} /> : null}
-                    {!item.row.isActive ? <StatusPill label="Off" color={statusColors.neutral} /> : null}
-                    {item.row.answers !== undefined ? <StatusPill label={`${item.row.answers} answers`} color={a.color} /> : null}
+                    {item.row.date === today ? <StatusPill label={t("mobile.admin.reflections.today", "Today")} color={statusColors.success} /> : null}
+                    {!item.row.isActive ? <StatusPill label={t("mobile.admin.reflections.off", "Off")} color={statusColors.neutral} /> : null}
+                    {item.row.answers !== undefined ? <StatusPill label={t.plural("mobile.admin.reflections.answers", item.row.answers, { one: "{count} answer", other: "{count} answers" })} color={a.color} /> : null}
                   </View>
                 </View>
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.sm }}>
                 <Button
-                  title="Edit"
+                  title={t("mobile.admin.reflections.edit", "Edit")}
                   icon="edit"
                   variant="tonal"
                   size="sm"
@@ -183,8 +193,8 @@ export default function ReflectionsCalendar() {
                   textColor={a.text}
                   onPress={() => setEditing({ kind: item.row.kind, id: item.row.id, body: item.row.body, attribution: item.row.attribution ?? "", date: item.row.date, isActive: item.row.isActive })}
                 />
-                <Button title={item.row.isActive ? "Turn off" : "Turn on"} icon={item.row.isActive ? "toggle-off" : "toggle-on"} variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={toggle.isPending} onPress={() => toggle.mutate(item.row)} />
-                <Button title="Delete" icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void del(item.row)} />
+                <Button title={item.row.isActive ? t("mobile.admin.reflections.turnOff", "Turn off") : t("mobile.admin.reflections.turnOn", "Turn on")} icon={item.row.isActive ? "toggle-off" : "toggle-on"} variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={toggle.isPending} onPress={() => toggle.mutate(item.row)} />
+                <Button title={t("mobile.admin.reflections.delete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void del(item.row)} />
               </View>
             </Card>
           )
@@ -198,10 +208,10 @@ export default function ReflectionsCalendar() {
           ) : (
             <EmptyState
               emoji="🌤️"
-              title={`No ${kind}s scheduled`}
-              message="Members see today's quote and question on their profile and journal."
+              title={kind === "quote" ? t("mobile.admin.reflections.emptyQuotes", "No quotes scheduled") : t("mobile.admin.reflections.emptyQuestions", "No questions scheduled")}
+              message={t("mobile.admin.reflections.emptyHint", "Members see today's quote and question on their profile and journal.")}
               color={a.color}
-              actionLabel={`Add a ${kind}`}
+              actionLabel={kind === "quote" ? t("mobile.admin.reflections.addQuote", "Add a quote") : t("mobile.admin.reflections.addQuestion", "Add a question")}
               onAction={() => setEditing({ kind, id: null, body: "", attribution: "", date: today, isActive: true })}
             />
           )
@@ -217,17 +227,23 @@ export default function ReflectionsCalendar() {
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <AppText variant="section" style={{ flex: 1 }}>
-                    {editing.id ? "Edit" : "New"} {editing.kind}
+                    {editing.kind === "quote"
+                      ? editing.id
+                        ? t("mobile.admin.reflections.editQuote", "Edit quote")
+                        : t("mobile.admin.reflections.newQuote", "New quote")
+                      : editing.id
+                        ? t("mobile.admin.reflections.editQuestion", "Edit question")
+                        : t("mobile.admin.reflections.newQuestion", "New question")}
                   </AppText>
-                  <Pressable onPress={() => setEditing(null)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={spacing.md}>
+                  <Pressable onPress={() => setEditing(null)} accessibilityRole="button" accessibilityLabel={t("mobile.admin.reflections.close", "Close")} hitSlop={spacing.md}>
                     <Icon name="close" size={22} />
                   </Pressable>
                 </View>
                 {!editing.id ? (
                   <SegmentedControl<Kind>
                     options={[
-                      { value: "question", label: "❓ Question" },
-                      { value: "quote", label: "💬 Quote" },
+                      { value: "question", label: t("mobile.admin.reflections.kindQuestion", "❓ Question") },
+                      { value: "quote", label: t("mobile.admin.reflections.kindQuote", "💬 Quote") },
                     ]}
                     value={editing.kind}
                     onChange={(k) => {
@@ -238,23 +254,23 @@ export default function ReflectionsCalendar() {
                   />
                 ) : null}
                 <TextField
-                  label={editing.kind === "quote" ? "Quote" : "Question"}
+                  label={editing.kind === "quote" ? t("mobile.admin.reflections.quote", "Quote") : t("mobile.admin.reflections.question", "Question")}
                   value={editing.body}
-                  onChangeText={(t) => setEditing({ ...editing, body: t })}
+                  onChangeText={(v) => setEditing({ ...editing, body: v })}
                   multiline
                   maxLength={max}
                   hint={`${editing.body.trim().length}/${max}`}
                   style={{ minHeight: 100, textAlignVertical: "top", paddingVertical: spacing.md }}
                 />
-                {editing.kind === "quote" ? <TextField label="Attribution (optional)" value={editing.attribution} onChangeText={(t) => setEditing({ ...editing, attribution: t })} placeholder="Maya Angelou" /> : null}
-                <TextField label="Day (UTC)" value={editing.date} onChangeText={(t) => setEditing({ ...editing, date: t })} placeholder="YYYY-MM-DD" maxLength={10} keyboardType="numbers-and-punctuation" leading={<Icon name="event" size={20} />} />
-                <Checkbox checked={editing.isActive} onChange={(c) => setEditing({ ...editing, isActive: c })} label="Show it on that day" />
+                {editing.kind === "quote" ? <TextField label={t("mobile.admin.reflections.attribution", "Attribution (optional)")} value={editing.attribution} onChangeText={(v) => setEditing({ ...editing, attribution: v })} placeholder="Maya Angelou" /> : null}
+                <TextField label={t("mobile.admin.reflections.day", "Day (UTC)")} value={editing.date} onChangeText={(v) => setEditing({ ...editing, date: v })} placeholder="YYYY-MM-DD" maxLength={10} keyboardType="numbers-and-punctuation" leading={<Icon name="event" size={20} />} />
+                <Checkbox checked={editing.isActive} onChange={(c) => setEditing({ ...editing, isActive: c })} label={t("mobile.admin.reflections.showOnDay", "Show it on that day")} />
                 {blocker ? (
                   <AppText variant="caption" tone="danger">
                     {blocker}
                   </AppText>
                 ) : null}
-                <GradientButton title="Save" loadingTitle="Saving…" loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => save.mutate(editing)} />
+                <GradientButton title={t("mobile.admin.reflections.save", "Save")} loadingTitle={t("mobile.admin.reflections.saving", "Saving…")} loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => save.mutate(editing)} />
               </ScrollView>
             ) : null}
           </Pressable>

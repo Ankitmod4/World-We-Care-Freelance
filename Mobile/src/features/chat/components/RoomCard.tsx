@@ -1,18 +1,20 @@
 import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Icon, StatusPill } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
-import { plural, roomColor, useTierStyles } from "../format";
+import { memberCount, roomColor, useTierStyles } from "../format";
 
-/** Small count pill for unread messages ("3", "99+"). Renders nothing at 0. */
-export function RoomUnreadBadge({ count, label = "unread" }: { count: number; label?: string }) {
+/** Small count pill for unread messages ("3", "99+"). Renders nothing at 0. `label` overrides the whole a11y label. */
+export function RoomUnreadBadge({ count, label }: { count: number; label?: string }) {
   const { colors, radius } = useTheme();
+  const t = useT();
   const a = useArea("chat");
   if (count <= 0) return null;
   return (
     <View
-      accessibilityLabel={`${count} ${label}`}
+      accessibilityLabel={label ?? t.plural("mobile.chat.unreadCount", count, { one: "{count} unread", other: "{count} unread" })}
       style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radius.pill, backgroundColor: a.strong, alignItems: "center", justifyContent: "center" }}
     >
       <AppText style={{ fontSize: 12, lineHeight: 15, fontWeight: "700", color: colors.onHero, fontVariant: ["tabular-nums"] }}>
@@ -41,18 +43,20 @@ export function RoomEmoji({ emoji, color, size = 48 }: { emoji: string | null; c
 
 export function RoomCard({ room, onPress }: { room: M.ChatRoomSummary; onPress: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const tiers = useTierStyles();
   const tier = tiers[room.tier];
   const tint = roomColor(room.color, tier.color);
   const banned = room.membership === "BANNED";
   const requested = room.membership === "PENDING";
+  const members = memberCount(t, room.memberCount);
   const label = [
     room.name,
     tier.label,
-    plural(room.memberCount, "member"),
-    room.isMember ? "joined" : null,
-    requested ? "join request pending" : null,
-    room.unread ? `${room.unread} unread` : null,
+    members,
+    room.isMember ? t("mobile.chat.joinedA11y", "joined") : null,
+    requested ? t("mobile.chat.requestPendingA11y", "join request pending") : null,
+    room.unread ? t.plural("mobile.chat.unreadCount", room.unread, { one: "{count} unread", other: "{count} unread" }) : null,
     room.description,
   ]
     .filter(Boolean)
@@ -89,20 +93,20 @@ export function RoomCard({ room, onPress }: { room: M.ChatRoomSummary; onPress: 
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xxs }}>
           {room.tier !== "PUBLIC" ? <StatusPill label={`${tier.emoji} ${tier.label}`} color={tier.color} /> : null}
-          {room.isMember ? <StatusPill label="Joined" color={tiers.PUBLIC.color} /> : null}
-          {requested ? <StatusPill label="⏳ Request sent" color={tier.color} /> : null}
-          {banned ? <StatusPill label="Can't post" color={colors.danger} /> : null}
+          {room.isMember ? <StatusPill label={t("mobile.chat.joinedPill", "Joined")} color={tiers.PUBLIC.color} /> : null}
+          {requested ? <StatusPill label={t("mobile.chat.requestSentPill", "⏳ Request sent")} color={tier.color} /> : null}
+          {banned ? <StatusPill label={t("mobile.chat.cantPostPill", "Can't post")} color={colors.danger} /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
             <Icon name="people-outline" size={14} color={colors.textMuted} />
             <AppText variant="caption" tone="muted">
-              {plural(room.memberCount, "member")}
+              {members}
             </AppText>
           </View>
           {room.messageCount ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
               <Icon name="chat-bubble-outline" size={13} color={colors.textMuted} />
               <AppText variant="caption" tone="muted">
-                {room.messageCount.toLocaleString()}
+                {t.number(room.messageCount)}
               </AppText>
             </View>
           ) : null}

@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActionPill, CommentThread, contentKeys, libraryApi, ReactionButton, useClipPage, useOptimisticReaction, useOptimisticToggle, VideoPlayer, type ThreadComment } from "@/features/content";
 import { ClipTile } from "@/features/content/components/ClipTile";
 import { isApiError, queryKeys } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Button, Chip, EmptyState, ErrorView, LoadingView, Page, SectionHeader, toast, usePageGutter } from "@/ui";
@@ -15,6 +16,7 @@ const go = (id: string, theme: string) => router.replace({ pathname: "/library/c
 
 function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageResponse; themeSlug: string; refreshing: boolean; onRefresh: () => void }) {
   const { spacing } = useTheme();
+  const t = useT();
   const a = useArea("library");
   const gutter = usePageGutter();
   const qc = useQueryClient();
@@ -45,7 +47,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
     async () => {
       const r = await libraryApi.save(clip.id);
       patchClip({ saved: r.saved, saveCount: r.saveCount });
-      toast(r.saved ? "Saved for later 🔖" : "Removed from Saved.", "success");
+      toast(r.saved ? t("mobile.content.savedForLater", "Saved for later 🔖") : t("mobile.content.removedFromSaved", "Removed from Saved."), "success");
       return { on: r.saved, count: r.saveCount };
     },
     () => void qc.invalidateQueries({ queryKey: queryKeys.saved.clips }),
@@ -57,7 +59,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
       comments.data?.map((c) => ({
         id: c.id,
         parentId: c.parentId,
-        authorName: c.isAnonymous ? "Anonymous member" : c.authorName,
+        authorName: c.isAnonymous ? t("mobile.content.anonymousMember", "Anonymous member") : c.authorName,
         authorAvatar: c.isAnonymous ? null : c.authorAvatar,
         body: c.body,
         isAnonymous: c.isAnonymous,
@@ -66,7 +68,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
         isOwn: c.isOwn,
         createdAt: c.createdAt,
       })),
-    [comments.data],
+    [comments.data, t],
   );
   const refreshComments = () => qc.invalidateQueries({ queryKey: contentKeys.library.comments(clip.id) });
 
@@ -77,7 +79,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
     <Page
       area="library"
       title={`${theme.name} ${emoji}`}
-      subtitle={`Clip ${position} of ${total}`}
+      subtitle={t("mobile.library.clipOf", "Clip {n} of {total}", { n: position, total })}
       back
       refreshing={refreshing}
       onRefresh={() => {
@@ -106,39 +108,39 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
       </View>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm }}>
-        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(t) => void reaction.react(t)} color={a.text} />
-        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? "Saved" : "Save"} active={save.on} onPress={() => void save.toggle()} color={a.text} />
+        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(type) => void reaction.react(type)} color={a.text} />
+        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? t("mobile.content.saved", "Saved") : t("mobile.content.save", "Save")} active={save.on} onPress={() => void save.toggle()} color={a.text} />
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Button
-          title="Prev"
+          title={t("mobile.library.prev", "Prev")}
           icon="chevron-left"
           variant="secondary"
           size="sm"
           color={a.color}
           disabled={!prev}
           onPress={() => prev && go(prev.id, themeSlug)}
-          accessibilityLabel={prev ? `Previous clip: ${prev.title}` : "No previous clip"}
+          accessibilityLabel={prev ? t("mobile.library.prevClipA11y", "Previous clip: {title}", { title: prev.title }) : t("mobile.library.noPrevClip", "No previous clip")}
         />
-        <AppText variant="label" align="center" style={{ flex: 1, color: a.text, fontWeight: "700", fontVariant: ["tabular-nums"] }} accessibilityLabel={`Clip ${position} of ${total}`}>
-          {position} of {total}
+        <AppText variant="label" align="center" style={{ flex: 1, color: a.text, fontWeight: "700", fontVariant: ["tabular-nums"] }} accessibilityLabel={t("mobile.library.clipOf", "Clip {n} of {total}", { n: position, total })}>
+          {t("mobile.library.positionOf", "{n} of {total}", { n: position, total })}
         </AppText>
         <Button
-          title="Next"
+          title={t("mobile.library.next", "Next")}
           icon="chevron-right"
           variant="secondary"
           size="sm"
           color={a.color}
           disabled={!next}
           onPress={() => next && go(next.id, themeSlug)}
-          accessibilityLabel={next ? `Next clip: ${next.title}` : "No next clip"}
+          accessibilityLabel={next ? t("mobile.library.nextClipA11y", "Next clip: {title}", { title: next.title }) : t("mobile.library.noNextClip", "No next clip")}
         />
       </View>
 
       {more.length ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title="▶️ Next up" actionLabel="All clips" onAction={() => router.push({ pathname: "/library/[slug]", params: { slug: theme.slug } })} color={a.text} />
+          <SectionHeader title={t("mobile.library.nextUp", "▶️ Next up")} actionLabel={t("mobile.library.allClips", "All clips")} onAction={() => router.push({ pathname: "/library/[slug]", params: { slug: theme.slug } })} color={a.text} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
             {more.map((m) => (
               <ClipTile key={m.id} clip={m} width={150} onPress={() => go(m.id, themeSlug)} />
@@ -175,6 +177,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
 
 export default function ClipScreen() {
   const { id = "", theme = "" } = useLocalSearchParams<{ id: string; theme: string }>();
+  const t = useT();
   const a = useArea("library");
   const q = useClipPage(id, theme);
 
@@ -182,14 +185,14 @@ export default function ClipScreen() {
 
   const missing = !theme || (isApiError(q.error) && q.error.status === 404);
   return (
-    <Page area="library" title="Video library 🎬" back>
+    <Page area="library" title={t("mobile.library.title", "Video library 🎬")} back>
       {missing ? (
         <EmptyState
           emoji="🎞️"
-          title="This clip isn't here"
-          message="It may have been unpublished or moved to another theme."
+          title={t("mobile.library.clipMissingTitle", "This clip isn't here")}
+          message={t("mobile.library.clipMissingMessage", "It may have been unpublished or moved to another theme.")}
           color={a.color}
-          actionLabel="Back to the library"
+          actionLabel={t("mobile.library.backToLibrary", "Back to the library")}
           onAction={() => (router.canGoBack() ? router.back() : router.replace("/library"))}
         />
       ) : q.isPending ? (

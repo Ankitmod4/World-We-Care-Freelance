@@ -2,6 +2,7 @@ import type { ColorValue } from "react-native";
 import { Tabs } from "expo-router";
 import { useDmUnread } from "@/features/messages";
 import { useUnreadCount } from "@/features/notifications";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { Icon, type IconName } from "@/ui";
 
@@ -12,6 +13,7 @@ function tabIcon(name: IconName) {
 /** Main tabs. Alerts and Profile draw their own Design.md headers. */
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const t = useT();
   const unread = useUnreadCount();
   const dmUnread = useDmUnread();
 
@@ -26,30 +28,31 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Feed", tabBarIcon: tabIcon("home") }} />
-      <Tabs.Screen name="discover" options={{ title: "Discover", headerShown: false, tabBarIcon: tabIcon("explore") }} />
+      <Tabs.Screen name="index" options={{ title: t("mobile.tabs.feed", "Feed"), tabBarIcon: tabIcon("home") }} />
+      <Tabs.Screen name="discover" options={{ title: t("mobile.tabs.discover", "Discover"), headerShown: false, tabBarIcon: tabIcon("explore") }} />
       <Tabs.Screen
         name="messages"
         options={{
-          title: "Messages",
+          title: t("mobile.tabs.messages", "Messages"),
           tabBarIcon: tabIcon("chat-bubble-outline"),
           tabBarBadge: dmUnread > 0 ? (dmUnread > 99 ? "99+" : dmUnread) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, color: colors.onDanger },
-          tabBarAccessibilityLabel: dmUnread > 0 ? `Messages, ${dmUnread} unread` : "Messages",
+          tabBarAccessibilityLabel:
+            dmUnread > 0 ? t("mobile.tabs.messagesUnreadA11y", "Messages, {count} unread", { count: dmUnread }) : t("mobile.tabs.messages", "Messages"),
         }}
       />
       <Tabs.Screen
         name="notifications"
         options={{
-          title: "Alerts",
+          title: t("mobile.tabs.alerts", "Alerts"),
           headerShown: false,
           tabBarIcon: tabIcon("notifications-none"),
           tabBarBadge: unread > 0 ? (unread > 99 ? "99+" : unread) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, color: colors.onDanger },
-          tabBarAccessibilityLabel: unread > 0 ? `Alerts, ${unread} unread` : "Alerts",
+          tabBarAccessibilityLabel: unread > 0 ? t("mobile.tabs.alertsUnreadA11y", "Alerts, {count} unread", { count: unread }) : t("mobile.tabs.alerts", "Alerts"),
         }}
       />
-      <Tabs.Screen name="profile" options={{ title: "Profile", headerShown: false, tabBarIcon: tabIcon("person-outline") }} />
+      <Tabs.Screen name="profile" options={{ title: t("mobile.tabs.profile", "Profile"), headerShown: false, tabBarIcon: tabIcon("person-outline") }} />
     </Tabs>
   );
 }

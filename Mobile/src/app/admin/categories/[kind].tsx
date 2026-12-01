@@ -11,6 +11,7 @@ import {
   useAdminMutation,
   useAdminQuery,
 } from "@/features/admin";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme, type AreaName } from "@/theme";
 import {
@@ -28,14 +29,64 @@ import {
   TextField,
 } from "@/ui";
 
-const KINDS: Record<CategoryKind, { title: string; noun: string; area: AreaName; emoji: string }> = {
-  article: { title: "Article categories 🗂️", noun: "articles", area: "journal", emoji: "📄" },
-  event: { title: "Event categories 🏷️", noun: "events", area: "events", emoji: "📅" },
-  gratitude: { title: "Gratitude categories 💛", noun: "entries", area: "notifications", emoji: "💛" },
-  hero: { title: "Hero categories ⭐", noun: "heroes", area: "social", emoji: "⭐" },
-  live: { title: "Live categories 🎥", noun: "streams", area: "live", emoji: "🎥" },
-  campaign: { title: "Campaign categories 📣", noun: "campaigns", area: "campaigns", emoji: "📣" },
-  petition: { title: "Petition categories 📜", noun: "petitions", area: "petitions", emoji: "📜" },
+/** `count`: "{count} articles"; `inUse`: the delete warning; `empty`: the empty-state hint. */
+const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: Msg; area: AreaName; emoji: string }> = {
+  article: {
+    title: msg("mobile.admin.categoriesArticleTitle", "Article categories 🗂️"),
+    count: msg("mobile.admin.categoriesArticleCount", "{count} articles"),
+    inUse: msg("mobile.admin.categoriesArticleInUse", "{count} articles use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.categoriesArticleEmpty", "Create one so members can file their articles."),
+    area: "journal",
+    emoji: "📄",
+  },
+  event: {
+    title: msg("mobile.admin.categoriesEventTitle", "Event categories 🏷️"),
+    count: msg("mobile.admin.categoriesEventCount", "{count} events"),
+    inUse: msg("mobile.admin.categoriesEventInUse", "{count} events use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.categoriesEventEmpty", "Create one so members can file their events."),
+    area: "events",
+    emoji: "📅",
+  },
+  gratitude: {
+    title: msg("mobile.admin.categoriesGratitudeTitle", "Gratitude categories 💛"),
+    count: msg("mobile.admin.categoriesGratitudeCount", "{count} entries"),
+    inUse: msg("mobile.admin.categoriesGratitudeInUse", "{count} entries use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.categoriesGratitudeEmpty", "Create one so members can file their entries."),
+    area: "notifications",
+    emoji: "💛",
+  },
+  hero: {
+    title: msg("mobile.admin.categoriesHeroTitle", "Hero categories ⭐"),
+    count: msg("mobile.admin.categoriesHeroCount", "{count} heroes"),
+    inUse: msg("mobile.admin.categoriesHeroInUse", "{count} heroes use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.categoriesHeroEmpty", "Create one so members can file their heroes."),
+    area: "social",
+    emoji: "⭐",
+  },
+  live: {
+    title: msg("mobile.admin.categoriesLiveTitle", "Live categories 🎥"),
+    count: msg("mobile.admin.categoriesLiveCount", "{count} streams"),
+    inUse: msg("mobile.admin.categoriesLiveInUse", "{count} streams use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.categoriesLiveEmpty", "Create one so members can file their streams."),
+    area: "live",
+    emoji: "🎥",
+  },
+  campaign: {
+    title: msg("mobile.admin.categoriesCampaignTitle", "Campaign categories 📣"),
+    count: msg("mobile.admin.categoriesCampaignCount", "{count} campaigns"),
+    inUse: msg("mobile.admin.categoriesCampaignInUse", "{count} campaigns use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.categoriesCampaignEmpty", "Create one so members can file their campaigns."),
+    area: "campaigns",
+    emoji: "📣",
+  },
+  petition: {
+    title: msg("mobile.admin.categoriesPetitionTitle", "Petition categories 📜"),
+    count: msg("mobile.admin.categoriesPetitionCount", "{count} petitions"),
+    inUse: msg("mobile.admin.categoriesPetitionInUse", "{count} petitions use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.categoriesPetitionEmpty", "Create one so members can file their petitions."),
+    area: "petitions",
+    emoji: "📜",
+  },
 };
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -48,6 +99,7 @@ function isKind(v: string | undefined): v is CategoryKind {
 export default function CategoriesScreen() {
   const { colors, spacing, radius } = useTheme();
   const { width } = useWindowDimensions();
+  const t = useT();
   const params = useLocalSearchParams<{ kind: string }>();
   const kind: CategoryKind = isKind(params.kind) ? params.kind : "article";
   const meta = KINDS[kind];
@@ -60,14 +112,17 @@ export default function CategoriesScreen() {
 
   const save = useAdminMutation(
     ({ id, v }: { id: string | null; v: AdminCategoryInput }) => (id ? categoriesAdmin.update(kind, id, v) : categoriesAdmin.create(kind, v)),
-    { success: "Category saved ✨", invalidate: [key], onSuccess: () => setEditing(null) },
+    { success: t("mobile.admin.categoriesSaved", "Category saved ✨"), invalidate: [key], onSuccess: () => setEditing(null) },
   );
   const toggle = useAdminMutation((c: AdminCategoryRow) => categoriesAdmin.update(kind, c.id, { ...toInput(c), isActive: !c.isActive }), {
-    success: "Updated.",
+    success: t("mobile.admin.categoriesUpdated", "Updated."),
     invalidate: [key],
   });
   const remove = useAdminMutation((id: string) => categoriesAdmin.remove(kind, id), {
-    success: (r) => (r.orphaned ? `Deleted. ${r.orphaned} entr${r.orphaned === 1 ? "y is" : "ies are"} now uncategorised.` : "Category deleted."),
+    success: (r) =>
+      r.orphaned
+        ? t.plural("mobile.admin.categoriesDeletedOrphaned", r.orphaned, { one: "Deleted. {count} entry is now uncategorised.", other: "Deleted. {count} entries are now uncategorised." })
+        : t("mobile.admin.categoriesDeleted", "Category deleted."),
     invalidate: [key],
   });
 
@@ -84,9 +139,9 @@ export default function CategoriesScreen() {
 
   const del = async (c: AdminCategoryRow) => {
     const ok = await confirmAction({
-      title: `Delete “${c.name}”?`,
-      message: c.count ? `${c.count} ${meta.noun} use it. They are kept but lose this category.` : "Nothing uses it yet.",
-      confirmText: "Delete",
+      title: t("mobile.admin.categoriesDeleteConfirmTitle", "Delete “{name}”?", { name: c.name }),
+      message: c.count ? t.msg(meta.inUse, { count: t.number(c.count) }) : t("mobile.admin.categoriesDeleteUnused", "Nothing uses it yet."),
+      confirmText: t("mobile.admin.categoriesDelete", "Delete"),
       destructive: true,
     });
     if (ok) remove.mutate(c.id);
@@ -95,8 +150,8 @@ export default function CategoriesScreen() {
   const v = editing?.v;
   const errors = v
     ? {
-        name: !v.name.trim() ? "Name is required." : undefined,
-        color: features.color && v.color && !HEX_RE.test(v.color) ? "Use a hex colour like #14B8A6." : undefined,
+        name: !v.name.trim() ? t("mobile.admin.categoriesNameRequired", "Name is required.") : undefined,
+        color: features.color && v.color && !HEX_RE.test(v.color) ? t("mobile.admin.categoriesColorInvalid", "Use a hex colour like #14B8A6.") : undefined,
       }
     : {};
   const invalid = !!errors.name || !!errors.color;
@@ -106,9 +161,13 @@ export default function CategoriesScreen() {
     <>
       <PageList
         area={meta.area}
-        title={meta.title}
-        subtitle={list.data ? `${list.data.length} categor${list.data.length === 1 ? "y" : "ies"} · sorted by order, then name` : undefined}
-        action={{ label: "New", icon: "add", onPress: () => setEditing({ id: null, v: { ...EMPTY, sortOrder: (list.data?.length ?? 0) * 10 } }) }}
+        title={t.msg(meta.title)}
+        subtitle={
+          list.data
+            ? t.plural("mobile.admin.categoriesSubtitle", list.data.length, { one: "{count} category · sorted by order, then name", other: "{count} categories · sorted by order, then name" })
+            : undefined
+        }
+        action={{ label: t("mobile.admin.categoriesNew", "New"), icon: "add", onPress: () => setEditing({ id: null, v: { ...EMPTY, sortOrder: (list.data?.length ?? 0) * 10 } }) }}
         data={list.data ?? []}
         keyExtractor={(c) => c.id}
         renderItem={({ item: c }) => {
@@ -127,17 +186,23 @@ export default function CategoriesScreen() {
                     </AppText>
                   ) : null}
                   <AppText variant="caption" style={{ color: colors.textSubtle }}>
-                    {c.count} {meta.noun}
-                    {c.secondary ? ` · ${c.secondary.value} ${c.secondary.label}` : ""} · order {c.sortOrder} · /{c.slug}
+                    {[
+                      t.msg(meta.count, { count: t.number(c.count) }),
+                      c.secondary ? t.msg(c.secondary.label, { count: t.number(c.secondary.value) }) : null,
+                      t("mobile.admin.categoriesOrder", "order {n}", { n: c.sortOrder }),
+                      `/${c.slug}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </AppText>
                 </View>
-                {c.isActive === false ? <StatusPill label="Hidden" color={statusColors.neutral} /> : null}
+                {c.isActive === false ? <StatusPill label={t("mobile.admin.categoriesHidden", "Hidden")} color={statusColors.neutral} /> : null}
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.sm }}>
-                <Button title="Edit" icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => setEditing({ id: c.id, v: toInput(c) })} />
+                <Button title={t("mobile.admin.categoriesEdit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => setEditing({ id: c.id, v: toInput(c) })} />
                 {features.active ? (
                   <Button
-                    title={c.isActive === false ? "Show in pickers" : "Hide from pickers"}
+                    title={c.isActive === false ? t("mobile.admin.categoriesShowInPickers", "Show in pickers") : t("mobile.admin.categoriesHideFromPickers", "Hide from pickers")}
                     icon={c.isActive === false ? "visibility" : "visibility-off"}
                     variant="tonal"
                     size="sm"
@@ -147,7 +212,7 @@ export default function CategoriesScreen() {
                     onPress={() => toggle.mutate(c)}
                   />
                 ) : null}
-                <Button title="Delete" icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void del(c)} />
+                <Button title={t("mobile.admin.categoriesDelete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void del(c)} />
               </View>
             </Card>
           );
@@ -159,7 +224,10 @@ export default function CategoriesScreen() {
           ) : list.isError ? (
             <ErrorView error={list.error} onRetry={() => list.refetch()} />
           ) : (
-            <EmptyState emoji={meta.emoji} title="No categories yet" message={`Create one so members can file their ${meta.noun}.`} color={a.color} actionLabel="New category" onAction={() => setEditing({ id: null, v: EMPTY })} />
+            <EmptyState emoji={meta.emoji} title={t("mobile.admin.categoriesEmptyTitle", "No categories yet")}
+              message={t.msg(meta.empty)}
+              color={a.color}
+              actionLabel={t("mobile.admin.categoriesNewCategory", "New category")} onAction={() => setEditing({ id: null, v: EMPTY })} />
           )
         }
         refreshing={list.isRefetching}
@@ -176,28 +244,40 @@ export default function CategoriesScreen() {
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <AppText variant="section" style={{ flex: 1 }}>
-                    {editing?.id ? "Edit category" : "New category"}
+                    {editing?.id ? t("mobile.admin.categoriesEditCategory", "Edit category") : t("mobile.admin.categoriesNewCategory", "New category")}
                   </AppText>
-                  <Pressable onPress={() => setEditing(null)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={spacing.md}>
+                  <Pressable onPress={() => setEditing(null)} accessibilityRole="button" accessibilityLabel={t("mobile.admin.categoriesClose", "Close")} hitSlop={spacing.md}>
                     <Icon name="close" size={22} />
                   </Pressable>
                 </View>
                 <View style={{ flexDirection: "row", gap: spacing.sm }}>
                   <View style={{ width: 96 }}>
-                    <TextField label="Emoji" value={v.emoji ?? ""} onChangeText={(t) => patch({ emoji: t.trim() ? t : null })} placeholder="🙂" maxLength={8} />
+                    <TextField label={t("mobile.admin.categoriesEmoji", "Emoji")} value={v.emoji ?? ""} onChangeText={(x) => patch({ emoji: x.trim() ? x : null })} placeholder="🙂" maxLength={8} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <TextField label="Name" value={v.name} onChangeText={(t) => patch({ name: t })} error={errors.name} hint={editing?.id ? "Renaming changes the URL slug." : undefined} />
+                    <TextField
+                      label={t("mobile.admin.categoriesName", "Name")}
+                      value={v.name}
+                      onChangeText={(x) => patch({ name: x })}
+                      error={errors.name}
+                      hint={editing?.id ? t("mobile.admin.categoriesRenameHint", "Renaming changes the URL slug.") : undefined}
+                    />
                   </View>
                 </View>
-                <TextField label="Description" value={v.description ?? ""} onChangeText={(t) => patch({ description: t.trim() ? t : null })} multiline placeholder="Optional" />
+                <TextField
+                  label={t("mobile.admin.categoriesDescription", "Description")}
+                  value={v.description ?? ""}
+                  onChangeText={(x) => patch({ description: x.trim() ? x : null })}
+                  multiline
+                  placeholder={t("mobile.admin.categoriesOptional", "Optional")}
+                />
                 <View style={{ flexDirection: "row", gap: spacing.sm }}>
                   {features.color ? (
                     <View style={{ flex: 1 }}>
                       <TextField
-                        label="Colour"
+                        label={t("mobile.admin.categoriesColour", "Colour")}
                         value={v.color ?? ""}
-                        onChangeText={(t) => patch({ color: t.trim() ? t.trim() : null })}
+                        onChangeText={(x) => patch({ color: x.trim() ? x.trim() : null })}
                         placeholder="#14B8A6"
                         autoCapitalize="none"
                         error={errors.color}
@@ -206,18 +286,18 @@ export default function CategoriesScreen() {
                     </View>
                   ) : null}
                   <View style={{ width: 120 }}>
-                    <TextField label="Order" value={String(v.sortOrder)} onChangeText={(t) => patch({ sortOrder: Number(t.replace(/[^\d-]/g, "")) || 0 })} keyboardType="number-pad" />
+                    <TextField label={t("mobile.admin.categoriesOrderLabel", "Order")} value={String(v.sortOrder)} onChangeText={(x) => patch({ sortOrder: Number(x.replace(/[^\d-]/g, "")) || 0 })} keyboardType="number-pad" />
                   </View>
                 </View>
-                {features.active ? <Checkbox checked={v.isActive} onChange={(c) => patch({ isActive: c })} label="Show in members' pickers" /> : null}
+                {features.active ? <Checkbox checked={v.isActive} onChange={(c) => patch({ isActive: c })} label={t("mobile.admin.categoriesShowInMemberPickers", "Show in members' pickers")} /> : null}
                 {features.active && !editing?.id && (kind === "gratitude" || kind === "hero") ? (
                   <AppText variant="caption" tone="muted">
-                    New categories start visible; you can hide them after saving.
+                    {t("mobile.admin.categoriesStartVisibleHint", "New categories start visible; you can hide them after saving.")}
                   </AppText>
                 ) : null}
                 <GradientButton
-                  title={editing?.id ? "Save category" : "Create category"}
-                  loadingTitle="Saving…"
+                  title={editing?.id ? t("mobile.admin.categoriesSave", "Save category") : t("mobile.admin.categoriesCreate", "Create category")}
+                  loadingTitle={t("mobile.admin.categoriesSaving", "Saving…")}
                   loading={save.isPending}
                   disabled={invalid}
                   gradient={[a.strong, a.deep]}

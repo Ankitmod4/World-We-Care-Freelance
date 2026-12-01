@@ -4,6 +4,7 @@
  * enforces every one of these; the app only hides or disables what it would
  * refuse, so a moderator isn't offered buttons that end in a 403.
  */
+import { getT, msg } from "@/lib/i18n";
 import type { AdminCore } from "@/types/api-types";
 
 export type AdminRole = AdminCore.AdminRole;
@@ -39,4 +40,21 @@ export function adminCan(role: AdminRole | null | undefined, perm: AdminPermissi
   return !!role && RULES[perm].includes(role);
 }
 
-export const ROLE_LABEL: Record<AdminRole, string> = { OWNER: "Owner", ADMIN: "Admin", MODERATOR: "Moderator" };
+const ROLE_MSG = {
+  OWNER: msg("mobile.admin.role.owner", "Owner"),
+  ADMIN: msg("mobile.admin.role.admin", "Admin"),
+  MODERATOR: msg("mobile.admin.role.moderator", "Moderator"),
+} as const;
+
+/** Role → label in the app language (getters translate at read time; see docs/i18n.md). */
+export const ROLE_LABEL: Readonly<Record<AdminRole, string>> = {
+  get OWNER() {
+    return getT().msg(ROLE_MSG.OWNER);
+  },
+  get ADMIN() {
+    return getT().msg(ROLE_MSG.ADMIN);
+  },
+  get MODERATOR() {
+    return getT().msg(ROLE_MSG.MODERATOR);
+  },
+};

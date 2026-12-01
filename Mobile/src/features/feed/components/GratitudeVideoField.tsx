@@ -9,6 +9,7 @@ import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { checkVideoLimits, pickMemberVideo, uploadMemberVideo, videoApi, waitForMemberVideo } from "@/features/media";
 import { errorMessage } from "@/lib/api";
+import { useT, type TFunction } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, statusColors, useTheme } from "@/theme";
 import { AppText, Button, Icon } from "@/ui";
@@ -34,13 +35,16 @@ export interface GratitudeVideoFieldProps {
 
 const discard = (id: string) => void videoApi.discard(id).catch(() => undefined);
 
-function eta(s: number | null) {
-  if (!s || s <= 0) return "";
-  return s < 60 ? ` · about ${s}s left` : ` · about ${Math.ceil(s / 60)} min left`;
+function converting(t: TFunction, s: number | null) {
+  if (!s || s <= 0) return t("mobile.media.converting", "Converting so it plays everywhere");
+  return s < 60
+    ? t("mobile.media.convertingSec", "Converting so it plays everywhere · about {sec}s left", { sec: s })
+    : t("mobile.media.convertingMin", "Converting so it plays everywhere · about {min} min left", { min: Math.ceil(s / 60) });
 }
 
 export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color, textColor }: GratitudeVideoFieldProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const poll = useRef<{ cancelled: boolean } | null>(null);
   const assetId = useRef<string | null>(null);
@@ -85,7 +89,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
     try {
       id = await uploadMemberVideo(v);
     } catch (e) {
-      if (mounted.current) setPhase({ kind: "failed", id: null, error: errorMessage(e, "The upload did not finish. Please try again.") });
+      if (mounted.current) setPhase({ kind: "failed", id: null, error: errorMessage(e, t("mobile.media.uploadUnfinished", "The upload did not finish. Please try again.")) });
       return;
     }
     assetId.current = id;
@@ -103,7 +107,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
         setPhase({ kind: "ready", id, status: s });
         onChange(id);
       } else {
-        setPhase({ kind: "failed", id, error: s.error ?? "Something went wrong while converting that video." });
+        setPhase({ kind: "failed", id, error: s.error ? t.server(s.error) : t("mobile.media.convertFailed", "Something went wrong while converting that video.") });
       }
     } catch {
       // cancelled
@@ -117,15 +121,15 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
       <Pressable
         onPress={() => void choose()}
         accessibilityRole="button"
-        accessibilityLabel="Add a video"
+        accessibilityLabel={t("mobile.media.addVideo", "Add a video")}
         style={({ pressed }) => [box, { borderStyle: "dashed", aspectRatio: 16 / 9, maxHeight: 240, alignItems: "center", justifyContent: "center", gap: spacing.xs, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
       >
         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha(color, "26") }}>
           <Icon name="videocam" size={22} color={textColor} />
         </View>
-        <AppText variant="label">Add a video</AppText>
+        <AppText variant="label">{t("mobile.media.addVideo", "Add a video")}</AppText>
         <AppText variant="caption" tone="muted" align="center">
-          We convert it so it plays on every device.
+          {t("mobile.media.addVideoHint", "We convert it so it plays on every device.")}
         </AppText>
       </Pressable>
     );
@@ -136,17 +140,17 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
     return (
       <View style={{ gap: spacing.xs }}>
         <View style={[box, { borderWidth: 0, aspectRatio: 16 / 9, maxHeight: 260, alignItems: "center", justifyContent: "center" }]}>
-          {poster ? <Image source={poster} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" accessibilityLabel="Video thumbnail" /> : null}
+          {poster ? <Image source={poster} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" accessibilityLabel={t("mobile.media.videoThumbnail", "Video thumbnail")} /> : null}
           <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: colors.glassOnMedia }}>
             <Icon name="play-arrow" size={30} color={colors.onHero} />
           </View>
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.surface }}>
             <AppText variant="caption" style={{ color: statusColors.success, fontWeight: "700" }}>
-              ✓ Ready
+              {t("mobile.media.ready", "✓ Ready")}
             </AppText>
           </View>
         </View>
-        <Button title="Remove video" icon="delete-outline" variant="ghost" size="sm" color={colors.danger} onPress={reset} style={{ alignSelf: "flex-end" }} />
+        <Button title={t("mobile.media.removeVideo", "Remove video")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} onPress={reset} style={{ alignSelf: "flex-end" }} />
       </View>
     );
   }
@@ -155,12 +159,12 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
     return (
       <View style={[box, { padding: spacing.md, gap: spacing.sm, borderColor: alpha(statusColors.danger, "66"), backgroundColor: alpha(statusColors.danger, "0F") }]}>
         <AppText variant="label" style={{ color: statusColors.danger, fontWeight: "700" }}>
-          That video didn't work
+          {t("mobile.media.videoFailedTitle", "That video didn't work")}
         </AppText>
         <AppText variant="caption">{phase.error}</AppText>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <Button
-            title="Try another video"
+            title={t("mobile.media.tryAnotherVideo", "Try another video")}
             icon="refresh"
             size="sm"
             color={color}
@@ -169,7 +173,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
               void choose();
             }}
           />
-          <Button title="Remove" variant="ghost" size="sm" color={colors.textMuted} onPress={reset} />
+          <Button title={t("mobile.media.remove", "Remove")} variant="ghost" size="sm" color={colors.textMuted} onPress={reset} />
         </View>
       </View>
     );
@@ -178,7 +182,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
   // uploading / processing
   const st = phase.kind === "processing" ? phase.status : null;
   const percent = st ? Math.max(0, Math.min(100, st.percent)) : 0;
-  const label = phase.kind === "uploading" ? "Uploading your video…" : st?.message ?? "Waiting for a slot…";
+  const label = phase.kind === "uploading" ? t("mobile.media.uploadingVideo", "Uploading your video…") : st?.message ? t.server(st.message) : t("mobile.media.waitingSlot", "Waiting for a slot…");
   return (
     <View style={[box, { padding: spacing.md, gap: spacing.sm }]} accessibilityLiveRegion="polite">
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
@@ -201,9 +205,9 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
         <View style={{ height: 8, width: phase.kind === "uploading" ? "35%" : `${Math.max(4, percent)}%`, borderRadius: radius.pill, backgroundColor: color }} />
       </View>
       <AppText variant="caption" tone="muted">
-        {phase.kind === "uploading" ? `Sending ${phase.name} — keep the app open.` : `Converting so it plays everywhere${eta(st?.etaSeconds ?? null)}`}
+        {phase.kind === "uploading" ? t("mobile.media.sendingFile", "Sending {name} — keep the app open.", { name: phase.name }) : converting(t, st?.etaSeconds ?? null)}
       </AppText>
-      <Button title="Cancel" icon="close" variant="ghost" size="sm" color={colors.textMuted} onPress={reset} style={{ alignSelf: "flex-end" }} disabled={phase.kind === "uploading"} />
+      <Button title={t("mobile.common.cancel", "Cancel")} icon="close" variant="ghost" size="sm" color={colors.textMuted} onPress={reset} style={{ alignSelf: "flex-end" }} disabled={phase.kind === "uploading"} />
     </View>
   );
 }

@@ -15,6 +15,7 @@ import { CountryPicker, useSession } from "@/features/auth";
 import { feedApi } from "@/features/feed";
 import { checkVideoLimits, pickImage, pickMemberVideo, uploadImage, uploadMemberVideo, videoApi, waitForMemberVideo } from "@/features/media";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
+import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
@@ -39,16 +40,20 @@ type VideoState =
   | { phase: "ready"; id: string; status: Feed.FeedVideoStatusResponse }
   | { phase: "failed"; id: string | null; error: string };
 
-const MARKERS: { marker: string; icon: IconName; label: string }[] = [
-  { marker: "**", icon: "format-bold", label: "Bold" },
-  { marker: "*", icon: "format-italic", label: "Italic" },
-  { marker: "~~", icon: "strikethrough-s", label: "Strikethrough" },
+const MARKERS: { marker: string; icon: IconName; label: Msg }[] = [
+  { marker: "**", icon: "format-bold", label: msg("mobile.post.bold", "Bold") },
+  { marker: "*", icon: "format-italic", label: msg("mobile.post.italic", "Italic") },
+  { marker: "~~", icon: "strikethrough-s", label: msg("mobile.post.strikethrough", "Strikethrough") },
 ];
 
-const verifyMessage = (e: unknown) => (isApiError(e) && e.status === 403 ? "Verify your email to upload video." : errorMessage(e));
+const verifyMessage = (e: unknown) => {
+  const t = getT();
+  return isApiError(e) && e.status === 403 ? t("mobile.post.verifyForVideo", "Verify your email to upload video.") : errorMessage(e);
+};
 
 export default function NewPostScreen() {
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   const a = useArea("feed");
   const live = useArea("live");
   const qc = useQueryClient();
@@ -86,22 +91,28 @@ export default function NewPostScreen() {
   const hasMedia = photos.length > 0 || video.phase !== "idle";
   const blocker =
     trimmed.length > BODY_MAX
-      ? `${(trimmed.length - BODY_MAX).toLocaleString()} characters over the limit`
+      ? t.plural("mobile.post.overLimit", trimmed.length - BODY_MAX, { one: "{count} character over the limit", other: "{count} characters over the limit" })
       : !trimmed && !hasMedia
-        ? "Write something, or add a photo or video."
+        ? t("mobile.post.needContent", "Write something, or add a photo or video.")
         : uploadingPhotos
-          ? "Photos are still uploading…"
+          ? t("mobile.post.photosUploading", "Photos are still uploading…")
           : video.phase === "uploading"
-            ? "Your video is still uploading…"
+            ? t("mobile.post.videoUploading", "Your video is still uploading…")
             : video.phase === "processing"
-              ? "Your video is still processing — wait for it to finish."
+              ? t("mobile.post.videoProcessing", "Your video is still processing — wait for it to finish.")
               : video.phase === "failed"
-                ? "Remove the video that didn't work to continue."
+                ? t("mobile.post.videoFailedBlocker", "Remove the video that didn't work to continue.")
                 : null;
   const dirty = !!trimmed || hasMedia;
 
   const disablePrevention = usePreventRemove(dirty && !posted.current, ({ repeat }) => {
-    void confirmAction({ title: "Discard this post?", message: "Your text, photos and video will be lost.", confirmText: "Discard", cancelText: "Keep editing", destructive: true }).then((ok) => {
+    void confirmAction({
+      title: t("mobile.post.discardTitle", "Discard this post?"),
+      message: t("mobile.post.discardMessage", "Your text, photos and video will be lost."),
+      confirmText: t("mobile.post.discard", "Discard"),
+      cancelText: t("mobile.post.keepEditing", "Keep editing"),
+      destructive: true,
+    }).then((ok) => {
       if (ok) repeat();
     });
   });
@@ -127,7 +138,7 @@ export default function NewPostScreen() {
 
   /* photos */
   const addPhoto = useCallback(async () => {
-    if (photos.length >= MAX_IMAGES) return toast(`Up to ${MAX_IMAGES} photos per post.`, "info");
+    if (photos.length >= MAX_IMAGES) return toast(t("mobile.post.maxPhotos", "Up to {max} photos per post.", { max: MAX_IMAGES }), "info");
     const picked = await pickImage([4, 3]);
     if (!picked) return;
     const key = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -139,7 +150,7 @@ export default function NewPostScreen() {
       setPhotos((list) => list.filter((p) => p.key !== key));
       toast(errorMessage(e), "error");
     }
-  }, [photos.length]);
+  }, [photos.length, t]);
 
   /* video */
   const removeVideo = useCallback(() => {
@@ -192,11 +203,11 @@ export default function NewPostScreen() {
       );
       if (gen.current !== mine) return;
       if (done.status === "READY") setVideo({ phase: "ready", id, status: done });
-      else setVideo({ phase: "failed", id, error: done.error ?? "Couldn't convert this video. Try another one." });
+      else setVideo({ phase: "failed", id, error: done.error ? t.server(done.error) : t("mobile.post.convertFailed", "Couldn't convert this video. Try another one.") });
     } catch {
       // Cancelled (screen closed or removed).
     }
-  }, [limits.data, qc, video.phase]);
+  }, [limits.data, qc, video.phase, t]);
 
   /* "Photo" / "Video" quick buttons on the feed open the picker straight away */
   const pickers = useRef({ addPhoto, addVideo });
@@ -204,8 +215,8 @@ export default function NewPostScreen() {
   useEffect(() => {
     if (attach !== "photo" && attach !== "video") return;
     // Let the modal finish presenting before the system picker opens on top of it.
-    const t = setTimeout(() => void (attach === "photo" ? pickers.current.addPhoto() : pickers.current.addVideo()), 450);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void (attach === "photo" ? pickers.current.addPhoto() : pickers.current.addVideo()), 450);
+    return () => clearTimeout(timer);
   }, [attach]);
 
   const submit = async () => {
@@ -224,7 +235,7 @@ export default function NewPostScreen() {
       disablePrevention();
       void qc.invalidateQueries({ queryKey: queryKeys.feed.all });
       void qc.invalidateQueries({ queryKey: queryKeys.profile.myPosts });
-      toast(anon ? "Shared anonymously 🎉" : "Posted to the community 🎉", "success");
+      toast(anon ? t("mobile.post.sharedAnonymously", "Shared anonymously 🎉") : t("mobile.post.posted", "Posted to the community 🎉"), "success");
       router.back();
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -233,20 +244,20 @@ export default function NewPostScreen() {
     }
   };
 
-  const status = blocker ?? (anon ? "Ready to share anonymously ✨" : "Ready to share ✨");
+  const status = blocker ?? (anon ? t("mobile.post.readyAnonymous", "Ready to share anonymously ✨") : t("mobile.post.ready", "Ready to share ✨"));
   const tone = blocker ? (trimmed.length > BODY_MAX || video.phase === "failed" ? "danger" : "muted") : "success";
   const over = trimmed.length > BODY_MAX;
 
   return (
     <Page
       area="feed"
-      title="Share a post ✍️"
-      subtitle="Posts go live right away. Be kind 💛"
+      title={t("mobile.post.title", "Share a post ✍️")}
+      subtitle={t("mobile.post.subtitle", "Posts go live right away. Be kind 💛")}
       back
       onBack={() => router.back()}
       footer={
         <StickyBar status={status} statusTone={tone}>
-          <GradientButton title="Share" icon="send" loadingTitle="Sharing…" loading={sending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
+          <GradientButton title={t("mobile.post.share", "Share")} icon="send" loadingTitle={t("mobile.post.sharing", "Sharing…")} loading={sending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
         </StickyBar>
       }
     >
@@ -254,9 +265,9 @@ export default function NewPostScreen() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <Avatar uri={user?.avatarUrl} name={user?.displayName} anonymous={anon} size={44} color={a.color} />
         <View style={{ flex: 1 }}>
-          <AppText variant="label">{anon ? "Anonymous member" : user?.displayName ?? "You"}</AppText>
+          <AppText variant="label">{anon ? t("mobile.feed.anonymousMember", "Anonymous member") : user?.displayName ?? t("mobile.post.you", "You")}</AppText>
           <AppText variant="caption" tone="muted">
-            {anon ? "Your name and photo are hidden on this post." : "Posting to the community feed"}
+            {anon ? t("mobile.post.anonHidden", "Your name and photo are hidden on this post.") : t("mobile.post.postingToFeed", "Posting to the community feed")}
           </AppText>
         </View>
       </View>
@@ -266,14 +277,14 @@ export default function NewPostScreen() {
         <TextInput
           ref={inputRef}
           value={body}
-          onChangeText={(t) => setBody(t.slice(0, BODY_MAX + 200))}
+          onChangeText={(v) => setBody(v.slice(0, BODY_MAX + 200))}
           onSelectionChange={onSelectionChange}
           selection={forcedSel}
           multiline
           autoFocus={!attach}
-          placeholder="What's on your mind? Share a win, a worry or a thank-you…"
+          placeholder={t("mobile.post.placeholder", "What's on your mind? Share a win, a worry or a thank-you…")}
           placeholderTextColor={colors.textSubtle}
-          accessibilityLabel="Post text"
+          accessibilityLabel={t("mobile.feed.postTextA11y", "Post text")}
           style={[typography.body, { minHeight: 180, fontSize: 17, lineHeight: 25, color: colors.text, textAlignVertical: "top" }]}
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm }}>
@@ -282,7 +293,7 @@ export default function NewPostScreen() {
               key={m.marker}
               onPress={() => format(m.marker)}
               accessibilityRole="button"
-              accessibilityLabel={`${m.label}: wrap the selected text`}
+              accessibilityLabel={t("mobile.post.formatA11y", "{format}: wrap the selected text", { format: t.msg(m.label) })}
               style={({ pressed }) => ({ width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? alpha(a.color, "26") : alpha(a.color, "12") })}
             >
               <Icon name={m.icon} size={22} color={a.text} />
@@ -290,7 +301,7 @@ export default function NewPostScreen() {
           ))}
           <View style={{ flex: 1 }} />
           <AppText variant="caption" style={{ color: over ? colors.danger : trimmed.length > BODY_MAX * 0.9 ? statusColors.warning : colors.textMuted, fontWeight: "600" }} accessibilityLiveRegion="polite">
-            {`${trimmed.length.toLocaleString()}/${BODY_MAX.toLocaleString()}`}
+            {`${t.number(trimmed.length)}/${t.number(BODY_MAX)}`}
           </AppText>
         </View>
       </Card>
@@ -298,12 +309,12 @@ export default function NewPostScreen() {
       {/* photos */}
       <View style={{ gap: spacing.sm }}>
         <AppText variant="label" tone="muted">
-          {`Photos · ${photos.length}/${MAX_IMAGES}`}
+          {t("mobile.post.photosCount", "Photos · {count}/{max}", { count: photos.length, max: MAX_IMAGES })}
         </AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {photos.map((p, i) => (
             <View key={p.key} style={{ width: 96, height: 96, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceMuted }}>
-              <Image source={p.url ? mediaUrl(p.url) : p.uri} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={`Photo ${i + 1}`} />
+              <Image source={p.url ? mediaUrl(p.url) : p.uri} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={t("mobile.post.photoN", "Photo {n}", { n: i + 1 })} />
               {!p.url ? (
                 <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", backgroundColor: colors.scrim }}>
                   <ActivityIndicator color={colors.onHero} />
@@ -312,7 +323,7 @@ export default function NewPostScreen() {
               <Pressable
                 onPress={() => setPhotos((list) => list.filter((x) => x.key !== p.key))}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove photo ${i + 1}`}
+                accessibilityLabel={t("mobile.post.removePhotoN", "Remove photo {n}", { n: i + 1 })}
                 hitSlop={10}
                 style={{ position: "absolute", top: 4, right: 4, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.glassOnMedia }}
               >
@@ -324,7 +335,7 @@ export default function NewPostScreen() {
             <Pressable
               onPress={() => void addPhoto()}
               accessibilityRole="button"
-              accessibilityLabel="Add a photo"
+              accessibilityLabel={t("mobile.post.addPhotoA11y", "Add a photo")}
               style={({ pressed }) => ({
                 width: 96,
                 height: 96,
@@ -340,7 +351,7 @@ export default function NewPostScreen() {
             >
               <Icon name="add-photo-alternate" size={26} color={a.text} />
               <AppText variant="caption" style={{ color: a.text, fontWeight: "600" }}>
-                Add photo
+                {t("mobile.post.addPhoto", "Add photo")}
               </AppText>
             </Pressable>
           ) : null}
@@ -350,13 +361,13 @@ export default function NewPostScreen() {
       {/* video */}
       <View style={{ gap: spacing.sm }}>
         <AppText variant="label" tone="muted">
-          Video
+          {t("mobile.post.video", "Video")}
         </AppText>
         {video.phase === "idle" ? (
           <Pressable
             onPress={() => void addVideo()}
             accessibilityRole="button"
-            accessibilityLabel="Add a video"
+            accessibilityLabel={t("mobile.media.addVideo", "Add a video")}
             style={({ pressed }) => ({
               flexDirection: "row",
               alignItems: "center",
@@ -374,9 +385,13 @@ export default function NewPostScreen() {
               <Icon name="videocam" size={22} color={live.text} />
             </View>
             <View style={{ flex: 1 }}>
-              <AppText variant="label">Add a video 🎬</AppText>
+              <AppText variant="label">{t("mobile.post.addVideoEmoji", "Add a video 🎬")}</AppText>
               <AppText variant="caption" tone="muted">
-                {limits.data ? `One video, up to ${limits.data.maxMB} MB${limits.data.maxSeconds ? ` · ${Math.round(limits.data.maxSeconds / 60) || 1} min` : ""}` : "One video per post"}
+                {limits.data
+                  ? limits.data.maxSeconds
+                    ? t("mobile.post.videoLimitsMin", "One video, up to {mb} MB · {min} min", { mb: t.number(limits.data.maxMB), min: Math.round(limits.data.maxSeconds / 60) || 1 })
+                    : t("mobile.post.videoLimits", "One video, up to {mb} MB", { mb: t.number(limits.data.maxMB) })
+                  : t("mobile.post.oneVideo", "One video per post")}
               </AppText>
             </View>
           </Pressable>
@@ -392,25 +407,25 @@ export default function NewPostScreen() {
             🕶️
           </AppText>
           <View style={{ flex: 1 }}>
-            <AppText variant="label">Post anonymously</AppText>
+            <AppText variant="label">{t("mobile.post.anonymous", "Post anonymously")}</AppText>
             <AppText variant="caption" tone="muted">
-              Shows as "Anonymous member" with no photo or profile link.
+              {t("mobile.post.anonymousHint", "Shows as \"Anonymous member\" with no photo or profile link.")}
             </AppText>
           </View>
           <Switch
             value={anon}
             onValueChange={setAnon}
-            accessibilityLabel="Post anonymously"
+            accessibilityLabel={t("mobile.post.anonymous", "Post anonymously")}
             trackColor={{ false: colors.borderStrong, true: a.strong }}
             thumbColor={colors.surface}
           />
         </View>
         <CountryPicker value={countryId} onChange={setCountryId} />
         {countryId ? (
-          <Button title="No country" variant="ghost" size="sm" color={colors.textMuted} icon="close" onPress={() => setCountryId("")} />
+          <Button title={t("mobile.post.noCountry", "No country")} variant="ghost" size="sm" color={colors.textMuted} icon="close" onPress={() => setCountryId("")} />
         ) : (
           <AppText variant="caption" tone="muted">
-            Optional — lets people find posts from their country.
+            {t("mobile.post.countryHint", "Optional — lets people find posts from their country.")}
           </AppText>
         )}
       </Card>
@@ -420,19 +435,33 @@ export default function NewPostScreen() {
 
 function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "idle" }>; onRemove: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const live = useArea("live");
   const failed = video.phase === "failed";
   const ready = video.phase === "ready";
   const s = video.phase === "processing" ? video.status : video.phase === "ready" ? video.status : null;
   const percent = ready ? 100 : s ? Math.max(0, Math.min(99, s.percent)) : 0;
-  const title = failed ? "That video didn't work" : ready ? "Video ready ✓" : video.phase === "uploading" ? "Uploading your video…" : s?.message || "Waiting for a slot…";
+  const title = failed
+    ? t("mobile.media.videoFailedTitle", "That video didn't work")
+    : ready
+      ? t("mobile.post.videoReady", "Video ready ✓")
+      : video.phase === "uploading"
+        ? t("mobile.media.uploadingVideo", "Uploading your video…")
+        : s?.message
+          ? t.server(s.message)
+          : t("mobile.media.waitingSlot", "Waiting for a slot…");
+  const eta = s?.etaSeconds
+    ? s.etaSeconds < 60
+      ? t("mobile.media.aboutSecLeft", "about {sec}s left", { sec: s.etaSeconds })
+      : t("mobile.media.aboutMinLeft", "about {min} min left", { min: Math.round(s.etaSeconds / 60) })
+    : null;
   const sub = failed
     ? video.error
     : ready
-      ? "It will play on every device."
+      ? t("mobile.post.videoReadyHint", "It will play on every device.")
       : video.phase === "uploading"
-        ? "Keep this screen open until it finishes."
-        : `${percent}%${s?.etaSeconds ? ` · about ${s.etaSeconds < 60 ? `${s.etaSeconds}s` : `${Math.round(s.etaSeconds / 60)} min`} left` : ""}${s?.stage ? ` · ${s.stage}` : ""}`;
+        ? t("mobile.post.keepOpen", "Keep this screen open until it finishes.")
+        : [`${percent}%`, eta, s?.stage].filter(Boolean).join(" · ");
   const poster = ready ? mediaUrl(video.status.posterUrl) : undefined;
   const tint = failed ? colors.danger : ready ? statusColors.success : live.color;
 
@@ -440,7 +469,7 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
     <View style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(tint, "55"), backgroundColor: alpha(tint, "0F"), padding: spacing.md, gap: spacing.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         {poster ? (
-          <Image source={poster} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted }} contentFit="cover" accessibilityLabel="Video poster" />
+          <Image source={poster} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted }} contentFit="cover" accessibilityLabel={t("mobile.post.videoPoster", "Video poster")} />
         ) : (
           <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha(tint, "26") }}>
             {failed ? <Icon name="error-outline" size={22} color={colors.danger} /> : ready ? <Icon name="check-circle" size={22} color={tint} /> : <ActivityIndicator color={live.color} />}
@@ -459,13 +488,15 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
         <View
           accessibilityRole="progressbar"
           accessibilityValue={video.phase === "uploading" ? undefined : { min: 0, max: 100, now: percent }}
-          accessibilityLabel="Video progress"
+          accessibilityLabel={t("mobile.post.videoProgress", "Video progress")}
           style={{ height: 8, borderRadius: 4, backgroundColor: colors.surfaceHover, overflow: "hidden" }}
         >
           <View style={{ width: video.phase === "uploading" ? "35%" : `${Math.max(4, percent)}%`, height: "100%", borderRadius: 4, backgroundColor: live.color }} />
         </View>
       ) : null}
-      <Button title={failed ? "Remove and try another" : ready ? "Remove video" : "Cancel upload"} variant="secondary" size="sm" color={failed ? colors.danger : live.color} icon="delete-outline" onPress={onRemove} />
+      <Button
+        title={failed ? t("mobile.post.removeAndRetry", "Remove and try another") : ready ? t("mobile.media.removeVideo", "Remove video") : t("mobile.post.cancelUpload", "Cancel upload")}
+        variant="secondary" size="sm" color={failed ? colors.danger : live.color} icon="delete-outline" onPress={onRemove} />
     </View>
   );
 }

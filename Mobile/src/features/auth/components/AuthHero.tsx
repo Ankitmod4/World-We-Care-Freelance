@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Icon } from "@/ui";
 
@@ -29,6 +30,7 @@ export interface AuthHeroProps {
 /** Gradient brand header used by the sign-in and sign-up screens. */
 export function AuthHero({ compact = false, underStatusBar = true, minHeight, onBack }: AuthHeroProps) {
   const { colors, spacing, radius, typography } = useTheme();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const top = underStatusBar ? insets.top : 0;
   const logoSize = spacing.xxxl + spacing.lg; // 64
@@ -72,7 +74,7 @@ export function AuthHero({ compact = false, underStatusBar = true, minHeight, on
         <Pressable
           onPress={onBack}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("mobile.auth.goBack", "Go back")}
           hitSlop={spacing.sm}
           style={({ pressed }) => ({
             position: "absolute",
@@ -113,7 +115,7 @@ export function AuthHero({ compact = false, underStatusBar = true, minHeight, on
         World We Care
       </AppText>
       <AppText variant="caption" align="center" style={{ color: colors.onHeroMuted }}>
-        Share, support and care for each other.
+        {t("mobile.auth.tagline", "Share, support and care for each other.")}
       </AppText>
     </LinearGradient>
   );

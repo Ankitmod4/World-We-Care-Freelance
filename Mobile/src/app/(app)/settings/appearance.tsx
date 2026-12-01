@@ -2,18 +2,21 @@ import { useEffect } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { THEMES, TONES, useAppearance, useLocalAccountPrefs, useSaveAppearance } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
+import { msg, useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
 import { AppText, Button, Card, Chip, Icon, Page, SegmentedControl, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
 
-const MODES: readonly { value: AppearanceMode; label: string }[] = [
-  { value: "dark", label: "🌙 Dark" },
-  { value: "light", label: "☀️ Light" },
-  { value: "system", label: "📱 Device" },
-];
+const MODES = [
+  { value: "dark", label: msg("mobile.settings.modeDarkOption", "🌙 Dark") },
+  { value: "light", label: msg("mobile.settings.modeLightOption", "☀️ Light") },
+  { value: "system", label: msg("mobile.settings.modeDeviceOption", "📱 Device") },
+] as const;
 
 export default function AppearanceScreen() {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
+  const modes = MODES.map((m) => ({ value: m.value as AppearanceMode, label: t.msg(m.label) }));
   const a = useArea("journal");
   const mode = useThemeStore((s) => s.mode);
   const setMode = useThemeStore((s) => s.setMode);
@@ -35,65 +38,65 @@ export default function AppearanceScreen() {
   const persist = (body: Account.AccountAppearanceRequest, message: string) =>
     save.mutate(body, {
       onSuccess: () => toast(message, "success"),
-      onError: (e) => toast(`Saved on this device only. ${errorMessage(e)}`, "error"),
+      onError: (e) => toast(t("mobile.settings.savedDeviceOnly", "Saved on this device only. {error}", { error: errorMessage(e) }), "error"),
     });
 
   const chooseMode = (m: AppearanceMode) => {
     setMode(m);
-    persist({ appearanceMode: m }, "Appearance saved ✨");
+    persist({ appearanceMode: m }, t("mobile.settings.appearanceSaved", "Appearance saved ✨"));
   };
 
   const chooseTheme = (id: Account.AccountThemeId) => {
     setPrefs({ themeId: id });
-    persist({ colorThemeId: id }, "Theme saved for the website ✨");
+    persist({ colorThemeId: id }, t("mobile.settings.themeSaved", "Theme saved for the website ✨"));
   };
 
   const chooseTone = (tone: Account.AccountBrandTone) => {
     setPrefs({ tone });
-    persist({ brandTone: tone }, "Tone saved for the website ✨");
+    persist({ brandTone: tone }, t("mobile.settings.toneSaved", "Tone saved for the website ✨"));
   };
 
   return (
-    <Page area="journal" title="Appearance 🎨" subtitle="Make it feel like yours." refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
+    <Page area="journal" title={t("mobile.settings.appearanceTitle", "Appearance 🎨")} subtitle={t("mobile.settings.appearanceSubtitle", "Make it feel like yours.")} refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
       {server.isLoading ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLiveRegion="polite">
           <ActivityIndicator color={a.strong} />
           <AppText variant="caption" tone="muted">
-            Loading your saved choices…
+            {t("mobile.settings.appearanceLoading", "Loading your saved choices…")}
           </AppText>
         </View>
       ) : server.isError ? (
         <Card padding={spacing.lg}>
           <AppText variant="caption" tone="muted">
-            Couldn't load your saved choices, so this shows what this device remembers. {errorMessage(server.error)}
+            {t("mobile.settings.appearanceLoadFailed", "Couldn't load your saved choices, so this shows what this device remembers. {error}", { error: errorMessage(server.error) })}
           </AppText>
-          <Button title="Try again" variant="secondary" size="sm" color={a.strong} onPress={() => void server.refetch()} />
+          <Button title={t("mobile.settings.tryAgain", "Try again")} variant="secondary" size="sm" color={a.strong} onPress={() => void server.refetch()} />
         </Card>
       ) : null}
 
       <Card padding={spacing.lg}>
-        <AppText variant="cardTitle">Light or dark</AppText>
-        <SegmentedControl options={MODES} value={mode} onChange={chooseMode} color={a.strong} accessibilityLabel="Appearance mode" />
+        <AppText variant="cardTitle">{t("mobile.settings.lightOrDark", "Light or dark")}</AppText>
+        <SegmentedControl options={modes} value={mode} onChange={chooseMode} color={a.strong} accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")} />
         <AppText variant="caption" tone="muted">
-          "Device" follows your phone or computer setting.
+          {t("mobile.settings.modeDeviceHint", "\"Device\" follows your phone or computer setting.")}
         </AppText>
       </Card>
 
       <Card padding={spacing.lg}>
-        <AppText variant="cardTitle">Website colour theme</AppText>
+        <AppText variant="cardTitle">{t("mobile.settings.websiteTheme", "Website colour theme")}</AppText>
         <AppText variant="caption" tone="muted">
-          Applies to worldwecare.com. The app keeps its own colours for each area.
+          {t("mobile.settings.websiteThemeHint", "Applies to worldwecare.com. The app keeps its own colours for each area.")}
         </AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          {THEMES.map((t) => {
-            const active = themeId === t.id;
+          {THEMES.map((th) => {
+            const active = themeId === th.id;
             return (
               <Pressable
-                key={t.id}
-                onPress={() => chooseTheme(t.id)}
+                key={th.id}
+                onPress={() => chooseTheme(th.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={`${t.name}. ${t.blurb}`}
+                accessibilityLabel={`${t.msg(th.name)}. ${t.msg(th.blurb)}`}
                 style={{
                   flexBasis: "30%",
                   flexGrow: 1,
@@ -101,16 +104,16 @@ export default function AppearanceScreen() {
                   gap: spacing.xs,
                   borderRadius: radius.lg,
                   borderWidth: active ? 2 : 1,
-                  borderColor: active ? t.swatch : colors.border,
-                  backgroundColor: active ? alpha(t.swatch, "14") : colors.surface,
+                  borderColor: active ? th.swatch : colors.border,
+                  backgroundColor: active ? alpha(th.swatch, "14") : colors.surface,
                 }}
               >
-                <View style={{ height: 28, borderRadius: radius.md, backgroundColor: t.swatch }} />
+                <View style={{ height: 28, borderRadius: radius.md, backgroundColor: th.swatch }} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
                   <AppText variant="label" style={{ flex: 1 }}>
-                    {t.name}
+                    {t.msg(th.name)}
                   </AppText>
-                  {active ? <Icon name="check-circle" size={16} color={t.swatch} /> : null}
+                  {active ? <Icon name="check-circle" size={16} color={th.swatch} /> : null}
                 </View>
               </Pressable>
             );
@@ -119,17 +122,17 @@ export default function AppearanceScreen() {
       </Card>
 
       <Card padding={spacing.lg}>
-        <AppText variant="cardTitle">Website colour strength</AppText>
+        <AppText variant="cardTitle">{t("mobile.settings.websiteTone", "Website colour strength")}</AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          {TONES.map((t) => (
+          {TONES.map((tn) => (
             <Chip
-              key={t.value}
-              label={t.label}
+              key={tn.value}
+              label={t.msg(tn.label)}
               color={a.color}
               activeColor={a.strong}
               textColor={a.text}
-              active={tone === t.value}
-              onPress={() => chooseTone(t.value)}
+              active={tone === tn.value}
+              onPress={() => chooseTone(tn.value)}
             />
           ))}
         </View>

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, View } from "react-native";
+import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText } from "@/ui";
 
 /** "Ben is typing…" with three softly fading dots (still when Reduce Motion is on). */
 export function TypingBubble({ name }: { name: string }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const a = useArea("messages");
   const [reduce, setReduce] = useState(false);
   const dots = useRef([new Animated.Value(0.3), new Animated.Value(0.3), new Animated.Value(0.3)]).current;
@@ -35,7 +37,7 @@ export function TypingBubble({ name }: { name: string }) {
   }, [reduce, dots]);
 
   return (
-    <View style={{ alignItems: "flex-start", marginTop: spacing.sm }} accessibilityLiveRegion="polite" accessibilityLabel={`${name} is typing`}>
+    <View style={{ alignItems: "flex-start", marginTop: spacing.sm }} accessibilityLiveRegion="polite" accessibilityLabel={t("mobile.messages.typingA11y", "{name} is typing", { name })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <View
           style={{
@@ -55,7 +57,7 @@ export function TypingBubble({ name }: { name: string }) {
           ))}
         </View>
         <AppText variant="caption" tone="subtle" numberOfLines={1}>
-          {name} is typing…
+          {t("mobile.messages.typing", "{name} is typing…", { name })}
         </AppText>
       </View>
     </View>

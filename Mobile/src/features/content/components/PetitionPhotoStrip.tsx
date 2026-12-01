@@ -2,6 +2,7 @@
 import { Pressable, ScrollView } from "react-native";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
+import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
 
@@ -13,6 +14,7 @@ export interface PhotoStripProps {
 
 export function PhotoStrip({ photos, gutter }: PhotoStripProps) {
   const { colors, spacing, radius } = useTheme();
+  const t = useT();
   const items = photos.filter((p) => !!mediaUrl(p.url));
   if (!items.length) return null;
   return (
@@ -29,7 +31,11 @@ export function PhotoStrip({ photos, gutter }: PhotoStripProps) {
             key={`${p.url}-${i}`}
             onPress={() => src && void WebBrowser.openBrowserAsync(src)}
             accessibilityRole="imagebutton"
-            accessibilityLabel={p.alt ? `Photo: ${p.alt}. Open full size` : `Photo ${i + 1} of ${items.length}. Open full size`}
+            accessibilityLabel={
+              p.alt
+                ? t("mobile.content.photoAltFullSizeA11y", "Photo: {alt}. Open full size", { alt: p.alt })
+                : t("mobile.content.photoOfFullSizeA11y", "Photo {n} of {total}. Open full size", { n: i + 1, total: items.length })
+            }
             style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}
           >
             <Image source={src} style={{ width: 220, aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }} contentFit="cover" cachePolicy="memory-disk" />
