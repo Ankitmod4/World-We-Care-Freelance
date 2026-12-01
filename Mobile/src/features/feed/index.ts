@@ -16,3 +16,13 @@ export {
 } from "./hooks/use-feed";
 export { PostCard, type PostCardPost } from "./components/PostCard";
 export { ReportSheet, REPORT_REASONS, type ReportSheetProps } from "./components/ReportSheet";
+export {
+  EventsRail,
+  ChatRoomsRail,
+  HeroesRail,
+  PetitionsRail,
+  DiscoveryStrip,
+  DISCOVERY_STRIPS,
+  type DiscoveryRailProps,
+  type DiscoveryStripKind,
+} from "./components/DiscoveryRails";

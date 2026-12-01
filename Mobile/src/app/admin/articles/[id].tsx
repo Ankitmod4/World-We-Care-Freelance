@@ -5,11 +5,13 @@ import {
   adminKey,
   articlesAdmin,
   categoriesAdmin,
+  GalleryField,
   ImageField,
   orNull,
   useAdminMutation,
   useAdminQuery,
   useEditForm,
+  type GalleryImage,
 } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -44,9 +46,10 @@ interface Form {
   categoryId: string;
   status: AdminContent.AdminArticleStatus;
   isFeatured: boolean;
+  photos: GalleryImage[];
 }
 
-const EMPTY: Form = { title: "", excerpt: "", body: "", coverUrl: null, coverAlt: "", videoUrl: "", categoryId: "", status: "DRAFT", isFeatured: false };
+const EMPTY: Form = { title: "", excerpt: "", body: "", coverUrl: null, coverAlt: "", videoUrl: "", categoryId: "", status: "DRAFT", isFeatured: false, photos: [] };
 
 export default function ArticleEditor() {
   const { spacing } = useTheme();
@@ -70,6 +73,7 @@ export default function ArticleEditor() {
             categoryId: art.categoryId ?? "",
             status: art.status,
             isFeatured: art.isFeatured,
+            photos: (art.photos ?? []).map((p) => ({ url: p.url, alt: p.alt })),
           }
         : undefined,
     [art],
@@ -86,6 +90,7 @@ export default function ArticleEditor() {
     categoryId: f.categoryId || null,
     status: f.status,
     isFeatured: f.isFeatured,
+    photos: f.photos.length ? f.photos.map((p) => ({ url: p.url, alt: orNull(p.alt ?? "") })) : null,
   };
 
   const create = useAdminMutation(articlesAdmin.create, {
@@ -168,9 +173,7 @@ export default function ArticleEditor() {
         <ImageField label="Cover photo" value={f.coverUrl} onChange={(u) => set("coverUrl", u)} category="articles" color={a.color} hint="Optional — otherwise the card gets colourful art." />
         {f.coverUrl ? <TextField label="Cover description (alt text)" value={f.coverAlt} onChangeText={(t) => set("coverAlt", t)} /> : null}
         <TextField label="Video link (optional)" placeholder="https://youtube.com/…" value={f.videoUrl} onChangeText={(t) => set("videoUrl", t)} autoCapitalize="none" keyboardType="url" hint="YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud." />
-        <AppText variant="caption" tone="muted">
-          Gallery photos can't be saved yet: the server drops them for articles (known backend gap).
-        </AppText>
+        <GalleryField value={f.photos} onChange={(p) => set("photos", p)} category="articles" color={a.color} max={10} />
       </FormSection>
 
       <FormSection step={3} title="The story" hint="Markdown: **bold**, *italic*, # Heading, - list, > quote, [link](https://…)" color={a.strong}>

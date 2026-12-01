@@ -1,17 +1,25 @@
 /**
- * Community feed (feed.md → Feed → List posts): wash header, composer prompt,
- * country filter, Gratitude wall tile, then the infinite list of PostCards.
+ * Community feed (feed.md → Feed → List posts): wash header, today's
+ * reflection, composer prompt, country filter, Gratitude wall tile, then the
+ * infinite list of PostCards.
  * GET /api/user/posts/feed (cursor pages, newest first, optional countryId).
+ *
+ * Discovery strips (events, chat rooms, town heroes, open petitions) are
+ * interleaved after posts 3, 6, 8 and 10 like the web feed (feed-client.tsx);
+ * a feed too short to reach a slot gets that strip at the end, in order, and
+ * the empty feed shows all four under the empty state. Strips hide themselves
+ * while loading or when they have nothing.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/features/auth";
-import { PostCard, useFeed } from "@/features/feed";
+import { DISCOVERY_STRIPS, DiscoveryStrip, PostCard, useFeed, type DiscoveryStripKind } from "@/features/feed";
 import { CountryFilter } from "@/features/feed/components/CountryFilter";
 import { PostSkeleton } from "@/features/feed/components/PostSkeleton";
+import { ReflectionCard } from "@/features/journal";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
@@ -110,6 +118,43 @@ function GratitudeTile() {
   );
 }
 
+const keyOf = (row: FeedRow) => row.key;
+
+/** A row of the Home list: a post, or a discovery strip dropped between posts. */
+type FeedRow = { kind: "post"; key: string; post: Feed.FeedPost } | { kind: "strip"; key: string; strip: DiscoveryStripKind };
+
+/** Posts with the strips at their slots; slots past the end of a short feed fall to the bottom, in order. */
+function interleave(posts: readonly Feed.FeedPost[]): FeedRow[] {
+  const rows: FeedRow[] = [];
+  posts.forEach((post, i) => {
+    rows.push({ kind: "post", key: post.id, post });
+    for (const s of DISCOVERY_STRIPS) if (s.afterIndex === i) rows.push({ kind: "strip", key: `strip-${s.kind}`, strip: s.kind });
+  });
+  for (const s of DISCOVERY_STRIPS) if (s.afterIndex >= posts.length) rows.push({ kind: "strip", key: `strip-${s.kind}`, strip: s.kind });
+  return rows;
+}
+
+const PostRow = memo(function PostRow({ post }: { post: Feed.FeedPost }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ paddingBottom: spacing.md }}>
+      <PostCard post={post} />
+    </View>
+  );
+});
+
+/** All four strips, stacked (empty feed). */
+function EmptyFeedStrips({ countryId }: { countryId: string }) {
+  const { spacing } = useTheme();
+  return (
+    <>
+      {DISCOVERY_STRIPS.map((s) => (
+        <DiscoveryStrip key={s.kind} kind={s.kind} countryId={countryId} style={{ paddingTop: spacing.lg }} />
+      ))}
+    </>
+  );
+}
+
 export default function FeedScreen() {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("feed");
@@ -117,7 +162,8 @@ export default function FeedScreen() {
   const gutter = usePageGutter();
   const [countryId, setCountryId] = useState("");
   const feed = useFeed(countryId || undefined);
-  const listRef = useRef<FlatList<Feed.FeedPost>>(null);
+  const listRef = useRef<FlatList<FeedRow>>(null);
+  const rows = useMemo(() => (feed.posts.length ? interleave(feed.posts) : []), [feed.posts]);
 
   /* "New posts" pill: the top post changed while you were scrolled down. */
   const offset = useRef(0);
@@ -143,7 +189,11 @@ export default function FeedScreen() {
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
-  const renderItem = useCallback(({ item }: { item: Feed.FeedPost }) => <PostCard post={item} />, []);
+  const stripStyle = useMemo(() => ({ paddingTop: spacing.xs, paddingBottom: spacing.lg }), [spacing]);
+  const renderItem = useCallback(
+    ({ item }: { item: FeedRow }) => (item.kind === "post" ? <PostRow post={item.post} /> : <DiscoveryStrip kind={item.strip} countryId={countryId} style={stripStyle} />),
+    [countryId, stripStyle],
+  );
 
   const empty = feed.isPending ? (
     <View style={{ gap: spacing.md }}>
@@ -154,22 +204,26 @@ export default function FeedScreen() {
   ) : feed.isError ? (
     <ErrorView error={feed.error} onRetry={() => void feed.refetch()} />
   ) : (
-    <EmptyState
-      emoji="🌱"
-      title="Be the first to share"
-      message={countryId ? "No posts from this country yet. Start the conversation, or look everywhere." : "The feed is quiet right now. How are you doing today?"}
-      color={a.color}
-      actionLabel="Write a post"
-      onAction={() => router.push("/post/new")}
-    />
+    <View>
+      <EmptyState
+        emoji="🌱"
+        title="Be the first to share"
+        message={countryId ? "No posts from this country yet. Start the conversation, or look everywhere." : "The feed is quiet right now. How are you doing today?"}
+        color={a.color}
+        actionLabel="Write a post"
+        onAction={() => router.push("/post/new")}
+      />
+      {/* An empty feed is exactly who needs a way in: a new member, or a country filter with no posts yet. */}
+      <EmptyFeedStrips countryId={countryId} />
+    </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <FlatList
         ref={listRef}
-        data={feed.posts}
-        keyExtractor={(p) => p.id}
+        data={rows}
+        keyExtractor={keyOf}
         renderItem={renderItem}
         onScroll={onScroll}
         scrollEventThrottle={100}
@@ -180,13 +234,13 @@ export default function FeedScreen() {
               <CountryFilter value={countryId} onChange={setCountryId} />
             </PageHeader>
             <View style={{ paddingHorizontal: gutter, gap: spacing.md }}>
+              <ReflectionCard />
               <ComposerPrompt />
               <GratitudeTile />
             </View>
           </View>
         }
         ListEmptyComponent={empty}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.xxl, flexGrow: 1 }}
         onEndReachedThreshold={0.6}
         onEndReached={() => {

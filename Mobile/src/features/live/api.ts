@@ -35,6 +35,8 @@ export const liveApi = {
   recording: (slug: string, wanted: boolean) => api.post<L.LiveRecordingResponse>(`/api/user/live/${e(slug)}/recording`, { wanted } satisfies L.LiveRecordingRequest),
   end: (slug: string) => api.post<L.LiveEndResponse>(`/api/user/live/${e(slug)}/end`),
   viewers: (slug: string) => api.get<L.LiveViewersResponse>(`/api/user/live/${e(slug)}/viewers`),
+  /** Signed MP4 links to the recorded segments (ENDED streams; the owner any time). */
+  recordings: (slug: string) => api.get<L.LiveRecordingsResponse>(`/api/user/live/${e(slug)}/recordings`),
   comments: (slug: string, q: L.LiveCommentsQuery, signal?: AbortSignal) => api.get<L.LiveCommentsResponse>(`/api/user/live/${e(slug)}/comments`, { ...q }, signal),
   postComment: (slug: string, body: string) => api.post<L.LivePostCommentResponse>(`/api/user/live/${e(slug)}/comments`, { body } satisfies L.LivePostCommentRequest),
   removeComment: (slug: string, id: string) => api.delete<L.ChatOk>(`/api/user/live/${e(slug)}/comments/${e(id)}`),

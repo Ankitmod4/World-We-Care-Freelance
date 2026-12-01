@@ -5,7 +5,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient } from "@tanstack/react-query";
 import { CategoryChips } from "@/features/content";
@@ -50,7 +50,9 @@ export default function GratitudeWallScreen() {
   const { spacing } = useTheme();
   const a = useArea("gratitude");
   const qc = useQueryClient();
-  const [category, setCategory] = useState("");
+  // Opened from a website category link (/<area>/category/<slug>) → preselect it.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const [category, setCategory] = useState(linkedCategory ?? "");
   const tiles = useGratitudeTiles();
   const list = useGratitude(category);
 

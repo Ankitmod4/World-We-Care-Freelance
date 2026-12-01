@@ -1,21 +1,19 @@
+import { useCallback } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
-import { router, type Href } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import {
+  adminCan,
   adminKey,
+  dashboardAdmin,
+  ROLE_LABEL,
   useAdminBell,
-  campaignsAdmin,
-  postsAdmin,
-  eventsAdmin,
-  gratitudeAdmin,
-  heroesAdmin,
-  petitionsAdmin,
-  placesAdmin,
   useAdminQuery,
   useAdminSession,
+  type AdminPermission,
 } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, statusColors, useArea, useTheme, type AreaName } from "@/theme";
-import { AppText, Card, GroupHeading, IconButton, Page, SectionHeader } from "@/ui";
+import { AppText, Card, ErrorView, GroupHeading, IconButton, Page, SectionHeader, StatTile, StatusPill } from "@/ui";
 
 interface Tile {
   title: string;
@@ -23,6 +21,8 @@ interface Tile {
   emoji: string;
   area: AreaName;
   href: Href;
+  /** Hidden when the signed-in role can't use it (the server would answer 403). */
+  needs?: AdminPermission;
 }
 
 const GROUPS: readonly { label: string; tiles: readonly Tile[] }[] = [
@@ -41,9 +41,9 @@ const GROUPS: readonly { label: string; tiles: readonly Tile[] }[] = [
   {
     label: "Money",
     tiles: [
-      { title: "Payouts", hint: "Withdrawal requests", emoji: "💸", area: "progress", href: "/admin/payouts" },
-      { title: "Donations", hint: "Ledger & totals", emoji: "💝", area: "campaigns", href: "/admin/donations" },
-      { title: "Payment settings", hint: "Stripe, fees, limits", emoji: "💳", area: "settings", href: "/admin/payments" },
+      { title: "Payouts", hint: "Withdrawal requests", emoji: "💸", area: "progress", href: "/admin/payouts", needs: "money" },
+      { title: "Donations", hint: "Ledger & totals", emoji: "💝", area: "campaigns", href: "/admin/donations", needs: "money" },
+      { title: "Payment settings", hint: "Stripe, fees, limits", emoji: "💳", area: "settings", href: "/admin/payments", needs: "money" },
     ],
   },
   {
@@ -51,6 +51,7 @@ const GROUPS: readonly { label: string; tiles: readonly Tile[] }[] = [
     tiles: [
       { title: "Settings", hint: "Site, email, storage, cache, streaming", emoji: "⚙️", area: "settings", href: "/admin/settings" },
       { title: "Email templates", hint: "What members receive", emoji: "✉️", area: "notifications", href: "/admin/email-templates" },
+      { title: "Email logs", hint: "Sent, failed, queued", emoji: "📬", area: "notifications", href: "/admin/email-logs" },
       { title: "Translations", hint: "Languages & strings", emoji: "🌐", area: "search", href: "/admin/translations" },
       { title: "Media tools", hint: "Video processing (ffmpeg)", emoji: "🎞️", area: "saved", href: "/admin/media" },
     ],
@@ -128,30 +129,38 @@ export default function AdminHome() {
   const a = useArea("admin");
   const { width } = useWindowDimensions();
   const logout = useAdminSession((s) => s.logout);
+  const admin = useAdminSession((s) => s.admin);
   const email = useAdminSession((s) => s.email);
+  const role = admin?.role ?? null;
   const cols = width >= 1000 ? 4 : width >= 640 ? 3 : 2;
 
-  const events = useAdminQuery(adminKey("events", "PENDING", "count"), () => eventsAdmin.list({ status: "PENDING", perPage: 1 }));
-  const places = useAdminQuery(adminKey("places", "PENDING", "count"), () => placesAdmin.list({ status: "PENDING", perPage: 1 }));
-  const reports = useAdminQuery(adminKey("place-reports", "OPEN"), () => placesAdmin.reports("OPEN"));
-  const gratitude = useAdminQuery(adminKey("gratitude", "count"), () => gratitudeAdmin.list({ status: "PENDING" }));
-  const heroes = useAdminQuery(adminKey("heroes", "PENDING", ""), () => heroesAdmin.list({ status: "PENDING" }));
-  const campaigns = useAdminQuery(adminKey("campaigns", "PENDING"), () => campaignsAdmin.list("PENDING"));
-  const petitions = useAdminQuery(adminKey("petitions", "PENDING", ""), () => petitionsAdmin.list({ status: "PENDING" }));
-  const postReports = useAdminQuery(adminKey("reports", "count"), postsAdmin.reportCount, true, 20_000);
+  // One call for every counter and review queue (GET /api/admin/dashboard).
+  const dash = useAdminQuery(adminKey("dashboard"), dashboardAdmin.get, true, 30_000);
   const bell = useAdminBell();
+  const d = dash.data;
+  const qs = d?.queues;
 
-  const refetchAll = () => [events, places, reports, gratitude, heroes, campaigns, petitions, postReports, bell].forEach((q) => void q.refetch());
+  // Counts change on the review screens; refresh when coming back here.
+  useFocusEffect(
+    useCallback(() => {
+      void dash.refetch();
+    }, []), // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  const refetchAll = () => [dash, bell].forEach((q) => void q.refetch());
 
   const signOut = async () => {
     if (await confirmAction({ title: "Sign out of the console?", message: "Your member account stays signed in.", confirmText: "Sign out" })) await logout();
   };
 
+  const groups = GROUPS.map((g) => ({ ...g, tiles: g.tiles.filter((t) => !t.needs || adminCan(role, t.needs)) })).filter((g) => g.tiles.length > 0);
+  const growth = d ? d.users.last7Days - d.users.previous7Days : 0;
+
   return (
     <Page
       area="admin"
       title="Admin console 🛠️"
-      subtitle={email ? `Signed in as ${email}` : "Content & catalog"}
+      subtitle={admin ? `Signed in as ${admin.name}` : email ? `Signed in as ${email}` : "Content & catalog"}
       back={router.canGoBack()}
       right={
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -159,24 +168,53 @@ export default function AdminHome() {
           <IconButton icon="logout" label="Sign out of the console" tone="glass" onPress={() => void signOut()} />
         </View>
       }
-      refreshing={events.isRefetching}
+      controls={
+        admin ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessible accessibilityLabel={`${admin.name}, ${ROLE_LABEL[admin.role]}`}>
+            <StatusPill label={ROLE_LABEL[admin.role]} color={admin.role === "OWNER" ? a.strong : admin.role === "ADMIN" ? a.color : statusColors.neutral} />
+            <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+              {admin.email}
+            </AppText>
+          </View>
+        ) : undefined
+      }
+      refreshing={dash.isRefetching}
       onRefresh={refetchAll}
     >
+      {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
+
       <View style={{ gap: spacing.md }}>
         <SectionHeader title="Needs review ⏳" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          <QueueCard label="Reported posts" emoji="🚩" count={postReports.data?.openCount} href="/admin/reports" color={statusColors.danger} />
-          <QueueCard label="Events" emoji="📅" count={events.data?.pendingCount} href="/admin/events" color={areas.events.strong} />
-          <QueueCard label="Places" emoji="📍" count={places.data?.pending} href="/admin/places" color={areas.places.strong} />
-          <QueueCard label="Place reports" emoji="🚩" count={reports.data?.open} href="/admin/places/reports" color={statusColors.danger} />
-          <QueueCard label="Gratitude" emoji="💛" count={gratitude.data?.pendingCount} href="/admin/gratitude" color={areas.notifications.strong} />
-          <QueueCard label="Town heroes" emoji="⭐" count={heroes.data?.pendingCount} href="/admin/heroes" color={areas.social.strong} />
-          <QueueCard label="Campaigns" emoji="📣" count={campaigns.data?.campaigns.length} href="/admin/campaigns" color={areas.campaigns.strong} />
-          <QueueCard label="Petitions" emoji="📜" count={petitions.data?.petitions.length} href="/admin/petitions" color={areas.petitions.strong} />
+          <QueueCard label="Reported posts" emoji="🚩" count={qs?.postReports} href="/admin/reports" color={statusColors.danger} />
+          <QueueCard label="Events" emoji="📅" count={qs?.events} href="/admin/events" color={areas.events.strong} />
+          <QueueCard label="Places" emoji="📍" count={qs?.places} href="/admin/places" color={areas.places.strong} />
+          <QueueCard label="Place reports" emoji="🚩" count={qs?.placeReports} href="/admin/places/reports" color={statusColors.danger} />
+          <QueueCard label="Gratitude" emoji="💛" count={qs?.gratitude} href="/admin/gratitude" color={areas.notifications.strong} />
+          <QueueCard label="Town heroes" emoji="⭐" count={qs?.heroes} href="/admin/heroes" color={areas.social.strong} />
+          <QueueCard label="Campaigns" emoji="📣" count={qs?.campaigns} href="/admin/campaigns" color={areas.campaigns.strong} />
+          <QueueCard label="Petitions" emoji="📜" count={qs?.petitions} href="/admin/petitions" color={areas.petitions.strong} />
         </View>
       </View>
 
-      {GROUPS.map((g) => (
+      {d ? (
+        <View style={{ gap: spacing.md }}>
+          <SectionHeader title="Overview 📊" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            <StatTile emoji="👥" value={d.users.total} label="Members" color={areas.social.color} onPress={() => router.push("/admin/users")} />
+            <StatTile emoji="🌱" value={`${d.users.last7Days}${growth > 0 ? " ↑" : growth < 0 ? " ↓" : ""}`} label="New this week" color={areas.social.color} />
+            <StatTile emoji="✍️" value={d.posts.published} label={`Posts · ${d.posts.today} today`} color={areas.profile.color} onPress={() => router.push("/admin/posts")} />
+            <StatTile emoji="💬" value={d.posts.publishedComments} label="Comments" color={areas.profile.color} />
+            <StatTile emoji="✅" value={d.reports.resolvedLast7Days} label="Reports closed (7d)" color={statusColors.success} />
+            <StatTile emoji="🛡️" value={d.admins.active} label="Active admins" color={a.color} onPress={() => router.push("/admin/team")} />
+          </View>
+          <AppText variant="caption" tone="muted">
+            {d.users.verifiedRate}% verified · {d.users.unverifiedOver3Days} unverified for 3+ days · {d.geography.activeCountries} countries, {d.geography.activeStates} states active
+          </AppText>
+        </View>
+      ) : null}
+
+      {groups.map((g) => (
         <View key={g.label} style={{ gap: spacing.md }}>
           <GroupHeading label={g.label} count={g.tiles.length} color={a.text} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -202,9 +240,11 @@ export default function AdminHome() {
         </View>
       ))}
 
-      <AppText variant="caption" tone="muted" align="center">
-        Some deletes (campaigns, places, library themes) need an owner or admin role.
-      </AppText>
+      {role === "MODERATOR" ? (
+        <AppText variant="caption" tone="muted" align="center">
+          As a moderator you won't see money screens, team changes or content deletes. Those need an owner or admin.
+        </AppText>
+      ) : null}
     </Page>
   );
 }

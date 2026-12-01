@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useEventCategories, useEvents } from "@/features/content";
 import { EventCard } from "@/features/content/components/EventCard";
 import { zonedMonth } from "@/features/content/components/EventZone";
@@ -44,7 +44,9 @@ export default function EventsCalendar() {
   const { spacing } = useTheme();
   const a = useArea("events");
   const [tab, setTab] = useState<Tab>("upcoming");
-  const [category, setCategory] = useState("");
+  // Opened from a website category link (/<area>/category/<slug>) → preselect it.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const [category, setCategory] = useState(linkedCategory ?? "");
   const [search, setSearch] = useState("");
   const q = useDebounced(search.trim());
   const cats = useEventCategories();

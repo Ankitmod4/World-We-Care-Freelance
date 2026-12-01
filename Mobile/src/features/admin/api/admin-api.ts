@@ -30,7 +30,8 @@ export const articlesAdmin = {
 
 /* ── Campaigns ── */
 export const campaignsAdmin = {
-  list: (status: AC.AdminCampaignStatus | "ALL") => api.get<AC.AdminCampaignListResponse>("/api/admin/campaigns", { status }),
+  /** `UNCATEGORISED` = the backlog of campaigns with no category. */
+  list: (status: NonNullable<AC.AdminCampaignListQuery["status"]>) => api.get<AC.AdminCampaignListResponse>("/api/admin/campaigns", { status }),
   get: (id: string) => api.get<AC.AdminCampaignDetailResponse>(`/api/admin/campaigns/${id$(id)}`),
   create: (b: AC.AdminCampaignWriteRequest) => api.post<AC.AdminCampaignSaveResponse>("/api/admin/campaigns", b),
   update: (id: string, b: AC.AdminCampaignUpdateRequest) => api.patch<AC.AdminCampaignSaveResponse>(`/api/admin/campaigns/${id$(id)}`, b),

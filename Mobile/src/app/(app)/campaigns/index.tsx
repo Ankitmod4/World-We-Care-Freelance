@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useCampaignCategories, useCampaigns } from "@/features/content";
 import { CampaignCard } from "@/features/content/components/CampaignCard";
 import { useArea, useTheme } from "@/theme";
@@ -12,7 +12,9 @@ export default function CampaignsScreen() {
   const { spacing } = useTheme();
   const a = useArea("campaigns");
   const [scope, setScope] = useState<Scope>("live");
-  const [category, setCategory] = useState("");
+  // Opened from a website category link (/<area>/category/<slug>) → preselect it.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const [category, setCategory] = useState(linkedCategory ?? "");
   const cats = useCampaignCategories();
   const list = useCampaigns({ category, live: scope === "live", countryId: "" });
 

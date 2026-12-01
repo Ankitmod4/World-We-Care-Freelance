@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { adminKey, formatMoney, moneyAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, formatMoney, moneyAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Checkbox, Chip, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SegmentedControl, StatusPill, StickyBar, TextField } from "@/ui";
+import { AppText, Button, Card, Checkbox, Chip, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SegmentedControl, StatusPill, StickyBar, TextField } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 interface Form {
@@ -35,7 +35,10 @@ export default function PaymentSettings() {
   const { spacing } = useTheme();
   const a = useArea("progress");
   const key = adminKey("payment-settings");
-  const q = useAdminQuery(key, moneyAdmin.paymentSettings);
+  // Viewing: owners & admins (requireMoneyAdmin). Saving and testing: owners only.
+  const canView = useAdminCan("money");
+  const canEdit = useAdminCan("paymentCredentials");
+  const q = useAdminQuery(key, moneyAdmin.paymentSettings, canView);
   const s = q.data?.settings;
   const [f, setF] = useState<Form | null>(null);
   const [base, setBase] = useState("");
@@ -64,6 +67,13 @@ export default function PaymentSettings() {
   const save = useAdminMutation(moneyAdmin.savePaymentSettings, { success: "Payment settings saved ✨", invalidate: [key] });
   const test = useAdminMutation(moneyAdmin.testStripe, { invalidate: [] });
 
+  if (!canView) {
+    return (
+      <Page area="progress" title="Payments 💳" back>
+        <EmptyState emoji="🔒" title="Owners and admins only" message="Moderators can't work with payments or payouts." color={a.color} />
+      </Page>
+    );
+  }
   if (q.isPending) return <LoadingView />;
   if (!s || !f) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;
 
@@ -112,13 +122,19 @@ export default function PaymentSettings() {
       title="Payments 💳"
       subtitle={`${s.enabled ? "Donations on" : "Donations off"} · ${s.mode === "live" ? "Live mode" : "Test mode"} · ${s.currency.toUpperCase()}`}
       footer={
-        dirty ? (
-          <StickyBar status={blocker ?? "Ready to save ✨ (owners only)"} statusTone={blocker ? "danger" : "success"}>
+        dirty && canEdit ? (
+          <StickyBar status={blocker ?? "Ready to save ✨"} statusTone={blocker ? "danger" : "success"}>
             <GradientButton title="Save payment settings" loadingTitle="Saving…" loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
           </StickyBar>
         ) : undefined
       }
     >
+      {!canEdit ? (
+        <Card color={statusColors.neutral} tinted>
+          <AppText variant="label">Read-only: only an owner can change or test the payment settings.</AppText>
+        </Card>
+      ) : null}
+
       {q.data && !q.data.encryptionReady ? (
         <Card color={statusColors.danger} tinted>
           <AppText variant="label">Encryption isn't set up on the server (PAYMENTS_SECRET), so keys and bank details can't be stored safely.</AppText>
@@ -131,7 +147,9 @@ export default function PaymentSettings() {
         <TextField label="Publishable key" value={f.publishableKey} onChangeText={(v) => set("publishableKey", v)} autoCapitalize="none" placeholder="pk_…" />
         <TextField label="Secret key" value={f.secretKey} onChangeText={(v) => set("secretKey", v)} autoCapitalize="none" secureTextEntry placeholder={s.hasSecretKey ? (s.secretKeyMasked ?? "Saved") : "sk_…"} hint={s.hasSecretKey ? "Saved. Leave blank to keep it." : "Not set yet."} leading={<Icon name="key" size={18} />} />
         <TextField label="Webhook signing secret" value={f.webhookSecret} onChangeText={(v) => set("webhookSecret", v)} autoCapitalize="none" secureTextEntry placeholder={s.hasWebhookSecret ? (s.webhookSecretMasked ?? "Saved") : "whsec_…"} hint={s.hasWebhookSecret ? "Saved. Leave blank to keep it." : "Needed so donations are credited."} leading={<Icon name="key" size={18} />} />
-        <Button title="Test the Stripe connection" icon="network-check" variant="tonal" color={a.color} textColor={a.text} loading={test.isPending} onPress={() => test.mutate(f.secretKey.trim() ? { secretKey: f.secretKey.trim() } : {})} style={{ alignSelf: "flex-start" }} />
+        {canEdit ? (
+          <Button title="Test the Stripe connection" icon="network-check" variant="tonal" color={a.color} textColor={a.text} loading={test.isPending} onPress={() => test.mutate(f.secretKey.trim() ? { secretKey: f.secretKey.trim() } : {})} style={{ alignSelf: "flex-start" }} />
+        ) : null}
         {t ? (
           <Card color={t.ok ? statusColors.success : statusColors.danger} tinted>
             <AppText variant="label">{t.message}</AppText>

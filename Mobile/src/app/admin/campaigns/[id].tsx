@@ -10,6 +10,7 @@ import {
   orNull,
   readableDateTime,
   toLocalInput,
+  useAdminCan,
   useAdminMutation,
   useAdminQuery,
   useEditForm,
@@ -167,6 +168,8 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
 export default function CampaignEditor() {
   const { spacing } = useTheme();
   const a = useArea("campaigns");
+  // DELETE refuses MODERATOR (admin-content.md), so the button is hidden for them.
+  const canDelete = useAdminCan("deleteContent");
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
   const detail = useAdminQuery(adminKey("campaign", id), () => campaignsAdmin.get(id), !isNew);
@@ -390,7 +393,7 @@ export default function CampaignEditor() {
         </AppText>
       )}
 
-      {!isNew ? (
+      {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
           <AppText variant="cardTitle">Danger zone ⚠️</AppText>
           <AppText variant="caption" tone="muted">

@@ -1,7 +1,7 @@
 import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, humanize, postsAdmin, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, humanize, postsAdmin, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -13,6 +13,7 @@ import type { AdminCore } from "@/types/api-types";
 export default function AdminPostDetail() {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("profile");
+  const canPurge = useAdminCan("purgePost");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const key = adminKey("post", id);
   const q = useAdminQuery(key, () => postsAdmin.get(id));
@@ -142,9 +143,11 @@ export default function AdminPostDetail() {
         <AppText variant="caption" tone="muted">
           Removing hides it and can be undone. Permanent delete is for owners only.
         </AppText>
-        <View style={{ flexDirection: "row" }}>
-          <Button title="Delete permanently" icon="delete-forever" variant="danger" loading={purge.isPending} onPress={() => void purgeIt()} />
-        </View>
+        {canPurge ? (
+          <View style={{ flexDirection: "row" }}>
+            <Button title="Delete permanently" icon="delete-forever" variant="danger" loading={purge.isPending} onPress={() => void purgeIt()} />
+          </View>
+        ) : null}
       </Card>
     </Page>
   );

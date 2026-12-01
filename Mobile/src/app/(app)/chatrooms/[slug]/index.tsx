@@ -1,9 +1,12 @@
 /**
  * A chat room.
  *  GET  /api/user/chatrooms/[slug]                 room + permissions (canRead / canPost / isModerator / banned)
- *  POST …/join                                     join CTA (locked rooms, guest banner in PUBLIC rooms)
+ *  POST …/join                                     join CTA (locked rooms, guest banner in PUBLIC rooms);
+ *                                                  CRISIS / CAVALRY → "Request sent" until a moderator approves
+ *  POST …/leave                                    cancel a pending join request
  *  GET  …/messages?limit / ?before / ?after        timeline (newest page, scroll-back, native polling)
- *  GET  …/stream?after                             SSE on web (event "messages")
+ *  GET  …/stream?after                             SSE on web (messages / updated / deleted)
+ *  GET  …/messages/sync?ids                        native: edits, reactions, pins, removals for loaded messages
  *  POST …/messages                                 optimistic send (sending → server row / failed + Retry)
  *  PATCH …/messages/[id]                           edit · report · moderator pin / unpin / remove / approve
  *  DELETE …/messages/[id]                          delete own
@@ -30,6 +33,7 @@ import {
   useChatMembers,
   useChatRoom,
   useJoinRoom,
+  useLeaveRoom,
   usePanic,
   useRoomTimeline,
   useTierStyles,
@@ -94,6 +98,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   const t = useRoomTimeline(slug, { canRead: room.canRead, isMember: room.isMember, autoJoins: room.tier === "PUBLIC" && !room.isMember });
   const members = useChatMembers(slug, room.canRead);
   const join = useJoinRoom(slug);
+  const cancelRequest = useLeaveRoom(slug);
   const panic = usePanic(slug);
 
   const [target, setTarget] = useState<TimelineMessage | null>(null);
@@ -253,12 +258,40 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           <Notice icon="block" text="You can't post in this room. If you think this is a mistake, contact the World We Care team." />
         ) : room.status === "ARCHIVED" ? (
           <Notice icon="inventory-2" text="This room is archived, so it can't take new members." />
+        ) : room.requestPending ? (
+          <View style={{ gap: spacing.sm }} accessibilityLiveRegion="polite">
+            <Notice icon="hourglass-empty" text="Request sent — pending. A moderator reviews every request to keep this room safe. We'll notify you when you're in." />
+            <Button
+              title="Cancel request"
+              variant="tonal"
+              color={a.color}
+              textColor={a.text}
+              loading={cancelRequest.isPending}
+              accessibilityLabel="Cancel your request to join this room"
+              onPress={() =>
+                void confirmAction({ title: "Cancel your request?", message: "You can ask to join again any time.", confirmText: "Cancel request", cancelText: "Keep it" }).then(
+                  (ok) => ok && cancelRequest.mutate(),
+                )
+              }
+            />
+          </View>
         ) : (
           <View style={{ gap: spacing.sm }}>
             <AppText align="center" variant="caption" tone="muted">
-              {calm ? "Members only, so it stays a safe space. Joining is instant." : "Join to read and post. It's instant."}
+              {room.joinNeedsApproval
+                ? "A moderator approves each new member, so it stays a safe space."
+                : calm
+                  ? "Members only, so it stays a safe space. Joining is instant."
+                  : "Join to read and post. It's instant."}
             </AppText>
-            <GradientButton title="Join room" loadingTitle="Joining…" loading={join.isPending} icon="group-add" gradient={[a.strong, a.deep]} onPress={() => join.mutate()} />
+            <GradientButton
+              title={room.joinNeedsApproval ? "Request to join" : "Join room"}
+              loadingTitle={room.joinNeedsApproval ? "Sending…" : "Joining…"}
+              loading={join.isPending}
+              icon="group-add"
+              gradient={[a.strong, a.deep]}
+              onPress={() => join.mutate()}
+            />
           </View>
         )}
       </ScrollView>
@@ -320,7 +353,15 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   if (room.canRead) {
     if (showComposer) {
       footer = (
-        <Composer
+        <>
+          {room.postNeedsApproval ? (
+            <View style={{ paddingHorizontal: gutter, paddingTop: spacing.sm }}>
+              <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
+                🛡️ Your first message here is reviewed by a moderator before others can see it.
+              </AppText>
+            </View>
+          ) : null}
+          <Composer
           room={room}
           members={members.data ?? []}
           meId={me?.id ?? null}
@@ -329,6 +370,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           onSend={send}
           fill={fill}
         />
+        </>
       );
     } else {
       footer = (
@@ -354,12 +396,19 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         title={roomTitle(room)}
         subtitle={subtitle}
         right={
-          <IconButton
-            icon="groups"
-            label={`Who's here, ${plural(room.memberCount, "member")}`}
-            tone="glass"
-            onPress={() => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } })}
-          />
+          <View>
+            <IconButton
+              icon="groups"
+              label={room.pendingRequests ? `Who's here, ${plural(room.memberCount, "member")}. ${plural(room.pendingRequests, "join request")} waiting` : `Who's here, ${plural(room.memberCount, "member")}`}
+              tone="glass"
+              onPress={() => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } })}
+            />
+            {room.pendingRequests ? (
+              <View pointerEvents="none" style={{ position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: statusColors.warning }}>
+                <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "800", color: colors.onHero }}>{room.pendingRequests > 99 ? "99+" : room.pendingRequests}</AppText>
+              </View>
+            ) : null}
+          </View>
         }
       >
         {showHelp || (room.canRead && room.pinned.length) || (room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost) || (t.live.supported && loaded && !t.live.connected) ? (
@@ -432,7 +481,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   );
 }
 
-function Notice({ icon, text }: { icon: "block" | "lock-outline" | "inventory-2"; text: string }) {
+function Notice({ icon, text }: { icon: "block" | "lock-outline" | "inventory-2" | "hourglass-empty"; text: string }) {
   const { colors, spacing, radius } = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border }}>

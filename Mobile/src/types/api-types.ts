@@ -304,8 +304,13 @@ export namespace Account {
     appearanceMode?: AccountAppearanceMode;
     brandTone?: AccountBrandTone;
   }
+  /** GET /api/user/settings/appearance. Mode is resolved (never-chosen → "dark"); tone clamped 0–4. */
+  export interface AccountAppearanceResponse {
+    appearance: { colorThemeId: AccountThemeId | null; appearanceMode: AccountAppearanceMode; brandTone: AccountBrandTone };
+  }
 
   export interface AccountDigestRequest { digestEnabled?: boolean; digestHour?: number; timezone?: string }
+  /** Returned by both GET and PATCH /api/user/settings/digest. */
   export interface AccountDigestResponse { settings: { digestEnabled: boolean; digestHour: number; timezone: string | null } }
 
   export interface AccountDeactivateRequest { currentPassword: string }
@@ -355,7 +360,26 @@ export namespace Account {
     followerCount: number;
     followingCount: number;
   }
-  export interface AccountPublicProfileResponse { profile: AccountPublicProfile; isSelf: boolean }
+  /** A badge on someone else's profile (listPublicBadges — always earned). */
+  export interface AccountPublicBadge {
+    slug: string; name: string; description: string; emoji: string;
+    group: "recovery" | "writing" | "community" | "action";
+    earnedAt: string;
+  }
+  export interface AccountPublicProfileResponse {
+    profile: AccountPublicProfile;
+    isSelf: boolean;
+    /** Viewer follows this member. Always false when isSelf. */
+    isFollowing: boolean;
+    /** This member follows the viewer. Always false when isSelf. */
+    followsYou: boolean;
+    /** Viewer has blocked this member. Whether they blocked the viewer is never revealed. */
+    blockedByMe: boolean;
+    /** Public, non-archived streaks only (per-streak isPublic). Same shape as AccountStreak. */
+    streaks: AccountStreak[];
+    /** All earned badges, newest first. */
+    badges: AccountPublicBadge[];
+  }
 
   /** Shared feed shape (src/lib/posts-feed.ts) */
   export type AccountReactionType = string;
@@ -638,6 +662,9 @@ export namespace Feed {
     countryCode: string | null;
     /** ISO 8601 */
     createdAt: string;
+    /** ISO 8601 of the author's last edit, or null. Derived from updatedAt > createdAt (no editedAt column yet), so a counter write can also set it. */
+    editedAt: string | null;
+    isEdited: boolean;
   }
 
   export interface FeedPage {
@@ -659,6 +686,17 @@ export namespace Feed {
   export interface FeedCreatePostResponse {
     ok: true;
     id: string;
+  }
+
+  /** PATCH /api/user/posts/[id] — author only; text only (images/video unchanged). Same rules as create. */
+  export interface FeedEditPostRequest {
+    /** Trimmed; max 5000. May be "" only if the post has images or a video. */
+    body: string;
+  }
+
+  export interface FeedEditPostResponse {
+    ok: true;
+    post: FeedPost;
   }
 
   export interface FeedOkResponse {
@@ -711,6 +749,9 @@ export namespace Feed {
     myReaction: FeedReactionType | null;
     isOwn: boolean;
     createdAt: string;
+    /** ISO 8601 of the author's last edit, or null (see FeedPost.editedAt). */
+    editedAt: string | null;
+    isEdited: boolean;
   }
 
   export interface FeedCommentPage {
@@ -725,6 +766,16 @@ export namespace Feed {
   }
 
   export interface FeedCreateCommentResponse {
+    ok: true;
+    comment: FeedComment;
+  }
+
+  /** PATCH /api/user/posts/comments/[id] — author only; 1–2000 chars after trim. */
+  export interface FeedEditCommentRequest {
+    body: string;
+  }
+
+  export interface FeedEditCommentResponse {
     ok: true;
     comment: FeedComment;
   }
@@ -1191,6 +1242,14 @@ export namespace MessagingLive {
     banned: boolean;
     canRead: boolean;
     canPost: boolean;
+    /** CRISIS / CAVALRY: joining sends a request a moderator/admin approves. */
+    joinNeedsApproval: boolean;
+    /** The viewer has a join request waiting (membershipStatus === "PENDING"). */
+    requestPending: boolean;
+    /** The viewer's next message will be held for a moderator (first post in a non-PUBLIC room). */
+    postNeedsApproval: boolean;
+    /** Join requests waiting — only filled for room moderators (0 otherwise). */
+    pendingRequests: number;
     pinned: ChatPinnedPreview[];
   }
 
@@ -1202,12 +1261,36 @@ export namespace MessagingLive {
 
   export interface ChatJoinResponse {
     ok: true;
-    joined: true;
+    /** true = ACTIVE member now. */
+    joined: boolean;
+    /** true = a join request is waiting for a moderator/admin (CRISIS / CAVALRY). */
+    pending: boolean;
   }
 
+  /** Leave also withdraws a pending request. A ban is kept (leaving never clears it). */
   export interface ChatLeaveResponse {
     ok: true;
     left: true;
+  }
+
+  /* ───────────── Chat rooms: join requests (room moderators) ───────────── */
+
+  export interface ChatJoinRequest {
+    userId: string;
+    userName: string;
+    userAvatar: string | null;
+    /** ISO 8601 */
+    requestedAt: string;
+  }
+
+  /** GET /api/user/chatrooms/[slug]/requests */
+  export interface ChatJoinRequestsResponse {
+    requests: ChatJoinRequest[];
+  }
+
+  /** POST /api/user/chatrooms/[slug]/requests/[userId] → ChatOk */
+  export interface ChatDecideJoinRequest {
+    action: "approve" | "decline";
   }
 
   /* ───────────── Chat rooms: members ───────────── */
@@ -1348,8 +1431,30 @@ export namespace MessagingLive {
     after?: string;
   }
 
-  /** event: messages — data: ChatMessage[] (oldest first). Heartbeat ": ping" every ~20s when idle. */
-  export type ChatStreamEvent = { event: "messages"; data: ChatMessage[] };
+  /**
+   * event: messages — new ChatMessage[] (oldest first).
+   * event: updated  — ChatMessage[]: current copy of messages that changed (edit, reaction, pin,
+   *                   approval, restore). Upsert by id (an approved message may be new to you).
+   * event: deleted  — string[] of ids gone for you (own delete, moderator/admin removal, hard delete).
+   * Heartbeat ": ping" every ~20s when idle.
+   */
+  export type ChatStreamEvent =
+    | { event: "messages"; data: ChatMessage[] }
+    | { event: "updated"; data: ChatMessage[] }
+    | { event: "deleted"; data: string[] };
+
+  /** GET /api/user/chatrooms/[slug]/messages/sync — polling twin of updated/deleted (no EventSource). */
+  export interface ChatSyncQuery {
+    /** Comma-separated message ids, max 100. */
+    ids: string;
+  }
+
+  export interface ChatSyncResponse {
+    /** Current copy of each id still visible to you. */
+    updated: ChatMessage[];
+    /** Ids no longer visible to you. */
+    deleted: string[];
+  }
 
   /* ───────────── Direct messages ───────────── */
 
@@ -1421,14 +1526,19 @@ export namespace MessagingLive {
   }
 
   export interface DmStreamQuery {
-    /** ISO timestamp; defaults to now. */
+    /** Cursor "<createdAt>|<id>" of the newest message you have (a bare ISO still works); defaults to now. */
     after?: string;
   }
 
+  /** 404 { error: "Not found" } (JSON, before streaming) for an unknown conversation or a non-participant. */
   export type DmStreamEvent =
     | { event: "messages"; data: DmMessage[] }
+    /** Ids deleted after delivery (since the stream opened) — mark them deleted. */
+    | { event: "deleted"; data: string[] }
     | { event: "seen"; data: { otherLastReadAt: string | null } }
-    | { event: "typing"; data: { typing: boolean } };
+    | { event: "typing"; data: { typing: boolean } }
+    /** The conversation was declined/deleted; the server closes the stream after this. */
+    | { event: "gone"; data: { conversationId: string } };
 
   /* ───────────── Live streaming ───────────── */
 
@@ -1554,6 +1664,24 @@ export namespace MessagingLive {
   export interface LiveViewersResponse {
     viewers: number;
     live: boolean;
+  }
+
+  /** One recorded segment, playable as MP4 (signed MediaMTX playback link). */
+  export interface LiveRecordingSegment {
+    /** RFC 3339 */
+    start: string;
+    durationSec: number;
+    url: string;
+    /** The signed link stops working after this (ISO 8601) — refetch to get a new one. */
+    expiresAt: string;
+  }
+
+  /** GET /api/user/live/[slug]/recordings (members; ENDED streams, or the owner any time). */
+  export interface LiveRecordingsResponse {
+    available: boolean;
+    /** Human-readable reason when nothing can be played. */
+    reason: string | null;
+    recordings: LiveRecordingSegment[];
   }
 
   export interface LiveComment {
@@ -2802,8 +2930,31 @@ export namespace AdminCore {
   export interface AdminLoginRequest { email: string; password: string }
   export interface AdminLoginResponse { ok: true }
   export interface AdminLogoutResponse { ok: true }
-  /** Server-side shape only (getCurrentAdmin) — no API returns it. */
+  /** Server-side shape (getCurrentAdmin). */
   export interface AdminSession { id: string; email: string; displayName: string; role: AdminRole }
+  /** GET /api/admin/auth/me — 401 when signed out or deactivated. */
+  export interface AdminMeResponse { admin: { id: string; name: string; email: string; role: AdminRole } }
+
+  /* ── dashboard ──────────────────────────────────────────── */
+  /** GET /api/admin/dashboard — any admin role. */
+  export interface AdminDashboardResponse {
+    users: { total: number; last7Days: number; previous7Days: number; unverifiedOver3Days: number; verifiedRate: number };
+    admins: { active: number };
+    posts: { published: number; today: number; publishedComments: number };
+    reports: { open: number; resolvedLast7Days: number };
+    geography: { activeCountries: number; activeStates: number };
+    /** Items waiting on the team, per area. */
+    queues: {
+      postReports: number; events: number; places: number; placeReports: number;
+      gratitude: number; heroes: number; campaigns: number; petitions: number;
+    };
+    recent: {
+      signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
+      /** author is null for anonymous posts. */
+      posts: { id: string; author: string | null; isAnonymous: boolean; snippet: string; createdAt: string }[];
+      reports: { id: string; postId: string; reason: string; reporter: string | null; snippet: string; createdAt: string }[];
+    };
+  }
 
   /* ── team ───────────────────────────────────────────────── */
   export interface AdminTeamMember {
@@ -3224,6 +3375,42 @@ export namespace AdminCore {
     checkedAt: string;
   }
 
+  /* ── email logs ─────────────────────────────────────────── */
+  export type AdminEmailStatus = "QUEUED" | "SENT" | "FAILED";
+  export interface AdminEmailLogListQuery extends AdminPageQuery {
+    status?: AdminEmailStatus | "all";
+    templateSlug?: string;
+    /** Substring of the recipient address. */
+    q?: string;
+  }
+  export interface AdminEmailLogRow {
+    id: string;
+    templateSlug: string | null;
+    toEmail: string;
+    subject: string;
+    status: AdminEmailStatus;
+    hasError: boolean;
+    sentAt: string | null;
+    createdAt: string;
+  }
+  export interface AdminEmailLogListResponse extends AdminPaged<AdminEmailLogRow> {
+    /** Every template slug that appears in the log, for filter chips. */
+    templateSlugs: string[];
+  }
+  export interface AdminEmailLog {
+    id: string;
+    templateSlug: string | null;
+    toEmail: string;
+    fromEmail: string;
+    subject: string;
+    status: AdminEmailStatus;
+    providerId: string | null;
+    errorMessage: string | null;
+    sentAt: string | null;
+    createdAt: string;
+  }
+  export interface AdminEmailLogItemResponse { item: AdminEmailLog }
+
   /* ── email templates ────────────────────────────────────── */
   export interface AdminEmailTemplateSummary {
     id: string;
@@ -3552,6 +3739,8 @@ export namespace AdminContent {
   export interface AdminCreateArticleRequest {
     title: string; body: string; excerpt?: string | null; coverUrl?: string | null; coverAlt?: string | null;
     videoUrl?: string | null; categoryId?: string | null; status?: AdminArticleStatus; isFeatured?: boolean;
+    /** Gallery (max 10). On PATCH an array replaces the set; null clears it; omit to leave it. */
+    photos?: Array<{ url: string; alt?: string | null }> | null;
   }
   export type AdminUpdateArticleRequest = Partial<AdminCreateArticleRequest>;
   export interface AdminCreateArticleResponse { ok: true; id: string; slug: string }
@@ -3577,7 +3766,8 @@ export namespace AdminContent {
 
   /* ── Campaigns ────────────────────────────────────────── */
   export type AdminCampaignStatus = "PENDING" | "DRAFT" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
-  export interface AdminCampaignListQuery { status?: AdminCampaignStatus | "ALL" }
+  /** `status=UNCATEGORISED` (or `uncategorised=1`) lists only campaigns with no category. Unknown statuses fall back to ALL. */
+  export interface AdminCampaignListQuery { status?: AdminCampaignStatus | "ALL" | "UNCATEGORISED"; uncategorised?: "1" | "true" }
   export interface AdminCampaignListItem {
     id: string; slug: string; title: string; summary: string | null; coverUrl: string | null; emoji: string | null;
     status: AdminCampaignStatus; startsAt: string | null; endsAt: string | null; supporterCount: number;
@@ -3807,7 +3997,8 @@ export namespace AdminContent {
 
   /* ── Town Heroes ──────────────────────────────────────── */
   export type AdminTownHeroStatus = "PENDING" | "APPROVED" | "REJECTED";
-  export interface AdminTownHeroQuery { status?: AdminTownHeroStatus | "ALL"; q?: string }
+  /** `page` 1-based (default 1); `perPage` 1–100 (default 50). */
+  export interface AdminTownHeroQuery { status?: AdminTownHeroStatus | "ALL"; q?: string; page?: number; perPage?: number }
   export interface AdminTownHero {
     id: string; slug: string; heroName: string; town: string | null; countryId: string | null; photoUrl: string | null;
     photoAlt: string; summary: string | null;
@@ -3816,11 +4007,13 @@ export namespace AdminContent {
     isAnonymous: boolean; status: AdminTownHeroStatus; rejectionReason: string | null; heartCount: number;
     isFeatured: boolean; approvedAt: string | null; reviewedAt: string | null; createdAt: string;
   }
-  export interface AdminTownHeroListResponse { heroes: AdminTownHero[]; pendingCount: number }
+  export interface AdminTownHeroListResponse { heroes: AdminTownHero[]; pendingCount: number; total: number; page: number; perPage: number; pageCount: number }
   export interface AdminTownHeroReviewRequest { action: "approve" | "reject"; reason?: string }
   export interface AdminTownHeroReviewResponse { status: "APPROVED" | "REJECTED" }
   export interface AdminTownHeroUpdateRequest {
     heroName?: string; town?: string; countryId?: string; photoUrl?: string; photoAlt?: string; summary?: string; body?: string; isFeatured?: boolean;
+    /** Re-file under another TownHeroCategory (must exist → else 400). Blank is ignored — a hero can't be un-filed. */
+    categoryId?: string;
   }
   export interface AdminTownHeroCategory {
     id: string; name: string; slug: string; description: string | null; emoji: string | null; color: string | null;

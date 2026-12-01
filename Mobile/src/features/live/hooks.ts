@@ -17,6 +17,7 @@ export const liveKeys = {
   stream: (slug: string) => ["live", "stream", slug] as const,
   viewers: (slug: string) => ["live", "viewers", slug] as const,
   comments: (slug: string) => ["live", "comments", slug] as const,
+  recordings: (slug: string) => ["live", "recordings", slug] as const,
 };
 
 /** Viewer poll: 10 s on the web (as the site does), a little slower on native. */
@@ -49,6 +50,20 @@ export function useLiveStream(slug: string) {
     queryFn: () => liveApi.watch(slug),
     enabled: !!slug,
     refetchInterval: (q) => (q.state.data?.stream.status === "IDLE" ? 15_000 : false),
+  });
+}
+
+/**
+ * Recorded segments of an ENDED broadcast (signed MP4 links, valid ~6 h —
+ * refetched well before they expire).
+ */
+export function useLiveRecordings(slug: string, enabled: boolean) {
+  return useQuery({
+    queryKey: liveKeys.recordings(slug),
+    queryFn: () => liveApi.recordings(slug),
+    enabled: !!slug && enabled,
+    staleTime: 30 * 60_000,
+    refetchInterval: 60 * 60_000,
   });
 }
 

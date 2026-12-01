@@ -8,7 +8,7 @@
  *  - Send:    POST /api/user/messages/thread/<userId> { body, imageUrl } → 201 (creates the conversation)
  *  - Request: POST …/conversations/<id>/accept | decline (decline hard-deletes for both)
  *  - Seen:    POST …/conversations/<id>/read · Typing: POST …/conversations/<id>/typing
- *  - Stream:  GET  …/conversations/<id>/stream?after=<iso> (SSE: messages / seen / typing)
+ *  - Stream:  GET  …/conversations/<id>/stream?after=<iso>|<id> (SSE: messages / deleted / seen / typing / gone; 404 if not yours)
  *  - Delete:  DELETE /api/user/messages/messages/<id> (sender only, soft delete)
  */
 import { api } from "@/lib/api";
@@ -22,7 +22,7 @@ export const DM_PAGE_SIZE = 30;
 /** The web client throttles typing pings to one every 3 s; the server shows "typing" for 6 s. */
 export const DM_TYPING_THROTTLE_MS = 3000;
 
-export const DM_STREAM_EVENTS = ["messages", "seen", "typing"] as const;
+export const DM_STREAM_EVENTS = ["messages", "deleted", "seen", "typing", "gone"] as const;
 
 export const dmApi = {
   list: (box: ML.DmBox, signal?: AbortSignal) => api.get<ML.DmListConversationsResponse>("/api/user/messages", { box }, signal),

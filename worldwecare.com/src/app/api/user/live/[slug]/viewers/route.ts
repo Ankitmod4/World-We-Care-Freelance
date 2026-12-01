@@ -1,5 +1,10 @@
 /**
- * GET — how many people are watching, counted by the media server.
+ * GET — how many people are watching.
+ *
+ * Each call is also this member's "I'm watching" heartbeat: the count is
+ * members who polled here in the last 35 s (owner excluded) plus any
+ * non-HLS readers MediaMTX reports — see refreshViewerCount for why the
+ * media server alone can't count HLS viewers.
  *
  * Members only, like the broadcast itself. This used to be public on
  * the reasoning that "the number is already on the watch page for
@@ -25,7 +30,7 @@ export async function GET(
   const viewer = await getCurrentUser();
   if (!viewer) return NextResponse.json({ error: "Sign in to watch." }, { status: 401 });
 
-  const fresh = await refreshViewerCount(slug);
+  const fresh = await refreshViewerCount(slug, viewer.id);
   if (fresh !== null) return NextResponse.json({ viewers: fresh, live: true });
 
   const stream = await getBySlug(slug);

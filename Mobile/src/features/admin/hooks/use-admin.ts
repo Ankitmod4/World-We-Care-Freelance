@@ -40,6 +40,18 @@ export function useAdminCursorQuery<P extends { nextCursor: string | null }>(key
   return q;
 }
 
+/** Page-numbered admin list (`page` / `pageCount`) loaded as an infinite list. */
+export function useAdminPagedQuery<P extends { page: number; pageCount: number }>(key: QueryKey, fn: (page: number) => Promise<P>) {
+  const q = useInfiniteQuery({
+    queryKey: key,
+    queryFn: ({ pageParam }) => fn(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.pageCount ? last.page + 1 : undefined),
+  });
+  useExpireOn401(q.error);
+  return q;
+}
+
 export interface AdminMutationOptions<R> {
   /** Toast on success (string or built from the result). */
   success?: string | ((r: R) => string);

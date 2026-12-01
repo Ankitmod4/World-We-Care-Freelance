@@ -41,6 +41,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     await updateTownHero(id, {
       heroName: str(b.heroName),
       town: str(b.town),
+      // Re-file the hero; validated against TownHeroCategory (400 if unknown).
+      categoryId: str(b.categoryId),
       countryId: str(b.countryId),
       photoUrl: str(b.photoUrl),
       photoAlt: str(b.photoAlt),

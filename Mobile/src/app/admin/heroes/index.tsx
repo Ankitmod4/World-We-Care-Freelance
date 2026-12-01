@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
-import { AdminRow, adminKey, heroesAdmin, useAdminQuery } from "@/features/admin";
+import { AdminRow, adminKey, heroesAdmin, useAdminPagedQuery } from "@/features/admin";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
@@ -14,20 +14,21 @@ export default function AdminHeroes() {
   const a = useArea("social");
   const [status, setStatus] = useState<Status>("PENDING");
   const [q, setQ] = useState("");
-  const list = useAdminQuery(adminKey("heroes", status, q.trim()), () => heroesAdmin.list({ status, q: q.trim() || undefined }));
-  const heroes = list.data?.heroes ?? [];
+  const list = useAdminPagedQuery(adminKey("heroes", status, q.trim()), (page) => heroesAdmin.list({ status, q: q.trim() || undefined, page, perPage: 30 }));
+  const heroes = list.data?.pages.flatMap((p) => p.heroes) ?? [];
+  const first = list.data?.pages[0];
 
   return (
     <PageList
       area="social"
       title="Town heroes ⭐"
-      subtitle={list.data ? `${list.data.pendingCount} nominations waiting` : "Nominations from members"}
+      subtitle={first ? `${first.pendingCount} nominations waiting · ${first.total} shown here` : "Nominations from members"}
       controls={
         <View style={{ gap: spacing.sm }}>
           <SearchField value={q} onChangeText={setQ} label="Search heroes" placeholder="Search name, town or story" />
           <SegmentedControl<Status>
             options={[
-              { value: "PENDING", label: "Pending", count: list.data?.pendingCount },
+              { value: "PENDING", label: "Pending", count: first?.pendingCount },
               { value: "APPROVED", label: "Published" },
               { value: "REJECTED", label: "Rejected" },
               { value: "ALL", label: "All" },
@@ -68,7 +69,11 @@ export default function AdminHeroes() {
           <EmptyState emoji={status === "PENDING" ? "✅" : "⭐"} title={status === "PENDING" ? "No nominations waiting" : "Nothing here"} message="Members nominate heroes from the app." color={a.color} />
         )
       }
-      ListFooterComponent={heroes.length >= 50 ? <View style={{ height: spacing.lg }} /> : undefined}
+      onEndReachedThreshold={0.5}
+      onEndReached={() => {
+        if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+      }}
+      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} accessibilityLabel="Loading more nominations" /> : undefined}
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
     />

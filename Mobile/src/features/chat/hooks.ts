@@ -4,8 +4,10 @@
  *  - timeline: an infinite query (page 0 = newest 30, then older pages by
  *    `before` cursor). New messages arrive over SSE (web) or by polling
  *    `?after=<cursor>` every 4 s (native) and are merged into page 0.
- *    The stream never carries edits, deletes, pins or reactions, so the whole
- *    timeline is also refetched every 45 s while the room is on screen.
+ *    Changes to loaded messages (edits, reactions, pins, approvals, removals,
+ *    deletes) arrive as SSE `updated` / `deleted` events on the web, and on
+ *    native by polling `messages/sync` with the ids on screen every 8 s; both
+ *    patch the cached message in place.
  *  - outgoing messages live in local state until the server row replaces them
  *    ("sending" → server row, or "failed" with Retry / Discard).
  */
@@ -16,7 +18,7 @@ import { errorMessage, isApiError, useEventStream } from "@/lib/api";
 import { useSession } from "@/features/auth";
 import { toast } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
-import { CHAT_BODY_MAX, CHAT_PAGE, chatApi, chatStreamPath, cursorOf } from "./api";
+import { CHAT_BODY_MAX, CHAT_PAGE, CHAT_STREAM_EVENTS, chatApi, chatStreamPath, cursorOf } from "./api";
 
 export const chatKeys = {
   all: ["chat"] as const,
@@ -26,12 +28,17 @@ export const chatKeys = {
   members: (slug: string) => ["chat", "members", slug] as const,
   messages: (slug: string) => ["chat", "messages", slug] as const,
   poll: (slug: string) => ["chat", "poll", slug] as const,
+  sync: (slug: string) => ["chat", "sync", slug] as const,
+  requests: (slug: string) => ["chat", "requests", slug] as const,
 };
 
 type Pages = InfiniteData<M.ChatListMessagesResponse, string | null>;
 
 const POLL_MS = 4000;
-const REFRESH_MS = 45_000;
+/** Native: how often loaded messages are re-checked for edits / reactions / removals. */
+const SYNC_MS = 8000;
+/** How many of the newest loaded messages the native sync watches. */
+const SYNC_WINDOW = 50;
 const READ_GAP_MS = 3000;
 
 /* ── rooms ────────────────────────────────────────────────── */
@@ -66,8 +73,8 @@ export function useJoinRoom(slug: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => chatApi.join(slug),
-    onSuccess: () => {
-      toast("You're in! 🎉", "success");
+    onSuccess: (r) => {
+      toast(r.pending ? "Request sent — a moderator will review it 🙌" : "You're in! 🎉", "success");
       invalidateRoom(qc, slug);
       void qc.invalidateQueries({ queryKey: chatKeys.messages(slug) });
     },
@@ -166,6 +173,50 @@ function mergeMessages(qc: QueryClient, slug: string, items: M.ChatMessage[]) {
   });
 }
 
+/**
+ * Applies server-side changes to messages already in the cache: `updated`
+ * replaces copies in place (only when something actually changed; ids not
+ * loaded yet are added to the newest page, e.g. a just-approved message),
+ * `deleted` drops ids.
+ */
+function applyChanges(qc: QueryClient, slug: string, updated: M.ChatMessage[], deleted: readonly string[]) {
+  if (!updated.length && !deleted.length) return;
+  qc.setQueryData<Pages>(chatKeys.messages(slug), (d) => {
+    if (!d || !d.pages[0]) return d;
+    const fresh = new Map(updated.map((m) => [m.id, m]));
+    const gone = new Set(deleted);
+    let touched = false;
+    const pages = d.pages.map((p) => {
+      let pageTouched = false;
+      const items = p.items.flatMap((m) => {
+        if (gone.has(m.id)) {
+          pageTouched = true;
+          return [];
+        }
+        const next = fresh.get(m.id);
+        if (!next) return [m];
+        fresh.delete(m.id);
+        if (JSON.stringify(next) === JSON.stringify(m)) return [m];
+        pageTouched = true;
+        return [next];
+      });
+      if (!pageTouched) return p;
+      touched = true;
+      return { ...p, items };
+    });
+    const first = pages[0];
+    if (first && fresh.size) {
+      touched = true;
+      pages[0] = { ...first, items: [...first.items, ...fresh.values()].sort(byTime) };
+    }
+    return touched ? { ...d, pages } : d;
+  });
+}
+
+function isIdList(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((x) => typeof x === "string");
+}
+
 /** Applies `fn` to one cached message; returning null drops it. */
 function patchMessage(qc: QueryClient, slug: string, id: string, fn: (m: M.ChatMessage) => M.ChatMessage | null) {
   qc.setQueryData<Pages>(chatKeys.messages(slug), (d) =>
@@ -257,8 +308,6 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.hasMoreBefore && last.beforeCursor ? last.beforeCursor : undefined),
     enabled: !!slug && canRead,
-    // Edits, deletes, pins and reactions are never pushed: refresh what's on screen now and then.
-    refetchInterval: focused ? REFRESH_MS : false,
   });
 
   const server = useMemo(() => {
@@ -300,9 +349,11 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
   const live = useEventStream({
     path: canRead && focused && streamAfter ? chatStreamPath(slug) : null,
     query: { after: streamAfter ?? undefined },
-    events: ["messages"],
-    onEvent: (_name, data) => {
-      if (Array.isArray(data)) onIncoming(data.filter(isMessage));
+    events: CHAT_STREAM_EVENTS,
+    onEvent: (name, data) => {
+      if (name === "messages" && Array.isArray(data)) onIncoming(data.filter(isMessage));
+      else if (name === "updated" && Array.isArray(data)) applyChanges(qc, slug, data.filter(isMessage), []);
+      else if (name === "deleted" && isIdList(data)) applyChanges(qc, slug, [], data);
     },
   });
 
@@ -321,6 +372,24 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
     gcTime: 0,
   });
 
+  // Native: re-check the newest loaded messages for edits, reactions, pins, approvals and removals.
+  const serverRef = useRef(server);
+  serverRef.current = server;
+  useQuery({
+    queryKey: chatKeys.sync(slug),
+    queryFn: async ({ signal }) => {
+      const ids = serverRef.current.slice(-SYNC_WINDOW).map((m) => m.id);
+      if (!ids.length) return 0;
+      const r = await chatApi.sync(slug, ids, signal);
+      applyChanges(qc, slug, r.updated, r.deleted);
+      return r.updated.length + r.deleted.length;
+    },
+    enabled: canRead && focused && loaded && !live.supported,
+    refetchInterval: live.supported ? false : SYNC_MS,
+    staleTime: 0,
+    gcTime: 0,
+  });
+
   // Mark read after the first load and whenever the room comes back into view.
   useEffect(() => {
     if (loaded && focused && isMember) markRead();
@@ -335,7 +404,8 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
         const r = await chatApi.send(slug, o.request);
         mergeMessages(qc, slug, [r.message]);
         setOutgoing((list) => list.filter((x) => x.localId !== o.localId));
-        if (autoJoins) invalidateRoom(qc, slug);
+        if (r.pending) toast("Sent for review — others will see it once a moderator approves 🛡️", "info");
+        if (autoJoins || r.pending) invalidateRoom(qc, slug);
         markRead();
         return { ok: true };
       } catch (e) {
@@ -507,6 +577,24 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
     report,
     markRead,
   };
+}
+
+/* ── join requests (room moderators) ───────────────────────── */
+
+export const useJoinRequests = (slug: string, enabled: boolean) =>
+  useQuery({ queryKey: chatKeys.requests(slug), queryFn: async () => (await chatApi.requests(slug)).requests, enabled: !!slug && enabled });
+
+export function useDecideJoinRequest(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, action }: { userId: string; action: M.ChatDecideJoinRequest["action"] }) => chatApi.decideRequest(slug, userId, action),
+    onSuccess: (_r, v) => {
+      toast(v.action === "approve" ? "Approved — they're in ✅" : "Request declined.", v.action === "approve" ? "success" : "info");
+      void qc.invalidateQueries({ queryKey: chatKeys.requests(slug) });
+      invalidateRoom(qc, slug);
+    },
+    onError: (e) => toast(errorMessage(e), "error"),
+  });
 }
 
 /** True when an error is the "join first" 403 from members / messages. */

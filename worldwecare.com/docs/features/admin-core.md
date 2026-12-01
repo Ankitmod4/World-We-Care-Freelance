@@ -20,7 +20,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 **Mobile note:** the admin area may or may not be built in the mobile app. It is documented in full here anyway. Things the app must know:
 1. Admin auth is **cookie-only**, so the app needs a cookie jar.
-2. There is **no `/me` endpoint** that returns the admin's role (see gaps).
+2. `GET /api/admin/auth/me` returns the signed-in admin's name and role. Use it to hide actions the role can't use.
 3. Errors are `{ error: string }`. The exceptions are a few `{ ok:false, error|message }` shapes, noted per endpoint.
 
 **Common list contract** (users, admins, posts, reports): query `page` (default 1) and `perPage` (default 25, clamped 5..100). The response is `{ items, total, page, perPage, totalPages }`. Sending a non-numeric `page` or `perPage` gives NaN and a 500 (⚠️ gap). All dates are ISO-8601 strings. Money is integer cents.
@@ -82,6 +82,8 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 |---|---|---|---|
 | POST | /api/admin/auth/login | Admin Auth → Login | Public |
 | POST | /api/admin/auth/logout | Admin Auth → Logout | Public |
+| GET | /api/admin/auth/me | Admin Auth → Current admin / role | Admin (all roles) |
+| GET | /api/admin/dashboard | Admin → Dashboard overview | Admin (all roles) |
 | GET | /api/admin/admins | Team → List admins | Admin (OWNER, ADMIN, MODERATOR) |
 | POST | /api/admin/admins | Team → Invite admin | OWNER |
 | GET | /api/admin/admins/[id] | Team → View / edit admin | Admin (all roles) |
@@ -135,6 +137,8 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 | PUT | /api/admin/settings/general | Settings → General | Admin (all roles) |
 | GET | /api/admin/settings/email | Settings → Email delivery | Admin (all roles) |
 | PUT | /api/admin/settings/email | Settings → Email delivery | Admin (all roles) |
+| GET | /api/admin/email-logs | Settings → Email logs | Admin (all roles) |
+| GET | /api/admin/email-logs/[id] | Settings → Email logs | Admin (all roles) |
 | GET | /api/admin/email-templates | Settings → Email templates | Admin (all roles) |
 | POST | /api/admin/email-templates | Settings → Email templates | Admin (all roles) |
 | GET | /api/admin/email-templates/[id] | Settings → Email templates | Admin (all roles) |
@@ -233,38 +237,77 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Status:** ✅ Complete
 
 ## Admin Auth → Current admin / role
-- **Description:** The web admin reads the signed-in admin's `{ id, email, displayName, role }` on the server with `getCurrentAdmin()`. The UI uses it to hide owner-only controls (e.g. settings/payments `canEdit={admin.role==="OWNER"}`, ffmpeg `canInstall`).
-- **Who can use it:** n/a (server-side only)
-- **Source files:** `src/lib/admin-auth.ts` (`getCurrentAdmin`, `AdminSession`), `src/app/admin/(dashboard)/layout.tsx`, `src/app/admin/(dashboard)/settings/payments/page.tsx`, `settings/payouts/page.tsx`, `settings/ffmpeg/page.tsx`
-- **User flow:** none via API.
-- **Suggested mobile screen(s):** The admin drawer header (name and role badge) would need this data.
-- **API(s):** none. ⚠️ No `GET /api/admin/auth/me` exists.
-  ```ts
-  // Shape that WOULD be returned (server-side type today)
-  interface AdminSession { id: string; email: string; displayName: string; role: "OWNER" | "ADMIN" | "MODERATOR" }
-  ```
+- **Description:** Returns the signed-in admin's id, name, email and role. The web admin reads the same data on the server with `getCurrentAdmin()`, and both use it to hide owner-only controls. The server still enforces every role gate.
+- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
+- **Source files:** `src/app/api/admin/auth/me/route.ts`, `src/lib/admin-auth.ts` (`requireAdmin`, `getCurrentAdmin`, `AdminSession`), `src/app/admin/(dashboard)/layout.tsx`
+- **User flow:**
+  1. On app start and after login, call `GET /api/admin/auth/me`.
+  2. 200 = signed in: store `role` and show the name and role badge in the console header.
+  3. 401 = signed out or deactivated: show the admin login.
+- **Suggested mobile screen(s):** Admin home header (name and role badge). The role decides which actions are shown.
+- **API(s):**
+  - `GET /api/admin/auth/me`
+  - Auth required: yes (any admin role)
+  - Response (success), sent with `Cache-Control: no-store`:
+    ```ts
+    interface AdminMeResponse { admin: { id: string; name: string; email: string; role: "OWNER" | "ADMIN" | "MODERATOR" } }
+    ```
+    ```json
+    { "admin": { "id": "cmx09cgzr0000", "name": "Owner", "email": "admin@worldwecare.local", "role": "OWNER" } }
+    ```
+  - Errors: 401 `Unauthorized` (no or invalid cookie, deleted or deactivated admin).
 - **Form fields:** none
-- **Business rules:** Roles are OWNER > ADMIN > MODERATOR. Role gates for each endpoint are listed in the module table.
-- **Edge cases / notes for the mobile app:** Until a `/me` endpoint exists, a workaround is to call `GET /api/admin/admins?q=<own email>` after login (allowed for every role) and read your own row's `role`. A 401 on any admin call means signed out or deactivated.
-- **Status:** ⚠️ Web-only (no API)
+- **Business rules:** Roles are OWNER > ADMIN > MODERATOR. What the app hides by role (from the endpoint table):
+  - **OWNER only:** invite, delete, reset the password of, (de)activate or change the role of other admins; permanent post delete; saving or testing payment credentials; installing or removing ffmpeg.
+  - **OWNER or ADMIN:** payouts, donations and payment settings (view); saving stream settings; deleting campaigns, places and library themes; translation extract with `prune`.
+  - **Any role:** editing your own name and email.
+- **Edge cases / notes for the mobile app:** Until `/me` answers, the role is treated as unknown and nothing privileged is shown. A 401 on any admin call means signed out or deactivated.
+- **Status:** ✅ Complete
 
 ## Admin → Dashboard overview
-- **Description:** The landing page `/admin` shows live counters and recent lists. It is a Server Component that queries Prisma directly:
-  - users total, last 7 days vs. previous 7 days, unverified for more than 3 days
+- **Description:** The counters behind the `/admin` landing page, plus how many items wait for review in each area, in one request. It uses the same queries as the web dashboard page (a Server Component):
+  - users total, last 7 days vs. previous 7 days, unverified for more than 3 days, verified rate
   - active admins
   - published posts, posts today, published comments
   - open reports, reports resolved in the last 7 days
   - active countries and states
-  - 5 recent signups, 5 recent posts, 5 recent reports
+  - review queues: open post reports, pending events, places, gratitude, town heroes, campaigns, petitions, and open place reports
+  - 5 recent signups, 5 recent posts, 5 recent open reports
 - **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
-- **Source files:** `src/app/admin/(dashboard)/page.tsx`
-- **User flow:** The admin lands on `/admin`, sees the stat cards and recent lists, and taps through to Users, Posts or Reports.
-- **Suggested mobile screen(s):** `AdminDashboard`: stat tiles (users, new this week with trend, posts, comments, open reports), "Recent signups", "Recent posts", "Recent reports" lists, plus the notification bell and reports badge.
-- **API(s):** none dedicated. A partial substitute is `GET /api/admin/posts/stats` together with `GET /api/admin/posts/reports/count` (see Moderation), and `GET /api/admin/users?perPage=5` for recent signups.
+- **Source files:** `src/app/api/admin/dashboard/route.ts`, `src/app/admin/(dashboard)/page.tsx`
+- **User flow:** The admin opens the console home and sees the review-queue cards and stat tiles. Tapping one opens that area's list.
+- **Suggested mobile screen(s):** `AdminDashboard`: "Needs review" queue cards, overview stat tiles, the notification bell.
+- **API(s):**
+  - `GET /api/admin/dashboard`
+  - Auth required: yes (any admin role)
+  - Response (success), sent with `Cache-Control: no-store`:
+    ```ts
+    interface AdminDashboardResponse {
+      users: { total: number; last7Days: number; previous7Days: number; unverifiedOver3Days: number; verifiedRate: number };
+      admins: { active: number };
+      posts: { published: number; today: number; publishedComments: number };
+      reports: { open: number; resolvedLast7Days: number };
+      geography: { activeCountries: number; activeStates: number };
+      queues: { postReports: number; events: number; places: number; placeReports: number; gratitude: number; heroes: number; campaigns: number; petitions: number };
+      recent: {
+        signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
+        posts: { id: string; author: string | null /* null when anonymous */; isAnonymous: boolean; snippet: string; createdAt: string }[];
+        reports: { id: string; postId: string; reason: string; reporter: string | null; snippet: string; createdAt: string }[];
+      };
+    }
+    ```
+    ```json
+    { "users": { "total": 1, "last7Days": 1, "previous7Days": 0, "unverifiedOver3Days": 0, "verifiedRate": 100 },
+      "admins": { "active": 1 }, "posts": { "published": 0, "today": 0, "publishedComments": 0 },
+      "reports": { "open": 0, "resolvedLast7Days": 0 }, "geography": { "activeCountries": 167, "activeStates": 51 },
+      "queues": { "postReports": 0, "events": 0, "places": 0, "placeReports": 0, "gratitude": 0, "heroes": 0, "campaigns": 0, "petitions": 0 },
+      "recent": { "signups": [], "posts": [], "reports": [] } }
+    ```
+  - Errors: 401.
 - **Form fields:** none
-- **Business rules:** "Unverified" means `emailVerifiedAt = null` and `createdAt` more than 3 days ago.
-- **Edge cases / notes for the mobile app:** The user-growth and geography counters have no API.
-- **Status:** ⚠️ Web-only (no API)
+- **Business rules:** "Unverified" means `emailVerifiedAt = null` and `createdAt` more than 3 days ago. The queue counts match the `pendingCount` / `pending` / `open` figures that each area's own list endpoint returns. "Posts today" uses the server's local midnight, the same as the web page.
+- **Edge cases / notes for the mobile app:** Refetch when the home screen regains focus, because the counts change on the review screens. The app polls every 30 s.
+- **Status:** ✅ Complete
 
 ## Team → List admins
 - **Description:** A paginated list of admin accounts with search, role and status filters.
@@ -1497,16 +1540,46 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Status:** ✅ Complete
 
 ## Settings → Email logs
-- **Description:** `sendEmail()` records every attempt (QUEUED → SENT/FAILED, error message, provider id) in `email_logs`. Code comments reference an "Email Logs page".
-- **Who can use it:** n/a
-- **Source files:** `src/lib/email.ts` (writes `prisma.emailLog`), `prisma/schema.prisma` (`EmailLog`, `EmailStatus`)
-- **User flow:** none. No admin page or API reads `email_logs` (searched `emailLog.findMany`: no results).
-- **Suggested mobile screen(s):** `AdminEmailLogs` (future): status filter, recipient search, rows with template, subject, status and error.
-- **API(s):** none
+- **Description:** `sendEmail()` records every attempt in `email_logs`: QUEUED, then SENT or FAILED, with the error message and provider id. These endpoints read the log, newest first.
+- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR). Rows hold addresses and subjects, never message bodies.
+- **Source files:** `src/app/api/admin/email-logs/route.ts`, `src/app/api/admin/email-logs/[id]/route.ts`, `src/lib/email.ts` (writes `prisma.emailLog`), `prisma/schema.prisma` (`EmailLog`, `EmailStatus`)
+- **User flow:**
+  1. Open Settings → Email logs.
+  2. Filter by status or template, or search by recipient. The list is paged.
+  3. Tap a row to open a detail sheet with the subject, from/to, times, provider id and error.
+- **Suggested mobile screen(s):** `AdminEmailLogs`: search, status segmented control, template chips, rows with subject, recipient, template and status pill, and a detail sheet.
+- **API(s):**
+  - `GET /api/admin/email-logs`
+  - Auth required: yes (any admin role)
+  - Request query:
+    | Field | Type | Required | Validation / Rules | Default | Example |
+    |---|---|---|---|---|---|
+    | status | `all`\|`QUEUED`\|`SENT`\|`FAILED` | no | case-insensitive; other values → all | all | `FAILED` |
+    | templateSlug | string | no | exact match | – | `email_confirm` |
+    | q | string | no | substring of the recipient address (≤200 chars) | – | `@example.com` |
+    | page | int | no | ≥1; invalid → 1 | 1 | `2` |
+    | perPage | int | no | clamped 5..100; invalid → 25 | 25 | `25` |
+  - Response (success):
+    ```ts
+    interface AdminEmailLogRow { id: string; templateSlug: string | null; toEmail: string; subject: string; status: "QUEUED" | "SENT" | "FAILED"; hasError: boolean; sentAt: string | null; createdAt: string }
+    interface AdminEmailLogListResponse { items: AdminEmailLogRow[]; total: number; page: number; perPage: number; totalPages: number; templateSlugs: string[] /* every slug in the log, for filter chips */ }
+    ```
+    ```json
+    { "items": [ { "id": "cmx2742i7", "templateSlug": "smoke_test", "toEmail": "nobody@example.com", "subject": "Hi Alex", "status": "FAILED", "hasError": true, "sentAt": null, "createdAt": "2026-11-29T18:51:46.735Z" } ],
+      "total": 2, "page": 1, "perPage": 25, "totalPages": 1, "templateSlugs": ["email_confirm", "smoke_test"] }
+    ```
+  - Errors: 401.
+  - `GET /api/admin/email-logs/[id]`
+  - Auth required: yes (any admin role)
+  - Response (success):
+    ```ts
+    interface AdminEmailLogItemResponse { item: { id: string; templateSlug: string | null; toEmail: string; fromEmail: string; subject: string; status: "QUEUED" | "SENT" | "FAILED"; providerId: string | null; errorMessage: string | null; sentAt: string | null; createdAt: string } }
+    ```
+  - Errors: 401; 404 `Not found`.
 - **Form fields:** none
-- **Business rules:** Logs are written for every send, including test sends and skipped/failed ones.
-- **Edge cases / notes for the mobile app:** Not buildable until an API exists.
-- **Status:** ⚠️ Partial (data is written but there is no page or API to read it)
+- **Business rules:** Logs are written for every send, including test sends and skipped or failed ones. Ordered by `createdAt` desc, then `id` desc. The recipient search relies on MySQL's case-insensitive default collation.
+- **Edge cases / notes for the mobile app:** The log is never pruned, so always page it.
+- **Status:** ✅ Complete
 
 ## Settings → Storage
 - **Description:** File storage settings: provider label, local path, public CDN base URL, maximum image/file size, maximum video size and maximum video duration.
@@ -2235,7 +2308,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ### Gaps (backend changes suggested)
 
-1. **No "current admin" endpoint.** Nothing tells the app who is signed in or what their role is. → Add `GET /api/admin/auth/me` returning `{ id, email, displayName, role }`.
+1. ~~No "current admin" endpoint.~~ Resolved: `GET /api/admin/auth/me` → `{ admin: { id, name, email, role } }`.
 2. **Cookie-only auth.** Login returns only `{ok:true}` and sets an HttpOnly cookie. → Use a native cookie jar, or add bearer-token support to `getCurrentAdmin()`.
 3. **No brute-force protection on admin login.** → Apply `src/lib/rate-limit.ts` per IP and per email, and log failed logins.
 4. **Admin sessions can't be revoked.** Tokens are stateless. Logout and an owner's password reset do not kill existing sessions; only deactivation does. → Add a session version or `passwordChangedAt` check.
@@ -2249,7 +2322,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
    → Gate these to ADMIN or higher, the same way money and stream settings are gated.
 7. **Admin-triggered password reset sends a placeholder link** (`/reset/admin-triggered`). → Generate a real reset token.
 8. **Chat admin actions are not audited**, and member/message routes don't check that the `[memberId]`/`[messageId]` belongs to the room `[id]` in the path. Status changes made through member PATCH don't adjust `memberCount`.
-9. **Email logs are written but never readable.** → Add `GET /api/admin/email-logs`.
+9. ~~Email logs are written but never readable.~~ Resolved: `GET /api/admin/email-logs` and `GET /api/admin/email-logs/[id]`.
 10. **Several lists have no pagination:** live (fixed 50), chat rooms, members, messages (latest 100), banned words, notifications (20), payouts and donations (max 200).
 11. **A non-numeric `page` or `perPage` causes a 500** (NaN is passed to Prisma). The `reason` filter on reports is not validated either.
 12. **Settings PUTs for general, email and cache don't validate value types.**

@@ -10,6 +10,7 @@ import {
   orNull,
   placesAdmin,
   readableDateTime,
+  useAdminCan,
   useAdminMutation,
   useAdminQuery,
   useEditForm,
@@ -91,6 +92,8 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 export default function PlaceEditor() {
   const { spacing } = useTheme();
   const a = useArea("places");
+  // DELETE refuses MODERATOR (admin-content.md), so the button is hidden for them.
+  const canDelete = useAdminCan("deleteContent");
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
   const detail = useAdminQuery(adminKey("place", id), () => placesAdmin.get(id), !isNew);
@@ -338,7 +341,7 @@ export default function PlaceEditor() {
         <GalleryField value={f.photos} onChange={(x) => set("photos", x)} category="places" color={a.color} max={10} />
       </FormSection>
 
-      {!isNew ? (
+      {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
           <AppText variant="cardTitle">Danger zone ⚠️</AppText>
           <AppText variant="caption" tone="muted">

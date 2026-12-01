@@ -1,5 +1,5 @@
 /**
- * One post comment (feed.md → Post comments / React / Delete / Report comment).
+ * One post comment (feed.md → Post comments / React / Edit / Delete / Report comment).
  * Anonymous comments never show the real name, photo or a profile link.
  */
 import { memo, useCallback, useMemo, useState } from "react";
@@ -13,6 +13,10 @@ import type { Content as C, Feed } from "@/types/api-types";
 import { feedApi } from "../api/feed-api";
 import { useTranslation } from "../hooks/use-feed";
 import { ActionSheet } from "./ActionSheet";
+import { EditTextSheet } from "./EditTextSheet";
+
+/** Same limit as the server (comments.ts COMMENT_BODY_MAX). */
+const COMMENT_BODY_MAX = 2000;
 import { ReportSheet } from "./ReportSheet";
 
 export interface PostCommentRowProps {
@@ -20,15 +24,18 @@ export interface PostCommentRowProps {
   /** Optimistic comments (not on the server yet) have no actions. */
   pending?: boolean;
   onDelete: (c: Feed.FeedComment) => void;
+  /** Save an edit of your own comment; throw to keep the editor open. */
+  onEdit: (c: Feed.FeedComment, body: string) => Promise<void>;
   /** After the server answers a reaction, so the cache can be updated. */
   onReacted: (id: string, r: Feed.FeedCommentReactionResponse) => void;
 }
 
-export const PostCommentRow = memo(function PostCommentRow({ comment, pending, onDelete, onReacted }: PostCommentRowProps) {
+export const PostCommentRow = memo(function PostCommentRow({ comment, pending, onDelete, onEdit, onReacted }: PostCommentRowProps) {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("feed");
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [editing, setEditing] = useState(false);
   const anonymous = comment.isAnonymous;
   const name = anonymous ? "Anonymous member" : comment.authorName;
   const canOpen = !anonymous && !!comment.authorId;
@@ -64,7 +71,7 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
               {name}
             </AppText>
             <AppText variant="caption" tone="muted">
-              {pending ? "Sending…" : timeAgo(comment.createdAt)}
+              {pending ? "Sending…" : comment.isEdited ? `${timeAgo(comment.createdAt)} · edited` : timeAgo(comment.createdAt)}
             </AppText>
           </View>
           <RichText text={tr.text ?? comment.body} selectable />
@@ -105,10 +112,16 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
         onClose={() => setMenu(false)}
         actions={
           comment.isOwn
-            ? [{ label: "Delete comment", icon: "delete-outline", destructive: true, onPress: () => onDelete(comment) }]
+            ? [
+                { label: "Edit comment", icon: "edit", onPress: () => setEditing(true) },
+                { label: "Delete comment", icon: "delete-outline", destructive: true, onPress: () => onDelete(comment) },
+              ]
             : [{ label: "Report comment", hint: "Private — the author isn't told who reported", icon: "flag", destructive: true, onPress: () => setReporting(true) }]
         }
       />
+      {comment.isOwn ? (
+        <EditTextSheet visible={editing} what="comment" initial={comment.body} max={COMMENT_BODY_MAX} onClose={() => setEditing(false)} onSave={(b) => onEdit(comment, b)} />
+      ) : null}
       {!comment.isOwn ? <ReportSheet visible={reporting} what="comment" onClose={() => setReporting(false)} onSubmit={(b) => feedApi.reportComment(comment.id, b)} /> : null}
     </View>
   );

@@ -1,14 +1,19 @@
 /**
  * Discover: the way into the content module (content.md) — magazine, video
- * library, events, petitions and campaigns — with a live preview of each.
+ * library, events, chat rooms, town heroes, petitions and campaigns — with a
+ * live preview of each.
  */
-import { memo } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { memo, useState } from "react";
+import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
-import { compact, Cover, dateBadge, eventWhen, useArticles, useCampaigns, useEvents, useLibraryThemes, usePetitions } from "@/features/content";
-import { areas, alpha, useArea, useTheme, type AreaName } from "@/theme";
-import { AppText, Icon, type IconName, Page, SectionHeader } from "@/ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { chatKeys } from "@/features/chat";
+import { compact, contentKeys, MiniCard, Rail, useArticles, useCampaigns, useLibraryThemes } from "@/features/content";
+import { ChatRoomsRail, EventsRail, HeroesRail, PetitionsRail } from "@/features/feed";
+import { heroesKeys } from "@/features/heroes";
+import { areas, useTheme, type AreaName } from "@/theme";
+import { AppText, Icon, type IconName, Page } from "@/ui";
 
 interface Tile {
   area: AreaName;
@@ -59,85 +64,24 @@ const AreaTile = memo(function AreaTile({ tile }: { tile: Tile }) {
   );
 });
 
-interface MiniProps {
-  title: string;
-  meta: string;
-  uri: string | null;
-  emoji: string;
-  area: AreaName;
-  badge?: { top: string; bottom: string };
-  onPress: () => void;
-}
-
-/** Horizontal preview card used by every rail. */
-const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, badge, onPress }: MiniProps) {
-  const { colors, spacing, radius } = useTheme();
-  const a = areas[area];
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${meta}`}
-      style={({ pressed }) => ({ width: 220, borderRadius: radius.xl - 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: "hidden", transform: [{ scale: pressed ? 0.98 : 1 }] })}
-    >
-      <Cover uri={uri} emoji={emoji} palette={a} aspectRatio={16 / 10} rounded={0}>
-        {badge ? (
-          <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: "center" }}>
-            <AppText variant="micro" style={{ color: a.strong }}>
-              {badge.top}
-            </AppText>
-            <AppText variant="cardTitle">{badge.bottom}</AppText>
-          </View>
-        ) : null}
-      </Cover>
-      <View style={{ padding: spacing.md, gap: spacing.xxs }}>
-        <AppText variant="label" numberOfLines={2}>
-          {title}
-        </AppText>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {meta}
-        </AppText>
-      </View>
-    </Pressable>
-  );
-});
-
-function Rail({ title, area, href, children, empty }: { title: string; area: AreaName; href: Href; children: React.ReactNode[]; empty: string }) {
-  const { spacing } = useTheme();
-  const a = useArea(area);
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <SectionHeader title={title} actionLabel="See all" onAction={() => router.push(href)} color={a.text} />
-      {children.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.md }}>
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: alpha(a.color, "12") }}>
-          <AppText variant="caption" tone="muted">
-            {empty}
-          </AppText>
-        </View>
-      )}
-    </View>
-  );
-}
-
 export default function DiscoverScreen() {
   const { spacing } = useTheme();
+  const qc = useQueryClient();
   const articles = useArticles("", "");
-  const events = useEvents({ category: "", q: "", past: false, countryId: "" });
-  const petitions = usePetitions({ category: "", open: true, countryId: "" });
   const campaigns = useCampaigns({ category: "", live: true, countryId: "" });
   const themes = useLibraryThemes();
+  // The events / rooms / heroes / petitions rails own their queries: refresh them by key.
+  const [refreshingRails, setRefreshingRails] = useState(false);
 
-  const refreshing = articles.isRefetching || events.isRefetching || petitions.isRefetching || campaigns.isRefetching || themes.isRefetching;
+  const refreshing = refreshingRails || articles.isRefetching || campaigns.isRefetching || themes.isRefetching;
   const refresh = () => {
     void articles.refetch();
-    void events.refetch();
-    void petitions.refetch();
     void campaigns.refetch();
     void themes.refetch();
+    setRefreshingRails(true);
+    void Promise.allSettled(
+      [contentKeys.events.all, contentKeys.petitions.all, chatKeys.roomsAll, heroesKeys.all].map((queryKey) => qc.refetchQueries({ queryKey, type: "active" })),
+    ).finally(() => setRefreshingRails(false));
   };
 
   return (
@@ -148,25 +92,9 @@ export default function DiscoverScreen() {
         ))}
       </View>
 
-      <Rail title="📅 Coming up" area="events" href="/events" empty="No upcoming events yet — host the first one!">
-        {events.events.slice(0, 8).map((e) => {
-          const b = dateBadge(e.startsAt, e.timezone);
-          return (
-            <MiniCard
-              key={e.id}
-              title={e.title}
-              meta={`${eventWhen(e.startsAt, e.timezone)} · ${e.isOnline ? "Online" : (e.city ?? e.venueName ?? "In person")}`}
-              uri={e.coverUrl}
-              emoji={e.category?.emoji ?? "📅"}
-              area="events"
-              badge={{ top: b.month, bottom: b.day }}
-              onPress={() => router.push(`/events/${e.slug}`)}
-            />
-          );
-        })}
-      </Rail>
+      <EventsRail showLoading empty="No upcoming events yet — host the first one!" />
 
-      <Rail title="📰 Fresh reads" area="articles" href="/articles" empty="New articles land here soon.">
+      <Rail title="📰 Fresh reads" area="articles" href="/articles" loading={articles.isPending} empty="New articles land here soon.">
         {articles.articles.slice(0, 8).map((x) => (
           <MiniCard
             key={x.id}
@@ -180,27 +108,19 @@ export default function DiscoverScreen() {
         ))}
       </Rail>
 
-      <Rail title="🎬 Video themes" area="library" href="/library" empty="The library is being filled with clips.">
+      <Rail title="🎬 Video themes" area="library" href="/library" loading={themes.isPending} empty="The library is being filled with clips.">
         {(themes.data ?? []).slice(0, 8).map((t) => (
           <MiniCard key={t.id} title={`${t.emoji ?? "🎬"} ${t.name}`} meta={`${t.clipCount} clips · ${compact(t.followerCount)} followers`} uri={t.coverUrl} emoji={t.emoji ?? "🎬"} area="library" onPress={() => router.push(`/library/${t.slug}`)} />
         ))}
       </Rail>
 
-      <Rail title="📜 Open petitions" area="petitions" href="/petitions" empty="No open petitions — start one for a cause you care about.">
-        {petitions.petitions.slice(0, 8).map((p) => (
-          <MiniCard
-            key={p.id}
-            title={p.title}
-            meta={`${compact(p.signatureCount)}${p.goal ? ` / ${compact(p.goal)}` : ""} signatures · To ${p.target}`}
-            uri={p.coverUrl}
-            emoji={p.category?.emoji ?? "📜"}
-            area="petitions"
-            onPress={() => router.push(`/petitions/${p.slug}`)}
-          />
-        ))}
-      </Rail>
+      <ChatRoomsRail showLoading empty="No chat rooms open yet — check back soon." />
 
-      <Rail title="📣 Live campaigns" area="campaigns" href="/campaigns" empty="No live campaigns right now.">
+      <HeroesRail showLoading empty="Nobody nominated yet. Know someone who quietly makes things better?" />
+
+      <PetitionsRail showLoading empty="No open petitions — start one for a cause you care about." />
+
+      <Rail title="📣 Live campaigns" area="campaigns" href="/campaigns" loading={campaigns.isPending} empty="No live campaigns right now.">
         {campaigns.campaigns.slice(0, 8).map((c) => (
           <MiniCard
             key={c.id}

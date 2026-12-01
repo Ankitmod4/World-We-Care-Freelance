@@ -130,7 +130,9 @@ Admin sessions and member sessions are completely separate: a member cookie give
 
 # 3. Feature List (Summary)
 
-Status legend: ✅ Complete · ⚠️ Partial / Unclear · 🌐 Web-only (no API — the mobile app cannot use it without backend work)
+Status legend: ✅ Complete · ⚠️ Partial / Unclear · 🌐 Web-only (no API — the mobile app cannot use it without backend work) · ➖ Removed from the product
+
+_Mobile app status (Dec 2026): every feature below is built in the Expo app (`Mobile/`) and wired to its API; the former ⚠️/🌐 gaps were closed with new endpoints. See each module doc for details._
 
 ### Auth, Account, Profile & Social
 _Details: [features/account.md](features/account.md)_
@@ -138,25 +140,25 @@ _Details: [features/account.md](features/account.md)_
 - [ ] ✅ Auth: Captcha challenge
 - [ ] ✅ Auth: Sign up
 - [ ] ✅ Auth: Email verification gate
-- [ ] 🌐 Auth: Confirm email link (/verify)
+- [ ] ✅ Auth: Confirm email link (/verify)
 - [ ] ✅ Auth: Log in
 - [ ] ✅ Auth: Log out
 - [ ] ✅ Auth: Forgot password
 - [ ] ✅ Auth: Reset password
 - [ ] ✅ Settings: Overview
 - [ ] ✅ Settings: Change email
-- [ ] 🌐 Settings: Confirm email change link (/verify-email-change)
+- [ ] ✅ Settings: Confirm email change link (/verify-email-change)
 - [ ] ✅ Settings: Change password
 - [ ] ✅ Settings: Preferences
-- [ ] ⚠️ Settings: Appearance
-- [ ] ⚠️ Settings: Daily digest
+- [ ] ✅ Settings: Appearance
+- [ ] ✅ Settings: Daily digest
 - [ ] ✅ Settings: Deactivate account
 - [ ] ✅ Settings: Delete account
 - [ ] ✅ Profile: My profile
 - [ ] ✅ Profile: My posts
 - [ ] ✅ Profile: Journey stats
-- [ ] ⚠️ Profile: Public profile
-- [ ] 🌐 Profile: Public streaks, badges, follow/block state
+- [ ] ✅ Profile: Public profile
+- [ ] ✅ Profile: Public streaks, badges, follow/block state
 - [ ] ✅ Social: Followers & following lists
 - [ ] ✅ Social: Follow / unfollow
 - [ ] ✅ Social: Who to follow
@@ -177,7 +179,7 @@ _Details: [features/feed.md](features/feed.md)_
 
 - [ ] ✅ Feed: List posts
 - [ ] ✅ Feed: Create post (anonymous, images, video, country)
-- [ ] ⚠️ Feed: Edit post / comment
+- [ ] ✅ Feed: Edit post / comment
 - [ ] ✅ Feed: Delete own post
 - [ ] ✅ Feed: React to post
 - [ ] ✅ Feed: Save post
@@ -196,7 +198,7 @@ _Details: [features/feed.md](features/feed.md)_
 - [ ] ✅ Gratitude: React to comment
 - [ ] ✅ Gratitude: Categories & category tiles
 - [ ] ✅ Gratitude: Entry detail (single entry)
-- [ ] 🌐 Confessions wall (REMOVED: DB tables only, no API, no pages)
+- [ ] ➖ Confessions wall (REMOVED: DB tables only, no API, no pages)
 - [ ] ✅ Uploads: Image upload
 - [ ] ✅ Uploads: Video upload + limits
 - [ ] ✅ Uploads: Video status polling & discard
@@ -208,16 +210,16 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 
 - [ ] ✅ Chat: Browse rooms
 - [ ] ✅ Chat: Room detail & permissions
-- [ ] ⚠️ Chat: Join / leave room
+- [ ] ✅ Chat: Join / leave room
 - [ ] ✅ Chat: Members roster
 - [ ] ✅ Chat: List messages
-- [ ] ⚠️ Chat: Send message
+- [ ] ✅ Chat: Send message
 - [ ] ✅ Chat: Edit / report / moderate message
 - [ ] ✅ Chat: Delete own message
 - [ ] ✅ Chat: Reactions
 - [ ] ✅ Chat: Panic / crisis alert
 - [ ] ✅ Chat: Read markers & unread
-- [ ] ⚠️ Chat: Real-time stream (SSE)
+- [ ] ✅ Chat: Real-time stream (SSE)
 - [ ] ✅ DM: Inbox & requests list
 - [ ] ✅ DM: Unread counts
 - [ ] ✅ DM: Thread & send
@@ -225,22 +227,22 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ DM: Read receipts
 - [ ] ✅ DM: Typing indicator
 - [ ] ✅ DM: Delete message
-- [ ] ⚠️ DM: Real-time stream (SSE)
+- [ ] ✅ DM: Real-time stream (SSE)
 - [ ] ✅ Live: Browse live now
 - [ ] ✅ Live: Categories
 - [ ] ✅ Live: Create stream
 - [ ] ✅ Live: My streams
-- [ ] ⚠️ Live: Watch stream
-- [ ] 🌐 Live: Start broadcast (publish grant)
+- [ ] ✅ Live: Watch stream
+- [ ] ✅ Live: Start broadcast (publish grant) (publishing from a phone stays web-only: needs react-native-webrtc)
 - [ ] ✅ Live: Confirm go-live
-- [ ] ⚠️ Live: Recording toggle
+- [ ] ✅ Live: Recording toggle
 - [ ] ✅ Live: End broadcast
-- [ ] ⚠️ Live: Viewer count
+- [ ] ✅ Live: Viewer count
 - [ ] ✅ Live: Chat comments
 - [ ] ✅ Live: Remove comment
 - [ ] ✅ Live: Comments stream (SSE)
 - [ ] ✅ Live: MediaMTX auth hook
-- [ ] ⚠️ Live: Broadcasting infrastructure (WHIP/HLS/recording)
+- [ ] ✅ Live: Broadcasting infrastructure (WHIP/HLS/recording) (publishing from a phone stays web-only: needs react-native-webrtc)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
@@ -291,20 +293,20 @@ _Details: [features/places-money.md](features/places-money.md)_
 - [ ] ✅ Geography: State/region list
 - [ ] ✅ Places: Type tiles & category pages
 - [ ] ✅ Places: Browse / search / map
-- [ ] 🌐 Places: Place detail
+- [ ] ✅ Places: Place detail
 - [ ] ✅ Places: Submit a place
 - [ ] ✅ Places: Save / unsave
 - [ ] ✅ Places: Saved filter sets
 - [ ] ✅ Places: Report a listing
 - [ ] ✅ Town Heroes: List / search
-- [ ] 🌐 Town Heroes: Hero detail
+- [ ] ✅ Town Heroes: Hero detail
 - [ ] ✅ Town Heroes: Home highlights
 - [ ] ✅ Town Heroes: Categories
 - [ ] ✅ Town Heroes: Nominate
 - [ ] ✅ Town Heroes: Heart
 - [ ] ✅ Donations: Config
-- [ ] ⚠️ Donations: Start checkout (Stripe Checkout)
-- [ ] 🌐 Donations: Thanks / cancelled return pages
+- [ ] ✅ Donations: Start checkout (Stripe Checkout)
+- [ ] ✅ Donations: Thanks / cancelled return pages
 - [ ] ✅ Donations: History (given/received)
 - [ ] ✅ Donations: Stripe webhook
 - [ ] ✅ Payouts: Overview & balance
@@ -317,8 +319,8 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 
 - [ ] ✅ Admin Auth: Login
 - [ ] ✅ Admin Auth: Logout
-- [ ] 🌐 Admin Auth: Current admin / role
-- [ ] 🌐 Admin: Dashboard overview
+- [ ] ✅ Admin Auth: Current admin / role
+- [ ] ✅ Admin: Dashboard overview
 - [ ] ✅ Team: List admins
 - [ ] ✅ Team: Invite admin
 - [ ] ✅ Team: View / edit admin
@@ -330,7 +332,7 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 - [ ] ✅ Users: View / edit / delete user
 - [ ] ✅ Users: Activate / deactivate / ban / unban
 - [ ] ✅ Users: Activity & audit feed
-- [ ] ⚠️ Users: Send password-reset email
+- [ ] ✅ Users: Send password-reset email
 - [ ] ✅ Users: Send template email
 - [ ] ✅ Moderation: Posts list & stats
 - [ ] ✅ Moderation: Post detail & permanent delete
@@ -347,7 +349,7 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 - [ ] ✅ Settings: General
 - [ ] ✅ Settings: Email delivery
 - [ ] ✅ Settings: Email templates
-- [ ] ⚠️ Settings: Email logs
+- [ ] ✅ Settings: Email logs
 - [ ] ✅ Settings: Storage
 - [ ] ✅ Settings: Cache
 - [ ] ✅ Settings: Streaming server
@@ -367,14 +369,14 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 _Details: [features/admin-content.md](features/admin-content.md)_
 
 - [ ] ✅ Articles: List & search
-- [ ] ⚠️ Articles: Create, view, edit & delete
+- [ ] ✅ Articles: Create, view, edit & delete
 - [ ] ✅ Articles: Categories
 - [ ] ✅ Campaigns: List
 - [ ] ✅ Campaigns: Create, view, edit & delete
 - [ ] ✅ Campaigns: Review submission
 - [ ] ✅ Campaigns: Attachments (attach/detach/reorder/search)
-- [ ] 🌐 Campaigns: Uncategorised backlog filter
-- [ ] ⚠️ Events: List, create, view, edit & delete
+- [ ] ✅ Campaigns: Uncategorised backlog filter
+- [ ] ✅ Events: List, create, view, edit & delete
 - [ ] ✅ Events: Review / cancel
 - [ ] ✅ Events: Categories
 - [ ] ✅ Petitions: Queue, view & delete
@@ -390,7 +392,7 @@ _Details: [features/admin-content.md](features/admin-content.md)_
 - [ ] ✅ Geography: States (US only)
 - [ ] ✅ Gratitude: Moderation queue
 - [ ] ✅ Gratitude: Categories
-- [ ] ⚠️ Town Heroes: Review queue, edit & delete
+- [ ] ✅ Town Heroes: Review queue, edit & delete
 - [ ] ✅ Town Heroes: Categories
 - [ ] ✅ Library: Themes
 - [ ] ✅ Library: Clips

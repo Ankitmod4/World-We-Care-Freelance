@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, usePetitionCategories, usePetitions } from "@/features/content";
 import { PetitionCard } from "@/features/content/components/PetitionCard";
 import { useArea, useTheme } from "@/theme";
@@ -12,7 +12,9 @@ export default function PetitionsScreen() {
   const { spacing } = useTheme();
   const a = useArea("petitions");
   const [scope, setScope] = useState<Scope>("open");
-  const [category, setCategory] = useState("");
+  // Opened from a website category link (/<area>/category/<slug>) → preselect it.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const [category, setCategory] = useState(linkedCategory ?? "");
   const cats = usePetitionCategories();
   const list = usePetitions({ category, open: scope === "open", countryId: "" });
 

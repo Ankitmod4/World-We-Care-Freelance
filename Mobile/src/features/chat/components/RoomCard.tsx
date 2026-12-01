@@ -45,11 +45,13 @@ export function RoomCard({ room, onPress }: { room: M.ChatRoomSummary; onPress: 
   const tier = tiers[room.tier];
   const tint = roomColor(room.color, tier.color);
   const banned = room.membership === "BANNED";
+  const requested = room.membership === "PENDING";
   const label = [
     room.name,
     tier.label,
     plural(room.memberCount, "member"),
     room.isMember ? "joined" : null,
+    requested ? "join request pending" : null,
     room.unread ? `${room.unread} unread` : null,
     room.description,
   ]
@@ -88,6 +90,7 @@ export function RoomCard({ room, onPress }: { room: M.ChatRoomSummary; onPress: 
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xxs }}>
           {room.tier !== "PUBLIC" ? <StatusPill label={`${tier.emoji} ${tier.label}`} color={tier.color} /> : null}
           {room.isMember ? <StatusPill label="Joined" color={tiers.PUBLIC.color} /> : null}
+          {requested ? <StatusPill label="⏳ Request sent" color={tier.color} /> : null}
           {banned ? <StatusPill label="Can't post" color={colors.danger} /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
             <Icon name="people-outline" size={14} color={colors.textMuted} />

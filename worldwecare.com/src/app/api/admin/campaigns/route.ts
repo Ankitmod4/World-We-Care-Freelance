@@ -10,11 +10,22 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const CAMPAIGN_STATUSES = ["PENDING", "DRAFT", "PUBLISHED", "REJECTED", "ARCHIVED"] as const;
+
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  const status = request.nextUrl.searchParams.get("status") as CampaignStatusValue | "ALL" | null;
-  return NextResponse.json({ campaigns: await listAdminCampaigns({ status: status ?? "ALL" }) });
+  const sp = request.nextUrl.searchParams;
+  const raw = sp.get("status");
+  // The uncategorised backlog, matching the web page's
+  // `?status=UNCATEGORISED` tab. `uncategorised=1` is accepted too and
+  // can be combined with a real status.
+  const uncategorised =
+    raw === "UNCATEGORISED" || sp.get("uncategorised") === "1" || sp.get("uncategorised") === "true";
+  // Unknown statuses fall back to ALL instead of reaching Prisma (500).
+  const status: CampaignStatusValue | "ALL" =
+    raw && (CAMPAIGN_STATUSES as readonly string[]).includes(raw) ? (raw as CampaignStatusValue) : "ALL";
+  return NextResponse.json({ campaigns: await listAdminCampaigns({ status, uncategorised }) });
 }
 
 export async function POST(request: NextRequest) {

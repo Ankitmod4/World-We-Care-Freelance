@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Platform, View } from "react-native";
-import { adminKey, mediaAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, mediaAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -9,6 +9,7 @@ import { AppText, Button, Card, ErrorView, FormSection, GradientButton, Icon, Lo
 export default function MediaTools() {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("saved");
+  const isOwner = useAdminCan("ffmpeg");
   const key = adminKey("ffmpeg");
   const q = useAdminQuery(key, mediaAdmin.ffmpeg, true, 5_000);
   const [url, setUrl] = useState("");
@@ -54,7 +55,9 @@ export default function MediaTools() {
       </FormSection>
 
       <FormSection title="Install" hint="Owners only. Downloads a static build into the managed folder; it can take a few minutes." color={a.strong}>
-        {s.installable ? (
+        {!isOwner ? (
+          <AppText tone="muted">Only an owner can install or remove ffmpeg. To install it by hand on the server:</AppText>
+        ) : s.installable ? (
           <>
             <TextField label="Download URL (optional)" value={url} onChangeText={setUrl} autoCapitalize="none" placeholder="Default build for this server" keyboardType="url" />
             <TextField label="Expected SHA-256 (optional)" value={sha} onChangeText={setSha} autoCapitalize="none" placeholder="Verifies the download" />
@@ -79,7 +82,7 @@ export default function MediaTools() {
         </View>
         {s.archiveSha256 ? <AppText variant="caption" tone="muted">Installed archive SHA-256: {s.archiveSha256}</AppText> : null}
         {install.data && !install.data.ok ? <AppText tone="danger">{install.data.message}</AppText> : null}
-        {s.origin === "managed" ? (
+        {isOwner && s.origin === "managed" ? (
           <Button
             title="Forget the managed install"
             icon="delete-outline"

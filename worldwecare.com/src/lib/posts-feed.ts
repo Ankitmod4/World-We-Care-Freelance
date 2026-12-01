@@ -43,6 +43,17 @@ export interface FeedPost {
    */
   countryCode: string | null;
   createdAt: string;
+  /** When the author last edited the text (`Post.editedAt`), or null. */
+  editedAt: string | null;
+  isEdited: boolean;
+}
+
+/**
+ * The "edited" signal: `editedAt` is written only by the edit helpers
+ * (editPost / editComment), never by likes, saves or moderation.
+ */
+export function editedStamp(editedAt: Date | null | undefined): string | null {
+  return editedAt ? editedAt.toISOString() : null;
 }
 
 export interface FeedPage {
@@ -141,6 +152,7 @@ function toFeedPost(
     commentCount: number;
     saveCount: number;
     createdAt: Date;
+    editedAt?: Date | null;
     country?: { name: string; code: string } | null;
   },
   viewerId: string | null,
@@ -148,6 +160,7 @@ function toFeedPost(
   saved: boolean,
   myReaction: ReactionType | null = null,
 ): FeedPost {
+  const editedAt = editedStamp(p.editedAt);
   return {
     id: p.id,
     authorId: p.authorId,
@@ -168,6 +181,8 @@ function toFeedPost(
     countryName: p.country?.name ?? null,
     countryCode: p.country?.code ?? null,
     createdAt: p.createdAt.toISOString(),
+    editedAt,
+    isEdited: editedAt !== null,
   };
 }
 

@@ -7,6 +7,7 @@ import {
   ImageField,
   libraryAdmin,
   orNull,
+  useAdminCan,
   useAdminMutation,
   useAdminQuery,
   useEditForm,
@@ -52,6 +53,8 @@ function duration(sec: number | null): string | null {
 export default function ThemeEditor() {
   const { spacing } = useTheme();
   const a = useArea("saved");
+  // DELETE refuses MODERATOR (admin-content.md), so the button is hidden for them.
+  const canDelete = useAdminCan("deleteContent");
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
   const detail = useAdminQuery(adminKey("library-theme", id), () => libraryAdmin.theme(id), !isNew);
@@ -185,7 +188,7 @@ export default function ThemeEditor() {
         </AppText>
       )}
 
-      {!isNew ? (
+      {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
           <AppText variant="cardTitle">Danger zone ⚠️</AppText>
           <AppText variant="caption" tone="muted">

@@ -17,7 +17,9 @@ export const settingsApi = {
   changePassword: (body: Account.AccountChangePasswordRequest) =>
     api.post<Account.AccountChangePasswordResponse>("/api/user/settings/password", body),
   preferences: (body: Account.AccountPreferencesRequest) => api.patch<{ ok: true }>("/api/user/settings/preferences", body),
+  getAppearance: () => api.get<Account.AccountAppearanceResponse>("/api/user/settings/appearance"),
   appearance: (body: Account.AccountAppearanceRequest) => api.patch<{ ok: true }>("/api/user/settings/appearance", body),
+  getDigest: () => api.get<Account.AccountDigestResponse>("/api/user/settings/digest"),
   digest: (body: Account.AccountDigestRequest) => api.patch<Account.AccountDigestResponse>("/api/user/settings/digest", body),
   deactivate: (body: Account.AccountDeactivateRequest) =>
     request<{ ok: true }>("/api/user/settings/deactivate", { method: "POST", body }),
@@ -52,8 +54,37 @@ export function useSavePreferences() {
   return useMutation({ mutationFn: settingsApi.preferences, onSuccess: invalidate });
 }
 
+const appearanceKey = [...queryKeys.settings.all, "appearance"] as const;
+const digestKey = [...queryKeys.settings.all, "digest"] as const;
+
+/** Saved theme / tone / mode from the server (follows the member across devices). */
+export function useAppearance() {
+  return useQuery({ queryKey: appearanceKey, queryFn: settingsApi.getAppearance });
+}
+
 export function useSaveAppearance() {
-  return useMutation({ mutationFn: settingsApi.appearance });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: settingsApi.appearance,
+    onSuccess: (_r, body) => {
+      qc.setQueryData<Account.AccountAppearanceResponse>(appearanceKey, (prev) =>
+        prev
+          ? {
+              appearance: {
+                colorThemeId: body.colorThemeId !== undefined ? body.colorThemeId : prev.appearance.colorThemeId,
+                appearanceMode: body.appearanceMode ?? prev.appearance.appearanceMode,
+                brandTone: body.brandTone ?? prev.appearance.brandTone,
+              },
+            }
+          : prev,
+      );
+    },
+  });
+}
+
+/** Saved daily-digest settings from the server. */
+export function useDigest() {
+  return useQuery({ queryKey: digestKey, queryFn: settingsApi.getDigest });
 }
 
 /** Deactivate or delete: on success the server clears the cookies, so sign out locally too. */
@@ -67,7 +98,7 @@ export function useDeleteAccount() {
   return useMutation({ mutationFn: settingsApi.remove, onSuccess: clearLocal });
 }
 
-/* ── Values the server accepts but can't return (account.md gaps 4 & 5): kept on the device. ── */
+/* ── Device cache of the appearance / digest choices (shown until the server values load, and offline). ── */
 
 /** The 12 website themes (worldwecare.com/src/lib/theming.ts: id, name, blurb, light-mode brand). */
 export const THEMES: readonly { id: Account.AccountThemeId; name: string; blurb: string; swatch: string }[] = [
@@ -114,7 +145,7 @@ function isPrefs(v: unknown): v is LocalAccountPrefs {
   );
 }
 
-/** Last-saved appearance theme / tone / digest choices on this device. */
+/** Last-known appearance theme / tone / digest choices on this device. */
 export function useLocalAccountPrefs() {
   const [prefs, setPrefs] = useState<LocalAccountPrefs>(DEFAULT_PREFS);
   useEffect(() => {
@@ -133,5 +164,9 @@ export function useLocalAccountPrefs() {
 }
 
 export function useSaveDigest() {
-  return useMutation({ mutationFn: settingsApi.digest });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: settingsApi.digest,
+    onSuccess: (r) => qc.setQueryData<Account.AccountDigestResponse>(digestKey, r),
+  });
 }

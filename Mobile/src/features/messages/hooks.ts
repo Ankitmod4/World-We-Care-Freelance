@@ -19,7 +19,7 @@ export const dmKeys = {
   poll: (userId: string) => ["dm", "poll", userId] as const,
 };
 
-/** Native has no EventSource: poll the newest page of the open thread instead (spec: no "after" endpoint for DMs). */
+/** Native has no EventSource: poll the newest page of the open thread instead (deletes in it are picked up too). */
 const THREAD_POLL_MS = 4000;
 /** Badge counts (spec: 15–30 s in the foreground). */
 const UNREAD_POLL_MS = 20_000;
@@ -189,7 +189,8 @@ export function useDmThread(userId: string) {
       return;
     }
     const last = messagesRef.current[messagesRef.current.length - 1];
-    setAfter(last?.createdAt ?? new Date(0).toISOString());
+    // "<createdAt>|<id>": tie-safe, so a message sharing the boundary millisecond isn't skipped.
+    setAfter(last ? `${last.createdAt}|${last.id}` : new Date(0).toISOString());
   }, [conversationId]);
 
   const [otherTyping, setOtherTyping] = useState(false);
@@ -213,6 +214,15 @@ export function useDmThread(userId: string) {
         if (!incoming.length) return;
         patchThread(qc, userId, (h) => ({ ...h, messages: mergeMessages(h.messages, incoming) }));
         if (incoming.some((m) => !m.isOwn)) setTyping(false);
+      } else if (event === "deleted" && Array.isArray(data)) {
+        // Deleted by the sender after delivery: show the placeholder in place.
+        const ids = new Set(data.filter((x): x is string => typeof x === "string"));
+        if (ids.size) mapThreadMessages(qc, userId, (m) => (ids.has(m.id) ? { ...m, deleted: true, body: "", imageUrl: null } : m));
+      } else if (event === "gone") {
+        // Declined (deleted for both): refetch, which returns an empty, conversation-less thread.
+        setTyping(false);
+        void qc.invalidateQueries({ queryKey: dmKeys.thread(userId) });
+        void qc.invalidateQueries({ queryKey: dmKeys.lists });
       } else if (event === "seen") {
         const seen = readSeen(data);
         if (seen !== undefined) patchThread(qc, userId, (h) => ({ ...h, otherLastReadAt: seen }));

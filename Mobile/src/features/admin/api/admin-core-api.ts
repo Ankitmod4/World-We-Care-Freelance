@@ -10,6 +10,23 @@ import type { AdminCore as A } from "@/types/api-types";
 type Ok = { ok: true };
 const id$ = (id: string) => encodeURIComponent(id);
 
+/* ── Who am I + dashboard ── */
+export const adminMeApi = {
+  /** 401 when signed out or deactivated. */
+  me: () => api.get<A.AdminMeResponse>("/api/admin/auth/me"),
+};
+
+export const dashboardAdmin = {
+  /** Counters, review-queue counts per area and recent activity, in one call. */
+  get: () => api.get<A.AdminDashboardResponse>("/api/admin/dashboard"),
+};
+
+/* ── Email logs (every send attempt, newest first) ── */
+export const emailLogsAdmin = {
+  list: (q: A.AdminEmailLogListQuery) => api.get<A.AdminEmailLogListResponse>("/api/admin/email-logs", { ...q }),
+  get: (id: string) => api.get<A.AdminEmailLogItemResponse>(`/api/admin/email-logs/${id$(id)}`),
+};
+
 /* ── Team (admin accounts) ── */
 export const teamAdmin = {
   list: (q: A.AdminTeamListQuery) => api.get<A.AdminTeamListResponse>("/api/admin/admins", { ...q }),

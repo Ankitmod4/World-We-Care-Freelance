@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { adminKey, translationsAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, translationsAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Button, Card, Checkbox, FormSection, GroupHeading, Icon, LoadingView, Page, promptText, StatTile, StatusPill, TextField, toast } from "@/ui";
@@ -10,6 +10,8 @@ import type { AdminCore } from "@/types/api-types";
 export default function Translations() {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("search");
+  // prune:true needs OWNER/ADMIN (same tier as the content deletes).
+  const canPrune = useAdminCan("deleteContent");
   const key = adminKey("locales");
   const q = useAdminQuery(key, translationsAdmin.locales);
   const [probe, setProbe] = useState("");
@@ -107,7 +109,7 @@ export default function Translations() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               <Button title="Dry run" icon="search" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={extract.isPending} onPress={() => void runExtract(false, false)} />
               <Button title="Write changes" icon="save" size="sm" color={a.strong} disabled={extract.isPending} onPress={() => void runExtract(true, false)} />
-              <Button title="Write & prune" icon="delete-sweep" variant="danger" size="sm" disabled={extract.isPending} onPress={() => void runExtract(true, true)} />
+              {canPrune ? <Button title="Write & prune" icon="delete-sweep" variant="danger" size="sm" disabled={extract.isPending} onPress={() => void runExtract(true, true)} /> : null}
             </View>
             {e ? (
               <View style={{ gap: spacing.xs, padding: spacing.md, borderRadius: radius.md, backgroundColor: alpha(a.color, "0F") }}>

@@ -2,21 +2,25 @@ import { ActivityIndicator, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { PostCard } from "@/features/feed";
 import { ProfileCard, usePublicPosts, usePublicProfile } from "@/features/profile";
-import { FollowButton, useBlock, useIsBlocked, useIsFollowing } from "@/features/social";
+import { FollowButton, useBlock } from "@/features/social";
 import { errorMessage, isApiError } from "@/lib/api";
 import { confirmAction } from "@/lib/utils/confirm";
-import { areas, useArea, useTheme } from "@/theme";
-import { Button, EmptyState, ErrorView, LoadingView, PageList, SectionHeader, StatTile, toast } from "@/ui";
+import { alpha, areas, useArea, useTheme } from "@/theme";
+import { AppText, Button, Card, EmptyState, ErrorView, LoadingView, PageList, SectionHeader, StatTile, StatusPill, toast } from "@/ui";
 
 export default function PublicProfileScreen() {
-  const { spacing } = useTheme();
+  const { spacing, radius } = useTheme();
   const a = useArea("social");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const profile = usePublicProfile(id);
   const posts = usePublicPosts(id);
-  const isFollowing = useIsFollowing(id);
-  const isBlocked = useIsBlocked(id);
   const block = useBlock();
+  // Follow / block state comes with the profile (GET /api/user/u/[id]).
+  const isFollowing = profile.data?.isFollowing ?? false;
+  const isBlocked = profile.data?.blockedByMe ?? false;
+  const followsYou = profile.data?.followsYou ?? false;
+  const streaks = profile.data?.streaks ?? [];
+  const badges = profile.data?.badges ?? [];
 
   if (profile.data?.isSelf) return <Redirect href="/profile" />;
 
@@ -79,7 +83,7 @@ export default function PublicProfileScreen() {
             <Button title="Unblock" icon="lock-open" variant="secondary" size="sm" color={a.color} onPress={() => void toggleBlock()} disabled={block.isPending} />
           ) : (
             <>
-              {isFollowing !== undefined ? <FollowButton userId={p.id} name={p.displayName} following={isFollowing} /> : null}
+              <FollowButton userId={p.id} name={p.displayName} following={isFollowing} />
               <Button
                 title="Message"
                 icon="chat-bubble-outline"
@@ -94,6 +98,11 @@ export default function PublicProfileScreen() {
           )
         }
       />
+      {followsYou && !isBlocked ? (
+        <View style={{ flexDirection: "row" }} accessibilityLabel={`${p.displayName} follows you`}>
+          <StatusPill label="Follows you" color={a.strong} />
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         <StatTile emoji="✍️" value={p.postCount} label="Posts" color={areas.profile.color} />
         <StatTile emoji="🏠" value={p.roomCount} label="Rooms" color={areas.profile.color} />
@@ -112,6 +121,58 @@ export default function PublicProfileScreen() {
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "following" } })}
         />
       </View>
+      {streaks.length ? (
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title="Streaks 🔥" />
+          <Card color={areas.progress.color} tinted>
+            {streaks.map((st) => (
+              <View
+                key={st.id}
+                accessible
+                accessibilityLabel={`${st.label ?? st.name}: ${st.days} ${st.unit}`}
+                style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}
+              >
+                <AppText style={{ fontSize: 26, lineHeight: 32 }}>{st.emoji}</AppText>
+                <View style={{ flex: 1 }}>
+                  <AppText variant="cardTitle">
+                    {st.days} {st.unit}
+                  </AppText>
+                  <AppText variant="caption" tone="muted" numberOfLines={1}>
+                    {st.label ?? st.name}
+                    {st.bestDays > st.days ? ` · best ${st.bestDays}` : ""}
+                  </AppText>
+                </View>
+              </View>
+            ))}
+          </Card>
+        </View>
+      ) : null}
+      {badges.length ? (
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title={`Badges 🏅 · ${badges.length}`} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            {badges.map((b) => (
+              <View
+                key={b.slug}
+                accessible
+                accessibilityLabel={`${b.name} badge. ${b.description}`}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: spacing.xs,
+                  minHeight: 44,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.lg,
+                  backgroundColor: alpha(areas.progress.color, "1F"),
+                }}
+              >
+                <AppText style={{ fontSize: 18, lineHeight: 24 }}>{b.emoji}</AppText>
+                <AppText variant="label">{b.name}</AppText>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
       <SectionHeader title={`${p.displayName.split(" ")[0]}'s posts ✍️`} />
     </View>
   );

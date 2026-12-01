@@ -67,7 +67,9 @@ This module covers everything about a member's identity and personal space: sign
 | DELETE | /api/user/settings/email | Change email (cancel) | Member |
 | POST | /api/user/settings/password | Change password | Member |
 | PATCH | /api/user/settings/preferences | Preferences | Member |
+| GET | /api/user/settings/appearance | Appearance | Member |
 | PATCH | /api/user/settings/appearance | Appearance | Member |
+| GET | /api/user/settings/digest | Daily digest | Member |
 | PATCH | /api/user/settings/digest | Daily digest | Member |
 | POST | /api/user/settings/deactivate | Deactivate account | Member |
 | POST | /api/user/settings/delete | Delete account | Member |
@@ -425,7 +427,7 @@ Total: 51 endpoints (42 route files).
   - `passwordHash` is never selected.
   - A blocked user whose account was deleted shows as "Unknown member".
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ Appearance (`colorThemeId`, `appearanceMode`, `brandTone`) and digest (`digestEnabled`, `digestHour`, `timezone`) are **not** returned here or by any other API. The web gets appearance from the server-side session. The mobile app cannot read the current values (see Gaps).
+  - Appearance (`colorThemeId`, `appearanceMode`, `brandTone`) and digest (`digestEnabled`, `digestHour`, `timezone`) are not returned here. Read them with `GET /api/user/settings/appearance` and `GET /api/user/settings/digest` (see those sections).
 - **Status:** ✅ Complete
 
 ## Settings → Change email
@@ -535,15 +537,26 @@ Total: 51 endpoints (42 route files).
 - **Status:** ✅ Complete
 
 ## Settings → Appearance
-- **Description:** Saves the member's colour theme, light/dark/system mode and brand tone. Send any key on its own; omitted keys are untouched. On the web these values travel on the session and theme every page during server rendering. The palettes are defined in `src/lib/theming.ts`.
+- **Description:** Reads and saves the member's colour theme, light/dark/system mode and brand tone. Send any key on its own; omitted keys are untouched. On the web these values travel on the session and theme every page during server rendering. The palettes are defined in `src/lib/theming.ts`.
 - **Who can use it:** Verified member.
 - **Source files:** `src/app/api/user/settings/appearance/route.ts`, `src/lib/account.ts` (`setAppearance`), `src/lib/theming.ts`, `src/components/site/appearance.tsx`, `src/components/site/settings-client.tsx`, `src/components/site/mobile-menu.tsx`, `src/components/site/site-header-app.tsx`
 - **User flow:**
-  1. The user picks a theme swatch, a mode (Light / Dark / Auto) or a tone (5 steps).
-  2. The app repaints immediately and calls `PATCH /api/user/settings/appearance`.
-  3. If the save fails, the web does **not** revert the UI; it tells the user the change wasn't saved.
+  1. On opening the screen, the app calls `GET /api/user/settings/appearance` and shows the saved values. They follow the member across devices.
+  2. The user picks a theme swatch, a mode (Light / Dark / Auto) or a tone (5 steps).
+  3. The app repaints immediately and calls `PATCH /api/user/settings/appearance`.
+  4. If the save fails, the web does **not** revert the UI; it tells the user the change wasn't saved.
 - **Suggested mobile screen(s):** **Appearance**: grid of 12 theme swatches (name + blurb), a segmented control Light / Dark / System, and 5 tone swatches (Lightest, Light, Default, Deep, Deepest).
 - **API(s):**
+  - `GET /api/user/settings/appearance`
+  - Auth: Member
+  - Response 200 (values come from the session; `appearanceMode` is resolved, so a never-chosen mode reads as `dark`; `brandTone` is clamped to 0–4; `colorThemeId` null = default `sky`):
+    ```ts
+    interface AccountAppearanceResponse { appearance: { colorThemeId: ThemeId | null; appearanceMode: "light" | "dark" | "system"; brandTone: 0 | 1 | 2 | 3 | 4 } }
+    ```
+    ```json
+    { "appearance": { "colorThemeId": "plum", "appearanceMode": "light", "brandTone": 3 } }
+    ```
+  - Errors: 401.
   - `PATCH /api/user/settings/appearance`
   - Auth: Member
   - Body:
@@ -561,19 +574,24 @@ Total: 51 endpoints (42 route files).
   - Tone shifts the brand colours by OKLCH lightness steps (+0.1, +0.05, 0, −0.05, −0.1).
   - Status colours are never themed.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ No endpoint returns the saved appearance, so the app cannot restore it on another device. Store it locally and see Gaps.
+  - Load the saved values with the GET above. The app also keeps a device copy, shown until the GET returns or when offline.
   - Colour tokens (hex) for each theme in light and dark are in `THEMES` in `src/lib/theming.ts`; copy them into the app's theme file.
-- **Status:** ⚠️ Partial (write-only API; current values are only available on the web session)
+- **Status:** ✅ Complete
 
 ## Settings → Daily digest
 - **Description:** An opt-in daily email ("today's quote, a streak reminder, one small suggestion") sent at a local hour the member picks. Turning it on should also send the device's IANA timezone.
 - **Who can use it:** Verified member.
 - **Source files:** `src/app/api/user/settings/digest/route.ts`, `src/lib/digest.ts`, `prisma/send-digests.ts` (runner, via `npm run digest:send`), `prisma/schema.prisma` (`User.digestEnabled` default false, `digestHour` default 8, `timezone` VarChar(64))
 - **User flow:**
-  1. The user toggles "Daily digest" and picks an hour, and the app calls `PATCH /api/user/settings/digest` with `{digestEnabled, digestHour, timezone}`.
-  2. The response echoes the saved values.
+  1. On opening the screen, the app calls `GET /api/user/settings/digest` and shows the saved values.
+  2. The user toggles "Daily digest" and picks an hour, and the app calls `PATCH /api/user/settings/digest` with `{digestEnabled, digestHour, timezone}`.
+  3. The response echoes the saved values.
 - **Suggested mobile screen(s):** A **DailyDigest** row in Settings: switch, hour picker (0–23 shown in local time), and the timezone sent automatically from the device.
 - **API(s):**
+  - `GET /api/user/settings/digest`
+  - Auth: Member
+  - Response 200: the same shape as the PATCH response below, `{ "settings": { "digestEnabled": false, "digestHour": 8, "timezone": null } }`.
+  - Errors: 401.
   - `PATCH /api/user/settings/digest`
   - Auth: Member
   - Body:
@@ -593,8 +611,10 @@ Total: 51 endpoints (42 route files).
   - The runner sends the `daily_digest` template once per local day (`digestLastSentOn`).
   - A missing timezone is treated as UTC.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ No GET returns these fields, and the web UI never calls this endpoint. The route's header mentions "progress visibility", but that setting is not implemented.
-- **Status:** ⚠️ Partial (write-only; no web UI; delivery depends on an external cron)
+  - Read the saved values with the GET above. The web UI never calls these endpoints.
+  - `digestHour` is in the member's saved `timezone`. If that differs from the device's zone, the app says that saving will switch it.
+  - Delivery still depends on an operator running the cron (see Business rules).
+- **Status:** ✅ Complete
 
 ## Settings → Deactivate account
 - **Description:** Freezes the account (`isActive=false`) and signs out every device. Nothing is deleted. The user **cannot reactivate it themselves**: login answers "This account has been deactivated." and an admin must re-enable the account.
@@ -780,8 +800,9 @@ Total: 51 endpoints (42 route files).
 - **User flow:**
   1. The user taps an author name or avatar and the app calls `GET /api/user/u/{id}`. If `isSelf` is true, go to MyProfile instead (the web redirects).
   2. Load posts with `GET /api/user/u/{id}/posts` (cursor paging).
-  3. Follow and Block buttons call `POST /api/user/follow` and `POST /api/user/block`.
-  4. A 404 shows "This member isn't available".
+  3. Follow and Block buttons start from `isFollowing` / `blockedByMe` in the response and call `POST /api/user/follow` and `POST /api/user/block`. Refetch the profile afterwards.
+  4. A "Follows you" chip shows when `followsYou` is true.
+  5. A 404 shows "This member isn't available".
 - **Suggested mobile screen(s):** **PublicProfile**: cover, avatar, name, location, bio, member since; counts (posts, rooms, followers, following, where followers and following open the lists); Follow button; "⋯" menu with Block; Posts list.
 - **API(s):**
   - `GET /api/user/u/[id]`
@@ -789,12 +810,24 @@ Total: 51 endpoints (42 route files).
     - Path: | id | string | yes | user id | – | "cku2" |
     - Response 200:
       ```ts
-      interface PublicProfileResponse { profile: { id: string; displayName: string; avatarUrl: string | null; coverUrl: string | null; bio: string | null;
-        location: string | null; createdAt: string; postCount: number; roomCount: number; followerCount: number; followingCount: number }; isSelf: boolean }
+      interface PublicProfileResponse {
+        profile: { id: string; displayName: string; avatarUrl: string | null; coverUrl: string | null; bio: string | null;
+          location: string | null; createdAt: string; postCount: number; roomCount: number; followerCount: number; followingCount: number };
+        isSelf: boolean;
+        isFollowing: boolean;   // viewer follows them (false when isSelf)
+        followsYou: boolean;    // they follow the viewer (false when isSelf)
+        blockedByMe: boolean;   // viewer blocked them; whether THEY blocked the viewer is never returned
+        streaks: AccountStreak[];      // listPublicStreaks: isPublic && not archived
+        badges: { slug: string; name: string; description: string; emoji: string; group: "recovery" | "writing" | "community" | "action"; earnedAt: string }[]; // all earned, newest first
+      }
       ```
       ```json
       { "profile": { "id": "cku2", "displayName": "Sam", "avatarUrl": null, "coverUrl": null, "bio": "Gardener.", "location": "Leeds",
-        "createdAt": "2026-08-01T00:00:00.000Z", "postCount": 4, "roomCount": 2, "followerCount": 10, "followingCount": 3 }, "isSelf": false }
+        "createdAt": "2026-08-01T00:00:00.000Z", "postCount": 4, "roomCount": 2, "followerCount": 10, "followingCount": 3 }, "isSelf": false,
+        "isFollowing": true, "followsYou": false, "blockedByMe": false,
+        "streaks": [ { "id": "cks1", "kind": "MEDITATION", "label": null, "name": "Meditation", "unit": "days meditating", "emoji": "🕯️",
+          "startedOn": "2026-11-01", "days": 30, "bestDays": 30, "resetCount": 0, "isPublic": true, "archived": false } ],
+        "badges": [ { "slug": "first-post", "name": "First post", "description": "…", "emoji": "✍️", "group": "community", "earnedAt": "2026-11-02T09:00:00.000Z" } ] }
       ```
     - Errors: 401; 404 "Not found" (missing, inactive or banned).
   - `GET /api/user/u/[id]/posts?cursor=&limit=`
@@ -806,25 +839,26 @@ Total: 51 endpoints (42 route files).
 - **Business rules:**
   - `postCount` counts only PUBLISHED, non-anonymous posts.
   - Blocking does not hide a profile from its viewer through this API (no block check here).
+  - Block state is one-directional: only `blockedByMe` is returned. Being blocked by the other member is never revealed.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ The response has no `isFollowing` or `isBlocked`. The web page reads them server-side. Until the backend adds them, infer them from `GET /api/user/u/{viewerId}/following` and `GET /api/user/blocks`.
-- **Status:** ⚠️ Partial (follow/block state and streaks/badges missing from the API)
+  - Use `isFollowing`, `followsYou` and `blockedByMe` from this response. There is no need to download the following or blocks lists.
+- **Status:** ✅ Complete
 
 ## Profile → Public streaks, badges, follow/block state
-- **Description:** On the web `/u/[id]` page, the server also loads `isFollowing(viewer, id)`, the viewer's blocked ids, `listPublicStreaks(id)` (streaks with `isPublic=true` that are not archived) and `listPublicBadges(id)` (all earned badges). None of these are available through an API for another member.
-- **Who can use it:** Verified member (web only).
-- **Source files:** `src/app/u/[id]/page.tsx`, `src/lib/streaks.ts` (`listPublicStreaks`), `src/lib/badges.ts` (`listPublicBadges`), `src/lib/follows.ts` (`isFollowing`), `src/lib/blocks.ts` (`getBlockedIds`)
+- **Description:** The member's public streaks (`listPublicStreaks`: `isPublic=true`, not archived) and badges (`listPublicBadges`: all earned), plus the viewer's follow and block state. The web `/u/[id]` page loads them server-side, and `GET /api/user/u/[id]` now returns them as well.
+- **Who can use it:** Verified member.
+- **Source files:** `src/app/api/user/u/[id]/route.ts`, `src/app/u/[id]/page.tsx`, `src/lib/streaks.ts` (`listPublicStreaks`), `src/lib/badges.ts` (`listPublicBadges`), `src/lib/follows.ts` (`isFollowing`), `prisma.userBlock` (viewer → member only)
 - **User flow:**
   1. On the web the profile shows a streak strip (for example "🌱 120 days sober") and a badge grid.
   2. The Follow and Block buttons start in the correct state.
-- **Suggested mobile screen(s):** Streak and badge sections on **PublicProfile** (needs a backend change).
-- **API(s):** none. ⚠️ Suggested backend change: add `isFollowing`, `isBlocked`, `streaks: StreakView[]` and `badges: EarnedBadge[]` to `GET /api/user/u/[id]`.
+- **Suggested mobile screen(s):** Streak and badge sections on **PublicProfile**.
+- **API(s):** `GET /api/user/u/[id]`: the `isFollowing`, `followsYou`, `blockedByMe`, `streaks` and `badges` fields (see Public profile).
 - **Form fields:** none.
 - **Business rules:**
   - Streaks are visible only when the streak's own `isPublic` is true. New streaks default to public; older ones stay private.
   - Badges are always public.
-- **Edge cases / notes for the mobile app:** see Gaps.
-- **Status:** ⚠️ Web-only (no API)
+- **Edge cases / notes for the mobile app:** Hide each section when its list is empty. `followsYou` is already public through the followers list, so showing it reveals nothing new.
+- **Status:** ✅ Complete
 
 ## Social → Followers & following lists
 - **Description:** Lists who follows a member and who the member follows. Each row includes the viewer's follow state.
@@ -1416,9 +1450,9 @@ All emails go through `sendEmail` (`src/lib/email.ts`), which uses DB-stored tem
 1. **Cookie-only auth.** The app must use a persistent cookie jar with `wwc-user-session` and `wwc-user-verified`. There are no bearer or refresh tokens.
 2. **The verified claim must be refreshed.** Call `POST /api/user/auth/refresh-verified` after login, on app start and after any `needsVerification` 403.
 3. ⚠️ **Web-only token pages.** Email confirmation (`/verify`) and email-change confirmation (`/verify-email-change`) have no API. Reset links also point to the web (`/reset-password`). Needed: universal links plus `POST /api/user/auth/verify-email` and `POST /api/user/settings/email/confirm`.
-4. **No "me" endpoint.** Appearance (`colorThemeId`, `appearanceMode`, `brandTone`) and digest settings cannot be read back by any API.
-5. **Daily digest.** It is write-only, has no web UI, and depends on an external cron. The "progress visibility" setting mentioned in the route header is not implemented.
-6. **Public profile API is incomplete.** It lacks `isFollowing`, `isBlocked`, public streaks and badges; the web page reads these server-side.
+4. ~~No "me" endpoint for appearance/digest.~~ Resolved: `GET /api/user/settings/appearance` and `GET /api/user/settings/digest`.
+5. **Daily digest.** It has no web UI and depends on an external cron.
+6. ~~Public profile API is incomplete.~~ Resolved: `GET /api/user/u/[id]` returns `isFollowing`, `followsYou`, `blockedByMe`, public streaks and badges.
 7. **Profile images.** `avatarUrl` and `coverUrl` accept any string, and old files are not cleaned up when replaced.
 8. **Display-name limits differ.** Signup allows 2–40 characters; profile edit allows 1–60.
 9. **Logout.** It is not revoked server-side and responds with a 303 redirect instead of JSON. Login has no rate limit.

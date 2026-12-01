@@ -40,7 +40,17 @@ export const chatApi = {
     api.post<M.ChatReactResponse>(`${room(slug)}/messages/${e(id)}/react`, { emoji } satisfies M.ChatReactRequest),
   panic: (slug: string) => api.post<M.ChatPanicResponse>(`${room(slug)}/panic`),
   read: (slug: string) => api.post<M.ChatOk>(`${room(slug)}/read`),
+  /** Current copy of loaded messages (edits, reactions, pins, approvals) + ids now gone. Polling twin of SSE updated/deleted. */
+  sync: (slug: string, ids: string[], signal?: AbortSignal) =>
+    api.get<M.ChatSyncResponse>(`${room(slug)}/messages/sync`, { ids: ids.join(",") }, signal),
+  /** Room moderators: pending join requests (CRISIS / CAVALRY rooms). */
+  requests: (slug: string) => api.get<M.ChatJoinRequestsResponse>(`${room(slug)}/requests`),
+  decideRequest: (slug: string, userId: string, action: M.ChatDecideJoinRequest["action"]) =>
+    api.post<M.ChatOk>(`${room(slug)}/requests/${e(userId)}`, { action } satisfies M.ChatDecideJoinRequest),
 };
+
+/** SSE events the room stream sends. */
+export const CHAT_STREAM_EVENTS = ["messages", "updated", "deleted"] as const;
 
 /** "<createdAt>|<id>" — the tie-safe keyset cursor the API expects. */
 export const cursorOf = (m: Pick<M.ChatMessage, "createdAt" | "id">) => `${m.createdAt}|${m.id}`;

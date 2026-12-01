@@ -30,7 +30,7 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/members") return "/members";
   if (p === "/notifications") return "/notifications";
   // Places & money (places-money.md)
-  if (p === "/places") return "/places";
+  if (p === "/places") return new URLSearchParams(search).get("category") ? ({ pathname: "/places", params: { category: new URLSearchParams(search).get("category") ?? "" } } as Href) : "/places";
   if (p === "/places/new" || p === "/places/submit") return "/places/new";
   const place = p.match(/^\/places\/([^/]+)$/);
   if (place?.[1]) return `/places/${place[1]}`;
@@ -83,6 +83,11 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/campaigns/mine") return "/campaigns/mine";
   const campaign = p.match(/^\/campaigns\/([^/]+)$/);
   if (campaign?.[1]) return `/campaigns/${campaign[1]}`;
+  // Category pages → the list screen with that category preselected.
+  const cat = p.match(/^\/(articles|events|petitions|campaigns|town-heroes|gratitude|places)\/category\/([^/]+)$/);
+  if (cat?.[1] && cat[2]) return { pathname: `/${cat[1]}`, params: { category: decodeURIComponent(cat[2]) } } as Href;
+  if (p === "/live/category" || /^\/live\/category\/[^/]+$/.test(p)) return "/live";
+  if (p === "/donate" || p === "/donate/thanks" || p === "/donate/cancelled") return "/money";
   if (p === "/" || p === "/feed") return "/";
   return null;
 }

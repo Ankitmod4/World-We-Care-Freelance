@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import { CategoryChips } from "@/features/content";
 import { HeroCard, HeroTile, useHeroCategories, useHeroes, useHeroHighlights } from "@/features/heroes";
@@ -12,7 +12,9 @@ import type { PlacesMoney as PM } from "@/types/api-types";
 export default function TownHeroesScreen() {
   const { spacing } = useTheme();
   const a = useArea("heroes");
-  const [category, setCategory] = useState("");
+  // Opened from a website category link (/<area>/category/<slug>) → preselect it.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const [category, setCategory] = useState(linkedCategory ?? "");
   const [search, setSearch] = useState("");
   const [countryId, setCountryId] = useState("");
   const q = useDebounced(search.trim(), 300);

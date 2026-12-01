@@ -14,7 +14,7 @@ Common rules (see the shared brief): auth is cookie-based (`wwc-user-session`). 
 
 1. [Feed → List posts](#feed--list-posts)
 2. [Feed → Create post (anonymous, images, video, country)](#feed--create-post-anonymous-images-video-country)
-3. [Feed → Edit post / comment (not supported)](#feed--edit-post--comment-not-supported)
+3. [Feed → Edit post / comment](#feed--edit-post--comment)
 4. [Feed → Delete own post](#feed--delete-own-post)
 5. [Feed → React to post](#feed--react-to-post)
 6. [Feed → Save post](#feed--save-post)
@@ -198,17 +198,53 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Edge cases / notes for the mobile app:** Do not send `videoAssetId` until polling shows `READY`. The new post's status is `PUBLISHED` straight away.
 - **Status:** ✅ Complete
 
-## Feed → Edit post / comment (not supported)
-- **Description:** There is no way to edit a post, a post comment or a gratitude entry or comment after it is published. No `PATCH`/`PUT` route exists in this module.
-- **Who can use it:** Nobody.
-- **Source files:** None (no route exists). Checked under `src/app/api/user/posts/**` and `src/app/api/user/gratitude/**`.
-- **User flow:** 1. The author can only delete the content and post it again.
-- **Suggested mobile screen(s):** Do not show an "Edit" action.
-- **API(s):** None.
-- **Form fields:** None.
-- **Business rules:** `Post.updatedAt` exists in the schema, but nothing writes to it from the user side.
-- **Edge cases / notes for the mobile app:** If editing is wanted, a backend change is needed (see Gaps).
-- **Status:** ⚠️ Partial / Unclear (not implemented)
+## Feed → Edit post / comment
+- **Description:** The author edits the text of their own published post, or of their own published comment. Photos and video on a post are not editable. Edited posts and comments carry `isEdited` / `editedAt` so the app can show an "edited" label. (Gratitude entries and comments are still not editable.)
+- **Who can use it:** Signed-in members, only for their own content (including their anonymous posts/comments).
+- **Source files:** `src/app/api/user/posts/[id]/route.ts` (PATCH), `src/app/api/user/posts/comments/[id]/route.ts` (PATCH), `src/lib/posts-write.ts` (`editPost`), `src/lib/comments.ts` (`editComment`, `toFeedComment`), `src/lib/posts-feed.ts` (`editedStamp`, `FeedPost.editedAt/isEdited`).
+- **User flow:**
+  1. On their own post, the author opens the overflow menu → "Edit post" (own comment → "Edit comment").
+  2. A sheet opens with the current text and a live counter (5000 for posts, 2000 for comments). Save is disabled until the text changed and fits.
+  3. The app updates every cached copy at once (optimistic), then calls `PATCH`. On success it replaces the cached item with the server's version; on error it rolls back, shows the server's message as a toast and keeps the sheet open.
+- **Suggested mobile screen(s):** `EditTextSheet` (`Mobile/src/features/feed/components/EditTextSheet.tsx`) opened from `PostCard` and `PostCommentRow`; "· edited" after the time on cards and comments.
+- **API(s):**
+  - `PATCH /api/user/posts/[id]`
+  - Auth required: yes (Member, author only)
+  - Request (JSON body):
+
+    | Field | Type | Required | Validation / Rules | Default | Example |
+    |---|---|---|---|---|---|
+    | body | string | yes | Trimmed; max 5000. May be `""` only if the post has images or a video. | none | `"Feeling stronger this week!"` |
+
+  - Response (200):
+    ```ts
+    interface EditPostResponse { ok: true; post: FeedPost } // FeedPost now includes editedAt: string | null; isEdited: boolean
+    ```
+  - Errors: 400 `Body is required` (missing / not a string), `Post is too long (N/5000).`, `Post can't be empty.`, `This post was removed and can't be edited.`, `Account is deactivated.` / `Account is banned.`; 403 `Not your post`; 404 `Post not found`; 401.
+
+  - `PATCH /api/user/posts/comments/[id]`
+  - Auth required: yes (Member, author only)
+  - Request (JSON body): `body` — string, required, 1–2000 chars after trim.
+  - Response (200):
+    ```ts
+    interface EditCommentResponse { ok: true; comment: FeedComment } // FeedComment now includes editedAt / isEdited
+    ```
+  - Errors: 400 `Body is required`, `Comment can't be empty.`, `Comment is too long (N/2000).`, `This comment was removed and can't be edited.`, `Post not available` (post no longer published), `Account is deactivated.` / `Account is banned.`; 403 `Not your comment`; 404 `Comment not found`; 401.
+- **Form fields:**
+
+  | Label | Type | Required | Validation | Allowed values |
+  |---|---|---|---|---|
+  | Post text | multiline text | conditional | ≤5000 after trim; empty only with photos/video | markup `**b**` `*i*` `~~s~~` |
+  | Comment text | multiline text | yes | 1–2000 after trim | same markup |
+
+- **Business rules:**
+  - Same validation as create; banned words are masked on read (the stored text is what the author typed), exactly as for new posts/comments.
+  - Saving unchanged text is a no-op (no write, so no "edited" label).
+  - Removing an inline `/uploads/` image from a post's text frees that upload (owner-scoped).
+  - `editedAt` / `isEdited` are returned on the feed, post detail, profile/saved post lists and comment lists.
+- **Edge cases / notes for the mobile app:**
+  - `editedAt` comes from the `Post.editedAt` / `PostComment.editedAt` columns, written only by `editPost` / `editComment`. Likes, saves, comments and moderation never set it, so "edited" is exact.
+- **Status:** ✅ Complete
 
 ## Feed → Delete own post
 - **Description:** The author permanently deletes their own post. Its comments, reactions, saves and reports go with it, and so do the images and video they uploaded.

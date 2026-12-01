@@ -3,18 +3,23 @@
  * Moderators first (sorted on the device; the API's enum sort puts them last).
  * Leave room: POST …/leave after a confirm, then back to the room list.
  * 403 { locked: true } → join first.
+ * Room moderators also see pending join requests (CRISIS / CAVALRY rooms):
+ * GET …/requests, POST …/requests/[userId] { action: approve | decline }.
  */
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { isLockedError, plural, roomTitle, useChatMembers, useChatRoom, useJoinRoom, useLeaveRoom } from "@/features/chat";
+import { isLockedError, plural, roomTitle, useChatMembers, useChatRoom, useDecideJoinRequest, useJoinRequests, useJoinRoom, useLeaveRoom } from "@/features/chat";
 import { useSession } from "@/features/auth";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Button, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, StatusPill, toast } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
-type Row = { kind: "heading"; key: string; label: string; count: number } | { kind: "member"; key: string; m: M.ChatMember };
+type Row =
+  | { kind: "heading"; key: string; label: string; count: number }
+  | { kind: "member"; key: string; m: M.ChatMember }
+  | { kind: "request"; key: string; q: M.ChatJoinRequest };
 
 export default function RoomMembers() {
   const { slug: raw } = useLocalSearchParams<{ slug: string }>();
@@ -27,12 +32,19 @@ export default function RoomMembers() {
   const members = useChatMembers(slug, !!r?.canRead);
   const join = useJoinRoom(slug);
   const leave = useLeaveRoom(slug);
+  const requests = useJoinRequests(slug, !!r?.isModerator);
+  const decide = useDecideJoinRequest(slug);
 
   const rows = useMemo<Row[]>(() => {
     const list = members.data ?? [];
     const mods = list.filter((m) => m.role === "MODERATOR");
     const rest = list.filter((m) => m.role !== "MODERATOR");
     const out: Row[] = [];
+    const pending = requests.data ?? [];
+    if (pending.length) {
+      out.push({ kind: "heading", key: "h-req", label: "Join requests", count: pending.length });
+      pending.forEach((q) => out.push({ kind: "request", key: `req-${q.userId}`, q }));
+    }
     if (mods.length) {
       out.push({ kind: "heading", key: "h-mod", label: "Moderators", count: mods.length });
       mods.forEach((m) => out.push({ kind: "member", key: m.userId, m }));
@@ -42,7 +54,7 @@ export default function RoomMembers() {
       rest.forEach((m) => out.push({ kind: "member", key: m.userId, m }));
     }
     return out;
-  }, [members.data]);
+  }, [members.data, requests.data]);
 
   const onLeave = async () => {
     if (!r) return;
@@ -83,9 +95,46 @@ export default function RoomMembers() {
       data={locked ? [] : rows}
       keyExtractor={(x) => x.key}
       refreshing={members.isRefetching}
-      onRefresh={r?.canRead ? () => void members.refetch() : undefined}
+      onRefresh={
+        r?.canRead
+          ? () => {
+              void members.refetch();
+              if (r.isModerator) void requests.refetch();
+            }
+          : undefined
+      }
       renderItem={({ item }) =>
-        item.kind === "heading" ? (
+        item.kind === "request" ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingVertical: spacing.xs }}>
+            <Avatar uri={item.q.userAvatar} name={item.q.userName} size={40} color={a.strong} />
+            <AppText variant="label" numberOfLines={1} style={{ flex: 1 }}>
+              {item.q.userName}
+            </AppText>
+            <Button
+              title="Approve"
+              icon="check"
+              size="sm"
+              color={a.strong}
+              disabled={decide.isPending}
+              accessibilityLabel={`Approve ${item.q.userName}'s request to join`}
+              onPress={() => decide.mutate({ userId: item.q.userId, action: "approve" })}
+            />
+            <Button
+              title="Decline"
+              size="sm"
+              variant="tonal"
+              color={a.color}
+              textColor={a.text}
+              disabled={decide.isPending}
+              accessibilityLabel={`Decline ${item.q.userName}'s request to join`}
+              onPress={() =>
+                void confirmAction({ title: `Decline ${item.q.userName}?`, message: "They'll be told, and can ask again later.", confirmText: "Decline", destructive: true }).then(
+                  (ok) => ok && decide.mutate({ userId: item.q.userId, action: "decline" }),
+                )
+              }
+            />
+          </View>
+        ) : item.kind === "heading" ? (
           <View style={{ paddingTop: spacing.md, paddingBottom: spacing.xs }}>
             <GroupHeading label={item.label} count={item.count} color={a.text} />
           </View>
@@ -116,8 +165,17 @@ export default function RoomMembers() {
         ) : locked ? (
           r?.banned ? (
             <EmptyState emoji="🔒" title="Members are private" message="You can't join this room." color={a.color} />
+          ) : r?.requestPending ? (
+            <EmptyState emoji="⏳" title="Request sent — pending" message="A moderator will review your request. You'll see who's here once you're in." color={a.color} />
           ) : (
-            <EmptyState emoji="🔒" title="Join to see who's here" message="Only members can see the roster of this room." color={a.color} actionLabel={join.isPending ? "Joining…" : "Join room"} onAction={() => join.mutate()} />
+            <EmptyState
+              emoji="🔒"
+              title="Join to see who's here"
+              message="Only members can see the roster of this room."
+              color={a.color}
+              actionLabel={join.isPending ? "Sending…" : r?.joinNeedsApproval ? "Request to join" : "Join room"}
+              onAction={() => join.mutate()}
+            />
           )
         ) : members.isError ? (
           <ErrorView error={members.error} onRetry={() => void members.refetch()} />

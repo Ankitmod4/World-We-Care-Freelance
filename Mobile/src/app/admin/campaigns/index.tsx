@@ -7,7 +7,7 @@ import { useArea, useTheme } from "@/theme";
 import { Chip, EmptyState, ErrorView, LoadingView, PageList, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
-type Status = AdminContent.AdminCampaignStatus | "ALL";
+type Status = NonNullable<AdminContent.AdminCampaignListQuery["status"]>;
 const STATUSES: readonly { value: Status; label: string }[] = [
   { value: "ALL", label: "All" },
   { value: "PENDING", label: "Pending review" },
@@ -15,6 +15,7 @@ const STATUSES: readonly { value: Status; label: string }[] = [
   { value: "DRAFT", label: "Drafts" },
   { value: "REJECTED", label: "Rejected" },
   { value: "ARCHIVED", label: "Archived" },
+  { value: "UNCATEGORISED", label: "Uncategorised" },
 ];
 
 export default function AdminCampaigns() {
@@ -72,9 +73,15 @@ export default function AdminCampaigns() {
           <ErrorView error={list.error} onRetry={() => list.refetch()} />
         ) : (
           <EmptyState
-            emoji={status === "PENDING" ? "✅" : "📣"}
-            title={status === "PENDING" ? "Nothing waiting for review" : "No campaigns here"}
-            message={status === "PENDING" ? "Member submissions will show up here." : "Start a campaign and attach articles and events to it."}
+            emoji={status === "PENDING" || status === "UNCATEGORISED" ? "✅" : "📣"}
+            title={status === "PENDING" ? "Nothing waiting for review" : status === "UNCATEGORISED" ? "Every campaign has a category" : "No campaigns here"}
+            message={
+              status === "PENDING"
+                ? "Member submissions will show up here."
+                : status === "UNCATEGORISED"
+                  ? "Campaigns without a category can't be published — they'll show up here."
+                  : "Start a campaign and attach articles and events to it."
+            }
             color={a.color}
             actionLabel={status === "PENDING" ? undefined : "New campaign"}
             onAction={status === "PENDING" ? undefined : () => router.push("/admin/campaigns/new")}

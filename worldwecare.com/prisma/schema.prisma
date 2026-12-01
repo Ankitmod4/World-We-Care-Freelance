@@ -433,6 +433,8 @@ model Post {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// Set only when the author edits the text (likes/moderation move updatedAt, not this).
+  editedAt  DateTime?
 
   @@index([status, createdAt])
   @@index([authorId, createdAt])
@@ -462,6 +464,8 @@ model PostComment {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// Set only when the author edits the text (likes/moderation move updatedAt, not this).
+  editedAt  DateTime?
 
   @@index([postId, createdAt])
   @@index([status])

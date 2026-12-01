@@ -1,7 +1,7 @@
 /**
  * Post detail (feed.md → Post detail + Post comments).
  * GET /api/user/posts/[id] (404 → "isn't available"), then the comment thread:
- * GET/POST /api/user/posts/[id]/comments, DELETE /api/user/posts/comments/[id],
+ * GET/POST /api/user/posts/[id]/comments, PATCH/DELETE /api/user/posts/comments/[id],
  * POST …/comments/[id]/like and …/report. The server pages comments newest first.
  */
 import { useCallback, useRef, useState } from "react";
@@ -73,6 +73,21 @@ export default function PostDetailScreen() {
     [editComments, bumpCount],
   );
 
+  /** Optimistic edit of your own comment; rolled back if the server refuses. */
+  const onEdit = useCallback(
+    async (c: Feed.FeedComment, next: string) => {
+      editComments((items) => items.map((x) => (x.id === c.id ? { ...x, body: next, isEdited: true } : x)));
+      try {
+        const r = await feedApi.editComment(c.id, { body: next });
+        editComments((items) => items.map((x) => (x.id === c.id ? r.comment : x)));
+      } catch (e) {
+        editComments((items) => items.map((x) => (x.id === c.id ? { ...x, body: c.body, isEdited: c.isEdited, editedAt: c.editedAt } : x)));
+        throw e;
+      }
+    },
+    [editComments],
+  );
+
   const trimmed = body.trim();
   const tooLong = trimmed.length > COMMENT_MAX;
 
@@ -91,6 +106,8 @@ export default function PostDetailScreen() {
       myReaction: null,
       isOwn: true,
       createdAt: new Date().toISOString(),
+      editedAt: null,
+      isEdited: false,
     };
     const draft = body;
     const wasAnon = anon;
@@ -116,8 +133,8 @@ export default function PostDetailScreen() {
   };
 
   const renderItem = useCallback(
-    ({ item }: { item: Feed.FeedComment }) => <PostCommentRow comment={item} pending={item.id.startsWith("temp-")} onDelete={(c) => void onDelete(c)} onReacted={onReacted} />,
-    [onDelete, onReacted],
+    ({ item }: { item: Feed.FeedComment }) => <PostCommentRow comment={item} pending={item.id.startsWith("temp-")} onDelete={(c) => void onDelete(c)} onEdit={onEdit} onReacted={onReacted} />,
+    [onDelete, onEdit, onReacted],
   );
 
   if (post.isPending) {

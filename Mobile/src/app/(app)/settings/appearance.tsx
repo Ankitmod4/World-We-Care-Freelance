@@ -1,8 +1,9 @@
-import { Pressable, View } from "react-native";
-import { THEMES, TONES, useLocalAccountPrefs, useSaveAppearance } from "@/features/settings";
+import { useEffect } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { THEMES, TONES, useAppearance, useLocalAccountPrefs, useSaveAppearance } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { alpha, useArea, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
-import { AppText, Card, Chip, Icon, Page, SegmentedControl, toast } from "@/ui";
+import { AppText, Button, Card, Chip, Icon, Page, SegmentedControl, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const MODES: readonly { value: AppearanceMode; label: string }[] = [
@@ -18,9 +19,19 @@ export default function AppearanceScreen() {
   const setMode = useThemeStore((s) => s.setMode);
   const [prefs, setPrefs] = useLocalAccountPrefs();
   const save = useSaveAppearance();
+  const server = useAppearance();
 
-  // Saved on the server too (the website uses it); the server can't send it back,
-  // so the app also remembers it on this device.
+  // The server copy is the source of truth (it follows the member across
+  // devices); the device copy is only shown until it arrives, or offline.
+  const saved = server.data?.appearance;
+  useEffect(() => {
+    if (!saved) return;
+    if (saved.appearanceMode !== useThemeStore.getState().mode) setMode(saved.appearanceMode);
+    setPrefs({ themeId: saved.colorThemeId ?? "sky", tone: saved.brandTone });
+  }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const themeId = saved ? (saved.colorThemeId ?? "sky") : prefs.themeId;
+  const tone = saved ? saved.brandTone : prefs.tone;
+
   const persist = (body: Account.AccountAppearanceRequest, message: string) =>
     save.mutate(body, {
       onSuccess: () => toast(message, "success"),
@@ -43,7 +54,23 @@ export default function AppearanceScreen() {
   };
 
   return (
-    <Page area="journal" title="Appearance 🎨" subtitle="Make it feel like yours.">
+    <Page area="journal" title="Appearance 🎨" subtitle="Make it feel like yours." refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
+      {server.isLoading ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={a.strong} />
+          <AppText variant="caption" tone="muted">
+            Loading your saved choices…
+          </AppText>
+        </View>
+      ) : server.isError ? (
+        <Card padding={spacing.lg}>
+          <AppText variant="caption" tone="muted">
+            Couldn't load your saved choices, so this shows what this device remembers. {errorMessage(server.error)}
+          </AppText>
+          <Button title="Try again" variant="secondary" size="sm" color={a.strong} onPress={() => void server.refetch()} />
+        </Card>
+      ) : null}
+
       <Card padding={spacing.lg}>
         <AppText variant="cardTitle">Light or dark</AppText>
         <SegmentedControl options={MODES} value={mode} onChange={chooseMode} color={a.strong} accessibilityLabel="Appearance mode" />
@@ -59,7 +86,7 @@ export default function AppearanceScreen() {
         </AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {THEMES.map((t) => {
-            const active = prefs.themeId === t.id;
+            const active = themeId === t.id;
             return (
               <Pressable
                 key={t.id}
@@ -101,7 +128,7 @@ export default function AppearanceScreen() {
               color={a.color}
               activeColor={a.strong}
               textColor={a.text}
-              active={prefs.tone === t.value}
+              active={tone === t.value}
               onPress={() => chooseTone(t.value)}
             />
           ))}

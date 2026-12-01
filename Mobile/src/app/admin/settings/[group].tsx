@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { adminKey, ImageField, settingsAdmin, useAdminMutation, useAdminQuery, type SettingsGroup } from "@/features/admin";
+import { adminKey, ImageField, settingsAdmin, useAdminCan, useAdminMutation, useAdminQuery, type SettingsGroup } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme, type AreaName } from "@/theme";
@@ -231,6 +231,9 @@ export default function SettingsGroupScreen() {
   const def = GROUPS[group];
   const a = useArea(def.area);
   const key = adminKey("settings", group);
+  // PUT /api/admin/settings/stream refuses MODERATOR; every other group is open to all roles.
+  const canStream = useAdminCan("streamSettings");
+  const readOnly = group === "stream" && !canStream;
 
   const q = useAdminQuery(key, async () => {
     switch (group) {
@@ -371,13 +374,18 @@ export default function SettingsGroupScreen() {
       title={def.title}
       subtitle={def.subtitle}
       footer={
-        changed.length ? (
+        changed.length && !readOnly ? (
           <StickyBar status={blocker ?? `${changed.length} change${changed.length === 1 ? "" : "s"} · ready to save ✨`} statusTone={blocker ? "danger" : "success"}>
             <GradientButton title="Save settings" loadingTitle="Saving…" loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
           </StickyBar>
         ) : undefined
       }
     >
+      {readOnly ? (
+        <Card color={statusColors.neutral} tinted>
+          <AppText variant="label">Read-only: only an owner or admin can change the streaming settings.</AppText>
+        </Card>
+      ) : null}
       {group === "email" ? (
         <Card color={meta.hasKey ? statusColors.success : statusColors.warning} tinted>
           <AppText variant="label">{meta.hasKey ? "An API key is saved." : "No API key yet — emails can't be sent."}</AppText>

@@ -5,7 +5,7 @@
  * Header (avatar, name or "Anonymous member", country, time, Featured),
  * rich-text body with "Read more", Translate, photo grid / video, a link
  * card for the first URL, then the action row: reaction picker, comments,
- * save and the overflow menu (Report, or Delete for your own posts).
+ * save and the overflow menu (Report, or Edit / Delete for your own posts).
  */
 import { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -22,6 +22,7 @@ import { feedApi } from "../api/feed-api";
 import { useTranslation } from "../hooks/use-feed";
 import { patchPost, removePostFromCache, firstUrl } from "../post-cache";
 import { ActionSheet } from "./ActionSheet";
+import { EditTextSheet } from "./EditTextSheet";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { PostImageGrid } from "./PostImages";
 import { ReportSheet } from "./ReportSheet";
@@ -42,7 +43,12 @@ export type PostCardPost = Pick<
   isOwn?: boolean;
   isFeatured?: boolean;
   video?: Feed.FeedAttachedVideo | null;
+  /** Feed.FeedPost has it; account lists may not. */
+  isEdited?: boolean;
 };
+
+/** Same limit as the composer and the server (posts-write.ts BODY_MAX). */
+const POST_BODY_MAX = 5000;
 
 export interface PostCardProps {
   post: PostCardPost;
@@ -67,10 +73,11 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const anonymous = post.isAnonymous;
   const name = anonymous ? "Anonymous member" : post.authorName;
-  const meta = [post.countryName, timeAgo(post.createdAt)].filter(Boolean).join(" · ");
+  const meta = [post.countryName, timeAgo(post.createdAt), post.isEdited ? "edited" : null].filter(Boolean).join(" · ");
   const canOpenAuthor = !anonymous && !!post.authorId;
 
   /* reactions + save (optimistic; every cached copy is patched after) */
@@ -135,6 +142,19 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
     void qc.invalidateQueries({ queryKey: ["profile"] });
     void qc.invalidateQueries({ queryKey: ["saved"] });
     onDeleted?.();
+  };
+
+  /** Optimistic: every cached copy shows the new text at once; rolled back if the server refuses. */
+  const saveEdit = async (next: string) => {
+    const before = { body: post.body, isEdited: post.isEdited ?? false };
+    patchPost(qc, post.id, { body: next, isEdited: true });
+    try {
+      const r = await feedApi.edit(post.id, { body: next });
+      patchPost(qc, post.id, { body: r.post.body, isEdited: r.post.isEdited, editedAt: r.post.editedAt });
+    } catch (e) {
+      patchPost(qc, post.id, before);
+      throw e;
+    }
   };
 
   const bodyBlock = body ? (
@@ -253,13 +273,27 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
         onClose={() => setMenu(false)}
         actions={
           post.isOwn
-            ? [{ label: "Delete post", hint: "Removes it for everyone", icon: "delete-outline", destructive: true, onPress: () => void remove() }]
+            ? [
+                { label: "Edit post", hint: "Change the text — photos and video stay", icon: "edit", onPress: () => setEditing(true) },
+                { label: "Delete post", hint: "Removes it for everyone", icon: "delete-outline", destructive: true, onPress: () => void remove() },
+              ]
             : [
                 ...(full ? [] : [{ label: "Open post", icon: "open-in-new" as const, onPress: open }]),
                 { label: "Report post", hint: "Private — the author isn't told who reported", icon: "flag", destructive: true, onPress: () => setReporting(true) },
               ]
         }
       />
+      {post.isOwn ? (
+        <EditTextSheet
+          visible={editing}
+          what="post"
+          initial={post.body}
+          max={POST_BODY_MAX}
+          allowEmpty={post.images.length > 0 || !!post.video}
+          onClose={() => setEditing(false)}
+          onSave={saveEdit}
+        />
+      ) : null}
       {!post.isOwn ? <ReportSheet visible={reporting} what="post" onClose={() => setReporting(false)} onSubmit={(b) => feedApi.report(post.id, b)} /> : null}
     </View>
   );

@@ -1,6 +1,6 @@
 /**
- * PATCH /api/user/settings/digest — the daily email, and progress
- * visibility.
+ * GET   /api/user/settings/digest — the saved daily-email settings.
+ * PATCH /api/user/settings/digest — change them.
  *
  * Turning the digest ON captures the browser's timezone in the same
  * request, because "whatever time of day the user picks" is meaningless
@@ -20,6 +20,24 @@ function cleanTimezone(raw: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+const DIGEST_SELECT = {
+  digestEnabled: true,
+  digestHour: true,
+  timezone: true,
+} as const;
+
+/** Same `{ settings }` shape as the PATCH response. */
+export async function GET(request: NextRequest) {
+  const auth = await requireUser(request);
+  if (auth instanceof NextResponse) return auth;
+  const settings = await prisma.user.findUnique({
+    where: { id: auth.id },
+    select: DIGEST_SELECT,
+  });
+  if (!settings) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json({ settings });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -47,11 +65,7 @@ export async function PATCH(request: NextRequest) {
   const user = await prisma.user.update({
     where: { id: auth.id },
     data,
-    select: {
-      digestEnabled: true,
-      digestHour: true,
-      timezone: true,
-    },
+    select: DIGEST_SELECT,
   });
   return NextResponse.json({ settings: user });
 }

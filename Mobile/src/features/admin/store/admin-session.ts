@@ -1,17 +1,22 @@
 /**
- * Admin session (separate from the member session). Cookie-only, and there is
- * no "who am I" endpoint (admin-core gap), so the app probes a cheap admin
- * endpoint: 200 = signed in, 401 = signed out. The admin role is unknown, so
- * owner/admin-only actions show the server's 403 message when refused.
+ * Admin session (separate from the member session). Cookie-only; the app asks
+ * GET /api/admin/auth/me who is signed in: 200 = signed in (with name and role),
+ * 401 = signed out. The role drives which owner/admin-only actions are shown
+ * (see utils/roles.ts); the server still enforces every gate.
  */
 import { create } from "zustand";
 import { isApiError, queryClient } from "@/lib/api";
-import { adminAuthApi, categoriesAdmin } from "../api/admin-api";
+import type { AdminCore } from "@/types/api-types";
+import { adminAuthApi } from "../api/admin-api";
+import { adminMeApi } from "../api/admin-core-api";
+import { adminCan, type AdminPermission } from "../utils/roles";
 
 export type AdminStatus = "unknown" | "checking" | "signedOut" | "signedIn";
+export type AdminIdentity = AdminCore.AdminMeResponse["admin"];
 
 interface AdminSessionState {
   status: AdminStatus;
+  admin: AdminIdentity | null;
   email: string | null;
   check: () => Promise<AdminStatus>;
   login: (email: string, password: string) => Promise<void>;
@@ -22,25 +27,32 @@ interface AdminSessionState {
 
 export const useAdminSession = create<AdminSessionState>((set, get) => ({
   status: "unknown",
+  admin: null,
   email: null,
 
   check: async () => {
     set({ status: "checking" });
     try {
-      await categoriesAdmin.list("article");
-      set({ status: "signedIn" });
+      const { admin } = await adminMeApi.me();
+      set({ status: "signedIn", admin, email: admin.email });
       return "signedIn";
     } catch (e) {
       // Network problems shouldn't look like "signed out"; only a 401 does.
-      const status: AdminStatus = isApiError(e) && e.status === 401 ? "signedOut" : get().email ? "signedIn" : "signedOut";
-      set({ status });
+      const status: AdminStatus = isApiError(e) && e.status === 401 ? "signedOut" : get().admin ? "signedIn" : "signedOut";
+      set(status === "signedOut" ? { status, admin: null, email: null } : { status });
       return status;
     }
   },
 
   login: async (email, password) => {
     await adminAuthApi.login({ email: email.trim().toLowerCase(), password });
-    set({ status: "signedIn", email: email.trim().toLowerCase() });
+    try {
+      const { admin } = await adminMeApi.me();
+      set({ status: "signedIn", admin, email: admin.email });
+    } catch {
+      // Signed in, but the role couldn't be read yet; privileged actions stay hidden until a re-check.
+      set({ status: "signedIn", admin: null, email: email.trim().toLowerCase() });
+    }
   },
 
   logout: async () => {
@@ -50,11 +62,21 @@ export const useAdminSession = create<AdminSessionState>((set, get) => ({
       // Clear locally either way.
     }
     queryClient.removeQueries({ queryKey: ["admin"] });
-    set({ status: "signedOut", email: null });
+    set({ status: "signedOut", admin: null, email: null });
   },
 
   expired: () => {
     queryClient.removeQueries({ queryKey: ["admin"] });
-    set({ status: "signedOut" });
+    set({ status: "signedOut", admin: null });
   },
 }));
+
+/** The signed-in admin's role, or null while unknown. */
+export function useAdminRole(): AdminCore.AdminRole | null {
+  return useAdminSession((s) => s.admin?.role ?? null);
+}
+
+/** Whether the signed-in admin's role allows `perm` (false while the role is unknown). */
+export function useAdminCan(perm: AdminPermission): boolean {
+  return useAdminSession((s) => adminCan(s.admin?.role, perm));
+}

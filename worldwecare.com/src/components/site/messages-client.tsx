@@ -140,7 +140,9 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
     esRef.current?.close();
     esRef.current = null;
     if (!convoId) return;
-    const after = messages.length ? messages[messages.length - 1].createdAt : new Date(0).toISOString();
+    const last = messages.length ? messages[messages.length - 1] : null;
+    // "<iso>|<id>" — tie-safe, so a message sharing the boundary millisecond isn't skipped.
+    const after = last ? `${last.createdAt}|${last.id}` : new Date(0).toISOString();
     const es = new EventSource(`/api/user/messages/conversations/${convoId}/stream?after=${encodeURIComponent(after)}`);
     es.addEventListener("messages", (e) => {
       const incoming = JSON.parse((e as MessageEvent).data) as DmMessage[];
@@ -152,6 +154,14 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
       if (incoming.some((m) => !m.isOwn)) {
         fetch(`/api/user/messages/conversations/${convoId}/read`, { method: "POST" }).catch(() => {});
       }
+    });
+    es.addEventListener("deleted", (e) => {
+      const ids = new Set(JSON.parse((e as MessageEvent).data) as string[]);
+      setMessages((prev) => prev.map((m) => (ids.has(m.id) ? { ...m, deleted: true, body: "", imageUrl: null } : m)));
+    });
+    es.addEventListener("gone", () => {
+      es.close();
+      setMessages([]);
     });
     es.addEventListener("seen", (e) => {
       const d = JSON.parse((e as MessageEvent).data) as { otherLastReadAt: string | null };

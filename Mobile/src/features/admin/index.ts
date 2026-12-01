@@ -1,6 +1,7 @@
 export * from "./api/admin-api";
-export { useAdminSession, type AdminStatus } from "./store/admin-session";
-export { adminKey, useAdminQuery, useAdminCursorQuery, useAdminMutation, type AdminMutationOptions } from "./hooks/use-admin";
+export { useAdminSession, useAdminRole, useAdminCan, type AdminStatus, type AdminIdentity } from "./store/admin-session";
+export { adminCan, ROLE_LABEL, type AdminRole, type AdminPermission } from "./utils/roles";
+export { adminKey, useAdminQuery, useAdminCursorQuery, useAdminPagedQuery, useAdminMutation, type AdminMutationOptions } from "./hooks/use-admin";
 export { ImageField, GalleryField, HoursField, type GalleryImage, type ImageFieldProps } from "./components/AdminFields";
 export { AdminRow, statusColor, humanize, type AdminRowProps } from "./components/AdminRow";
 export { toLocalInput, fromLocalInput, readableDateTime, isoDateOnly } from "./utils/dates";

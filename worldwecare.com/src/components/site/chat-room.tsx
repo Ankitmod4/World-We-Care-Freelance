@@ -123,6 +123,31 @@ export function ChatRoomView({ viewer, initialRoom }: { viewer: ShellViewer; ini
       if (!alive) return;
       const after = lastAfterRef.current ?? new Date().toISOString();
       es = new EventSource(`/api/user/chatrooms/${room.slug}/stream?after=${encodeURIComponent(after)}`);
+      // Edits, reactions, pins, approvals (updated) and removals (deleted).
+      es.addEventListener("updated", (ev) => {
+        try {
+          const items = JSON.parse((ev as MessageEvent).data) as Msg[];
+          const byId = new Map(items.map((m) => [m.id, m]));
+          setMessages((prev) => {
+            const have = new Set(prev.map((m) => m.id));
+            const next = prev.map((m) => byId.get(m.id) ?? m);
+            const added = items.filter((m) => !have.has(m.id));
+            return added.length
+              ? [...next, ...added].sort((x, y) => (x.createdAt < y.createdAt ? -1 : x.createdAt > y.createdAt ? 1 : x.id < y.id ? -1 : 1))
+              : next;
+          });
+        } catch {
+          /* ignore malformed frame */
+        }
+      });
+      es.addEventListener("deleted", (ev) => {
+        try {
+          const ids = new Set(JSON.parse((ev as MessageEvent).data) as string[]);
+          setMessages((prev) => prev.filter((m) => !ids.has(m.id)));
+        } catch {
+          /* ignore malformed frame */
+        }
+      });
       es.addEventListener("messages", (ev) => {
         try {
           const items = JSON.parse((ev as MessageEvent).data) as Msg[];
@@ -347,6 +372,8 @@ export function ChatRoomView({ viewer, initialRoom }: { viewer: ShellViewer; ini
           </div>
           {room.isMember ? (
             <Button variant="ghost" size="sm" onClick={leave} disabled={busy}>{t("chat.leave", "Leave")}</Button>
+          ) : room.membershipStatus === "PENDING" ? (
+            <Button variant="ghost" size="sm" onClick={leave} disabled={busy}>{t("chat.cancelRequest", "Cancel request")}</Button>
           ) : room.tier !== "PUBLIC" && !room.banned ? (
             <Button size="sm" onClick={join} loading={busy}>{t("chat.join", "Join")}</Button>
           ) : null}
@@ -400,7 +427,13 @@ export function ChatRoomView({ viewer, initialRoom }: { viewer: ShellViewer; ini
                   <TranslatedContent kind="room" id={room.id} field="description" text={room.description} toggle={false} />
                 </p>
               )}
-              <div className="mt-4"><Button onClick={join} loading={busy}>{t("chat.joinRoom", "Join room")}</Button></div>
+              {room.membershipStatus === "PENDING" ? (
+                <p className="mt-4 text-[13px] font-medium text-[color:var(--color-text-muted)]">
+                  {t("chat.requestPending", "Request sent — a moderator will review it soon.")}
+                </p>
+              ) : (
+                <div className="mt-4"><Button onClick={join} loading={busy}>{t("chat.joinRoom", "Join room")}</Button></div>
+              )}
               {error && <p className="mt-2 text-[12px] text-[color:var(--color-danger)]">{error}</p>}
             </div>
           </div>

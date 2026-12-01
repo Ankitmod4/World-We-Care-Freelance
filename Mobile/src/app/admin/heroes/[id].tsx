@@ -1,14 +1,16 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
   adminKey,
+  categoriesAdmin,
   heroesAdmin,
   humanize,
   ImageField,
   statusColor,
   useAdminMutation,
+  useAdminQuery,
   useEditForm,
 } from "@/features/admin";
 import { useCountries } from "@/features/auth";
@@ -38,6 +40,7 @@ interface Form {
   heroName: string;
   town: string;
   countryId: string;
+  categoryId: string;
   photoUrl: string | null;
   photoAlt: string;
   summary: string;
@@ -45,15 +48,17 @@ interface Form {
   isFeatured: boolean;
 }
 
-const EMPTY: Form = { heroName: "", town: "", countryId: "", photoUrl: null, photoAlt: "", summary: "", body: "", isFeatured: false };
+const EMPTY: Form = { heroName: "", town: "", countryId: "", categoryId: "", photoUrl: null, photoAlt: "", summary: "", body: "", isFeatured: false };
 
-/** There's no single-hero admin endpoint, so the hero comes from the cached admin lists. */
+/** There's no single-hero admin endpoint, so the hero comes from the cached (paged) admin lists. */
 function useCachedHero(id: string): AdminContent.AdminTownHero | undefined {
   const qc = useQueryClient();
-  const lists = qc.getQueriesData<AdminContent.AdminTownHeroListResponse>({ queryKey: ["admin", "heroes"] });
+  const lists = qc.getQueriesData<InfiniteData<AdminContent.AdminTownHeroListResponse>>({ queryKey: ["admin", "heroes"] });
   for (const [, data] of lists) {
-    const hit = data?.heroes.find((h) => h.id === id);
-    if (hit) return hit;
+    for (const page of data?.pages ?? []) {
+      const hit = page.heroes.find((h) => h.id === id);
+      if (hit) return hit;
+    }
   }
   return undefined;
 }
@@ -64,6 +69,7 @@ export default function HeroEditor() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const hero = useCachedHero(id);
   const countries = useCountries();
+  const cats = useAdminQuery(adminKey("categories", "hero"), () => categoriesAdmin.list("hero"));
 
   const loaded = useMemo<Form | undefined>(
     () =>
@@ -72,6 +78,7 @@ export default function HeroEditor() {
             heroName: hero.heroName,
             town: hero.town ?? "",
             countryId: hero.countryId ?? "",
+            categoryId: hero.category.id,
             photoUrl: hero.photoUrl,
             photoAlt: hero.photoAlt,
             summary: hero.summary ?? "",
@@ -106,6 +113,7 @@ export default function HeroEditor() {
     heroName: f.heroName.trim(),
     town: f.town.trim(),
     ...(f.countryId ? { countryId: f.countryId } : {}),
+    ...(f.categoryId ? { categoryId: f.categoryId } : {}),
     photoUrl: f.photoUrl ?? "",
     photoAlt: f.photoAlt.trim(),
     summary: f.summary.trim(),
@@ -148,9 +156,6 @@ export default function HeroEditor() {
           {hero.status !== "APPROVED" ? <Button title="Publish" icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} /> : null}
           {hero.status !== "REJECTED" ? <Button title="Reject" icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} /> : null}
         </View>
-        <AppText variant="caption" tone="muted">
-          The category can't be changed here (the server ignores it — known backend gap).
-        </AppText>
       </Card>
 
       <FormSection step={1} title="The hero" color={a.strong}>
@@ -171,6 +176,14 @@ export default function HeroEditor() {
             />
           </View>
         </View>
+        <SelectField
+          label="Category"
+          value={f.categoryId}
+          options={(cats.data ?? []).filter((c) => c.isActive !== false || c.id === f.categoryId).map((c) => ({ value: c.id, label: c.name, emoji: c.emoji }))}
+          onChange={(v) => set("categoryId", v)}
+          placeholder={cats.isPending ? "Loading categories…" : "Pick a category"}
+          hint="Every hero is filed under one category."
+        />
         <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label="★ Feature on the home page" />
       </FormSection>
 

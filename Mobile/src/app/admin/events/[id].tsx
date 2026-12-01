@@ -155,7 +155,7 @@ export default function EventEditor() {
     city: orNull(f.city),
     countryId: f.countryId || null,
     capacity: cap,
-    // Always sent: the server clears the category on edits that omit it (known backend gap).
+    // Always sent so the picker (including "No category") is authoritative.
     categoryId: f.categoryId || null,
   };
 

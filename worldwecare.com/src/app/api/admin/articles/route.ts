@@ -40,6 +40,9 @@ export async function POST(request: NextRequest) {
         categoryId: typeof body.categoryId === "string" ? body.categoryId : null,
         status: (body.status as ArticleStatusValue) ?? "DRAFT",
         isFeatured: body.isFeatured === true,
+        photos: Array.isArray(body.photos)
+          ? (body.photos as Array<{ url?: unknown; alt?: unknown }>)
+          : null,
       },
       { id: auth.id, displayName: auth.displayName },
     );

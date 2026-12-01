@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { adminKey, teamAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -39,6 +39,7 @@ export default function AdminTeam() {
   const [role, setRole] = useState<"all" | Role>("all");
   const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
   const [page, setPage] = useState(1);
+  const canManage = useAdminCan("manageTeam");
   const [invite, setInvite] = useState<{ email: string; displayName: string; password: string; role: Role } | null>(null);
   const list = useAdminQuery(adminKey("team", q.trim(), role, status, page), () => teamAdmin.list({ q: q.trim() || undefined, role, status, page, perPage: 25 }));
   const create = useAdminMutation(teamAdmin.create, {
@@ -72,7 +73,7 @@ export default function AdminTeam() {
         area="admin"
         title="Admin team 🛡️"
         subtitle={d ? `${d.total} staff account${d.total === 1 ? "" : "s"}` : undefined}
-        action={{ label: "Invite", icon: "person-add-alt", onPress: () => setInvite({ email: "", displayName: "", password: "", role: "MODERATOR" }) }}
+        action={canManage ? { label: "Invite", icon: "person-add-alt", onPress: () => setInvite({ email: "", displayName: "", password: "", role: "MODERATOR" }) } : undefined}
         controls={
           <View style={{ gap: spacing.sm }}>
             <SearchField value={q} onChangeText={(t) => { setQ(t); setPage(1); }} label="Search admins" placeholder="Search name or email" />

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import {
   FILTER_SETS_MAX,
@@ -31,7 +31,10 @@ export default function PlacesDirectory() {
   const a = useArea("places");
 
   const [tab, setTab] = useState<Tab>("all");
-  const [types, setTypes] = useState<PM.PlaceType[]>([]);
+  // /places?category=<slug> (and the old /places/category/<slug>) preselect a type.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const linkedType = (linkedCategory ?? "").toUpperCase().replace(/-/g, "_");
+  const [types, setTypes] = useState<PM.PlaceType[]>(isPlaceType(linkedType) ? [linkedType] : []);
   const [donorOnly, setDonorOnly] = useState(false);
   const [countryId, setCountryId] = useState("");
   const [stateId, setStateId] = useState("");

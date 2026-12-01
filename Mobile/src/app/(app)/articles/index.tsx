@@ -1,7 +1,7 @@
 /** Magazine: search, category chips, a featured hero and the rest as cards (infinite). */
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useArticleCategoryTiles, useArticles } from "@/features/content";
 import { ArticleCard, ArticleHeroCard } from "@/features/content/components/ArticleCard";
 import { useArea, useTheme } from "@/theme";
@@ -22,7 +22,9 @@ export default function ArticlesScreen() {
   const { spacing } = useTheme();
   const a = useArea("articles");
   const [text, setText] = useState("");
-  const [category, setCategory] = useState("");
+  // Opened from a website category link (/<area>/category/<slug>) → preselect it.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const [category, setCategory] = useState(linkedCategory ?? "");
   const q = useDebounced(text.trim().slice(0, 120), 350);
   const list = useArticles(category, q);
   // Tiles carry the emoji and list every category; fall back to the list response's chips.

@@ -140,5 +140,48 @@ export async function deletePost(userId: string, postId: string): Promise<void> 
   }
 }
 
+/**
+ * Author edits the text of their own post. Same rules as create:
+ * trimmed, at most BODY_MAX, and a post with no images or video can't
+ * be emptied. Images and video are not editable here.
+ *
+ * Throws "Post not found" (-> 404), "Not your post" (-> 403), and plain
+ * sentences (-> 400), including for a post moderation removed.
+ * Banned words are masked on read, like every other post.
+ */
+export async function editPost(userId: string, postId: string, rawBody: string): Promise<void> {
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { authorId: true, status: true, body: true, images: true, video: true },
+  });
+  if (!post) throw new Error("Post not found");
+  if (post.authorId !== userId) throw new Error("Not your post");
+  if (post.status !== "PUBLISHED") throw new Error("This post was removed and can't be edited.");
+
+  const body = rawBody.trim();
+  if (body.length > BODY_MAX) {
+    throw new Error(`Post is too long (${body.length}/${BODY_MAX}).`);
+  }
+  const hasMedia = attachedImageUrls(post.images).length > 0 || attachedAssetId(post.video) !== null;
+  if (body.length < BODY_MIN && !hasMedia) throw new Error("Post can't be empty.");
+
+  const author = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isActive: true, bannedAt: true },
+  });
+  if (!author) throw new Error("User not found");
+  if (!author.isActive) throw new Error("Account is deactivated.");
+  if (author.bannedAt) throw new Error("Account is banned.");
+
+  // Unchanged text is a no-op, so it doesn't pick up an "edited" label.
+  if (body === post.body) return;
+  await prisma.post.update({ where: { id: postId }, data: { body, editedAt: new Date() } });
+
+  // Inline uploads the edit took out of the text are now orphans.
+  const kept = new Set(extractLocalImageUrls(body));
+  const dropped = extractLocalImageUrls(post.body).filter((u) => !kept.has(u));
+  if (dropped.length) await deleteMediaByUrls(dropped, { ownerId: userId });
+}
+
 /** The `url` of each entry in a post's `images` JSON, defensively. */
 export const postImageUrls = attachedImageUrls;

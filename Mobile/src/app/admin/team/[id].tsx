@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, teamAdmin, useAdminMutation, useAdminQuery, useEditForm } from "@/features/admin";
+import { adminKey, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -27,6 +27,11 @@ export default function TeamMember() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const key = adminKey("team-member", id);
   const q = useAdminQuery(key, () => teamAdmin.get(id));
+  // PUT: own name/email for any role; anyone else, and every role change, needs an owner.
+  const isOwner = useAdminCan("manageTeam");
+  const myId = useAdminSession((s) => s.admin?.id);
+  const isSelf = !!myId && myId === id;
+  const canEditAccount = isOwner || isSelf;
   const m = q.data?.item;
   const loaded = useMemo<Form | undefined>(() => (m ? { displayName: m.displayName, email: m.email, role: m.role } : undefined), [m]);
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", role: "MODERATOR" }, loaded);
@@ -106,6 +111,7 @@ export default function TeamMember() {
             </AppText>
           </View>
         </View>
+        {isOwner ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {m.isActive ? (
             <Button title="Deactivate" icon="pause-circle-outline" variant="secondary" size="sm" color={a.color} disabled={status.isPending} onPress={() => void deactivate()} />
@@ -114,17 +120,22 @@ export default function TeamMember() {
           )}
           <Button title="Reset password" icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void resetPw()} />
         </View>
-        <AppText variant="caption" tone="muted">
-          Owner-only actions return an error for other roles.
-        </AppText>
+        ) : (
+          <AppText variant="caption" tone="muted">
+            {isSelf ? "This is you. Only an owner can change your role or status." : "Only an owner can change other admins."}
+          </AppText>
+        )}
       </Card>
 
+      {canEditAccount ? (
       <FormSection step={1} title="Account" color={a.strong}>
         <TextField label="Name" value={f.displayName} onChangeText={(t) => set("displayName", t)} maxLength={60} />
         <TextField label="Email" value={f.email} onChangeText={(t) => set("email", t)} autoCapitalize="none" keyboardType="email-address" />
       </FormSection>
+      ) : null}
 
-      <FormSection step={2} title="Role" hint="Changing a role needs an owner. The last owner can't be demoted." color={a.strong}>
+      {isOwner ? (
+      <FormSection step={2} title="Role" hint="The last owner can't be demoted." color={a.strong}>
         {ROLES.map((r) => (
           <Pressable
             key={r.value}
@@ -145,13 +156,16 @@ export default function TeamMember() {
           </Pressable>
         ))}
       </FormSection>
+      ) : null}
 
+      {isOwner ? (
       <Card color={statusColors.danger} tinted>
         <AppText variant="cardTitle">Danger zone ⚠️</AppText>
         <View style={{ flexDirection: "row" }}>
           <Button title="Remove from team" icon="person-remove" variant="danger" loading={remove.isPending} onPress={() => void del()} />
         </View>
       </Card>
+      ) : null}
     </Page>
   );
 }
