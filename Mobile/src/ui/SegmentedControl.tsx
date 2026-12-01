@@ -2,56 +2,71 @@ import { Pressable, View } from "react-native";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 
-export interface Segment<T extends string> {
+export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** Small count shown after the label. */
+  count?: number;
 }
 
-/** Glass track with a solid selected thumb (Appearance, Direct | Rooms, Posts | Saved). */
-export function SegmentedControl<T extends string>({
-  segments,
-  value,
-  onChange,
-}: {
-  segments: Segment<T>[];
+export interface SegmentedControlProps<T extends string> {
+  options: readonly SegmentedOption<T>[];
   value: T;
-  onChange: (v: T) => void;
-}) {
-  const { colors, glass, shadow, reduceTransparency } = useTheme();
+  onChange: (value: T) => void;
+  /** Fill of the active option (must carry white text). */
+  color: string;
+  accessibilityLabel?: string;
+}
+
+/** Full-width pill track; the active option is filled with the area colour (Design.md §6). */
+export function SegmentedControl<T extends string>({ options, value, onChange, color, accessibilityLabel }: SegmentedControlProps<T>) {
+  const { colors, spacing, radius } = useTheme();
   return (
     <View
       accessibilityRole="tablist"
+      accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: "row",
-        padding: 4,
-        gap: 4,
-        borderRadius: 14,
+        padding: 3,
+        gap: 3,
+        borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: reduceTransparency ? colors.border : glass.edge,
-        backgroundColor: reduceTransparency ? colors.surfaceMuted : glass.card,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
       }}
     >
-      {segments.map((s) => {
-        const selected = s.value === value;
+      {options.map((o) => {
+        const active = o.value === value;
         return (
           <Pressable
-            key={s.value}
+            key={o.value}
+            onPress={() => onChange(o.value)}
             accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(s.value)}
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={o.count !== undefined ? `${o.label}, ${o.count}` : o.label}
             style={{
               flex: 1,
               minHeight: 38,
-              borderRadius: 10,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: selected ? colors.surface : "transparent",
-              boxShadow: selected ? shadow.card : undefined,
+              flexDirection: "row",
+              gap: spacing.xs,
+              borderRadius: radius.pill,
+              backgroundColor: active ? color : "transparent",
+              paddingHorizontal: spacing.sm,
             }}
           >
-            <AppText variant="label" style={{ color: selected ? colors.text : colors.textMuted, fontSize: 13.5 }}>
-              {s.label}
+            <AppText
+              numberOfLines={1}
+              style={{ fontSize: 13, lineHeight: 18, fontWeight: active ? "700" : "600", color: active ? colors.onHero : colors.textMuted }}
+            >
+              {o.label}
             </AppText>
+            {o.count !== undefined ? (
+              <AppText style={{ fontSize: 12, lineHeight: 16, color: active ? colors.onHeroMuted : colors.textSubtle }}>
+                {o.count}
+              </AppText>
+            ) : null}
           </Pressable>
         );
       })}

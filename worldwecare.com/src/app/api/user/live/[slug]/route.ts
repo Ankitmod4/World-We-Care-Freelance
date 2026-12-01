@@ -12,7 +12,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
-import { getBySlug } from "@/lib/live-streams";
+import { getBySlug, maybeSweepStreams, noteView } from "@/lib/live-streams";
 import { getMediamtxConfig, hlsUrl, isConfigured } from "@/lib/mediamtx";
 import { pathForStream } from "@/lib/live-streams";
 
@@ -27,8 +27,12 @@ export async function GET(
   if (!viewer) {
     return NextResponse.json({ error: "Sign in to watch." }, { status: 401 });
   }
+  maybeSweepStreams();
   const stream = await getBySlug(slug, viewer.id);
   if (!stream) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // Same view counter as the web watch page (deduped per member per
+  // 30 min), so people watching in the app are counted too.
+  void noteView(slug, viewer.id);
 
   const c = await getMediamtxConfig();
   return NextResponse.json({

@@ -95,21 +95,28 @@ Any 401 from any endpoint signs the user out (`setUnauthorizedHandler`). Login a
 
 | Area | State |
 |---|---|
-| Architecture, API client, "Calm Glass" theme and UI kit (glass surfaces, icons, sheets, toasts) | ✅ |
-| Login, signup (captcha + country picker), forgot password, verify-email gate, sign out | ✅ |
-| Feed (Page 1): glass post cards, reactions + picker, comments sheet, save, report, block, delete, compose with photos/video | ✅ |
-| Profile (header + journey stats), settings (appearance, sign out) | ✅ basic |
-| Messages, notifications | placeholder screens linked to their specs |
-| Everything else in FEATURES.md (241 features) | to do, module by module |
+| "Calm Glass" layer (`src/ui/glass`, `src/navigation`): ambient backgrounds, glass cards/bars, floating 5-tab glass bar, SVG line icons (`LineIcon`), Figma-exact dark Feed scene (`Mobile/designs/`). Pages move to it one at a time. | ✅ in progress |
+| Architecture, API client, theming, UI kit | ✅ Design.md components (`src/ui`): Page/PageHeader wash, buttons, chips, segmented control, cards, stat tiles, status pills, empty states, avatars, list rows, toasts, sticky bar |
+| Auth (account.md): login, 2-step signup, verify-email gate (resend + fix address), forgot + reset password | ✅ |
+| Account (account.md): my profile, edit profile (photo/cover upload), public profile, followers/following, members + who to follow, block/unblock, notifications inbox, search, saved, progress + streaks + badges, journal + share + daily reflection, all settings (email, password, preferences, appearance, digest, blocked, deactivate/delete) | ✅ |
+| Admin console (admin-content.md), `src/app/admin`: staff sign-in (separate admin cookie), dashboard with review queues, articles, campaigns (+review, attachments), events (+review/cancel), petitions, places (+review, geocode, reports), geography, gratitude queue, town heroes, library (themes, clips with embed/upload, reorder, comment moderation), 5 category managers, daily reflections | ✅ |
+| Admin console part 2 (admin-core.md): members (ban/deactivate/activity/emails), admin team (roles, invites), post moderation + reports + banned words, chat rooms (members, messages), live moderation, admin bell (SSE on web, polling on phones), settings (general, email, storage, cache, streaming), email templates (+test send), payments, payouts, donations, ffmpeg, translations | ✅ |
+| Feed list | Ankit's feed (posts, comments, gratitude, discovery strips, uploads); being restyled to Calm Glass |
+| Messages | placeholder |
+| Everything else in FEATURES.md | to do, module by module |
+
+Admin calls go through `features/admin`; a 401 from `/api/admin/*` signs the *admin* out, never the member (see `lib/api/client.ts`).
+
+Area colours live in `src/theme/tokens.ts` (`areas`); screens pick one with `useArea("journal")`.
 
 Suggested build order: feed actions and comments → notifications → messaging (DMs, rooms) → content (articles, clips, events) → places and donations → settings.
 
 ## Known issues and next steps
 
-- **npm peer conflict (fixed):** the SDK 58 template pins `react@19.3.0`, but `react-dom@19.3.1` (pulled in by expo-router's web tabs) wants `19.3.1`. `package.json` → `"overrides": { "react-dom": "19.3.0" }` resolves it, so `npx expo install` works without `--force` or `--legacy-peer-deps`. Remove the override once Expo ships matching versions.
-- **Icons:** the app uses its own SVG icon set (`src/ui/icons/Icon.tsx`, ported from the web's `nav-icons.tsx`) on `react-native-svg`, so `@expo/vector-icons` is not needed.
+- **npm peer conflict (fixed):** `react-dom@19.3.1` (pulled in by expo-router's web tabs) wants `react@19.3.1`; `"overrides": { "react-dom": "19.3.0" }` in `package.json` resolves it. Remove once Expo ships matching versions.
+- **Icons:** two sets. `<Icon name="…" />` from `@/ui` is Material icons (`@expo/vector-icons`, used across the app). `<LineIcon />` is the Calm Glass SVG set ported from the web (`src/ui/icons/Icon.tsx`), used by the glass tab bar and glass screens.
 - **Lint:** not set up yet (`npx expo lint` can be added now that installs work).
-- **Glass on Android:** real blur needs a `BlurTargetView` around the content it blurs (`expo-blur`, SDK 58). The Feed header has one; the tab bar and sheets fall back to a frosted fill on Android. See `src/ui/glass/GlassBar.tsx`.
+- **Glass on Android:** real blur needs a `BlurTargetView` around the content it blurs (`expo-blur`, SDK 58). See `src/ui/glass/GlassBar.tsx`.
 - **Deep links:** the email confirm/reset links open the website. Add universal links / app links (`scheme: "worldwecare"` is set) plus the backend endpoints listed in FEATURES.md.
 - **Real-time:** the backend uses Server-Sent Events. That needs an SSE client (e.g. `react-native-sse`) when messaging is built.
 - **Push notifications:** none on the backend yet (see FEATURES.md gaps).

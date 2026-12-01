@@ -12,6 +12,7 @@
 import type { Prisma, ChatTier, ChatRoomStatus, ChatMemberRole, ChatMemberStatus } from "@prisma/client";
 import { prisma } from "./db";
 import { slugify } from "./geography-admin";
+import { createUserNotification } from "./notifications";
 
 /* ── slugs ───────────────────────────────────────────────────── */
 
@@ -271,14 +272,47 @@ export async function updateMember(
   memberId: string,
   input: { role?: ChatMemberRole; status?: ChatMemberStatus; approveFirstPost?: boolean; reason?: string | null },
 ) {
+  const before = await prisma.chatMembership.findUnique({
+    where: { id: memberId },
+    select: { roomId: true, userId: true, status: true, room: { select: { name: true, slug: true } } },
+  });
+  if (!before) throw new Error("Member not found");
+
   const data: Prisma.ChatMembershipUpdateInput = {};
   if (input.role !== undefined) data.role = input.role;
   if (input.status !== undefined) {
     data.status = input.status;
     data.bannedReason = input.status === "BANNED" ? input.reason ?? null : null;
+    // Approving a join request (PENDING → ACTIVE) starts their membership now.
+    if (before.status === "PENDING" && input.status === "ACTIVE") {
+      data.joinedAt = new Date();
+      data.lastReadAt = new Date();
+    }
   }
   if (input.approveFirstPost !== undefined) data.firstPostApproved = input.approveFirstPost;
-  return prisma.chatMembership.update({ where: { id: memberId }, data });
+
+  // memberCount counts ACTIVE memberships only, so keep it in step with
+  // every transition into or out of ACTIVE (approve, ban, unban).
+  const wasActive = before.status === "ACTIVE";
+  const isActive = (input.status ?? before.status) === "ACTIVE";
+  const delta = wasActive === isActive ? 0 : isActive ? 1 : -1;
+  const [updated] = await prisma.$transaction([
+    prisma.chatMembership.update({ where: { id: memberId }, data }),
+    ...(delta !== 0
+      ? [prisma.chatRoom.update({ where: { id: before.roomId }, data: { memberCount: { increment: delta } } })]
+      : []),
+  ]);
+
+  if (before.status === "PENDING" && input.status === "ACTIVE") {
+    await createUserNotification({
+      userId: before.userId,
+      type: "SYSTEM",
+      title: `You're in: ${before.room.name}`,
+      body: "Your request to join was approved.",
+      actionUrl: `/chatrooms/${before.room.slug}`,
+    });
+  }
+  return updated;
 }
 
 export async function removeMember(memberId: string) {
@@ -332,7 +366,7 @@ export async function moderateMessage(
 ) {
   const msg = await prisma.chatMessage.findUnique({
     where: { id: messageId },
-    select: { id: true, roomId: true, status: true },
+    select: { id: true, roomId: true, status: true, authorId: true },
   });
   if (!msg) throw new Error("Message not found");
 
@@ -374,6 +408,16 @@ export async function moderateMessage(
     }),
     ...(!wasCounted
       ? [prisma.chatRoom.update({ where: { id: msg.roomId }, data: { messageCount: { increment: 1 } } })]
+      : []),
+    // Approving a held first message clears the author's first-post hold,
+    // same as a room moderator's approve.
+    ...(action === "approve" && msg.status === "PENDING" && msg.authorId
+      ? [
+          prisma.chatMembership.updateMany({
+            where: { roomId: msg.roomId, userId: msg.authorId },
+            data: { firstPostApproved: true },
+          }),
+        ]
       : []),
   ]);
 }

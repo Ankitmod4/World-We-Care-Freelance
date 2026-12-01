@@ -1,0 +1,66 @@
+import type { Href } from "expo-router";
+import { areas, statusColors } from "@/theme";
+import type { IconName } from "@/ui";
+import type { AdminCore } from "@/types/api-types";
+
+/** Money: integer cents → "12.50 USD" / "$12.50". */
+export function formatMoney(cents: number, currency = "usd"): string {
+  const code = currency.toUpperCase();
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency: code }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${code}`;
+  }
+}
+
+/** Admin bell actionUrl (a web admin path) → console screen, when the app has one. */
+export function adminRouteFor(actionUrl: string | null): Href | null {
+  if (!actionUrl) return null;
+  const path = actionUrl.split("?")[0] ?? actionUrl;
+  const user = path.match(/^\/admin\/users\/([^/]+)$/);
+  if (user?.[1]) return { pathname: "/admin/users/[id]", params: { id: user[1] } };
+  if (path.startsWith("/admin/posts/reports")) return "/admin/reports";
+  if (path.startsWith("/admin/posts")) return "/admin/posts";
+  if (path.startsWith("/admin/chatrooms")) return "/admin/chat";
+  if (path.startsWith("/admin/events")) return "/admin/events";
+  if (path.startsWith("/admin/places")) return actionUrl.includes("reports") ? "/admin/places/reports" : "/admin/places";
+  if (path.startsWith("/admin/petitions")) return "/admin/petitions";
+  if (path.startsWith("/admin/campaigns")) return "/admin/campaigns";
+  if (path.startsWith("/admin/gratitude")) return "/admin/gratitude";
+  if (path.startsWith("/admin/users")) return "/admin/users";
+  return null;
+}
+
+export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName; color: string } {
+  switch (type) {
+    case "USER_SIGNED_UP":
+    case "USER_EMAIL_VERIFIED":
+      return { icon: "person-add-alt", color: areas.social.color };
+    case "USER_BANNED":
+    case "USER_DELETED":
+      return { icon: "block", color: statusColors.danger };
+    case "POST_REPORTED":
+    case "PLACE_REPORTED":
+      return { icon: "flag", color: statusColors.danger };
+    case "POST_REMOVED":
+      return { icon: "remove-circle-outline", color: statusColors.neutral };
+    case "EVENT_PENDING":
+      return { icon: "event", color: areas.events.color };
+    case "PLACE_PENDING":
+      return { icon: "place", color: areas.places.color };
+    case "PETITION_PENDING":
+      return { icon: "description", color: areas.petitions.color };
+    case "CAMPAIGN_PENDING":
+      return { icon: "campaign", color: areas.campaigns.color };
+    case "CONFESSION_PENDING":
+      return { icon: "hourglass-top", color: statusColors.warning };
+  }
+}
+
+/** Member account state for pills (banned > deactivated > unverified > active). */
+export function userState(u: AdminCore.AdminUser): { label: string; color: string } {
+  if (u.bannedAt) return { label: "Banned", color: statusColors.danger };
+  if (!u.isActive) return { label: "Deactivated", color: statusColors.neutral };
+  if (!u.emailVerifiedAt) return { label: "Unverified", color: statusColors.warning };
+  return { label: "Active", color: statusColors.success };
+}

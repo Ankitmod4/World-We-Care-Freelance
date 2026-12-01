@@ -433,6 +433,8 @@ model Post {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// Set only when the author edits the text (likes/moderation move updatedAt, not this).
+  editedAt  DateTime?
 
   @@index([status, createdAt])
   @@index([authorId, createdAt])
@@ -462,6 +464,8 @@ model PostComment {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// Set only when the author edits the text (likes/moderation move updatedAt, not this).
+  editedAt  DateTime?
 
   @@index([postId, createdAt])
   @@index([status])
@@ -1554,6 +1558,22 @@ model UserNotification {
 
   @@index([userId, isRead, createdAt])
   @@map("user_notifications")
+}
+
+/// An Expo push token for one installed copy of the app. A member can have
+/// several (phone + tablet). Rows are removed on sign-out, when Expo says
+/// the device is unregistered, or when the token moves to another member.
+/// **Loose id — no relation/FK constraint** (userId → User.id).
+model DevicePushToken {
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique @db.VarChar(255)
+  platform   String   @db.VarChar(16)
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("device_push_tokens")
 }
 
 // ─── Gratitude wall ──────────────────────────────────────────────

@@ -1,0 +1,151 @@
+/**
+ * GET /api/admin/dashboard — the counters behind /admin.
+ *
+ * Same queries as the web dashboard page (src/app/admin/(dashboard)/
+ * page.tsx) plus the review-queue counts each area's list endpoint
+ * reports, so the mobile console can render its home screen in one
+ * request instead of nine. Any admin role.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { ReportStatus } from "@prisma/client";
+import { requireAdmin } from "@/lib/admin-auth";
+import { prisma } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * DAY);
+  const fourteenDaysAgo = new Date(now.getTime() - 14 * DAY);
+  const threeDaysAgo = new Date(now.getTime() - 3 * DAY);
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const [
+    total,
+    last7Days,
+    previous7Days,
+    unverifiedOver3Days,
+    activeAdmins,
+    publishedPosts,
+    postsToday,
+    publishedComments,
+    openReports,
+    resolvedLast7Days,
+    activeCountries,
+    activeStates,
+    pendingEvents,
+    pendingPlaces,
+    openPlaceReports,
+    pendingGratitude,
+    pendingHeroes,
+    pendingCampaigns,
+    pendingPetitions,
+    recentSignups,
+    recentPosts,
+    recentReports,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+    prisma.user.count({ where: { createdAt: { gte: fourteenDaysAgo, lt: sevenDaysAgo } } }),
+    prisma.user.count({ where: { emailVerifiedAt: null, createdAt: { lt: threeDaysAgo } } }),
+    prisma.adminUser.count({ where: { isActive: true } }),
+    prisma.post.count({ where: { status: "PUBLISHED" } }),
+    prisma.post.count({ where: { status: "PUBLISHED", createdAt: { gte: startOfToday } } }),
+    prisma.postComment.count({ where: { status: "PUBLISHED" } }),
+    prisma.postReport.count({ where: { status: ReportStatus.OPEN } }),
+    prisma.postReport.count({
+      where: {
+        status: { in: [ReportStatus.RESOLVED, ReportStatus.DISMISSED] },
+        resolvedAt: { gte: sevenDaysAgo },
+      },
+    }),
+    prisma.country.count({ where: { isActive: true } }),
+    prisma.state.count({ where: { isActive: true } }),
+    prisma.event.count({ where: { status: "PENDING" } }),
+    prisma.place.count({ where: { status: "PENDING" } }),
+    prisma.placeReport.count({ where: { status: "OPEN" } }),
+    prisma.gratitudeEntry.count({ where: { status: "PENDING" } }),
+    prisma.townHero.count({ where: { status: "PENDING" } }),
+    prisma.campaign.count({ where: { status: "PENDING" } }),
+    prisma.petition.count({ where: { status: "PENDING" } }),
+    prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { id: true, displayName: true, email: true, createdAt: true, emailVerifiedAt: true },
+    }),
+    prisma.post.findMany({
+      where: { status: "PUBLISHED" },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { id: true, body: true, authorNameSnapshot: true, isAnonymous: true, createdAt: true },
+    }),
+    prisma.postReport.findMany({
+      where: { status: ReportStatus.OPEN },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: {
+        id: true,
+        postId: true,
+        reason: true,
+        createdAt: true,
+        reporter: { select: { displayName: true } },
+        post: { select: { body: true } },
+      },
+    }),
+  ]);
+
+  const verifiedRate =
+    total === 0 ? 0 : Math.round(((total - unverifiedOver3Days) / total) * 100);
+
+  return NextResponse.json(
+    {
+      users: { total, last7Days, previous7Days, unverifiedOver3Days, verifiedRate },
+      admins: { active: activeAdmins },
+      posts: { published: publishedPosts, today: postsToday, publishedComments },
+      reports: { open: openReports, resolvedLast7Days },
+      geography: { activeCountries, activeStates },
+      queues: {
+        postReports: openReports,
+        events: pendingEvents,
+        places: pendingPlaces,
+        placeReports: openPlaceReports,
+        gratitude: pendingGratitude,
+        heroes: pendingHeroes,
+        campaigns: pendingCampaigns,
+        petitions: pendingPetitions,
+      },
+      recent: {
+        signups: recentSignups.map((u) => ({
+          id: u.id,
+          displayName: u.displayName,
+          email: u.email,
+          createdAt: u.createdAt.toISOString(),
+          verified: u.emailVerifiedAt !== null,
+        })),
+        posts: recentPosts.map((p) => ({
+          id: p.id,
+          // Anonymous posts never expose the author, even to the dashboard list.
+          author: p.isAnonymous ? null : p.authorNameSnapshot,
+          isAnonymous: p.isAnonymous,
+          snippet: p.body.slice(0, 200),
+          createdAt: p.createdAt.toISOString(),
+        })),
+        reports: recentReports.map((r) => ({
+          id: r.id,
+          postId: r.postId,
+          reason: r.reason,
+          reporter: r.reporter?.displayName ?? null,
+          snippet: r.post.body.slice(0, 200),
+          createdAt: r.createdAt.toISOString(),
+        })),
+      },
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}

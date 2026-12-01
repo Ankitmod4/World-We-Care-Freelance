@@ -455,6 +455,7 @@ erDiagram
 | `countryId` | `String` | no |  |  | Optional country scope so a post can be filtered to someone's local feed. FK (see relations). |
 | `createdAt` | `DateTime` | yes |  | `now()` |  |
 | `updatedAt` | `DateTime` | yes |  | auto (@updatedAt) |  |
+| `editedAt` | `DateTime` | no |  |  | When the author last edited the text. Written only by the edit helpers; null = never edited. |
 
 **Relations:** 
 - `country` → **Country** via `countryId` (optional, onDelete: SetNull)
@@ -489,6 +490,7 @@ erDiagram
 | `reportCount` | `Int` | yes |  | `0` |  |
 | `createdAt` | `DateTime` | yes |  | `now()` |  |
 | `updatedAt` | `DateTime` | yes |  | auto (@updatedAt) |  |
+| `editedAt` | `DateTime` | no |  |  | When the author last edited the text. Written only by the edit helpers; null = never edited. |
 
 **Relations:** 
 - `reactions` ← many **PostCommentReaction**

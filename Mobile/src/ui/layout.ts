@@ -1,15 +1,10 @@
 import { useWindowDimensions } from "react-native";
-
-/**
- * Widest a reading column gets. Phones (≈320–430dp) never reach it, so they
- * keep the designed edge margins; tablets centre a column this wide instead
- * of stretching cards edge to edge.
- */
-export const CONTENT_MAX_WIDTH = 600;
+import { CONTENT_MAX_WIDTH } from "./Page";
 
 /**
  * Side margin for a centred column: the designed margin (`min`) on phones,
- * growing on wider screens so the column never exceeds `max`.
+ * growing on wider screens so the column never exceeds `max` (by default the
+ * app-wide CONTENT_MAX_WIDTH from Page, so glass screens line up with the rest).
  */
 export function useGutter(min: number, max: number = CONTENT_MAX_WIDTH) {
   const { width } = useWindowDimensions();

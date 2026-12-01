@@ -28,7 +28,7 @@
  *     believes is live is one whose grant still works.
  */
 
-import { randomBytes } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
 import {
   disableRecording,
@@ -37,6 +37,8 @@ import {
   hlsUrl,
   isConfigured,
   kickPath,
+  listRecordingSegments,
+  playbackUrl,
   whipUrl,
   type MediamtxConfig,
 } from "./mediamtx";
@@ -620,9 +622,10 @@ async function startRecording(streamId: string, path: string): Promise<boolean> 
 async function stopRecording(streamId: string, path: string): Promise<void> {
   const c = await getMediamtxConfig();
   if (isConfigured(c)) await disableRecording(c, path).catch(() => undefined);
+  // recordingStoppedAt only moves when a recording was running (see endStream).
   await prisma.liveStream
-    .update({
-      where: { id: streamId },
+    .updateMany({
+      where: { id: streamId, recordingStartedAt: { not: null } },
       data: { recordingStartedAt: null, recordingStoppedAt: new Date() },
     })
     .catch(() => undefined);
@@ -655,44 +658,109 @@ export async function setRecording(
 
 /* ── viewers ─────────────────────────────────────────────────── */
 
-/**
- * How many people are watching, counted from the media server rather
- * than from anything the browser tells us.
- *
- * A browser-reported count is a number a viewer can invent. MediaMTX
- * knows how many readers a path actually has, so that is the number
- * shown. Failing to reach it leaves the last known count alone rather
- * than dropping the display to zero mid-broadcast.
+/*
+ * Process memory for the three things below that must not need a
+ * schema change or a cron: view de-duplication, "who is watching now"
+ * presence, and the sweep throttle. Kept on globalThis so Next's dev
+ * reloads and per-route module copies share one instance. It is
+ * per-process: behind several Node instances each keeps its own (a
+ * view may then be counted once per instance, presence is split).
  */
-export async function refreshViewerCount(slug: string): Promise<number | null> {
-  const c = await getMediamtxConfig();
-  if (!isConfigured(c)) return null;
+interface LiveMemory {
+  /** "<slug>:<userId>" → last counted view (ms). */
+  views: Map<string, number>;
+  /** slug → (userId → last /viewers poll, ms). */
+  presence: Map<string, Map<string, number>>;
+  lastSweep: number;
+}
+const g = globalThis as typeof globalThis & { __wwcLiveMemory?: LiveMemory };
+const memory: LiveMemory = (g.__wwcLiveMemory ??= { views: new Map(), presence: new Map(), lastSweep: 0 });
 
-  const s = await prisma.liveStream.findUnique({
-    where: { slug },
-    select: { id: true, slug: true, status: true, viewerPeak: true },
-  });
-  if (!s || s.status !== "LIVE") return null;
+/** A member counts as watching while they've polled /viewers this recently (web polls every 10 s, the app every 15 s). */
+const PRESENCE_MS = 35_000;
+/** One counted view per member per stream per window. */
+const VIEW_DEDUPE_MS = 30 * 60_000;
 
-  try {
-    const { getPath } = await import("./mediamtx");
-    const p = await getPath(c, pathForStream(c, s.slug));
-    const count = p?.readers.length ?? 0;
-    await prisma.liveStream.update({
-      where: { id: s.id },
-      data: {
-        viewerCount: count,
-        viewerPeak: Math.max(s.viewerPeak, count),
-      },
-    });
-    return count;
-  } catch {
-    return null;
+function notePresence(slug: string, userId: string): void {
+  let m = memory.presence.get(slug);
+  if (!m) {
+    m = new Map();
+    memory.presence.set(slug, m);
   }
+  m.set(userId, Date.now());
 }
 
-/** One more person opened the watch page. Fire and forget. */
-export async function noteView(slug: string): Promise<void> {
+function presenceCount(slug: string): number {
+  const m = memory.presence.get(slug);
+  if (!m) return 0;
+  const cutoff = Date.now() - PRESENCE_MS;
+  for (const [id, at] of m) if (at < cutoff) m.delete(id);
+  if (m.size === 0) memory.presence.delete(slug);
+  return m.size;
+}
+
+/**
+ * How many people are watching.
+ *
+ * Viewers watch over HLS, and MediaMTX cannot count HLS viewers: with
+ * `hlsAlwaysRemux: yes` a path has exactly one HLS reader — the muxer
+ * itself (`type: "hlsMuxer"`) — from the moment the publisher connects,
+ * whether nobody or a thousand people are watching. HLS is plain HTTP
+ * with no per-viewer session. So `path.readers.length`, which this used
+ * to return, read 1 for every live stream.
+ *
+ * The count is now: signed-in members who polled /viewers in the last
+ * 35 s (the watch page polls every 10 s, the app every 15 s; the owner is not
+ * counted), plus any non-HLS readers MediaMTX reports (WebRTC/WHEP
+ * sessions, which are real). Each member adds at most one, so it is
+ * still not a number a viewer can invent; watching needs an account,
+ * so nobody is missed for being signed out. Failing to reach MediaMTX
+ * only drops the non-HLS part.
+ */
+export async function refreshViewerCount(slug: string, viewerId?: string | null): Promise<number | null> {
+  const s = await prisma.liveStream.findUnique({
+    where: { slug },
+    select: { id: true, slug: true, status: true, viewerPeak: true, ownerUserId: true },
+  });
+  if (!s || s.status !== "LIVE") return null;
+  if (viewerId && viewerId !== s.ownerUserId) notePresence(s.slug, viewerId);
+
+  let direct = 0;
+  const c = await getMediamtxConfig();
+  if (isConfigured(c)) {
+    try {
+      const { getPath } = await import("./mediamtx");
+      const p = await getPath(c, pathForStream(c, s.slug));
+      direct = (p?.readers ?? []).filter((r) => r.type !== "hlsMuxer").length;
+    } catch {
+      /* unreachable — presence still counts */
+    }
+  }
+  const count = presenceCount(s.slug) + direct;
+  await prisma.liveStream
+    .update({
+      where: { id: s.id },
+      data: { viewerCount: count, viewerPeak: Math.max(s.viewerPeak, count) },
+    })
+    .catch(() => undefined);
+  return count;
+}
+
+/**
+ * One more member opened the stream — the web watch page, or the app
+ * fetching GET /api/user/live/[slug]. Counted once per member per
+ * stream per 30 minutes, so reloads and refetches don't inflate it.
+ * Fire and forget.
+ */
+export async function noteView(slug: string, viewerId: string): Promise<void> {
+  const key = `${slug}:${viewerId}`;
+  const now = Date.now();
+  const last = memory.views.get(key);
+  if (last !== undefined && now - last < VIEW_DEDUPE_MS) return;
+  memory.views.set(key, now);
+  if (memory.views.size > 20_000) {
+    for (const [k, at] of memory.views) if (now - at >= VIEW_DEDUPE_MS) memory.views.delete(k);
+  }
   await prisma.liveStream
     .update({ where: { slug }, data: { viewCount: { increment: 1 } } })
     .catch(() => undefined);
@@ -708,7 +776,7 @@ export async function endStream(
 ): Promise<void> {
   const s = await prisma.liveStream.findUnique({
     where: { id: streamId },
-    select: { id: true, slug: true, status: true },
+    select: { id: true, slug: true, status: true, recordingStartedAt: true },
   });
   if (!s) throw new Error("That stream doesn't exist.");
   if (s.status === "ENDED") return; // idempotent
@@ -737,7 +805,9 @@ export async function endStream(
       endReason: reason?.slice(0, 2000) ?? null,
       viewerCount: 0,
       recordingStartedAt: null,
-      recordingStoppedAt: new Date(),
+      // Only stamped when a recording was actually running, so
+      // recordingStoppedAt means "a recording exists up to here".
+      ...(s.recordingStartedAt ? { recordingStoppedAt: new Date() } : {}),
     },
   });
 }
@@ -790,7 +860,139 @@ export async function sweepStreams(): Promise<{ ended: number }> {
   for (const s of stale) {
     await endStream(s.id, "STALE").then(() => { ended += 1; }).catch(() => undefined);
   }
+
+  // Retention. MediaMTX deletes recorded segments by itself
+  // (`recordDeleteAfter` = retention days, set when recording starts).
+  // Mirror that on the row — "set by the retention sweep so the row
+  // survives the media" — so the app stops offering a recording that
+  // is gone. Uses the current retention setting; 0 = forever.
+  const c = await getMediamtxConfig();
+  if (c.recordingRetentionDays > 0) {
+    await prisma.liveStream
+      .updateMany({
+        where: {
+          status: "ENDED",
+          recordingDeletedAt: null,
+          recordingStoppedAt: { not: null, lt: new Date(Date.now() - c.recordingRetentionDays * 86_400_000) },
+        },
+        data: { recordingDeletedAt: new Date() },
+      })
+      .catch(() => undefined);
+  }
   return { ended };
+}
+
+const SWEEP_EVERY_MS = 60_000;
+
+/**
+ * Run sweepStreams() at most once a minute without a cron: called
+ * fire-and-forget from the busiest live reads (the browse list and the
+ * watch API). Never throws and never delays the caller. With no
+ * traffic nothing runs — but then nobody is watching either, and the
+ * next request catches up.
+ */
+export function maybeSweepStreams(): void {
+  const now = Date.now();
+  if (now - memory.lastSweep < SWEEP_EVERY_MS) return;
+  memory.lastSweep = now;
+  void sweepStreams().catch((err: unknown) => console.warn("[live] sweep failed", err));
+}
+
+/* ── recordings (member playback) ────────────────────────────── */
+
+/** How long a signed playback link works. */
+const PLAYBACK_TTL_MS = 6 * 3600_000;
+
+function playbackKey(): string {
+  // Derived, never the session secret itself (same rule as session.ts).
+  return `${process.env.USER_SESSION_SECRET ?? "dev-user-fallback-do-not-use-in-production"}:live-playback-v1`;
+}
+
+function signPlayback(slug: string, exp: number): string {
+  return createHmac("sha256", playbackKey()).update(`${slug}.${exp}`).digest("base64url");
+}
+
+/** Checks the `wwc=<exp>.<sig>` parameter of a playback request's query string. */
+export function verifyPlaybackToken(slug: string, query: string): boolean {
+  const raw = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query).get("wwc") ?? "";
+  const dot = raw.indexOf(".");
+  if (dot <= 0) return false;
+  const exp = Number(raw.slice(0, dot));
+  if (!Number.isFinite(exp) || exp < Date.now()) return false;
+  const given = Buffer.from(raw.slice(dot + 1));
+  const want = Buffer.from(signPlayback(slug, exp));
+  return given.length === want.length && timingSafeEqual(given, want);
+}
+
+export interface StreamRecording {
+  /** RFC 3339 start of this segment. */
+  start: string;
+  durationSec: number;
+  /** MP4 from the MediaMTX playback server, signed for this stream; expires. */
+  url: string;
+  expiresAt: string;
+}
+
+export interface StreamRecordings {
+  available: boolean;
+  /** Why there is nothing to play, when `available` is false. */
+  reason: string | null;
+  recordings: StreamRecording[];
+}
+
+/**
+ * The recorded segments of one broadcast, as signed playback links.
+ *
+ * Members get them once the stream has ENDED (the owner also while it
+ * runs). A recording is as reachable as the broadcast was: any signed-in
+ * member holding the slug, UNLISTED included. The link is signed (HMAC,
+ * 6 h) and the MediaMTX auth hook checks it on `playback`, so the media
+ * server never serves a recording to someone this app didn't send.
+ */
+export async function listStreamRecordings(slug: string, viewerId: string): Promise<StreamRecordings | null> {
+  const s = await prisma.liveStream.findUnique({
+    where: { slug },
+    select: { slug: true, status: true, ownerUserId: true, endedAt: true, recordingDeletedAt: true },
+  });
+  if (!s) return null;
+  const none = (reason: string): StreamRecordings => ({ available: false, reason, recordings: [] });
+  if (s.status !== "ENDED" && s.ownerUserId !== viewerId) return none("The recording is available once the broadcast ends.");
+  if (s.recordingDeletedAt) return none("This recording has been deleted.");
+
+  const c = await getMediamtxConfig();
+  if (!isConfigured(c) || !c.playbackUrl) return none("Recording playback isn't set up on this site.");
+
+  const path = pathForStream(c, s.slug);
+  let segments: { start: string }[];
+  try {
+    segments = await listRecordingSegments(c, path);
+  } catch {
+    return none("The streaming server couldn't be reached. Try again in a moment.");
+  }
+  if (!segments.length) return none("No recording was saved for this broadcast.");
+
+  const sorted = [...segments].sort((x, y) => (x.start < y.start ? -1 : x.start > y.start ? 1 : 0));
+  const endBound = (s.endedAt ?? new Date()).getTime();
+  const exp = Date.now() + PLAYBACK_TTL_MS;
+  const token = `${exp}.${signPlayback(s.slug, exp)}`;
+  return {
+    available: true,
+    reason: null,
+    recordings: sorted.map((seg, i) => {
+      const start = new Date(seg.start).getTime();
+      const nextSeg = sorted[i + 1];
+      const next = nextSeg ? new Date(nextSeg.start).getTime() : endBound;
+      // Segments are at most 1 h (recordSegmentDuration); asking a bit
+      // past the end is harmless — the playback server stops at the data.
+      const durationSec = Math.max(1, Math.min(3600, Math.round((next - start) / 1000)));
+      return {
+        start: seg.start,
+        durationSec,
+        url: `${playbackUrl(c, path, seg.start, durationSec)}&wwc=${encodeURIComponent(token)}`,
+        expiresAt: new Date(exp).toISOString(),
+      };
+    }),
+  };
 }
 
 /* ── the auth hook's question, for broadcasts ────────────────── */
@@ -820,12 +1022,23 @@ export async function authoriseStream(ask: {
   slug: string;
   action: string;
   token: string;
+  /** Raw query string of the media request (MediaMTX sends it as `query`). */
+  query?: string;
 }): Promise<StreamAuthResult> {
   const s = await prisma.liveStream.findUnique({
     where: { slug: ask.slug },
-    select: { id: true, status: true, visibility: true, ownerUserId: true },
+    select: { id: true, status: true, visibility: true, ownerUserId: true, recordingDeletedAt: true },
   });
   if (!s) return { allow: false, reason: "stream:unknown" };
+
+  // Recording playback: only through a link this app signed for this
+  // stream (handed to signed-in members by GET …/recordings).
+  if (ask.action === "playback") {
+    if (s.recordingDeletedAt) return { allow: false, reason: "playback:deleted" };
+    if (!verifyPlaybackToken(ask.slug, ask.query ?? "")) return { allow: false, reason: "playback:token" };
+    return { allow: true, reason: "playback:signed", streamId: s.id };
+  }
+
   if (s.status === "ENDED") return { allow: false, reason: "stream:ended" };
 
   if (ask.action === "read") {

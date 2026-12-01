@@ -1,90 +1,73 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { useTheme } from "@/theme";
+import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
-import { Icon, type IconName } from "./icons/Icon";
+import { Icon, type IconName } from "./Icon";
 
-/**
- * A row inside a glass group (Settings, Profile links, menus).
- * Put several in one GlassSurface with padding={0}; `divider` draws the hairline.
- */
-export function ListRow({
-  title,
-  subtitle,
-  icon,
-  iconColor,
-  trailing,
-  onPress,
-  danger,
-  divider,
-  chevron = !!onPress,
-}: {
+export interface ListRowProps {
   title: string;
   subtitle?: string;
+  /** Icon in a 36px rounded tinted square (Design.md §11 essentials row). */
   icon?: IconName;
-  iconColor?: string;
+  /** Custom leading element instead of `icon` (avatar, emoji…). */
+  leading?: ReactNode;
+  /** Tint for the icon square. */   
+  color?: string;
+  /** Right side: value text, switch, button… Defaults to a chevron when tappable. */
   trailing?: ReactNode;
   onPress?: () => void;
-  danger?: boolean;
-  divider?: boolean;
-  chevron?: boolean;
-}) {
-  const { colors, glass, spacing } = useTheme();
-  const tint = danger ? colors.danger : (iconColor ?? colors.brand);
-  return (
-    <Pressable
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-      disabled={!onPress}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.md,
-        minHeight: 54,
-        paddingHorizontal: spacing.lg,
-        paddingVertical: spacing.sm,
-        backgroundColor: pressed ? glass.pressed : "transparent",
-        borderTopWidth: divider ? 1 : 0,
-        borderColor: glass.divider,
-      })}
-    >
-      {icon ? (
-        <View
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: danger ? colors.dangerSoft : colors.brandTint,
-          }}
-        >
-          <Icon name={icon} size={19} color={tint} />
-        </View>
-      ) : null}
-      <View style={{ flex: 1 }}>
-        <AppText variant="label" style={{ fontSize: 15, color: danger ? colors.danger : colors.text }}>
+  destructive?: boolean;
+  accessibilityHint?: string;
+}
+
+/** 56pt list / settings row. */
+export function ListRow({ title, subtitle, icon, leading, color, trailing, onPress, destructive, accessibilityHint }: ListRowProps) {
+  const { colors, spacing, radius } = useTheme();
+  const tint = destructive ? colors.danger : color ?? colors.brand;
+
+  const content = (
+    <>
+      {leading ??
+        (icon ? (
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: radius.md,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: alpha(tint, "1F"),
+            }}
+          >
+            <Icon name={icon} size={20} color={tint} />
+          </View>
+        ) : null)}
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText style={{ fontWeight: "600", color: destructive ? colors.danger : colors.text }} numberOfLines={1}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption" tone="muted" numberOfLines={2}>
             {subtitle}
           </AppText>
         ) : null}
       </View>
-      {trailing}
-      {chevron ? <Icon name="chevronRight" size={18} color={colors.textSubtle} /> : null}
-    </Pressable>
+      {trailing ?? (onPress ? <Icon name="chevron-right" size={22} color={colors.textSubtle} /> : null)}
+    </>
   );
-}
 
-/** Small uppercase heading above a group. */
-export function SectionHeader({ title }: { title: string }) {
-  const { spacing } = useTheme();
+  const style = { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.md, minHeight: 56, paddingVertical: spacing.sm };
+
+  if (!onPress) return <View style={style}>{content}</View>;
   return (
-    <AppText variant="eyebrow" tone="muted" style={{ marginLeft: spacing.xs, marginBottom: -spacing.xs }}>
-      {title}
-    </AppText>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      accessibilityHint={accessibilityHint}
+      style={({ pressed }) => [style, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      {content}
+    </Pressable>
   );
 }

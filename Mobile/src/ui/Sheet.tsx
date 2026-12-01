@@ -62,8 +62,8 @@ export function Sheet({ visible, onClose, title, children, tall }: SheetProps) {
             transform: [{ translateY }],
             maxHeight: tall ? "88%" : "80%",
             minHeight: tall ? "60%" : undefined,
-            borderTopLeftRadius: radius.xl,
-            borderTopRightRadius: radius.xl,
+            borderTopLeftRadius: radius.xxl,
+            borderTopRightRadius: radius.xxl,
             overflow: "hidden",
           }}
         >

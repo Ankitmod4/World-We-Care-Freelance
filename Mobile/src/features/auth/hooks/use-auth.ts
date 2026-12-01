@@ -51,6 +51,27 @@ export function useForgotPassword() {
   return useMutation({ mutationFn: (email: string) => authApi.forgotPassword({ email: email.trim().toLowerCase() }) });
 }
 
+export function usePendingEmail() {
+  return useMutation({
+    mutationFn: (body: { email: string; currentPassword: string }) =>
+      authApi.pendingEmail({ email: body.email.trim().toLowerCase(), currentPassword: body.currentPassword }),
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({ mutationFn: authApi.resetPassword });
+}
+
+/** Emailed /verify link opened in the app. */
+export function useVerifyEmailLink() {
+  return useMutation({ mutationFn: authApi.verifyEmail });
+}
+
+/** Emailed /verify-email-change link opened in the app. */
+export function useConfirmEmailChangeLink() {
+  return useMutation({ mutationFn: authApi.confirmEmailChange });
+}
+
 export function useResendVerification() {
   return useMutation({ mutationFn: authApi.resendVerification });
 }

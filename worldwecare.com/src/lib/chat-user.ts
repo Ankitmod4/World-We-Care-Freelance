@@ -1,17 +1,26 @@
 /**
  * User-side chatroom operations.
  *
- * Tier rules (see plan.docx):
+ * Tier rules (see plan.docx and the CHATROOMS note in schema.prisma):
  *   PUBLIC  — anyone signed-in can read + post (membership auto-created).
- *   SUPPORT/CRISIS/CAVALRY — join to read; first message held PENDING
+ *   SUPPORT — join (instantly) to read; first message held PENDING
  *             until a moderator approves.
+ *   CRISIS  — "trained responders only" and
+ *   CAVALRY — "verified members": both are gated, so a join request
+ *             waits in membership status PENDING until a room
+ *             moderator or an admin approves it. Their first message
+ *             is held too (the most conservative reading of the
+ *             comments — both gates apply).
+ *   Moderators are exempt from the first-post hold, and a member who
+ *   already has a PUBLISHED message in the room counts as approved
+ *   (memberships created before the hold existed).
  *
  * Also powers: reactions, replies, edit-own, report-a-message, slow
  * mode, a member roster, and per-room moderator actions (pin / remove
  * / approve) for members whose role is MODERATOR.
  */
 
-import type { Prisma, ReportReason } from "@prisma/client";
+import type { ChatTier, Prisma, ReportReason } from "@prisma/client";
 import { prisma } from "./db";
 import { createForAllAdmins } from "./admin-notifications";
 import { createManyUserNotifications, createUserNotification } from "./notifications";
@@ -19,6 +28,38 @@ import { getMasker, type Masker } from "./banned-words";
 import { encodeCursor, newerThan, olderThan, parseCursor } from "./cursor";
 
 export const CHAT_BODY_MAX = 2000;
+
+/** Tiers where joining creates a PENDING membership that a moderator/admin approves. */
+export function joinNeedsApproval(tier: ChatTier): boolean {
+  return tier === "CRISIS" || tier === "CAVALRY";
+}
+
+/** Tiers where a member's first message is held PENDING for a moderator. */
+export function firstPostHeld(tier: ChatTier): boolean {
+  return tier !== "PUBLIC";
+}
+
+/**
+ * Has this member cleared the first-post hold in this room?
+ * True when flagged, or when they already have a PUBLISHED message here
+ * (memberships created before the hold existed never got the flag).
+ */
+async function firstPostCleared(roomId: string, userId: string, flagged: boolean): Promise<boolean> {
+  if (flagged) return true;
+  const prior = await prisma.chatMessage.findFirst({
+    where: { roomId, authorId: userId, status: "PUBLISHED" },
+    select: { id: true },
+  });
+  return !!prior;
+}
+
+async function roomModeratorIds(roomId: string): Promise<string[]> {
+  const mods = await prisma.chatMembership.findMany({
+    where: { roomId, role: "MODERATOR", status: "ACTIVE" },
+    select: { userId: true },
+  });
+  return mods.map((m) => m.userId);
+}
 
 /** Curated reaction set — kept small + supportive for this platform. */
 export const REACTION_EMOJIS = ["❤️", "🙏", "🫂", "👍", "🎉", "😢"];
@@ -199,6 +240,15 @@ export async function getRoomForUser(opts: { viewerId: string; slug: string }) {
   const canRead = r.tier === "PUBLIC" ? true : isMember;
   const canPost = r.status === "ACTIVE" && !banned && (r.tier === "PUBLIC" || isMember);
 
+  // Will the viewer's next message wait for a moderator?
+  const postNeedsApproval =
+    firstPostHeld(r.tier) && isMember && !isModerator &&
+    !(await firstPostCleared(r.id, opts.viewerId, membership?.firstPostApproved ?? false));
+  // Join requests waiting — only moderators are told.
+  const pendingRequests = isModerator
+    ? await prisma.chatMembership.count({ where: { roomId: r.id, status: "PENDING" } })
+    : 0;
+
   const pinnedRows = canRead
     ? await prisma.chatMessage.findMany({
         where: { roomId: r.id, isPinned: true, status: "PUBLISHED" },
@@ -231,6 +281,10 @@ export async function getRoomForUser(opts: { viewerId: string; slug: string }) {
     banned,
     canRead,
     canPost,
+    joinNeedsApproval: joinNeedsApproval(r.tier),
+    requestPending: membership?.status === "PENDING",
+    postNeedsApproval,
+    pendingRequests,
     pinned: pinnedRows.map((p) => ({
       id: p.id,
       authorName: p.isAnonymous ? "Anonymous member" : p.authorNameSnapshot,
@@ -241,7 +295,16 @@ export async function getRoomForUser(opts: { viewerId: string; slug: string }) {
 
 /* ── join / leave ────────────────────────────────────────────── */
 
-export async function joinRoom(opts: { slug: string; viewerId: string; userName: string; userAvatar: string | null }) {
+/**
+ * Join a room. `joined` = ACTIVE now; `pending` = a join request is
+ * waiting for a room moderator or an admin (CRISIS / CAVALRY tiers).
+ */
+export async function joinRoom(opts: {
+  slug: string;
+  viewerId: string;
+  userName: string;
+  userAvatar: string | null;
+}): Promise<{ joined: boolean; pending: boolean }> {
   const room = await prisma.chatRoom.findUnique({ where: { slug: opts.slug } });
   if (!room) throw new Error("Room not found");
   if (room.status !== "ACTIVE") throw new Error("This room is archived.");
@@ -250,8 +313,33 @@ export async function joinRoom(opts: { slug: string; viewerId: string; userName:
   });
   if (existing) {
     if (existing.status === "BANNED") throw new Error("You can't join this room.");
-    return { joined: true };
+    return existing.status === "PENDING" ? { joined: false, pending: true } : { joined: true, pending: false };
   }
+
+  if (joinNeedsApproval(room.tier)) {
+    // Not counted in memberCount until approved.
+    await prisma.chatMembership.create({
+      data: {
+        roomId: room.id,
+        userId: opts.viewerId,
+        userName: opts.userName,
+        userAvatar: opts.userAvatar,
+        status: "PENDING",
+        firstPostApproved: false,
+      },
+    });
+    const mods = (await roomModeratorIds(room.id)).filter((id) => id !== opts.viewerId);
+    await createManyUserNotifications(mods, {
+      type: "SYSTEM",
+      title: `Join request in ${room.name}`,
+      body: `${opts.userName} asked to join. Approve or decline from the room's member list.`,
+      actionUrl: `/chatrooms/${room.slug}`,
+    });
+    // Admins see these in the room's "Pending members" count; there is
+    // no AdminNotifType for chat yet (adding one is a schema change).
+    return { joined: false, pending: true };
+  }
+
   await prisma.$transaction([
     prisma.chatMembership.create({
       data: {
@@ -260,15 +348,21 @@ export async function joinRoom(opts: { slug: string; viewerId: string; userName:
         userName: opts.userName,
         userAvatar: opts.userAvatar,
         status: "ACTIVE",
-        firstPostApproved: room.tier === "PUBLIC",
+        firstPostApproved: !firstPostHeld(room.tier),
         lastReadAt: new Date(),
       },
     }),
     prisma.chatRoom.update({ where: { id: room.id }, data: { memberCount: { increment: 1 } } }),
   ]);
-  return { joined: true };
+  return { joined: true, pending: false };
 }
 
+/**
+ * Leave a room (or withdraw a pending join request).
+ *
+ * A BANNED membership is NOT deleted: the row is the ban. Deleting it
+ * used to let a banned member leave and immediately re-join.
+ */
 export async function leaveRoom(opts: { slug: string; viewerId: string }) {
   const room = await prisma.chatRoom.findUnique({ where: { slug: opts.slug }, select: { id: true } });
   if (!room) throw new Error("Room not found");
@@ -276,7 +370,7 @@ export async function leaveRoom(opts: { slug: string; viewerId: string }) {
     where: { roomId_userId: { roomId: room.id, userId: opts.viewerId } },
     select: { id: true, status: true },
   });
-  if (!existing) return { left: true };
+  if (!existing || existing.status === "BANNED") return { left: true };
   await prisma.$transaction([
     prisma.chatMembership.delete({ where: { id: existing.id } }),
     ...(existing.status === "ACTIVE"
@@ -303,7 +397,97 @@ export async function listRoomMembers(roomId: string) {
   }));
 }
 
+/* ── join requests (room moderators) ─────────────────────────── */
+
+async function requireRoomModBySlug(viewerId: string, slug: string) {
+  const room = await prisma.chatRoom.findUnique({ where: { slug }, select: { id: true, slug: true, name: true } });
+  if (!room) throw new Error("Room not found");
+  const mem = await prisma.chatMembership.findUnique({
+    where: { roomId_userId: { roomId: room.id, userId: viewerId } },
+    select: { role: true, status: true },
+  });
+  if (!mem || mem.status !== "ACTIVE" || mem.role !== "MODERATOR") throw new Error("Moderators only");
+  return room;
+}
+
+export async function listJoinRequests(viewerId: string, slug: string) {
+  const room = await requireRoomModBySlug(viewerId, slug);
+  const rows = await prisma.chatMembership.findMany({
+    where: { roomId: room.id, status: "PENDING" },
+    orderBy: { joinedAt: "asc" },
+    take: 200,
+    select: { userId: true, userName: true, userAvatar: true, joinedAt: true },
+  });
+  return rows.map((r) => ({
+    userId: r.userId,
+    userName: r.userName,
+    userAvatar: r.userAvatar,
+    requestedAt: r.joinedAt.toISOString(),
+  }));
+}
+
+/**
+ * Approve (PENDING → ACTIVE, counted in memberCount) or decline (the
+ * request row is deleted, so the member may ask again later).
+ */
+export async function decideJoinRequest(opts: {
+  viewerId: string;
+  slug: string;
+  userId: string;
+  approve: boolean;
+}): Promise<void> {
+  const room = await requireRoomModBySlug(opts.viewerId, opts.slug);
+  const mem = await prisma.chatMembership.findUnique({
+    where: { roomId_userId: { roomId: room.id, userId: opts.userId } },
+    select: { id: true, status: true },
+  });
+  if (!mem || mem.status !== "PENDING") throw new Error("Request not found");
+  if (opts.approve) {
+    await prisma.$transaction([
+      prisma.chatMembership.update({
+        where: { id: mem.id },
+        data: { status: "ACTIVE", joinedAt: new Date(), lastReadAt: new Date() },
+      }),
+      prisma.chatRoom.update({ where: { id: room.id }, data: { memberCount: { increment: 1 } } }),
+    ]);
+  } else {
+    await prisma.chatMembership.delete({ where: { id: mem.id } });
+  }
+  await createUserNotification({
+    userId: opts.userId,
+    type: "SYSTEM",
+    title: opts.approve ? `You're in: ${room.name}` : `Your request to join ${room.name} wasn't approved`,
+    body: opts.approve ? "A moderator approved your request to join." : null,
+    actionUrl: `/chatrooms/${room.slug}`,
+  });
+}
+
 /* ── messages ────────────────────────────────────────────────── */
+
+/**
+ * What a viewer may see in a room: PUBLISHED, their own PENDING (and
+ * everyone's PENDING for a room moderator), never REMOVED, never from
+ * someone they blocked.
+ */
+function visibleWhere(opts: {
+  roomId: string;
+  viewerId: string | null;
+  blockedIds?: string[];
+  moderator?: boolean;
+}): Prisma.ChatMessageWhereInput {
+  return {
+    roomId: opts.roomId,
+    ...(opts.blockedIds && opts.blockedIds.length ? { authorId: { notIn: opts.blockedIds } } : {}),
+    OR: [
+      { status: "PUBLISHED" },
+      ...(opts.moderator
+        ? [{ status: "PENDING" as const }]
+        : opts.viewerId
+          ? [{ status: "PENDING" as const, authorId: opts.viewerId }]
+          : []),
+    ],
+  };
+}
 
 export async function listMessages(opts: {
   roomId: string;
@@ -312,16 +496,11 @@ export async function listMessages(opts: {
   after?: string | null;
   limit?: number;
   blockedIds?: string[];
+  /** Room moderators also see everyone's PENDING messages (to approve them). */
+  moderator?: boolean;
 }) {
   const limit = Math.min(50, Math.max(10, opts.limit ?? 30));
-  const visible: Prisma.ChatMessageWhereInput = {
-    roomId: opts.roomId,
-    ...(opts.blockedIds && opts.blockedIds.length ? { authorId: { notIn: opts.blockedIds } } : {}),
-    OR: [
-      { status: "PUBLISHED" },
-      ...(opts.viewerId ? [{ status: "PENDING" as const, authorId: opts.viewerId }] : []),
-    ],
-  };
+  const visible = visibleWhere(opts);
 
   // Cursors are (createdAt, id), not createdAt alone — see @/lib/cursor
   // for what paging on the timestamp by itself was quietly dropping.
@@ -424,7 +603,24 @@ export async function postMessage(opts: {
     }
   } else {
     if (!membership || membership.status !== "ACTIVE") throw new Error("Join this room to post.");
-    // Messages post immediately (no first-post approval gate).
+    // First-post approval: a member's first message in a non-PUBLIC room
+    // waits for a room moderator (or an admin). Moderators are exempt.
+    if (firstPostHeld(room.tier) && !isMod) {
+      const cleared = await firstPostCleared(room.id, opts.viewerId, membership.firstPostApproved);
+      if (cleared && !membership.firstPostApproved) {
+        await prisma.chatMembership.update({ where: { id: membership.id }, data: { firstPostApproved: true } });
+      }
+      if (!cleared) {
+        // One message in the queue at a time — the rest would only pile up unseen.
+        const waiting = await prisma.chatMessage.count({
+          where: { roomId: room.id, authorId: opts.viewerId, status: "PENDING" },
+        });
+        if (waiting > 0) {
+          throw new Error("Your first message is still waiting for a moderator. You can post again once it's approved.");
+        }
+        pending = true;
+      }
+    }
   }
 
   // Validate reply target belongs to this room.
@@ -487,11 +683,115 @@ export async function postMessage(opts: {
         });
       }
     }
+  } else {
+    // Held for review: tell the room's moderators (no reply / mention
+    // notifications go out for a message nobody can see yet).
+    const mods = (await roomModeratorIds(room.id)).filter((id) => id !== opts.viewerId);
+    await createManyUserNotifications(mods, {
+      type: "SYSTEM",
+      title: `A first message is waiting in ${room.name}`,
+      body: "Open the room to approve or remove it.",
+      actionUrl: `/chatrooms/${room.slug}`,
+    });
   }
 
   const full = await prisma.chatMessage.findUnique({ where: { id: created.id }, include: MSG_INCLUDE });
   const mask = await getMasker();
   return { message: maskDto(mapMessage(full as MsgRow, opts.viewerId), mask), pending };
+}
+
+/* ── change tracking (SSE `updated` / `deleted`, native sync) ──── */
+
+/*
+ * ChatMessage has no updatedAt, so a change is spotted by fingerprint:
+ * status (approve / remove / restore), editedAt (edits), isPinned, and
+ * the reaction count + newest reaction time. A hard delete shows up as
+ * the row going missing.
+ */
+
+type SigRow = { id: string; status: string; editedAt: Date | null; isPinned: boolean; createdAt: Date };
+
+async function fingerprint(rows: SigRow[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!rows.length) return out;
+  const rx = await prisma.chatMessageReaction.groupBy({
+    by: ["messageId"],
+    where: { messageId: { in: rows.map((r) => r.id) } },
+    _count: { _all: true },
+    _max: { createdAt: true },
+  });
+  const rxMap = new Map(rx.map((g) => [g.messageId, `${g._count._all}@${g._max.createdAt?.getTime() ?? 0}`]));
+  for (const r of rows) {
+    out.set(r.id, `${r.status}|${r.editedAt?.getTime() ?? 0}|${r.isPinned ? 1 : 0}|${rxMap.get(r.id) ?? "0"}`);
+  }
+  return out;
+}
+
+const SIG_SELECT = { id: true, status: true, editedAt: true, isPinned: true, createdAt: true } as const;
+
+/** Fingerprints of the room's newest `take` messages (any status), oldest first, plus a cursor at the newest. */
+export async function latestMessageSignatures(roomId: string, take = 100) {
+  const rows = await prisma.chatMessage.findMany({
+    where: { roomId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+    select: SIG_SELECT,
+  });
+  rows.reverse();
+  const newest = rows[rows.length - 1];
+  return { sigs: await fingerprint(rows), cursor: newest ? encodeCursor(newest.createdAt, newest.id) : null };
+}
+
+/** Fingerprints of rows (any status) created after `after`, oldest first, with the next cursor. */
+export async function newMessageSignatures(roomId: string, after: string | null) {
+  const cur = parseCursor(after);
+  const rows = await prisma.chatMessage.findMany({
+    where: cur ? { AND: [{ roomId }, newerThan(cur)] } : { roomId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 200,
+    select: SIG_SELECT,
+  });
+  const newest = rows[rows.length - 1];
+  return {
+    sigs: await fingerprint(rows),
+    statuses: new Map(rows.map((r) => [r.id, r.status])),
+    cursor: newest ? encodeCursor(newest.createdAt, newest.id) : after,
+  };
+}
+
+/** Current fingerprints of specific messages in a room; missing ids were hard-deleted. */
+export async function messageSignaturesFor(roomId: string, ids: string[]) {
+  if (!ids.length) return new Map<string, string>();
+  const rows = await prisma.chatMessage.findMany({ where: { roomId, id: { in: ids } }, select: SIG_SELECT });
+  return fingerprint(rows);
+}
+
+/**
+ * The viewer's current copy of the given messages: still-visible ones
+ * come back in `updated` (full, masked DTOs), the rest (hard-deleted,
+ * REMOVED, PENDING someone else's, from a blocked author, or not in this
+ * room) in `deleted`.
+ */
+export async function messagesForViewer(opts: {
+  roomId: string;
+  viewerId: string;
+  ids: string[];
+  blockedIds?: string[];
+  moderator?: boolean;
+}): Promise<{ updated: ChatMessageDto[]; deleted: string[] }> {
+  const ids = [...new Set(opts.ids)].slice(0, 200);
+  if (!ids.length) return { updated: [], deleted: [] };
+  const rows = await prisma.chatMessage.findMany({
+    where: { AND: [visibleWhere(opts), { id: { in: ids } }] },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    include: MSG_INCLUDE,
+  });
+  const mask = await getMasker();
+  const seen = new Set(rows.map((r) => r.id));
+  return {
+    updated: rows.map((m) => maskDto(mapMessage(m, opts.viewerId), mask)),
+    deleted: ids.filter((id) => !seen.has(id)),
+  };
 }
 
 export async function editOwnMessage(viewerId: string, messageId: string, body: string) {

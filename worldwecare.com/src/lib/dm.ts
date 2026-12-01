@@ -8,6 +8,7 @@
 import { prisma } from "./db";
 import { getMasker } from "./banned-words";
 import { isFollowing } from "./follows";
+import { encodeCursor as encodeChatCursor, newerThan, type Cursor } from "./cursor";
 
 const BODY_MAX = 4000;
 
@@ -215,6 +216,10 @@ export async function sendMessage(
   });
 
   if (!convo) {
+    // The recipient must be a real, active, unbanned member. Without this a
+    // made-up id created a conversation with nobody on the other side.
+    const recipient = await prisma.user.findUnique({ where: { id: otherId }, select: { isActive: true, bannedAt: true } });
+    if (!recipient || !recipient.isActive || recipient.bannedAt) throw new Error("This member isn't available.");
     // First-ever message: recipient's thread is a request unless they
     // already follow the sender.
     const recipientFollowsSender = await isFollowing(otherId, viewerId);
@@ -313,13 +318,36 @@ export async function setTyping(viewerId: string, conversationId: string): Promi
   });
 }
 
-/** For the SSE stream: new messages after cursor + the other side's
- *  read + typing state. */
+/** True when the conversation exists and the viewer is one of its two people. */
+export async function isParticipant(viewerId: string, conversationId: string): Promise<boolean> {
+  const row = await prisma.conversationParticipant.findFirst({
+    where: { conversationId, userId: viewerId },
+    select: { id: true },
+  });
+  return !!row;
+}
+
+/**
+ * For the SSE stream: messages after the `(createdAt, id)` cursor, ids
+ * deleted since `deletedSince`, and the other side's read + typing
+ * state. Null when the conversation is gone (declined) or the viewer
+ * isn't in it.
+ */
 export async function pollThread(
   viewerId: string,
   conversationId: string,
-  after: Date,
-): Promise<{ messages: DmMessage[]; otherLastReadAt: string | null; otherTyping: boolean } | null> {
+  after: Cursor,
+  deletedSince: Date,
+): Promise<{
+  messages: DmMessage[];
+  /** Resume point for the next poll: "<iso>|<id>". */
+  cursor: string | null;
+  deletedIds: string[];
+  /** Newest deletedAt seen — pass back as the next `deletedSince`. */
+  deletedUpTo: Date;
+  otherLastReadAt: string | null;
+  otherTyping: boolean;
+} | null> {
   const convo = await prisma.conversation.findUnique({
     where: { id: conversationId },
     include: { participants: true },
@@ -328,11 +356,21 @@ export async function pollThread(
   if (!convo.participants.some((p) => p.userId === viewerId)) return null;
   const theirs = convo.participants.find((p) => p.userId !== viewerId);
 
-  const rows = await prisma.directMessage.findMany({
-    where: { conversationId, createdAt: { gt: after } },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    take: 50,
-  });
+  const [rows, deleted] = await Promise.all([
+    prisma.directMessage.findMany({
+      where: { AND: [{ conversationId }, newerThan(after)] },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: 50,
+    }),
+    // Soft deletes after delivery — DMs can't be edited, so this is the
+    // only change an already-delivered message can go through.
+    prisma.directMessage.findMany({
+      where: { conversationId, deletedAt: { gt: deletedSince } },
+      orderBy: { deletedAt: "asc" },
+      take: 200,
+      select: { id: true, deletedAt: true },
+    }),
+  ]);
   const mask = await getMasker();
   const messages: DmMessage[] = rows.map((m) => ({
     id: m.id,
@@ -344,8 +382,16 @@ export async function pollThread(
     createdAt: m.createdAt.toISOString(),
   }));
   const typingFresh = theirs?.typingAt ? Date.now() - theirs.typingAt.getTime() < 6000 : false;
+  const newest = rows[rows.length - 1];
+  const lastDeleted = deleted[deleted.length - 1]?.deletedAt;
+  // A message deleted before it was ever delivered already arrives with
+  // deleted: true in `messages`; don't announce it twice.
+  const delivered = new Set(rows.map((r) => r.id));
   return {
     messages,
+    cursor: newest ? encodeChatCursor(newest.createdAt, newest.id) : null,
+    deletedIds: deleted.filter((d) => !delivered.has(d.id)).map((d) => d.id),
+    deletedUpTo: lastDeleted ?? deletedSince,
     otherLastReadAt: theirs?.lastReadAt?.toISOString() ?? null,
     otherTyping: typingFresh,
   };

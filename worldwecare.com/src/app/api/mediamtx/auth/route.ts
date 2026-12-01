@@ -131,7 +131,14 @@ export async function POST(request: NextRequest) {
 
   let verdict: { allow: boolean; reason: string };
   try {
-    verdict = await authoriseStream({ slug, action, token });
+    verdict = await authoriseStream({
+      slug,
+      action,
+      token,
+      // Recording playback is authorised by a signed `wwc` parameter the
+      // app put in the playback URL (see listStreamRecordings).
+      query: typeof body.query === "string" ? body.query : "",
+    });
   } catch (err) {
     // A database blip must not become an open door.
     console.error("[mediamtx-auth] deny: authorise threw", err);

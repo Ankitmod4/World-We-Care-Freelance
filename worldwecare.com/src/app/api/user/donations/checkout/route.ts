@@ -39,7 +39,8 @@ export async function POST(request: NextRequest) {
 
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
-  const base = appBaseUrl(request);
+  // appBaseUrl ends with "/", so strip it before appending paths (was "//donate/…").
+  const base = appBaseUrl(request).replace(/\/+$/, "");
 
   try {
     const result = await createCheckout({

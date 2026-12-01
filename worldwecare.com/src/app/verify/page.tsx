@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { prisma } from "@/lib/db";
-import { logUserActivity } from "@/lib/user-activity";
-import { consumeToken } from "@/lib/verification";
+import { headers } from "next/headers";
+import { appOriginFrom } from "@/lib/app-url";
+import { confirmEmailToken } from "@/lib/verification";
 import { Button } from "@/components/ui/button";
 import { getT } from "@/lib/i18n";
 import { serverText } from "@/lib/i18n-core";
@@ -32,27 +32,8 @@ export default async function VerifyPage({
 }) {
   const t = await getT();
   const { token = "" } = await searchParams;
-  const result = await consumeToken(token, "EMAIL_CONFIRM");
-
-  if (result.ok && result.userId) {
-    // Idempotent: findUnique before update so a duplicate click
-    // doesn't overwrite an existing verifiedAt with a later time.
-    const existing = await prisma.user.findUnique({
-      where: { id: result.userId },
-      select: { emailVerifiedAt: true },
-    });
-    if (existing && !existing.emailVerifiedAt) {
-      await prisma.user.update({
-        where: { id: result.userId },
-        data: { emailVerifiedAt: new Date() },
-      });
-      await logUserActivity({
-        userId: result.userId,
-        type: "EMAIL_VERIFIED",
-        message: "Email verified.",
-      });
-    }
-  }
+  const h = await headers();
+  const result = await confirmEmailToken(token, appOriginFrom(h));
 
   return (
     <main className="min-h-screen hero-sky flex items-center justify-center px-4 py-16">

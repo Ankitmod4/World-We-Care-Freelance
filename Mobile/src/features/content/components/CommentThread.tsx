@@ -1,0 +1,160 @@
+import { memo, useState } from "react";
+import { View } from "react-native";
+import { errorMessage } from "@/lib/api";
+import { confirmAction } from "@/lib/utils/confirm";
+import { mediaUrl } from "@/lib/utils/media";
+import { timeAgo } from "@/lib/utils/time-ago";
+import { alpha, useTheme } from "@/theme";
+import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, LoadingView, TextField, toast } from "@/ui";
+import type { Content as C } from "@/types/api-types";
+import { useOptimisticReaction, type ReactionState } from "../hooks";
+import { ReactionButton } from "./Reactions";
+
+/** The shape both article and clip comments are mapped to. */
+export interface ThreadComment {
+  id: string;
+  parentId: string | null;
+  authorName: string;
+  authorAvatar: string | null;
+  body: string;
+  isAnonymous: boolean;
+  likeCount: number;
+  myReaction: C.ContentReactionType | null;
+  isOwn: boolean;
+  createdAt: string;
+}
+
+export interface CommentThreadProps {
+  comments: ThreadComment[] | undefined;
+  isPending: boolean;
+  error: unknown;
+  onRetry: () => void;
+  onPost: (body: string, isAnonymous: boolean, parentId: string | null) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onReact: (id: string, type: C.ContentReactionType) => Promise<ReactionState>;
+  color: string;
+  /** Max characters (articles and clips allow 2000). */
+  max?: number;
+}
+
+function Composer({ onPost, color, max, parentId, onDone, autoFocus }: { onPost: CommentThreadProps["onPost"]; color: string; max: number; parentId: string | null; onDone?: () => void; autoFocus?: boolean }) {
+  const { spacing } = useTheme();
+  const [body, setBody] = useState("");
+  const [anon, setAnon] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const trimmed = body.trim();
+
+  const send = async () => {
+    if (!trimmed || busy) return;
+    setBusy(true);
+    try {
+      await onPost(trimmed, anon, parentId);
+      setBody("");
+      setAnon(false);
+      onDone?.();
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <TextField
+        label={parentId ? "Your reply" : "Add a kind comment"}
+        value={body}
+        onChangeText={(t) => setBody(t.slice(0, max))}
+        multiline
+        autoFocus={autoFocus}
+        placeholder={parentId ? "Write a reply…" : "Share a thought…"}
+        hint={`${trimmed.length}/${max}`}
+      />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
+        <View style={{ flex: 1, minWidth: 160 }}>
+          <Checkbox checked={anon} onChange={setAnon} label="Post anonymously" />
+        </View>
+        {onDone ? <Button title="Cancel" variant="ghost" size="sm" color={color} onPress={onDone} /> : null}
+        <Button title={parentId ? "Reply" : "Post"} icon="send" size="sm" color={color} loading={busy} disabled={!trimmed} onPress={() => void send()} />
+      </View>
+    </View>
+  );
+}
+
+const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: ThreadComment; reply: boolean; props: CommentThreadProps; onReply?: () => void }) {
+  const { colors, spacing, radius } = useTheme();
+  const r = useOptimisticReaction({ reaction: c.myReaction, count: c.likeCount }, (t) => props.onReact(c.id, t));
+  const name = c.isAnonymous ? "Anonymous member" : c.authorName;
+
+  const remove = async () => {
+    if (!(await confirmAction({ title: "Delete this comment?", message: "Replies to it are removed too.", confirmText: "Delete", destructive: true }))) return;
+    try {
+      await props.onDelete(c.id);
+      toast("Comment deleted.", "success");
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  };
+
+  return (
+    <View style={{ flexDirection: "row", gap: spacing.sm, marginLeft: reply ? spacing.xl : 0 }}>
+      <Avatar uri={c.isAnonymous ? undefined : mediaUrl(c.authorAvatar)} name={name} size={reply ? 30 : 36} />
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: c.isOwn ? alpha(props.color, "12") : colors.surfaceMuted, gap: spacing.xxs }}>
+          <AppText variant="label">
+            {name}
+            <AppText variant="caption" tone="muted">
+              {"  "}
+              {timeAgo(c.createdAt)}
+              {c.isOwn ? " · you" : ""}
+            </AppText>
+          </AppText>
+          <AppText selectable>{c.body}</AppText>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.xs, flexWrap: "wrap" }}>
+          <ReactionButton reaction={r.reaction} count={r.count} onReact={(t) => void r.react(t)} color={props.color} compact />
+          {onReply ? <Button title="Reply" icon="reply" variant="ghost" size="sm" color={colors.textMuted} onPress={onReply} /> : null}
+          {c.isOwn ? <Button title="Delete" icon="delete-outline" variant="ghost" size="sm" color={colors.danger} onPress={() => void remove()} /> : null}
+        </View>
+      </View>
+    </View>
+  );
+});
+
+/** Comments with one level of replies, a composer, react / reply / delete-own. */
+export function CommentThread(props: CommentThreadProps) {
+  const { spacing } = useTheme();
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const max = props.max ?? 2000;
+  const all = props.comments ?? [];
+  const roots = all.filter((c) => !c.parentId || !all.some((x) => x.id === c.parentId));
+  const repliesOf = (id: string) => all.filter((c) => c.parentId === id);
+
+  return (
+    <View style={{ gap: spacing.md }}>
+      <GroupHeading label="Comments" count={all.length} color={props.color} />
+      <Composer onPost={props.onPost} color={props.color} max={max} parentId={null} />
+      {props.isPending ? (
+        <LoadingView />
+      ) : props.error ? (
+        <ErrorView error={props.error} onRetry={props.onRetry} />
+      ) : roots.length === 0 ? (
+        <EmptyState emoji="💬" title="No comments yet" message="Be the first to say something kind." color={props.color} />
+      ) : (
+        roots.map((c) => (
+          <View key={c.id} style={{ gap: spacing.sm }}>
+            <CommentRow c={c} reply={false} props={props} onReply={() => setReplyTo(replyTo === c.id ? null : c.id)} />
+            {repliesOf(c.id).map((r) => (
+              <CommentRow key={r.id} c={r} reply props={props} />
+            ))}
+            {replyTo === c.id ? (
+              <View style={{ marginLeft: spacing.xl }}>
+                <Composer onPost={props.onPost} color={props.color} max={max} parentId={c.id} onDone={() => setReplyTo(null)} autoFocus />
+              </View>
+            ) : null}
+          </View>
+        ))
+      )}
+    </View>
+  );
+}

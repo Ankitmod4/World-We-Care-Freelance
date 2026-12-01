@@ -31,6 +31,14 @@ export const authApi = {
   refreshVerified: () =>
     api.post<Account.AccountRefreshVerifiedResponse>("/api/user/auth/refresh-verified"),
 
+  /** POST /api/user/auth/verify-email: consumes the emailed confirm token (the /verify deep link). 400 when used/expired. */
+  verifyEmail: (token: string) =>
+    api.post<Account.AccountVerifyEmailResponse>("/api/user/auth/verify-email", { token } satisfies Account.AccountVerifyEmailRequest),
+
+  /** POST /api/user/auth/confirm-email-change: consumes the /verify-email-change token and swaps in the new address. */
+  confirmEmailChange: (token: string) =>
+    api.post<Account.AccountConfirmEmailChangeResponse>("/api/user/auth/confirm-email-change", { token } satisfies Account.AccountConfirmEmailChangeRequest),
+
   /** POST /api/user/auth/resend-verification: 429 while the cooldown is active. */
   resendVerification: () =>
     api.post<Account.AccountResendVerificationResponse>("/api/user/auth/resend-verification"),
@@ -38,6 +46,14 @@ export const authApi = {
   /** POST /api/user/auth/forgot-password: always answers 200 (no account enumeration). */
   forgotPassword: (body: Account.AccountForgotPasswordRequest) =>
     api.post<Account.AccountForgotPasswordResponse>("/api/user/auth/forgot-password", body),
+
+  /** POST /api/user/auth/pending-email: fix a mistyped address while unverified (sends a new link). */
+  pendingEmail: (body: Account.AccountPendingEmailRequest) =>
+    api.post<Account.AccountEmailChangeResponse>("/api/user/auth/pending-email", body),
+
+  /** POST /api/user/auth/reset-password: token from the emailed link; signs every session out. */
+  resetPassword: (body: Account.AccountResetPasswordRequest) =>
+    api.post<Account.AccountResetPasswordResponse>("/api/user/auth/reset-password", body),
 
   /** GET /api/user/profile: the signed-in member; 401 signed out, 403 needsVerification unverified. */
   me: () => api.get<Account.AccountMyProfileResponse>("/api/user/profile"),

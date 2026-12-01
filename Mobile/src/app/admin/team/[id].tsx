@@ -1,0 +1,171 @@
+import { useMemo } from "react";
+import { Pressable, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { adminKey, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
+import { confirmAction } from "@/lib/utils/confirm";
+import { timeAgo } from "@/lib/utils/time-ago";
+import { statusColors, useArea, useTheme } from "@/theme";
+import { AppText, Avatar, Button, Card, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, promptText, StatusPill, StickyBar, TextField } from "@/ui";
+import type { AdminCore } from "@/types/api-types";
+
+type Role = AdminCore.AdminRole;
+const ROLES: readonly { value: Role; label: string; hint: string }[] = [
+  { value: "MODERATOR", label: "Moderator", hint: "Moderation and content; no money or team." },
+  { value: "ADMIN", label: "Admin", hint: "Everything except the team and payment keys." },
+  { value: "OWNER", label: "Owner", hint: "Everything, including the team and payment keys." },
+];
+
+interface Form {
+  displayName: string;
+  email: string;
+  role: Role;
+}
+
+export default function TeamMember() {
+  const { colors, spacing, radius } = useTheme();
+  const a = useArea("admin");
+  const { id = "" } = useLocalSearchParams<{ id: string }>();
+  const key = adminKey("team-member", id);
+  const q = useAdminQuery(key, () => teamAdmin.get(id));
+  // PUT: own name/email for any role; anyone else, and every role change, needs an owner.
+  const isOwner = useAdminCan("manageTeam");
+  const myId = useAdminSession((s) => s.admin?.id);
+  const isSelf = !!myId && myId === id;
+  const canEditAccount = isOwner || isSelf;
+  const m = q.data?.item;
+  const loaded = useMemo<Form | undefined>(() => (m ? { displayName: m.displayName, email: m.email, role: m.role } : undefined), [m]);
+  const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", role: "MODERATOR" }, loaded);
+
+  const invalidate = [key, ["admin", "team"]];
+  const save = useAdminMutation((b: AdminCore.AdminTeamUpdateRequest) => teamAdmin.update(id, b), { success: "Saved ✨", invalidate, onSuccess: markSaved });
+  const status = useAdminMutation((b: AdminCore.AdminTeamStatusRequest) => teamAdmin.status(id, b), {
+    success: (r) => (r.item.isActive ? "Account reactivated." : "Account deactivated — they're signed out."),
+    invalidate,
+  });
+  const reset = useAdminMutation(() => teamAdmin.resetPassword(id, {}), {
+    invalidate,
+    onSuccess: (r) =>
+      void confirmAction({
+        title: "New password",
+        message: `${r.newPassword}\n\nCopy it now and share it securely — it won't be shown again.`,
+        confirmText: "I've copied it",
+        cancelText: "Close",
+      }),
+  });
+  const remove = useAdminMutation((reason: string) => teamAdmin.remove(id, { reason }), { success: "Admin removed.", invalidate: [["admin", "team"]], onSuccess: () => router.replace("/admin/team") });
+
+  if (q.isPending) return <LoadingView />;
+  if (!m) return <ErrorView error={q.error} onRetry={() => q.refetch()} />;
+
+  const blocker =
+    f.displayName.trim().length < 2 || f.displayName.trim().length > 60
+      ? "Name must be 2–60 characters."
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())
+        ? "Enter a valid email."
+        : null;
+
+  const deactivate = async () => {
+    const reason = await promptText({ title: `Deactivate ${m.displayName}?`, message: "They lose console access immediately. Reason (optional):", confirmText: "Deactivate", destructive: true });
+    if (reason !== null) status.mutate({ action: "deactivate", reason: reason || undefined });
+  };
+  const del = async () => {
+    const reason = await promptText({ title: `Remove ${m.displayName} from the team?`, message: "The account is deleted. The last owner can't be removed. Reason (optional):", confirmText: "Remove", destructive: true });
+    if (reason !== null) remove.mutate(reason);
+  };
+  const resetPw = async () => {
+    if (await confirmAction({ title: "Reset their password?", message: "A new password is generated and shown to you once. Their existing sessions are not signed out.", confirmText: "Reset" })) reset.mutate(undefined);
+  };
+
+  return (
+    <Page
+      area="admin"
+      title={m.displayName}
+      subtitle={m.email}
+      back
+      onBack={() => void leave()}
+      footer={
+        dirty ? (
+          <StickyBar status={blocker ?? "Ready to save ✨"} statusTone={blocker ? "danger" : "success"}>
+            <GradientButton
+              title="Save changes"
+              loadingTitle="Saving…"
+              loading={save.isPending}
+              disabled={!!blocker}
+              gradient={[a.strong, a.deep]}
+              onPress={() => save.mutate({ displayName: f.displayName.trim(), email: f.email.trim().toLowerCase(), ...(f.role !== m.role ? { role: f.role } : {}) })}
+            />
+          </StickyBar>
+        ) : undefined
+      }
+    >
+      <Card color={m.isActive ? a.color : statusColors.neutral} tinted>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+          <Avatar name={m.displayName} size={52} color={a.color} />
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <View style={{ flexDirection: "row", gap: spacing.xs }}>
+              <StatusPill label={ROLES.find((r) => r.value === m.role)?.label ?? m.role} color={a.strong} />
+              <StatusPill label={m.isActive ? "Active" : "Deactivated"} color={m.isActive ? statusColors.success : statusColors.neutral} />
+            </View>
+            <AppText variant="caption" tone="muted">
+              Added {new Date(m.createdAt).toLocaleDateString()} · {m.lastLoginAt ? `last signed in ${timeAgo(m.lastLoginAt)}` : "never signed in"}
+            </AppText>
+          </View>
+        </View>
+        {isOwner ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {m.isActive ? (
+            <Button title="Deactivate" icon="pause-circle-outline" variant="secondary" size="sm" color={a.color} disabled={status.isPending} onPress={() => void deactivate()} />
+          ) : (
+            <Button title="Reactivate" icon="play-circle-outline" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => status.mutate({ action: "activate" })} />
+          )}
+          <Button title="Reset password" icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void resetPw()} />
+        </View>
+        ) : (
+          <AppText variant="caption" tone="muted">
+            {isSelf ? "This is you. Only an owner can change your role or status." : "Only an owner can change other admins."}
+          </AppText>
+        )}
+      </Card>
+
+      {canEditAccount ? (
+      <FormSection step={1} title="Account" color={a.strong}>
+        <TextField label="Name" value={f.displayName} onChangeText={(t) => set("displayName", t)} maxLength={60} />
+        <TextField label="Email" value={f.email} onChangeText={(t) => set("email", t)} autoCapitalize="none" keyboardType="email-address" />
+      </FormSection>
+      ) : null}
+
+      {isOwner ? (
+      <FormSection step={2} title="Role" hint="The last owner can't be demoted." color={a.strong}>
+        {ROLES.map((r) => (
+          <Pressable
+            key={r.value}
+            onPress={() => set("role", r.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: f.role === r.value }}
+            style={{ padding: spacing.md, borderRadius: radius.lg, borderWidth: f.role === r.value ? 2 : 1, borderColor: f.role === r.value ? a.color : colors.border, gap: 2 }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <AppText variant="label" style={{ flex: 1 }}>
+                {r.label}
+              </AppText>
+              {f.role === r.value ? <Icon name="check-circle" size={18} color={a.color} /> : null}
+            </View>
+            <AppText variant="caption" tone="muted">
+              {r.hint}
+            </AppText>
+          </Pressable>
+        ))}
+      </FormSection>
+      ) : null}
+
+      {isOwner ? (
+      <Card color={statusColors.danger} tinted>
+        <AppText variant="cardTitle">Danger zone ⚠️</AppText>
+        <View style={{ flexDirection: "row" }}>
+          <Button title="Remove from team" icon="person-remove" variant="danger" loading={remove.isPending} onPress={() => void del()} />
+        </View>
+      </Card>
+      ) : null}
+    </Page>
+  );
+}

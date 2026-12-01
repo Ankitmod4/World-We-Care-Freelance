@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import { useDmUnread } from "@/features/messages";
+import { useUnreadCount } from "@/features/notifications";
 import { useMe } from "@/features/profile";
 import { useTheme } from "@/theme";
-import { AppText, Avatar, Badge, GlassBar, Icon, type IconName, useGutter } from "@/ui";
+import { AppText, Avatar, Badge, GlassBar, LineIcon, type LineIconName, useGutter } from "@/ui";
 import { useChromeStore } from "./chrome-store";
 
 /** Height of the floating pill. */
@@ -28,18 +30,25 @@ export function useTabBarSpace(): number {
 }
 
 interface TabDef {
-  href: "/feed" | "/messages" | "/notifications" | "/profile";
+  href: "/" | "/discover" | "/messages" | "/notifications" | "/profile";
   label: string;
-  icon?: IconName;
-  badge?: number;
+  icon?: LineIconName;
 }
 
+/** Ankit's five tabs (master), in the floating glass bar. */
 const TABS: TabDef[] = [
-  { href: "/feed", label: "Feed", icon: "home" },
+  { href: "/", label: "Feed", icon: "home" },
+  { href: "/discover", label: "Discover", icon: "compass" },
   { href: "/messages", label: "Messages", icon: "mail" },
   { href: "/notifications", label: "Alerts", icon: "bell" },
   { href: "/profile", label: "Profile" },
 ];
+
+/** The tab a path belongs to. The Feed is "/", so it can't use startsWith. */
+function tabIndexFor(pathname: string): number {
+  const i = TABS.findIndex((t) => t.href !== "/" && pathname.startsWith(t.href));
+  return i === -1 ? 0 : i;
+}
 
 /**
  * The floating glass tab bar: a pill that hovers above the content, with a
@@ -60,7 +69,9 @@ export function GlassTabBar({ blurTarget }: { blurTarget: RefObject<ComponentRef
   const [width, setWidth] = useState(0);
   const side = useGutter(14, TAB_BAR_MAX_WIDTH);
 
-  const activeIndex = Math.max(0, TABS.findIndex((t) => pathname.startsWith(t.href)));
+  const activeIndex = tabIndexFor(pathname);
+  // Unread counts (Ankit's hooks), shown as badges on Messages and Alerts.
+  const badges: Partial<Record<TabDef["href"], number>> = { "/messages": useDmUnread(), "/notifications": useUnreadCount() };
   const itemW = width / TABS.length;
 
   const lens = useRef(new Animated.Value(activeIndex)).current;
@@ -137,7 +148,7 @@ export function GlassTabBar({ blurTarget }: { blurTarget: RefObject<ComponentRef
               {TABS.map((tab, index) => {
                 const focused = index === activeIndex;
                 const tint = focused ? colors.brandInk : colors.textMuted;
-                const badge = tab.badge ?? 0;
+                const badge = badges[tab.href] ?? 0;
                 return (
                   <Pressable
                     key={tab.href}
@@ -157,7 +168,7 @@ export function GlassTabBar({ blurTarget }: { blurTarget: RefObject<ComponentRef
                           <Avatar name={me.displayName} uri={me.avatarUrl} size={22} />
                         </View>
                       ) : (
-                        <Icon name={tab.icon ?? "home"} size={23} color={tint} strokeWidth={focused ? 2 : 1.7} />
+                        <LineIcon name={tab.icon ?? "home"} size={23} color={tint} strokeWidth={focused ? 2 : 1.7} />
                       )}
                       {badge ? (
                         <View style={styles.badge}>

@@ -1,0 +1,107 @@
+/**
+ * The API returns website paths in notifications (actionUrl) and search hits
+ * (href). Map the ones the app has screens for; open everything else on the
+ * website in an in-app browser.
+ */
+import { router, type Href } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { env } from "@/config/env";
+
+/** App route for a website path, or null when the app has no screen for it yet. */
+export function appRouteFor(path: string): Href | null {
+  const clean = path.split("#")[0] ?? path;
+  const [pathname, search = ""] = clean.split("?");
+  const p = (pathname ?? "").replace(/\/+$/, "") || "/";
+  const token = new URLSearchParams(search).get("token") ?? "";
+
+  // Emailed links (platform.md § E): handled in-app.
+  if (p === "/verify") return { pathname: "/verify", params: { token } };
+  if (p === "/verify-email-change") return { pathname: "/verify-email-change", params: { token } };
+  if (p === "/reset-password") return { pathname: "/reset-password", params: { token } };
+
+  const user = p.match(/^\/u\/([^/]+)$/);
+  if (user?.[1]) return `/u/${user[1]}`;
+  if (p === "/profile") return "/profile";
+  if (p === "/blocked") return "/settings/blocked";
+  if (p === "/settings" || p === "/settings/account") return "/settings";
+  if (p === "/progress" || p === "/journey") return "/progress";
+  if (p === "/journal") return "/journal";
+  if (p === "/saved") return "/saved";
+  if (p === "/members") return "/members";
+  if (p === "/notifications") return "/notifications";
+  // Places & money (places-money.md)
+  if (p === "/places") return new URLSearchParams(search).get("category") ? ({ pathname: "/places", params: { category: new URLSearchParams(search).get("category") ?? "" } } as Href) : "/places";
+  if (p === "/places/new" || p === "/places/submit") return "/places/new";
+  const place = p.match(/^\/places\/([^/]+)$/);
+  if (place?.[1]) return `/places/${place[1]}`;
+  if (p === "/town-heroes") return "/town-heroes";
+  if (p === "/town-heroes/new" || p === "/town-heroes/nominate") return "/town-heroes/new";
+  const hero = p.match(/^\/town-heroes\/([^/]+)$/);
+  if (hero?.[1]) return `/town-heroes/${hero[1]}`;
+  // Notification actionUrls for money use /settings/donations and /settings/payouts (platform.md § F.1).
+  if (p === "/donations" || p === "/payouts" || p === "/wallet" || p === "/settings/donations" || p === "/settings/payouts") return "/money";
+  // Messaging & live (messaging-live.md)
+  if (p === "/chatrooms") return "/chatrooms";
+  const room = p.match(/^\/chatrooms\/([^/]+)$/);
+  if (room?.[1]) return `/chatrooms/${room[1]}`;
+  if (p === "/messages") return "/messages";
+  const dm = p.match(/^\/messages\/([^/]+)$/);
+  if (dm?.[1]) return `/messages/${dm[1]}`;
+  if (p === "/live") return "/live";
+  if (p === "/live/new") return "/live/new";
+  const broadcast = p.match(/^\/live\/([^/]+)\/broadcast$/);
+  if (broadcast?.[1]) return `/live/studio/${broadcast[1]}`;
+  const live = p.match(/^\/live\/([^/]+)$/);
+  if (live?.[1]) return `/live/${live[1]}`;
+  // Feed module (feed.md)
+  const post = p.match(/^\/post\/([^/]+)$/);
+  if (post?.[1]) return `/post/${post[1]}`;
+  if (p === "/gratitude") return "/gratitude";
+  const grat = p.match(/^\/gratitude\/([^/]+)$/);
+  if (grat?.[1] && grat[1] !== "category") return `/gratitude/${grat[1]}`;
+  // Content module (content.md)
+  if (p === "/discover") return "/discover";
+  if (p === "/articles") return "/articles";
+  const article = p.match(/^\/articles\/([^/]+)$/);
+  if (article?.[1]) return `/articles/${article[1]}`;
+  if (p === "/library") return "/library";
+  const clip = p.match(/^\/library\/([^/]+)\/([^/]+)$/);
+  if (clip?.[1] && clip[2]) return { pathname: "/library/clip/[id]", params: { id: clip[2], theme: clip[1] } };
+  const theme = p.match(/^\/library\/([^/]+)$/);
+  if (theme?.[1]) return `/library/${theme[1]}`;
+  if (p === "/events") return "/events";
+  if (p === "/events/new" || p === "/events/submit") return "/events/new";
+  const event = p.match(/^\/events\/([^/]+)$/);
+  if (event?.[1]) return `/events/${event[1]}`;
+  if (p === "/petitions") return "/petitions";
+  if (p === "/petitions/new" || p === "/petitions/start") return "/petitions/new";
+  if (p === "/petitions/mine") return "/petitions/mine";
+  const petition = p.match(/^\/petitions\/([^/]+)$/);
+  if (petition?.[1]) return `/petitions/${petition[1]}`;
+  if (p === "/campaigns") return "/campaigns";
+  if (p === "/campaigns/new" || p === "/campaigns/submit") return "/campaigns/new";
+  if (p === "/campaigns/mine") return "/campaigns/mine";
+  const campaign = p.match(/^\/campaigns\/([^/]+)$/);
+  if (campaign?.[1]) return `/campaigns/${campaign[1]}`;
+  // Category pages → the list screen with that category preselected.
+  const cat = p.match(/^\/(articles|events|petitions|campaigns|town-heroes|gratitude|places)\/category\/([^/]+)$/);
+  if (cat?.[1] && cat[2]) return { pathname: `/${cat[1]}`, params: { category: decodeURIComponent(cat[2]) } } as Href;
+  if (p === "/live/category" || /^\/live\/category\/[^/]+$/.test(p)) return "/live";
+  if (p === "/donate" || p === "/donate/thanks" || p === "/donate/cancelled") return "/money";
+  if (p === "/" || p === "/feed") return "/";
+  return null;
+}
+
+/** Opens a website path on the World We Care site in an in-app browser. */
+export function openOnWeb(path: string) {
+  const url = /^https?:\/\//i.test(path) ? path : `${env.apiUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  void WebBrowser.openBrowserAsync(url);
+}
+
+/** Navigate to a website path: in-app when possible, otherwise on the web. */
+export function openWebPath(path: string | null | undefined) {
+  if (!path) return;
+  const route = appRouteFor(path);
+  if (route) router.push(route);
+  else openOnWeb(path);
+}

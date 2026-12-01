@@ -17,6 +17,7 @@ import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
+import { editedStamp } from "./posts-feed";
 
 export const COMMENT_BODY_MAX = 2000;
 
@@ -32,6 +33,9 @@ export interface FeedComment {
   myReaction: ReactionType | null;
   isOwn: boolean;
   createdAt: string;
+  /** Last edit by the author, or null. See `editedStamp` in posts-feed.ts for the caveat. */
+  editedAt: string | null;
+  isEdited: boolean;
 }
 
 export interface CommentPage {
@@ -107,20 +111,43 @@ export async function listComments(opts: ListCommentsOptions): Promise<CommentPa
 
   const mask = await getMasker();
   return {
-    items: slice.map<FeedComment>((c) => ({
-      id: c.id,
-      authorId: c.authorId,
-      authorName: c.authorNameSnapshot,
-      authorAvatar: c.authorAvatarSnapshot,
-      body: mask(c.body),
-      isAnonymous: c.isAnonymous,
-      likeCount: c.likeCount,
-      liked: mine.has(c.id),
-      myReaction: mine.get(c.id) ?? null,
-      isOwn: opts.viewerId !== null && c.authorId === opts.viewerId,
-      createdAt: c.createdAt.toISOString(),
-    })),
+    items: slice.map<FeedComment>((c) => toFeedComment(c, opts.viewerId, mine.get(c.id) ?? null, mask)),
     nextCursor: hasMore ? encodeCursor(slice[slice.length - 1]!) : null,
+  };
+}
+
+/** Row -> thread shape, shared by the list and the edit response. */
+function toFeedComment(
+  c: {
+    id: string;
+    authorId: string | null;
+    authorNameSnapshot: string;
+    authorAvatarSnapshot: string | null;
+    body: string;
+    isAnonymous: boolean;
+    likeCount: number;
+    createdAt: Date;
+    editedAt?: Date | null;
+  },
+  viewerId: string | null,
+  myReaction: ReactionType | null,
+  mask: (s: string) => string,
+): FeedComment {
+  const editedAt = editedStamp(c.editedAt);
+  return {
+    id: c.id,
+    authorId: c.authorId,
+    authorName: c.authorNameSnapshot,
+    authorAvatar: c.authorAvatarSnapshot,
+    body: mask(c.body),
+    isAnonymous: c.isAnonymous,
+    likeCount: c.likeCount,
+    liked: myReaction !== null,
+    myReaction,
+    isOwn: viewerId !== null && c.authorId === viewerId,
+    createdAt: c.createdAt.toISOString(),
+    editedAt,
+    isEdited: editedAt !== null,
   };
 }
 
@@ -194,7 +221,52 @@ export async function createComment(input: CreateCommentInput): Promise<FeedComm
     myReaction: null,
     isOwn: true,
     createdAt: comment.createdAt.toISOString(),
+    editedAt: null,
+    isEdited: false,
   };
+}
+
+/**
+ * Author edits their own comment. Same rules as create (1-2000 chars
+ * after trim). Refused for a comment moderation removed and for a
+ * comment on a post that is no longer published. Returns the comment
+ * in the thread's shape (banned words masked, viewer's reaction).
+ *
+ * Throws "Comment not found" (-> 404), "Not your comment" (-> 403),
+ * and plain sentences (-> 400).
+ */
+export async function editComment(userId: string, commentId: string, rawBody: string): Promise<FeedComment> {
+  const c = await prisma.postComment.findUnique({
+    where: { id: commentId },
+    include: { post: { select: { status: true } } },
+  });
+  if (!c) throw new Error("Comment not found");
+  if (c.authorId !== userId) throw new Error("Not your comment");
+  if (c.status !== "PUBLISHED") throw new Error("This comment was removed and can't be edited.");
+  if (c.post.status !== "PUBLISHED") throw new Error("Post not available");
+
+  const body = rawBody.trim();
+  if (body.length < 1) throw new Error("Comment can't be empty.");
+  if (body.length > COMMENT_BODY_MAX) {
+    throw new Error(`Comment is too long (${body.length}/${COMMENT_BODY_MAX}).`);
+  }
+
+  const author = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isActive: true, bannedAt: true },
+  });
+  if (!author) throw new Error("User not found");
+  if (!author.isActive) throw new Error("Account is deactivated.");
+  if (author.bannedAt) throw new Error("Account is banned.");
+
+  // Unchanged text is a no-op, so it doesn't pick up an "edited" label.
+  const row =
+    c.body === body ? c : await prisma.postComment.update({ where: { id: commentId }, data: { body, editedAt: new Date() } });
+  const mine = await prisma.postCommentReaction.findUnique({
+    where: { commentId_userId: { commentId, userId } },
+    select: { type: true },
+  });
+  return toFeedComment(row, userId, (mine?.type as ReactionType | undefined) ?? null, await getMasker());
 }
 
 /**

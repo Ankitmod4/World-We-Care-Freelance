@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { AccessibilityInfo, useColorScheme } from "react-native";
-import { motion, radius, shadows, spacing, themes, typography, type ColorScheme } from "./tokens";
+import { areas, motion, radius, shadows, spacing, themes, typography, type AreaName, type AreaPalette, type ColorScheme } from "./tokens";
 import { useThemeStore } from "./theme-store";
 
 export function useColorSchemeResolved(): ColorScheme {
@@ -53,6 +53,16 @@ export function useAccessibilitySync() {
       b.remove();
     };
   }, [hydrate, setAccessibility]);
+}
+
+/**
+ * A feature area's palette, plus `text`: the variant that stays readable as
+ * text on the current theme's surfaces.
+ */
+export function useArea(name: AreaName): AreaPalette & { text: string } {
+  const scheme = useColorSchemeResolved();
+  const a = areas[name];
+  return { ...a, text: scheme === "dark" ? a.color : a.strong };
 }
 
 export type Theme = ReturnType<typeof useTheme>;

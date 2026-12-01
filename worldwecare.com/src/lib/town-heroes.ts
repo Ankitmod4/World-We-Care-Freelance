@@ -383,19 +383,36 @@ export interface TownHeroAdminRow extends Omit<TownHeroView, "hearted" | "isOwn"
   reviewedAt: string | null;
 }
 
-export async function listTownHeroesAdmin(opts: {
+function adminHeroWhere(opts: {
   status?: TownHeroStatus | "ALL";
   q?: string | null;
-  take?: number;
-} = {}): Promise<TownHeroAdminRow[]> {
-  const take = Math.min(100, Math.max(1, opts.take ?? 50));
+}): Prisma.TownHeroWhereInput | undefined {
   const and: Prisma.TownHeroWhereInput[] = [];
   if (opts.status && opts.status !== "ALL") and.push({ status: opts.status });
   const q = opts.q?.trim();
   if (q) and.push({ OR: [{ heroName: { contains: q } }, { town: { contains: q } }] });
+  return and.length ? { AND: and } : undefined;
+}
 
+/** How many rows the admin queue filter matches — for paging. */
+export async function countTownHeroesAdmin(opts: {
+  status?: TownHeroStatus | "ALL";
+  q?: string | null;
+} = {}): Promise<number> {
+  return prisma.townHero.count({ where: adminHeroWhere(opts) });
+}
+
+export async function listTownHeroesAdmin(opts: {
+  status?: TownHeroStatus | "ALL";
+  q?: string | null;
+  take?: number;
+  /** Rows to skip — page/perPage paging from the admin route. */
+  skip?: number;
+} = {}): Promise<TownHeroAdminRow[]> {
+  const take = Math.min(100, Math.max(1, opts.take ?? 50));
   const rows = await prisma.townHero.findMany({
-    where: and.length ? { AND: and } : undefined,
+    where: adminHeroWhere(opts),
+    skip: Math.max(0, opts.skip ?? 0),
     select: { ...CARD_SELECT, body: true, reviewedAt: true },
     // Oldest PENDING first: a queue is a queue, and the person who
     // has been waiting longest should not be at the bottom of it.
@@ -504,7 +521,11 @@ export async function updateTownHero(heroId: string, input: HeroEditInput): Prom
     // Move it, never un-file it: the column is required, so an empty
     // value here is a no-op rather than a disconnect.
     const id = trim(input.categoryId, 40);
-    if (id) data.category = { connect: { id } };
+    if (id) {
+      const exists = await prisma.townHeroCategory.findUnique({ where: { id }, select: { id: true } });
+      if (!exists) throw new HeroRefused("That category doesn't exist.");
+      data.category = { connect: { id } };
+    }
   }
   if (input.countryId !== undefined) data.countryId = trim(input.countryId, 40);
   if (input.photoUrl !== undefined) data.photoUrl = trim(input.photoUrl, 500);

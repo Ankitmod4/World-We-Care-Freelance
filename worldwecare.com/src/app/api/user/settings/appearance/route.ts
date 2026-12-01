@@ -1,4 +1,5 @@
 /**
+ * GET   — the saved colour theme, tone, and light/dark mode.
  * PATCH — the member's colour theme, tone, and light/dark mode.
  *
  * Separate from /preferences because the two controls that call it
@@ -14,6 +15,24 @@ import { requireUser } from "@/lib/user-auth";
 import { setAppearance } from "@/lib/account";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * The values come straight off the session (getCurrentUser already
+ * loads and normalises them for SSR theming), so this costs no extra
+ * query. `appearanceMode` is resolved — a never-chosen mode reads as
+ * the app default — and `brandTone` is clamped to 0–4.
+ */
+export async function GET(request: NextRequest) {
+  const auth = await requireUser(request);
+  if (auth instanceof NextResponse) return auth;
+  return NextResponse.json({
+    appearance: {
+      colorThemeId: auth.colorThemeId,
+      appearanceMode: auth.appearanceMode,
+      brandTone: auth.brandTone,
+    },
+  });
+}
 
 export async function PATCH(request: NextRequest) {
   const auth = await requireUser(request);

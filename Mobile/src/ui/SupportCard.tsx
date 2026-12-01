@@ -25,7 +25,7 @@ export function SupportCard({ compact }: { compact?: boolean }) {
           backgroundColor: colors.brandTint,
           borderLeftWidth: 3,
           borderLeftColor: colors.brand,
-          borderRadius: radius.sm,
+          borderRadius: radius.md,
           padding: spacing.md,
           gap: 2,
         }}
@@ -44,7 +44,7 @@ export function SupportCard({ compact }: { compact?: boolean }) {
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: radius.lg,
+        borderRadius: radius.xl,
         borderWidth: 1,
         borderColor: colors.border,
         overflow: "hidden",

@@ -11,7 +11,19 @@ export async function GET(
   // Signed-in readers get their own liked-state on each comment;
   // signed-out readers still see the thread.
   const viewer = await getCurrentUser();
-  return NextResponse.json({ comments: await listArticleComments(id, viewer?.id ?? null) });
+  const comments = await listArticleComments(id, viewer?.id ?? null);
+  // Anonymous comments are masked here: the author's id, name and photo
+  // never leave the server unless the viewer wrote the comment. `isOwn`
+  // replaces the authorId comparison clients used to do. (The web page
+  // renders from the lib directly and masks on its side.)
+  return NextResponse.json({
+    comments: comments.map((c) => {
+      const isOwn = !!viewer && c.authorId === viewer.id;
+      return c.isAnonymous && !isOwn
+        ? { ...c, authorId: "", authorNameSnapshot: "Anonymous member", authorAvatarSnapshot: null, isOwn }
+        : { ...c, isOwn };
+    }),
+  });
 }
 
 export async function POST(

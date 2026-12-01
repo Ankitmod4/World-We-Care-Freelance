@@ -39,7 +39,7 @@ export default async function WatchPage({
   if (!stream) notFound();
 
   // Not counted for someone who can't watch — a view is a viewer.
-  if (viewer) void noteView(slug);
+  if (viewer) void noteView(slug, viewer.id);
 
   // Watching needs an account. An unlisted stream gives nothing away
   // beyond what the visitor already had — they hold the address — but

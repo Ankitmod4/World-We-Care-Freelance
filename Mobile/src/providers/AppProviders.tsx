@@ -7,7 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { bindAppFocus, queryClient } from "@/lib/api";
 import { sceneFor, useAccessibilitySync, useColorSchemeResolved, useTheme } from "@/theme";
-import { ToastHost } from "@/ui";
+import { PromptHost, ToastHost, WebGlobalStyles } from "@/ui";
 
 /** Every app-wide provider, in one place. The root layout wraps everything in this. */
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -29,6 +29,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        <WebGlobalStyles />
         {/* Android navigation bar: hidden (immersive), by product decision, so the
             app always fills the screen. It slides back in when the member swipes
             up from the bottom edge, then hides again on its own. */}
@@ -36,6 +37,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <View style={{ flex: 1, backgroundColor: edgeColor }}>
           {children}
           <ToastHost />
+          <PromptHost />
         </View>
       </QueryClientProvider>
     </SafeAreaProvider>

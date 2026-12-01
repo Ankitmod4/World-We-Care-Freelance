@@ -8,7 +8,11 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.worldwecare.app"
+      "bundleIdentifier": "com.worldwecare.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "World We Care uses your camera when you go live.",
+        "NSMicrophoneUsageDescription": "World We Care uses your microphone when you go live."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +22,14 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.worldwecare.app"
+      "package": "com.worldwecare.app",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -41,7 +52,26 @@
       "expo-secure-store",
       "expo-image",
       "expo-web-browser",
-      "expo-video"
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": true
+        }
+      ],
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "World We Care uses your location to show places and support near you."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6D5DF6"
+        }
+      ]
     ],
     "scheme": "worldwecare"
   }

@@ -259,11 +259,15 @@ function MembersTab({ roomId, onChange }: { roomId: string; onChange: () => void
                   <p className="text-[14px] font-medium truncate">{m.userName}</p>
                   {m.role === "MODERATOR" && <Chip text="Mod" tone="sky" />}
                   {m.status === "BANNED" && <Chip text="Banned" tone="rose" />}
+                  {m.status === "PENDING" && <Chip text="Join request" tone="amber" />}
                   {m.status === "ACTIVE" && !m.firstPostApproved && <Chip text="1st post pending" tone="amber" />}
                 </div>
                 <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">joined {new Date(m.joinedAt).toLocaleDateString()}</p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
+                {m.status === "PENDING" && (
+                  <MiniBtn onClick={() => act(m.id, { status: "ACTIVE" })}>Approve join</MiniBtn>
+                )}
                 {!m.firstPostApproved && m.status === "ACTIVE" && (
                   <MiniBtn onClick={() => act(m.id, { approveFirstPost: true })}>Approve posts</MiniBtn>
                 )}

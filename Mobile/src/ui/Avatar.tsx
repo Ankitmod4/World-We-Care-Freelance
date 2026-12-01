@@ -1,56 +1,78 @@
-import { memo } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
 import { mediaUrl } from "@/lib/utils/media";
-import { useTheme } from "@/theme";
+import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Icon } from "./Icon";
 
 export interface AvatarProps {
-  name: string;
-  /** Site-relative or absolute URL; resolved with mediaUrl. */
   uri?: string | null;
+  name?: string | null;
   size?: number;
-  /** Anonymous authors get "?" and never a photo, whatever the API sent. */
+  /** Coloured ring (e.g. host/author). */
+  ringColor?: string;
+  /** Anonymous: never show a photo or initials. */
   anonymous?: boolean;
-  /** A ring in the surface colour, for avatars that overlap a cover. */
-  ring?: boolean;
+  /** Tint for the initials fallback. */
+  color?: string;
 }
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? `${parts[0]![0]}${parts[parts.length - 1]![0]}` : (parts[0] ?? "?").slice(0, 2);
-  return letters.toUpperCase();
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  return (first + last).toUpperCase() || "?";
 }
 
-/** Round avatar: photo, or initials in brand-ink on brand-soft (the web's fallback). */
-export const Avatar = memo(function Avatar({ name, uri, size = 40, anonymous, ring }: AvatarProps) {
+/** Round avatar: photo → initials on a tinted disc → anonymous glyph. Decorative for screen readers. */
+export function Avatar({ uri, name, size = 40, ringColor, anonymous = false, color }: AvatarProps) {
   const { colors } = useTheme();
+  const tint = color ?? colors.brand;
   const src = anonymous ? undefined : mediaUrl(uri);
-  const label = anonymous ? "?" : initials(name);
+  const ring = ringColor ? 2 : 0;
 
   return (
     <View
       accessibilityElementsHidden
-      importantForAccessibility="no"
+      importantForAccessibility="no-hide-descendants"
       style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: colors.brandSoft,
+        width: size + ring * 2,
+        height: size + ring * 2,
+        borderRadius: size,
+        borderWidth: ring,
+        borderColor: ringColor,
         alignItems: "center",
         justifyContent: "center",
-        overflow: "hidden",
-        borderWidth: ring ? 3 : 0,
-        borderColor: colors.surface,
       }}
     >
       {src ? (
-        <Image source={src} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} />
+        <Image
+          source={src}
+          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceMuted }}
+          contentFit="cover"
+          transition={150}
+          cachePolicy="memory-disk"
+        />
       ) : (
-        <AppText style={{ color: colors.brandInk, fontSize: Math.round(size * 0.36), fontWeight: "600" }}>
-          {label}
-        </AppText>
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: alpha(tint, "26"),
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {anonymous || !name ? (
+            <Icon name="person" size={size * 0.55} color={tint} />
+          ) : (
+            <AppText style={{ fontSize: size * 0.38, lineHeight: size * 0.48, fontWeight: "700", color: tint }}>
+              {initials(name)}
+            </AppText>
+          )}
+        </View>
       )}
     </View>
   );
-});
+}

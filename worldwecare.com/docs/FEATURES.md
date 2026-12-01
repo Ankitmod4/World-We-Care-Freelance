@@ -33,7 +33,7 @@
 
 ## What the app does
 
-**WorldWeCare** is an online wellbeing and mutual-support community. Members create an account (with a captcha and email verification), then share posts in a community feed — optionally **anonymously** — react, comment, save and report content, and follow other members. Beyond the feed, the platform offers topic and **support chat rooms** (including crisis rooms with a "panic" alert to moderators), **private direct messages** (with message requests), a private **journal** and **streaks/progress** tracking, a **gratitude wall**, a magazine of **articles**, a **video library** of clips organised in themes, **live video broadcasting** (members broadcast from the browser via WHIP to a MediaMTX server; viewers watch over HLS with a live comment chat), **events** with RSVP, **petitions** that members sign, **campaigns** that members support, a **map/directory of places** (support services, donors), and **"town heroes"** nominations.
+**WorldWeCare** is an online wellbeing and mutual-support community. Members create an account (with a captcha and email verification), then share posts in a community feed — optionally **anonymously** — react, comment, save and report content, and follow other members. Beyond the feed, the platform offers topic and **support chat rooms** (including crisis rooms with a "panic" alert to moderators), **private direct messages** (with message requests), a private **journal** and **streaks/progress** tracking, a **gratitude wall**, a magazine of **articles**, a **video library** of clips organised in themes, **live video broadcasting** (members broadcast from the browser or the phone app via WHIP to a MediaMTX server; viewers watch over HLS with a live comment chat), **events** with RSVP, **petitions** that members sign, **campaigns** that members support, a **map/directory of places** (support services, donors), and **"town heroes"** nominations.
 
 Money flows through **donations** (Stripe Checkout) to campaigns, event hosts, live broadcasters and the charity itself. Members who receive donations can register a **payout method** and request **withdrawals**, which admins process. Content is **multi-language**: UI strings and user content can be machine-translated with Google Translate. Everything is run by staff through an **admin dashboard** with three roles (Owner, Admin, Moderator) for moderation, content management, settings, email templates, payments and payouts.
 
@@ -130,7 +130,9 @@ Admin sessions and member sessions are completely separate: a member cookie give
 
 # 3. Feature List (Summary)
 
-Status legend: ✅ Complete · ⚠️ Partial / Unclear · 🌐 Web-only (no API — the mobile app cannot use it without backend work)
+Status legend: ✅ Complete · ⚠️ Partial / Unclear · 🌐 Web-only (no API — the mobile app cannot use it without backend work) · ➖ Removed from the product
+
+_Mobile app status (Dec 2026): every feature below is built in the Expo app (`Mobile/`) and wired to its API; the former ⚠️/🌐 gaps were closed with new endpoints. See each module doc for details._
 
 ### Auth, Account, Profile & Social
 _Details: [features/account.md](features/account.md)_
@@ -138,25 +140,25 @@ _Details: [features/account.md](features/account.md)_
 - [ ] ✅ Auth: Captcha challenge
 - [ ] ✅ Auth: Sign up
 - [ ] ✅ Auth: Email verification gate
-- [ ] 🌐 Auth: Confirm email link (/verify)
+- [ ] ✅ Auth: Confirm email link (/verify)
 - [ ] ✅ Auth: Log in
 - [ ] ✅ Auth: Log out
 - [ ] ✅ Auth: Forgot password
 - [ ] ✅ Auth: Reset password
 - [ ] ✅ Settings: Overview
 - [ ] ✅ Settings: Change email
-- [ ] 🌐 Settings: Confirm email change link (/verify-email-change)
+- [ ] ✅ Settings: Confirm email change link (/verify-email-change)
 - [ ] ✅ Settings: Change password
 - [ ] ✅ Settings: Preferences
-- [ ] ⚠️ Settings: Appearance
-- [ ] ⚠️ Settings: Daily digest
+- [ ] ✅ Settings: Appearance
+- [ ] ✅ Settings: Daily digest
 - [ ] ✅ Settings: Deactivate account
 - [ ] ✅ Settings: Delete account
 - [ ] ✅ Profile: My profile
 - [ ] ✅ Profile: My posts
 - [ ] ✅ Profile: Journey stats
-- [ ] ⚠️ Profile: Public profile
-- [ ] 🌐 Profile: Public streaks, badges, follow/block state
+- [ ] ✅ Profile: Public profile
+- [ ] ✅ Profile: Public streaks, badges, follow/block state
 - [ ] ✅ Social: Followers & following lists
 - [ ] ✅ Social: Follow / unfollow
 - [ ] ✅ Social: Who to follow
@@ -177,7 +179,7 @@ _Details: [features/feed.md](features/feed.md)_
 
 - [ ] ✅ Feed: List posts
 - [ ] ✅ Feed: Create post (anonymous, images, video, country)
-- [ ] ⚠️ Feed: Edit post / comment
+- [ ] ✅ Feed: Edit post / comment
 - [ ] ✅ Feed: Delete own post
 - [ ] ✅ Feed: React to post
 - [ ] ✅ Feed: Save post
@@ -185,8 +187,8 @@ _Details: [features/feed.md](features/feed.md)_
 - [ ] ✅ Feed: Post comments (list + add)
 - [ ] ✅ Feed: Delete own comment
 - [ ] ✅ Feed: React to comment
-- [ ] ⚠️ Feed: Report comment
-- [ ] 🌐 Feed: Post detail (single post)
+- [ ] ✅ Feed: Report comment
+- [ ] ✅ Feed: Post detail (single post)
 - [ ] ✅ Gratitude: List wall
 - [ ] ✅ Gratitude: Create entry
 - [ ] ✅ Gratitude: Delete own entry
@@ -194,9 +196,9 @@ _Details: [features/feed.md](features/feed.md)_
 - [ ] ✅ Gratitude: Comments (list + add, one-level replies)
 - [ ] ✅ Gratitude: Delete own comment
 - [ ] ✅ Gratitude: React to comment
-- [ ] ⚠️ Gratitude: Categories & category tiles
-- [ ] 🌐 Gratitude: Entry detail (single entry)
-- [ ] 🌐 Confessions wall (REMOVED: DB tables only, no API, no pages)
+- [ ] ✅ Gratitude: Categories & category tiles
+- [ ] ✅ Gratitude: Entry detail (single entry)
+- [ ] ➖ Confessions wall (REMOVED: DB tables only, no API, no pages)
 - [ ] ✅ Uploads: Image upload
 - [ ] ✅ Uploads: Video upload + limits
 - [ ] ✅ Uploads: Video status polling & discard
@@ -208,16 +210,16 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 
 - [ ] ✅ Chat: Browse rooms
 - [ ] ✅ Chat: Room detail & permissions
-- [ ] ⚠️ Chat: Join / leave room
+- [ ] ✅ Chat: Join / leave room
 - [ ] ✅ Chat: Members roster
 - [ ] ✅ Chat: List messages
-- [ ] ⚠️ Chat: Send message
+- [ ] ✅ Chat: Send message
 - [ ] ✅ Chat: Edit / report / moderate message
 - [ ] ✅ Chat: Delete own message
 - [ ] ✅ Chat: Reactions
 - [ ] ✅ Chat: Panic / crisis alert
 - [ ] ✅ Chat: Read markers & unread
-- [ ] ⚠️ Chat: Real-time stream (SSE)
+- [ ] ✅ Chat: Real-time stream (SSE)
 - [ ] ✅ DM: Inbox & requests list
 - [ ] ✅ DM: Unread counts
 - [ ] ✅ DM: Thread & send
@@ -225,38 +227,38 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ DM: Read receipts
 - [ ] ✅ DM: Typing indicator
 - [ ] ✅ DM: Delete message
-- [ ] ⚠️ DM: Real-time stream (SSE)
+- [ ] ✅ DM: Real-time stream (SSE)
 - [ ] ✅ Live: Browse live now
 - [ ] ✅ Live: Categories
 - [ ] ✅ Live: Create stream
 - [ ] ✅ Live: My streams
-- [ ] ⚠️ Live: Watch stream
-- [ ] 🌐 Live: Start broadcast (publish grant)
+- [ ] ✅ Live: Watch stream
+- [ ] ✅ Live: Start broadcast (publish grant) (phones publish natively with react-native-webrtc; app build, not Expo Go)
 - [ ] ✅ Live: Confirm go-live
-- [ ] ⚠️ Live: Recording toggle
+- [ ] ✅ Live: Recording toggle
 - [ ] ✅ Live: End broadcast
-- [ ] ⚠️ Live: Viewer count
+- [ ] ✅ Live: Viewer count
 - [ ] ✅ Live: Chat comments
 - [ ] ✅ Live: Remove comment
 - [ ] ✅ Live: Comments stream (SSE)
 - [ ] ✅ Live: MediaMTX auth hook
-- [ ] ⚠️ Live: Broadcasting infrastructure (WHIP/HLS/recording)
+- [ ] ✅ Live: Broadcasting infrastructure (WHIP/HLS/recording) (browser and native app WHIP publishing)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
 
 - [ ] ✅ Articles: Browse & search magazine
-- [ ] 🌐 Articles: Category tiles
-- [ ] 🌐 Articles: Article detail (body, gallery, related, view count)
+- [ ] ✅ Articles: Category tiles
+- [ ] ✅ Articles: Article detail (body, gallery, related, view count)
 - [ ] ✅ Articles: React to article
 - [ ] ✅ Articles: Save (bookmark)
-- [ ] ⚠️ Articles: Comments
+- [ ] ✅ Articles: Comments
 - [ ] ✅ Articles: Delete own comment
 - [ ] ✅ Articles: React to comment
 - [ ] ✅ Library: Themes & clip feeds
 - [ ] ✅ Library: Follow theme
-- [ ] 🌐 Library: Theme detail page
-- [ ] 🌐 Library: Clip detail page
+- [ ] ✅ Library: Theme detail page
+- [ ] ✅ Library: Clip detail page
 - [ ] ✅ Library: React to clip
 - [ ] ✅ Library: Save clip
 - [ ] ✅ Library: Clip comments
@@ -264,10 +266,10 @@ _Details: [features/content.md](features/content.md)_
 - [ ] ✅ Library: React to clip comment
 - [ ] ✅ Events: Categories
 - [ ] ✅ Events: Browse calendar
-- [ ] 🌐 Events: Event detail & attendees
+- [ ] ✅ Events: Event detail & attendees
 - [ ] ✅ Events: Submit an event
 - [ ] ✅ Events: RSVP
-- [ ] ⚠️ Events: My submissions & moderation status
+- [ ] ✅ Events: My submissions & moderation status
 - [ ] ✅ Petitions: Categories
 - [ ] ✅ Petitions: Browse
 - [ ] ✅ Petitions: Detail & signers
@@ -275,13 +277,13 @@ _Details: [features/content.md](features/content.md)_
 - [ ] ✅ Petitions: Sign / withdraw
 - [ ] ✅ Petitions: React
 - [ ] ✅ Petitions: Close own petition
-- [ ] ⚠️ Petitions: My petitions
+- [ ] ✅ Petitions: My petitions
 - [ ] ✅ Campaigns: Categories
 - [ ] ✅ Campaigns: Browse
-- [ ] 🌐 Campaigns: Campaign detail
+- [ ] ✅ Campaigns: Campaign detail
 - [ ] ✅ Campaigns: Submit a campaign
 - [ ] ✅ Campaigns: Support
-- [ ] 🌐 Campaigns: My submitted campaigns
+- [ ] ✅ Campaigns: My submitted campaigns
 - [ ] ✅ Shared: Gratitude categories
 
 ### Places Directory, Town Heroes, Geography, Donations & Payouts
@@ -291,20 +293,20 @@ _Details: [features/places-money.md](features/places-money.md)_
 - [ ] ✅ Geography: State/region list
 - [ ] ✅ Places: Type tiles & category pages
 - [ ] ✅ Places: Browse / search / map
-- [ ] 🌐 Places: Place detail
+- [ ] ✅ Places: Place detail
 - [ ] ✅ Places: Submit a place
 - [ ] ✅ Places: Save / unsave
 - [ ] ✅ Places: Saved filter sets
 - [ ] ✅ Places: Report a listing
 - [ ] ✅ Town Heroes: List / search
-- [ ] 🌐 Town Heroes: Hero detail
+- [ ] ✅ Town Heroes: Hero detail
 - [ ] ✅ Town Heroes: Home highlights
 - [ ] ✅ Town Heroes: Categories
 - [ ] ✅ Town Heroes: Nominate
 - [ ] ✅ Town Heroes: Heart
 - [ ] ✅ Donations: Config
-- [ ] ⚠️ Donations: Start checkout (Stripe Checkout)
-- [ ] 🌐 Donations: Thanks / cancelled return pages
+- [ ] ✅ Donations: Start checkout (Stripe Checkout)
+- [ ] ✅ Donations: Thanks / cancelled return pages
 - [ ] ✅ Donations: History (given/received)
 - [ ] ✅ Donations: Stripe webhook
 - [ ] ✅ Payouts: Overview & balance
@@ -317,8 +319,8 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 
 - [ ] ✅ Admin Auth: Login
 - [ ] ✅ Admin Auth: Logout
-- [ ] 🌐 Admin Auth: Current admin / role
-- [ ] 🌐 Admin: Dashboard overview
+- [ ] ✅ Admin Auth: Current admin / role
+- [ ] ✅ Admin: Dashboard overview
 - [ ] ✅ Team: List admins
 - [ ] ✅ Team: Invite admin
 - [ ] ✅ Team: View / edit admin
@@ -330,7 +332,7 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 - [ ] ✅ Users: View / edit / delete user
 - [ ] ✅ Users: Activate / deactivate / ban / unban
 - [ ] ✅ Users: Activity & audit feed
-- [ ] ⚠️ Users: Send password-reset email
+- [ ] ✅ Users: Send password-reset email
 - [ ] ✅ Users: Send template email
 - [ ] ✅ Moderation: Posts list & stats
 - [ ] ✅ Moderation: Post detail & permanent delete
@@ -347,7 +349,7 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 - [ ] ✅ Settings: General
 - [ ] ✅ Settings: Email delivery
 - [ ] ✅ Settings: Email templates
-- [ ] ⚠️ Settings: Email logs
+- [ ] ✅ Settings: Email logs
 - [ ] ✅ Settings: Storage
 - [ ] ✅ Settings: Cache
 - [ ] ✅ Settings: Streaming server
@@ -367,14 +369,14 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 _Details: [features/admin-content.md](features/admin-content.md)_
 
 - [ ] ✅ Articles: List & search
-- [ ] ⚠️ Articles: Create, view, edit & delete
+- [ ] ✅ Articles: Create, view, edit & delete
 - [ ] ✅ Articles: Categories
 - [ ] ✅ Campaigns: List
 - [ ] ✅ Campaigns: Create, view, edit & delete
 - [ ] ✅ Campaigns: Review submission
 - [ ] ✅ Campaigns: Attachments (attach/detach/reorder/search)
-- [ ] 🌐 Campaigns: Uncategorised backlog filter
-- [ ] ⚠️ Events: List, create, view, edit & delete
+- [ ] ✅ Campaigns: Uncategorised backlog filter
+- [ ] ✅ Events: List, create, view, edit & delete
 - [ ] ✅ Events: Review / cancel
 - [ ] ✅ Events: Categories
 - [ ] ✅ Petitions: Queue, view & delete
@@ -390,7 +392,7 @@ _Details: [features/admin-content.md](features/admin-content.md)_
 - [ ] ✅ Geography: States (US only)
 - [ ] ✅ Gratitude: Moderation queue
 - [ ] ✅ Gratitude: Categories
-- [ ] ⚠️ Town Heroes: Review queue, edit & delete
+- [ ] ✅ Town Heroes: Review queue, edit & delete
 - [ ] ✅ Town Heroes: Categories
 - [ ] ✅ Library: Themes
 - [ ] ✅ Library: Clips
@@ -398,8 +400,8 @@ _Details: [features/admin-content.md](features/admin-content.md)_
 - [ ] ✅ Library: Clip comment moderation
 - [ ] ✅ Live: Categories
 - [ ] ✅ Daily Reflections: Quote & question calendar
-- [ ] ⚠️ Campaign & Petition categories management
-- [ ] ⚠️ Article comment moderation
+- [ ] ✅ Campaign & Petition categories management
+- [ ] ✅ Article comment moderation
 
 
 # 4. Detailed Features
@@ -1242,7 +1244,7 @@ flowchart TD
 | G5 | **Real-time via Server-Sent Events** | Chat, DMs, live comments use SSE. React Native has no built-in `EventSource`; long-lived HTTP connections die when the app is backgrounded. | Use an SSE library (e.g. `react-native-sse`) short-term; long-term add WebSockets or a hosted realtime service plus push for background delivery. Chat rooms and live comments can fall back to polling their JSON list endpoints; DMs cannot (there is no "messages newer than" endpoint) — see messaging-live.md. |
 | G6 | **Web-only features (server-rendered pages with no API)** | Some features exist only as Next.js pages reading the DB directly (e.g. single post, single gratitude entry, place detail, hero story; see 🌐 items in Section 3). A mobile app cannot call them. | Add JSON API routes for each 🌐 feature (list/detail/create/react), reusing the existing `src/lib` functions. |
 | G7 | **Donations use Stripe Checkout web redirects** | Checkout returns `success`/`cancel` URLs on the website. In an app this means opening a browser and coming back. | Either open Checkout in an in-app browser with deep-link return URLs (backend must accept app-scheme return URLs), or add a PaymentIntent endpoint for the Stripe React Native SDK (PaymentSheet). |
-| G8 | **Live broadcasting uses WHIP/WebRTC from the browser** | Going live is built for a desktop browser. | Use a WebRTC-capable RN library that supports WHIP, or enable RTMP/SRT ingest in MediaMTX with token auth for mobile encoders. Watching (HLS) works natively. |
+| G8 | **Live broadcasting uses WHIP/WebRTC** | ✅ Resolved: the app publishes over WHIP with `react-native-webrtc` (needs the app build; Expo Go shows a note). | Verify on devices against a running MediaMTX; consider a TURN server for strict carrier NATs. Watching (HLS) works natively. |
 | G9 | **Relative media URLs** | Uploaded files are returned as `/uploads/...` paths. | Return absolute URLs (or document the base URL); serve uploads from a CDN. |
 | G10 | **Captcha designed for the web form** | Signup needs the custom captcha challenge (`/api/user/auth/captcha`), which must be rendered and solved in the app. | Render it natively, or replace with an app-attestation / reCAPTCHA Enterprise mobile flow. |
 | G11 | **Email links open the website** | Verification, password reset and email-change links point at website pages (some consume the token on page load). | Support universal links / app links to open these in the app, plus JSON endpoints that accept the token. |

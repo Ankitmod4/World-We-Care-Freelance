@@ -397,7 +397,16 @@ export async function updateEvent(id: string, input: Partial<EventWriteInput>) {
       input.photos !== undefined
         ? input.photos
         : (existing.photos as { url: string; alt?: string }[] | null),
+    // Only touch the category when the caller sent the key: absent keeps
+    // it, explicit null / "" clears it. (It used to be left out of the
+    // merge entirely, so every edit un-filed the event.)
+    categoryId: input.categoryId !== undefined ? input.categoryId : existing.categoryId,
   });
+
+  if (input.categoryId !== undefined && merged.categoryId && merged.categoryId !== existing.categoryId) {
+    const cat = await prisma.eventCategory.findUnique({ where: { id: merged.categoryId }, select: { id: true } });
+    if (!cat) throw new Error("That category doesn't exist");
+  }
 
   const data: Prisma.EventUpdateInput = { ...merged };
   if (input.title && input.title.trim() !== existing.title) {

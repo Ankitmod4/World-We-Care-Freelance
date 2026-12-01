@@ -47,8 +47,8 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 30. [Library → Clip comment moderation](#library--clip-comment-moderation)
 31. [Live → Live-stream categories](#live--live-stream-categories)
 32. [Daily Reflections → Quote & question calendar](#daily-reflections--quote--question-calendar)
-33. [Campaign & Petition categories (no admin management)](#campaign--petition-categories-no-admin-management)
-34. [Article comment moderation (no admin API)](#article-comment-moderation-no-admin-api)
+33. [Campaign & Petition categories](#campaign--petition-categories)
+34. [Article comment moderation](#article-comment-moderation)
 
 ## Endpoints in this module
 
@@ -146,8 +146,18 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 | POST | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
 | PUT | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
 | DELETE | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
+| GET | /api/admin/campaign-categories | Campaign categories | Admin (any role) |
+| POST | /api/admin/campaign-categories | Campaign categories | Admin (any role) |
+| PATCH | /api/admin/campaign-categories/[id] | Campaign categories | Admin (any role) |
+| DELETE | /api/admin/campaign-categories/[id] | Campaign categories | Admin (any role) |
+| GET | /api/admin/petition-categories | Petition categories | Admin (any role) |
+| POST | /api/admin/petition-categories | Petition categories | Admin (any role) |
+| PATCH | /api/admin/petition-categories/[id] | Petition categories | Admin (any role) |
+| DELETE | /api/admin/petition-categories/[id] | Petition categories | Admin (any role) |
+| GET | /api/admin/articles/[id]/comments | Article comment moderation | Admin (any role) |
+| POST | /api/admin/article-comments/[id] | Article comment moderation | Admin (any role) |
 
-92 endpoints across 47 route files.
+102 endpoints across 53 route files.
 
 ---
 
@@ -247,7 +257,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
   - `PATCH /api/admin/articles/[id]`
   - Auth required: yes — any admin role.
-  - Request — body (all optional; only keys present are applied): `title`, `body`, `excerpt`, `coverUrl`, `coverAlt`, `videoUrl`, `categoryId` (same rules as POST; `null`/`""` clears the optional ones; `categoryId: null` disconnects the category), `status`, `isFeatured` (`=== true` → true, any other value present → false).
+  - Request — body (all optional; only keys present are applied): `title`, `body`, `excerpt`, `coverUrl`, `coverAlt`, `videoUrl`, `categoryId` (same rules as POST; `null`/`""` clears the optional ones; `categoryId: null` disconnects the category), `status`, `isFeatured` (`=== true` → true, any other value present → false), `photos` (`{url, alt?}[]` replaces the gallery, max 10, blank urls dropped; `null` or any non-array clears it; absent = untouched).
   - Response (200): `{ "ok": true }`
   - Errors: 404 — `Article not found`; 400 — `Title is required` / `Body is required` / Prisma message; 401.
 
@@ -268,7 +278,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   | Category | picker | no | from `GET /api/admin/article-categories` | — |
   | Status | select | no | — | DRAFT, PUBLISHED, ARCHIVED |
   | Featured | toggle | no | — | true/false |
-  | Gallery photos | multi-image | no | ⚠️ ignored by the API (see notes) | up to 10 |
+  | Gallery photos | multi-image | no | `{url, alt?}[]`; blank urls dropped | up to 10 |
 
 - **Business rules:**
   - Slug is generated from the title and **regenerated on every title change**; reserved slugs (`RESERVED_ARTICLE_SLUGS` in `src/lib/articles.ts`) get `-article` appended.
@@ -278,9 +288,9 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Author is the calling admin (`authorAdminId`, `authorNameSnapshot` = admin displayName).
   - Delete cascades comments, likes and saves; frees cover, gallery and inline `/uploads/` images.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ **Gallery photos are never saved through the API.** The web editor sends `photos`, and `createArticle`/`updateArticle` support it, but both route handlers drop the key (POST builds an explicit object; PATCH whitelists keys without `photos`). Do not offer a gallery until the backend is fixed.
+  - Gallery `photos` are saved by POST (`photos: [{url, alt?}]`, optional) and PATCH (array replaces, `null` clears, omit to keep); `GET /api/admin/articles/[id]` returns them, and the member reader (`GET /api/user/articles/[slug]`) shows them after the body. The mobile editor uses `GalleryField` (max 10, category `articles`).
   - No status validation: send only the three enum values.
-- **Status:** ⚠️ Partial (gallery `photos` silently dropped by the routes)
+- **Status:** ✅ Complete
 
 ## Articles → Article categories
 - **Description:** CRUD for the article category taxonomy (name, description, single emoji, hex colour, sort order).
@@ -509,16 +519,17 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Status:** ✅ Complete
 
 ## Campaigns → Uncategorised backlog filter
-- **Description:** The web admin's Campaigns page has an "Uncategorised" filter (`?status=UNCATEGORISED`) listing campaigns with no category — these cannot be published until a category is set.
-- **Who can use it:** Any admin, web only.
+- **Description:** An "Uncategorised" filter listing campaigns with no category — these cannot be published until a category is set. Available on the web Campaigns page (`?status=UNCATEGORISED`) and through the API.
+- **Who can use it:** Any admin.
 - **Source files:** `src/app/admin/(dashboard)/campaigns/page.tsx` (server component calling `listAdminCampaigns({ uncategorised: true })` directly), `src/lib/campaigns-admin.ts`.
-- **User flow:** 1. Web admin picks the "Uncategorised" tab. 2. The server renders the list straight from the DB. There is no API equivalent.
-- **Suggested mobile screen(s):** Filter chip on `AdminCampaignList` — implement client-side by filtering `GET /api/admin/campaigns` results where `category === null`.
-- **API(s):** none. `GET /api/admin/campaigns` has no uncategorised flag (`status=UNCATEGORISED` would be passed to Prisma and fail with 500).
+- **User flow:** 1. Admin picks the "Uncategorised" tab/chip. 2. `GET /api/admin/campaigns?status=UNCATEGORISED` → `{ campaigns }` with only `category === null` rows.
+- **Suggested mobile screen(s):** "Uncategorised" chip on `AdminCampaignList` (implemented in `Mobile/src/app/admin/campaigns/index.tsx`).
+- **API(s):**
+  - `GET /api/admin/campaigns` (source `src/app/api/admin/campaigns/route.ts`) — Auth: any admin. Query: `status` = `PENDING`|`DRAFT`|`PUBLISHED`|`REJECTED`|`ARCHIVED`|`ALL`|`UNCATEGORISED` (default `ALL`; `UNCATEGORISED` = all statuses, no category; any other value falls back to `ALL` instead of a 500), `uncategorised` = `1`|`true` (same filter, combinable with a real `status`, e.g. `?status=PUBLISHED&uncategorised=1`). Response: same `{ campaigns: AdminCampaignListItem[] }` as the main list.
 - **Form fields:** n/a.
 - **Business rules:** see `assertCategory` in the Create/Edit feature.
-- **Edge cases / notes for the mobile app:** Client-side filtering works because the list endpoint is unpaginated.
-- **Status:** ⚠️ Web-only (no API)
+- **Edge cases / notes for the mobile app:** The list is unpaginated, so the chip simply re-queries with `status=UNCATEGORISED`.
+- **Status:** ✅ Complete
 
 ## Events → List, create, view, edit & delete events
 - **Description:** Admin management of real-world events (in person or online). Admin-created events skip review (saved as APPROVED) and get an event chatroom automatically.
@@ -578,7 +589,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
     Response 201: `{ "ok": true, "id": "clevt1", "slug": "park-clean-up" }`. Errors (400): `Title is required`, `Description is required`, `Start time is invalid`, `End time is invalid`, `The end time must be after the start time`, `Add a venue or address, or mark the event as online`, `Online events need a join link`; a non-string `title` crashes `.trim()` → 400 with a TypeError message.
   - `GET /api/admin/events/[id]` — Auth: any admin. Response `{ event }` (full `Event` row: all fields in the table above plus `status`, `rejectionReason`, `reviewedAt`, `reviewedBy`, `hostUserId`, `hostNameSnapshot`, `hostAvatarSnapshot`, `createdByAdminId`, `chatRoomId`, `rsvpCount`, `createdAt`, `updatedAt`). Errors: 404 `Not found`.
-  - `PATCH /api/admin/events/[id]` — Auth: any admin. Body: any subset of the POST fields; the merged event is re-validated. Response `{ "ok": true }`. Errors: 404 `Event not found`; 400 validation messages.
+  - `PATCH /api/admin/events/[id]` — Auth: any admin. Body: any subset of the POST fields; the merged event is re-validated. `categoryId` is only changed when the key is present: absent keeps the current category, `null`/`""` clears it, an id must exist (400 `That category doesn't exist`). Response `{ "ok": true }`. Errors: 404 `Event not found`; 400 validation messages.
   - `DELETE /api/admin/events/[id]` — Auth: any admin. Response `{ "ok": true }`. Errors: 400 `Delete failed`.
 - **Form fields:** as POST table.
 - **Business rules:**
@@ -587,9 +598,9 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Delete: RSVPs cascade; the chatroom is **kept**; cover, gallery and inline description images are freed.
   - Times: `startsAt` is a UTC instant; render in the event's `timezone`.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ **PATCH wipes the category.** `updateEvent` builds the merged input without `categoryId`, so `normalise` returns `categoryId: null` and every admin edit (even one that sends `categoryId`) un-files the event. The web admin form has no category field at all.
+  - PATCH keeps the category unless `categoryId` is sent (fixed in `updateEvent`, which now merges `categoryId` like every other field). The mobile editor always sends `categoryId` (its picker, including "No category", is authoritative). The web admin form has no category field, so its edits leave the category alone.
   - Status changes are not done via PATCH — use the review endpoint.
-- **Status:** ⚠️ Partial (PATCH clears `categoryId`)
+- **Status:** ✅ Complete
 
 ## Events → Review (approve / reject / cancel) an event
 - **Description:** Moderate member-submitted events (PENDING) and cancel events that will no longer happen. Approval creates the event's chatroom; cancellation notifies everyone who RSVP'd.
@@ -1087,7 +1098,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   5. Failures: 400 `Invalid action`; 400 `That nomination is gone.`
 - **Suggested mobile screen(s):** `AdminTownHeroQueue` — status tabs (Pending default), search, cards (photo, hero name, town, category chip, summary, full body expandable, nominator real name + "anonymous" tag, hearts), Approve / Reject / Edit / Feature / Delete.
 - **API(s):**
-  - `GET /api/admin/town-heroes` — Query: `status` (`PENDING`|`APPROVED`|`REJECTED`|`ALL`, default `PENDING`, not validated), `q` (heroName / town contains). Response:
+  - `GET /api/admin/town-heroes` — Query: `status` (`PENDING`|`APPROVED`|`REJECTED`|`ALL`, default `PENDING`; unknown values fall back to `PENDING`), `q` (heroName / town contains), `page` (1-based, default 1), `perPage` (1–100, default 50). Response:
     ```ts
     interface AdminTownHeroListResponse {
       heroes: Array<{ id: string; slug: string; heroName: string; town: string | null; countryId: string | null; photoUrl: string | null; photoAlt: string; summary: string | null;
@@ -1096,6 +1107,8 @@ This module covers the admin console's **editorial and catalog** tools: magazine
         status: "PENDING"|"APPROVED"|"REJECTED"; rejectionReason: string | null; heartCount: number; isFeatured: boolean;
         approvedAt: string | null; reviewedAt: string | null; createdAt: string }>;
       pendingCount: number;
+      total: number;      // rows matching status + q
+      page: number; perPage: number; pageCount: number;
     }
     ```
     ```json
@@ -1114,13 +1127,14 @@ This module covers the admin console's **editorial and catalog** tools: magazine
     | summary | string | no | ≤400; `""` clears | — | `Runs the soup kitchen` |
     | body | string | no | ≤8000; blank ignored | — | `…` |
     | isFeatured | boolean | no | `featuredAt` stamped on false→true | — | `true` |
+    | categoryId | string | no | must be an existing TownHeroCategory (400 `That category doesn't exist.`); blank ignored — a hero can't be un-filed | — | `clhc2` |
 
-    Response `{ "ok": true }`. Errors 400 `That nomination is gone.`
+    Response `{ "ok": true }`. Errors 400 `That nomination is gone.`, `That category doesn't exist.`
   - `DELETE /api/admin/town-heroes/[id]` — Response `{ "ok": true }`. Errors 400 Prisma message for unknown id.
 - **Form fields:** as PATCH table; Rejection reason.
-- **Business rules:** Queue ordered by status asc then **oldest first**; max **50**. `approvedAt` stamped on first approval only. In-app notifications to the nominator: `TOWN_HERO_APPROVED` "Your nomination is up" (actionUrl `/town-heroes/{slug}`) / `TOWN_HERO_REJECTED` "Your nomination wasn't published" (actionUrl `/town-heroes`). Delete does not free the uploaded photo.
-- **Edge cases / notes for the mobile app:** ⚠️ The category cannot be changed: `updateTownHero` supports `categoryId` but the PATCH route doesn't forward it. Only 50 rows returned with no paging.
-- **Status:** ⚠️ Partial (category change not exposed; queue capped at 50)
+- **Business rules:** Queue ordered by status asc then **oldest first**; paged with `page`/`perPage` (default 50 per page). `approvedAt` stamped on first approval only. In-app notifications to the nominator: `TOWN_HERO_APPROVED` "Your nomination is up" (actionUrl `/town-heroes/{slug}`) / `TOWN_HERO_REJECTED` "Your nomination wasn't published" (actionUrl `/town-heroes`). Delete does not free the uploaded photo.
+- **Edge cases / notes for the mobile app:** The mobile queue (`Mobile/src/app/admin/heroes/index.tsx`) loads 30 per page as an infinite list (`useAdminPagedQuery`); the editor has a Category picker (`GET /api/admin/town-hero-categories`, inactive ones hidden unless current). There is still no single-hero GET, so the editor reads the hero from the cached pages.
+- **Status:** ✅ Complete
 
 ## Town Heroes → Town Hero categories
 - **Description:** Closed taxonomy for heroes ("what kind of quiet work"): every hero must be filed under one.
@@ -1330,26 +1344,27 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Edge cases / notes for the mobile app:** DELETE carries a JSON body — make sure the HTTP client sends it. Lists are capped at 60 each with no paging. Dates are UTC; format the picker value as `YYYY-MM-DD`.
 - **Status:** ✅ Complete
 
-## Campaign & Petition categories (no admin management)
-- **Description:** Campaigns and petitions are filed under `CampaignCategory` / `PetitionCategory`. The admin console reads them (campaign form uses `GET /api/public/campaign-categories`; the campaigns page calls `src/lib/campaign-categories.ts` directly) but there is **no admin API or page to create, edit or retire them** — rows come from `prisma/seed-campaign-categories.ts` and `prisma/seed-petition-categories.ts`.
-- **Who can use it:** nobody via the app (database/seed only).
-- **Source files:** `src/lib/campaign-categories.ts`, `src/lib/petition-categories.ts` (read-only helpers: `listPublicCategories`, `isSelectableCategory`, `listSelectableCategories`, …), `src/app/api/public/campaign-categories/route.ts`, `src/app/api/public/petition-categories/route.ts`.
-- **User flow:** n/a.
-- **Suggested mobile screen(s):** none until a backend exists; use the public endpoints for pickers.
-- **API(s):** none in the admin namespace.
-- **Form fields:** n/a.
-- **Business rules:** Only `isActive` categories are selectable (campaign create/publish/approve enforce this).
-- **Edge cases / notes for the mobile app:** If a category is deactivated in the DB, campaigns under it cannot be (re)published until moved.
-- **Status:** ⚠️ Partial / Unclear (no admin CRUD; seed-only)
+## Campaign & Petition categories
+- **Description:** Admin CRUD for `CampaignCategory` and `PetitionCategory` (previously seed-only). Mirrors the event-category admin.
+- **Who can use it:** any admin role.
+- **Source files:** `src/lib/cause-categories-admin.ts`, `src/app/api/admin/campaign-categories/route.ts`, `src/app/api/admin/campaign-categories/[id]/route.ts`, `src/app/api/admin/petition-categories/route.ts`, `src/app/api/admin/petition-categories/[id]/route.ts`.
+- **API(s):**
+  - `GET /api/admin/{campaign|petition}-categories` → `AdminCauseCategoriesResponse` (`{ categories: [{ id, name, slug, description, emoji, color, sortOrder, isActive, itemCount }] }`), sorted by `sortOrder` then `name`, inactive included.
+  - `POST /api/admin/{campaign|petition}-categories` — body `{ name, description?, emoji?, color?, sortOrder?, isActive? }` → 201 `{ ok: true, id }`. 400 `Name is required.` / `Keep the name under 80 characters.`
+  - `PATCH /api/admin/{campaign|petition}-categories/[id]` — any of the same fields (`null` clears description/emoji/color; renaming regenerates the slug) → `{ ok: true }`. 400 `Category not found.` / validation message.
+  - `DELETE /api/admin/{campaign|petition}-categories/[id]` → `{ ok: true }`; 400 `N campaigns/petitions still use this category. Hide it instead, or move them first.`
+- **Form fields:** Name (≤80, required), Description (≤300), Emoji (first character kept), Colour (`#rgb`/`#rrggbb`, otherwise dropped), Sort order (int), Active.
+- **Business rules:** Only `isActive` categories are selectable (campaign create/publish/approve enforce this) and only active ones appear in the public lists. Delete is refused while items use the category — hide it instead. Reserved slugs (`all`, `category`, `new`, `mine`) get a `-campaigns`/`-petitions` suffix.
+- **Mobile:** Admin console → Campaign categories / Petition categories (shared category manager).
+- **Status:** ✅ Complete
 
-## Article comment moderation (no admin API)
-- **Description:** `src/lib/articles-admin.ts` contains `listArticleComments` (admin view including removed comments) and `setArticleCommentStatus` (remove/restore with reason, recounting `commentCount`), but no route under `/api/admin/**` calls them and no admin page uses them.
-- **Who can use it:** nobody (helpers are unused by any admin route).
-- **Source files:** `src/lib/articles-admin.ts`.
-- **User flow:** n/a.
-- **Suggested mobile screen(s):** none until an API exists.
-- **API(s):** none.
-- **Form fields:** n/a.
-- **Business rules:** (as written in the lib) remove stores `removedReason`; restore clears it; `Article.commentCount` = PUBLISHED comments.
-- **Edge cases / notes for the mobile app:** Article comment moderation may be handled by another module's report queue — check the moderation docs.
-- **Status:** ⚠️ Partial / Unclear (lib helpers exist, no route)
+## Article comment moderation
+- **Description:** Admin list and remove/restore of article comments, using the existing `listArticleComments` / `setArticleCommentStatus` helpers.
+- **Who can use it:** any admin role.
+- **Source files:** `src/lib/articles-admin.ts`, `src/app/api/admin/articles/[id]/comments/route.ts`, `src/app/api/admin/article-comments/[id]/route.ts`.
+- **API(s):**
+  - `GET /api/admin/articles/[id]/comments` → `AdminArticleCommentsResponse` (`{ comments: [{ id, parentId, authorId, authorName, authorAvatar, body, isAnonymous, status, removedReason, likeCount, createdAt }] }`), newest first, removed comments included. Admins see the real author on anonymous comments.
+  - `POST /api/admin/article-comments/[id]` — body `{ action: "remove" | "restore", reason? }` → `{ ok: true, status, commentCount }`. 400 `Unknown action`; 404 `Comment not found`.
+- **Business rules:** Remove stores `removedReason` and hides the comment from members; restore clears it; `Article.commentCount` is recounted from PUBLISHED comments. Members are not notified.
+- **Mobile:** Admin console → Articles → an article → comments button.
+- **Status:** ✅ Complete

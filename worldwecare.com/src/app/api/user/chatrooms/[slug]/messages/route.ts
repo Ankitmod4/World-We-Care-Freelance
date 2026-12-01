@@ -27,6 +27,7 @@ export async function GET(
     after: sp.get("after"),
     limit: sp.get("limit") ? Number.parseInt(sp.get("limit")!, 10) : undefined,
     blockedIds: await getBlockedIds(auth.id),
+    moderator: room.isModerator,
   });
   return NextResponse.json(page);
 }

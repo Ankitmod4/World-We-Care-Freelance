@@ -1,54 +1,72 @@
-import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from "react-native";
-import { useTheme } from "@/theme";
+import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Icon, type IconName } from "./Icon";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+/**
+ * Design.md §5:
+ *  - primary:   solid fill, white text
+ *  - secondary: 1.5px tinted outline (color + "55"), transparent, plain text
+ *  - tonal:     small action pill look (color + "1A" fill, coloured text)
+ *  - ghost:     text only
+ *  - danger:    red outline (always confirm first)
+ */
+type Variant = "primary" | "secondary" | "tonal" | "ghost" | "danger";
 
 export interface ButtonProps extends Omit<PressableProps, "children"> {
   title: string;
   variant?: Variant;
-  size?: Size;
   loading?: boolean;
-  /** Optional leading icon (an <Icon/>). */
-  icon?: ReactNode;
+  /** Label while busy ("Saving…"). Defaults to a spinner. */
+  loadingTitle?: string;
+  icon?: IconName;
+  /** Area tint (#RRGGBB). Defaults to the brand colour. */
+  color?: string;
+  /** Text colour for tonal/ghost/secondary when `color` is too light to read. */
+  textColor?: string;
+  size?: "md" | "sm";
 }
-
-/** Heights and radii match the web's button sizes (button.tsx): 32/10, 40/12, 48/14. */
-const SIZES: Record<Size, { height: number; radius: number; padX: number }> = {
-  sm: { height: 34, radius: 10, padX: 12 },
-  md: { height: 42, radius: 12, padX: 16 },
-  lg: { height: 50, radius: 14, padX: 20 },
-};
 
 export function Button({
   title,
   variant = "primary",
-  size = "lg",
   loading,
+  loadingTitle,
   icon,
+  color,
+  textColor,
+  size = "md",
   disabled,
   style,
   ...rest
 }: ButtonProps) {
-  const { colors, glass, shadow, reduceTransparency } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const isDisabled = disabled || loading;
-  const s = SIZES[size];
+  const tint = color ?? colors.brand;
 
   const bg = {
-    primary: colors.brand,
-    // Secondary is glass: it sits on glass cards and ambient backgrounds.
-    secondary: reduceTransparency ? colors.surfaceMuted : glass.strong,
+    primary: tint,
+    secondary: "transparent",
+    tonal: alpha(tint, "1A"),
     ghost: "transparent",
-    danger: colors.danger,
+    danger: "transparent",
+  }[variant];
+  const border = {
+    primary: "transparent",
+    secondary: alpha(tint, "55"),
+    tonal: "transparent",
+    ghost: "transparent",
+    danger: alpha(colors.danger, "88"),
   }[variant];
   const fg = {
-    primary: colors.onBrand,
-    secondary: colors.text,
-    ghost: colors.brand,
-    danger: colors.onDanger,
+    primary: color ? colors.onHero : colors.onBrand,
+    secondary: textColor ?? colors.text,
+    tonal: textColor ?? tint,
+    ghost: textColor ?? tint,
+    danger: colors.danger,
   }[variant];
+
+  const small = size === "sm";
 
   return (
     <Pressable
@@ -56,30 +74,30 @@ export function Button({
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}
+      hitSlop={small ? spacing.xs : undefined}
       style={(state) => [
         styles.base,
         {
-          minHeight: s.height,
-          borderRadius: s.radius,
-          paddingHorizontal: s.padX,
+          minHeight: small ? 36 : 48,
           backgroundColor: bg,
-          borderColor: variant === "secondary" ? (reduceTransparency ? colors.border : glass.edge) : "transparent",
+          borderColor: border,
+          borderWidth: variant === "secondary" || variant === "danger" ? 1.5 : 0,
+          borderRadius: small ? radius.pill : radius.lg,
+          paddingHorizontal: small ? spacing.md : spacing.lg,
           opacity: isDisabled ? 0.55 : 1,
           transform: [{ scale: state.pressed && !isDisabled ? 0.98 : 1 }],
         },
-        variant === "primary" && !isDisabled ? { boxShadow: shadow.brand } : null,
-        state.pressed && variant !== "primary" && variant !== "danger" ? { backgroundColor: glass.pressed } : null,
         typeof style === "function" ? style(state) : style,
       ]}
       {...rest}
     >
-      {loading ? (
+      {loading && !loadingTitle ? (
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.row}>
-          {icon}
-          <AppText variant="label" style={{ color: fg, fontSize: size === "sm" ? 13 : 15 }}>
-            {title}
+          {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
+          <AppText variant="label" style={{ color: fg, fontWeight: "700", fontSize: small ? 13 : 15 }}>
+            {loading && loadingTitle ? loadingTitle : title}
           </AppText>
         </View>
       )}
@@ -88,6 +106,6 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: "center", justifyContent: "center", borderWidth: 1 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  base: { alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

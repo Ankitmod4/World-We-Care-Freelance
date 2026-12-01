@@ -1,7 +1,7 @@
 /** GET — what's live now · POST — create a stream. */
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
-import { createStream, listLive, whyNotAllowed } from "@/lib/live-streams";
+import { createStream, listLive, maybeSweepStreams, whyNotAllowed } from "@/lib/live-streams";
 import { categoryIdForSlug, listPublicCategories } from "@/lib/live-categories";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +10,9 @@ export async function GET(request: NextRequest) {
   // Signed-out visitors can browse what's on. Anyone can stream, and
   // anyone can watch — a live list behind a login would hide the
   // platform from the person most likely to be lurking.
+  // No cron runs here: the busiest live read drives the auto-end /
+  // retention sweep, at most once a minute, in the background.
+  maybeSweepStreams();
   const viewer = await getCurrentUser();
   const params = request.nextUrl.searchParams;
   const countryId = params.get("countryId");

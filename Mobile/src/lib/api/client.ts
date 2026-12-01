@@ -21,6 +21,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** "json" (default) parses the body; "none" ignores it (e.g. logout's 303 redirect). */
   parse?: "json" | "none";
+  /** Override the default timeout (long admin jobs: ffmpeg install, translate). */
+  timeoutMs?: number;
 }
 
 type UnauthorizedListener = () => void;
@@ -42,11 +44,11 @@ export function buildUrl(path: string, query?: Query): string {
 }
 
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, body, headers, signal, parse = "json" } = opts;
+  const { method = "GET", query, body, headers, signal, parse = "json", timeoutMs } = opts;
 
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), env.requestTimeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs ?? env.requestTimeoutMs);
   signal?.addEventListener("abort", () => controller.abort());
 
   let res: Response;
@@ -84,7 +86,9 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     const errBody = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
     const message = typeof errBody?.error === "string" ? errBody.error : `Request failed (${res.status})`;
     const error = new ApiError(res.status, message, errBody);
-    if (error.isUnauthorized) onUnauthorized?.();
+    // A 401 from the admin API means the *admin* cookie is missing or expired;
+    // it must not sign the member out (separate sessions, see admin-content.md).
+    if (error.isUnauthorized && !path.startsWith("/api/admin")) onUnauthorized?.();
     throw error;
   }
 
@@ -96,5 +100,6 @@ export const api = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal) => request<T>(path, { query, signal }),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body }),
+  put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body }),
   delete: <T>(path: string, body?: unknown) => request<T>(path, { method: "DELETE", body }),
 };

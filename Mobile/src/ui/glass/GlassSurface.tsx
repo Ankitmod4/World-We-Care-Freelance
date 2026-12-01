@@ -46,7 +46,7 @@ export function GlassSurface({
 }: GlassSurfaceProps) {
   const { colors, glass, shadow, radius, spacing, reduceTransparency } = useTheme();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const r = rounded ?? radius.lg;
+  const r = rounded ?? radius.xl;
   const pad = padding ?? spacing.lg;
 
   const onLayout = (e: LayoutChangeEvent) => {

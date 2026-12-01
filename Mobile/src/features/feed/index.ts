@@ -1,14 +1,28 @@
-/** Public surface of the feed feature. Screens import from here, not from deep paths. */
-export { feedApi, FEED_PAGE_SIZE } from "./api/feed-api";
-export { useFeed } from "./hooks/use-feed";
-export { usePostActions } from "./hooks/use-post-actions";
-export { useComments } from "./hooks/use-comments";
-export { useCompose, POST_MAX_CHARS, POST_MAX_IMAGES, type PickedImage, type VideoState } from "./hooks/use-compose";
-export { PostCard, type PostCardHandlers } from "./components/PostCard";
-export { PostFocus, type FocusOrigin } from "./components/PostFocus";
-export { CommentRow, CommentComposer } from "./components/Comments";
-export { PostMenuSheet } from "./components/PostMenuSheet";
-export { ReportSheet } from "./components/ReportSheet";
-export { ComposePrompt, PostSkeleton, Greeting } from "./components/FeedPieces";
-export { RichText } from "./components/RichText";
-export { REACTIONS } from "./reactions";
+export { feedApi, gratitudeApi, utilsApi, FEED_PAGE_SIZE, COMMENTS_PAGE_SIZE } from "./api/feed-api";
+export {
+  useFeed,
+  usePost,
+  usePostComments,
+  useGratitude,
+  useGratitudeEntry,
+  useGratitudeComments,
+  useGratitudeCategories,
+  useGratitudeTiles,
+  useLocales,
+  useTranslateLocale,
+  useTranslation,
+  defaultTranslateLocale,
+  feedKeys,
+} from "./hooks/use-feed";
+export { PostCard, type PostCardPost } from "./components/PostCard";
+export { ReportSheet, REPORT_REASONS, type ReportSheetProps } from "./components/ReportSheet";
+export {
+  EventsRail,
+  ChatRoomsRail,
+  HeroesRail,
+  PetitionsRail,
+  DiscoveryStrip,
+  DISCOVERY_STRIPS,
+  type DiscoveryRailProps,
+  type DiscoveryStripKind,
+} from "./components/DiscoveryRails";

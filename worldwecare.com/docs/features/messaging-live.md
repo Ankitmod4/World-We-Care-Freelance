@@ -6,7 +6,7 @@ This module covers the three real-time social features of WorldWeCare:
 
 1. **Chat rooms**: themed group rooms in four tiers (`PUBLIC`, `SUPPORT`, `CRISIS`, `CAVALRY`). Rooms have optional categories and a country scope. They support membership, per-room moderators, slow mode, replies, image attachments, @mentions, anonymous posting, curated emoji reactions, pinned messages, reports, a crisis "panic" button and unread counts. Live updates arrive over Server-Sent Events (SSE).
 2. **Direct messages (DMs)**: 1:1 threads. A first message from someone the recipient does not follow goes into a "requests" box. DMs also have seen receipts, typing indicators, unread counts, soft delete and an SSE stream.
-3. **Live streaming**: any permitted member can broadcast from the browser. The browser publishes over **WebRTC WHIP** to a self-hosted **MediaMTX** media server. Viewers watch over **HLS** (`index.m3u8`). The module also covers categories, PUBLIC/UNLISTED visibility, a live chat with its own SSE stream, server-counted viewers, optional recording, and a server-to-server auth hook (`/api/mediamtx/auth`) that MediaMTX calls before every publish and read.
+3. **Live streaming**: any permitted member can broadcast from the browser or from the iOS/Android app. The broadcaster publishes over **WebRTC WHIP** to a self-hosted **MediaMTX** media server. Viewers watch over **HLS** (`index.m3u8`). The module also covers categories, PUBLIC/UNLISTED visibility, a live chat with its own SSE stream, server-counted viewers, optional recording, and a server-to-server auth hook (`/api/mediamtx/auth`) that MediaMTX calls before every publish and read.
 
 All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-session` cookie. `requireUser` (`src/lib/user-auth.ts`) returns `401 { "error": "Unauthorized" }` when there is no valid session. Live routes that use `getCurrentUser()` return `401 { "error": "Sign in to watch." }` or `{ "error": "Unauthorized" }`. Middleware returns 403 `{ error: "Confirm your email address first.", needsVerification: true }` to unverified members. All timestamps are ISO 8601 UTC strings. Message bodies are masked with the admin banned-word list at read time (`src/lib/banned-words.ts`, `getMasker`). The author's own view is masked too.
 
@@ -68,9 +68,12 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 | GET | `/api/user/chatrooms/[slug]` | Chat: Room detail & permissions | Member |
 | POST | `/api/user/chatrooms/[slug]/join` | Chat: Join / leave room | Member |
 | POST | `/api/user/chatrooms/[slug]/leave` | Chat: Join / leave room | Member |
+| GET | `/api/user/chatrooms/[slug]/requests` | Chat: Join / leave room (join requests) | Member (room MODERATOR) |
+| POST | `/api/user/chatrooms/[slug]/requests/[userId]` | Chat: Join / leave room (approve / decline) | Member (room MODERATOR) |
 | GET | `/api/user/chatrooms/[slug]/members` | Chat: Members roster | Member (room readable) |
 | GET | `/api/user/chatrooms/[slug]/messages` | Chat: List messages | Member (room readable) |
 | POST | `/api/user/chatrooms/[slug]/messages` | Chat: Send message | Member |
+| GET | `/api/user/chatrooms/[slug]/messages/sync` | Chat: Real-time stream (polling twin of updated / deleted) | Member (room readable) |
 | PATCH | `/api/user/chatrooms/[slug]/messages/[id]` | Chat: Edit / report / moderate message | Member (author / anyone / room MODERATOR) |
 | DELETE | `/api/user/chatrooms/[slug]/messages/[id]` | Chat: Delete own message | Member (author) |
 | POST | `/api/user/chatrooms/[slug]/messages/[id]/react` | Chat: Reactions | Member |
@@ -97,6 +100,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 | POST | `/api/user/live/[slug]/recording` | Live: Recording toggle | Member (owner) |
 | POST | `/api/user/live/[slug]/end` | Live: End broadcast | Member (owner) |
 | GET | `/api/user/live/[slug]/viewers` | Live: Viewer count | Member |
+| GET | `/api/user/live/[slug]/recordings` | Live: Watch stream (recording playback) | Member |
 | GET | `/api/user/live/[slug]/comments` | Live: Chat comments | Member |
 | POST | `/api/user/live/[slug]/comments` | Live: Chat comments | Member |
 | DELETE | `/api/user/live/[slug]/comments/[id]` | Live: Remove comment | Member (author / broadcaster) |
@@ -183,6 +187,10 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
       categoryName: string | null; memberCount: number; messageCount: number;
       membershipStatus: "PENDING" | "ACTIVE" | "BANNED" | null; firstPostApproved: boolean;
       isMember: boolean; isModerator: boolean; banned: boolean; canRead: boolean; canPost: boolean;
+      joinNeedsApproval: boolean;  // CRISIS / CAVALRY: Join sends a request
+      requestPending: boolean;     // the viewer's join request is waiting (membershipStatus PENDING)
+      postNeedsApproval: boolean;  // the viewer's next message will be held for a moderator
+      pendingRequests: number;     // join requests waiting — moderators only, else 0
       pinned: { id: string; authorName: string; body: string }[]; // max 3, newest first; masked
     }
     ```
@@ -201,35 +209,50 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Pinned messages are only returned when `canRead` is true. Anonymous authors show as "Anonymous member".
   - **Room tiers:**
     - `PUBLIC`: anyone signed in can read and post. Membership is auto-created on first post.
-    - `SUPPORT`, `CRISIS`, `CAVALRY`: members must join to read or post.
+    - `SUPPORT`: join (instant) to read or post; the member's first message is held for a moderator.
+    - `CRISIS`, `CAVALRY`: joining sends a request (membership `PENDING`) that a room moderator or an admin approves; the first message is held too.
+  - `postNeedsApproval` is true for an ACTIVE non-moderator in a non-PUBLIC room who has no approved first post and no PUBLISHED message there yet.
 - **Edge cases / notes for the mobile app:** ARCHIVED rooms can still be fetched by slug, but `canPost` is false and join/post return `This room is archived.` Moderator roles (per-room `MODERATOR`) are assigned by admins. No member API in this module changes roles.
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Join / leave room
-- **Description:** Join creates an `ACTIVE` membership. Leave deletes the membership row.
-- **Who can use it:** Any verified member. Members `BANNED` in that room cannot join.
-- **Source files:** `src/app/api/user/chatrooms/[slug]/join/route.ts`, `.../leave/route.ts`, `src/lib/chat-user.ts` (`joinRoom`, `leaveRoom`).
+- **Description:** Join creates an `ACTIVE` membership — or, in `CRISIS` and `CAVALRY` rooms, a `PENDING` join request that a room moderator or an admin approves. Leave deletes the membership (or withdraws a pending request); a ban is never cleared by leaving.
+- **Who can use it:** Any verified member. Members `BANNED` in that room cannot join. Approving/declining requests: the room's ACTIVE `MODERATOR`s (member API below) and admins (admin members API).
+- **Source files:** `src/app/api/user/chatrooms/[slug]/join/route.ts`, `.../leave/route.ts`, `.../requests/route.ts`, `.../requests/[userId]/route.ts`, `src/lib/chat-user.ts` (`joinRoom`, `leaveRoom`, `joinNeedsApproval`, `listJoinRequests`, `decideJoinRequest`), `src/lib/chat-admin.ts` (`updateMember`), `src/app/api/admin/chat/rooms/[id]/members/[memberId]/route.ts`, `src/app/admin/(dashboard)/chatrooms/[id]/client.tsx` (Members tab: "Join request" chip + **Approve join**). Mobile: `Mobile/src/app/(app)/chatrooms/[slug]/index.tsx`, `.../members.tsx`, `Mobile/src/features/chat/components/RoomCard.tsx`.
 - **User flow:**
-  1. The member taps **Join**, which calls `POST …/join`. On success, refetch the room detail (`canRead` becomes true) and load messages.
+  1. The member taps **Join** (labelled **Request to join** when `room.joinNeedsApproval`), which calls `POST …/join`.
+     - `joined: true`: refetch the room detail (`canRead` becomes true) and load messages.
+     - `pending: true`: show "Request sent — pending" with a **Cancel request** button (`POST …/leave`). The room card shows "⏳ Request sent". The member gets an in-app `SYSTEM` notification when a moderator answers.
   2. Failure: 400 `You can't join this room.` (banned) or `This room is archived.`. 404 `Room not found`.
   3. The member taps **Leave** (with a confirm prompt), which calls `POST …/leave`. Go back to the room list.
-- **Suggested mobile screen(s):** Join CTA on a locked `ChatRoom`. "Leave room" in the overflow menu with a confirm dialog.
+  4. Moderators: the room header's members button carries a badge with `room.pendingRequests`; the "Who's here" screen lists **Join requests** with **Approve** / **Decline**.
+- **Suggested mobile screen(s):** Join / Request-to-join CTA on a locked `ChatRoom`; pending notice with Cancel; "Leave room" on the members screen; moderators' Join requests list. (All implemented.)
 - **API(s):**
   - `POST /api/user/chatrooms/[slug]/join`. Auth: member. No body.
-    - 200: `{ "ok": true, "joined": true }`
+    - 200: `{ "ok": true, "joined": boolean, "pending": boolean }` — `{ joined: true, pending: false }` = member now; `{ joined: false, pending: true }` = request waiting.
     - Errors: 404 `Room not found`. 400 `This room is archived.`, `You can't join this room.`
   - `POST /api/user/chatrooms/[slug]/leave`. Auth: member. No body.
     - 200: `{ "ok": true, "left": true }`
     - Errors: 404 `Room not found`.
+  - `GET /api/user/chatrooms/[slug]/requests`. Auth: room moderator.
+    - 200: `{ "requests": [{ "userId": "u2", "userName": "Ben", "userAvatar": null, "requestedAt": "2026-11-30T10:00:00.000Z" }] }` (oldest first, max 200)
+    - Errors: 404 `Room not found`. 403 `Moderators only`.
+  - `POST /api/user/chatrooms/[slug]/requests/[userId]`. Auth: room moderator. Body `{ "action": "approve" | "decline" }`.
+    - 200: `{ "ok": true }`
+    - Errors: 400 `Unknown action`. 403 `Moderators only`. 404 `Room not found`, `Request not found`.
+  - Admins: `PATCH /api/admin/chat/rooms/[id]/members/[memberId] { "status": "ACTIVE" }` approves a PENDING member; `DELETE` declines (see admin-core.md).
 - **Form fields:** none.
 - **Business rules:**
-  - Join is idempotent: an existing non-banned membership just returns `joined: true` unchanged, even if its status is `PENDING`.
-  - A new membership is created with status `ACTIVE`, `firstPostApproved = (tier === PUBLIC)` and `lastReadAt = now`. It also increments `memberCount`.
-  - Leave deletes the membership. It decrements `memberCount` only if the status was `ACTIVE`. Leaving with no membership still returns `left: true`.
-  - ⚠️ Leaving as a `BANNED` member deletes the ban row, so the member can then join again. This looks unintended; it follows from `leaveRoom` deleting any membership row.
-  - Membership statuses: `PENDING` (defined but never produced by member APIs), `ACTIVE`, `BANNED` (set by admins).
-- **Edge cases / notes for the mobile app:** There is no approval step when joining. `PENDING` exists in the enum but `joinRoom` never creates it.
-- **Status:** ⚠️ Partial / Unclear. The PENDING status and the per-tier approval described in the code comments are not implemented, and leaving clears a ban.
+  - Tier rules (the most conservative reading of the code comments — `chat-user.ts` header, the CHATROOMS note in `schema.prisma`, the tier hints): `PUBLIC` and `SUPPORT` join instantly; `CRISIS` ("trained responders only") and `CAVALRY` ("verified members") create a `PENDING` membership. The first-post hold (see Send message) applies to every non-PUBLIC tier, including after a join was approved.
+  - Join is idempotent: an existing ACTIVE membership returns `joined: true`; an existing PENDING one returns `pending: true`.
+  - A new ACTIVE membership gets `firstPostApproved = (tier === PUBLIC)`, `lastReadAt = now`, and increments `memberCount`. A PENDING one does **not** count in `memberCount` until approved.
+  - A new request notifies the room's ACTIVE moderators (in-app `SYSTEM`, "Join request in `<room>`"). Admins see it in the room's "Pending members" count (there is no chat `AdminNotifType`; adding one is a schema change).
+  - Approve (moderator or admin): status → `ACTIVE`, `joinedAt`/`lastReadAt` = now, `memberCount + 1`, the member gets "You're in: `<room>`". Decline (moderator): the request row is deleted and the member is told; they may ask again.
+  - Leave deletes an ACTIVE or PENDING membership (decrementing `memberCount` only if it was ACTIVE). **A `BANNED` membership is kept** — leaving returns `left: true` but the ban stays, so the member still can't re-join. Leaving with no membership returns `left: true`.
+  - Admin status changes now keep `memberCount` in step on every move into or out of `ACTIVE` (approve, ban, unban).
+  - Membership statuses: `PENDING` (join request), `ACTIVE`, `BANNED` (set by admins).
+- **Edge cases / notes for the mobile app:** A PENDING member gets `canRead: false` (403 on messages / members) — show the pending notice, not the Join button. Moderators who are not admins can approve/decline, but not ban (ban is admin-only).
+- **Status:** ✅ Complete
 
 ## Chat Rooms → Members roster
 - **Description:** The "Who's here" list of `ACTIVE` members in a room.
@@ -301,7 +324,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Business rules:**
   - Visibility:
     - `PUBLISHED` messages are visible to everyone who can read the room.
-    - The viewer also sees their own `PENDING` messages.
+    - The viewer also sees their own `PENDING` messages; room moderators see everyone's `PENDING` messages (so they can approve them in the room).
     - `REMOVED` messages are hidden.
     - Messages from users the viewer has blocked (one-directional, `UserBlock.blockerId = viewer`) are excluded.
   - Bodies, including the reply preview body, are banned-word masked.
@@ -314,7 +337,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     - Show a day divider at each new calendar day.
     - Anonymous messages never group.
     - A reply always starts a new turn.
-- **Edge cases / notes for the mobile app:** Use `beforeCursor` exactly as returned. Do not build cursors from timestamps alone. The `after` cursor for your SSE or poll is the last item's `` `${createdAt}|${id}` ``, or `afterCursor` from an `after`-mode response. When the room has no messages, show the empty state "Say hello 👋". Edits, removals and reaction changes are **not** delivered by the stream, so refetch the visible page occasionally (for example on app focus).
+- **Edge cases / notes for the mobile app:** Use `beforeCursor` exactly as returned. Do not build cursors from timestamps alone. The `after` cursor for your SSE or poll is the last item's `` `${createdAt}|${id}` ``, or `afterCursor` from an `after`-mode response. When the room has no messages, show the empty state "Say hello 👋". Edits, removals, approvals, pins and reaction changes arrive as SSE `updated` / `deleted` events, or through `GET …/messages/sync` when polling (see Real-time stream).
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Send message
@@ -356,6 +379,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     - `You can't post in this room.`: banned.
     - `Slow mode is on — wait Ns before posting again.`
     - `Join this room to post.`: non-PUBLIC room and not an ACTIVE member.
+    - `Your first message is still waiting for a moderator. You can post again once it's approved.`: a held first post is still pending.
 - **Form fields:**
 
   | Label | Type | Required | Validation | Allowed values |
@@ -372,9 +396,15 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Notifications** (in-app only, best-effort). `senderLabel` is "Someone" when anonymous:
     - Reply to another person's message: that person gets `CHAT_REPLY` with title "`<name>` replied to you", body = first 120 chars (or "Sent an image"), `actionUrl /chatrooms/<slug>`.
     - Mentions: deduplicated ids, excluding the sender and the reply parent's author, and only ACTIVE room members. They get `CHAT_MENTION` "`<name>` mentioned you in `<room>`".
-  - ⚠️ **Moderation queue not active:** the response field `pending` and status `PENDING` exist, but `postMessage` always publishes immediately (`pending` is hard-coded `false`, with the comment "Messages post immediately (no first-post approval gate)"). The tier description in the file header says SUPPORT/CRISIS/CAVALRY first posts are held. The code does not do this.
+  - **First-post approval** (SUPPORT, CRISIS, CAVALRY): a member's first message in the room is stored `PENDING` and the response has `pending: true` (and `message.pending: true`).
+    - Exempt: room moderators, members with `firstPostApproved = true`, and members who already have a `PUBLISHED` message in the room (memberships created before the hold existed — the flag is set for them on their next post).
+    - Only one held message at a time: posting again while it is pending returns the 400 above.
+    - The author sees it with a "pending" tag; room moderators see it in the timeline and get an in-app `SYSTEM` notification ("A first message is waiting in `<room>`"). Admins see it in the room's Messages tab (filter Pending).
+    - A held message does not increment `messageCount` and sends no reply / mention notifications (also not later on approval).
+    - Approval — room moderator `PATCH …/messages/[id] { action: "approve" }`, or admin `PATCH /api/admin/chat/rooms/[id]/messages/[messageId] { action: "approve" }` — publishes it, increments `messageCount` and sets the author's `firstPostApproved = true`, so later posts publish immediately. Other clients receive it as an SSE `updated` event. Removal hides it (`deleted`) and the hold stays.
+  - The room detail's `postNeedsApproval` tells the composer to show "Your first message here is reviewed by a moderator" (the app does this, and toasts "Sent for review" when `pending: true`).
 - **Edge cases / notes for the mobile app:** Upload images **before** sending and pass only the returned URLs. Anonymous posts still store `authorId` (see the privacy note above). The server returns the masked body, so replace your optimistic text with the server's `message`.
-- **Status:** ⚠️ Partial / Unclear. Message posting works, but the documented first-post approval flow is not implemented.
+- **Status:** ✅ Complete
 
 ## Chat Rooms → Edit / report / moderate message
 - **Description:** One PATCH endpoint with an `action` field handles six operations:
@@ -435,8 +465,8 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Approve:**
     - Only acts on `PENDING` messages; otherwise it is a silent no-op.
     - Publishes the message, increments `messageCount` and sets the author's `firstPostApproved = true`.
-    - In practice nothing is PENDING (see Send message).
-- **Edge cases / notes for the mobile app:** None of these changes are pushed over SSE. Other clients only see them after a refetch. A `SELF_HARM` report does not trigger any crisis flow (the schema comment says "triage separately — crisis flow later").
+    - First posts in non-PUBLIC rooms are held PENDING (see Send message).
+- **Edge cases / notes for the mobile app:** Every change here (edit, pin/unpin, remove, approve) reaches other open clients as an SSE `updated` or `deleted` event, or via `GET …/messages/sync` when polling. A `SELF_HARM` report does not trigger any crisis flow (the schema comment says "triage separately — crisis flow later").
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Delete own message
@@ -451,7 +481,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Errors: 404 `Message not found`. 403 `Not your message`. 400 other.
 - **Form fields:** none.
 - **Business rules:** This hard-deletes the row (reactions and replies follow the DB cascade rules). If the message was `PUBLISHED`, `room.messageCount` is decremented.
-- **Edge cases / notes for the mobile app:** Other clients are not told about the delete through SSE. Their copy stays until they reload.
+- **Edge cases / notes for the mobile app:** Other clients get an SSE `deleted` event (or the id in `deleted` from `…/messages/sync`) and drop the message.
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Reactions
@@ -481,7 +511,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Business rules:**
   - Unique per (message, user, emoji). A member can add several different emojis to one message.
   - Adding a reaction to someone else's message sends an in-app notification `CHAT_REACTION` "Someone reacted `<emoji>` to your message". Removing a reaction sends nothing.
-- **Edge cases / notes for the mobile app:** Send exactly these emoji strings. `❤️` includes the variation selector U+FE0F. Reaction changes from other people are not pushed by SSE.
+- **Edge cases / notes for the mobile app:** Send exactly these emoji strings. `❤️` includes the variation selector U+FE0F. Reaction changes from other people arrive as SSE `updated` events (full message, with `mine` computed for you) or via `…/messages/sync`.
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Panic / crisis alert
@@ -528,12 +558,14 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Real-time stream (SSE)
-- **Description:** A long-lived `text/event-stream` connection per open room. The server polls the database every **2.5 s** and pushes new messages.
+- **Description:** A long-lived `text/event-stream` connection per open room. The server polls the database every **2.5 s** and pushes new messages, changes to messages (edits, reactions, pins, approvals, restores) and removals/deletions.
 - **Who can use it:** Verified members who can read the room.
-- **Source files:** `src/app/api/user/chatrooms/[slug]/stream/route.ts`, `src/lib/chat-user.ts` (`listMessages` in `after` mode), `src/lib/cursor.ts`, `src/components/site/chat-room.tsx` (EventSource usage).
+- **Source files:** `src/app/api/user/chatrooms/[slug]/stream/route.ts`, `src/app/api/user/chatrooms/[slug]/messages/sync/route.ts`, `src/lib/chat-user.ts` (`listMessages` in `after` mode, `latestMessageSignatures`, `newMessageSignatures`, `messageSignaturesFor`, `messagesForViewer`), `src/lib/cursor.ts`, `src/components/site/chat-room.tsx` (EventSource usage), `Mobile/src/features/chat/hooks.ts` (`useRoomTimeline`: SSE on web, `?after` + `sync` polling on native).
 - **User flow:**
   1. After the initial page load, open `GET …/stream?after=<lastCursor>`. `lastCursor` is `` `${last.createdAt}|${last.id}` ``, or `new Date(0).toISOString()` for an empty room.
   2. On each `messages` event, de-duplicate by `id` and append. Update `lastCursor` from the newest item. If the user is near the bottom, auto-scroll. Call `POST …/read`.
+     - `updated`: replace each cached message by id; add ids you don't have (e.g. a message just approved) in time order.
+     - `deleted`: drop those ids.
   3. On disconnect, reconnect with the latest `lastCursor`. Consider backoff of 1 s, 2 s, 5 s and so on.
   4. Failure before the stream opens: JSON 404 `Room not found` or 403 `{ "error": "Locked" }`, or 401.
 - **Suggested mobile screen(s):** Part of `ChatRoom`. Show a small "Reconnecting…" banner when the stream is down.
@@ -550,22 +582,36 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Events:
     ```
     event: messages
-    data: [ChatMessage, ...]      // JSON array, oldest first, up to 100 per tick
+    data: [ChatMessage, ...]      // new messages, oldest first, up to 100 per tick
+
+    event: updated
+    data: [ChatMessage, ...]      // current copy of changed messages (edit, reaction, pin, approve, restore)
+
+    event: deleted
+    data: ["clm7", ...]           // ids gone for you (own delete, moderator/admin removal, hard delete)
 
     : ping                         // comment heartbeat after ~20 s without events
     ```
     ```ts
-    type ChatStreamEvent = { event: "messages"; data: ChatMessage[] };
+    type ChatStreamEvent =
+      | { event: "messages"; data: ChatMessage[] }
+      | { event: "updated"; data: ChatMessage[] }
+      | { event: "deleted"; data: string[] };
     ```
+  - `GET /api/user/chatrooms/[slug]/messages/sync?ids=<id,id,…>` — the polling twin of `updated` / `deleted` for clients without EventSource. Auth: member, `canRead`. Max 100 ids (400 `At most 100 ids.`).
+    - 200: `{ "updated": ChatMessage[], "deleted": string[] }` — the current copy of each id still visible to you, and the ids that are not (deleted, removed, someone else's PENDING, blocked author, unknown).
+    - Errors: 404 `Room not found`. 403 `{ error, locked: true }`.
 - **Form fields:** none.
 - **Business rules:**
-  - The poll runs every 2500 ms. A heartbeat goes out when there have been no events for 20 s.
+  - The poll runs every 2500 ms. A heartbeat goes out when there have been no events for 20 s. Response also sends `X-Accel-Buffering: no`.
+  - **Change tracking:** `ChatMessage` has no `updatedAt`, so each connection keeps a fingerprint of the messages it watches — the room's newest 100 when it opened plus every message created since (capped at 150, oldest dropped) — made of `status`, `editedAt`, `isPinned`, and the reaction count + newest reaction time. A changed fingerprint is sent as `updated` if the message is still visible to the viewer, else as `deleted`; a vanished row is `deleted`. Changes to messages older than that window are not pushed (they're picked up on the next full load).
+  - Room moderators' streams also carry other members' `PENDING` messages (as `messages`), so they can approve them; everyone else gets an approved message as `updated`.
   - The cursor advances using the library's `afterCursor`, the `(createdAt, id)` tie-safe cursor.
   - The blocked-user list is captured **when the stream opens**. Blocking someone mid-session needs a reconnect to take effect.
   - The stream includes the viewer's own messages, so de-duplicate them against the optimistic copy.
   - Transient DB errors are swallowed and retried on the next tick.
-- **Edge cases / notes for the mobile app:** **Only new messages are delivered.** Edits, deletes, removals, pins and reaction changes never arrive through the stream. Refetch the latest page on app focus, or every 30–60 s while the room is open. React Native has no `EventSource`: use `react-native-sse` with a `Cookie` header, or fall back to polling `GET …/messages?after=<cursor>` every 2.5–5 s, which returns the same data. Close the stream when the screen blurs or the app is backgrounded.
-- **Status:** ⚠️ Partial. New messages are delivered in near-real-time, but updates, deletions and reactions are not.
+- **Edge cases / notes for the mobile app:** The app uses the stream on web. On native (no `EventSource`) it polls `GET …/messages?after=<cursor>` every 4 s for new messages and `GET …/messages/sync?ids=` (the newest 50 loaded ids) every 8 s for changes, patching cached messages in place (only when something actually changed). The old 45-second full-timeline refetch was removed. Close the stream when the screen blurs or the app is backgrounded.
+- **Status:** ✅ Complete
 
 ## Direct Messages → Inbox & requests list
 - **Description:** Lists the viewer's 1:1 conversations in two boxes:
@@ -648,7 +694,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   6. Scroll up: if `nextCursor` is set, call `GET …/thread/<userId>?cursor=<nextCursor>` and prepend.
   7. Send: optionally upload an image first (`POST /api/user/upload` returns `url`), then `POST …/thread/<userId> { body, imageUrl }`. On 201, append the message. If the thread had no `conversationId`, store the returned one and open the stream.
   8. While typing, call `POST …/typing` at most once every 3 s (the web client's throttle).
-  9. Failure (400): `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`
+  9. Failure (400): `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`, `This member isn't available.`
 - **Suggested mobile screen(s):** `DmThread`: header (avatar, name → profile), request banner, inverted message list (own messages on the right), "Seen" under your last message when `otherLastReadAt >= its createdAt`, typing dots, "This message was deleted" placeholder, composer with a photo button (one image), emoji and send.
 - **API(s):**
   - `GET /api/user/messages/thread/[userId]`
@@ -696,7 +742,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     ```json
     { "conversationId": "cv1", "message": { "id": "dm2", "senderId": "u1", "body": "Hi Ben!", "imageUrl": null, "deleted": false, "isOwn": true, "createdAt": "2026-11-20T09:02:00.000Z" } }
     ```
-  - Errors: 400 `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`, or a DB error message (for example when the user id does not exist).
+  - Errors: 400 `You can't message yourself.`, `Write a message first.`, `Message is too long.`, `You can't message this member.`, `This member isn't available.` (the first message to an id that doesn't exist, or to a deactivated or banned member — previously this created a conversation with nobody on the other side).
 - **Form fields:**
 
   | Label | Type | Required | Validation | Allowed values |
@@ -778,20 +824,22 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Business rules:**
   - Sets `deletedAt`. Reads return an empty body, `imageUrl: null` and `deleted: true`.
   - The conversation's `lastMessageText` preview is **not** updated, so the inbox may still show the deleted text.
-- **Edge cases / notes for the mobile app:** The other side is not told through SSE; they see the change on their next thread load.
+- **Edge cases / notes for the mobile app:** The other side gets an SSE `deleted` event (see Real-time stream) and shows the placeholder; native polling of the newest page picks it up too.
 - **Status:** ✅ Complete
 
 ## Direct Messages → Real-time stream (SSE)
-- **Description:** A per-conversation SSE stream. Every **2 s** it pushes new messages, the other side's read position and the other side's typing state.
+- **Description:** A per-conversation SSE stream. Every **2 s** it pushes new messages, messages deleted after delivery, the other side's read position and typing state, and a `gone` event if the conversation is declined.
 - **Who can use it:** A participant.
-- **Source files:** `src/app/api/user/messages/conversations/[id]/stream/route.ts`, `src/lib/dm.ts` (`pollThread`), `src/components/site/messages-client.tsx`.
+- **Source files:** `src/app/api/user/messages/conversations/[id]/stream/route.ts`, `src/lib/dm.ts` (`pollThread`, `isParticipant`), `src/lib/cursor.ts`, `src/components/site/messages-client.tsx`, `Mobile/src/features/messages/hooks.ts` (`useDmThread`).
 - **User flow:**
-  1. Once `conversationId` is known, open `GET …/conversations/<id>/stream?after=<createdAt of last message>`. Use `new Date(0).toISOString()` if the thread is empty.
+  1. Once `conversationId` is known, open `GET …/conversations/<id>/stream?after=<createdAt>|<id>` of the last message. Use `new Date(0).toISOString()` if the thread is empty.
   2. Handle the events:
      - `messages`: de-duplicate by id and append. If any message is `!isOwn`, call `POST …/read`.
+     - `deleted`: mark those ids `deleted: true` (empty body, no image).
      - `seen`: update `otherLastReadAt`.
      - `typing`: show or hide the dots.
-  3. On reconnect, pass the newest `createdAt` as `after`.
+     - `gone`: the conversation was declined; the server closes the stream. Refetch the thread (it comes back with `conversationId: null`).
+  3. On reconnect, pass the newest `"<createdAt>|<id>"` as `after`, and refetch the thread to catch deletes made while disconnected.
 - **Suggested mobile screen(s):** Part of `DmThread`.
 - **API(s):**
   - `GET /api/user/messages/conversations/[id]/stream`
@@ -800,12 +848,15 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
-    | `after` (query) | ISO date string | no | Plain timestamp. ⚠️ No `|id` tie-breaker. | server `now` | `2026-11-20T09:02:00.000Z` |
+    | `after` (query) | cursor string | no | `"<ISO>|<id>"` (tie-safe, same format as chat). A bare ISO still works (legacy, strict `>`). | server `now` | `2026-11-20T09:02:00.000Z|dm2` |
 
   - Events:
     ```
     event: messages
     data: [DmMessage, ...]                         // up to 50, oldest first
+
+    event: deleted
+    data: ["dm1"]                                  // ids deleted after delivery (since the stream opened)
 
     event: seen
     data: {"otherLastReadAt":"2026-11-20T09:03:00.000Z"}   // sent on first tick and whenever it changes
@@ -813,25 +864,29 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     event: typing
     data: {"typing":true}                          // only when it changes (initial false is not sent)
 
+    event: gone
+    data: {"conversationId":"cv1"}                 // declined/deleted; the stream then closes
+
     : ping                                         // heartbeat after ~20 s idle
     ```
     ```ts
     type DmStreamEvent =
       | { event: "messages"; data: DmMessage[] }
+      | { event: "deleted"; data: string[] }
       | { event: "seen"; data: { otherLastReadAt: string | null } }
-      | { event: "typing"; data: { typing: boolean } };
+      | { event: "typing"; data: { typing: boolean } }
+      | { event: "gone"; data: { conversationId: string } };
     ```
-  - Errors: 401 / 403 auth (JSON, before the stream starts).
+  - Errors (JSON, before the stream starts): 404 `{ "error": "Not found" }` for an unknown conversation or a non-participant. 401 / 403 auth.
 - **Form fields:** none.
 - **Business rules:**
-  - Poll every 2000 ms, heartbeat every 20 s. The server advances the cursor to the last message's `createdAt`.
+  - Poll every 2000 ms, heartbeat every 20 s. The cursor advances on `(createdAt, id)`, so messages sharing a millisecond are never skipped. Response also sends `X-Accel-Buffering: no`.
   - Messages include your own.
-  - Messages deleted before delivery arrive with `deleted: true`. Messages deleted after delivery are never re-sent.
+  - Messages deleted before delivery arrive with `deleted: true` in `messages`; messages deleted after delivery arrive as `deleted` ids (tracked by `deletedAt` since the stream opened).
+  - DMs cannot be edited (there is no edit API), so deletion is the only change a delivered message can go through — there is no `updated` event.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ If the conversation does not exist or the viewer is not a participant, the server returns **200** and the stream just stays open with no events (the poll stops but the connection is never closed). Add a client timeout or verify the thread first.
-  - ⚠️ The cursor is timestamp-only (`createdAt > after`), so two messages in the same millisecond can drop one. Refetch the thread on app focus to self-heal.
-  - React Native: use `react-native-sse` with a `Cookie` header. There is no polling "after" endpoint for DMs, so the fallback is to re-GET the thread (latest 30) every few seconds.
-- **Status:** ⚠️ Partial. Works, but with a timestamp-only cursor, a hanging stream for invalid ids, and no delete or update events.
+  - The app uses the stream on web (cursor `"<createdAt>|<id>"`, handles `deleted` and `gone`). On native it re-GETs the newest page of the thread every 4 s, which also carries deletions in that page.
+- **Status:** ✅ Complete
 
 ## Live Streaming → How broadcasting works (MediaMTX, WHIP, HLS, recording)
 - **Description:** This section describes the infrastructure behind every Live endpoint. It has no endpoint of its own.
@@ -912,18 +967,22 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Ending:**
     - Ending is always best-effort toward MediaMTX (disable recording, kick sessions), then a guaranteed DB write: revoke grants, then set `status ENDED`, `endedAt`, `endedBy` (`OWNER` / `ADMIN` / `LIMIT` / `STALE`) and `viewerCount 0`.
     - A newer stream setup automatically ends any of the member's previous `IDLE` streams (endedBy `STALE`).
-  - ⚠️ **Auto-end sweeper is not scheduled.** `sweepStreams()` is meant to end streams past `maxDurationMin`, stuck LIVE streams with no publisher, and IDLE streams older than 6 h. It is never called anywhere in the codebase. The only cleanup that runs is `reconcileStuck`, and only when a member hits their concurrency limit. The duration cap is therefore enforced only indirectly, through grant expiry (which affects new publish attempts, not a session already connected).
-  - ⚠️ **No member-facing recording playback.** `listRecordingSegments()` and `playbackUrl()` exist in `src/lib/mediamtx.ts`, but no user route uses them, and the auth hook denies every action other than `publish` and `read`, including `playback`. Recordings exist only on the media server.
+  - **Auto-end sweeper (no cron needed).** `sweepStreams()` ends streams past their `maxDurationMin` (`LIMIT`), LIVE streams with no publisher for over 60 s (`STALE`, via `reconcileStuck`), and IDLE streams older than 6 h (`STALE`). It also sets **`recordingDeletedAt`** on ENDED streams whose `recordingStoppedAt` is older than `stream.recordingRetentionDays` (0 = never), mirroring MediaMTX's own `recordDeleteAfter` deletion. `maybeSweepStreams()` runs it in the background **at most once a minute** (process-memory throttle) from `GET /api/user/live` and `GET /api/user/live/[slug]`. With no traffic it doesn't run; the next request catches up. Behind several Node instances each instance throttles separately (harmless: the sweep is idempotent).
+  - `recordingStoppedAt` is now only stamped when a recording was actually running (by `endStream` / `stopRecording`), so it means "a recording exists up to here". Rows ended before this change may have it set without a recording; they simply list no segments.
+  - **Member recording playback.** `GET /api/user/live/[slug]/recordings` lists the recorded segments (from the Control API's `/v3/recordings/get/<path>`) as MediaMTX playback-server links (`<playbackUrl>/get?path=…&start=…&duration=…&format=mp4&wwc=<exp>.<hmac>`). The auth hook allows `playback` only with a valid, unexpired `wwc` signature for that stream (HMAC-SHA256 keyed from `USER_SESSION_SECRET`, 6 h) read from the `query` field MediaMTX sends, and never for a stream with `recordingDeletedAt`. ⚠️ Verified against the code and MediaMTX's documented auth-hook body (`query` is included); not exercised against a running MediaMTX in this environment (streaming isn't configured locally). `stream.playbackUrl` must be set and port 9996 reachable from viewers.
 - **Edge cases / notes for the mobile app:**
   - **Watching on mobile is easy.** Play `watchUrl` with a native HLS player: `react-native-video` or `expo-video` (AVPlayer on iOS, ExoPlayer on Android). Native players are not subject to the CORS rule in `hlsAllowOrigins`. No token is needed for the manifest. Low-latency HLS works best on iOS AVPlayer and ExoPlayer.
-  - **Broadcasting from mobile needs WebRTC (web-only today).** Publishing is implemented only in browser JavaScript (`src/lib/whip.ts`). A React Native broadcaster would need:
-    1. `react-native-webrtc`: camera via `mediaDevices.getUserMedia`, an `RTCPeerConnection` with sendonly transceivers, and H.264 placed first (via `setCodecPreferences` if available, or by SDP munging). Mobile hardware encoders usually support H.264 baseline.
-    2. A hand-written WHIP exchange: `POST publishUrl` with `Content-Type: application/sdp` and `Authorization: Bearer <token>`, read the answer SDP, keep the `Location` header for the `DELETE`.
-    3. Outbound UDP 8189 reachable from mobile networks. Only STUN is configured; with no TURN server, some carrier NATs will fail.
-    4. The same start → confirm loop (`/start`, then poll `/live`) and `/end`.
+  - **Broadcasting from the phone (built).** The app publishes natively with `react-native-webrtc` (`Mobile/src/features/live/whip-native.ts` + `components/WhipBroadcaster.tsx`):
+    1. Camera/mic permission is explained first, then requested; a refusal shows **Open Settings** (`Linking.openSettings()`) and is re-checked when the app returns to the foreground.
+    2. `mediaDevices.getUserMedia` (front camera by default, ideal 1280×720 @ 30 fps, audio), previewed with `RTCView` (mirrored for the front camera). Controls: mute mic, camera off, flip camera (`applyConstraints({ facingMode })`, no renegotiation), Go live / Reconnect, and the studio's End.
+    3. An `RTCPeerConnection` with sendonly transceivers and **H.264 first** via `setCodecPreferences` (same ranking as `whip.ts`: packetization-mode=1, `42e01f` first). Mobile hardware encoders support H.264 baseline.
+    4. The same WHIP exchange as the web: wait up to 3 s for ICE gathering, `POST publishUrl` with `Content-Type: application/sdp` and `Authorization: Bearer <token>`, set the answer, keep the `Location` (resolved by hand: RN's `URL` doesn't resolve relative paths) for the `DELETE`.
+    5. The same start → confirm loop (`/start`, then poll `/live`) and `/end`. If the peer connection goes `failed` (or stays `disconnected` for 8 s) while live, WHIP is torn down and the member is offered **Reconnect** (a fresh `/start` resumes the same stream). Leaving the screen sends the WHIP `DELETE` and stops the camera.
+    6. Requires the app build (development/store build with the `@config-plugins/react-native-webrtc` plugin). **Expo Go** has no `WebRTCModule`; the package is loaded lazily only when that native module exists, and the studio shows "Going live needs the World We Care app build (not Expo Go)" instead of crashing.
+    7. Outbound UDP 8189 must be reachable from mobile networks. Only STUN is configured; with no TURN server, some carrier NATs will fail.
 
     RTMP, SRT and RTSP ingest are disabled, so off-the-shelf RTMP mobile SDKs or OBS **cannot** be used unless the server config changes.
-- **Status:** ⚠️ Partial. Publishing is web-only (WebRTC/WHIP in the browser), the stream sweeper is never scheduled, and there is no recording playback for members.
+- **Status:** ✅ Complete. Publishing works from the website, the Expo web build (browser WHIP, `Mobile/src/features/live/components/WhipBroadcaster.web.tsx`) and the iOS/Android app (`react-native-webrtc`, `Mobile/src/features/live/components/WhipBroadcaster.tsx`; needs the app build, not Expo Go). ⚠️ Native publishing is type-checked but must be verified on a device with a development build against a running MediaMTX (streaming isn't configured locally).
 
 ## Live Streaming → Browse live now
 - **Description:** What's live right now: PUBLIC streams with status `LIVE`, plus the category list. For signed-in members it also includes the reason, if any, why they can't go live.
@@ -1044,7 +1103,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Any of the member's existing `IDLE` streams (up to 20) are ended as `STALE` with the reason "Replaced by a newer stream."
   - These values are snapshotted onto the new row: owner name and avatar, `countryId` (from the owner), `maxDurationMin` (from current settings) and `recordingEnabled` (from `stream.autoRecord`).
   - The slug is 32 random hex characters. It is unguessable, which is what keeps UNLISTED streams private.
-- **Edge cases / notes for the mobile app:** Creating a stream on mobile is useful even if mobile publishing is not built, but the actual broadcast would then have to happen on the web.
+- **Edge cases / notes for the mobile app:** After creating, the app opens the studio, where the member can go live from the phone (app build) or the web.
 - **Status:** ✅ Complete
 
 ## Live Streaming → My streams
@@ -1070,7 +1129,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 ## Live Streaming → Watch stream
 - **Description:** Returns one stream for the watch page, plus the HLS manifest URL while it is live.
 - **Who can use it:** Any signed-in member. A valid session cookie is required (`getCurrentUser`). Works for PUBLIC and UNLISTED streams alike: anyone holding the slug can watch an UNLISTED stream.
-- **Source files:** `src/app/api/user/live/[slug]/route.ts`, `src/lib/live-streams.ts` (`getBySlug`, `pathForStream`), `src/lib/mediamtx.ts` (`hlsUrl`, `isConfigured`), `src/app/live/[slug]/page.tsx`, `src/components/site/live-clients.tsx` (`LiveWatch`, `HlsPlayer`).
+- **Source files:** `src/app/api/user/live/[slug]/route.ts`, `src/app/api/user/live/[slug]/recordings/route.ts`, `src/lib/live-streams.ts` (`getBySlug`, `pathForStream`, `noteView`, `maybeSweepStreams`, `listStreamRecordings`), `src/lib/mediamtx.ts` (`hlsUrl`, `isConfigured`, `listRecordingSegments`, `playbackUrl`), `src/app/live/[slug]/page.tsx`, `src/components/site/live-clients.tsx` (`LiveWatch`, `HlsPlayer`), `Mobile/src/app/(app)/live/[slug].tsx` (`RecordingCard`).
 - **User flow:**
   1. Open a stream from a card or a shared link (`/live/<slug>`). Call `GET /api/user/live/<slug>`.
   2. If `watchUrl` is set, start the HLS player. If the stream is `IDLE`, show "Starting soon". If it is `ENDED`, show "This broadcast has ended" (the chat stays readable).
@@ -1094,12 +1153,25 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Business rules:**
   - `watchUrl` is non-null only when streaming is configured **and** `status === "LIVE"`.
   - MediaMTX serves the manifest without a token, but only while the stream is LIVE (enforced by the auth hook).
-  - ⚠️ The total view counter (`viewCount`, `noteView`) is incremented only when the **web page** `/live/[slug]` renders for a signed-in member. This API does not count views, so mobile views are not counted.
+  - The total view counter (`viewCount`, `noteView`) counts a view when the web page `/live/[slug]` renders for a signed-in member **and** when this API is fetched (so app viewers count). Both are de-duplicated per member per stream for 30 minutes (process memory), so reloads and refetches don't inflate it.
+  - Each call also runs the throttled stream sweep (see the infrastructure section).
 - **Edge cases / notes for the mobile app:**
   - Handle player errors (an HLS 404 right after a stream ends) by refetching this endpoint.
   - Expect 2–6 s of latency.
   - Background audio and Picture-in-Picture are optional native features.
-- **Status:** ⚠️ Partial. Watching works, but the view counter only counts web page loads.
+- **Recording playback (ENDED streams):**
+  - `GET /api/user/live/[slug]/recordings`. Auth: member session (401 `Sign in to watch.`). 404 `Not found`. Header `Cache-Control: no-store, private`.
+  - 200:
+    ```ts
+    interface LiveRecordingsResponse {
+      available: boolean;
+      reason: string | null; // when !available: "The recording is available once the broadcast ends." | "This recording has been deleted." | "Recording playback isn't set up on this site." | "The streaming server couldn't be reached. Try again in a moment." | "No recording was saved for this broadcast."
+      recordings: { start: string; durationSec: number; url: string; expiresAt: string }[]; // one per segment (≤ 1 h each), oldest first
+    }
+    ```
+  - Members get recordings once the stream is ENDED; the owner at any time. Reachable like the live stream was: any signed-in member with the slug (UNLISTED included). Links expire after 6 h — refetch for fresh ones.
+  - App: the watch screen shows a **🎬 Watch recording** card for ENDED streams with a recording (part chips when there are several segments), played inline with the shared `VideoPlayer` — `<video>` on web, `expo-video` on native (native controls, fullscreen and Picture in Picture; pauses when the screen loses focus). Nothing is shown when no recording exists.
+- **Status:** ✅ Complete
 
 ## Live Streaming → Start broadcast (publish grant)
 - **Description:** The owner requests a publish ticket: a grant token plus the WHIP and HLS URLs. It also starts recording if the stream has recording enabled. It does **not** mark the stream LIVE.
@@ -1150,8 +1222,8 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     - 404 = the path is not served.
     - To stop, send `DELETE <Location>` with the same Bearer header.
     - MediaMTX also accepts the token as the Basic-auth password.
-- **Edge cases / notes for the mobile app:** ⚠️ **Web-only tech.** Publishing needs WebRTC. In React Native, use `react-native-webrtc` and implement the WHIP exchange above. Put H.264 first (packetization-mode=1, profile `42e01f` preferred), or viewers will see a black picture. Keep the token in memory only; never persist or log it.
-- **Status:** ⚠️ Web-only (WebRTC/WHIP publishing implemented only in the browser; the API itself is usable).
+- **Edge cases / notes for the mobile app:** Publishing needs WebRTC. The app uses `react-native-webrtc` with the WHIP exchange above (`Mobile/src/features/live/whip-native.ts`). H.264 is put first (packetization-mode=1, profile `42e01f` preferred), or viewers would see a black picture. The token is kept in memory only; never persisted or logged.
+- **Status:** ✅ Complete — API complete; publishing works in the browser (website and the Expo web build's `WhipBroadcaster.web.tsx`) and natively on iOS/Android (`WhipBroadcaster.tsx` with `react-native-webrtc`; app build required, not Expo Go).
 
 ## Live Streaming → Confirm go-live
 - **Description:** After the WHIP handshake, the app asks the server to verify with MediaMTX that a publisher is actually sending **playable** video. If it is, the stream flips to `LIVE`.
@@ -1206,8 +1278,9 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Turning recording on sets `recordingEnabled = true` and adds the MediaMTX path config with `record: true` and retention-based deletion. On success it sets `recordingStartedAt`.
   - Turning it off removes the path config and sets `recordingEnabled = false` and `recordingStoppedAt`.
   - Viewers see `stream.recording` (true while `recordingStartedAt` is set). Show a "Recording" badge to viewers for transparency.
-- **Edge cases / notes for the mobile app:** ⚠️ There is no member API to list or play recordings afterwards (see the infrastructure section).
-- **Status:** ⚠️ Partial. Recording can be toggled, but there is no playback for members.
+  - When recording stops (toggle off or stream end), `recordingStoppedAt` is stamped only if a recording was running; the sweep later sets `recordingDeletedAt` once retention has passed.
+- **Edge cases / notes for the mobile app:** Members watch recordings back through `GET /api/user/live/[slug]/recordings` (see Watch stream).
+- **Status:** ✅ Complete
 
 ## Live Streaming → End broadcast
 - **Description:** The owner ends their stream. This revokes the publish grant, kicks the WebRTC publisher, stops recording and marks the stream `ENDED`.
@@ -1229,10 +1302,10 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Status:** ✅ Complete
 
 ## Live Streaming → Viewer count
-- **Description:** The current viewer count, read from MediaMTX (the number of readers on the path). Each call also updates the stored `viewerCount` and `viewerPeak`.
+- **Description:** The current viewer count. Each call is also the caller's "I'm watching" heartbeat, and updates the stored `viewerCount` and `viewerPeak`.
 - **Who can use it:** Any signed-in member.
-- **Source files:** `src/app/api/user/live/[slug]/viewers/route.ts`, `src/lib/live-streams.ts` (`refreshViewerCount`).
-- **User flow:** Poll every **10 s** while watching or broadcasting (the web interval). A response of `live: false` means the stream ended, so refetch the stream.
+- **Source files:** `src/app/api/user/live/[slug]/viewers/route.ts`, `src/lib/live-streams.ts` (`refreshViewerCount`, presence helpers).
+- **User flow:** Poll every **10 s** while watching or broadcasting (the web interval; the app polls every 15 s). A response of `live: false` means the stream ended, so refetch the stream.
 - **Suggested mobile screen(s):** Eye icon with a count on `LiveWatch` and `Broadcast`.
 - **API(s):**
   - `GET /api/user/live/[slug]/viewers`. Auth: member session.
@@ -1246,10 +1319,12 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Errors: 401 `Sign in to watch.` 404 `Not found`.
 - **Form fields:** none.
 - **Business rules:**
-  - If the stream is LIVE and MediaMTX answers: returns a fresh count with `live: true`, and stores `viewerCount` and `viewerPeak = max(peak, count)`.
-  - Otherwise (not LIVE, not configured, or MediaMTX unreachable): returns the stored `viewerCount` and `live: status === "LIVE"`.
-- **Edge cases / notes for the mobile app:** ⚠️ The count is `path.readers.length`. With `hlsAlwaysRemux: yes`, HLS viewers are served by MediaMTX's HLS muxer, which may be counted as a single reader rather than one per viewer. Treat the number as approximate until this is verified on the server.
-- **Status:** ⚠️ Partial / Unclear. The accuracy of the HLS viewer count is unverified.
+  - **What was wrong:** the count used to be `path.readers.length` from MediaMTX. Viewers watch over HLS, and with `hlsAlwaysRemux: yes` a path has exactly one HLS reader — the muxer itself (`type: "hlsMuxer"`) — from the moment the publisher connects, however many people watch (HLS is plain HTTP; MediaMTX has no per-viewer HLS session). So every live stream read 1.
+  - **Now:** if the stream is LIVE, the count = signed-in members (not the owner) who polled this endpoint in the last **35 s** + non-HLS readers MediaMTX reports (WebRTC/WHEP sessions; `hlsMuxer` excluded; 0 if MediaMTX is unreachable or not configured). Stored as `viewerCount`, with `viewerPeak = max(peak, count)`; returns `live: true`.
+  - Otherwise (not LIVE): returns the stored `viewerCount` and `live: status === "LIVE"`.
+  - Each member adds at most one, so it can't be inflated by a client; watching needs an account, so no signed-out viewer is missed. Presence is kept in process memory: behind several Node instances each instance counts only the polls it served (use sticky routing or a shared store if the app is scaled out).
+- **Edge cases / notes for the mobile app:** Keep polling while the watch screen is open — that is what counts the viewer. The app plays the stream inline on every platform (`LivePlayer`: `expo-video` on iOS/Android; on web native HLS where `canPlayType('application/vnd.apple.mpegurl')` is supported, otherwise `hls.js` loaded on demand), so the app's own poll counts the viewer. Player errors show "Stream offline — retrying" and reload with backoff (2 s doubling to 30 s) while the stream is refetched to catch an ended broadcast.
+- **Status:** ✅ Complete
 
 ## Live Streaming → Chat comments
 - **Description:** The chat beside a broadcast. GET returns recent comments; POST adds one. Posting only works while the stream is `LIVE`. Reading stays available after the stream ends.

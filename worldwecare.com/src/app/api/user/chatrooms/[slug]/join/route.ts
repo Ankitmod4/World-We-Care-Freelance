@@ -1,4 +1,8 @@
-/** POST /api/user/chatrooms/[slug]/join */
+/**
+ * POST /api/user/chatrooms/[slug]/join
+ * 200 { ok, joined, pending } — `pending: true` means a join request now
+ * waits for a room moderator / admin (CRISIS and CAVALRY rooms).
+ */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { joinRoom } from "@/lib/chat-user";

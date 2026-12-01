@@ -1,68 +1,53 @@
 /**
- * Community feed endpoints. Contract: worldwecare.com/docs/features/feed.md
+ * Community feed + gratitude wall + utilities. Contract: worldwecare.com/docs/features/feed.md
+ * (+ app endpoints: GET /api/user/posts/[id], GET /api/user/gratitude/[id],
+ *  GET /api/public/gratitude-categories, GET /api/public/locales).
  */
 import { api, request } from "@/lib/api";
-import type { Feed } from "@/types/api-types";
+import type { Feed as F } from "@/types/api-types";
 
 export const FEED_PAGE_SIZE = 20; // server clamps to 5–50
 export const COMMENTS_PAGE_SIZE = 20;
+const e = encodeURIComponent;
 
 export const feedApi = {
-  /** GET /api/user/posts/feed: cursor-paginated, newest first. Sign-in optional. */
-  list: (params: Feed.FeedListQuery, signal?: AbortSignal) =>
-    api.get<Feed.FeedPage>("/api/user/posts/feed", { limit: FEED_PAGE_SIZE, ...params }, signal),
+  /** GET /api/user/posts/feed: cursor-paginated, newest first. */
+  list: (params: F.FeedListQuery, signal?: AbortSignal) => api.get<F.FeedPage>("/api/user/posts/feed", { limit: FEED_PAGE_SIZE, ...params }, signal),
+  detail: (id: string) => api.get<F.FeedPostDetailResponse>(`/api/user/posts/${e(id)}`),
+  create: (b: F.FeedCreatePostRequest) => api.post<F.FeedCreatePostResponse>("/api/user/posts", b),
+  remove: (id: string) => api.delete<F.FeedOkResponse>(`/api/user/posts/${e(id)}`),
+  /** PATCH /api/user/posts/[id]: author edits the text (images/video unchanged). */
+  edit: (id: string, b: F.FeedEditPostRequest) => api.patch<F.FeedEditPostResponse>(`/api/user/posts/${e(id)}`, b),
+  react: (id: string, type?: F.FeedReactionType) => api.post<F.FeedPostReactionResponse>(`/api/user/posts/${e(id)}/like`, type ? { type } : {}),
+  save: (id: string) => api.post<F.FeedSaveResponse>(`/api/user/posts/${e(id)}/save`),
+  report: (id: string, b: F.FeedReportRequest) => api.post<F.FeedReportResponse>(`/api/user/posts/${e(id)}/report`, b),
+  comments: (id: string, cursor?: string, signal?: AbortSignal) => api.get<F.FeedCommentPage>(`/api/user/posts/${e(id)}/comments`, { cursor, limit: COMMENTS_PAGE_SIZE }, signal),
+  comment: (id: string, b: F.FeedCreateCommentRequest) => api.post<F.FeedCreateCommentResponse>(`/api/user/posts/${e(id)}/comments`, b),
+  removeComment: (commentId: string) => api.delete<F.FeedOkResponse>(`/api/user/posts/comments/${e(commentId)}`),
+  /** PATCH /api/user/posts/comments/[id]: author edits their comment (1–2000 chars). */
+  editComment: (commentId: string, b: F.FeedEditCommentRequest) => api.patch<F.FeedEditCommentResponse>(`/api/user/posts/comments/${e(commentId)}`, b),
+  reactComment: (commentId: string, type?: F.FeedReactionType) => api.post<F.FeedCommentReactionResponse>(`/api/user/posts/comments/${e(commentId)}/like`, type ? { type } : {}),
+  reportComment: (commentId: string, b: F.FeedReportRequest) => api.post<F.FeedReportResponse>(`/api/user/posts/comments/${e(commentId)}/report`, b),
+};
 
-  /** POST /api/user/posts: body may be "" when images or a READY video are attached. */
-  create: (body: Feed.FeedCreatePostRequest) => api.post<Feed.FeedCreatePostResponse>("/api/user/posts", body),
+export const gratitudeApi = {
+  list: (q: F.FeedGratitudeListQuery, signal?: AbortSignal) => api.get<F.FeedGratitudePage>("/api/user/gratitude", { ...q }, signal),
+  detail: (id: string) => api.get<F.FeedGratitudeDetailResponse>(`/api/user/gratitude/${e(id)}`),
+  create: (b: F.FeedCreateGratitudeRequest) => api.post<F.FeedCreateGratitudeResponse>("/api/user/gratitude", b),
+  remove: (id: string) => api.delete<F.FeedOkResponse>(`/api/user/gratitude/${e(id)}`),
+  heart: (id: string, type?: F.FeedReactionType) => api.post<F.FeedGratitudeHeartResponse>(`/api/user/gratitude/${e(id)}/heart`, type ? { type } : {}),
+  comments: (id: string) => api.get<F.FeedGratitudeCommentsResponse>(`/api/user/gratitude/${e(id)}/comments`),
+  comment: (id: string, b: F.FeedCreateGratitudeCommentRequest) => api.post<F.FeedCreateGratitudeCommentResponse>(`/api/user/gratitude/${e(id)}/comments`, b),
+  removeComment: (commentId: string) => api.delete<F.FeedDeleteGratitudeCommentResponse>(`/api/user/gratitude/comments/${e(commentId)}`),
+  reactComment: (commentId: string, type?: F.FeedReactionType) => api.post<F.FeedCommentReactionResponse>(`/api/user/gratitude/comments/${e(commentId)}/like`, type ? { type } : {}),
+  categories: () => api.get<F.FeedGratitudeCategoriesResponse>("/api/public/categories", { kind: "gratitude" }),
+  categoryTiles: () => api.get<F.FeedGratitudeCategoryTilesResponse>("/api/public/gratitude-categories"),
+};
 
-  /** DELETE /api/user/posts/[id]: author only. */
-  remove: (postId: string) => api.delete<Feed.FeedOkResponse>(`/api/user/posts/${postId}`),
-
-  /** Same type as current removes it; a different type switches; omitted = LIKE. */
-  react: (postId: string, type: Feed.FeedReactionType) =>
-    api.post<Feed.FeedPostReactionResponse>(`/api/user/posts/${postId}/like`, { type }),
-
-  /** Toggle. */
-  save: (postId: string) => api.post<Feed.FeedSaveResponse>(`/api/user/posts/${postId}/save`),
-
-  report: (postId: string, body: Feed.FeedReportRequest) =>
-    api.post<Feed.FeedReportResponse>(`/api/user/posts/${postId}/report`, body),
-
-  /* ── comments ── */
-  comments: (postId: string, cursor: string | undefined, signal?: AbortSignal) =>
-    api.get<Feed.FeedCommentPage>(`/api/user/posts/${postId}/comments`, { cursor, limit: COMMENTS_PAGE_SIZE }, signal),
-
-  addComment: (postId: string, body: Feed.FeedCreateCommentRequest) =>
-    api.post<Feed.FeedCreateCommentResponse>(`/api/user/posts/${postId}/comments`, body),
-
-  removeComment: (commentId: string) => api.delete<Feed.FeedOkResponse>(`/api/user/posts/comments/${commentId}`),
-
-  /** NB: comment reaction responses have no `ok` key. */
-  reactComment: (commentId: string, type: Feed.FeedReactionType) =>
-    api.post<Feed.FeedCommentReactionResponse>(`/api/user/posts/comments/${commentId}/like`, { type }),
-
-  reportComment: (commentId: string, body: Feed.FeedReportRequest) =>
-    api.post<Feed.FeedReportResponse>(`/api/user/posts/comments/${commentId}/report`, body),
-
-  /* ── social (account module, used from the post menu) ── */
-  /** POST /api/user/block {userId}: one-directional; their posts disappear from your feed. */
-  block: (userId: string) => api.post<{ ok: true }>("/api/user/block", { userId }),
-
-  /* ── uploads ── */
-  /**
-   * POST /api/user/upload (multipart, field `file`). HEIC is refused by the
-   * server, so the picker is asked for JPEG (see use-compose).
-   */
-  uploadImage: async (asset: { uri: string; name: string; type: string }) => {
-    const form = new FormData();
-    // React Native's FormData accepts { uri, name, type } for files.
-    form.append("file", asset as unknown as Blob);
-    const res = await request<Feed.FeedImageUploadResponse>("/api/user/upload", { method: "POST", body: form });
-    if (!res.ok) throw new Error(res.error);
-    return res.url;
-  },
-
-  videoLimits: () => api.get<Feed.FeedVideoLimitsResponse>("/api/user/upload/video"),
-  videoStatus: (id: string) => api.get<Feed.FeedVideoStatusResponse>(`/api/user/upload/video/${id}`),
-  discardVideo: (id: string) => api.delete<Feed.FeedOkResponse>(`/api/user/upload/video/${id}`),
+export const utilsApi = {
+  linkPreview: (url: string) => api.get<F.FeedLinkPreviewResponse>("/api/user/link-preview", { url }),
+  locales: () => api.get<F.FeedLocalesResponse>("/api/public/locales"),
+  /** Translate by reference into `locale` (must be an enabled language). Max 60 refs. */
+  translate: (refs: F.FeedContentRef[], locale: string) =>
+    request<F.FeedTranslateResponse>("/api/user/translate-content", { method: "POST", body: { refs: refs.slice(0, 60) }, headers: { "x-wwc-locale": locale } }),
 };

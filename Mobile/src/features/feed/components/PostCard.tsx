@@ -1,143 +1,303 @@
-import { memo } from "react";
-import { Pressable, View } from "react-native";
+/**
+ * One community post (feed.md → Feed → List posts). Used by the feed, the
+ * post detail, profiles and Saved.
+ *
+ * Header (avatar, name or "Anonymous member", country, time, Featured),
+ * rich-text body with "Read more", Translate, photo grid / video, a link
+ * card for the first URL, then the action row: reaction picker, comments,
+ * save and the overflow menu (Report, or Edit / Delete for your own posts).
+ */
+import { memo, useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { ActionPill, REACTIONS, ReactionButton, VideoPlayer, useOptimisticReaction, useOptimisticToggle, type ReactionState, type ToggleState } from "@/features/content";
+import { errorMessage, isApiError, queryKeys } from "@/lib/api";
+import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { useTheme } from "@/theme";
-import { AppText, Avatar, GlassSurface, Icon, IconButton, Pill, type GlassVariant } from "@/ui";
-import type { Feed } from "@/types/api-types";
-import { PostMedia } from "./PostMedia";
-import { ReactionButton } from "./ReactionButton";
-import { RichText } from "./RichText";
-
-export interface PostCardHandlers {
-  onReact: (post: Feed.FeedPost, type: Feed.FeedReactionType) => void;
-  onSave: (post: Feed.FeedPost) => void;
-  onMenu: (post: Feed.FeedPost) => void;
-  /** Tap on the post (or "Read more"): bring it into focus. */
-  onOpen?: (post: Feed.FeedPost) => void;
-  /** The comment button: focus the post and start a reply. */
-  onComments?: (post: Feed.FeedPost) => void;
-}
-
-/** Long posts are clamped (web: over 500 chars or 10 lines) with a "Read more". */
-const CLAMP_LINES = 8;
-function isLong(body: string) {
-  return body.length > 420 || body.split("\n").length > CLAMP_LINES;
-}
+import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { AppText, Avatar, Icon, RichText, StatusPill, toast } from "@/ui";
+import type { Content as C, Feed } from "@/types/api-types";
+import { feedApi } from "../api/feed-api";
+import { useTranslation } from "../hooks/use-feed";
+import { patchPost, removePostFromCache, firstUrl } from "../post-cache";
+import { ActionSheet } from "./ActionSheet";
+import { EditTextSheet } from "./EditTextSheet";
+import { LinkPreviewCard } from "./LinkPreviewCard";
+import { PostImageGrid } from "./PostImages";
+import { ReportSheet } from "./ReportSheet";
 
 /**
- * One post, on faux glass. Anatomy follows the web's post-card.tsx:
- * header (avatar · name · You/Featured pills · "2h · Country" · ⋯),
- * rich body, media, then the action row (reaction · comments · save).
- *
- * ANONYMITY IS ENFORCED HERE. The API still sends the real author on
- * anonymous posts (docs gap), so when `isAnonymous` is true the card shows
- * "Anonymous member", a "?" avatar, and never the name or photo.
+ * The fields PostCard reads. Feed.FeedPost and Account.AccountFeedPost
+ * (profile / saved lists) both fit; the interactive extras are optional.
  */
-export const PostCard = memo(function PostCard({
-  post,
-  onReact,
-  onComments,
-  onSave,
-  onMenu,
-  onOpen,
-  focused,
-  elevated,
-  variant,
-}: {
-  post: Feed.FeedPost;
-  /** In focus mode: full text, nothing to open. */
-  focused?: boolean;
-  elevated?: boolean;
-  /** card in the feed; solid for the copy that flies into focus (nothing ghosts through it). */
-  variant?: GlassVariant;
-} & PostCardHandlers) {
-  const { colors, spacing } = useTheme();
-  const name = post.isAnonymous ? "Anonymous member" : post.authorName;
-  const long = !focused && isLong(post.body);
-  const meta = [timeAgo(post.createdAt), post.countryName].filter(Boolean).join(" · ");
+export type PostCardPost = Pick<
+  Feed.FeedPost,
+  "id" | "authorId" | "authorName" | "authorAvatar" | "isAnonymous" | "images" | "body" | "likeCount" | "commentCount" | "countryName" | "createdAt"
+> & {
+  liked?: boolean;
+  /** Account lists type this as a plain string; unknown values are ignored. */
+  myReaction?: string | null;
+  saved?: boolean;
+  saveCount?: number;
+  isOwn?: boolean;
+  isFeatured?: boolean;
+  video?: Feed.FeedAttachedVideo | null;
+  /** Feed.FeedPost has it; account lists may not. */
+  isEdited?: boolean;
+};
+
+/** Same limit as the composer and the server (posts-write.ts BODY_MAX). */
+const POST_BODY_MAX = 5000;
+
+export interface PostCardProps {
+  post: PostCardPost;
+  /** False when the card is scrolled out of view: pauses its video. */
+  visible?: boolean;
+  /** Post detail: never collapse the body, and the body isn't a link. */
+  full?: boolean;
+  /** Called after the author deleted the post. */
+  onDeleted?: () => void;
+  /** Comments pill. Defaults to opening the post detail. */
+  onComments?: () => void;
+}
+
+const COLLAPSE_CHARS = 320;
+const COLLAPSE_LINES = 6;
+
+export const toReaction = (v: string | null | undefined): C.ContentReactionType | null => REACTIONS.find((r) => r.type === v)?.type ?? null;
+
+export const PostCard = memo(function PostCard({ post, full = false, onDeleted, onComments, visible = true }: PostCardProps) {
+  const { colors, radius, spacing } = useTheme();
+  const a = useArea("feed");
+  const qc = useQueryClient();
+  const [expanded, setExpanded] = useState(full);
+  const [menu, setMenu] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  const anonymous = post.isAnonymous;
+  const name = anonymous ? "Anonymous member" : post.authorName;
+  const meta = [post.countryName, timeAgo(post.createdAt), post.isEdited ? "edited" : null].filter(Boolean).join(" · ");
+  const canOpenAuthor = !anonymous && !!post.authorId;
+
+  /* reactions + save (optimistic; every cached copy is patched after) */
+  const reactionServer: ReactionState = { reaction: toReaction(post.myReaction), count: post.likeCount };
+  const sendReaction = useCallback(
+    async (type: C.ContentReactionType): Promise<ReactionState> => {
+      const r = await feedApi.react(post.id, type);
+      patchPost(qc, post.id, { liked: r.liked, likeCount: r.likeCount, myReaction: r.myReaction });
+      return { reaction: r.myReaction, count: r.likeCount };
+    },
+    [post.id, qc],
+  );
+  const reaction = useOptimisticReaction(reactionServer, sendReaction);
+
+  const saveServer: ToggleState = { on: !!post.saved, count: post.saveCount ?? 0 };
+  const sendSave = useCallback(async (): Promise<ToggleState> => {
+    const r = await feedApi.save(post.id);
+    patchPost(qc, post.id, { saved: r.saved, saveCount: r.saveCount });
+    void qc.invalidateQueries({ queryKey: queryKeys.saved.posts });
+    toast(r.saved ? "Saved for later 🔖" : "Removed from Saved", "success");
+    return { on: r.saved, count: r.saveCount };
+  }, [post.id, qc]);
+  const save = useOptimisticToggle(saveServer, sendSave);
+
+  /* translation */
+  const ref = useMemo(() => ({ kind: "post" as const, id: post.id, field: "body" }), [post.id]);
+  const tr = useTranslation(ref);
+  const body = tr.text ?? post.body;
+
+  const lines = body.split("\n").length;
+  const collapsible = !full && (body.length > COLLAPSE_CHARS || lines > COLLAPSE_LINES);
+  const link = useMemo(() => firstUrl(post.body), [post.body]);
+
+  const open = () => router.push(`/post/${post.id}`);
+  const openAuthor = () => {
+    if (!canOpenAuthor) return;
+    router.push(post.isOwn ? "/profile" : `/u/${post.authorId}`);
+  };
+
+  const remove = async () => {
+    const ok = await confirmAction({
+      title: "Delete this post?",
+      message: "This permanently deletes the post with its comments, reactions and photos. It can't be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      await feedApi.remove(post.id);
+      toast("Post deleted.", "success");
+    } catch (e) {
+      // 404: it's already gone, so remove the card anyway (feed.md → Delete own post).
+      if (!(isApiError(e) && e.status === 404)) {
+        setDeleting(false);
+        toast(errorMessage(e), "error");
+        return;
+      }
+    }
+    removePostFromCache(qc, post.id);
+    void qc.invalidateQueries({ queryKey: queryKeys.feed.all });
+    void qc.invalidateQueries({ queryKey: ["profile"] });
+    void qc.invalidateQueries({ queryKey: ["saved"] });
+    onDeleted?.();
+  };
+
+  /** Optimistic: every cached copy shows the new text at once; rolled back if the server refuses. */
+  const saveEdit = async (next: string) => {
+    const before = { body: post.body, isEdited: post.isEdited ?? false };
+    patchPost(qc, post.id, { body: next, isEdited: true });
+    try {
+      const r = await feedApi.edit(post.id, { body: next });
+      patchPost(qc, post.id, { body: r.post.body, isEdited: r.post.isEdited, editedAt: r.post.editedAt });
+    } catch (e) {
+      patchPost(qc, post.id, before);
+      throw e;
+    }
+  };
+
+  const bodyBlock = body ? (
+    <View style={{ gap: spacing.xs }}>
+      <RichText text={body} numberOfLines={collapsible && !expanded ? COLLAPSE_LINES : undefined} selectable={full} />
+      {collapsible ? (
+        <Pressable
+          onPress={() => setExpanded((e) => !e)}
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? "Show less" : "Read more"}
+          hitSlop={8}
+          style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
+        >
+          <AppText variant="label" style={{ color: a.text }}>
+            {expanded ? "Show less" : "Read more"}
+          </AppText>
+        </Pressable>
+      ) : null}
+    </View>
+  ) : null;
 
   return (
-    <GlassSurface variant={variant} elevated={elevated} contentStyle={{ gap: spacing.md }}>
-      {/* Header + body: tapping brings the post into focus */}
-      <Pressable
-        accessibilityRole={onOpen && !focused ? "button" : undefined}
-        accessibilityHint={onOpen && !focused ? "Opens the post and its comments" : undefined}
-        disabled={!onOpen || focused}
-        onPress={() => onOpen?.(post)}
-        style={{ gap: spacing.md }}
-      >
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        borderColor: post.isFeatured ? alpha(statusColors.gold, "55") : colors.border,
+        borderWidth: 1,
+        borderRadius: radius.xl,
+        padding: spacing.md + spacing.xxs,
+        gap: spacing.md,
+        opacity: deleting ? 0.5 : 1,
+      }}
+    >
+      {/* header */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-        <Avatar name={name} uri={post.authorAvatar} anonymous={post.isAnonymous} size={42} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <AppText variant="label" style={{ fontSize: 15 }} numberOfLines={1}>
+        <Pressable
+          onPress={openAuthor}
+          disabled={!canOpenAuthor}
+          accessibilityRole={canOpenAuthor ? "link" : "text"}
+          accessibilityLabel={canOpenAuthor ? `${name}. Open profile` : name}
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}
+        >
+          <Avatar uri={anonymous ? null : post.authorAvatar} name={anonymous ? null : post.authorName} anonymous={anonymous} size={42} color={a.color} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="label" numberOfLines={1}>
               {name}
             </AppText>
-            {post.isOwn ? <Pill label="You" /> : null}
-            {post.isFeatured ? <Pill label="Featured" tone="warning" /> : null}
+            <AppText variant="caption" tone="muted" numberOfLines={1}>
+              {meta}
+            </AppText>
           </View>
-          <AppText variant="caption" tone="subtle">
-            {meta}
-          </AppText>
-        </View>
-        <IconButton icon="more" label="Post options" size={20} color={colors.textMuted} onPress={() => onMenu(post)} />
-      </View>
-
-      {/* Body */}
-      {post.body ? (
-        <View style={{ gap: spacing.xs }}>
-          <RichText
-            text={post.body}
-            variant="body"
-            style={{ lineHeight: 24 }}
-            numberOfLines={long ? CLAMP_LINES : undefined}
-          />
-          {long ? (
-            <AppText variant="label" tone="brand" style={{ fontSize: 13.5 }}>
-              Read more
-            </AppText>
-          ) : null}
-        </View>
-      ) : null}
-      </Pressable>
-
-      <PostMedia images={post.images} video={post.video} />
-
-      {/* Actions */}
-      <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: -spacing.sm, marginBottom: -spacing.xs }}>
-        <ReactionButton myReaction={post.myReaction} count={post.likeCount} onReact={(type) => onReact(post, type)} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={post.commentCount ? `${post.commentCount} comments` : "Comment"}
-          disabled={!onComments}
-          onPress={() => onComments?.(post)}
-          hitSlop={4}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            minHeight: 40,
-            paddingHorizontal: 12,
-            borderRadius: 10,
-            backgroundColor: pressed ? colors.surfaceHover : "transparent",
-          })}
-        >
-          <Icon name="comment" size={20} color={colors.textMuted} />
-          {post.commentCount > 0 ? (
-            <AppText numeric variant="caption" tone="muted" style={{ fontWeight: "600" }}>
-              {String(post.commentCount)}
-            </AppText>
-          ) : null}
         </Pressable>
-        <View style={{ flex: 1 }} />
-        <IconButton
-          icon={post.saved ? "bookmarkFill" : "bookmark"}
-          label={post.saved ? "Saved. Tap to remove." : "Save"}
-          size={20}
-          color={post.saved ? colors.brand : colors.textMuted}
-          onPress={() => onSave(post)}
-        />
+        {post.isFeatured ? <StatusPill label="★ Featured" color={statusColors.gold} /> : null}
+        <Pressable
+          onPress={() => setMenu(true)}
+          accessibilityRole="button"
+          accessibilityLabel="More options for this post"
+          hitSlop={6}
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surfaceHover : "transparent" })}
+        >
+          {deleting ? <ActivityIndicator color={a.color} /> : <Icon name="more-horiz" size={22} color={colors.textMuted} />}
+        </Pressable>
       </View>
-    </GlassSurface>
+
+      {/* body */}
+      {bodyBlock ? (
+        full ? (
+          bodyBlock
+        ) : (
+          <Pressable onPress={open} accessibilityRole="link" accessibilityLabel="Open post and comments" accessibilityHint={body.slice(0, 120)}>
+            {bodyBlock}
+          </Pressable>
+        )
+      ) : null}
+
+      {tr.available && post.body ? (
+        <Pressable
+          onPress={() => void tr.toggle()}
+          disabled={tr.pending}
+          accessibilityRole="button"
+          accessibilityLabel={tr.showing ? `Translated to ${tr.localeName}. Show original` : `Translate to ${tr.localeName}`}
+          hitSlop={8}
+          style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, alignSelf: "flex-start", minHeight: 32 }}
+        >
+          {tr.pending ? <ActivityIndicator size="small" color={a.color} /> : <Icon name="translate" size={16} color={a.text} />}
+          <AppText variant="caption" style={{ color: a.text, fontWeight: "600" }}>
+            {tr.pending ? "Translating…" : tr.showing ? `Translated to ${tr.localeName} · Show original` : "Translate"}
+          </AppText>
+        </Pressable>
+      ) : null}
+
+      {/* media */}
+      {post.images.length > 0 ? <PostImageGrid images={post.images} /> : null}
+      {post.video ? (
+        <VideoPlayer
+          videoUrl={post.video.url}
+          posterUrl={post.video.posterUrl}
+          aspectRatio={post.video.width && post.video.height ? post.video.width / post.video.height : undefined}
+          title={`Video from ${name}`}
+          color={a.color}
+          paused={!visible}
+        />
+      ) : null}
+      {link ? <LinkPreviewCard url={link} color={a.color} /> : null}
+
+      {/* actions */}
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, flexWrap: "wrap" }}>
+        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(t) => void reaction.react(t)} color={a.color} />
+        <ActionPill icon="chat-bubble-outline" label="Comments" count={post.commentCount} onPress={onComments ?? open} color={a.color} />
+        <View style={{ flex: 1 }} />
+        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? "Saved" : "Save"} active={save.on} onPress={() => void save.toggle()} color={a.color} disabled={save.pending} />
+      </View>
+
+      <ActionSheet
+        visible={menu}
+        title="Post"
+        onClose={() => setMenu(false)}
+        actions={
+          post.isOwn
+            ? [
+                { label: "Edit post", hint: "Change the text — photos and video stay", icon: "edit", onPress: () => setEditing(true) },
+                { label: "Delete post", hint: "Removes it for everyone", icon: "delete-outline", destructive: true, onPress: () => void remove() },
+              ]
+            : [
+                ...(full ? [] : [{ label: "Open post", icon: "open-in-new" as const, onPress: open }]),
+                { label: "Report post", hint: "Private — the author isn't told who reported", icon: "flag", destructive: true, onPress: () => setReporting(true) },
+              ]
+        }
+      />
+      {post.isOwn ? (
+        <EditTextSheet
+          visible={editing}
+          what="post"
+          initial={post.body}
+          max={POST_BODY_MAX}
+          allowEmpty={post.images.length > 0 || !!post.video}
+          onClose={() => setEditing(false)}
+          onSave={saveEdit}
+        />
+      ) : null}
+      {!post.isOwn ? <ReportSheet visible={reporting} what="post" onClose={() => setReporting(false)} onSubmit={(b) => feedApi.report(post.id, b)} /> : null}
+    </View>
   );
 });

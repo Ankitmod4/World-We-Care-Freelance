@@ -37,6 +37,9 @@ export async function PATCH(
   }
   if ("status" in body) patch.status = body.status as ArticleStatusValue;
   if ("isFeatured" in body) patch.isFeatured = body.isFeatured === true;
+  // Gallery: an array replaces the set, null (or anything non-array)
+  // clears it. Absent = untouched.
+  if ("photos" in body) patch.photos = Array.isArray(body.photos) ? body.photos : null;
 
   try {
     await updateArticle(id, patch);

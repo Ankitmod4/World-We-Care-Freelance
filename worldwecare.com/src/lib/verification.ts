@@ -23,6 +23,7 @@ import type { User, VerificationPurpose } from "@prisma/client";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
 import { getSetting } from "./settings";
+import { logUserActivity } from "./user-activity";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -241,6 +242,48 @@ export async function sendEmailChangeEmail(
       appUrl: base,
       confirmLink,
     },
+  });
+  if (!result.ok) return { ok: false, error: result.message ?? "Send failed" };
+  return { ok: true };
+}
+
+/**
+ * Consume an EMAIL_CONFIRM token and mark the account verified.
+ *
+ * Shared by the /verify web page and `POST /api/user/auth/verify-email`
+ * (the app's deep link), so both behave the same. Idempotent: a second
+ * verification never moves `emailVerifiedAt`. The first one also sends
+ * the `welcome` template — best-effort, a failed send never undoes the
+ * confirmation.
+ */
+export async function confirmEmailToken(
+  token: string,
+  appUrl: string,
+): Promise<ConsumeResult & { firstTime?: boolean }> {
+  const result = await consumeToken(token, "EMAIL_CONFIRM");
+  if (!result.ok || !result.userId) return result;
+  const existing = await prisma.user.findUnique({
+    where: { id: result.userId },
+    select: { id: true, email: true, displayName: true, emailVerifiedAt: true },
+  });
+  if (!existing || existing.emailVerifiedAt) return { ...result, firstTime: false };
+  await prisma.user.update({ where: { id: existing.id }, data: { emailVerifiedAt: new Date() } });
+  await logUserActivity({ userId: existing.id, type: "EMAIL_VERIFIED", message: "Email verified." });
+  void sendWelcomeEmail(existing, appUrl).catch((err) => console.warn("[verification] welcome send failed:", err));
+  return { ...result, firstTime: true };
+}
+
+/** The `welcome` template, sent once — right after the address is confirmed. */
+export async function sendWelcomeEmail(
+  user: Pick<User, "email" | "displayName">,
+  appUrl: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const siteName = await getSetting<string>("general.siteName", "WorldWeCare");
+  const base = appUrl.endsWith("/") ? appUrl : `${appUrl}/`;
+  const result = await sendEmail({
+    templateSlug: "welcome",
+    to: user.email,
+    variables: { name: user.displayName, email: user.email, siteName, appUrl: base },
   });
   if (!result.ok) return { ok: false, error: result.message ?? "Send failed" };
   return { ok: true };

@@ -1,0 +1,120 @@
+import { useState } from "react";
+import { ActivityIndicator, ScrollView, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCountries } from "@/features/auth";
+import { CategoryChips } from "@/features/content";
+import { HeroCard, HeroTile, useHeroCategories, useHeroes, useHeroHighlights } from "@/features/heroes";
+import { useDebounced } from "@/features/places";
+import { useArea, useTheme } from "@/theme";
+import { AppText, Button, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, SelectField } from "@/ui";
+import type { PlacesMoney as PM } from "@/types/api-types";
+
+export default function TownHeroesScreen() {
+  const { spacing } = useTheme();
+  const a = useArea("heroes");
+  // Opened from a website category link (/<area>/category/<slug>) → preselect it.
+  const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
+  const [category, setCategory] = useState(linkedCategory ?? "");
+  const [search, setSearch] = useState("");
+  const [countryId, setCountryId] = useState("");
+  const q = useDebounced(search.trim(), 300);
+
+  const countries = useCountries();
+  const cats = useHeroCategories(countryId);
+  const highlights = useHeroHighlights(countryId);
+  const list = useHeroes({ category, q, countryId });
+  const filtered = !!(category || q || countryId);
+  const showStrip = !filtered && (highlights.data?.length ?? 0) > 0;
+
+  const clear = () => {
+    setCategory("");
+    setSearch("");
+    setCountryId("");
+  };
+
+  const controls = (
+    <View style={{ gap: spacing.md }}>
+      <SearchField value={search} onChangeText={setSearch} label="Search town heroes" placeholder="Search by name, town or story" returnKeyType="search" />
+      <CategoryChips
+        options={(cats.data ?? []).map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: c.publicCount || undefined }))}
+        value={category}
+        onChange={setCategory}
+        palette={a}
+      />
+    </View>
+  );
+
+  const intro = (
+    <View style={{ gap: spacing.lg }}>
+      {showStrip ? (
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title="Spotlight ✨" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
+            {(highlights.data ?? []).map((h) => (
+              <HeroTile key={h.id} hero={h} onPress={() => router.push(`/town-heroes/${h.slug}`)} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-end", flexWrap: "wrap" }}>
+        <View style={{ flex: 1, minWidth: 200 }}>
+          <SelectField
+            label="Country"
+            value={countryId}
+            options={(countries.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emojiFlag }))}
+            onChange={setCountryId}
+            onClear={() => setCountryId("")}
+            clearLabel="Everywhere"
+            placeholder={countries.isPending ? "Loading…" : "Everywhere"}
+            searchable
+          />
+        </View>
+        {filtered ? <Button title="Clear" icon="close" variant="ghost" size="sm" color={a.text} onPress={clear} accessibilityLabel="Clear filters" /> : null}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
+          {filtered ? "Results 🔎" : "The wall 🧱"}
+        </AppText>
+        <Button title="Nominate" icon="volunteer-activism" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/town-heroes/new")} />
+      </View>
+    </View>
+  );
+
+  const empty = list.isPending ? (
+    <LoadingView />
+  ) : list.isError ? (
+    <ErrorView error={list.error} onRetry={() => void list.refetch()} />
+  ) : filtered ? (
+    <EmptyState emoji="🔍" title={q ? `No heroes for “${q}”` : "No heroes here yet"} message="Try another category or search — or nominate someone you know." color={a.color} actionLabel="Clear filters" onAction={clear} />
+  ) : (
+    <EmptyState emoji="🦸" title="No town heroes yet" message="Know someone who quietly makes your town better? Tell us about them." color={a.color} actionLabel="Nominate someone" onAction={() => router.push("/town-heroes/new")} />
+  );
+
+  return (
+    <PageList<PM.TownHero>
+      area="heroes"
+      title="Town heroes 🦸"
+      subtitle="The neighbours who make a difference — nominated by people who noticed."
+      back
+      action={{ label: "Nominate", icon: "add", onPress: () => router.push("/town-heroes/new") }}
+      controls={controls}
+      intro={intro}
+      data={list.isError && !list.data ? [] : list.heroes}
+      keyExtractor={(h) => h.id}
+      renderItem={({ item }) => <HeroCard hero={item} onPress={() => router.push(`/town-heroes/${item.slug}`)} />}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+      ListEmptyComponent={empty}
+      onEndReachedThreshold={0.5}
+      onEndReached={() => {
+        if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+      }}
+      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      refreshing={list.isRefetching && !list.isFetchingNextPage}
+      onRefresh={() => {
+        void list.refetch();
+        void cats.refetch();
+        void highlights.refetch();
+      }}
+    />
+  );
+}

@@ -14,7 +14,7 @@ Common rules (see the shared brief): auth is cookie-based (`wwc-user-session`). 
 
 1. [Feed → List posts](#feed--list-posts)
 2. [Feed → Create post (anonymous, images, video, country)](#feed--create-post-anonymous-images-video-country)
-3. [Feed → Edit post / comment (not supported)](#feed--edit-post--comment-not-supported)
+3. [Feed → Edit post / comment](#feed--edit-post--comment)
 4. [Feed → Delete own post](#feed--delete-own-post)
 5. [Feed → React to post](#feed--react-to-post)
 6. [Feed → Save post](#feed--save-post)
@@ -71,6 +71,10 @@ Common rules (see the shared brief): auth is cookie-based (`wwc-user-session`). 
 | DELETE | `/api/user/upload/video/[id]` | Uploads → Video discard | Member (owner) |
 | GET | `/api/user/link-preview` | Utilities → Link preview | Member |
 | POST | `/api/user/translate-content` | Utilities → Translate content | Optional (signed out: 60 requests/min per IP) |
+| GET | `/api/user/posts/[id]` | Feed → Post detail (app) | Member |
+| GET | `/api/user/gratitude/[id]` | Gratitude → Entry detail (app) | Member |
+| GET | `/api/public/gratitude-categories` | Gratitude → Category tiles (app) | Public |
+| GET | `/api/public/locales` | Utilities → Translate content (app language list) | Public |
 
 Related endpoint documented in another module but used here: `GET /api/public/categories?kind=gratitude` (gratitude category picker). `GET /api/user/saved` (the list of saved posts, built on `listSaved` in `src/lib/posts-feed.ts`) belongs to the saved/profile module.
 
@@ -194,17 +198,53 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Edge cases / notes for the mobile app:** Do not send `videoAssetId` until polling shows `READY`. The new post's status is `PUBLISHED` straight away.
 - **Status:** ✅ Complete
 
-## Feed → Edit post / comment (not supported)
-- **Description:** There is no way to edit a post, a post comment or a gratitude entry or comment after it is published. No `PATCH`/`PUT` route exists in this module.
-- **Who can use it:** Nobody.
-- **Source files:** None (no route exists). Checked under `src/app/api/user/posts/**` and `src/app/api/user/gratitude/**`.
-- **User flow:** 1. The author can only delete the content and post it again.
-- **Suggested mobile screen(s):** Do not show an "Edit" action.
-- **API(s):** None.
-- **Form fields:** None.
-- **Business rules:** `Post.updatedAt` exists in the schema, but nothing writes to it from the user side.
-- **Edge cases / notes for the mobile app:** If editing is wanted, a backend change is needed (see Gaps).
-- **Status:** ⚠️ Partial / Unclear (not implemented)
+## Feed → Edit post / comment
+- **Description:** The author edits the text of their own published post, or of their own published comment. Photos and video on a post are not editable. Edited posts and comments carry `isEdited` / `editedAt` so the app can show an "edited" label. (Gratitude entries and comments are still not editable.)
+- **Who can use it:** Signed-in members, only for their own content (including their anonymous posts/comments).
+- **Source files:** `src/app/api/user/posts/[id]/route.ts` (PATCH), `src/app/api/user/posts/comments/[id]/route.ts` (PATCH), `src/lib/posts-write.ts` (`editPost`), `src/lib/comments.ts` (`editComment`, `toFeedComment`), `src/lib/posts-feed.ts` (`editedStamp`, `FeedPost.editedAt/isEdited`).
+- **User flow:**
+  1. On their own post, the author opens the overflow menu → "Edit post" (own comment → "Edit comment").
+  2. A sheet opens with the current text and a live counter (5000 for posts, 2000 for comments). Save is disabled until the text changed and fits.
+  3. The app updates every cached copy at once (optimistic), then calls `PATCH`. On success it replaces the cached item with the server's version; on error it rolls back, shows the server's message as a toast and keeps the sheet open.
+- **Suggested mobile screen(s):** `EditTextSheet` (`Mobile/src/features/feed/components/EditTextSheet.tsx`) opened from `PostCard` and `PostCommentRow`; "· edited" after the time on cards and comments.
+- **API(s):**
+  - `PATCH /api/user/posts/[id]`
+  - Auth required: yes (Member, author only)
+  - Request (JSON body):
+
+    | Field | Type | Required | Validation / Rules | Default | Example |
+    |---|---|---|---|---|---|
+    | body | string | yes | Trimmed; max 5000. May be `""` only if the post has images or a video. | none | `"Feeling stronger this week!"` |
+
+  - Response (200):
+    ```ts
+    interface EditPostResponse { ok: true; post: FeedPost } // FeedPost now includes editedAt: string | null; isEdited: boolean
+    ```
+  - Errors: 400 `Body is required` (missing / not a string), `Post is too long (N/5000).`, `Post can't be empty.`, `This post was removed and can't be edited.`, `Account is deactivated.` / `Account is banned.`; 403 `Not your post`; 404 `Post not found`; 401.
+
+  - `PATCH /api/user/posts/comments/[id]`
+  - Auth required: yes (Member, author only)
+  - Request (JSON body): `body` — string, required, 1–2000 chars after trim.
+  - Response (200):
+    ```ts
+    interface EditCommentResponse { ok: true; comment: FeedComment } // FeedComment now includes editedAt / isEdited
+    ```
+  - Errors: 400 `Body is required`, `Comment can't be empty.`, `Comment is too long (N/2000).`, `This comment was removed and can't be edited.`, `Post not available` (post no longer published), `Account is deactivated.` / `Account is banned.`; 403 `Not your comment`; 404 `Comment not found`; 401.
+- **Form fields:**
+
+  | Label | Type | Required | Validation | Allowed values |
+  |---|---|---|---|---|
+  | Post text | multiline text | conditional | ≤5000 after trim; empty only with photos/video | markup `**b**` `*i*` `~~s~~` |
+  | Comment text | multiline text | yes | 1–2000 after trim | same markup |
+
+- **Business rules:**
+  - Same validation as create; banned words are masked on read (the stored text is what the author typed), exactly as for new posts/comments.
+  - Saving unchanged text is a no-op (no write, so no "edited" label).
+  - Removing an inline `/uploads/` image from a post's text frees that upload (owner-scoped).
+  - `editedAt` / `isEdited` are returned on the feed, post detail, profile/saved post lists and comment lists.
+- **Edge cases / notes for the mobile app:**
+  - `editedAt` comes from the `Post.editedAt` / `PostComment.editedAt` columns, written only by `editPost` / `editComment`. Likes, saves, comments and moderation never set it, so "edited" is exact.
+- **Status:** ✅ Complete
 
 ## Feed → Delete own post
 - **Description:** The author permanently deletes their own post. Its comments, reactions, saves and reports go with it, and so do the images and video they uploaded.
@@ -446,7 +486,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Form fields:** Same as Report post.
 - **Business rules:** The report is stored with `targetType=COMMENT` and `openKey="COMMENT:<commentId>"`. `PostComment.reportCount` goes up by 1. All admins get a `POST_REPORTED` notification: "Comment reported (<reason>)" / "A comment by <name | an anonymous member> on <author>'s post was flagged."
 - **Edge cases / notes for the mobile app:** The web UI never calls this endpoint (there is no Report option on comments in `comment-thread.tsx`). The API works.
-- **Status:** ⚠️ Partial / Unclear (API complete, but no web UI uses it)
+- **Status:** ✅ Complete (used by the app's post detail screen)
 
 ## Feed → Post detail (single post)
 - **Description:** The permalink `/post/[id]` (the link target of `POST_LIKE`/`POST_COMMENT` notifications) shows one post and its comments. It is a server-rendered page that calls `getPost()` directly. **There is no JSON endpoint for one post.**
@@ -454,11 +494,11 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Source files:** `src/app/post/[id]/page.tsx`, `src/lib/posts-feed.ts` (`getPost`), `src/components/site/post-detail.tsx`
 - **User flow:** 1. The user taps a notification or a shared link. 2. The web page loads the post (404 if it is missing or not PUBLISHED). 3. Comments load through `GET /api/user/posts/{id}/comments`.
 - **Suggested mobile screen(s):** `PostDetail`: a full PostCard plus the comment thread.
-- **API(s):** None for the post itself. Mobile workaround: none reliable. The feed cannot fetch one post by id. A backend `GET /api/user/posts/[id]` is needed (see Gaps).
+- **API(s):** `GET /api/user/posts/[id]` → `{ post: FeedPost }` (same shape as the feed, from `getPost()`); 404 "Post not found" when missing or not PUBLISHED. Comments: `GET /api/user/posts/{id}/comments`. Types: `Feed.FeedPostDetailResponse`.
 - **Form fields:** None.
 - **Business rules:** `getPost` returns the same `FeedPost` shape as the feed, with banned-word masking and the current author name and avatar.
 - **Edge cases / notes for the mobile app:** To deep link `/post/<id>`, the app needs the new endpoint.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Gratitude → List wall
 - **Description:** The moderated gratitude wall. It shows APPROVED entries plus the viewer's own entries at any status, newest first, with cursor paging and an optional category filter.
@@ -700,11 +740,11 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Source files:** `src/lib/post-categories.ts` (`listPublicCategories`, `listCategoryTiles`, `validCategoryId`, `categoryIdForSlug`, `hasCategories`), `src/app/api/public/categories/route.ts` (other module), `src/app/gratitude/page.tsx`, `src/app/gratitude/category/[slug]/page.tsx`
 - **User flow:** 1. Load `GET /api/public/categories?kind=gratitude` → `{ categories: [{id,name,slug,emoji}] }` (active only, sorted by `sortOrder` then `name`, cached for 60 s). 2. Use it for the tabs and the composer. 3. The old URL `/gratitude/category/<slug>` permanently redirects to `/gratitude?category=<slug>`.
 - **Suggested mobile screen(s):** Category tabs on GratitudeWall; chip picker in ComposeGratitude.
-- **API(s):** None in this module's scope (the public categories endpoint is documented with public endpoints). The **per-category counts** (`listCategoryTiles`: APPROVED entries per active category, empty categories included) are only shown on the server-rendered `/gratitude` page and have **no API**.
+- **API(s):** `GET /api/public/categories?kind=gratitude` (picker) and `GET /api/public/gratitude-categories` → `{ categories: { id, name, slug, emoji, description, count }[] }` — `listCategoryTiles("gratitude")`, APPROVED counts, empty categories included. Types: `Feed.FeedGratitudeCategoryTilesResponse`.
 - **Form fields:** None.
 - **Business rules:** Retired (`isActive=false`) categories are not offered, but entries already filed under them keep the category. Deleting a category leaves its entries with no category. When no active category exists, entries can be posted without one.
 - **Edge cases / notes for the mobile app:** If the tile counts are wanted, the backend needs to expose `listCategoryTiles`.
-- **Status:** ⚠️ Partial / Unclear (the category list is available via API, but tile counts are web-only)
+- **Status:** ✅ Complete (tiles API added for the app)
 
 ## Gratitude → Entry detail (single entry)
 - **Description:** `/gratitude/[id]` shows one entry and its comment thread. It is server-rendered with `getGratitudeEntry()`, and **there is no JSON endpoint** for one entry.
@@ -712,11 +752,11 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Source files:** `src/app/gratitude/[id]/page.tsx`, `src/lib/gratitude.ts` (`getGratitudeEntry`), `src/components/site/gratitude-detail-client.tsx`
 - **User flow:** 1. The user opens an entry from the wall. 2. The page renders the entry. 3. Comments load through `GET /api/user/gratitude/{id}/comments`.
 - **Suggested mobile screen(s):** `GratitudeDetail`. On mobile it can be opened from the already-loaded wall item. A deep link needs a new `GET /api/user/gratitude/[id]`.
-- **API(s):** None for the entry itself.
+- **API(s):** `GET /api/user/gratitude/[id]` → `{ entry: GratitudeItem }` from `getGratitudeEntry()` (APPROVED, or the viewer's own at any status; blocked authors hidden; 404 otherwise). Types: `Feed.FeedGratitudeDetailResponse`.
 - **Form fields:** None.
 - **Business rules:** The entry has the same `GratitudeItem` shape as in the wall list.
 - **Edge cases / notes for the mobile app:** Notifications for gratitude link to `/gratitude`, not to the entry.
-- **Status:** ⚠️ Web-only (no API)
+- **Status:** ✅ Complete (API added for the app)
 
 ## Confessions → Confession wall (removed)
 - **Description:** An anonymous-first wall where every confession was held for admin approval. **The feature has been removed from the product.** The directories `src/app/confessions/`, `src/app/confessions/[id]/` and `src/app/confessions/category/[slug]/` exist but contain **no files**. There is no API route, no lib module (`confessions.ts` does not exist) and no admin screen. Only the database tables are left, and the media sweeper still reads them so the files they reference are not deleted (`src/lib/media.ts` ~line 297: "The confession wall and the page-banner system have been removed from the product… DELETE THESE TWO QUERIES IN THE SAME COMMIT that drops `Confession`"). `src/lib/post-categories.ts` also says: "The confession wall is gone."
@@ -947,7 +987,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   - Limits per request: at most 400 references are looked up, and at most 40 items and 20,000 characters are sent to Google for texts not already cached. A single text over 6000 characters is never translated. When any limit is hit, `partial: true`, and the next request picks up the rest.
   - Translations are cached in the `content_translations` table, keyed by kind, id, field and locale, with a hash of the source text, so an edited text is translated again.
   - The Google API key comes from the setting `translation.googleApiKey` or the env var `GOOGLE_TRANSLATE_API_KEY`. If neither is set, the response is `partial: true` with nothing translated.
-- **Edge cases / notes for the mobile app:** The mobile app must set the `wwc-locale` cookie to choose the target language (there is no body or header option). Make one request per page of content.
+- **Edge cases / notes for the mobile app:** The web uses the `wwc-locale` cookie. The app sends the same choice as the **`x-wwc-locale` header** (cookie wins when both exist); either way it is resolved against the enabled languages only. The enabled list comes from `GET /api/public/locales` → `{ locales: { code, name, nativeName, direction }[] }`. Make one request per page of content.
 - **Status:** ✅ Complete
 
 ## Reference: reaction types & report reasons
