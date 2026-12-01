@@ -322,7 +322,9 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
     if (!cameraOn) return;
     const tag = "wwc-broadcast";
     void activateKeepAwakeAsync(tag).catch(() => undefined);
-    return () => deactivateKeepAwake(tag);
+    return () => {
+      void deactivateKeepAwake(tag);
+    };
   }, [cameraOn]);
   const resuming = stream.status === "LIVE" && !liveNow;
   const hasCamera = phase === "preview" || phase === "starting" || phase === "live";
