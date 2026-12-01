@@ -4,7 +4,7 @@ import { Link } from "expo-router";
 import { View } from "react-native";
 import { loginSchema, useLogin, type LoginForm } from "@/features/auth";
 import { errorMessage } from "@/lib/api";
-import { AppText, Button, Screen, TextField } from "@/ui";
+import { AppText, Button, Logo, Screen, TextField } from "@/ui";
 
 export default function LoginScreen() {
   const login = useLogin();
@@ -19,6 +19,9 @@ export default function LoginScreen() {
   return (
     <Screen scroll contentStyle={{ justifyContent: "center" }}>
       <View style={{ gap: 4 }}>
+        <View style={{ marginBottom: 12 }}>
+          <Logo size={44} />
+        </View>
         <AppText variant="title">Welcome back</AppText>
         <AppText tone="muted">Sign in to World We Care.</AppText>
       </View>

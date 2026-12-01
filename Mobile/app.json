@@ -40,7 +40,8 @@
       ],
       "expo-secure-store",
       "expo-image",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-video"
     ],
     "scheme": "worldwecare"
   }

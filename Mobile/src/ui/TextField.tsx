@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
@@ -11,30 +11,53 @@ export interface TextFieldProps extends TextInputProps {
   ref?: ComponentProps<typeof TextInput>["ref"];
 }
 
-export function TextField({ label, error, hint, style, ref, ...rest }: TextFieldProps) {
-  const { colors, radius, spacing, typography } = useTheme();
+/**
+ * A form field on `glass.strong` (forms must be very readable), with the
+ * web's brand focus ring (globals.css: brand border + 4px brand-soft ring).
+ */
+export function TextField({ label, error, hint, style, ref, onFocus, onBlur, ...rest }: TextFieldProps) {
+  const { colors, glass, radius, spacing, typography, reduceTransparency } = useTheme();
+  const [focused, setFocused] = useState(false);
+
+  const borderColor = error ? colors.danger : focused ? colors.brand : reduceTransparency ? colors.borderStrong : glass.edge;
 
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View style={{ gap: spacing.xs + 2 }}>
       <AppText variant="label">{label}</AppText>
-      <TextInput
-        ref={ref}
-        accessibilityLabel={label}
-        placeholderTextColor={colors.textSubtle}
-        style={[
-          styles.input,
-          typography.body,
-          {
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.borderStrong,
-            borderRadius: radius.md,
-            paddingHorizontal: spacing.md,
-          },
-          style,
-        ]}
-        {...rest}
-      />
+      <View
+        style={{
+          borderRadius: radius.md + 3,
+          padding: 3,
+          backgroundColor: focused && !error ? colors.brandSoft : "transparent",
+        }}
+      >
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.textSubtle}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            styles.input,
+            typography.body,
+            {
+              color: colors.text,
+              backgroundColor: reduceTransparency ? colors.surface : glass.strong,
+              borderColor,
+              borderRadius: radius.md,
+              paddingHorizontal: spacing.md + 2,
+            },
+            style,
+          ]}
+          {...rest}
+        />
+      </View>
       {error ? (
         <AppText variant="caption" tone="danger">
           {error}
@@ -49,5 +72,5 @@ export function TextField({ label, error, hint, style, ref, ...rest }: TextField
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 48, borderWidth: 1 },
+  input: { minHeight: 50, borderWidth: 1 },
 });

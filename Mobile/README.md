@@ -38,7 +38,7 @@ Mobile/
 │   │   ├── (auth)/             # signed out: login, signup, forgot-password
 │   │   ├── verify-email.tsx    # signed in, email not confirmed
 │   │   └── (app)/              # signed in
-│   │       ├── (tabs)/         # Feed · Messages · Alerts · Profile
+│   │       ├── (tabs)/         # Feed · Messages · Alerts · Profile (floating glass tab bar)
 │   │       └── settings.tsx    # screens pushed over the tabs
 │   ├── features/               # ONE FOLDER PER BACKEND MODULE
 │   │   ├── auth/               # api/ hooks/ store/ schemas/ components/ index.ts
@@ -95,9 +95,9 @@ Any 401 from any endpoint signs the user out (`setUnauthorizedHandler`). Login a
 
 | Area | State |
 |---|---|
-| Architecture, API client, theming, UI kit | ✅ |
+| Architecture, API client, "Calm Glass" theme and UI kit (glass surfaces, icons, sheets, toasts) | ✅ |
 | Login, signup (captcha + country picker), forgot password, verify-email gate, sign out | ✅ |
-| Feed list (infinite scroll, pull to refresh) | ✅ basic card: reactions, comments, compose, video still to do |
+| Feed (Page 1): glass post cards, reactions + picker, comments sheet, save, report, block, delete, compose with photos/video | ✅ |
 | Profile (header + journey stats), settings (appearance, sign out) | ✅ basic |
 | Messages, notifications | placeholder screens linked to their specs |
 | Everything else in FEATURES.md (241 features) | to do, module by module |
@@ -106,8 +106,10 @@ Suggested build order: feed actions and comments → notifications → messaging
 
 ## Known issues and next steps
 
-- **Tab icons:** `@expo/vector-icons` and `eslint-config-expo` can't be installed yet. The SDK 58 template pins `react@19.3.0`, but `react-dom@19.3.1` wants `19.3.1` (npm ERESOLVE). Re-try with `npx expo install --fix` after the next Expo patch. Tabs are text-only until then. Don't use `--force`.
-- **Lint:** not set up for the same reason (`npx expo lint` once the conflict is fixed).
+- **npm peer conflict (fixed):** the SDK 58 template pins `react@19.3.0`, but `react-dom@19.3.1` (pulled in by expo-router's web tabs) wants `19.3.1`. `package.json` → `"overrides": { "react-dom": "19.3.0" }` resolves it, so `npx expo install` works without `--force` or `--legacy-peer-deps`. Remove the override once Expo ships matching versions.
+- **Icons:** the app uses its own SVG icon set (`src/ui/icons/Icon.tsx`, ported from the web's `nav-icons.tsx`) on `react-native-svg`, so `@expo/vector-icons` is not needed.
+- **Lint:** not set up yet (`npx expo lint` can be added now that installs work).
+- **Glass on Android:** real blur needs a `BlurTargetView` around the content it blurs (`expo-blur`, SDK 58). The Feed header has one; the tab bar and sheets fall back to a frosted fill on Android. See `src/ui/glass/GlassBar.tsx`.
 - **Deep links:** the email confirm/reset links open the website. Add universal links / app links (`scheme: "worldwecare"` is set) plus the backend endpoints listed in FEATURES.md.
 - **Real-time:** the backend uses Server-Sent Events. That needs an SSE client (e.g. `react-native-sse`) when messaging is built.
 - **Push notifications:** none on the backend yet (see FEATURES.md gaps).

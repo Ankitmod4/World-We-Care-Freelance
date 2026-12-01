@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import { View } from "react-native";
 import { Image } from "expo-image";
 import { useJourneyStats, useMe } from "@/features/profile";
+import { useTabBarSpace } from "@/navigation/GlassTabBar";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
 import { AppText, Button, Screen } from "@/ui";
@@ -10,6 +11,7 @@ export default function ProfileScreen() {
   const { colors, radius, spacing } = useTheme();
   const me = useMe();
   const stats = useJourneyStats();
+  const tabSpace = useTabBarSpace();
 
   if (!me) return null;
 
@@ -23,7 +25,7 @@ export default function ProfileScreen() {
     : [];
 
   return (
-    <Screen scroll edges={[]}>
+    <Screen scroll edges={[]} contentStyle={{ paddingBottom: tabSpace + 16 }}>
       <View style={{ alignItems: "center", gap: spacing.sm }}>
         <Image
           source={mediaUrl(me.avatarUrl)}

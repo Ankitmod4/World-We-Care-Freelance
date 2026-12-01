@@ -1,5 +1,24 @@
+/** The design-system components. Screens import from "@/ui", never deep paths. */
 export { AppText, type AppTextProps } from "./AppText";
 export { Button, type ButtonProps } from "./Button";
 export { TextField, type TextFieldProps } from "./TextField";
 export { Screen, type ScreenProps } from "./Screen";
-export { LoadingView, ErrorView, EmptyView, ComingSoon } from "./StateViews";
+export { LoadingView, ErrorView, EmptyView, EmptyCard, ComingSoon } from "./StateViews";
+export { Avatar, type AvatarProps } from "./Avatar";
+export { Pill, Chip } from "./Pill";
+export { Badge, Dot } from "./Badge";
+export { IconButton, type IconButtonProps } from "./IconButton";
+export { Toggle } from "./Toggle";
+export { SegmentedControl, type Segment } from "./SegmentedControl";
+export { ListRow, SectionHeader } from "./ListRow";
+export { Sheet, type SheetProps } from "./Sheet";
+export { ToastHost, toast, useToastStore } from "./Toast";
+export { Skeleton } from "./Skeleton";
+export { SupportCard } from "./SupportCard";
+export { Icon, type IconName, type IconProps } from "./icons/Icon";
+export { AmbientBackground } from "./glass/AmbientBackground";
+export { GlassSurface, type GlassSurfaceProps, type GlassVariant } from "./glass/GlassSurface";
+export { GlassBar, type GlassBarProps } from "./glass/GlassBar";
+export { BlurTargetView } from "expo-blur";
+export { Logo } from "./Logo";
+export { CONTENT_MAX_WIDTH, useGutter } from "./layout";

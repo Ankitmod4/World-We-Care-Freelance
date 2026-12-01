@@ -16,6 +16,15 @@ export function useJourneyStats() {
   });
 }
 
+/** The member's settings (country, anonymous-by-default). Cached; changes rarely. */
+export function useMySettings() {
+  return useQuery({
+    queryKey: queryKeys.profile.settings,
+    queryFn: async () => (await profileApi.settings()).settings,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useUpdateProfile() {
   const refresh = useSession((s) => s.refresh);
   return useMutation({

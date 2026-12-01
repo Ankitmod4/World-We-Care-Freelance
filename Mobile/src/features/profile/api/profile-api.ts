@@ -9,4 +9,6 @@ export const profileApi = {
   stats: () => api.get<Account.AccountJourneyStatsResponse>("/api/user/profile/stats"),
   /** PATCH /api/user/profile */
   update: (body: Account.AccountUpdateProfileRequest) => api.patch<{ ok: true }>("/api/user/profile", body),
+  /** GET /api/user/settings: email, country, "post anonymously by default". */
+  settings: () => api.get<Account.AccountSettingsResponse>("/api/user/settings"),
 };

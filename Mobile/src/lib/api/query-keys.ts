@@ -9,6 +9,7 @@ export const queryKeys = {
   profile: {
     me: ["profile", "me"] as const,
     stats: ["profile", "stats"] as const,
+    settings: ["profile", "settings"] as const,
     user: (id: string) => ["profile", "user", id] as const,
   },
   feed: {
