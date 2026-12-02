@@ -18,8 +18,12 @@ export async function POST(
   if (auth instanceof NextResponse) return auth;
   const { userId } = await params;
   const b = (await request.json().catch(() => ({}))) as { allowed?: unknown };
+  // A missing or mistyped flag must not silently block someone.
+  if (typeof b.allowed !== "boolean") {
+    return NextResponse.json({ error: "Say allowed: true or false." }, { status: 400 });
+  }
   try {
-    return NextResponse.json({ ok: true, ...(await setCanStream(userId, b.allowed === true)) });
+    return NextResponse.json({ ok: true, ...(await setCanStream(userId, b.allowed)) });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Couldn't change that." },

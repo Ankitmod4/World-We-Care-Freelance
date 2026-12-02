@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { router } from "expo-router";
+import { CountryPicker, useCountries } from "@/features/auth";
+import { countryLabel } from "@/features/places/format";
 import { SEARCH_KINDS, useSearch } from "@/features/search";
 import { useT } from "@/lib/i18n";
-import { openWebPath } from "@/lib/utils/web-path";
+import { appRouteFor, openWebPath } from "@/lib/utils/web-path";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, EmptyState, ErrorView, GroupHeading, Icon, PageList, SearchField } from "@/ui";
+import { AppText, Avatar, Chip, EmptyState, ErrorView, GroupHeading, Icon, PageList, SearchField } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 type Row = { kind: "heading"; label: string; count: number } | { kind: "hit"; hit: Account.AccountSearchHit };
@@ -41,7 +43,7 @@ function HitRow({ hit }: { hit: Account.AccountSearchHit }) {
           </AppText>
         ) : null}
       </View>
-      <Icon name={hit.kind === "member" ? "chevron-right" : "open-in-new"} size={18} color={colors.textSubtle} />
+      <Icon name={hit.kind === "member" || appRouteFor(hit.href) ? "chevron-right" : "open-in-new"} size={18} color={colors.textSubtle} />
     </Pressable>
   );
 }
@@ -51,7 +53,11 @@ export default function SearchScreen() {
   const a = useArea("search");
   const t = useT();
   const [text, setText] = useState("");
-  const search = useSearch(text);
+  // Narrows places, events and campaigns only (GET /api/user/search?countryId=).
+  const [countryId, setCountryId] = useState("");
+  const countries = useCountries();
+  const country = countries.data?.find((c) => c.id === countryId);
+  const search = useSearch(text, countryId || undefined);
 
   const rows = useMemo<Row[]>(() => {
     const hits = search.data?.hits ?? [];
@@ -72,7 +78,34 @@ export default function SearchScreen() {
       area="search"
       title={t("mobile.search.title", "Search 🔎")}
       subtitle={t("mobile.search.subtitle", "Members, rooms, articles, events, campaigns and places.")}
-      controls={<SearchField value={text} onChangeText={setText} label={t("mobile.search.fieldLabel", "Search World We Care")} placeholder={t("mobile.search.placeholder", "What are you looking for?")} autoFocus />}
+      controls={
+        <View style={{ gap: spacing.sm }}>
+          <SearchField value={text} onChangeText={setText} label={t("mobile.search.fieldLabel", "Search World We Care")} placeholder={t("mobile.search.placeholder", "What are you looking for?")} autoFocus />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" }}>
+            <Chip label={t("mobile.search.everywhere", "Everywhere")} emoji="🌍" color={a.color} activeColor={a.strong} textColor={a.text} active={!countryId} onPress={() => setCountryId("")} />
+            <CountryPicker
+              value={countryId}
+              onChange={setCountryId}
+              renderTrigger={({ open }) => (
+                <Chip
+                  label={country ? countryLabel(country, t.locale) : t("mobile.search.chooseCountry", "Choose a country")}
+                  emoji={country?.emojiFlag ?? "📍"}
+                  color={a.color}
+                  activeColor={a.strong}
+                  textColor={a.text}
+                  active={!!countryId}
+                  onPress={open}
+                />
+              )}
+            />
+          </View>
+          {countryId ? (
+            <AppText variant="caption" tone="muted">
+              {t("mobile.search.countryHint", "The country narrows places, events and campaigns.")}
+            </AppText>
+          ) : null}
+        </View>
+      }
       data={search.enabled ? rows : []}
       keyExtractor={(r) => (r.kind === "heading" ? `h-${r.label}` : `${r.hit.kind}-${r.hit.id}`)}
       renderItem={({ item }) =>

@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from "react-native";
-import { alpha, useTheme } from "@/theme";
+import { alpha, readableText, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
 
@@ -40,9 +40,11 @@ export function Button({
   style,
   ...rest
 }: ButtonProps) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, scheme, motion } = useTheme();
   const isDisabled = disabled || loading;
   const tint = color ?? colors.brand;
+  // Coloured labels (tonal / ghost) must stay readable even when `color` is a pale area tone.
+  const tintText = color ? readableText(color, scheme) : colors.brand;
 
   const bg = {
     primary: tint,
@@ -61,8 +63,8 @@ export function Button({
   const fg = {
     primary: color ? colors.onHero : colors.onBrand,
     secondary: textColor ?? colors.text,
-    tonal: textColor ?? tint,
-    ghost: textColor ?? tint,
+    tonal: textColor ?? tintText,
+    ghost: textColor ?? tintText,
     danger: colors.danger,
   }[variant];
 
@@ -84,8 +86,8 @@ export function Button({
           borderWidth: variant === "secondary" || variant === "danger" ? 1.5 : 0,
           borderRadius: small ? radius.pill : radius.lg,
           paddingHorizontal: small ? spacing.md : spacing.lg,
-          opacity: isDisabled ? 0.55 : 1,
-          transform: [{ scale: state.pressed && !isDisabled ? 0.98 : 1 }],
+          opacity: isDisabled ? motion.disabledOpacity : 1,
+          transform: [{ scale: state.pressed && !isDisabled ? motion.pressScale.button : 1 }],
         },
         typeof style === "function" ? style(state) : style,
       ]}

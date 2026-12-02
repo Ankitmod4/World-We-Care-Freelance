@@ -21,7 +21,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { alpha, useArea, useTheme, type AreaName } from "@/theme";
+import { alpha, hitSlopFor, useArea, useTheme, type AreaName } from "@/theme";
 import { AppText } from "./AppText";
 import { IconButton } from "./Bits";
 import { Icon, type IconName } from "./Icon";
@@ -59,7 +59,7 @@ export interface PageHeaderProps {
 }
 
 export function PageHeader({ area, title, subtitle, back, onBack, action, right, children }: PageHeaderProps) {
-  const { colors, spacing, radius, typography } = useTheme();
+  const { colors, spacing, radius, typography, motion, tint } = useTheme();
   const t = useT();
   const a = useArea(area);
   const insets = useSafeAreaInsets();
@@ -69,7 +69,7 @@ export function PageHeader({ area, title, subtitle, back, onBack, action, right,
   return (
     <View style={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.lg, paddingHorizontal: gutter }}>
       <LinearGradient
-        colors={[alpha(a.color, "40"), alpha(a.second, "1F"), alpha(colors.ground, "00")]}
+        colors={[alpha(a.color, tint.border), alpha(a.second, tint.pill), alpha(colors.ground, "00")]}
         locations={[0, 0.6, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0.7, y: 1 }}
@@ -102,7 +102,8 @@ export function PageHeader({ area, title, subtitle, back, onBack, action, right,
               onPress={action.onPress}
               accessibilityRole="button"
               accessibilityLabel={action.label}
-              style={({ pressed }) => ({ borderRadius: radius.pill, overflow: "hidden", transform: [{ scale: pressed ? 0.97 : 1 }] })}
+              hitSlop={hitSlopFor(36)}
+              style={({ pressed }) => ({ borderRadius: radius.pill, overflow: "hidden", transform: [{ scale: pressed ? motion.pressScale.pill : 1 }] })}
             >
               <LinearGradient
                 colors={[a.strong, a.deep]}

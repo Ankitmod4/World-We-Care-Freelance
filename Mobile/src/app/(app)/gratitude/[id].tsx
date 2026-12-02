@@ -96,6 +96,7 @@ export default function GratitudeDetailScreen() {
       {approved ? (
         <CommentThread
           comments={thread}
+          translateKind="gratitudeComment"
           isPending={comments.isPending}
           error={comments.error}
           onRetry={() => void comments.refetch()}

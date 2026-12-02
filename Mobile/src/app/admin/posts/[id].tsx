@@ -1,12 +1,12 @@
 import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
+import { VideoPlayer } from "@/features/content";
 import { adminKey, humanize, postsAdmin, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Button, Card, ErrorView, GroupHeading, LoadingView, Page, promptText, StatTile, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
@@ -108,7 +108,15 @@ export default function AdminPostDetail() {
             ))}
           </ScrollView>
         ) : null}
-        {p.video ? <Button title={t("mobile.admin.posts.watchVideo", "Watch video")} icon="play-circle-outline" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => openOnWeb(p.video?.url ?? "")} style={{ alignSelf: "flex-start" }} /> : null}
+        {p.video ? (
+          <VideoPlayer
+            videoUrl={p.video.url}
+            posterUrl={p.video.posterUrl}
+            aspectRatio={p.video.width && p.video.height ? p.video.width / p.video.height : undefined}
+            title={t("mobile.admin.posts.videoFrom", "Video from {name}", { name: p.authorName })}
+            color={a.color}
+          />
+        ) : null}
       </Card>
 
       <View style={{ gap: spacing.sm }}>

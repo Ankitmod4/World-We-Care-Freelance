@@ -12,10 +12,20 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
-import { uploadFile } from "@/lib/upload";
+import { IMAGE_MIME_TYPES, uploadFile } from "@/lib/upload";
+import { getSetting } from "@/lib/settings";
+import { DEFAULT_MAX_FILE_MB } from "@/lib/upload-limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** GET — the image limits, so apps can check a file before sending it. */
+export async function GET(request: NextRequest) {
+  const auth = await requireUser(request);
+  if (auth instanceof NextResponse) return auth;
+  const maxMB = await getSetting<number>("storage.maxFileMB", DEFAULT_MAX_FILE_MB);
+  return NextResponse.json({ maxMB, mimeTypes: IMAGE_MIME_TYPES });
+}
 
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);

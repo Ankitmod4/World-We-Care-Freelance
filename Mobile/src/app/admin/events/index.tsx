@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, eventsAdmin, readableDateTime, useAdminQuery } from "@/features/admin";
+import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, Pager, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
@@ -16,7 +17,8 @@ export default function AdminEvents() {
   const [status, setStatus] = useState<Status>("PENDING");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const list = useAdminQuery(adminKey("events", status, q.trim(), page), () => eventsAdmin.list({ status, q: q.trim() || undefined, page, perPage: 20 }));
+  const query = useDebounced(q.trim(), 300);
+  const list = useAdminQuery(adminKey("events", status, query, page), () => eventsAdmin.list({ status, q: query || undefined, page, perPage: 20 }));
   const d = list.data;
 
   return (

@@ -1,12 +1,12 @@
 /** Magazine: search, category chips, a featured hero and the rest as cards (infinite). */
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useArticleCategoryTiles, useArticles } from "@/features/content";
-import { ArticleCard, ArticleHeroCard } from "@/features/content/components/ArticleCard";
+import { ArticleCard, ArticleCategoryTile, ArticleHeroCard } from "@/features/content/components/ArticleCard";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, LoadingView, PageList, SearchField } from "@/ui";
+import { EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, usePageGutter } from "@/ui";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -23,6 +23,7 @@ export default function ArticlesScreen() {
   const { spacing } = useTheme();
   const t = useT();
   const a = useArea("articles");
+  const gutter = usePageGutter();
   const [text, setText] = useState("");
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
@@ -63,7 +64,23 @@ export default function ArticlesScreen() {
           <CategoryChips options={chipOptions} value={category} onChange={setCategory} palette={a} />
         </View>
       }
-      intro={featured ? <ArticleHeroCard article={featured} onPress={() => open(featured.slug)} /> : undefined}
+      intro={
+        featured || (!filtered && tiles.data?.length) ? (
+          <View style={{ gap: spacing.lg }}>
+            {!filtered && tiles.data?.length ? (
+              <View style={{ gap: spacing.sm }}>
+                <SectionHeader title={t("mobile.articles.browseCategories", "🗂️ Browse by category")} />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
+                  {tiles.data.map((c) => (
+                    <ArticleCategoryTile key={c.id} tile={c} onPress={() => setCategory(c.slug)} />
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+            {featured ? <ArticleHeroCard article={featured} onPress={() => open(featured.slug)} /> : null}
+          </View>
+        ) : undefined
+      }
       data={featured ? rest : []}
       keyExtractor={(x) => x.id}
       renderItem={({ item }) => <ArticleCard article={item} onPress={() => open(item.slug)} />}

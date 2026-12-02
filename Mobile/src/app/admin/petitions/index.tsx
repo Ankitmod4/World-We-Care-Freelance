@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, petitionsAdmin, useAdminQuery } from "@/features/admin";
+import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
@@ -16,7 +17,8 @@ export default function AdminPetitions() {
   const a = useArea("petitions");
   const [status, setStatus] = useState<Status>("PENDING");
   const [q, setQ] = useState("");
-  const list = useAdminQuery(adminKey("petitions", status, q.trim()), () => petitionsAdmin.list({ status, q: q.trim() || undefined }));
+  const query = useDebounced(q.trim(), 300);
+  const list = useAdminQuery(adminKey("petitions", status, query), () => petitionsAdmin.list({ status, q: query || undefined }));
   const items = list.data?.petitions ?? [];
 
   return (

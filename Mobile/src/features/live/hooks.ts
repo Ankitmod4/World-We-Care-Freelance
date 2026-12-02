@@ -113,7 +113,8 @@ function isCommentArray(v: unknown): v is L.LiveComment[] {
 /**
  * Live chat for one broadcast: newest 50 first, then real-time tail —
  * SSE on the web, `?after=` polling (4 s) on native while focused. Not
- * opened for ENDED streams. Send and remove are optimistic.
+ * opened for ENDED streams. Send and remove are optimistic; removals by
+ * others arrive as SSE `removed` events (web) or via `removedSince` (polling).
  */
 export function useLiveChat(slug: string, status: L.LiveStreamStatus | undefined) {
   const qc = useQueryClient();
@@ -131,6 +132,21 @@ export function useLiveChat(slug: string, status: L.LiveStreamStatus | undefined
   const newest = comments?.length ? cursorOf(comments[comments.length - 1] as L.LiveComment) : null;
   const newestRef = useRef<string | null>(newest);
   newestRef.current = newest;
+
+  // Server time to ask "what was removed since?" (polling); SSE pushes `removed` itself.
+  const removedSinceRef = useRef<string | null>(null);
+  if (!removedSinceRef.current && base.data?.removedSince) removedSinceRef.current = base.data.removedSince;
+
+  const dropRemoved = useCallback(
+    (ids: readonly string[]) => {
+      if (!ids.length) return;
+      const gone = new Set(ids);
+      qc.setQueryData<L.LiveCommentsResponse>(liveKeys.comments(slug), (old) =>
+        old && old.comments.some((c) => gone.has(c.id)) ? { ...old, comments: old.comments.filter((c) => !gone.has(c.id)) } : old,
+      );
+    },
+    [qc, slug],
+  );
 
   const merge = useCallback(
     (incoming: readonly L.LiveComment[]) => {
@@ -151,9 +167,11 @@ export function useLiveChat(slug: string, status: L.LiveStreamStatus | undefined
   const sse = useEventStream({
     path: tailOpen && sseSupported && sseStart ? liveCommentsStreamPath(slug) : null,
     query: sseStart?.after ? { after: sseStart.after } : undefined,
-    events: ["comments"],
-    onEvent: (_name, data) => {
-      if (isCommentArray(data)) merge(data);
+    events: ["comments", "removed"],
+    onEvent: (name, data) => {
+      if (name === "removed") {
+        if (Array.isArray(data)) dropRemoved(data.filter((x): x is string => typeof x === "string"));
+      } else if (isCommentArray(data)) merge(data);
     },
   });
 
@@ -166,8 +184,13 @@ export function useLiveChat(slug: string, status: L.LiveStreamStatus | undefined
       const tick = async () => {
         try {
           const after = newestRef.current;
-          const r = await liveApi.comments(slug, after ? { after } : { limit: LIVE_COMMENTS_PAGE });
-          if (!stopped) merge(r.comments);
+          const removedSince = removedSinceRef.current ?? undefined;
+          const r = await liveApi.comments(slug, after ? { after, removedSince } : { limit: LIVE_COMMENTS_PAGE, removedSince });
+          if (stopped) return;
+          merge(r.comments);
+          // Removals by the author or the broadcaster (not part of the `after` tail).
+          if (r.removed?.length) dropRemoved(r.removed);
+          if (r.removedSince) removedSinceRef.current = r.removedSince;
         } catch {
           // transient — next tick retries
         }
@@ -177,7 +200,7 @@ export function useLiveChat(slug: string, status: L.LiveStreamStatus | undefined
         stopped = true;
         clearInterval(timer);
       };
-    }, [tailOpen, slug, merge]),
+    }, [tailOpen, slug, merge, dropRemoved]),
   );
 
   const send = useCallback(

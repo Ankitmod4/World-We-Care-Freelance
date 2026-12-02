@@ -5,6 +5,7 @@ import {
   adminCan,
   adminKey,
   dashboardAdmin,
+  humanize,
   ROLE_LABEL,
   useAdminBell,
   useAdminQuery,
@@ -13,6 +14,7 @@ import {
 } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
+import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, areas, statusColors, useArea, useTheme, type AreaName } from "@/theme";
 import { AppText, Card, ErrorView, GroupHeading, IconButton, Page, SectionHeader, StatTile, StatusPill } from "@/ui";
 
@@ -91,6 +93,24 @@ label: msg("mobile.admin.home.group.taxonomies", "Taxonomies"),
     ],
   },
 ];
+
+/** One line in the "Recent" card: tap to open it. */
+function RecentRow({ title, meta, onPress }: { title: string; meta: string; onPress: () => void }) {
+  const { colors, spacing } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${meta}`}
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", paddingVertical: spacing.xs, opacity: pressed ? 0.7 : 1, borderTopWidth: 1, borderTopColor: colors.borderSoft })}
+    >
+      <AppText numberOfLines={1}>{title}</AppText>
+      <AppText variant="caption" tone="muted" numberOfLines={1}>
+        {meta}
+      </AppText>
+    </Pressable>
+  );
+}
 
 function QueueCard({ label, emoji, count, href, color }: { label: string; emoji: string; count: number | undefined; href: Href; color: string }) {
   const { colors, spacing, radius } = useTheme();
@@ -230,6 +250,53 @@ export default function AdminHome() {
               states: t.number(d.geography.activeStates),
             })}
           </AppText>
+        </View>
+      ) : null}
+
+      {d && (d.recent.signups.length || d.recent.posts.length || d.recent.reports.length) ? (
+        <View style={{ gap: spacing.md }}>
+          <SectionHeader title={t("mobile.admin.home.recent", "Recent 🕒")} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            {d.recent.signups.length ? (
+              <Card style={{ flexGrow: 1, flexBasis: 280 }}>
+                <AppText variant="cardTitle">{t("mobile.admin.home.recentSignups", "New members")}</AppText>
+                {d.recent.signups.map((u) => (
+                  <RecentRow
+                    key={u.id}
+                    title={u.displayName}
+                    meta={`${u.email} · ${timeAgo(u.createdAt)}${u.verified ? "" : t("mobile.admin.home.unverifiedSuffix", " · unverified")}`}
+                    onPress={() => router.push({ pathname: "/admin/users/[id]", params: { id: u.id } })}
+                  />
+                ))}
+              </Card>
+            ) : null}
+            {d.recent.posts.length ? (
+              <Card style={{ flexGrow: 1, flexBasis: 280 }}>
+                <AppText variant="cardTitle">{t("mobile.admin.home.recentPosts", "New posts")}</AppText>
+                {d.recent.posts.map((p) => (
+                  <RecentRow
+                    key={p.id}
+                    title={p.snippet || t("mobile.admin.home.mediaPost", "(photo or video)")}
+                    meta={`${p.isAnonymous ? t("mobile.admin.home.anonymousAuthor", "{name} (anonymous)", { name: p.author ?? "?" }) : (p.author ?? t("mobile.admin.home.deletedAuthor", "Deleted account"))} · ${timeAgo(p.createdAt)}`}
+                    onPress={() => router.push({ pathname: "/admin/posts/[id]", params: { id: p.id } })}
+                  />
+                ))}
+              </Card>
+            ) : null}
+            {d.recent.reports.length ? (
+              <Card style={{ flexGrow: 1, flexBasis: 280 }} color={statusColors.danger}>
+                <AppText variant="cardTitle">{t("mobile.admin.home.recentReports", "Open reports")}</AppText>
+                {d.recent.reports.map((r) => (
+                  <RecentRow
+                    key={r.id}
+                    title={r.snippet}
+                    meta={`${humanize(r.reason)} · ${r.reporter ?? t("mobile.admin.home.aMember", "a member")} · ${timeAgo(r.createdAt)}`}
+                    onPress={() => router.push({ pathname: "/admin/posts/[id]", params: { id: r.postId } })}
+                  />
+                ))}
+              </Card>
+            ) : null}
+          </View>
         </View>
       ) : null}
 

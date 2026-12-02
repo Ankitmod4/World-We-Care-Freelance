@@ -1,8 +1,8 @@
-import { useEffect } from "react";
-import { View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Animated, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
-import { useTheme } from "@/theme";
+import { useReducedMotion, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
 
@@ -30,17 +30,31 @@ export function toast(message: string, tone: ToastTone = "info") {
   useToastStore.getState().show(message, tone);
 }
 
-/** Renders the current toast. Mounted once in AppProviders. */
+/** Renders the current toast. Mounted once in AppProviders. Fades + rises in (still with Reduce Motion). */
 export function ToastHost() {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, motion, elevation } = useTheme();
   const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
   const { message, tone, key, hide } = useToastStore();
+  const enter = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!message) return;
-    const t = setTimeout(hide, 3200);
+    const t = setTimeout(hide, motion.duration.toast);
     return () => clearTimeout(t);
-  }, [message, key, hide]);
+  }, [message, key, hide, motion.duration.toast]);
+
+  useEffect(() => {
+    if (!message) return;
+    if (reduce) {
+      enter.setValue(1);
+      return;
+    }
+    enter.setValue(0);
+    const anim = Animated.timing(enter, { toValue: 1, duration: motion.duration.base, useNativeDriver: Platform.OS !== "web" });
+    anim.start();
+    return () => anim.stop();
+  }, [message, key, reduce, enter, motion.duration.base]);
 
   if (!message) return null;
 
@@ -52,7 +66,7 @@ export function ToastHost() {
       pointerEvents="none"
       style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: insets.bottom + 72, alignItems: "center" }}
     >
-      <View
+      <Animated.View
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
         style={{
@@ -66,16 +80,15 @@ export function ToastHost() {
           backgroundColor: colors.surface,
           borderWidth: 1,
           borderColor: colors.borderStrong,
-          shadowColor: colors.scrim,
-          shadowOpacity: 0.35,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 6,
+          shadowColor: colors.shadow,
+          ...elevation.lg,
+          opacity: enter,
+          transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [motion.rise / 2, 0] }) }],
         }}
       >
         <Icon name={icon[tone]} size={20} color={tint} />
         <AppText style={{ flexShrink: 1, fontWeight: "600" }}>{message}</AppText>
-      </View>
+      </Animated.View>
     </View>
   );
 }

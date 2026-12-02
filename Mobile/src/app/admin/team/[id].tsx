@@ -1,12 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, ROLE_LABEL, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
+import { adminKey, OneTimeSecret, ROLE_LABEL, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
-import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Card, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, promptText, StatusPill, StickyBar, TextField } from "@/ui";
+import { AppText, Avatar, Button, Card, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, promptText, StatusPill, StickyBar, TextField, toast } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 type Role = AdminCore.AdminRole;
@@ -44,15 +43,11 @@ export default function TeamMember() {
     success: (r) => (r.item.isActive ? t("mobile.admin.team.reactivated", "Account reactivated.") : t("mobile.admin.team.deactivatedToast", "Account deactivated — they're signed out.")),
     invalidate,
   });
-  const reset = useAdminMutation(() => teamAdmin.resetPassword(id, {}), {
+  // The returned password lives only in this state (shown once, never cached).
+  const [newPassword, setNewPassword] = useState<string | null>(null);
+  const reset = useAdminMutation((password: string) => teamAdmin.resetPassword(id, password ? { password } : {}), {
     invalidate,
-    onSuccess: (r) =>
-      void confirmAction({
-        title: t("mobile.admin.team.newPasswordTitle", "New password"),
-        message: t("mobile.admin.team.newPasswordMessage", "{password}\n\nCopy it now and share it securely — it won't be shown again.", { password: r.newPassword }),
-        confirmText: t("mobile.admin.team.copied", "I've copied it"),
-        cancelText: t("mobile.admin.team.close", "Close"),
-      }),
+    onSuccess: (r) => setNewPassword(r.newPassword),
   });
   const remove = useAdminMutation((reason: string) => teamAdmin.remove(id, { reason }), { success: t("mobile.admin.team.removed", "Admin removed."), invalidate: [["admin", "team"]], onSuccess: () => router.replace("/admin/team") });
 
@@ -75,7 +70,24 @@ export default function TeamMember() {
     if (reason !== null) remove.mutate(reason);
   };
   const resetPw = async () => {
-    if (await confirmAction({ title: t("mobile.admin.team.resetTitle", "Reset their password?"), message: t("mobile.admin.team.resetMessage", "A new password is generated and shown to you once. Their existing sessions are not signed out."), confirmText: t("mobile.admin.team.reset", "Reset") })) reset.mutate(undefined);
+    // Blank = the server generates a strong one; typed = at least 8 characters.
+    for (;;) {
+      const pw = await promptText({
+        title: isSelf ? t("mobile.admin.team.resetSelfTitle", "Set a new password for yourself?") : t("mobile.admin.team.resetTitle", "Reset their password?"),
+        message: t("mobile.admin.team.resetPrompt", "Type a new password (8+ characters), or leave it blank to generate one. It's shown to you once. Existing sessions stay signed in."),
+        placeholder: t("mobile.admin.team.resetPlaceholder", "Leave blank to generate"),
+        confirmText: t("mobile.admin.team.reset", "Reset"),
+        multiline: false,
+      });
+      if (pw === null) return;
+      const v = pw.trim();
+      if (v && v.length < 8) {
+        toast(t("mobile.admin.team.passwordTooShort", "Password must be at least 8 characters."), "error");
+        continue;
+      }
+      reset.mutate(v);
+      return;
+    }
   };
 
   return (
@@ -117,7 +129,7 @@ export default function TeamMember() {
         </View>
         {isOwner ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          {m.isActive ? (
+          {isSelf ? null : m.isActive ? (
             <Button title={t("mobile.admin.team.deactivate", "Deactivate")} icon="pause-circle-outline" variant="secondary" size="sm" color={a.color} disabled={status.isPending} onPress={() => void deactivate()} />
           ) : (
             <Button title={t("mobile.admin.team.reactivate", "Reactivate")} icon="play-circle-outline" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => status.mutate({ action: "activate" })} />
@@ -162,7 +174,7 @@ export default function TeamMember() {
       </FormSection>
       ) : null}
 
-      {isOwner ? (
+      {isOwner && !isSelf ? (
       <Card color={statusColors.danger} tinted>
         <AppText variant="cardTitle">{t("mobile.admin.team.dangerZone", "Danger zone ⚠️")}</AppText>
         <View style={{ flexDirection: "row" }}>
@@ -170,6 +182,19 @@ export default function TeamMember() {
         </View>
       </Card>
       ) : null}
+
+      {isOwner && isSelf ? (
+        <AppText variant="caption" tone="muted" align="center">
+          {t("mobile.admin.team.selfOwnerNote", "You can't deactivate or remove your own account — another owner has to.")}
+        </AppText>
+      ) : null}
+
+      <OneTimeSecret
+        secret={newPassword}
+        title={t("mobile.admin.team.newPasswordTitle", "New password")}
+        message={t("mobile.admin.team.newPasswordHint", "{name} signs in with {email} and this password:", { name: m.displayName, email: m.email })}
+        onClose={() => setNewPassword(null)}
+      />
     </Page>
   );
 }

@@ -6,7 +6,7 @@
  * Email verification is required (403 otherwise).
  */
 import * as ImagePicker from "expo-image-picker";
-import { ApiError, api, buildUrl, request } from "@/lib/api";
+import { ApiError, api, buildUrl, reportApiError, request } from "@/lib/api";
 import { getT } from "@/lib/i18n";
 import type { Feed } from "@/types/api-types";
 
@@ -112,7 +112,12 @@ export async function uploadMemberVideo(v: PickedVideo, opts: VideoUploadOptions
       done();
       const data = parseUploadReply(xhr.responseText);
       if (xhr.status >= 200 && xhr.status < 300 && data?.id) resolve(data.id);
-      else reject(new ApiError(xhr.status, data?.error ?? `Upload failed (${xhr.status})`, data ? { ...data } : null));
+      else {
+        const error = new ApiError(xhr.status, data?.error ?? `Upload failed (${xhr.status})`, data ? { ...data } : null);
+        // Raw XHR bypasses request(): let 401/needsVerification reach the session handlers too.
+        reportApiError("/api/user/upload/video", error);
+        reject(error);
+      }
     };
     xhr.onerror = () => {
       done();

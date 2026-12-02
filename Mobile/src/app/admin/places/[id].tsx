@@ -18,6 +18,7 @@ import {
 } from "@/features/admin";
 import { PLACE_TYPES } from "@/features/admin/utils/place-types";
 import { useCountries } from "@/features/auth";
+import { openInMaps, PlaceMiniMap } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -131,10 +132,16 @@ export default function PlaceEditor() {
     [p],
   );
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>(EMPTY, loaded);
+  const baseline = loaded ?? EMPTY;
   const states = useAdminQuery(adminKey("states", f.countryId), () => geographyAdmin.states({ countryId: f.countryId }), !!f.countryId);
 
   const lat = f.latitude.trim() ? Number(f.latitude) : null;
   const lng = f.longitude.trim() ? Number(f.longitude) : null;
+  // Coordinates are only sent when the admin typed them: sending the stored
+  // pair back on every save would count as a manual pin and stop the server
+  // re-geocoding an edited address (admin-content.md → Places).
+  const coordsTouched = f.latitude.trim() !== baseline.latitude.trim() || f.longitude.trim() !== baseline.longitude.trim();
+  const sendCoords = lat !== null && lng !== null && (isNew || coordsTouched);
   const badHours = f.hours.some((h) => !h.closed && ((h.opens && !TIME_RE.test(h.opens)) || (h.closes && !TIME_RE.test(h.closes))));
   const blocker = !f.name.trim()
     ? t("mobile.admin.placesNeedName", "Add the place's name.")
@@ -142,6 +149,10 @@ export default function PlaceEditor() {
       ? t("mobile.admin.placesWebsiteInvalid", "The website must start with http:// or https://.")
       : (lat !== null && (Number.isNaN(lat) || lat < -90 || lat > 90)) || (lng !== null && (Number.isNaN(lng) || lng < -180 || lng > 180))
         ? t("mobile.admin.placesCoordsOutOfRange", "Coordinates are out of range.")
+        : (lat === null) !== (lng === null)
+          ? t("mobile.admin.placesCoordsBoth", "Enter both latitude and longitude, or leave both empty.")
+          : lat === 0 && lng === 0
+            ? t("mobile.admin.placesCoordsZero", "0, 0 isn't a real place. Leave both empty to look the address up.")
         : badHours
           ? t("mobile.admin.placesHoursFormat", "Opening hours: use HH:mm.")
           : null;
@@ -156,8 +167,7 @@ export default function PlaceEditor() {
     postcode: orNull(f.postcode),
     countryId: f.countryId || null,
     stateId: f.stateId || null,
-    latitude: lat,
-    longitude: lng,
+    ...(sendCoords ? { latitude: lat, longitude: lng } : {}),
     phone: orNull(f.phone),
     email: orNull(f.email),
     website: orNull(f.website),
@@ -187,8 +197,22 @@ export default function PlaceEditor() {
     success: (r) =>
       r.status === "APPROVED" ? t("mobile.admin.placesApprovedToast", "Approved — it's in the directory 🎉") : t("mobile.admin.placesRejectedToast", "Rejected. The member was told."),
     invalidate,
+    onSuccess: (r) => {
+      // Keep the form's status in step, or the next save would undo the review.
+      const wasDirty = dirty;
+      set("status", r.status);
+      if (!wasDirty) markSaved();
+    },
   });
   const geocode = useAdminMutation(() => placesAdmin.geocode(id), {
+    onSuccess: (r) => {
+      // The form loads once, so copy the new pin in — otherwise the next save
+      // would send the old coordinates back as a manual pin.
+      const wasDirty = dirty;
+      set("latitude", r.latitude !== null ? String(r.latitude) : "");
+      set("longitude", r.longitude !== null ? String(r.longitude) : "");
+      if (!wasDirty) markSaved();
+    },
     success: (r) =>
       r.ok && r.latitude !== null
         ? t("mobile.admin.placesGeocodeFound", "Found it: {lat}, {lng} 📍", { lat: r.latitude.toFixed(4), lng: r.longitude?.toFixed(4) ?? "" })
@@ -210,7 +234,19 @@ export default function PlaceEditor() {
       confirmText: t("mobile.admin.placesReject", "Reject"),
       destructive: true,
     });
-    if (note !== null) review.mutate({ action: "reject", note: note || undefined });
+    if (note !== null) review.mutate({ action: "reject", note: note ? note.slice(0, 2000) : undefined });
+  };
+  const regeocode = async () => {
+    if (
+      p?.latitude != null &&
+      !(await confirmAction({
+        title: t("mobile.admin.placesRegeocodeTitle", "Look the address up again?"),
+        message: t("mobile.admin.placesRegeocodeMessage", "If the lookup fails, the current pin is removed. You can always type coordinates by hand."),
+        confirmText: t("mobile.admin.placesRegeocodeConfirm", "Look it up"),
+      }))
+    )
+      return;
+    geocode.mutate(undefined);
   };
   const del = async () => {
     if (await confirmAction({
@@ -243,7 +279,7 @@ export default function PlaceEditor() {
           status={blocker ?? (dirty ? t("mobile.admin.placesReadyToSave", "Ready to save ✨") : t("mobile.admin.placesNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
             title={isNew ? t("mobile.admin.placesAddPlace", "Add place") : t("mobile.admin.placesSaveChanges", "Save changes")}
-            loadingTitle={t("mobile.admin.placesSaving", "Saving…")}
+            loadingTitle={t("mobile.admin.placesSavingLookup", "Saving… (finding it on the map)")}
             loading={create.isPending || update.isPending}
             disabled={!!blocker || !dirty}
             gradient={[a.strong, a.deep]}
@@ -252,17 +288,22 @@ export default function PlaceEditor() {
         </StickyBar>
       }
     >
-      {p?.status === "PENDING" ? (
-        <Card color={statusColors.warning} tinted>
+      {p?.status === "PENDING" || p?.status === "REJECTED" ? (
+        <Card color={p.status === "PENDING" ? statusColors.warning : statusColors.danger} tinted>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <Icon name="hourglass-top" size={20} color={statusColors.warning} />
+            <Icon name={p.status === "PENDING" ? "hourglass-top" : "block"} size={20} color={p.status === "PENDING" ? statusColors.warning : statusColors.danger} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              {t("mobile.admin.placesWaitingForReview", "Waiting for review")}
+              {p.status === "PENDING" ? t("mobile.admin.placesWaitingForReview", "Waiting for review") : t("mobile.admin.placesRejectedCard", "Rejected — not in the directory")}
             </AppText>
           </View>
+          {p.submitterSnapshot ? (
+            <AppText variant="caption" tone="muted">
+              {t("mobile.admin.placesSubmittedBy", "Submitted by {name}", { name: p.submitterSnapshot })}
+            </AppText>
+          ) : null}
           <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
             <Button title={t("mobile.admin.placesApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
-            <Button title={t("mobile.admin.placesReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} />
+            {p.status === "PENDING" ? <Button title={t("mobile.admin.placesReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} /> : null}
           </View>
         </Card>
       ) : null}
@@ -300,6 +341,11 @@ export default function PlaceEditor() {
                 { value: "CLOSED", label: t("mobile.admin.placesFilterClosed", "Closed") },
               ]}
               onChange={(v) => set("status", v)}
+              hint={
+                p && p.status !== "APPROVED" && f.status === "APPROVED"
+                  ? t("mobile.admin.placesUseApproveHint", "Use Approve above instead: it notifies the member and opens the place's chat room.")
+                  : undefined
+              }
             />
           </View>
         </View>
@@ -309,24 +355,25 @@ export default function PlaceEditor() {
           value={f.about}
           onChangeText={(v) => set("about", v)}
           multiline
-          placeholder={t("mobile.admin.placesAboutPlaceholder", "Longer description (Markdown)")} style={{ minHeight: 140, textAlignVertical: "top", paddingVertical: spacing.md }} />
+          placeholder={t("mobile.admin.placesAboutPlaceholder", "Longer description (Markdown)")} maxLength={20000} style={{ minHeight: 140, textAlignVertical: "top", paddingVertical: spacing.md }} />
         <TextField
           label={t("mobile.admin.placesNeeds", "What they need")}
           value={f.needs}
           onChangeText={(v) => set("needs", v)}
+          maxLength={4000}
           multiline
           placeholder={t("mobile.admin.placesNeedsPlaceholder", "Volunteers, tinned food, blankets…")}
         />
       </FormSection>
 
       <FormSection step={2} title={t("mobile.admin.placesSectionWhere", "Where")} color={a.strong}>
-        <TextField label={t("mobile.admin.placesAddress", "Address")} value={f.addressLine} onChangeText={(v) => set("addressLine", v)} leading={<Icon name="place" size={20} />} />
+        <TextField label={t("mobile.admin.placesAddress", "Address")} value={f.addressLine} onChangeText={(v) => set("addressLine", v)} maxLength={300} leading={<Icon name="place" size={20} />} />
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 2, minWidth: 180 }}>
-            <TextField label={t("mobile.admin.placesCity", "City")} value={f.city} onChangeText={(v) => set("city", v)} />
+            <TextField label={t("mobile.admin.placesCity", "City")} value={f.city} onChangeText={(v) => set("city", v)} maxLength={120} />
           </View>
           <View style={{ flex: 1, minWidth: 120 }}>
-            <TextField label={t("mobile.admin.placesPostcode", "Postcode")} value={f.postcode} onChangeText={(v) => set("postcode", v)} autoCapitalize="characters" />
+            <TextField label={t("mobile.admin.placesPostcode", "Postcode")} value={f.postcode} onChangeText={(v) => set("postcode", v)} autoCapitalize="characters" maxLength={30} />
           </View>
         </View>
         <SelectField
@@ -377,6 +424,15 @@ export default function PlaceEditor() {
             />
           </View>
         </View>
+        {lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? (
+          <PlaceMiniMap
+            latitude={lat}
+            longitude={lng}
+            name={f.name || t("mobile.admin.placesThisPlace", "This place")}
+            color={a.strong}
+            onPress={() => void openInMaps({ latitude: lat, longitude: lng, name: f.name, addressLine: f.addressLine, city: f.city, postcode: f.postcode })}
+          />
+        ) : null}
         {p ? (
           <View style={{ gap: spacing.xs }}>
             <AppText variant="caption" tone={p.geocodeError ? "danger" : "muted"}>
@@ -388,7 +444,7 @@ export default function PlaceEditor() {
             </AppText>
             <Button
               title={t("mobile.admin.placesFindOnMap", "Find on map again")}
-              icon="my-location" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={geocode.isPending} onPress={() => geocode.mutate(undefined)} style={{ alignSelf: "flex-start" }} />
+              icon="my-location" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={geocode.isPending} onPress={() => void regeocode()} style={{ alignSelf: "flex-start" }} />
           </View>
         ) : (
           <AppText variant="caption" tone="muted">
@@ -398,13 +454,13 @@ export default function PlaceEditor() {
       </FormSection>
 
       <FormSection step={3} title={t("mobile.admin.placesSectionContact", "Contact")} color={a.strong}>
-        <TextField label={t("mobile.admin.placesPhone", "Phone")} value={f.phone} onChangeText={(v) => set("phone", v)} keyboardType="phone-pad" leading={<Icon name="phone" size={20} />} />
+        <TextField label={t("mobile.admin.placesPhone", "Phone")} value={f.phone} onChangeText={(v) => set("phone", v)} keyboardType="phone-pad" maxLength={40} leading={<Icon name="phone" size={20} />} />
         <TextField
           label={t("mobile.admin.placesEmail", "Email")}
-          value={f.email} onChangeText={(v) => set("email", v)} keyboardType="email-address" autoCapitalize="none" leading={<Icon name="mail-outline" size={20} />} />
+          value={f.email} onChangeText={(v) => set("email", v)} keyboardType="email-address" autoCapitalize="none" maxLength={200} leading={<Icon name="mail-outline" size={20} />} />
         <TextField
           label={t("mobile.admin.placesWebsite", "Website")}
-          value={f.website} onChangeText={(v) => set("website", v)} keyboardType="url" autoCapitalize="none" placeholder="https://…" leading={<Icon name="language" size={20} />} />
+          value={f.website} onChangeText={(v) => set("website", v)} keyboardType="url" autoCapitalize="none" maxLength={500} placeholder="https://…" leading={<Icon name="language" size={20} />} />
       </FormSection>
 
       <FormSection step={4} title={t("mobile.admin.placesSectionHours", "Opening hours")} color={a.strong}>

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import {
   canOpenSettings,
+  countryLabel,
   FILTER_SETS_MAX,
   isPlaceType,
   LocationNotice,
@@ -83,6 +84,13 @@ export default function PlacesDirectory() {
   };
 
   const stateOptions = states.data ?? [];
+  const countryOptions = useMemo(
+    () =>
+      (countries.data ?? [])
+        .map((c) => ({ value: c.id, label: countryLabel(c, t.locale), emoji: c.emojiFlag }))
+        .sort((x, y) => x.label.localeCompare(y.label, t.locale)),
+    [countries.data, t.locale],
+  );
   const advancedCount = [donorOnly, !!countryId, !!stateId, !!city.trim()].filter(Boolean).length;
   const filtered = !!(types.length || donorOnly || countryId || stateId || city.trim() || search.trim());
 
@@ -167,7 +175,7 @@ export default function PlacesDirectory() {
       <SelectField
         label={t("mobile.places.country", "Country")}
         value={countryId}
-        options={(countries.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emojiFlag }))}
+        options={countryOptions}
         onChange={changeCountry}
         onClear={() => changeCountry("")}
         clearLabel={t("mobile.places.anyCountry", "Any country")}

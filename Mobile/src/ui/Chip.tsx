@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, useTheme } from "@/theme";
+import { alpha, hitSlopFor, readableText, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
 
@@ -10,53 +10,69 @@ export interface ChipProps {
   color: string;
   /** Fill used when active (must carry white text). Defaults to `color`. */
   activeColor?: string;
-  /** Text colour when inactive (readable variant of `color`). */
+  /** Text colour when inactive (readable variant of `color`). Defaults to a readable shade of `color`. */
   textColor?: string;
   active?: boolean;
   emoji?: string;
+  /** Shows a 7px colour dot before the label (instead of an emoji). */
+  dot?: boolean;
   count?: number;
   /** Shows a ✕ inside the pill to clear the selection. */
   onClear?: () => void;
   onPress?: () => void;
+  disabled?: boolean;
 }
 
+const HEIGHT = 34;
+
 /** Filter / choice pill (Design.md §6). */
-export function Chip({ label, color, activeColor, textColor, active = false, emoji, count, onClear, onPress }: ChipProps) {
-  const { colors, spacing, radius } = useTheme();
+export function Chip({ label, color, activeColor, textColor, active = false, emoji, dot, count, onClear, onPress, disabled }: ChipProps) {
+  const { colors, spacing, radius, scheme, typography, motion, tint } = useTheme();
   const t = useT();
   const fill = activeColor ?? color;
-  const fg = active ? colors.onHero : textColor ?? color;
+  // Vivid area colours can be too light (or dark) for 13pt text; nudge them to AA when no textColor is given.
+  const readable = textColor ?? readableText(color, scheme);
+  const fg = active ? colors.onHero : readable;
+  const slop = hitSlopFor(HEIGHT);
 
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      accessibilityState={{ selected: active, disabled: !!disabled }}
       accessibilityLabel={count !== undefined ? `${label}, ${count}` : label}
-      hitSlop={spacing.xs}
+      hitSlop={{ top: slop, bottom: slop, left: spacing.xxs, right: spacing.xxs }}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.xs + spacing.xxs,
         paddingHorizontal: spacing.md,
         paddingVertical: 7,
-        minHeight: 34,
+        minHeight: HEIGHT,
         borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: active ? fill : alpha(color, "55"),
-        backgroundColor: active ? fill : alpha(color, "12"),
-        transform: [{ scale: pressed ? 0.97 : 1 }],
+        borderColor: active ? fill : alpha(color, tint.borderStrong),
+        backgroundColor: active ? fill : alpha(color, tint.chip),
+        opacity: disabled ? motion.disabledOpacity : 1,
+        transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
       })}
     >
-      {emoji ? <AppText style={{ fontSize: 14, lineHeight: 18 }}>{emoji}</AppText> : null}
-      <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: "700", color: fg }}>{label}</AppText>
+      {emoji ? (
+        <AppText style={{ fontSize: 14, lineHeight: 18 }} accessibilityElementsHidden importantForAccessibility="no">
+          {emoji}
+        </AppText>
+      ) : dot ? (
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: active ? colors.onHero : color }} />
+      ) : null}
+      <AppText style={[typography.chip, { color: fg }]}>{label}</AppText>
       {count !== undefined ? (
         <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "600", color: active ? colors.onHeroMuted : colors.textMuted }}>
           {count}
         </AppText>
       ) : null}
       {onClear ? (
-        <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={t("mobile.ui.clearLabel", "Clear {label}", { label })} hitSlop={spacing.sm}>
+        <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={t("mobile.ui.clearLabel", "Clear {label}", { label })} hitSlop={hitSlopFor(16)}>
           <View>
             <Icon name="close" size={16} color={fg} />
           </View>

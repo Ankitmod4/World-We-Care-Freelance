@@ -50,8 +50,11 @@ export interface CategoryOption {
   count?: number;
 }
 
-/** Horizontal "All + categories" chip row. `value` is the category slug ("" = all). */
-export function CategoryChips({ options, value, onChange, palette }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; palette: { color: string; strong: string; text: string } }) {
+/**
+ * Horizontal "All + categories" chip row. `value` is the category slug ("" = all).
+ * `emptyLabel` is shown instead of a zero count (e.g. "Nothing yet") when given.
+ */
+export function CategoryChips({ options, value, onChange, palette, emptyLabel }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; palette: { color: string; strong: string; text: string }; emptyLabel?: string }) {
   const { spacing } = useTheme();
   const t = useT();
   if (!options.length) return null;
@@ -61,7 +64,7 @@ export function CategoryChips({ options, value, onChange, palette }: { options: 
       {options.map((c) => (
         <Chip
           key={c.slug}
-          label={`${c.emoji ? `${c.emoji} ` : ""}${c.name}${c.count ? ` · ${c.count}` : ""}`}
+          label={`${c.emoji ? `${c.emoji} ` : ""}${c.name}${c.count ? ` · ${c.count}` : c.count === 0 && emptyLabel ? ` · ${emptyLabel}` : ""}`}
           active={value === c.slug}
           onPress={() => onChange(value === c.slug ? "" : c.slug)}
           color={palette.color}

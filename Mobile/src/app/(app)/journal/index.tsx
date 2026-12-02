@@ -48,7 +48,18 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
     });
     share.mutate(
       { id: entry.id, isAnonymous: anonymous },
-      { onSuccess: () => toast(t("mobile.journal.shared", "Shared on the feed 💛"), "success"), onError: (e) => toast(errorMessage(e), "error") },
+      {
+        onSuccess: async ({ postId }) => {
+          const view = await confirmAction({
+            title: t("mobile.journal.shared", "Shared on the feed 💛"),
+            message: t("mobile.journal.sharedMessage", "A copy of this entry is now a post. Your journal entry stays private."),
+            confirmText: t("mobile.journal.viewPost", "View post"),
+            cancelText: t("mobile.journal.notNow", "Not now"),
+          });
+          if (view) router.push({ pathname: "/post/[id]", params: { id: postId } });
+        },
+        onError: (e) => toast(errorMessage(e), "error"),
+      },
     );
   };
 
@@ -79,9 +90,19 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
           textColor={a.text}
           onPress={() => router.push({ pathname: "/journal/entry", params: { id: entry.id } })}
         />
-        {!entry.sharedPostId ? (
+        {entry.sharedPostId ? (
+          <Button
+            title={t("mobile.journal.viewPost", "View post")}
+            icon="open-in-new"
+            variant="tonal"
+            size="sm"
+            color={a.color}
+            textColor={a.text}
+            onPress={() => router.push({ pathname: "/post/[id]", params: { id: entry.sharedPostId ?? "" } })}
+          />
+        ) : (
           <Button title={t("mobile.journal.share", "Share")} icon="ios-share" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={share.isPending} onPress={() => void onShare()} />
-        ) : null}
+        )}
         <Button title={t("mobile.journal.delete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void onDelete()} />
       </View>
     </Card>

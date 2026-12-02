@@ -20,7 +20,7 @@ export const dmKeys = {
   poll: (userId: string) => ["dm", "poll", userId] as const,
 };
 
-/** Native has no EventSource: poll the newest page of the open thread instead (deletes in it are picked up too). */
+/** Native has no EventSource: poll the newest page of the open thread instead (deletes in it and the typing state are picked up too). */
 const THREAD_POLL_MS = 4000;
 /** Badge counts (spec: 15–30 s in the foreground). */
 const UNREAD_POLL_MS = 20_000;
@@ -241,6 +241,8 @@ export function useDmThread(userId: string) {
     queryFn: async ({ signal }) => {
       const latest = await dmApi.thread(userId, undefined, signal);
       applyLatest(qc, userId, latest);
+      // No stream on native: the thread GET carries the typing state too.
+      setTyping(latest.otherTyping === true);
       return latest.messages.length;
     },
     enabled: !!userId && query.isSuccess && focused && !live,

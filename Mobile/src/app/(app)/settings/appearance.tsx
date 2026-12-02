@@ -115,6 +115,9 @@ export default function AppearanceScreen() {
                   </AppText>
                   {active ? <Icon name="check-circle" size={16} color={th.swatch} /> : null}
                 </View>
+                <AppText variant="caption" tone="muted" numberOfLines={2}>
+                  {t.msg(th.blurb)}
+                </AppText>
               </Pressable>
             );
           })}

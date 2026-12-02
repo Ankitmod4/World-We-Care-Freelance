@@ -7,3 +7,4 @@ export { MessageActionSheet, type MessageAction, type MessageActionSheetProps } 
 export { Composer, type ComposerProps } from "./components/Composer";
 export { CrisisHelpSheet, type CrisisHelpSheetProps } from "./components/CrisisHelpSheet";
 export { PinnedBar } from "./components/PinnedBar";
+export { RoomRulesSheet } from "./components/RoomRulesSheet";

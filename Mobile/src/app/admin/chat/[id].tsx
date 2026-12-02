@@ -36,6 +36,7 @@ type MsgFilter = NonNullable<AdminCore.AdminChatMessagesQuery["status"]>;
 
 interface Form {
   name: string;
+  slug: string;
   description: string;
   tier: AdminCore.AdminChatTier;
   status: AdminCore.AdminChatRoomStatus;
@@ -49,7 +50,7 @@ interface Form {
   slowModeSeconds: string;
   rulesText: string;
 }
-const EMPTY: Form = { name: "", description: "", tier: "PUBLIC", status: "ACTIVE", categoryId: "", countryId: "", emoji: "", color: "", allowAnonymous: false, isFeatured: false, sortOrder: "0", slowModeSeconds: "0", rulesText: "" };
+const EMPTY: Form = { name: "", slug: "", description: "", tier: "PUBLIC", status: "ACTIVE", categoryId: "", countryId: "", emoji: "", color: "", allowAnonymous: true, isFeatured: false, sortOrder: "0", slowModeSeconds: "0", rulesText: "" };
 
 const TIERS: readonly { value: AdminCore.AdminChatTier; label: Msg; hint: Msg }[] = [
   { value: "PUBLIC", label: msg("mobile.admin.chat.tierPublic", "Public"), hint: msg("mobile.admin.chat.tierPublicHint", "Anyone can read and post without joining.") },
@@ -66,14 +67,24 @@ const MSG_FILTER_LABEL: Record<MsgFilter, Msg> = {
   removed: msg("mobile.admin.chat.filterRemoved", "Removed"),
 };
 
+type MemberFilter = NonNullable<AdminCore.AdminChatMembersQuery["status"]>;
+const MEMBER_FILTER_LABEL: Record<MemberFilter, Msg> = {
+  all: msg("mobile.admin.chat.filterAll", "All"),
+  pending: msg("mobile.admin.chat.filterPending", "Pending"),
+  active: msg("mobile.admin.chat.filterActive", "Active"),
+  banned: msg("mobile.admin.chat.filterBanned", "Banned"),
+};
+
 function Members({ roomId }: { roomId: string }) {
   const { colors, spacing } = useTheme();
   const t = useT();
   const a = useArea("search");
-  const key = adminKey("chat-members", roomId);
-  const q = useAdminQuery(key, () => chatAdmin.members(roomId));
-  const upd = useAdminMutation(({ mid, b }: { mid: string; b: AdminCore.AdminChatMemberUpdateRequest }) => chatAdmin.updateMember(roomId, mid, b), { success: t("mobile.admin.chat.memberUpdated", "Member updated."), invalidate: [key, ["admin", "chat-room", roomId]] });
-  const rm = useAdminMutation((mid: string) => chatAdmin.removeMember(roomId, mid), { success: t("mobile.admin.chat.memberRemoved", "Removed from the room."), invalidate: [key] });
+  const [filter, setFilter] = useState<MemberFilter>("all");
+  const key = adminKey("chat-members", roomId, filter);
+  const q = useAdminQuery(key, () => chatAdmin.members(roomId, { status: filter }));
+  const invalidate = [["admin", "chat-members", roomId], ["admin", "chat-room", roomId]];
+  const upd = useAdminMutation(({ mid, b }: { mid: string; b: AdminCore.AdminChatMemberUpdateRequest }) => chatAdmin.updateMember(roomId, mid, b), { success: t("mobile.admin.chat.memberUpdated", "Member updated."), invalidate });
+  const rm = useAdminMutation((mid: string) => chatAdmin.removeMember(roomId, mid), { success: t("mobile.admin.chat.memberRemoved", "Removed from the room."), invalidate });
   const members = q.data?.members ?? [];
 
   const ban = async (m: AdminCore.AdminChatMember) => {
@@ -81,10 +92,20 @@ function Members({ roomId }: { roomId: string }) {
     if (reason !== null) upd.mutate({ mid: m.id, b: { status: "BANNED", reason: reason || undefined } });
   };
 
-  if (q.isPending) return <LoadingView />;
-  if (!members.length) return <EmptyState emoji="👥" title={t("mobile.admin.chat.noMembers", "No members yet")} message={t("mobile.admin.chat.noMembersHint", "People who join or post show up here.")} color={a.color} />;
   return (
     <View style={{ gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+        {(["all", "pending", "active", "banned"] as const).map((f) => (
+          <Chip key={f} label={t.msg(MEMBER_FILTER_LABEL[f])} color={a.color} activeColor={a.strong} textColor={a.text} active={filter === f} onPress={() => setFilter(f)} />
+        ))}
+      </View>
+      {q.isPending ? (
+        <LoadingView />
+      ) : q.isError && !q.data ? (
+        <ErrorView error={q.error} onRetry={() => void q.refetch()} />
+      ) : !members.length ? (
+        <EmptyState emoji="👥" title={filter === "all" ? t("mobile.admin.chat.noMembers", "No members yet") : t("mobile.admin.chat.noMembersFiltered", "Nobody here")} message={t("mobile.admin.chat.noMembersHint", "People who join or post show up here.")} color={a.color} />
+      ) : null}
       {members.map((m) => (
         <Card key={m.id}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
@@ -166,6 +187,8 @@ function Messages({ roomId }: { roomId: string }) {
       </AppText>
       {q.isPending ? (
         <LoadingView />
+      ) : q.isError && !q.data ? (
+        <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       ) : messages.length === 0 ? (
         <EmptyState emoji="💬" title={t("mobile.admin.chat.noMessages", "No messages here")} message={t("mobile.admin.chat.noMessagesHint", "Try another filter.")} color={a.color} />
       ) : (
@@ -229,6 +252,7 @@ export default function ChatRoomAdmin() {
       r
         ? {
             name: r.name,
+            slug: r.slug,
             description: r.description ?? "",
             tier: r.tier,
             status: r.status,
@@ -271,8 +295,11 @@ export default function ChatRoomAdmin() {
         ? t("mobile.admin.chat.slowModeInvalid", "Slow mode must be 0 or more seconds.")
         : null;
 
+  const slug = f.slug.trim();
   const body: AdminCore.AdminChatRoomInput = {
     name: f.name.trim(),
+    // Blank = from the name. Only sent when it changed (the server re-slugifies and keeps it unique).
+    ...(slug && slug !== r?.slug ? { slug } : {}),
     description: orNull(f.description),
     tier: f.tier,
     status: f.status,
@@ -339,6 +366,15 @@ export default function ChatRoomAdmin() {
                 <TitleInput label={t("mobile.admin.chat.name", "Name")} placeholder={t("mobile.admin.chat.namePlaceholder", "Room name")} value={f.name} onChangeText={(v) => set("name", v)} color={a.color} />
               </View>
             </View>
+            <TextField
+              label={t("mobile.admin.chat.slug", "Link name (slug)")}
+              value={f.slug}
+              onChangeText={(v) => set("slug", v.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+              placeholder={t("mobile.admin.chat.slugPlaceholder", "From the name")}
+              autoCapitalize="none"
+              autoCorrect={false}
+              hint={isNew ? t("mobile.admin.chat.slugHintNew", "Optional. Made from the name when blank.") : t("mobile.admin.chat.slugHint", "Changing it breaks old links to this room.")}
+            />
             <TextField label={t("mobile.admin.chat.description", "Description")} value={f.description} onChangeText={(v) => set("description", v)} multiline placeholder={t("mobile.admin.chat.descriptionPlaceholder", "What's this room for?")} />
             <TextField label={t("mobile.admin.chat.rules", "Rules")} value={f.rulesText} onChangeText={(v) => set("rulesText", v)} multiline placeholder={t("mobile.admin.chat.rulesPlaceholder", "Shown at the top of the room")} style={{ minHeight: 100, textAlignVertical: "top", paddingVertical: spacing.md }} />
           </FormSection>

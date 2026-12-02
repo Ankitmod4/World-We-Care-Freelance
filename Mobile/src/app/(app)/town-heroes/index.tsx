@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import { CategoryChips } from "@/features/content";
 import { HeroCard, HeroTile, useHeroCategories, useHeroes, useHeroHighlights } from "@/features/heroes";
-import { useDebounced } from "@/features/places";
+import { countryLabel, useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, SelectField } from "@/ui";
@@ -22,6 +22,13 @@ export default function TownHeroesScreen() {
   const q = useDebounced(search.trim(), 300);
 
   const countries = useCountries();
+  const countryOptions = useMemo(
+    () =>
+      (countries.data ?? [])
+        .map((c) => ({ value: c.id, label: countryLabel(c, t.locale), emoji: c.emojiFlag }))
+        .sort((x, y) => x.label.localeCompare(y.label, t.locale)),
+    [countries.data, t.locale],
+  );
   const cats = useHeroCategories(countryId);
   const highlights = useHeroHighlights(countryId);
   const list = useHeroes({ category, q, countryId });
@@ -63,7 +70,7 @@ export default function TownHeroesScreen() {
           <SelectField
             label={t("mobile.heroes.country", "Country")}
             value={countryId}
-            options={(countries.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emojiFlag }))}
+            options={countryOptions}
             onChange={setCountryId}
             onClear={() => setCountryId("")}
             clearLabel={t("mobile.heroes.everywhere", "Everywhere")}

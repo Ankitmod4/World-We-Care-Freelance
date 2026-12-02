@@ -28,7 +28,7 @@ export default function PlaceReports() {
       message: t("mobile.admin.placesReportNoteMessage", "Saved on the report for the team (the reporter isn't notified)."),
       confirmText: action === "resolve" ? t("mobile.admin.placesReportResolve", "Resolve") : t("mobile.admin.placesReportDismiss", "Dismiss"),
     });
-    if (note !== null) act.mutate({ id: r.id, b: { action, resolution: note || undefined } });
+    if (note !== null) act.mutate({ id: r.id, b: { action, resolution: note ? note.slice(0, 2000) : undefined } });
   };
 
   return (
@@ -61,10 +61,13 @@ export default function PlaceReports() {
               {r.reporterSnapshot ? t("mobile.admin.placesReportBy", " · by {name}", { name: r.reporterSnapshot }) : ""}
             </AppText>
           </View>
-          <AppText variant="cardTitle">
-            {r.place.name}
-            {r.place.city ? ` · ${r.place.city}` : ""}
-          </AppText>
+          <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center", flexWrap: "wrap" }}>
+            <AppText variant="cardTitle" style={{ flexShrink: 1 }}>
+              {r.place.name}
+              {r.place.city ? ` · ${r.place.city}` : ""}
+            </AppText>
+            <StatusPill label={t("mobile.admin.placesReportPlaceStatus", "Place: {status}", { status: humanize(r.place.status) })} color={statusColor(r.place.status)} />
+          </View>
           {r.notes ? <AppText tone="muted">“{r.notes}”</AppText> : null}
           {r.resolution ? (
             <AppText variant="caption" tone="muted">

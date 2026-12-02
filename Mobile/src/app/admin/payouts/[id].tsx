@@ -1,11 +1,14 @@
+import { useEffect } from "react";
 import { Platform, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, formatMoney, humanize, moneyAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { useQueryClient } from "@tanstack/react-query";
+import { adminKey, copyWithToast, formatMoney, humanize, moneyAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { isApiError } from "@/lib/api";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, ErrorView, Icon, LoadingView, Page, promptText, StatTile, StatusPill } from "@/ui";
+import { AppText, Button, Card, ErrorView, Icon, IconButton, LoadingView, Page, promptText, StatTile, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 /** Human labels for the decrypted payout details. */
@@ -34,10 +37,21 @@ export default function PayoutDetail() {
   const key = adminKey("payout", id);
   // Viewing decrypts the payout details and is written to the audit log; it's never cached for long.
   const q = useAdminQuery(key, () => moneyAdmin.payout(id));
-  const act = useAdminMutation((b: AdminCore.AdminPayoutActionRequest) => moneyAdmin.payoutAction(id, b), {
-    success: t("mobile.admin.payouts.updated", "Payout updated ✅"),
-    invalidate: [key, ["admin", "payouts"]],
-  });
+  const qc = useQueryClient();
+  // The decrypted bank/PayPal details must not outlive this screen.
+  useEffect(() => () => qc.removeQueries({ queryKey: key }), [qc, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const act = useAdminMutation(
+    (b: AdminCore.AdminPayoutActionRequest) =>
+      moneyAdmin.payoutAction(id, b).catch((e: unknown) => {
+        // 409 = someone else already actioned it: show the current state.
+        if (isApiError(e) && e.status === 409) void q.refetch();
+        throw e;
+      }),
+    {
+      success: t("mobile.admin.payouts.updated", "Payout updated ✅"),
+      invalidate: [key, ["admin", "payouts"]],
+    },
+  );
 
   if (q.isPending) return <LoadingView />;
   const d = q.data;
@@ -51,7 +65,9 @@ export default function PayoutDetail() {
   };
   const paid = async () => {
     const ref = await promptText({ title: t("mobile.admin.payouts.markPaidTitle", "Mark as paid"), message: t("mobile.admin.payouts.markPaidMessage", "Confirm you sent {amount}. Add the transfer reference (optional, max 160).", { amount: formatMoney(p.netCents, cur) }), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid"), multiline: false });
-    if (ref !== null) act.mutate({ action: "paid", externalRef: ref.slice(0, 160) || undefined });
+    if (ref === null) return;
+    const note = await promptText({ title: t("mobile.admin.payouts.noteTitle", "Note for the team"), message: t("mobile.admin.payouts.noteMessage", "Optional, internal only (max 2000)."), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid") });
+    if (note !== null) act.mutate({ action: "paid", externalRef: ref.trim().slice(0, 160) || undefined, adminNote: note.trim().slice(0, 2000) || undefined });
   };
   const reject = async () => {
     const reason = await promptText({ title: t("mobile.admin.payouts.rejectTitle", "Reject this payout?"), message: t("mobile.admin.payouts.rejectMessage", "The member sees this reason and the amount returns to their balance."), confirmText: t("mobile.admin.payouts.reject", "Reject"), destructive: true, required: true });
@@ -108,13 +124,14 @@ export default function PayoutDetail() {
         </View>
         {details.length ? (
           details.map(([k, v]) => (
-            <View key={k} style={{ flexDirection: "row", gap: spacing.md, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borderSoft }}>
+            <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borderSoft }}>
               <AppText variant="caption" tone="muted" style={{ width: 130 }}>
                 {DETAIL_LABELS[k] ? t.msg(DETAIL_LABELS[k]) : k}
               </AppText>
               <AppText selectable style={{ flex: 1, fontWeight: "600", fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" }}>
                 {String(v)}
               </AppText>
+              <IconButton icon="content-copy" label={t("mobile.admin.payouts.copyField", "Copy {field}", { field: DETAIL_LABELS[k] ? t.msg(DETAIL_LABELS[k]) : k })} onPress={() => void copyWithToast(String(v))} />
             </View>
           ))
         ) : (

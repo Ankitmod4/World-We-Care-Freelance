@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { adminKey, ROLE_LABEL, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, OneTimeSecret, ROLE_LABEL, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
-import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
 import {
@@ -43,17 +42,14 @@ export default function AdminTeam() {
   const [page, setPage] = useState(1);
   const canManage = useAdminCan("manageTeam");
   const [invite, setInvite] = useState<{ email: string; displayName: string; password: string; role: Role } | null>(null);
+  // The one-time password the invite returns; kept only in this state, never cached.
+  const [created, setCreated] = useState<{ name: string; email: string; password: string } | null>(null);
   const list = useAdminQuery(adminKey("team", q.trim(), role, status, page), () => teamAdmin.list({ q: q.trim() || undefined, role, status, page, perPage: 25 }));
   const create = useAdminMutation(teamAdmin.create, {
     invalidate: [["admin", "team"]],
     onSuccess: (r) => {
       setInvite(null);
-      void confirmAction({
-        title: t("mobile.admin.team.createdTitle", "{name} can sign in now", { name: r.item.displayName }),
-        message: t("mobile.admin.team.createdMessage", "Their password is:\n\n{password}\n\nCopy it now and share it securely — it won't be shown again.", { password: r.initialPassword }),
-        confirmText: t("mobile.admin.team.copied", "I've copied it"),
-        cancelText: t("mobile.admin.team.close", "Close"),
-      });
+      setCreated({ name: r.item.displayName, email: r.item.email, password: r.initialPassword });
     },
   });
   const d = list.data;
@@ -184,6 +180,13 @@ export default function AdminTeam() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <OneTimeSecret
+        secret={created?.password ?? null}
+        title={t("mobile.admin.team.createdTitle", "{name} can sign in now", { name: created?.name ?? "" })}
+        message={t("mobile.admin.team.createdHint", "They sign in with {email} and this password:", { email: created?.email ?? "" })}
+        onClose={() => setCreated(null)}
+      />
     </>
   );
 }

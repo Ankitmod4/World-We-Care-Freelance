@@ -43,6 +43,15 @@ const sky = {
     glass: "rgba(255,255,255,0.75)",
     glassOnMedia: "rgba(0,0,0,0.32)",
     scrim: "rgba(0,0,0,0.55)",
+    /** Bottom of a photo scrim (Design.md §4: transparent → rgba(0,0,0,0.85–0.9)). */
+    scrimStrong: "rgba(0,0,0,0.88)",
+    /** Design.md role aliases: `bg` = page ground, `surfaceAlt` = wells / tracks. */
+    bg: "#f8fafc",
+    surfaceAlt: "#f8fafc",
+    /** Keyboard focus ring (web). */
+    focusRing: "#1777b8",
+    /** Shadow colour, only used with `elevation`. */
+    shadow: "#0f172a",
   },
   dark: {
     brand: "#5ca5e1",
@@ -81,6 +90,11 @@ const sky = {
     glass: "rgba(255,255,255,0.08)",
     glassOnMedia: "rgba(0,0,0,0.32)",
     scrim: "rgba(0,0,0,0.6)",
+    scrimStrong: "rgba(0,0,0,0.9)",
+    bg: "#0b0d14",
+    surfaceAlt: "#1c2030",
+    focusRing: "#92cbfb",
+    shadow: "#000000",
   },
 } as const;
 
@@ -91,7 +105,72 @@ export const palettes: Record<ColorScheme, ThemeColors> = sky;
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 
-export const radius = { sm: 6, md: 10, lg: 14, xl: 20, xxl: 28, pill: 999 } as const;
+/**
+ * Corner radii (Design.md §3): pill 999 (pills, chips, segmented controls),
+ * lg 14 (buttons, inputs, stat tiles), card 18 (cards, empty states; 16–22),
+ * tile 12 (small tiles, thumbnails, swatches, date tiles).
+ */
+export const radius = { sm: 6, md: 10, tile: 12, lg: 14, card: 18, xl: 20, xxl: 28, pill: 999 } as const;
+
+/** Minimum touch target (Design.md §14). Use `hitSlopFor(size)` on smaller controls. */
+export const MIN_TOUCH = 44;
+
+/** Even hit-slop that grows a `size`-pt control to at least 44pt. */
+export function hitSlopFor(size: number): number {
+  return Math.max(0, Math.ceil((MIN_TOUCH - size) / 2));
+}
+
+/** Emoji sizes used on cards, tiles, empty states and heroes (see `Emoji`). */
+export const emojiSize = { xs: 12, sm: 16, md: 20, lg: 26, xl: 40, xxl: 48 } as const;
+
+/**
+ * Motion (Design.md §12): calm, slow, optional. Entrances fade + rise 16 over
+ * ~450ms; press feedback scales 0.96–0.99. Respect Reduce Motion
+ * (`useReducedMotion()`) and use the native driver for opacity / transform.
+ */
+export const motion = {
+  duration: { fast: 150, base: 250, entrance: 450, twinkle: 1200, toast: 3200 },
+  rise: 16,
+  pressScale: { button: 0.98, card: 0.985, pill: 0.97, icon: 0.96 },
+  disabledOpacity: 0.55,
+} as const;
+
+/**
+ * Elevation. Design.md is flat (1px borders, no card shadows); shadows are only
+ * for things that float over content: toasts, sheets, floating buttons.
+ * Pair with `shadowColor: colors.shadow`.
+ */
+export const elevation = {
+  none: { shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 }, elevation: 0 },
+  sm: { shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  md: { shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  lg: { shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+} as const;
+
+/** Opacity suffixes for `alpha(color, tint.x)` (Design.md §2). */
+export const tint = {
+  /** Very soft background wash (0D–14). */
+  wash: "0D",
+  washStrong: "14",
+  /** Empty-state fill. */
+  empty: "0F",
+  /** Inactive chip fill. */
+  chip: "12",
+  /** Small action pill fill. */
+  action: "1A",
+  /** Tinted pill / icon-square background (1F–26). */
+  pill: "1F",
+  pillStrong: "26",
+  /** Status pill background. */
+  status: "22",
+  /** Tinted border (40–55). */
+  border: "40",
+  borderStrong: "55",
+  /** Dashed empty-state border. */
+  dashed: "66",
+  /** Pressed card border. */
+  pressed: "AA",
+} as const;
 
 export const typography = {
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
@@ -107,6 +186,22 @@ export const typography = {
   caption: { fontSize: 13, lineHeight: 18, fontWeight: "400" },
   /** Micro label: 11 bold, used UPPERCASE with letter spacing. */
   micro: { fontSize: 11, lineHeight: 14, fontWeight: "700", letterSpacing: 0.7 },
+  /** Hero title on a photo / gradient (22–27 bold white; never truncate). */
+  hero: { fontSize: 24, lineHeight: 30, fontWeight: "700" },
+  /** Empty-state title: 17 bold. */
+  emptyTitle: { fontSize: 17, lineHeight: 22, fontWeight: "700" },
+  /** Stat value (16–22 bold); add fontVariant ["tabular-nums"]. */
+  stat: { fontSize: 18, lineHeight: 22, fontWeight: "700" },
+  /** Lede / summary / pull quote: 17 italic. */
+  lede: { fontSize: 17, lineHeight: 25, fontWeight: "400", fontStyle: "italic" },
+  /** Form field label: 13 semibold, shown muted. */
+  fieldLabel: { fontSize: 13, lineHeight: 18, fontWeight: "600" },
+  /** Chip / small action pill label: 13 bold. */
+  chip: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
+  /** Status / badge pill label: 11 bold. */
+  pill: { fontSize: 11, lineHeight: 14, fontWeight: "700" },
+  /** Divided group heading: 12 bold, UPPERCASE, letter-spaced. */
+  group: { fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: 0.7 },
 } as const;
 
 /**
@@ -166,6 +261,101 @@ export const statusColors = {
   neutral: "#64748B",
   gold: "#B45309",
 } as const;
+
+/**
+ * Readable text versions of the status colours, per scheme (AA on `surface`
+ * and on a "22" status tint). The fills above stay for dots, borders and
+ * tints; use these for status *text* (`useStatusColors().text`).
+ */
+export const statusText = {
+  light: { success: "#15803D", warning: "#B45309", danger: "#B91C1C", neutral: "#475569", gold: "#B45309" },
+  dark: { success: "#4ADE80", warning: "#FBBF24", danger: "#F87171", neutral: "#94A3B8", gold: "#FBBF24" },
+} as const satisfies Record<ColorScheme, Record<keyof typeof statusColors, string>>;
+
+/** Readable status text colour for a status fill (other colours pass through). */
+export function statusTextFor(color: string, scheme: ColorScheme): string {
+  const keys = Object.keys(statusColors) as (keyof typeof statusColors)[];
+  const key = keys.find((k) => statusColors[k].toLowerCase() === color.toLowerCase());
+  return key ? statusText[scheme][key] : color;
+}
+
+/**
+ * Category art (Design.md §2): colour, light → deep gradient, emoji.
+ * Unknown categories get a stable entry by hashing their id (`categoryLook`).
+ */
+export interface CategoryLook {
+  color: string;
+  gradient: readonly [string, string];
+  emoji: string;
+}
+
+export const categoryPalette: readonly CategoryLook[] = [
+  { color: "#DC2626", gradient: ["#FCA5A5", "#B91C1C"], emoji: "❤️" },
+  { color: "#D97706", gradient: ["#FCD34D", "#B45309"], emoji: "🌻" },
+  { color: "#16A34A", gradient: ["#86EFAC", "#15803D"], emoji: "🌱" },
+  { color: "#DB2777", gradient: ["#F9A8D4", "#9D174D"], emoji: "🌸" },
+  { color: "#0284C7", gradient: ["#7DD3FC", "#0369A1"], emoji: "💧" },
+  { color: "#EA580C", gradient: ["#FDBA74", "#C2410C"], emoji: "🔥" },
+  { color: "#0D9488", gradient: ["#5EEAD4", "#0F766E"], emoji: "🌊" },
+  { color: "#7C3AED", gradient: ["#C4B5FD", "#5B21B6"], emoji: "✨" },
+];
+
+/** Stable 32-bit string hash (FNV-1a). */
+export function hashString(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** The same id always gets the same colour / gradient / emoji. */
+export function categoryLook(id: string | number | null | undefined): CategoryLook {
+  return categoryPalette[hashString(String(id ?? "")) % categoryPalette.length] ?? categoryPalette[0]!;
+}
+
+/** Mixes a #RRGGBB colour toward black (amount > 0) or white (amount < 0); |amount| 0–1. */
+export function shade(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1]!, 16);
+  const target = amount >= 0 ? 0 : 255;
+  const k = Math.min(1, Math.abs(amount));
+  const ch = (v: number) => Math.round(v + (target - v) * k).toString(16).padStart(2, "0");
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+}
+
+function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex);
+  if (!m) return 0;
+  const n = parseInt(m[1]!, 16);
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+/** WCAG contrast ratio between two #RRGGBB colours (1–21). */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * The closest shade of `color` that reads as text (≥ 4.5:1) on the scheme's
+ * surface: darkened in light mode, lightened in dark mode. Already-readable
+ * colours come back unchanged.
+ */
+export function readableText(color: string, scheme: ColorScheme): string {
+  const bg = palettes[scheme].surface;
+  let out = color;
+  for (let step = 1; step <= 10 && contrastRatio(out, bg) < 4.5; step++) {
+    out = shade(color, scheme === "light" ? step * 0.08 : -step * 0.08);
+  }
+  return out;
+}
 
 /** Appends a two-digit hex alpha to a #RRGGBB colour, e.g. alpha(c, "1F"). */
 export function alpha(hex: string, suffix: string): string {

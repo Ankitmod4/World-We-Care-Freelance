@@ -22,6 +22,10 @@ export function BalanceTiles({ balance }: { balance: PM.MoneyBalance }) {
         <StatTile emoji="📨" value={money(balance.reservedCents, c)} label={t("mobile.money.pendingWithdrawal", "Pending withdrawal")} color={a.second} />
         <StatTile emoji="✅" value={money(balance.paidOutCents, c)} label={t("mobile.money.paidOut", "Paid out")} color={statusColors.success} />
       </View>
+      {/* lifetime = matured + on hold (refunds already netted out). */}
+      <AppText variant="caption" tone="muted" align="center">
+        {t("mobile.money.lifetimeReceived", "🌟 {amount} received in total, after card fees and refunds", { amount: money(balance.lifetimeCents, c) })}
+      </AppText>
     </View>
   );
 }

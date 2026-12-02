@@ -41,9 +41,7 @@ export const campaignsAdmin = {
   review: (id: string, b: AC.AdminCampaignReviewRequest) => api.post<AC.AdminCampaignReviewResponse>(`/api/admin/campaigns/${id$(id)}/review`, b),
   attachments: (id: string, b: AC.AdminCampaignAttachmentRequest) => api.post<Ok>(`/api/admin/campaigns/${id$(id)}/attachments`, b),
   attachables: (q: string) => api.get<AC.AdminAttachablesResponse>("/api/admin/campaigns/attachables", { q }),
-  /** Campaign categories have no admin API; the public list feeds the picker. */
-  categories: () =>
-    api.get<{ categories: Array<{ id: string; name: string; slug: string; emoji: string | null }> }>("/api/public/campaign-categories"),
+  // Category picker: categoriesAdmin.list("campaign") (admin list, hidden ones included).
 };
 
 /* ── Events ── */
@@ -114,6 +112,7 @@ export const gratitudeAdmin = {
 /* ── Town heroes ── */
 export const heroesAdmin = {
   list: (q: AC.AdminTownHeroQuery) => api.get<AC.AdminTownHeroListResponse>("/api/admin/town-heroes", { ...q }),
+  get: (id: string) => api.get<AC.AdminTownHeroResponse>(`/api/admin/town-heroes/${id$(id)}`),
   review: (id: string, b: AC.AdminTownHeroReviewRequest) => api.post<AC.AdminTownHeroReviewResponse>(`/api/admin/town-heroes/${id$(id)}`, b),
   update: (id: string, b: AC.AdminTownHeroUpdateRequest) => api.patch<Ok>(`/api/admin/town-heroes/${id$(id)}`, b),
   remove: (id: string) => api.delete<Ok>(`/api/admin/town-heroes/${id$(id)}`),

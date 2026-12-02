@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, heroesAdmin, useAdminPagedQuery } from "@/features/admin";
+import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
@@ -16,7 +17,8 @@ export default function AdminHeroes() {
   const a = useArea("social");
   const [status, setStatus] = useState<Status>("PENDING");
   const [q, setQ] = useState("");
-  const list = useAdminPagedQuery(adminKey("heroes", status, q.trim()), (page) => heroesAdmin.list({ status, q: q.trim() || undefined, page, perPage: 30 }));
+  const query = useDebounced(q.trim(), 300);
+  const list = useAdminPagedQuery(adminKey("heroes", status, query), (page) => heroesAdmin.list({ status, q: query || undefined, page, perPage: 30 }));
   const heroes = list.data?.pages.flatMap((p) => p.heroes) ?? [];
   const first = list.data?.pages[0];
 
@@ -31,7 +33,7 @@ export default function AdminHeroes() {
       }
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.heroesSearchLabel", "Search heroes")} placeholder={t("mobile.admin.heroesSearchPlaceholder", "Search name, town or story")} />
+          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.heroesSearchLabel", "Search heroes")} placeholder={t("mobile.admin.heroesSearchPlaceholder", "Search name or town")} />
           <SegmentedControl<Status>
             options={[
               { value: "PENDING", label: t("mobile.admin.heroesFilterPending", "Pending"), count: first?.pendingCount },

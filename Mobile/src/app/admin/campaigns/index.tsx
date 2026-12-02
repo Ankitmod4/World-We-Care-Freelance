@@ -65,6 +65,7 @@ export default function AdminCampaigns() {
             t("mobile.admin.campaignsAttachedCounts", "{articles} articles · {events} events", { articles: t.number(item._count.articles), events: t.number(item._count.events) }),
             item.startsAt ? t("mobile.admin.campaignsFrom", "from {date}", { date: readableDateTime(item.startsAt) }) : null,
             t("mobile.admin.campaignsUpdatedAgo", "updated {ago}", { ago: timeAgo(item.updatedAt) }),
+            item.reviewNote ? t("mobile.admin.campaignsRowNote", "Note: {note}", { note: item.reviewNote }) : null,
           ]
             .filter(Boolean)
             .join(" · ")}

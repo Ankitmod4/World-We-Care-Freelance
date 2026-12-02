@@ -281,3 +281,18 @@ export function distanceText(km: number | null | undefined): string | null {
   if (km < 1) return t("mobile.places.distanceM", "{n} m", { n: t.number(Math.max(10, Math.round((km * 1000) / 10) * 10)) });
   return t("mobile.places.distanceKm", "{n} km", { n: km < 10 ? t.number(km, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : t.number(Math.round(km)) });
 }
+
+/**
+ * A country's name in the app language (`Intl.DisplayNames` on the ISO code),
+ * falling back to the API's English `name` — like `countryLabel()` in the
+ * web's src/lib/country-name.ts. English keeps the server's spelling.
+ */
+export function countryLabel(c: { code?: string | null; name: string }, locale: string): string {
+  if (!c.code || /^en\b/i.test(locale)) return c.name;
+  try {
+    if (typeof Intl.DisplayNames !== "function") return c.name;
+    return new Intl.DisplayNames([locale], { type: "region" }).of(c.code.toUpperCase()) || c.name;
+  } catch {
+    return c.name;
+  }
+}

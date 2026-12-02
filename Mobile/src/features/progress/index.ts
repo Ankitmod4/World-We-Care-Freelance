@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, queryKeys, request } from "@/lib/api";
-import { msg, type Msg } from "@/lib/i18n";
+import { msg, type Msg, type TFunction } from "@/lib/i18n";
 import type { Account } from "@/types/api-types";
 
 export const progressApi = {
@@ -28,6 +28,19 @@ export const STREAK_KINDS: readonly { kind: Account.AccountStreakKind; label: Ms
   { kind: "JOURNALING", label: msg("mobile.progress.kindJournaling", "Journaling"), emoji: "📓", unit: msg("mobile.progress.unitJournaling", "days journaling") },
   { kind: "CUSTOM", label: msg("mobile.progress.kindCustom", "Something else"), emoji: "⭐", unit: msg("mobile.progress.unitDays", "days") },
 ];
+
+/**
+ * A streak's name and unit in the app language, built from `kind` (the server's
+ * `name` / `unit` are English). A member's own `label` is never translated.
+ */
+export function streakText(
+  streak: { kind: Account.AccountStreakKind; label: string | null; name: string; unit: string },
+  t: TFunction,
+): { name: string; unit: string } {
+  const k = STREAK_KINDS.find((x) => x.kind === streak.kind);
+  if (!k) return { name: streak.label ?? streak.name, unit: streak.unit };
+  return { name: streak.label ?? t.msg(k.label), unit: t.msg(k.unit) };
+}
 
 export const BADGE_GROUPS: readonly { group: Account.AccountBadgeGroup; label: Msg; emoji: string }[] = [
   { group: "recovery", label: msg("mobile.progress.badgeGroupRecovery", "Recovery"), emoji: "🌿" },

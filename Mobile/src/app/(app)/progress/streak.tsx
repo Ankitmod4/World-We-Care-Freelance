@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { STREAK_KINDS, todayUtc, useProgress, useStartStreak, useUpdateStreak } from "@/features/progress";
+import { STREAK_KINDS, streakText, todayUtc, useProgress, useStartStreak, useUpdateStreak } from "@/features/progress";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
@@ -74,7 +74,7 @@ export default function StreakFormScreen() {
     <Page
       area="progress"
       title={editing ? t("mobile.progress.editTitle", "Edit streak ✏️") : t("mobile.progress.newTitle", "Start a streak 🌱")}
-      subtitle={editing ? existing?.name : t("mobile.progress.newSubtitle", "Count the days. Every one of them matters.")}
+      subtitle={editing ? (existing ? streakText(existing, t).name : undefined) : t("mobile.progress.newSubtitle", "Count the days. Every one of them matters.")}
       back
       footer={
         <StickyBar status={blocker ?? (changed ? t("mobile.progress.ready", "Ready ✨") : t("mobile.progress.noChanges", "No changes yet"))} statusTone={blocker ? "danger" : changed ? "success" : "muted"}>

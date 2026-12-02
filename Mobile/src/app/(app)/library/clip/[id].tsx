@@ -156,6 +156,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
         onRetry={() => void comments.refetch()}
         color={a.text}
         max={4000}
+        translateKind="clipComment"
         onPost={async (body, isAnonymous, parentId) => {
           const r = await libraryApi.comment(clip.id, { body, isAnonymous, parentId });
           patchClip({ commentCount: r.commentCount });
@@ -167,8 +168,14 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
           await refreshComments();
         }}
         onReact={async (cid, type) => {
-          const r = await libraryApi.likeComment(cid, type);
-          return { reaction: r.myReaction, count: r.likeCount };
+          try {
+            const r = await libraryApi.likeComment(cid, type);
+            return { reaction: r.myReaction, count: r.likeCount };
+          } catch (err) {
+            // Any failure here (400 "Couldn't update that.") may mean the comment is gone: reload the thread.
+            void refreshComments();
+            throw err;
+          }
         }}
       />
     </Page>

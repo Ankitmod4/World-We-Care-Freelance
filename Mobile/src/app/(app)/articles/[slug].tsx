@@ -119,7 +119,10 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
       toast(r.saved ? t("mobile.content.savedForLater", "Saved for later 🔖") : t("mobile.content.removedFromSaved", "Removed from Saved."), "success");
       return { on: r.saved, count: r.saveCount };
     },
-    () => void qc.invalidateQueries({ queryKey: queryKeys.saved.articles }),
+    () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.saved.articles });
+      refreshLists(); // list cards carry the bookmark state too
+    },
   );
 
   const comments = useQuery({ queryKey: contentKeys.articles.comments(article.id), queryFn: async () => (await articlesApi.comments(article.id)).comments });
@@ -235,6 +238,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
           onRetry={() => void comments.refetch()}
           color={a.text}
           max={4000}
+          translateKind="articleComment"
           onPost={async (body, isAnonymous, parentId) => {
             const r = await articlesApi.comment(article.id, { body, isAnonymous, parentId });
             setCommentCount(r.commentCount);
@@ -246,8 +250,14 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
             await qc.invalidateQueries({ queryKey: contentKeys.articles.comments(article.id) });
           }}
           onReact={async (id, type) => {
-            const r = await articlesApi.likeComment(id, type);
-            return { reaction: r.myReaction, count: r.likeCount };
+            try {
+              const r = await articlesApi.likeComment(id, type);
+              return { reaction: r.myReaction, count: r.likeCount };
+            } catch (err) {
+              // 404 = the comment was removed or deleted meanwhile: reload drops it from the list.
+              if (isApiError(err) && err.status === 404) void qc.invalidateQueries({ queryKey: contentKeys.articles.comments(article.id) });
+              throw err;
+            }
           }}
         />
       </View>

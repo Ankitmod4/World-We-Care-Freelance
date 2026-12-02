@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   AuthShell,
   FormError,
-  MIN_PASSWORD,
+  PasswordStrengthMeter,
   makeResetPasswordSchema,
   useResetPassword,
   type ResetPasswordForm,
+  useSession,
 } from "@/features/auth";
 import { errorMessage, isApiError } from "@/lib/api";
 import { queryClient } from "@/lib/api";
@@ -36,6 +37,7 @@ export default function ResetPasswordScreen() {
     mode: "onTouched",
     defaultValues: { password: "", confirm: "" },
   });
+  const password = useWatch({ control, name: "password" });
 
   const validToken = TOKEN_RE.test(token.trim());
   const linkDead = isApiError(reset.error) && reset.error.status === 400 && /link/i.test(reset.error.message);
@@ -65,12 +67,19 @@ export default function ResetPasswordScreen() {
   const submit = handleSubmit((f) =>
     reset.mutate(
       { token: token.trim(), password: f.password, confirm: f.confirm },
-      { onSuccess: () => queryClient.clear() },
+      {
+        onSuccess: () => {
+          // The server signed every session out — drop ours too, so "Sign in" works
+          // even when the link was opened while signed in.
+          queryClient.clear();
+          useSession.getState().clearLocal();
+        },
+      },
     ),
   );
 
   const eye = (
-    <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? t("mobile.auth.hidePasswords", "Hide passwords") : t("mobile.auth.showPasswords", "Show passwords")} hitSlop={spacing.md}>
+    <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? t("mobile.auth.hidePasswords", "Hide passwords") : t("mobile.auth.showPasswords", "Show passwords")} hitSlop={spacing.md} style={{ padding: spacing.xs }}>
       <Icon name={show ? "visibility-off" : "visibility"} size={20} />
     </Pressable>
   );
@@ -87,7 +96,6 @@ export default function ResetPasswordScreen() {
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={formState.errors.password?.message}
-            hint={t("mobile.auth.minChars", "At least {min} characters.", { min: MIN_PASSWORD })}
             leading={<Icon name="lock-outline" size={20} />}
             trailing={eye}
             secureTextEntry={!show}
@@ -96,6 +104,7 @@ export default function ResetPasswordScreen() {
           />
         )}
       />
+      <PasswordStrengthMeter password={password} />
       <Controller
         control={control}
         name="confirm"

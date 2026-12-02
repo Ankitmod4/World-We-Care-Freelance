@@ -23,7 +23,8 @@ export const SEARCH_KINDS: readonly { kind: Account.AccountSearchKind; label: Ms
   { kind: "place", label: msg("mobile.search.kindPlaces", "Places"), emoji: "📍" },
 ];
 
-function useDebounced<T>(value: T, ms: number): T {
+/** `value`, updated only after it has stopped changing for `ms` (search-as-you-type). */
+export function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
   useEffect(() => {
     const t = setTimeout(() => setV(value), ms);

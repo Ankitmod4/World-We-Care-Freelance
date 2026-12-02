@@ -31,7 +31,8 @@ export async function POST(request: NextRequest) {
     const gate = rateLimit(`donate:start:${ip}`, STARTS_PER_IP, WINDOW_MS);
     if (!gate.ok) {
       return NextResponse.json(
-        { error: "That's a lot of donation attempts. Give it a few minutes." },
+        // retryAfter is echoed in the body (seconds) for clients that can't read headers.
+        { error: "That's a lot of donation attempts. Give it a few minutes.", retryAfter: gate.retryAfter },
         { status: 429, headers: { "Retry-After": String(gate.retryAfter) } },
       );
     }

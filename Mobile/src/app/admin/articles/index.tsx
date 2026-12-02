@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, articlesAdmin, categoriesAdmin, useAdminQuery } from "@/features/admin";
+import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
@@ -18,9 +19,10 @@ export default function AdminArticles() {
   const [status, setStatus] = useState<Status>("ALL");
   const [categoryId, setCategoryId] = useState("");
   const [page, setPage] = useState(1);
+  const query = useDebounced(q.trim(), 300);
   const categories = useAdminQuery(adminKey("categories", "article"), () => categoriesAdmin.list("article"));
-  const list = useAdminQuery(adminKey("articles", q.trim(), status, categoryId, page), () =>
-    articlesAdmin.list({ q: q.trim() || undefined, status, categoryId: categoryId || undefined, page, perPage: 20 }),
+  const list = useAdminQuery(adminKey("articles", query, status, categoryId, page), () =>
+    articlesAdmin.list({ q: query || undefined, status, categoryId: categoryId || undefined, page, perPage: 20 }),
   );
   const d = list.data;
 

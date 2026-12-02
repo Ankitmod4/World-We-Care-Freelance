@@ -478,7 +478,7 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
         ? sent !== null
           ? t("mobile.post.uploadedPercent", "{percent}% sent · keep this screen open", { percent: sent })
           : t("mobile.post.keepOpen", "Keep this screen open until it finishes.")
-        : [`${percent}%`, eta, s?.stage].filter(Boolean).join(" · ");
+        : [`${t.number(percent)}%`, eta].filter(Boolean).join(" · "); // the stage is already the title (s.message)
   const poster = ready ? mediaUrl(video.status.posterUrl) : undefined;
   const tint = failed ? colors.danger : ready ? statusColors.success : live.color;
 

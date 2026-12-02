@@ -211,3 +211,18 @@ export async function removeComment(opts: {
   });
   return true;
 }
+
+/**
+ * Ids of this stream's comments removed after `since` (by the author, the
+ * broadcaster or an admin), so open chats can drop them without a reload.
+ * Removed rows are kept for audit; only the id leaves the server.
+ */
+export async function removedCommentIdsSince(streamId: string, since: Date): Promise<string[]> {
+  const rows = await prisma.liveComment.findMany({
+    where: { streamId, removedAt: { gt: since } },
+    orderBy: { removedAt: "asc" },
+    take: 500,
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}

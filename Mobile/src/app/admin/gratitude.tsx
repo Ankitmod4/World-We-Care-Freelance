@@ -2,10 +2,10 @@ import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Image } from "expo-image";
 import { adminKey, gratitudeAdmin, humanize, statusColor, useAdminCursorQuery, useAdminMutation } from "@/features/admin";
+import { VideoPlayer } from "@/features/content";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Button, Card, EmptyState, ErrorView, Icon, LoadingView, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
@@ -80,9 +80,13 @@ export default function GratitudeQueue() {
           <AppText>{item.body}</AppText>
           {item.imageUrl ? <Image source={mediaUrl(item.imageUrl)} style={{ width: "100%", aspectRatio: 4 / 3, maxHeight: 320, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }} contentFit="cover" /> : null}
           {item.video ? (
-            <Button
-              title={t("mobile.admin.gratitudeWatchVideo", "Watch video")}
-              icon="play-circle-outline" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => openOnWeb(item.video?.url ?? "")} style={{ alignSelf: "flex-start" }} />
+            <VideoPlayer
+              videoUrl={item.video.url}
+              posterUrl={item.video.posterUrl}
+              aspectRatio={item.video.width && item.video.height ? item.video.width / item.video.height : undefined}
+              title={t("mobile.admin.gratitudeVideoTitle", "Gratitude video by {name}", { name: item.authorName })}
+              color={a.color}
+            />
           ) : null}
           {item.rejectionReason ? (
             <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "center" }}>

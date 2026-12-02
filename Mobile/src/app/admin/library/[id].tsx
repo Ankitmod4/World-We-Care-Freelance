@@ -161,16 +161,17 @@ export default function ThemeEditor() {
           <View style={{ flex: 1 }}>
             <TitleInput
               label={t("mobile.admin.libraryName", "Name")}
-              placeholder={t("mobile.admin.libraryNamePlaceholder", "Theme name")} value={f.name} onChangeText={(v) => set("name", v)} color={a.color} />
+              placeholder={t("mobile.admin.libraryNamePlaceholder", "Theme name")} value={f.name} onChangeText={(v) => set("name", v)} maxLength={120} color={a.color} />
           </View>
         </View>
         <LedeInput
           label={t("mobile.admin.libraryTagline", "Tagline")}
-          placeholder={t("mobile.admin.libraryTaglinePlaceholder", "A short line under the name")} value={f.tagline} onChangeText={(v) => set("tagline", v)} color={a.color} />
+          placeholder={t("mobile.admin.libraryTaglinePlaceholder", "A short line under the name")} value={f.tagline} onChangeText={(v) => set("tagline", v)} maxLength={240} color={a.color} />
         <TextField
           label={t("mobile.admin.libraryAbout", "About")}
           value={f.about}
           onChangeText={(v) => set("about", v)}
+          maxLength={20000}
           multiline
           placeholder={t("mobile.admin.libraryAboutPlaceholder", "What members will find here")} style={{ minHeight: 100, textAlignVertical: "top", paddingVertical: spacing.md }} />
         <Checkbox checked={f.isActive} onChange={(c) => set("isActive", c)} label={t("mobile.admin.libraryVisibleCheckbox", "Visible to members")} />

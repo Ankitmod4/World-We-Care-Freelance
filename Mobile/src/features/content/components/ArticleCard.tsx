@@ -2,14 +2,19 @@
  * Magazine cards (Design.md §7): the featured hero, the list card and the
  * narrow rail card used for "Related".
  */
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { timeAgo } from "@/lib/utils/time-ago";
+import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Card, Icon, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
+import { articlesApi } from "../api";
 import { compact } from "../format";
+import { contentKeys, useOptimisticToggle } from "../hooks";
 import { Cover } from "./Cover";
 
 const EMOJI = "📰";
@@ -42,6 +47,32 @@ function Stat({ icon, value, color }: { icon: "favorite" | "chat-bubble-outline"
         {compact(value)}
       </AppText>
     </View>
+  );
+}
+
+/** 44pt bookmark toggle for list cards (optimistic; keeps Saved and the reader in sync). */
+function ArticleSaveButton({ article }: { article: C.ArticleCard }) {
+  const { colors } = useTheme();
+  const t = useT();
+  const a = useArea("articles");
+  const qc = useQueryClient();
+  const send = useCallback(async () => {
+    const r = await articlesApi.save(article.id);
+    qc.setQueryData<C.ArticleDetailResponse>(contentKeys.articles.detail(article.slug), (d) => (d ? { ...d, article: { ...d.article, saved: r.saved, saveCount: r.saveCount } } : d));
+    return { on: r.saved, count: r.saveCount };
+  }, [qc, article.id, article.slug]);
+  const settled = useCallback(() => void qc.invalidateQueries({ queryKey: queryKeys.saved.articles }), [qc]);
+  const save = useOptimisticToggle({ on: !!article.saved, count: article.saveCount }, send, settled);
+  return (
+    <Pressable
+      onPress={() => void save.toggle()}
+      accessibilityRole="button"
+      accessibilityState={{ selected: save.on, busy: save.pending }}
+      accessibilityLabel={save.on ? t("mobile.articles.unsaveA11y", "Saved. Tap to remove {title} from Saved", { title: article.title }) : t("mobile.articles.saveA11y", "Save {title} for later", { title: article.title })}
+      style={({ pressed }) => ({ width: 44, height: 44, marginVertical: -10, marginRight: -10, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: pressed ? alpha(a.color, "22") : "transparent" })}
+    >
+      <Icon name={save.on ? "bookmark" : "bookmark-border"} size={20} color={save.on ? a.text : colors.textMuted} />
+    </Pressable>
   );
 }
 
@@ -132,6 +163,7 @@ export const ArticleCard = memo(function ArticleCard({ article, onPress }: { art
         </AppText>
         <Stat icon="favorite" value={article.likeCount} color={a.text} />
         <Stat icon="chat-bubble-outline" value={article.commentCount} color={colors.textMuted} />
+        {article.saved !== undefined ? <ArticleSaveButton article={article} /> : null}
       </View>
     </Card>
   );
@@ -167,6 +199,55 @@ export const ArticleRailCard = memo(function ArticleRailCard({ article, onPress,
         ) : null}
         <Stat icon="favorite" value={article.likeCount} color={a.text} />
       </View>
+    </Pressable>
+  );
+});
+
+const HEX = /^#(?:[0-9a-f]{3}){1,2}$/i;
+
+/** Category tile (web /articles grid): emoji, name, description, count and freshness. Empty categories included. */
+export const ArticleCategoryTile = memo(function ArticleCategoryTile({ tile, onPress, width = 200 }: { tile: C.ArticleCategoryTile; onPress: () => void; width?: number }) {
+  const { colors, spacing, radius } = useTheme();
+  const t = useT();
+  const a = useArea("articles");
+  const tint = tile.color && HEX.test(tile.color) ? tile.color : a.color;
+  const count = t.plural("mobile.articles.tileCount", tile.count, { one: "{count} story", other: "{count} stories" });
+  const fresh = tile.latestAt ? t("mobile.articles.tileUpdated", "updated {time}", { time: timeAgo(tile.latestAt) }) : t("mobile.articles.tileNothingYet", "Nothing yet");
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[tile.name, tile.description, count, fresh].filter(Boolean).join(". ")}
+      accessibilityHint={t("mobile.articles.tileHint", "Shows the stories in this category")}
+      style={({ pressed }) => ({
+        width,
+        minHeight: 132,
+        padding: spacing.md,
+        gap: spacing.xs,
+        borderRadius: radius.lg + 2,
+        borderWidth: 1,
+        borderColor: alpha(tint, "55"),
+        backgroundColor: alpha(tint, "14"),
+        transform: [{ scale: pressed ? 0.98 : 1 }],
+      })}
+    >
+      <AppText style={{ fontSize: 26, lineHeight: 32 }} accessibilityElementsHidden importantForAccessibility="no">
+        {tile.emoji ?? EMOJI}
+      </AppText>
+      <AppText variant="cardTitle" numberOfLines={1}>
+        {tile.name}
+      </AppText>
+      {tile.description ? (
+        <AppText variant="caption" tone="muted" numberOfLines={2}>
+          {tile.description}
+        </AppText>
+      ) : null}
+      <AppText variant="caption" style={{ marginTop: "auto", color: colors.textMuted }} numberOfLines={1}>
+        <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
+          {count}
+        </AppText>
+        {` · ${fresh}`}
+      </AppText>
     </Pressable>
   );
 });

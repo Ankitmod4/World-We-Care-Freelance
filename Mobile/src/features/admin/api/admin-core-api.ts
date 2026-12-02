@@ -89,7 +89,7 @@ export const chatAdmin = {
   room: (id: string) => api.get<A.AdminChatRoomDetailResponse>(`/api/admin/chat/rooms/${id$(id)}`),
   updateRoom: (id: string, b: A.AdminChatRoomInput) => api.patch<Ok>(`/api/admin/chat/rooms/${id$(id)}`, b),
   removeRoom: (id: string) => api.delete<Ok>(`/api/admin/chat/rooms/${id$(id)}`),
-  members: (roomId: string) => api.get<A.AdminChatMembersResponse>(`/api/admin/chat/rooms/${id$(roomId)}/members`),
+  members: (roomId: string, q: A.AdminChatMembersQuery = {}) => api.get<A.AdminChatMembersResponse>(`/api/admin/chat/rooms/${id$(roomId)}/members`, { ...q }),
   updateMember: (roomId: string, memberId: string, b: A.AdminChatMemberUpdateRequest) =>
     api.patch<Ok>(`/api/admin/chat/rooms/${id$(roomId)}/members/${id$(memberId)}`, b),
   removeMember: (roomId: string, memberId: string) => api.delete<Ok>(`/api/admin/chat/rooms/${id$(roomId)}/members/${id$(memberId)}`),

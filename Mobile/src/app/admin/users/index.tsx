@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { adminKey, useAdminMutation, useAdminQuery, userState, usersAdmin } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useTheme } from "@/theme";
 import {
   AppText,
   Avatar,
@@ -110,7 +110,11 @@ export default function AdminUsers() {
                       : t("mobile.admin.users.joinedNeverSignedIn", "Joined {joined} · never signed in", { joined: timeAgo(u.createdAt) })}
                   </AppText>
                 </View>
-                <StatusPill label={st.label} color={st.color} />
+                <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
+                  <StatusPill label={st.label} color={st.color} />
+                  {/* Banned/deactivated wins the main pill; still flag an unconfirmed email. */}
+                  {!u.emailVerifiedAt && (u.bannedAt || !u.isActive) ? <StatusPill label={t("mobile.admin.userState.unverified", "Unverified")} color={statusColors.warning} /> : null}
+                </View>
               </View>
             </Card>
           );

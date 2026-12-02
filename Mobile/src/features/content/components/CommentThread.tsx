@@ -1,12 +1,14 @@
-import { memo, useState } from "react";
-import { View } from "react-native";
+import { memo, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+// Direct path (not the feed barrel): the feed barrel imports this module back.
+import { useTranslation } from "@/features/feed/hooks/use-feed";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, LoadingView, TextField, toast } from "@/ui";
+import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, RichText, TextField, toast } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { useOptimisticReaction, type ReactionState } from "../hooks";
 import { ReactionButton } from "./Reactions";
@@ -34,12 +36,53 @@ export interface CommentThreadProps {
   onDelete: (id: string) => Promise<void>;
   onReact: (id: string, type: C.ContentReactionType) => Promise<ReactionState>;
   color: string;
-  /** Max characters (articles and clips allow 2000). */
+  /** Max characters (articles and clips allow 4000). */
   max?: number;
+  /**
+   * Translate-content kind for the comment bodies (POST /api/user/translate-content).
+   * Omit to hide the Translate toggle.
+   */
+  translateKind?: "articleComment" | "clipComment" | "gratitudeComment";
 }
 
-function Composer({ onPost, color, max, parentId, onDone, autoFocus }: { onPost: CommentThreadProps["onPost"]; color: string; max: number; parentId: string | null; onDone?: () => void; autoFocus?: boolean }) {
+/** Comment text (**bold**, *italic*, ~~strike~~) with an optional Translate / Show original toggle. */
+function TranslatableBody({ id, body, kind, color }: { id: string; body: string; kind: NonNullable<CommentThreadProps["translateKind"]>; color: string }) {
   const { spacing } = useTheme();
+  const t = useT();
+  const ref = useMemo(() => ({ kind, id, field: "body" }), [kind, id]);
+  const tr = useTranslation(ref);
+  return (
+    <>
+      <RichText text={tr.text ?? body} selectable />
+      {tr.available ? (
+        <Pressable
+          onPress={() => void tr.toggle()}
+          disabled={tr.pending}
+          accessibilityRole="button"
+          accessibilityState={{ busy: tr.pending }}
+          accessibilityLabel={
+            tr.showing
+              ? t("mobile.content.translatedShowOriginalA11y", "Translated to {language}. Show original", { language: tr.localeName })
+              : t("mobile.content.translateToA11y", "Translate this comment to {language}", { language: tr.localeName })
+          }
+          style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, alignSelf: "flex-start", marginBottom: -spacing.sm }}
+        >
+          {tr.pending ? <ActivityIndicator size="small" color={color} /> : <Icon name="translate" size={14} color={color} />}
+          <AppText variant="caption" style={{ color, fontWeight: "600" }}>
+            {tr.pending
+              ? t("mobile.content.translating", "Translating…")
+              : tr.showing
+                ? t("mobile.content.translatedShowOriginal", "Translated to {language} · Show original", { language: tr.localeName })
+                : t("mobile.content.translate", "Translate")}
+          </AppText>
+        </Pressable>
+      ) : null}
+    </>
+  );
+}
+
+function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo }: { onPost: CommentThreadProps["onPost"]; color: string; max: number; parentId: string | null; onDone?: () => void; autoFocus?: boolean; replyingTo?: string }) {
+  const { spacing, radius } = useTheme();
   const t = useT();
   const [body, setBody] = useState("");
   const [anon, setAnon] = useState(false);
@@ -63,6 +106,25 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus }: { onPost:
 
   return (
     <View style={{ gap: spacing.sm }}>
+      {replyingTo ? (
+        <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, paddingLeft: spacing.sm, borderRadius: radius.pill, backgroundColor: alpha(color, "1A") }}>
+          <Icon name="reply" size={14} color={color} />
+          <AppText variant="caption" style={{ color, fontWeight: "700" }} numberOfLines={1}>
+            {t("mobile.content.replyingTo", "Replying to {name}", { name: replyingTo })}
+          </AppText>
+          {onDone ? (
+            <Pressable
+              onPress={onDone}
+              accessibilityRole="button"
+              accessibilityLabel={t("mobile.content.cancelReplyA11y", "Cancel the reply to {name}", { name: replyingTo })}
+              style={{ width: 44, height: 32, alignItems: "center", justifyContent: "center" }}
+              hitSlop={6}
+            >
+              <Icon name="close" size={16} color={color} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       <TextField
         label={parentId ? t("mobile.content.yourReply", "Your reply") : t("mobile.content.addKindComment", "Add a kind comment")}
         value={body}
@@ -120,12 +182,32 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: T
               {c.isOwn ? " · " + t("mobile.content.you", "you") : ""}
             </AppText>
           </AppText>
-          <AppText selectable>{c.body}</AppText>
+          {props.translateKind ? <TranslatableBody id={c.id} body={c.body} kind={props.translateKind} color={props.color} /> : <RichText text={c.body} selectable />}
         </View>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.xs, flexWrap: "wrap" }}>
           <ReactionButton reaction={r.reaction} count={r.count} onReact={(type) => void r.react(type)} color={props.color} compact />
-          {onReply ? <Button title={t("mobile.content.reply", "Reply")} icon="reply" variant="ghost" size="sm" color={colors.textMuted} onPress={onReply} /> : null}
-          {c.isOwn ? <Button title={t("mobile.content.delete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} onPress={() => void remove()} /> : null}
+          {onReply ? (
+            <Button
+              title={t("mobile.content.reply", "Reply")}
+              icon="reply"
+              variant="ghost"
+              size="sm"
+              color={colors.textMuted}
+              onPress={onReply}
+              accessibilityLabel={t("mobile.content.replyToA11y", "Reply to {name}", { name })}
+            />
+          ) : null}
+          {c.isOwn ? (
+            <Button
+              title={t("mobile.content.delete", "Delete")}
+              icon="delete-outline"
+              variant="ghost"
+              size="sm"
+              color={colors.danger}
+              onPress={() => void remove()}
+              accessibilityLabel={t("mobile.content.deleteYourCommentA11y", "Delete your comment")}
+            />
+          ) : null}
         </View>
       </View>
     </View>
@@ -137,7 +219,7 @@ export function CommentThread(props: CommentThreadProps) {
   const { spacing } = useTheme();
   const t = useT();
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const max = props.max ?? 2000;
+  const max = props.max ?? 4000;
   const all = props.comments ?? [];
   const roots = all.filter((c) => !c.parentId || !all.some((x) => x.id === c.parentId));
   const repliesOf = (id: string) => all.filter((c) => c.parentId === id);
@@ -161,7 +243,15 @@ export function CommentThread(props: CommentThreadProps) {
             ))}
             {replyTo === c.id ? (
               <View style={{ marginLeft: spacing.xl }}>
-                <Composer onPost={props.onPost} color={props.color} max={max} parentId={c.id} onDone={() => setReplyTo(null)} autoFocus />
+                <Composer
+                  onPost={props.onPost}
+                  color={props.color}
+                  max={max}
+                  parentId={c.id}
+                  onDone={() => setReplyTo(null)}
+                  autoFocus
+                  replyingTo={c.isAnonymous ? t("mobile.content.anonymousMember", "Anonymous member") : c.authorName}
+                />
               </View>
             ) : null}
           </View>

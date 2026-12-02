@@ -20,6 +20,7 @@ import {
   type AttachedVideo,
 } from "./attached-media";
 import { discardVideo } from "./video-status";
+import { deleteMediaByUrls } from "./media";
 
 const BODY_MAX = 1000;
 
@@ -341,7 +342,7 @@ export async function toggleHeart(
 export async function deleteGratitude(userId: string, entryId: string): Promise<void> {
   const row = await prisma.gratitudeEntry.findUnique({
     where: { id: entryId },
-    select: { authorId: true, video: true },
+    select: { authorId: true, video: true, imageUrl: true },
   });
   if (!row) return;
   if (row.authorId !== userId) throw new Error("You can only delete your own entries.");
@@ -361,6 +362,10 @@ export async function deleteGratitude(userId: string, entryId: string): Promise<
   const assetId = attachedAssetId(row.video);
   if (assetId) {
     await discardVideo(assetId, { id: userId, isAdmin: false }).catch(() => {});
+  }
+  // Same for the photo: only files this member uploaded are removed.
+  if (row.imageUrl) {
+    await deleteMediaByUrls([row.imageUrl], { ownerId: userId }).catch(() => {});
   }
 }
 

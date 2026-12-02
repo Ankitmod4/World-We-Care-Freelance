@@ -1,8 +1,8 @@
 /**
  * Live chat panel: comments oldest → newest (auto-scrolls to the newest),
  * composer with a 500-character limit, remove for the author and the
- * broadcaster (`canRemove`). Removals by others aren't pushed by the
- * server, so they show up on the next refresh.
+ * broadcaster (`canRemove`). Removals by others reach open chats within
+ * a few seconds (SSE `removed` / polling `removedSince`).
  */
 import { memo, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
@@ -83,7 +83,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
     const theirs = !c.isMine;
     if (!(await confirmAction({
         title: t("mobile.live.removeCommentTitle", "Remove this comment?"),
-        message: theirs ? t("mobile.live.removeCommentTheirs", "It disappears from your chat. Viewers stop seeing it when their chat refreshes.") : undefined,
+        message: theirs ? t("mobile.live.removeCommentTheirsLive", "It disappears for everyone watching within a few seconds.") : undefined,
         confirmText: t("mobile.live.remove", "Remove"),
         destructive: true,
       }))) return;

@@ -43,7 +43,7 @@ export const libraryApi = {
 };
 
 export const eventsApi = {
-  categories: () => api.get<C.EventCategoriesResponse>("/api/public/event-categories"),
+  categories: (countryId?: string) => api.get<C.EventCategoriesResponse>("/api/public/event-categories", countryId ? { countryId } : undefined),
   list: (q: C.EventsListQuery, signal?: AbortSignal) => api.get<C.EventsListResponse>("/api/user/events", { perPage: EVENTS_PAGE, ...q }, signal),
   detail: (slug: string) => api.get<C.EventDetailResponse>(`/api/user/events/${e(slug)}`),
   mine: () => api.get<C.MyEventsResponse>("/api/user/events/mine"),
@@ -52,7 +52,7 @@ export const eventsApi = {
 };
 
 export const petitionsApi = {
-  categories: () => api.get<C.PetitionCategoriesResponse>("/api/public/petition-categories"),
+  categories: (countryId?: string) => api.get<C.PetitionCategoriesResponse>("/api/public/petition-categories", countryId ? { countryId } : undefined),
   list: (q: C.PetitionsListQuery, signal?: AbortSignal) => api.get<C.PetitionsListResponse>("/api/user/petitions", { take: PETITIONS_PAGE, ...q }, signal),
   detail: (slug: string) => api.get<C.PetitionDetailResponse>(`/api/user/petitions/${e(slug)}`),
   mine: () => api.get<C.MyPetitionsResponse>("/api/user/petitions/mine"),
@@ -63,7 +63,7 @@ export const petitionsApi = {
 };
 
 export const campaignsApi = {
-  categories: () => api.get<C.CampaignCategoriesResponse>("/api/public/campaign-categories"),
+  categories: (countryId?: string) => api.get<C.CampaignCategoriesResponse>("/api/public/campaign-categories", countryId ? { countryId } : undefined),
   list: (q: C.CampaignsListQuery, signal?: AbortSignal) => api.get<C.CampaignsListResponse>("/api/user/campaigns", { take: CAMPAIGNS_PAGE, ...q }, signal),
   detail: (slug: string) => api.get<C.CampaignDetailResponse>(`/api/user/campaigns/${e(slug)}`),
   mine: () => api.get<C.MyCampaignsResponse>("/api/user/campaigns/mine"),

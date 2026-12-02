@@ -120,6 +120,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 | PATCH | /api/admin/gratitude-categories/[id] | Gratitude categories | Admin (any role) |
 | DELETE | /api/admin/gratitude-categories/[id] | Gratitude categories | Admin (any role) |
 | GET | /api/admin/town-heroes | Town Heroes → Queue | Admin (any role) |
+| GET | /api/admin/town-heroes/[id] | Town Heroes → View one | Admin (any role) |
 | POST | /api/admin/town-heroes/[id] | Town Heroes → Approve / reject | Admin (any role) |
 | PATCH | /api/admin/town-heroes/[id] | Town Heroes → Edit | Admin (any role) |
 | DELETE | /api/admin/town-heroes/[id] | Town Heroes → Delete | Admin (any role) |
@@ -157,7 +158,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 | GET | /api/admin/articles/[id]/comments | Article comment moderation | Admin (any role) |
 | POST | /api/admin/article-comments/[id] | Article comment moderation | Admin (any role) |
 
-102 endpoints across 53 route files.
+103 endpoints across 53 route files.
 
 ---
 
@@ -289,6 +290,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Delete cascades comments, likes and saves; frees cover, gallery and inline `/uploads/` images.
 - **Edge cases / notes for the mobile app:**
   - Gallery `photos` are saved by POST (`photos: [{url, alt?}]`, optional) and PATCH (array replaces, `null` clears, omit to keep); `GET /api/admin/articles/[id]` returns them, and the member reader (`GET /api/user/articles/[slug]`) shows them after the body. The mobile editor uses `GalleryField` (max 10, category `articles`).
+  - The mobile body editor has an "Insert image" button (`MarkdownImageButton` in `Mobile/src/features/admin/components/AdminFields.tsx`): it uploads via `POST /api/admin/upload` (category `articles`) and splices `![Image](/uploads/…)` in at the cursor. The campaign body editor has the same button (category `campaigns`).
   - No status validation: send only the three enum values.
 - **Status:** ✅ Complete
 
@@ -326,7 +328,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - `DELETE /api/admin/article-categories/[id]` — Auth: any admin. Response `{ "ok": true }`. Errors: 400 `Delete failed`, 401.
 - **Form fields:** Name (text, required), Description (text), Emoji (single emoji), Colour (hex `#rgb`/`#rrggbb`), Sort order (int).
 - **Business rules:** Slug unique, from name. Sorted by `sortOrder` asc then `name`. No `isActive` flag for article categories. Deleting never deletes articles.
-- **Edge cases / notes for the mobile app:** Invalid colours are stored as null without an error — validate client-side.
+- **Edge cases / notes for the mobile app:** Invalid colours are stored as null without an error — validate client-side. The shared mobile category manager (`Mobile/src/app/admin/categories/[kind].tsx`) checks the hex colour and each kind's name/description limits on the device, and disables Delete (with a "hide it instead" note) for kinds whose server refuses deleting an in-use category (event, town hero, live, campaign, petition).
 - **Status:** ✅ Complete
 
 ## Campaigns → List campaigns
@@ -429,7 +431,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - `createdByAdminId` = calling admin.
   - Delete: join rows (attachments) and supports cascade; the attached articles, events and chatroom are **not** deleted; cover, gallery and inline body images are freed.
   - `photos: []` or `null` clears the gallery (stored as DB NULL).
-- **Edge cases / notes for the mobile app:** Hide Delete for MODERATOR. `chatRoomId`/`petitionId` are not checked for existence. Dates are UTC instants.
+- **Edge cases / notes for the mobile app:** Hide Delete for MODERATOR. `chatRoomId`/`petitionId` are not checked for existence. Dates are UTC instants. The mobile editor picks the category from `GET /api/admin/campaign-categories` (hidden ones only shown when already set), blocks create without a category and PUBLISHED without one, accepts a CTA link starting with `https://`, `http://` or `/`, and picks the petition from `GET /api/admin/petitions?status=ALL` (first 200).
 - **Status:** ✅ Complete
 
 ## Campaigns → Review a submitted campaign
@@ -469,7 +471,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   | Note | textarea | no | ≤2000 chars | — |
 
 - **Business rules:** PENDING → PUBLISHED (approve) or REJECTED (reject). Not restricted to PENDING rows — any campaign can be re-reviewed. Stamps `reviewedAt`, `reviewedByAdminId`; `publishedAt` only on first publication. Rejected rows are kept (the submitter can still read the reason on their copy). Notification only if `submittedByUserId` is set (admin-created campaigns get none). In-app notification types `CAMPAIGN_APPROVED` / `CAMPAIGN_REJECTED`, actionUrl `/campaigns/{slug}`.
-- **Edge cases / notes for the mobile app:** Sending `categoryId: null` explicitly clears the category, which blocks approval.
+- **Edge cases / notes for the mobile app:** Sending `categoryId: null` explicitly clears the category, which blocks approval. The mobile Approve asks for an optional note (sent as `reason`, stored as `reviewNote`); Reject asks for the reason the member sees.
 - **Status:** ✅ Complete
 
 ## Campaigns → Attach articles & events (attachments, reorder, picker search)
@@ -515,7 +517,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Errors: 401.
 - **Form fields:** search text; selection.
 - **Business rules:** Attach is idempotent (upsert) and appends at max(sortOrder)+1. Detaching something not attached silently succeeds. Reorder runs in one transaction; ids that are not attached are ignored. Items in any status (including drafts) can be attached. Max 12 results per type; articles ordered by `updatedAt` desc, events by `startsAt` desc, rooms by name.
-- **Edge cases / notes for the mobile app:** Debounce search. Empty `q` returns the 12 most recent of each.
+- **Edge cases / notes for the mobile app:** Debounce search. Empty `q` returns the 12 most recent of each (the mobile picker shows those before the admin types; search is debounced 300 ms).
 - **Status:** ✅ Complete
 
 ## Campaigns → Uncategorised backlog filter
@@ -600,6 +602,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Edge cases / notes for the mobile app:**
   - PATCH keeps the category unless `categoryId` is sent (fixed in `updateEvent`, which now merges `categoryId` like every other field). The mobile editor always sends `categoryId` (its picker, including "No category", is authoritative). The web admin form has no category field, so its edits leave the category alone.
   - Status changes are not done via PATCH — use the review endpoint.
+  - The mobile editor shows and takes start/end as wall-clock time **in the event's `timezone`** (converted to/from UTC instants on the device) and validates the zone name, picking it from the engine's IANA list when available.
 - **Status:** ✅ Complete
 
 ## Events → Review (approve / reject / cancel) an event
@@ -641,7 +644,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Approve calls `ensureEventRoom` (idempotent; one room per event).
   - In-app notifications: host (`hostUserId`, member submissions only) gets `EVENT_APPROVED` ("Your event was approved", actionUrl `/events/{slug}`) or `EVENT_REJECTED` ("Your event wasn't approved", body `Reason: …` or "It didn't meet our community guidelines.", actionUrl `/events`). Cancel sends `EVENT_CANCELLED` ("An event you're going to was cancelled") to every RSVP'd member.
   - Cancelled events remain readable publicly (status CANCELLED).
-- **Edge cases / notes for the mobile app:** Show "Cancel" only for APPROVED events to avoid odd transitions. No un-cancel action exists other than approving again.
+- **Edge cases / notes for the mobile app:** Show "Cancel" only for APPROVED events to avoid odd transitions. No un-cancel action exists other than approving again (the mobile app labels it "Re-open" on a CANCELLED event and confirms first). Cancel takes no reason — the mobile confirm only shows how many RSVPs will be notified.
 - **Status:** ✅ Complete
 
 ## Events → Event categories
@@ -800,7 +803,8 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Create: `reviewedAt` now, `reviewedByAdminId` = admin; if APPROVED a PUBLIC chatroom (`place-{slug}`, 📍) is created.
   - Slug from name at creation only.
   - Delete frees cover, gallery and inline `about` images; reports/saves cascade.
-- **Edge cases / notes for the mobile app:** Show a spinner — create/edit can block while the geocoder queue drains. PATCHing status to APPROVED does **not** create the chatroom (only create/review do). `hours` stored as JSON array; days 0–6 (0 = Sunday assumed by the reader — confirm).
+- **Edge cases / notes for the mobile app:** Show a spinner — create/edit can block while the geocoder queue drains. PATCHing status to APPROVED does **not** create the chatroom (only create/review do) — the mobile editor points admins at Approve instead. `hours` stored as JSON array; days 0–6 (0 = Sunday assumed by the reader — confirm).
+  - **Only send `latitude`/`longitude` when the admin changed them.** Any valid pair in a PATCH counts as a manual pin, so echoing the stored pair back on every save stops an edited address from being re-geocoded. The mobile editor sends coordinates only when they were typed (or on create when both are filled), requires both or neither, and shows a map preview (`PlaceMiniMap`) of the current pin.
 - **Status:** ✅ Complete
 
 ## Places → Review a submitted place
@@ -846,7 +850,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Errors: 400 `Place not found`; 401.
 - **Form fields:** none.
 - **Business rules:** Uses the stored address + country name; overwrites lat/lng (a failure **clears** existing coordinates). Rate-limited queue; up to 60 s.
-- **Edge cases / notes for the mobile app:** Warn that a failed re-geocode removes a previously good pin; manual coordinates via PATCH are the fallback.
+- **Edge cases / notes for the mobile app:** Warn that a failed re-geocode removes a previously good pin; manual coordinates via PATCH are the fallback. The mobile editor confirms first when a pin exists and copies the result into its latitude/longitude fields, so the next save doesn't send the old pin back.
 - **Status:** ✅ Complete
 
 ## Places → Place reports queue
@@ -992,7 +996,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - `DELETE /api/admin/geography/countries/[id]` — Response `{ "ok": true }`. Errors 400 dependents.
 - **Form fields:** Sub-region (picker), Name, ISO-2 code, ISO-3 code, Numeric code, Slug, Flag URL, Emoji flag, Phone code, Currency, Language, Sort order, Active.
 - **Business rules:** Countries are referenced by posts, events, places, campaigns etc. (`countryId`). Sorted by name.
-- **Edge cases / notes for the mobile app:** Page-based; totals key is `totalPages` (not `pageCount`).
+- **Edge cases / notes for the mobile app:** Page-based; totals key is `totalPages` (not `pageCount`). The mobile geography screen filters countries by region and sub-region, edits the optional slug on every level (blank = left to the server), and sends `""` on edit to clear an optional country/state field.
 - **Status:** ✅ Complete
 
 ## Geography → States (US only)
@@ -1114,6 +1118,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
     ```json
     { "heroes": [{ "id": "clth1", "slug": "maria-lopez", "heroName": "Maria Lopez", "town": "Fresno", "countryId": "clctryUS", "photoUrl": null, "photoAlt": "", "summary": "Runs the Saturday soup kitchen", "category": { "id": "clhc1", "name": "Feeding people", "slug": "feeding-people", "emoji": "🍲", "color": "#cc6600" }, "body": "Every Saturday…", "nominatorName": null, "nominatorRealName": "Ben", "nominatedByUserId": "clusr7", "isAnonymous": true, "status": "PENDING", "rejectionReason": null, "heartCount": 0, "isFeatured": false, "approvedAt": null, "reviewedAt": null, "createdAt": "2026-11-23T12:00:00.000Z" }], "pendingCount": 1 }
     ```
+  - `GET /api/admin/town-heroes/[id]` — One nomination in the same shape as a queue row. Response `{ "hero": AdminTownHeroRow }` (source: `getTownHeroAdmin` in `src/lib/town-heroes.ts`). Errors 404 `Not found`; 401.
   - `POST /api/admin/town-heroes/[id]` — Body: `action` (`approve`|`reject`), `reason` (string, reject only, ≤2000). Response `{ "status": "APPROVED" }` / `{ "status": "REJECTED" }`. Errors 400 `Invalid action`, `That nomination is gone.`
   - `PATCH /api/admin/town-heroes/[id]` — Body (strings only; non-strings ignored):
 
@@ -1133,7 +1138,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - `DELETE /api/admin/town-heroes/[id]` — Response `{ "ok": true }`. Errors 400 Prisma message for unknown id.
 - **Form fields:** as PATCH table; Rejection reason.
 - **Business rules:** Queue ordered by status asc then **oldest first**; paged with `page`/`perPage` (default 50 per page). `approvedAt` stamped on first approval only. In-app notifications to the nominator: `TOWN_HERO_APPROVED` "Your nomination is up" (actionUrl `/town-heroes/{slug}`) / `TOWN_HERO_REJECTED` "Your nomination wasn't published" (actionUrl `/town-heroes`). Delete does not free the uploaded photo.
-- **Edge cases / notes for the mobile app:** The mobile queue (`Mobile/src/app/admin/heroes/index.tsx`) loads 30 per page as an infinite list (`useAdminPagedQuery`); the editor has a Category picker (`GET /api/admin/town-hero-categories`, inactive ones hidden unless current). There is still no single-hero GET, so the editor reads the hero from the cached pages.
+- **Edge cases / notes for the mobile app:** The mobile queue (`Mobile/src/app/admin/heroes/index.tsx`) loads 30 per page as an infinite list (`useAdminPagedQuery`); the editor has a Category picker (`GET /api/admin/town-hero-categories`, inactive ones hidden unless current) and loads the hero with `GET /api/admin/town-heroes/[id]`, so it also opens from a deep link. Country can be cleared (`countryId: ""`).
 - **Status:** ✅ Complete
 
 ## Town Heroes → Town Hero categories

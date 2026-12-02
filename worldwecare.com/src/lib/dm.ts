@@ -113,6 +113,9 @@ export interface DmMessage {
   createdAt: string;
 }
 
+/** A typing signal counts for this long (the stream and the thread GET agree). */
+const TYPING_FRESH_MS = 6000;
+
 export interface ThreadView {
   conversationId: string | null;
   other: { id: string; name: string; avatar: string | null } | null;
@@ -120,6 +123,8 @@ export interface ThreadView {
   isRequest: boolean;       // this thread is a pending request FOR the viewer
   blocked: boolean;
   otherLastReadAt: string | null;
+  /** The other person signalled typing in the last 6 s (same rule as the stream's `typing` event) — for polling clients. */
+  otherTyping: boolean;
   messages: DmMessage[];
   nextCursor: string | null;
 }
@@ -151,6 +156,7 @@ export async function getThread(
       isRequest: false,
       blocked,
       otherLastReadAt: null,
+      otherTyping: false,
       messages: [],
       nextCursor: null,
     };
@@ -192,6 +198,7 @@ export async function getThread(
     isRequest: mine ? !mine.isAccepted : false,
     blocked,
     otherLastReadAt: theirs?.lastReadAt?.toISOString() ?? null,
+    otherTyping: !blocked && !!theirs?.typingAt && Date.now() - theirs.typingAt.getTime() < TYPING_FRESH_MS,
     messages,
     nextCursor: oldest ? encodeCursor({ createdAt: oldest.createdAt, id: oldest.id }) : null,
   };
@@ -381,7 +388,7 @@ export async function pollThread(
     isOwn: m.senderId === viewerId,
     createdAt: m.createdAt.toISOString(),
   }));
-  const typingFresh = theirs?.typingAt ? Date.now() - theirs.typingAt.getTime() < 6000 : false;
+  const typingFresh = theirs?.typingAt ? Date.now() - theirs.typingAt.getTime() < TYPING_FRESH_MS : false;
   const newest = rows[rows.length - 1];
   const lastDeleted = deleted[deleted.length - 1]?.deletedAt;
   // A message deleted before it was ever delivered already arrives with

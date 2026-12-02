@@ -76,3 +76,27 @@ export function Avatar({ uri, name, size = 40, ringColor, anonymous = false, col
     </View>
   );
 }
+
+export interface AvatarStackProps {
+  people: readonly { id: string; name?: string | null; uri?: string | null }[];
+  size?: number;
+  /** How many avatars to draw before stopping. */
+  max?: number;
+  /** Spoken summary ("Jane, Carlos and 23 others"); the avatars themselves are decorative. */
+  accessibilityLabel?: string;
+}
+
+/** Overlapping avatars (Design.md §11): −10 overlap, 2px ring in the page colour. */
+export function AvatarStack({ people, size = 28, max = 5, accessibilityLabel }: AvatarStackProps) {
+  const { colors } = useTheme();
+  const shown = people.slice(0, max);
+  return (
+    <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={{ flexDirection: "row", alignItems: "center" }}>
+      {shown.map((p, i) => (
+        <View key={p.id} style={{ marginLeft: i === 0 ? 0 : -10, zIndex: shown.length - i }}>
+          <Avatar uri={p.uri} name={p.name} size={size} ringColor={colors.ground} />
+        </View>
+      ))}
+    </View>
+  );
+}

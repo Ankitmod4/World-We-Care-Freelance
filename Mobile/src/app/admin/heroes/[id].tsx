@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
   adminKey,
   categoriesAdmin,
@@ -23,10 +22,11 @@ import {
   Button,
   Card,
   Checkbox,
-  EmptyState,
+  ErrorView,
   FormSection,
   GradientButton,
   LedeInput,
+  LoadingView,
   Page,
   promptText,
   SelectField,
@@ -51,25 +51,14 @@ interface Form {
 
 const EMPTY: Form = { heroName: "", town: "", countryId: "", categoryId: "", photoUrl: null, photoAlt: "", summary: "", body: "", isFeatured: false };
 
-/** There's no single-hero admin endpoint, so the hero comes from the cached (paged) admin lists. */
-function useCachedHero(id: string): AdminContent.AdminTownHero | undefined {
-  const qc = useQueryClient();
-  const lists = qc.getQueriesData<InfiniteData<AdminContent.AdminTownHeroListResponse>>({ queryKey: ["admin", "heroes"] });
-  for (const [, data] of lists) {
-    for (const page of data?.pages ?? []) {
-      const hit = page.heroes.find((h) => h.id === id);
-      if (hit) return hit;
-    }
-  }
-  return undefined;
-}
-
 export default function HeroEditor() {
   const { spacing } = useTheme();
   const t = useT();
   const a = useArea("social");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
-  const hero = useCachedHero(id);
+  // GET /api/admin/town-heroes/[id], so the editor also opens from a deep link / notification.
+  const detail = useAdminQuery(adminKey("hero", id), () => heroesAdmin.get(id), !!id);
+  const hero = detail.data?.hero;
   const countries = useCountries();
   const cats = useAdminQuery(adminKey("categories", "hero"), () => categoriesAdmin.list("hero"));
 
@@ -91,7 +80,7 @@ export default function HeroEditor() {
     [hero],
   );
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>(EMPTY, loaded);
-  const invalidate = [["admin", "heroes"]];
+  const invalidate = [["admin", "heroes"], ["admin", "hero", id]];
 
   const update = useAdminMutation((b: AdminContent.AdminTownHeroUpdateRequest) => heroesAdmin.update(id, b), {
     success: t("mobile.admin.heroesSaved", "Hero saved ✨"),
@@ -104,7 +93,7 @@ export default function HeroEditor() {
         ? t("mobile.admin.heroesPublishedToast", "Published — the nominator was told 🎉")
         : t("mobile.admin.heroesRejectedToast", "Rejected. The nominator was told why."),
     invalidate,
-    onSuccess: () => router.back(),
+    onSuccess: () => (router.canGoBack() ? router.back() : router.replace("/admin/heroes")),
   });
   const remove = useAdminMutation(() => heroesAdmin.remove(id), {
     success: t("mobile.admin.heroesDeleted", "Hero deleted."),
@@ -112,20 +101,8 @@ export default function HeroEditor() {
     onSuccess: () => router.replace("/admin/heroes"),
   });
 
-  if (!hero) {
-    return (
-      <Page area="social" title={t("mobile.admin.heroesHeroTitle", "Town hero ⭐")} back>
-        <EmptyState
-          emoji="⭐"
-          title={t("mobile.admin.heroesOpenFromList", "Open this hero from the list")}
-          message={t("mobile.admin.heroesOpenFromListMessage", "Heroes load from the nominations list.")}
-          color={a.color}
-          actionLabel={t("mobile.admin.heroesGoToList", "Go to the list")}
-          onAction={() => router.replace("/admin/heroes")}
-        />
-      </Page>
-    );
-  }
+  if (detail.isPending) return <LoadingView />;
+  if (!hero) return <ErrorView error={detail.error} onRetry={() => detail.refetch()} />;
 
   const blocker = !f.heroName.trim()
     ? t("mobile.admin.heroesNeedName", "Add the hero's name.")
@@ -136,7 +113,7 @@ export default function HeroEditor() {
   const body: AdminContent.AdminTownHeroUpdateRequest = {
     heroName: f.heroName.trim(),
     town: f.town.trim(),
-    ...(f.countryId ? { countryId: f.countryId } : {}),
+    countryId: f.countryId, // "" clears it
     ...(f.categoryId ? { categoryId: f.categoryId } : {}),
     photoUrl: f.photoUrl ?? "",
     photoAlt: f.photoAlt.trim(),
@@ -152,7 +129,7 @@ export default function HeroEditor() {
       confirmText: t("mobile.admin.heroesReject", "Reject"),
       destructive: true,
     });
-    if (reason !== null) review.mutate({ action: "reject", reason: reason || undefined });
+    if (reason !== null) review.mutate({ action: "reject", reason: reason ? reason.slice(0, 2000) : undefined });
   };
   const del = async () => {
     if (await confirmAction({
@@ -206,7 +183,7 @@ export default function HeroEditor() {
           placeholder={t("mobile.admin.heroesSummaryPlaceholder", "One line about what they do")} value={f.summary} onChangeText={(v) => set("summary", v)} maxLength={400} color={a.color} />
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 180 }}>
-            <TextField label={t("mobile.admin.heroesTown", "Town")} value={f.town} onChangeText={(v) => set("town", v)} />
+            <TextField label={t("mobile.admin.heroesTown", "Town")} value={f.town} onChangeText={(v) => set("town", v)} maxLength={120} />
           </View>
           <View style={{ flex: 1, minWidth: 180 }}>
             <SelectField
@@ -214,6 +191,8 @@ export default function HeroEditor() {
               value={f.countryId}
               options={(countries.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emojiFlag }))}
               onChange={(v) => set("countryId", v)}
+              onClear={() => set("countryId", "")}
+              clearLabel={t("mobile.admin.heroesNotSet", "Not set")}
               placeholder={t("mobile.admin.heroesNotSet", "Not set")}
               searchable
             />

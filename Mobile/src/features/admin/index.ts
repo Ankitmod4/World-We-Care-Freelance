@@ -10,3 +10,4 @@ export { pickVideo, uploadAdminVideo, waitForVideo, discardVideo, videoStatus, t
 export * from "./api/admin-core-api";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
 export { useAdminBell } from "./hooks/use-admin-bell";
+export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./components/OneTimeSecret";

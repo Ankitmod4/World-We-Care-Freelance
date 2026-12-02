@@ -413,14 +413,27 @@ export async function listTownHeroesAdmin(opts: {
   const rows = await prisma.townHero.findMany({
     where: adminHeroWhere(opts),
     skip: Math.max(0, opts.skip ?? 0),
-    select: { ...CARD_SELECT, body: true, reviewedAt: true },
+    select: ADMIN_ROW_SELECT,
     // Oldest PENDING first: a queue is a queue, and the person who
     // has been waiting longest should not be at the bottom of it.
     orderBy: [{ status: "asc" }, { createdAt: "asc" }],
     take,
   });
 
-  return rows.map((r) => ({
+  return rows.map(toAdminRow);
+}
+
+/** One nomination in the admin row shape — GET /api/admin/town-heroes/[id]
+ *  (so the mobile editor can open a hero from a deep link). */
+export async function getTownHeroAdmin(id: string): Promise<TownHeroAdminRow | null> {
+  const r = await prisma.townHero.findUnique({ where: { id }, select: ADMIN_ROW_SELECT });
+  return r ? toAdminRow(r) : null;
+}
+
+const ADMIN_ROW_SELECT = { ...CARD_SELECT, body: true, reviewedAt: true } satisfies Prisma.TownHeroSelect;
+
+function toAdminRow(r: Prisma.TownHeroGetPayload<{ select: typeof ADMIN_ROW_SELECT }>): TownHeroAdminRow {
+  return {
     id: r.id,
     slug: r.slug,
     heroName: r.heroName,
@@ -442,7 +455,7 @@ export async function listTownHeroesAdmin(opts: {
     approvedAt: r.approvedAt?.toISOString() ?? null,
     reviewedAt: r.reviewedAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
-  }));
+  };
 }
 
 /**

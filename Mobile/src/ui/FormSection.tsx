@@ -16,7 +16,7 @@ export interface FormSectionProps {
 export function FormSection({ step, title, hint, color, children }: FormSectionProps) {
   const { colors, spacing, radius } = useTheme();
   return (
-    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl - 2, padding: spacing.lg, gap: spacing.md }}>
+    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: spacing.lg, gap: spacing.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         {step !== undefined ? (
           <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>

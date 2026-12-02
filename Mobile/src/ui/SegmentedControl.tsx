@@ -44,6 +44,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={o.count !== undefined ? `${o.label}, ${o.count}` : o.label}
+            // 38pt option + the track's 3pt padding on each side = a 44pt target.
+            hitSlop={{ top: 3, bottom: 3 }}
             style={{
               flex: 1,
               minHeight: 38,

@@ -25,21 +25,21 @@ export const contentKeys = {
   },
   events: {
     all: ["content", "events"] as const,
-    categories: ["content", "events", "categories"] as const,
+    categories: (countryId = "") => ["content", "events", "categories", countryId] as const,
     list: (category: string, q: string, past: string, country: string) => ["content", "events", "list", category, q, past, country] as const,
     detail: (slug: string) => ["content", "events", "detail", slug] as const,
     mine: ["content", "events", "mine"] as const,
   },
   petitions: {
     all: ["content", "petitions"] as const,
-    categories: ["content", "petitions", "categories"] as const,
+    categories: (countryId = "") => ["content", "petitions", "categories", countryId] as const,
     list: (category: string, open: string, country: string) => ["content", "petitions", "list", category, open, country] as const,
     detail: (slug: string) => ["content", "petitions", "detail", slug] as const,
     mine: ["content", "petitions", "mine"] as const,
   },
   campaigns: {
     all: ["content", "campaigns"] as const,
-    categories: ["content", "campaigns", "categories"] as const,
+    categories: (countryId = "") => ["content", "campaigns", "categories", countryId] as const,
     list: (category: string, live: string, country: string) => ["content", "campaigns", "list", category, live, country] as const,
     detail: (slug: string) => ["content", "campaigns", "detail", slug] as const,
     mine: ["content", "campaigns", "mine"] as const,
@@ -91,7 +91,8 @@ export const useClipPage = (clipId: string, themeSlug: string) =>
 
 /* ── events ───────────────────────────────────────────────── */
 
-export const useEventCategories = () => useQuery({ queryKey: contentKeys.events.categories, queryFn: async () => (await eventsApi.categories()).categories, staleTime: HOUR });
+/** Counts narrow to `countryId` when given (the calendar); the submit form passes nothing. */
+export const useEventCategories = (countryId = "") => useQuery({ queryKey: contentKeys.events.categories(countryId), queryFn: async () => (await eventsApi.categories(countryId || undefined)).categories, staleTime: HOUR });
 
 export function useEvents(f: { category: string; q: string; past: boolean; countryId: string }) {
   const query = useInfiniteQuery({
@@ -109,7 +110,7 @@ export const useMyEvents = () => useQuery({ queryKey: contentKeys.events.mine, q
 
 /* ── petitions ────────────────────────────────────────────── */
 
-export const usePetitionCategories = () => useQuery({ queryKey: contentKeys.petitions.categories, queryFn: async () => (await petitionsApi.categories()).categories, staleTime: HOUR });
+export const usePetitionCategories = (countryId = "") => useQuery({ queryKey: contentKeys.petitions.categories(countryId), queryFn: async () => (await petitionsApi.categories(countryId || undefined)).categories, staleTime: HOUR });
 
 export function usePetitions(f: { category: string; open: boolean; countryId: string }) {
   const query = useInfiniteQuery({
@@ -128,7 +129,7 @@ export const useMyPetitions = () => useQuery({ queryKey: contentKeys.petitions.m
 
 /* ── campaigns ────────────────────────────────────────────── */
 
-export const useCampaignCategories = () => useQuery({ queryKey: contentKeys.campaigns.categories, queryFn: async () => (await campaignsApi.categories()).categories, staleTime: HOUR });
+export const useCampaignCategories = (countryId = "") => useQuery({ queryKey: contentKeys.campaigns.categories(countryId), queryFn: async () => (await campaignsApi.categories(countryId || undefined)).categories, staleTime: HOUR });
 
 export function useCampaigns(f: { category: string; live: boolean; countryId: string }) {
   const query = useInfiniteQuery({

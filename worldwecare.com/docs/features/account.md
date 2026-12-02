@@ -235,7 +235,7 @@ Total: 51 endpoints (42 route files).
     - Errors: 401 "Sign in first"; 404 "Account missing"; 429 "Please wait {n}s before requesting another email." (30 seconds per user, measured from the last EMAIL_CONFIRM token); 500 send error message (for example "Template not found" or "Send failed").
   - `POST /api/user/auth/refresh-verified`
     - Auth required: a session cookie is optional; without one the answer is `false`.
-    - Response 200: `{ verified: boolean }`. When true, a `wwc-user-verified` cookie is set.
+    - Response 200: `{ verified: boolean; email: string | null; pendingEmail: string | null }`. When true, a `wwc-user-verified` cookie is set. `email` / `pendingEmail` describe the session's account (both null without a session), so the app's gate can say where the link went (`pendingEmail` first) even though `GET /api/user/profile` is still closed.
     - Errors: none.
   - `GET /api/user/auth/refresh-verified?next=/path`
     - Auth required: same as POST.
@@ -262,6 +262,7 @@ Total: 51 endpoints (42 route files).
   - Confirming the new address sets `emailVerifiedAt`.
 - **Edge cases / notes for the mobile app:**
   - The middleware decides from cookies alone: if the verified cookie is missing, all gated APIs return 403 even for a verified account. Always call `POST refresh-verified` after login, on app start, and whenever a `needsVerification` 403 is seen.
+  - App: the session store's `refresh()` (app start, after login/signup, gate polling) calls `POST refresh-verified` whenever `GET /api/user/profile` answers 403 `needsVerification`, then retries the profile once before showing the gate.
   - Confirmation itself happens on a web page (see next feature).
 - **Status:** ✅ Complete
 

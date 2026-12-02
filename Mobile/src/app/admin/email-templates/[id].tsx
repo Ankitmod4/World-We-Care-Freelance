@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { createElement, useMemo, useState } from "react";
+import { Platform, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { adminKey, emailTemplatesAdmin, orNull, useAdminMutation, useAdminQuery, useEditForm } from "@/features/admin";
 import { useT } from "@/lib/i18n";
@@ -18,6 +18,28 @@ interface Form {
   variables: string;
   enabled: boolean;
 }
+/** Fill {{vars}} the way the server's renderTemplate does (unknown ones stay visible). */
+function renderSample(input: string, values: Record<string, string>): string {
+  return input.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (m, k: string) => values[k] ?? m);
+}
+
+/** HTML -> readable text for the native preview (no WebView in the app). */
+function htmlToText(html: string): string {
+  return html
+    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<br\s*\/?>|<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Slugs the server refuses to delete (the app sends them). */
+const PROTECTED = new Set(["welcome", "email_confirm", "password_reset", "password_reset_confirmed", "donation_receipt"]);
+
 const EMPTY: Form = { slug: "", name: "", description: "", subject: "", previewText: "", htmlBody: "", textBody: "", variables: "", enabled: true };
 
 export default function EmailTemplateEditor() {
@@ -30,6 +52,8 @@ export default function EmailTemplateEditor() {
   const q = useAdminQuery(key, () => emailTemplatesAdmin.get(id), !isNew);
   const tpl = q.data?.item;
   const [testTo, setTestTo] = useState("");
+  const [testVars, setTestVars] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState(false);
 
   const loaded = useMemo<Form | undefined>(
     () =>
@@ -62,7 +86,10 @@ export default function EmailTemplateEditor() {
   });
   const update = useAdminMutation((b: Parameters<typeof emailTemplatesAdmin.update>[1]) => emailTemplatesAdmin.update(id, b), { success: t("mobile.admin.emailTemplates.saved", "Template saved ✨"), invalidate, onSuccess: markSaved });
   const remove = useAdminMutation(() => emailTemplatesAdmin.remove(id), { success: t("mobile.admin.emailTemplates.deleted", "Template deleted."), invalidate: [["admin", "email-templates"]], onSuccess: () => router.replace("/admin/email-templates") });
-  const test = useAdminMutation((to: string) => emailTemplatesAdmin.test(id, { to }), {
+  const test = useAdminMutation((to: string) => {
+    const variables = Object.fromEntries(Object.entries(testVars).filter(([k, v]) => vars.includes(k) && v.trim()));
+    return emailTemplatesAdmin.test(id, { to, ...(Object.keys(variables).length ? { variables } : {}) });
+  }, {
     invalidate: [],
     onSuccess: (r) => toast(r.ok ? t("mobile.admin.emailTemplates.testSent", "Test sent to {email} 📬", { email: testTo }) : r.status === "skipped" ? t("mobile.admin.emailTemplates.testSkipped", "Skipped — email sending is turned off in Email delivery.") : t("mobile.admin.emailTemplates.testFailed", "Failed: {error}", { error: r.error ? t.server(r.error) : t("mobile.admin.emailTemplates.unknownError", "unknown error") }), r.ok ? "success" : "error"),
   });
@@ -153,9 +180,38 @@ export default function EmailTemplateEditor() {
         <TextField label={t("mobile.admin.emailTemplates.plainText", "Plain text (optional)")} value={f.textBody} onChangeText={(v) => set("textBody", v)} multiline style={{ minHeight: 120, textAlignVertical: "top", paddingVertical: spacing.md }} hint={t("mobile.admin.emailTemplates.plainTextHint", "For email apps that don't show HTML.")} />
       </FormSection>
 
+      <FormSection title={t("mobile.admin.emailTemplates.sectionPreview", "Preview")} hint={t("mobile.admin.emailTemplates.previewHint", "Sample values fill the {{variables}}; unknown ones stay visible, as in a real send.")} color={a.strong}>
+        <Button title={preview ? t("mobile.admin.emailTemplates.hidePreview", "Hide preview") : t("mobile.admin.emailTemplates.showPreview", "Show preview")} icon={preview ? "visibility-off" : "visibility"} variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => setPreview((v) => !v)} style={{ alignSelf: "flex-start" }} />
+        {preview
+          ? (() => {
+              const sample: Record<string, string> = { name: "Alex", email: testTo.trim() || "alex@example.com", siteName: "World We Care", appUrl: "https://worldwecare.com/", supportEmail: "support@worldwecare.com", confirmLink: "https://worldwecare.com/verify?token=test-token", resetLink: "https://worldwecare.com/reset-password?token=test-token", ...Object.fromEntries(Object.entries(testVars).filter(([, v]) => v.trim())) };
+              const html = renderSample(f.htmlBody, sample);
+              return (
+                <View style={{ gap: spacing.sm }}>
+                  <AppText variant="label">{renderSample(f.subject, sample)}</AppText>
+                  {f.previewText ? <AppText variant="caption" tone="muted">{renderSample(f.previewText, sample)}</AppText> : null}
+                  <View style={{ borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden", backgroundColor: colors.surface }}>
+                    {Platform.OS === "web" ? (
+                      // Sandboxed (no scripts, no same-origin) so template markup can't touch the console.
+                      createElement("iframe", { srcDoc: html, sandbox: "", title: t("mobile.admin.emailTemplates.previewFrame", "Email preview"), style: { width: "100%", height: 420, border: 0, backgroundColor: "#fff" } })
+                    ) : (
+                      <AppText selectable style={{ padding: spacing.md }}>
+                        {htmlToText(html) || t("mobile.admin.emailTemplates.previewEmpty", "(nothing to show yet)")}
+                      </AppText>
+                    )}
+                  </View>
+                </View>
+              );
+            })()
+          : null}
+      </FormSection>
+
       {!isNew ? (
         <FormSection title={t("mobile.admin.emailTemplates.sectionTest", "Send a test")} hint={t("mobile.admin.emailTemplates.testHint", "Uses sample values for the variables. Save your changes first.")} color={a.strong}>
           <TextField label={t("mobile.admin.emailTemplates.sendTo", "Send to")} value={testTo} onChangeText={setTestTo} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" />
+          {vars.map((v) => (
+            <TextField key={v} label={`{{${v}}}`} value={testVars[v] ?? ""} onChangeText={(x) => setTestVars((p) => ({ ...p, [v]: x }))} placeholder={t("mobile.admin.emailTemplates.sampleValue", "Sample value")} autoCapitalize="none" />
+          ))}
           <Button
             title={t("mobile.admin.emailTemplates.sendTest", "Send test email")}
             icon="send"
@@ -170,7 +226,11 @@ export default function EmailTemplateEditor() {
         </FormSection>
       ) : null}
 
-      {!isNew ? (
+      {!isNew && tpl && PROTECTED.has(tpl.slug) ? (
+        <AppText variant="caption" tone="muted" align="center">
+          {t("mobile.admin.emailTemplates.protectedNote", "The app sends this template, so it can't be deleted. Turn it off above to stop sends.")}
+        </AppText>
+      ) : !isNew ? (
         <Card color={statusColors.danger} tinted>
           <AppText variant="cardTitle">{t("mobile.admin.emailTemplates.dangerZone", "Danger zone ⚠️")}</AppText>
           <View style={{ flexDirection: "row" }}>

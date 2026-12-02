@@ -37,10 +37,12 @@ export default function VerifyEmailScreen() {
   const pending = usePendingEmail();
   const afterSignIn = useSession((s) => s.afterSignIn);
   const signOut = useSession((s) => s.signOut);
+  const knownEmail = useSession((s) => s.unverifiedEmail);
   const [cooldown, setCooldown] = useState(0);
   const [fixing, setFixing] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [fixedTo, setFixedTo] = useState<string | null>(null);
+  const sentTo = fixedTo ?? knownEmail;
   const { control, handleSubmit, formState, reset } = useForm<EmailChangeForm>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", currentPassword: "" },
@@ -80,7 +82,7 @@ export default function VerifyEmailScreen() {
   const onFix = handleSubmit((f) =>
     pending.mutate(f, {
       onSuccess: (r) => {
-        setSentTo(r.pendingEmail);
+        setFixedTo(r.pendingEmail);
         setFixing(false);
         reset();
         setCooldown(30);
@@ -95,7 +97,7 @@ export default function VerifyEmailScreen() {
       <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.brandTint }}>
         <Icon name="mark-email-unread" size={26} color={colors.brand} />
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <AppText style={{ fontWeight: "600" }}>{sentTo ? t("mobile.auth.linkSentTo", "Link sent to {email}", { email: sentTo }) : t("mobile.auth.lookForEmail", "Look for an email from World We Care")}</AppText>
+          <AppText style={{ fontWeight: "600" }}>{sentTo ? t("mobile.auth.weSentLinkTo", "We sent a link to {email}", { email: sentTo }) : t("mobile.auth.lookForEmail", "Look for an email from World We Care")}</AppText>
           <AppText variant="caption" tone="muted">
             {t("mobile.auth.linkLastsHint", "The link lasts 24 hours. Can't see it? Check spam or promotions.")}
           </AppText>
@@ -154,7 +156,11 @@ export default function VerifyEmailScreen() {
           </View>
         </View>
       ) : (
-        <Pressable onPress={() => setFixing(true)} accessibilityRole="button" style={{ alignSelf: "center", paddingVertical: spacing.sm }}>
+        <Pressable
+          onPress={() => setFixing(true)}
+          accessibilityRole="button"
+          style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md }}
+        >
           <AppText variant="label" tone="brand">
             {t("mobile.auth.wrongEmail", "Wrong email address?")}
           </AppText>

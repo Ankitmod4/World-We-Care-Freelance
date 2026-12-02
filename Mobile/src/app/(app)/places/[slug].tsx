@@ -3,10 +3,12 @@ import { Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { env } from "@/config/env";
+import { useCountries } from "@/features/auth";
 import { ActionPill, compact, Cover } from "@/features/content";
 import {
   addressOf,
   canLocate,
+  countryLabel,
   DonorPill,
   HoursTable,
   isMappable,
@@ -22,6 +24,7 @@ import {
   usePlace,
   usePlaceSave,
   usePlaceTypeInfo,
+  useStates,
 } from "@/features/places";
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -87,12 +90,18 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
   const address = addressOf(p);
   const located = canLocate(p);
   const host = p.website ? p.website.replace(/^https?:\/\//i, "").replace(/\/$/, "") : "";
+  // Region + country in the app language: the detail only carries ids and the English name.
+  const states = useStates(p.stateId ? (p.countryId ?? "") : "");
+  const regionName = p.stateId ? (states.data?.find((x) => x.id === p.stateId)?.name ?? null) : null;
+  const countries = useCountries();
+  const countryCode = countries.data?.find((c) => c.id === p.countryId)?.code ?? null;
+  const countryName = p.country ? countryLabel({ code: countryCode, name: p.country.name }, t.locale) : null;
 
   return (
     <Page
       area="places"
       title={`${meta.label} ${meta.emoji}`}
-      subtitle={p.country ? `${p.country.emojiFlag ? `${p.country.emojiFlag} ` : ""}${[p.city, p.country.name].filter(Boolean).join(", ")}` : (p.city ?? undefined)}
+      subtitle={p.country ? `${p.country.emojiFlag ? `${p.country.emojiFlag} ` : ""}${[p.city, countryName].filter(Boolean).join(", ")}` : (p.city ?? undefined)}
       back
       right={<IconButton icon="share" label={t("mobile.places.share", "Share this place")} tone="glass" onPress={() => sharePlace(p)} />}
       refreshing={refreshing}
@@ -202,7 +211,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
       </View>
 
       {/* Address */}
-      {address || located ? (
+      {address || located || regionName ? (
         <View style={{ gap: spacing.sm }}>
           <SectionHeader title={t("mobile.places.whereTitle", "Where to find it 🗺️")} />
           <Card padding={spacing.lg}>
@@ -211,10 +220,10 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
               <Icon name="place" size={22} color={a.text} />
               <View style={{ flex: 1 }}>
                 {address ? <AppText selectable>{address}</AppText> : null}
-                {p.country ? (
+                {p.country || regionName ? (
                   <AppText variant="caption" tone="muted">
-                    {p.country.emojiFlag ? `${p.country.emojiFlag} ` : ""}
-                    {p.country.name}
+                    {p.country?.emojiFlag ? `${p.country.emojiFlag} ` : ""}
+                    {[regionName, countryName].filter(Boolean).join(", ")}
                   </AppText>
                 ) : null}
               </View>

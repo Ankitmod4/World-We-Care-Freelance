@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, TextInput, View } from "react-native";
 import { create } from "zustand";
 import { useT } from "@/lib/i18n";
-import { useTheme } from "@/theme";
+import { statusColors, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 
@@ -66,7 +66,9 @@ export function PromptHost() {
           onPress={() => undefined}
           style={{ width: "100%", maxWidth: 460, backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.md }}
         >
-          <AppText variant="section">{open.title}</AppText>
+          <AppText variant="section" accessibilityRole="header">
+            {open.title}
+          </AppText>
           {open.message ? <AppText tone="muted">{open.message}</AppText> : null}
           <TextInput
             value={text}
@@ -95,7 +97,7 @@ export function PromptHost() {
             <Button
               title={open.confirmText ?? t("mobile.common.ok", "OK")}
               variant="primary"
-              color={open.destructive ? colors.danger : undefined}
+              color={open.destructive ? statusColors.danger : undefined}
               disabled={blocked}
               onPress={() => done(text.trim())}
               style={{ flex: 1 }}

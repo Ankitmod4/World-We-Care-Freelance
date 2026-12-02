@@ -8,6 +8,12 @@ import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 import { setUserCookie, setVerifiedCookie } from "@/lib/user-auth";
 import { logUserActivity } from "@/lib/user-activity";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+
+/** Brute-force guard: per connection and per account, in memory (per server). */
+const IP_LIMIT = 30;
+const EMAIL_LIMIT = 10;
+const WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(request: NextRequest) {
   let body: { email?: unknown; password?: unknown };
@@ -24,6 +30,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Email and password are required" },
       { status: 400 },
+    );
+  }
+
+  const ip = clientIp(request);
+  const byIp = ip ? rateLimit(`login:ip:${ip}`, IP_LIMIT, WINDOW_MS) : { ok: true, retryAfter: 0 };
+  const byEmail = rateLimit(`login:email:${email}`, EMAIL_LIMIT, WINDOW_MS);
+  if (!byIp.ok || !byEmail.ok) {
+    const retryAfter = Math.max(byIp.retryAfter, byEmail.retryAfter);
+    return NextResponse.json(
+      { error: "Too many sign-in attempts. Please wait a few minutes and try again.", retryAfter },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
   }
 

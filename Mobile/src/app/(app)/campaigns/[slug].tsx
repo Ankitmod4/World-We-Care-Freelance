@@ -9,11 +9,12 @@ import { campaignsApi, compact, contentKeys, Cover, eventWhen, longDate, useCamp
 import { campaignStatusMeta } from "@/features/content/components/CampaignCard";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
 import { DonateButton } from "@/features/money";
+import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
 import { alpha, areas, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, ErrorView, GradientButton, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, StatusPill, usePageGutter, type IconName } from "@/ui";
+import { AppText, Button, Card, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, StatusPill, usePageGutter, type IconName } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 function shareCampaign(c: C.CampaignDetail) {
@@ -294,14 +295,28 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 export default function CampaignDetailScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const t = useT();
+  const a = useArea("campaigns");
   const q = useCampaign(slug);
 
   if (q.isPending) return <LoadingView />;
   if (!q.data) {
     return (
       <Page area="campaigns" title={t("mobile.campaigns.detailTitle", "Campaign 📣")} back>
-        <ErrorView error={q.error} onRetry={() => void q.refetch()} />
-        <Button title={t("mobile.campaigns.browse", "Browse campaigns")} variant="secondary" onPress={() => router.replace("/campaigns")} />
+        {isApiError(q.error) && q.error.status === 404 ? (
+          <EmptyState
+            emoji="📣"
+            title={t("mobile.campaigns.missingTitle", "This campaign isn't here")}
+            message={t("mobile.campaigns.missingMessage", "It may still be in review, archived, or the link is wrong.")}
+            color={a.color}
+            actionLabel={t("mobile.campaigns.browse", "Browse campaigns")}
+            onAction={() => router.replace("/campaigns")}
+          />
+        ) : (
+          <>
+            <ErrorView error={q.error} onRetry={() => void q.refetch()} />
+            <Button title={t("mobile.campaigns.browse", "Browse campaigns")} variant="secondary" onPress={() => router.replace("/campaigns")} />
+          </>
+        )}
       </Page>
     );
   }

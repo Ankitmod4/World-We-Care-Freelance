@@ -30,7 +30,12 @@ import {
 } from "@/ui";
 
 /** `count`: "{count} articles"; `inUse`: the delete warning; `empty`: the empty-state hint. */
-const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: Msg; area: AreaName; emoji: string }> = {
+/**
+ * `nameMax` / `descMax`: the server limits. `blocksDelete`: the server refuses
+ * to delete a category that is still in use (retire / hide it instead);
+ * article and gratitude categories are deleted and their items un-filed.
+ */
+const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: Msg; area: AreaName; emoji: string; nameMax?: number; descMax?: number; blocksDelete: boolean }> = {
   article: {
     title: msg("mobile.admin.categoriesArticleTitle", "Article categories 🗂️"),
     count: msg("mobile.admin.categoriesArticleCount", "{count} articles"),
@@ -38,14 +43,18 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     empty: msg("mobile.admin.categoriesArticleEmpty", "Create one so members can file their articles."),
     area: "journal",
     emoji: "📄",
+    blocksDelete: false,
   },
   event: {
     title: msg("mobile.admin.categoriesEventTitle", "Event categories 🏷️"),
     count: msg("mobile.admin.categoriesEventCount", "{count} events"),
-    inUse: msg("mobile.admin.categoriesEventInUse", "{count} events use it. They are kept but lose this category."),
+    inUse: msg("mobile.admin.categoriesEventInUseBlocked", "{count} events use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesEventEmpty", "Create one so members can file their events."),
     area: "events",
     emoji: "📅",
+    nameMax: 80,
+    descMax: 300,
+    blocksDelete: true,
   },
   gratitude: {
     title: msg("mobile.admin.categoriesGratitudeTitle", "Gratitude categories 💛"),
@@ -54,38 +63,53 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     empty: msg("mobile.admin.categoriesGratitudeEmpty", "Create one so members can file their entries."),
     area: "notifications",
     emoji: "💛",
+    nameMax: 60,
+    descMax: 500,
+    blocksDelete: false,
   },
   hero: {
     title: msg("mobile.admin.categoriesHeroTitle", "Hero categories ⭐"),
     count: msg("mobile.admin.categoriesHeroCount", "{count} heroes"),
-    inUse: msg("mobile.admin.categoriesHeroInUse", "{count} heroes use it. They are kept but lose this category."),
+    inUse: msg("mobile.admin.categoriesHeroInUseBlocked", "{count} heroes are filed under it, so it can’t be deleted. Hide it instead."),
     empty: msg("mobile.admin.categoriesHeroEmpty", "Create one so members can file their heroes."),
     area: "social",
     emoji: "⭐",
+    nameMax: 80,
+    descMax: 300,
+    blocksDelete: true,
   },
   live: {
     title: msg("mobile.admin.categoriesLiveTitle", "Live categories 🎥"),
     count: msg("mobile.admin.categoriesLiveCount", "{count} streams"),
-    inUse: msg("mobile.admin.categoriesLiveInUse", "{count} streams use it. They are kept but lose this category."),
+    inUse: msg("mobile.admin.categoriesLiveInUseBlocked", "{count} streams use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesLiveEmpty", "Create one so members can file their streams."),
     area: "live",
     emoji: "🎥",
+    nameMax: 80,
+    descMax: 300,
+    blocksDelete: true,
   },
   campaign: {
     title: msg("mobile.admin.categoriesCampaignTitle", "Campaign categories 📣"),
     count: msg("mobile.admin.categoriesCampaignCount", "{count} campaigns"),
-    inUse: msg("mobile.admin.categoriesCampaignInUse", "{count} campaigns use it. They are kept but lose this category."),
+    inUse: msg("mobile.admin.categoriesCampaignInUseBlocked", "{count} campaigns use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesCampaignEmpty", "Create one so members can file their campaigns."),
     area: "campaigns",
     emoji: "📣",
+    nameMax: 80,
+    descMax: 300,
+    blocksDelete: true,
   },
   petition: {
     title: msg("mobile.admin.categoriesPetitionTitle", "Petition categories 📜"),
     count: msg("mobile.admin.categoriesPetitionCount", "{count} petitions"),
-    inUse: msg("mobile.admin.categoriesPetitionInUse", "{count} petitions use it. They are kept but lose this category."),
+    inUse: msg("mobile.admin.categoriesPetitionInUseBlocked", "{count} petitions use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesPetitionEmpty", "Create one so members can file their petitions."),
     area: "petitions",
     emoji: "📜",
+    nameMax: 80,
+    descMax: 300,
+    blocksDelete: true,
   },
 };
 
@@ -150,11 +174,19 @@ export default function CategoriesScreen() {
   const v = editing?.v;
   const errors = v
     ? {
-        name: !v.name.trim() ? t("mobile.admin.categoriesNameRequired", "Name is required.") : undefined,
+        name: !v.name.trim()
+          ? t("mobile.admin.categoriesNameRequired", "Name is required.")
+          : meta.nameMax && v.name.trim().length > meta.nameMax
+            ? t("mobile.admin.categoriesNameTooLong", "Keep the name under {max} characters.", { max: meta.nameMax })
+            : undefined,
+        description:
+          meta.descMax && (v.description ?? "").trim().length > meta.descMax
+            ? t("mobile.admin.categoriesDescriptionTooLong", "Keep the description under {max} characters.", { max: meta.descMax })
+            : undefined,
         color: features.color && v.color && !HEX_RE.test(v.color) ? t("mobile.admin.categoriesColorInvalid", "Use a hex colour like #14B8A6.") : undefined,
       }
     : {};
-  const invalid = !!errors.name || !!errors.color;
+  const invalid = !!errors.name || !!errors.color || !!errors.description;
   const patch = (p: Partial<AdminCategoryInput>) => setEditing((e) => (e ? { ...e, v: { ...e.v, ...p } } : e));
 
   return (
@@ -212,8 +244,21 @@ export default function CategoriesScreen() {
                     onPress={() => toggle.mutate(c)}
                   />
                 ) : null}
-                <Button title={t("mobile.admin.categoriesDelete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void del(c)} />
+                <Button
+                  title={t("mobile.admin.categoriesDelete", "Delete")}
+                  icon="delete-outline"
+                  variant="ghost"
+                  size="sm"
+                  color={colors.danger}
+                  disabled={remove.isPending || (meta.blocksDelete && c.count > 0)}
+                  onPress={() => void del(c)}
+                />
               </View>
+              {meta.blocksDelete && c.count > 0 ? (
+                <AppText variant="caption" tone="muted">
+                  {t.msg(meta.inUse, { count: t.number(c.count) })}
+                </AppText>
+              ) : null}
             </Card>
           );
         }}
@@ -259,6 +304,7 @@ export default function CategoriesScreen() {
                       label={t("mobile.admin.categoriesName", "Name")}
                       value={v.name}
                       onChangeText={(x) => patch({ name: x })}
+                      maxLength={meta.nameMax}
                       error={errors.name}
                       hint={editing?.id ? t("mobile.admin.categoriesRenameHint", "Renaming changes the URL slug.") : undefined}
                     />
@@ -268,6 +314,8 @@ export default function CategoriesScreen() {
                   label={t("mobile.admin.categoriesDescription", "Description")}
                   value={v.description ?? ""}
                   onChangeText={(x) => patch({ description: x.trim() ? x : null })}
+                  maxLength={meta.descMax}
+                  error={errors.description}
                   multiline
                   placeholder={t("mobile.admin.categoriesOptional", "Optional")}
                 />

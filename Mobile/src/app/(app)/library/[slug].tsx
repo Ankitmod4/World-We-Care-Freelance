@@ -98,7 +98,7 @@ export default function LibraryThemeScreen() {
       numColumns={2}
       columnWrapperStyle={{ gap }}
       ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-      renderItem={({ item }) => <ClipTile clip={item} width={tile} onPress={() => router.push({ pathname: "/library/clip/[id]", params: { id: item.id, theme: th.slug } })} />}
+      renderItem={({ item }) => <ClipTile clip={item} actions={item} width={tile} onPress={() => router.push({ pathname: "/library/clip/[id]", params: { id: item.id, theme: th.slug } })} />}
       ListEmptyComponent={
         clips.isPending ? (
           <LoadingView />

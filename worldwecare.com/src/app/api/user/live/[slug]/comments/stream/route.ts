@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { getBySlug } from "@/lib/live-streams";
-import { listComments } from "@/lib/live-comments";
+import { listComments, removedCommentIdsSince } from "@/lib/live-comments";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +22,8 @@ export const dynamic = "force-dynamic";
  *  one place a two-second lag is felt as lag. */
 const POLL_MS = 1500;
 const HEARTBEAT_MS = 20_000;
+/** Removals are checked every third tick (~4.5 s): rarer than new comments. */
+const REMOVED_EVERY = 3;
 
 export async function GET(
   request: NextRequest,
@@ -45,10 +47,22 @@ export async function GET(
     start(controller) {
       let cancelled = false;
       let lastBeat = Date.now();
+      let removedSince = new Date();
+      let ticks = 0;
 
       const tick = async () => {
         if (cancelled) return;
         try {
+          ticks += 1;
+          if (ticks % REMOVED_EVERY === 0) {
+            const checkedAt = new Date();
+            const removed = await removedCommentIdsSince(stream.id, removedSince);
+            removedSince = checkedAt;
+            if (removed.length > 0) {
+              controller.enqueue(encoder.encode(`event: removed\ndata: ${JSON.stringify(removed)}\n\n`));
+              lastBeat = Date.now();
+            }
+          }
           const items = await listComments({
             streamId: stream.id,
             viewerId: viewer.id,

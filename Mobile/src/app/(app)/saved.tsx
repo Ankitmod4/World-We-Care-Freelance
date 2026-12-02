@@ -40,9 +40,14 @@ function ArticleRow({ article }: { article: Account.AccountSavedArticle }) {
           <AppText variant="cardTitle" numberOfLines={2}>
             {article.title}
           </AppText>
+          {article.excerpt ? (
+            <AppText variant="caption" tone="muted" numberOfLines={2}>
+              {article.excerpt}
+            </AppText>
+          ) : null}
           <AppText variant="caption" tone="muted" numberOfLines={1}>
             {[
-              article.readMinutes ? t("mobile.saved.readMinutes", "{minutes} min read", { minutes: article.readMinutes }) : null,
+              article.readMinutes ? t("mobile.saved.readMinutes", "{minutes} min read", { minutes: t.number(article.readMinutes) }) : null,
               t("mobile.saved.savedAgo", "Saved {time}", { time: timeAgo(article.savedAt) }),
             ]
               .filter(Boolean)

@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useCampaignCategories, useCampaigns } from "@/features/content";
 import { CampaignCard } from "@/features/content/components/CampaignCard";
+import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, IconButton, LoadingView, PageList, SegmentedControl } from "@/ui";
@@ -17,8 +18,10 @@ export default function CampaignsScreen() {
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(linkedCategory ?? "");
-  const cats = useCampaignCategories();
-  const list = useCampaigns({ category, live: scope === "live", countryId: "" });
+  // Campaigns in the chosen country plus the ones with no country (shown everywhere).
+  const [countryId, setCountryId] = useState("");
+  const cats = useCampaignCategories(countryId);
+  const list = useCampaigns({ category, live: scope === "live", countryId });
 
   const options = useMemo(
     () =>
@@ -42,6 +45,7 @@ export default function CampaignsScreen() {
         color={a.strong}
         accessibilityLabel={t("mobile.campaigns.scopeA11y", "Which campaigns to show")}
       />
+      <CountryFilter value={countryId} onChange={setCountryId} />
       <CategoryChips options={options} value={category} onChange={setCategory} palette={a} />
     </View>
   );
@@ -50,14 +54,17 @@ export default function CampaignsScreen() {
     <LoadingView />
   ) : list.isError ? (
     <ErrorView error={list.error} onRetry={() => void list.refetch()} />
-  ) : category ? (
+  ) : category || countryId ? (
     <EmptyState
       emoji="🔍"
-      title={catName ? t("mobile.campaigns.emptyCategory", "Nothing in {name} yet", { name: catName }) : t("mobile.campaigns.emptyThisCategory", "Nothing in this category yet")}
+      title={catName ? t("mobile.campaigns.emptyCategory", "Nothing in {name} yet", { name: catName }) : category ? t("mobile.campaigns.emptyThisCategory", "Nothing in this category yet") : t("mobile.campaigns.emptyCountry", "Nothing in this country yet")}
       message={scope === "live" ? t("mobile.campaigns.emptyCategoryLive", "No live campaigns here right now.") : t("mobile.campaigns.emptyCategoryAll", "No campaigns here yet.")}
       color={a.color}
       actionLabel={t("mobile.campaigns.clearFilters", "Clear filters")}
-      onAction={() => setCategory("")}
+      onAction={() => {
+        setCategory("");
+        setCountryId("");
+      }}
     />
   ) : (
     <EmptyState
@@ -80,7 +87,7 @@ export default function CampaignsScreen() {
       controls={controls}
       data={list.campaigns}
       keyExtractor={(c) => c.id}
-      renderItem={({ item }) => <CampaignCard campaign={item} onPress={() => router.push(`/campaigns/${item.slug}`)} />}
+      renderItem={({ item }) => <CampaignCard campaign={item} showSupport onPress={() => router.push(`/campaigns/${item.slug}`)} />}
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
       ListEmptyComponent={empty}
       onEndReachedThreshold={0.5}

@@ -11,7 +11,7 @@ export interface ListRowProps {
   icon?: IconName;
   /** Custom leading element instead of `icon` (avatar, emoji…). */
   leading?: ReactNode;
-  /** Tint for the icon square. */   
+  /** Tint for the icon square. */
   color?: string;
   /** Right side: value text, switch, button… Defaults to a chevron when tappable. */
   trailing?: ReactNode;
@@ -33,7 +33,7 @@ export function ListRow({ title, subtitle, icon, leading, color, trailing, onPre
             style={{
               width: 36,
               height: 36,
-              borderRadius: radius.md,
+              borderRadius: radius.tile,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: alpha(tint, "1F"),

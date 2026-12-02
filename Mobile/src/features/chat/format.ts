@@ -36,6 +36,18 @@ export const roomColor = (c: string | null | undefined, fallback: string) => (c 
 
 export const roomTitle = (r: { name: string; emoji: string | null }) => `${r.name} ${r.emoji ?? "💬"}`;
 
+/** The room's rules text as a list: one rule per line, or per sentence when it's a single paragraph. */
+export function roomRules(text: string | null): string[] {
+  if (!text) return [];
+  const lines = text.split(/\n+/).map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean);
+  if (lines.length > 1) return lines;
+  return text
+    .split(/\.\s+/)
+    .map((s) => s.trim().replace(/\.$/, ""))
+    .filter(Boolean)
+    .map((s) => `${s}.`);
+}
+
 /** Anonymous messages never reveal the author, even though the API still sends it (spec privacy note). */
 export const displayName = (m: Pick<M.ChatMessage, "isAnonymous" | "authorName">) => (m.isAnonymous ? getT().msg(ANON_NAME) : m.authorName);
 

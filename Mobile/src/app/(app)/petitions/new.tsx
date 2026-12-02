@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GalleryField, ImageField, type GalleryImage } from "@/features/admin";
 import { CountryPicker } from "@/features/auth";
 import { contentKeys, longDate, petitionsApi, usePetitionCategories } from "@/features/content";
+import { GratitudeVideoField } from "@/features/feed/components/GratitudeVideoField";
 import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -45,12 +46,17 @@ export default function StartPetitionScreen() {
   const [closes, setCloses] = useState("");
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [photos, setPhotos] = useState<GalleryImage[]>([]);
+  const [videoId, setVideoId] = useState<string | null>(null);
+  const [videoBusy, setVideoBusy] = useState(false);
+  // Once the petition is created the video belongs to it; until then leaving discards the upload.
+  const committed = useRef(false);
+  const isCommitted = useCallback(() => committed.current, []);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const v = { title: title.trim(), target: target.trim(), body: body.trim() };
   const goalNum = goal.trim() ? Number(goal.trim()) : null;
   const closesDate = closes.trim() ? parseDay(closes) : null;
-  const dirty = !!(title || summary || body || target || goal || categoryId || countryId || closes || coverUrl || photos.length);
+  const dirty = !!(title || summary || body || target || goal || categoryId || countryId || closes || coverUrl || photos.length || videoId || videoBusy);
 
   const goalError =
     goal.trim() && (!/^\d+$/.test(goal.trim()) || !goalNum || goalNum < 1 || goalNum > GOAL_MAX)
@@ -76,11 +82,14 @@ export default function StartPetitionScreen() {
             ? t("mobile.petitions.errGoal", "Signature goal: {error}", { error: goalError })
             : closesError
               ? t("mobile.petitions.errCloses", "Closing date: {error}", { error: closesError })
-              : null;
+              : videoBusy
+                ? t("mobile.petitions.errVideoBusy", "Your video is still processing — wait for it to finish.")
+                : null;
 
   const create = useMutation({
     mutationFn: (b: C.CreatePetitionRequest) => petitionsApi.create(b),
     onSuccess: (r) => {
+      committed.current = true;
       void qc.invalidateQueries({ queryKey: contentKeys.petitions.all });
       const tt = getT();
       toast(tt("mobile.petitions.sentForReview", "Sent for review 🎉"), "success");
@@ -104,6 +113,8 @@ export default function StartPetitionScreen() {
       closesAt: closesDate ? closesDate.toISOString() : null,
       coverUrl,
       photos: photos.length ? photos.map((p) => ({ url: p.url, alt: p.alt?.trim() || null })) : null,
+      // Only the id of a READY upload is sent, never its URL.
+      videoAssetId: videoId,
     });
   };
 
@@ -204,7 +215,7 @@ export default function StartPetitionScreen() {
         )}
       </FormSection>
 
-      <FormSection step={4} title={t("mobile.petitions.stepPhotos", "Photos")} color={a.strong}>
+      <FormSection step={4} title={t("mobile.petitions.stepMedia", "Photos & video")} hint={t("mobile.petitions.stepMediaHint", "Optional. A short video can make the case better than words.")} color={a.strong}>
         <ImageField
           label={t("mobile.petitions.coverLabel", "Cover photo")}
           value={coverUrl}
@@ -213,6 +224,8 @@ export default function StartPetitionScreen() {
           hint={t("mobile.petitions.coverHint", "Optional — otherwise it gets a 📜 card.")}
         />
         <GalleryField value={photos} onChange={setPhotos} color={a.color} max={PHOTOS_MAX} />
+        <AppText variant="label">{t("mobile.petitions.videoLabel", "Video (optional)")}</AppText>
+        <GratitudeVideoField onChange={setVideoId} onBusyChange={setVideoBusy} isCommitted={isCommitted} color={a.color} textColor={a.text} />
       </FormSection>
     </Page>
   );

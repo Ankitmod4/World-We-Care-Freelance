@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { useCountries } from "@/features/auth";
+import { CountryPicker, useCountries } from "@/features/auth";
+import { countryLabel } from "@/features/places/format";
+import { useDebounced } from "@/features/search";
 import { useSettings } from "@/features/settings";
 import { followReasonText, PersonRow, useFollowSuggestions, useMembers } from "@/features/social";
 import { useT } from "@/lib/i18n";
@@ -12,15 +14,20 @@ export default function MembersScreen() {
   const a = useArea("social");
   const t = useT();
   const [q, setQ] = useState("");
-  const [nearMe, setNearMe] = useState(false);
+  // "" = everyone; otherwise a country id (GET /api/user/members?country=).
+  const [country, setCountry] = useState("");
   const settings = useSettings();
   const countries = useCountries();
   const myCountryId = settings.data?.settings.countryId ?? null;
   const myCountry = countries.data?.find((c) => c.id === myCountryId);
-  const members = useMembers(q.trim(), nearMe && myCountryId ? myCountryId : "");
+  const chosenCountry = countries.data?.find((c) => c.id === country);
+  const nearMe = !!country && country === myCountryId;
+  // Debounced: typing reloads from the start once the user pauses.
+  const debouncedQ = useDebounced(q.trim(), 300);
+  const members = useMembers(debouncedQ, country);
   const suggestions = useFollowSuggestions();
 
-  const filtered = q.trim().length > 0 || nearMe;
+  const filtered = q.trim().length > 0 || !!country;
   const people = suggestions.data ?? [];
 
   return (
@@ -31,20 +38,35 @@ export default function MembersScreen() {
       controls={
         <View style={{ gap: spacing.sm }}>
           <SearchField value={q} onChangeText={setQ} label={t("mobile.social.searchMembers", "Search members")} placeholder={t("mobile.social.searchByName", "Search by name")} />
-          {myCountry ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              <Chip label={t("mobile.social.everyone", "Everyone")} color={a.color} activeColor={a.strong} textColor={a.text} active={!nearMe} onPress={() => setNearMe(false)} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            <Chip label={t("mobile.social.everyone", "Everyone")} color={a.color} activeColor={a.strong} textColor={a.text} active={!country} onPress={() => setCountry("")} />
+            {myCountry ? (
               <Chip
-                label={myCountry.name}
+                label={countryLabel(myCountry, t.locale)}
                 emoji={myCountry.emojiFlag ?? "📍"}
                 color={a.color}
                 activeColor={a.strong}
                 textColor={a.text}
                 active={nearMe}
-                onPress={() => setNearMe(true)}
+                onPress={() => setCountry(myCountry.id)}
               />
-            </View>
-          ) : null}
+            ) : null}
+            <CountryPicker
+              value={country}
+              onChange={setCountry}
+              renderTrigger={({ open }) => (
+                <Chip
+                  label={chosenCountry && !nearMe ? countryLabel(chosenCountry, t.locale) : t("mobile.social.otherCountry", "Other country…")}
+                  emoji={chosenCountry && !nearMe ? (chosenCountry.emojiFlag ?? "📍") : "🌍"}
+                  color={a.color}
+                  activeColor={a.strong}
+                  textColor={a.text}
+                  active={!!country && !nearMe}
+                  onPress={open}
+                />
+              )}
+            />
+          </View>
         </View>
       }
       intro={
@@ -58,7 +80,7 @@ export default function MembersScreen() {
                 </View>
               ))}
             </Card>
-            <SectionHeader title={nearMe && myCountry ? t("mobile.social.peopleIn", "People in {country}", { country: myCountry.name }) : t("mobile.social.everyoneHeading", "Everyone 🌍")} />
+            <SectionHeader title={t("mobile.social.everyoneHeading", "Everyone 🌍")} />
           </View>
         ) : null
       }
@@ -91,7 +113,7 @@ export default function MembersScreen() {
               filtered
                 ? () => {
                     setQ("");
-                    setNearMe(false);
+                    setCountry("");
                   }
                 : undefined
             }

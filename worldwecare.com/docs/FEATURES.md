@@ -599,6 +599,7 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | DELETE | `/api/admin/town-hero-categories/[id]` | Town Heroes: Categories | Admin | OWNER, ADMIN, MODERATOR | Delete unused hero category |
 | PATCH | `/api/admin/town-hero-categories/[id]` | Town Heroes: Categories | Admin | OWNER, ADMIN, MODERATOR | Update hero category |
 | GET | `/api/admin/town-heroes` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | Nomination queue (max 50) + pendingCount |
+| GET | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | One nomination (queue-row shape) |
 | DELETE | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | Delete nomination |
 | PATCH | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | Edit nomination |
 | POST | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | approve/reject nomination |
@@ -1222,7 +1223,7 @@ flowchart TD
 | **AdminGeographyHub** | Stats + tabs Regions/Sub-regions/Countries/States | GET /api/admin/geography/stats, /options, /regions, /sub-regions, /countries, /states (+ [id]) |
 | **AdminGratitudeQueue** | Gratitude moderation | GET /api/admin/gratitude, POST /api/admin/gratitude/[id] |
 | **AdminGratitudeCategories** | Gratitude category CRUD | GET/POST /api/admin/gratitude-categories, PATCH/DELETE /api/admin/gratitude-categories/[id] |
-| **AdminTownHeroQueue** | Nomination review/edit/delete | GET /api/admin/town-heroes, POST/PATCH/DELETE /api/admin/town-heroes/[id] |
+| **AdminTownHeroQueue** | Nomination review/edit/delete | GET /api/admin/town-heroes, GET/POST/PATCH/DELETE /api/admin/town-heroes/[id] |
 | **AdminTownHeroCategories** | Hero category CRUD | GET/POST /api/admin/town-hero-categories, PATCH/DELETE /api/admin/town-hero-categories/[id] |
 | **AdminLibraryThemes** | Theme list + reorder | GET/POST /api/admin/library, POST /api/admin/library/reorder |
 | **AdminLibraryThemeDetail** | Theme edit, clips CRUD/reorder, comment moderation | GET/PATCH/DELETE /api/admin/library/[id], POST /api/admin/library/clips, PATCH/DELETE /api/admin/library/clips/[id], GET /api/admin/library/clips/[id]/comments, POST /api/admin/library/comments/[id], POST /api/admin/library/reorder |

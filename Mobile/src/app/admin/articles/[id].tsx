@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -13,6 +13,7 @@ import {
   useEditForm,
   type GalleryImage,
 } from "@/features/admin";
+import { MarkdownImageButton } from "@/features/admin/components/AdminFields";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -81,6 +82,15 @@ export default function ArticleEditor() {
     [art],
   );
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>(EMPTY, loaded);
+  // Cursor in the body, so "Insert image" lands where the admin is typing.
+  const bodySel = useRef<{ start: number; end: number } | null>(null);
+  const insertInBody = (snippet: string) => {
+    const sel = bodySel.current;
+    const at = sel ? Math.min(sel.start, f.body.length) : f.body.length;
+    const end = sel ? Math.min(sel.end, f.body.length) : f.body.length;
+    const before = f.body.slice(0, at);
+    set("body", `${before}${before && !before.endsWith("\n") ? "\n\n" : ""}${snippet}\n${f.body.slice(end)}`);
+  };
 
   const body: AdminContent.AdminCreateArticleRequest = {
     title: f.title.trim(),
@@ -232,11 +242,15 @@ export default function ArticleEditor() {
           label={t("mobile.admin.articlesFieldBody", "Body")}
           value={f.body}
           onChangeText={(v) => set("body", v)}
+          onSelectionChange={(e) => {
+            bodySel.current = e.nativeEvent.selection;
+          }}
           multiline
           placeholder={t("mobile.admin.articlesBodyPlaceholder", "Start writing…")}
           style={{ minHeight: 280, textAlignVertical: "top", paddingVertical: spacing.md }}
           hint={t.plural("mobile.admin.articlesWordCount", f.body.trim().split(/\s+/).filter(Boolean).length, { one: "{count} word", other: "{count} words" })}
         />
+        <MarkdownImageButton category="articles" color={a.color} onInsert={insertInBody} />
       </FormSection>
 
       <FormSection step={4} title={t("mobile.admin.articlesSectionPublishing", "Publishing")} color={a.strong}>

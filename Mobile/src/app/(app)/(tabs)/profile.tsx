@@ -4,6 +4,7 @@ import { PostCard } from "@/features/feed";
 import { ReflectionCard } from "@/features/journal";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { ProfileCard, useJourneyStats, useMe, useMyPosts, useSidebar } from "@/features/profile";
+import { streakText } from "@/features/progress";
 import { alpha, areas, useArea, useTheme } from "@/theme";
 import {
   AppText,
@@ -46,6 +47,9 @@ export default function MyProfileScreen() {
   const s = stats.data;
   const top = sidebar.data?.topStreak;
   const badges = sidebar.data?.badges ?? [];
+  const rooms = sidebar.data?.rooms ?? [];
+  const topText = top ? streakText(top, t) : null;
+  const n = (v: number | undefined) => (v === undefined ? "–" : t.number(v));
 
   const intro = (
     <View style={{ gap: spacing.xl }}>
@@ -65,37 +69,37 @@ export default function MyProfileScreen() {
       />
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <StatTile emoji="✍️" value={s?.posts ?? "–"} label={t("mobile.profile.statPosts", "Posts")} color={a.color} />
-        <StatTile emoji="💬" value={s?.replies ?? "–"} label={t("mobile.profile.statReplies", "Replies")} color={a.color} />
-        <StatTile emoji="🏠" value={s?.rooms ?? "–"} label={t("mobile.profile.statRooms", "Rooms")} color={a.color} />
+        <StatTile emoji="✍️" value={n(s?.posts)} label={t("mobile.profile.statPosts", "Posts")} color={a.color} />
+        <StatTile emoji="💬" value={n(s?.replies)} label={t("mobile.profile.statReplies", "Replies")} color={a.color} />
+        <StatTile emoji="🏠" value={n(s?.rooms)} label={t("mobile.profile.statRooms", "Rooms")} color={a.color} />
         <StatTile
           emoji="🤝"
-          value={s?.followers ?? "–"}
+          value={n(s?.followers)}
           label={t("mobile.profile.statFollowers", "Followers")}
           color={areas.social.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: me.id, tab: "followers" } })}
         />
         <StatTile
           emoji="👣"
-          value={s?.following ?? "–"}
+          value={n(s?.following)}
           label={t("mobile.profile.statFollowing", "Following")}
           color={areas.social.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: me.id, tab: "following" } })}
         />
-        <StatTile emoji="🔖" value={s?.saved ?? "–"} label={t("mobile.profile.statSaved", "Saved")} color={areas.saved.color} onPress={() => router.push("/saved")} />
+        <StatTile emoji="🔖" value={n(s?.saved)} label={t("mobile.profile.statSaved", "Saved")} color={areas.saved.color} onPress={() => router.push("/saved")} />
       </View>
 
       {top || badges.length ? (
         <Card onPress={() => router.push("/progress")} accessibilityLabel={t("mobile.profile.yourProgress", "Your progress")} color={areas.progress.color} tinted>
-          {top ? (
+          {top && topText ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
               <AppText style={{ fontSize: 30, lineHeight: 36 }}>{top.emoji}</AppText>
               <View style={{ flex: 1 }}>
                 <AppText variant="cardTitle">
-                  {top.days} {top.unit}
+                  {t("mobile.profile.streakDays", "{days} {unit}", { days: t.number(top.days), unit: topText.unit })}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {t("mobile.profile.longestStreak", "{name} · your longest streak", { name: top.label ?? top.name })}
+                  {t("mobile.profile.longestStreak", "{name} · your longest streak", { name: topText.name })}
                 </AppText>
               </View>
             </View>
@@ -117,6 +121,43 @@ export default function MyProfileScreen() {
             </View>
           ) : null}
         </Card>
+      ) : null}
+
+      {rooms.length ? (
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader
+            title={t("mobile.profile.yourRooms", "Your rooms 💬")}
+            actionLabel={t("mobile.profile.allRooms", "All rooms")}
+            onAction={() => router.push("/chatrooms")}
+          />
+          <Card padding={spacing.sm}>
+            {rooms.map((r, i) => (
+              <View key={r.id} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.borderSoft } : undefined}>
+                <ListRow
+                  title={r.name}
+                  leading={
+                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: alpha(areas.chat.color, "1F") }}>
+                      <AppText style={{ fontSize: 18, lineHeight: 22 }}>{r.emoji ?? "💬"}</AppText>
+                    </View>
+                  }
+                  trailing={
+                    r.unread > 0 ? (
+                      <View
+                        accessibilityLabel={t.plural("mobile.profile.roomUnread", r.unread, { one: "{count} unread", other: "{count} unread" })}
+                        style={{ minWidth: 24, paddingHorizontal: spacing.xs, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: areas.chat.strong }}
+                      >
+                        <AppText variant="caption" style={{ color: colors.onBrand, fontWeight: "700" }}>
+                          {r.unread > 99 ? "99+" : t.number(r.unread)}
+                        </AppText>
+                      </View>
+                    ) : undefined
+                  }
+                  onPress={() => router.push({ pathname: "/chatrooms/[slug]", params: { slug: r.slug } })}
+                />
+              </View>
+            ))}
+          </Card>
+        </View>
       ) : null}
 
       <ReflectionCard />
@@ -156,8 +197,8 @@ export default function MyProfileScreen() {
             title={t("mobile.profile.noPosts", "No posts yet")}
             message={t("mobile.profile.noPostsMessage", "When you share something on the feed, it shows up here.")}
             color={a.color}
-            actionLabel={t("mobile.profile.goToFeed", "Go to the feed")}
-            onAction={() => router.push("/")}
+            actionLabel={t("mobile.profile.writeFirstPost", "Write your first post")}
+            onAction={() => router.push("/post/new")}
           />
         )
       }

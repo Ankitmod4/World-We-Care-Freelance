@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -9,7 +9,7 @@ import {
   AuthShell,
   CountryPicker,
   FormError,
-  MIN_PASSWORD,
+  PasswordStrengthMeter,
   SIGNUP_STEPS,
   makeSignupSchema,
   useCaptcha,
@@ -46,6 +46,8 @@ export default function SignupScreen() {
     },
   });
   const err = formState.errors;
+  const password = useWatch({ control, name: "password" });
+  const emailTaken = isApiError(signup.error) && signup.error.status === 409;
 
   const goNext = async () => {
     const ok = await trigger([...SIGNUP_STEPS[0].fields]);
@@ -141,7 +143,6 @@ export default function SignupScreen() {
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 error={err.password?.message}
-                hint={t("mobile.auth.minChars", "At least {min} characters.", { min: MIN_PASSWORD })}
                 leading={<Icon name="lock-outline" size={20} />}
                 trailing={eyeToggle(showPassword, () => setShowPassword((v) => !v))}
                 secureTextEntry={!showPassword}
@@ -150,6 +151,7 @@ export default function SignupScreen() {
               />
             )}
           />
+          <PasswordStrengthMeter password={password} />
           <Controller
             control={control}
             name="confirmPassword"
@@ -172,6 +174,14 @@ export default function SignupScreen() {
             )}
           />
 
+          {emailTaken ? (
+            <Button
+              title={t("mobile.auth.signInInstead", "Sign in instead")}
+              icon="login"
+              variant="secondary"
+              onPress={() => router.replace("/login")}
+            />
+          ) : null}
           <GradientButton title={t("mobile.auth.continue", "Continue")} onPress={() => void goNext()} />
         </>
       ) : (
@@ -217,7 +227,9 @@ export default function SignupScreen() {
               <AppText variant="label" style={{ flex: 1 }}>
                 {captcha.data
                   ? t("mobile.auth.captchaQuestion", "Quick check: what is {question}?", { question: captcha.data.question })
-                  : t("mobile.auth.captchaLoading", "Quick check: loading…")}
+                  : captcha.isError
+                    ? t("mobile.auth.captchaUnavailable", "Quick check couldn't load.")
+                    : t("mobile.auth.captchaLoading", "Quick check: loading…")}
               </AppText>
               <Pressable
                 onPress={() => {
@@ -226,12 +238,17 @@ export default function SignupScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={t("mobile.auth.captchaRefresh", "Get a different question")}
-                hitSlop={spacing.sm}
-                style={{ padding: spacing.xs }}
+                style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
               >
                 <Icon name="refresh" size={20} color={colors.brand} />
               </Pressable>
             </View>
+            {captcha.isError ? (
+              // 429 (too many challenges from this connection) or offline: say so; the refresh icon retries.
+              <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite">
+                {errorMessage(captcha.error)} {t("mobile.auth.captchaRetryHint", "Tap refresh to try again in a few minutes.")}
+              </AppText>
+            ) : null}
             <Controller
               control={control}
               name="captchaAnswer"
@@ -282,7 +299,7 @@ export default function SignupScreen() {
             )}
           />
 
-          {signup.isError ? <FormError message={errorMessage(signup.error)} /> : null}
+          {signup.isError && !emailTaken ? <FormError message={errorMessage(signup.error)} /> : null}
 
           <View style={{ flexDirection: "row", gap: spacing.md }}>
             <Button title={t("mobile.auth.back", "Back")} variant="secondary" onPress={() => setStep(0)} style={{ flex: 1 }} />

@@ -4,7 +4,7 @@ import { useSavePreferences, useSettings } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Checkbox, GradientButton, LoadingView, Page, StickyBar, toast } from "@/ui";
+import { AppText, Button, Card, Checkbox, ErrorView, GradientButton, LoadingView, Page, StickyBar, toast } from "@/ui";
 
 export default function PreferencesScreen() {
   const { spacing } = useTheme();
@@ -29,9 +29,13 @@ export default function PreferencesScreen() {
 
   const changed = !!s && ((s.countryId ?? "") !== countryId || s.anonymousByDefault !== anonymous);
 
+  // Send only what changed (the server saves the country first; a bad country then skips the switch).
   const submit = () =>
     save.mutate(
-      { countryId: countryId || null, anonymousByDefault: anonymous },
+      {
+        ...(s && (s.countryId ?? "") !== countryId ? { countryId: countryId || null } : {}),
+        ...(s && s.anonymousByDefault !== anonymous ? { anonymousByDefault: anonymous } : {}),
+      },
       { onSuccess: () => toast(t("mobile.settings.preferencesSaved", "Preferences saved ✨"), "success"), onError: (e) => toast(errorMessage(e), "error") },
     );
 
@@ -46,7 +50,9 @@ export default function PreferencesScreen() {
         </StickyBar>
       }
     >
-      {!s ? (
+      {settings.isError && !s ? (
+        <ErrorView error={settings.error} onRetry={() => settings.refetch()} />
+      ) : !s ? (
         <LoadingView />
       ) : (
         <>

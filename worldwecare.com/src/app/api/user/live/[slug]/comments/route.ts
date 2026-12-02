@@ -11,7 +11,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { getBySlug } from "@/lib/live-streams";
-import { createComment, listComments, MAX_BODY } from "@/lib/live-comments";
+import { createComment, listComments, MAX_BODY, removedCommentIdsSince } from "@/lib/live-comments";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +30,9 @@ export async function GET(
   if (!stream) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const sp = new URL(request.url).searchParams;
+  // Taken before the reads, so a removal racing this request is reported
+  // again next time rather than never (dropping an id twice is harmless).
+  const now = new Date();
   const comments = await listComments({
     streamId: stream.id,
     viewerId: viewer.id,
@@ -37,9 +40,14 @@ export async function GET(
     after: sp.get("after"),
     limit: Number(sp.get("limit")) || undefined,
   });
+  // Polling clients (no EventSource) pass back `removedSince` from the
+  // previous response and get the ids removed since then.
+  const sinceRaw = sp.get("removedSince");
+  const since = sinceRaw ? new Date(sinceRaw) : null;
+  const removed = since && !Number.isNaN(since.getTime()) ? await removedCommentIdsSince(stream.id, since) : [];
 
   return NextResponse.json(
-    { comments, canPost: stream.status === "LIVE" },
+    { comments, canPost: stream.status === "LIVE", removed, removedSince: now.toISOString() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

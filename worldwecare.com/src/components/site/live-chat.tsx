@@ -127,6 +127,15 @@ export function LiveChat({
           /* a malformed frame is not worth tearing the stream down for */
         }
       });
+      // Comments removed by the author, the broadcaster or a moderator.
+      source.addEventListener("removed", (e) => {
+        try {
+          const ids = new Set(JSON.parse((e as MessageEvent).data) as string[]);
+          setComments((prev) => prev.filter((c) => !ids.has(c.id)));
+        } catch {
+          /* ignore a malformed frame */
+        }
+      });
       // EventSource reconnects on its own; this only stops the browser
       // logging an error on every blip.
       source.onerror = () => undefined;

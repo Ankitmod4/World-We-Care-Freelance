@@ -17,6 +17,8 @@ const PROTECTED_SLUGS = new Set([
   "email_confirm",
   "password_reset",
   "password_reset_confirmed",
+  // Sent by the payments webhook; deleting it would silently stop receipts.
+  "donation_receipt",
 ]);
 
 export async function GET(

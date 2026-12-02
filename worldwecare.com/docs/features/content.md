@@ -142,6 +142,7 @@ Shared conventions in this module:
       viewCount: number; likeCount: number; saveCount: number; commentCount: number;
       authorNameSnapshot: string | null; authorAvatarSnapshot: string | null;
       category: { id: string; name: string; slug: string } | null;
+      saved?: boolean; // signed-in viewers only: the viewer bookmarked it
     }
     ```
     ```json
@@ -165,7 +166,7 @@ Shared conventions in this module:
   |---|---|---|---|---|
   | Search | text | no | trimmed | any |
   | Category | chip (single) | no | — | slugs from `categories` |
-- **Business rules:** Only `status = PUBLISHED` is returned (`DRAFT`/`ARCHIVED` are admin-only). Order is `publishedAt desc, createdAt desc`. `categories` excludes empty categories and is sorted by admin `sortOrder`, then name.
+- **Business rules:** Only `status = PUBLISHED` is returned (`DRAFT`/`ARCHIVED` are admin-only). Order is `publishedAt desc, createdAt desc`. A signed-in viewer gets `saved` on every card (one query per page), so the app's list cards show a working bookmark; signed-out callers never get the field. `categories` excludes empty categories and is sorted by admin `sortOrder`, then name.
 - **Edge cases / notes for the mobile app:** Offset paging (`page`/`perPage`, max 48). `videoUrl` is a raw provider URL. The web converts it with `src/lib/embeds.ts` `toEmbed` (YouTube, Vimeo, Loom, Dailymotion, Spotify, SoundCloud). Empty state: "No articles yet". Dates are ISO strings.
 - **Status:** ✅ Complete
 
@@ -180,7 +181,7 @@ Shared conventions in this module:
 - **API(s):** `GET /api/public/article-categories` → `{ categories: { id, name, slug, description, emoji, color, count, latestAt }[] }` (added for the app; same data as `listCategoryTiles()`, empty categories included).
 - **Form fields:** none
 - **Business rules:** Sorted by `sortOrder`, then name. `count` = published articles. `latestAt` = max `publishedAt` (ISO) or null.
-- **Edge cases / notes for the mobile app:** Mobile can build a simpler chip row from the list endpoint. Full tiles need a new endpoint (e.g. `GET /api/public/article-categories`).
+- **Edge cases / notes for the mobile app:** The app shows the tiles as a "Browse by category" rail on the magazine (emoji, name, description, count, "updated X ago" / "Nothing yet"); tapping one filters the list. The chip row uses the same data.
 - **Status:** ✅ Complete (API added for the app)
 
 ## Articles → Article detail
@@ -195,7 +196,7 @@ Shared conventions in this module:
 - **API(s):** `GET /api/user/articles/[slug]` (folder `[id]`, takes the slug) → `{ article: ArticleCard & { body, photos, liked, myReaction, saved }, related: ArticleCard[] }`. PUBLISHED only, 404 otherwise; counts a view; viewer flags when signed in. Types: `Content.ArticleDetailResponse`.
 - **Form fields:** none
 - **Business rules:** Only `PUBLISHED`. `photos` is JSON `[{url, alt?}]`. The related list has 3 items: same category first, then the newest from anywhere, excluding the current article.
-- **Edge cases / notes for the mobile app:** Until an API exists, mobile can show only card data (no `body`). Suggested backend: `GET /api/user/articles/[slug]`.
+- **Edge cases / notes for the mobile app:** Each fetch counts a view, so the app caches the reader for 5 minutes and does not refetch on focus.
 - **Status:** ✅ Complete (API added for the app)
 
 ## Articles → React to article
@@ -276,7 +277,7 @@ Shared conventions in this module:
   | Post anonymously | switch | no | — | true/false |
 
 - **Business rules:** Only `PUBLISHED` comments are listed (admins can set `REMOVED`). Order is `createdAt asc`. `commentCount` on the article is recounted after each write. Author name and avatar are snapshots taken at posting time. No notification goes to the author or the parent commenter.
-- **Edge cases / notes for the mobile app:** ⚠️ **Anonymous comments are not masked by the server.** `authorId`, `authorNameSnapshot` and `authorAvatarSnapshot` are real even when `isAnonymous` is true. The app MUST hide them, as the web does. There is no `isOwn` field: compare `authorId` with the signed-in user's id. No pagination: the whole thread comes back in one response.
+- **Edge cases / notes for the mobile app:** The server masks other members' anonymous comments and sends `isOwn`; the app still hides the name/photo of any `isAnonymous` row as a belt-and-braces measure. No pagination: the whole thread comes back in one response. Bodies render **bold** / *italic* / ~~strike~~ (RichText) and offer Translate (`translate-content` kind `articleComment`). The reply composer shows a "Replying to {name}" chip.
 - **Status:** ✅ Complete (anonymous authors masked server-side; `isOwn` added)
 
 ## Articles → Delete own comment
@@ -454,7 +455,7 @@ Shared conventions in this module:
 - **API(s):** `GET /api/user/library/clips/[id]?theme=<themeSlug>` → `{ theme, clip, prev, next, position, total, more }` — same as `getClipPage()`; 400 without `theme`, 404 if the clip isn't in that theme; counts a view. Types: `Content.ClipPageResponse`.
 - **Form fields:** none
 - **Business rules:** The arrows do not wrap. The "more" strip does wrap.
-- **Edge cases / notes for the mobile app:** Build prev/next from the already-loaded `ThemeClips` list (same sort). View counting needs a new endpoint.
+- **Edge cases / notes for the mobile app:** Each fetch counts a view, so the app caches the clip page for 5 minutes. Theme grids and the Following feed also carry react / save buttons on every tile.
 - **Status:** ✅ Complete (API added for the app)
 
 ## Library → React to clip
@@ -573,7 +574,7 @@ Shared conventions in this module:
   | Post anonymously | switch | no | — | true/false |
 
 - **Business rules:** Only `PUBLISHED` comments are listed (admins may set `REMOVED`, which is kept for audit). `commentCount` on the clip is recounted. No notifications.
-- **Edge cases / notes for the mobile app:** No pagination: the whole thread at once, oldest first. `createdAt` is ISO.
+- **Edge cases / notes for the mobile app:** No pagination: the whole thread at once, oldest first. `createdAt` is ISO. Translate uses `translate-content` kind `clipComment`.
 - **Status:** ✅ Complete
 
 ## Library → Delete own clip comment
@@ -739,7 +740,7 @@ Shared conventions in this module:
 - **API(s):** `GET /api/user/events/[slug]` (folder `[id]`, takes the slug) → `{ event: EventCard & { description, photos, addressLine, joinUrl, chatRoomId, hostUserId, createdAt, going, room }, attendees: { userId, name, avatar }[] }` (first 24). APPROVED or CANCELLED only. Types: `Content.EventDetailResponse`.
 - **Form fields:** none
 - **Business rules:** `joinUrl` and `addressLine` are only available here. The chat room is created when an admin approves the event.
-- **Edge cases / notes for the mobile app:** Mobile can show only card data from the list until `GET /api/user/events/[slug]` exists.
+- **Edge cases / notes for the mobile app:** A failed RSVP ("This event is full", or 404 because it was cancelled meanwhile) reloads the detail so the button shows the real state.
 - **Status:** ✅ Complete (API added for the app)
 
 ## Events → Submit an event
@@ -844,8 +845,8 @@ Shared conventions in this module:
 - **Suggested mobile screen(s):** `MySubmissions` (would need a backend change). For now, rely on the Notifications screen.
 - **API(s):** `GET /api/user/events/mine` → `{ hosted: (card fields + status, rejectionReason, createdAt)[], going: EventCard[] }` — the member's own events in any status (newest 30) and approved events they RSVP'd to. Types: `Content.MyEventsResponse`.
 - **Form fields:** none
-- **Business rules:** Statuses are `PENDING | APPROVED | REJECTED | CANCELLED`. Only `APPROVED` is listed. `APPROVED` and `CANCELLED` are viewable on the web detail page.
-- **Edge cases / notes for the mobile app:** The rejection reason reaches the member only inside the notification body.
+- **Business rules:** Statuses are `PENDING | APPROVED | REJECTED | CANCELLED`. The public calendar lists only `APPROVED`; `APPROVED` and `CANCELLED` have a detail page.
+- **Edge cases / notes for the mobile app:** "My events" shows each hosted event's status and, when rejected, the `rejectionReason`.
 - **Status:** ✅ Complete (API added for the app)
 
 ---
@@ -1140,7 +1141,7 @@ Shared conventions in this module:
 - **API(s):** `GET /api/user/petitions/mine` → `{ petitions: PetitionCard[] }` — `listMyPetitions()`, any status, newest 30. Types: `Content.MyPetitionsResponse`.
 - **Form fields:** none
 - **Business rules:** Statuses: `PENDING → APPROVED | REJECTED`, `APPROVED → CLOSED` (by the creator, an admin, or implicitly once past `closesAt`, which shows as `open: false`).
-- **Edge cases / notes for the mobile app:** Store slugs of submitted petitions locally as a stopgap.
+- **Edge cases / notes for the mobile app:** Served by `GET /api/user/petitions/mine` (app screen "My petitions").
 - **Status:** ✅ Complete (API added for the app)
 
 ---
@@ -1238,7 +1239,7 @@ Shared conventions in this module:
 - **API(s):** `GET /api/user/campaigns/[slug]` (folder `[id]`, takes the slug) → `{ campaign }` from `getCampaignBySlug()`: PUBLISHED for everyone, plus the submitter's own PENDING/REJECTED with `reviewNote`. Types: `Content.CampaignDetailResponse`.
 - **Form fields:** none
 - **Business rules:** Attachments are resolved at read time. Drafted articles, unapproved or cancelled events and non-approved petitions are dropped.
-- **Edge cases / notes for the mobile app:** Needs `GET /api/user/campaigns/[slug]`.
+- **Edge cases / notes for the mobile app:** 404 (unknown slug, or someone else's pending campaign) shows a friendly "isn't here" screen.
 - **Status:** ✅ Complete (API added for the app)
 
 ## Campaigns → Submit a campaign
@@ -1325,7 +1326,7 @@ Shared conventions in this module:
 - **API(s):** `GET /api/user/campaigns/mine` → `{ submitted: (id, slug, title, summary, coverUrl, status, reviewNote, createdAt, category)[], supported: CampaignCard[] }`. Types: `Content.MyCampaignsResponse`.
 - **Form fields:** none
 - **Business rules:** Scoped to `submittedByUserId`, so it never shows other members' pending work.
-- **Edge cases / notes for the mobile app:** Needs `GET /api/user/campaigns/mine`.
+- **Edge cases / notes for the mobile app:** The app shows this as "My campaigns" (Submitted / Supporting tabs).
 - **Status:** ✅ Complete (API added for the app)
 
 ---
@@ -1364,6 +1365,7 @@ Shared conventions in this module:
 
 ## Notes for the whole module
 
-- **Not covered by any API here (all web-only):** article detail, article category tiles, theme detail (`about`), clip page and view counting, event detail and attendees, campaign detail, "my submitted campaigns". "My events", "my petitions" and "my RSVPs" have no API and no page. `listMyPetitions`, `listMyRsvps` and `listSupportedCampaigns` are unused lib functions.
+- **App APIs:** article detail, article category tiles, theme detail, clip page, event detail, my events (hosted + going), my petitions, campaign detail and my campaigns (submitted + supported) all have member APIs (see the endpoint table). The events, petitions and campaigns lists in the app have a Country filter ("Everywhere" by default) that also narrows the category counts.
+- **No report flow** for article, clip or gratitude comments (no `/report` route), unlike post comments.
 - **Notifications triggered by this module:** admin notifications `EVENT_PENDING`, `PETITION_PENDING`, `CAMPAIGN_PENDING`. Member in-app notifications on review: `EVENT_APPROVED/REJECTED`, `EVENT_CANCELLED` (to RSVPs), `PETITION_APPROVED/REJECTED`, `CAMPAIGN_APPROVED/REJECTED`. No notifications for reactions, saves, comments, RSVPs, signatures or supports.
-- **Inconsistencies to handle in the client:** country param `country` (petitions list) vs `countryId` (everything else); some toggle responses carry `ok: true` (articles, RSVP, sign) and some don't (clips, library, campaigns, petition react); article comments return unmasked anonymous authors while clip comments mask them; article comment delete errors are 404, clip comment delete errors are 400.
+- **Inconsistencies to handle in the client:** country param `country` (petitions list) vs `countryId` (everything else); some toggle responses carry `ok: true` (articles, RSVP, sign) and some don't (clips, library, campaigns, petition react); article comment delete errors are 404, clip comment delete errors are 400.

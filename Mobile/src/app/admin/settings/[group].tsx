@@ -44,8 +44,8 @@ const GROUPS: Record<SettingsGroup, GroupDef> = {
         title: msg("mobile.admin.settings.general.sectionLogo", "Logo"),
         fields: [
           { key: "general.textLogo", label: msg("mobile.admin.settings.general.textLogo", "Text logo"), kind: "text", hint: msg("mobile.admin.settings.general.textLogoHint", "Shown when there's no image logo.") },
-          { key: "general.logoUrl", label: msg("mobile.admin.settings.general.logoUrl", "Logo image"), kind: "image", category: "branding" },
-          { key: "general.faviconUrl", label: msg("mobile.admin.settings.general.faviconUrl", "Favicon"), kind: "image", category: "branding" },
+          { key: "general.logoUrl", label: msg("mobile.admin.settings.general.logoUrl", "Logo image"), kind: "image", category: "logos" },
+          { key: "general.faviconUrl", label: msg("mobile.admin.settings.general.faviconUrl", "Favicon"), kind: "image", category: "favicons" },
           { key: "general.svgLogo", label: msg("mobile.admin.settings.general.svgLogo", "SVG logo markup"), kind: "multiline", hint: msg("mobile.admin.settings.general.svgLogoHint", "Paste SVG code (optional).") },
         ],
       },
@@ -286,10 +286,13 @@ export default function SettingsGroupScreen() {
   }, [q.dataUpdatedAt, group]);
 
   const changed = Object.keys(values).filter((k) => values[k] !== base[k]);
+  // The video size cap can't exceed this build's request-body limit (the server says the same).
+  const bodyLimit = q.data?.meta.bodyLimitMB;
+  const maxFor = (f: Extract<Field, { kind: "number" }>) => (f.key === "storage.maxVideoMB" && typeof bodyLimit === "number" ? bodyLimit : f.max);
   const errors: Record<string, string> = {};
   for (const f of fields) {
     const v = values[f.key];
-    if (f.kind === "number" && (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > f.max)) errors[f.key] = t("mobile.admin.settings.form.between", "Between {min} and {max}.", { min: f.min, max: f.max });
+    if (f.kind === "number" && (typeof v !== "number" || !Number.isFinite(v) || v < f.min || v > maxFor(f))) errors[f.key] = t("mobile.admin.settings.form.between", "Between {min} and {max}.", { min: f.min, max: maxFor(f) });
     if (f.kind === "email" && typeof v === "string" && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.key] = t("mobile.admin.settings.form.invalidEmail", "Not a valid email.");
     if (f.kind === "url" && typeof v === "string" && v && !/^https?:\/\//i.test(v)) errors[f.key] = t("mobile.admin.settings.form.invalidUrl", "Must start with http:// or https://");
   }
@@ -329,7 +332,7 @@ export default function SettingsGroupScreen() {
             value={typeof v === "number" ? String(v) : ""}
             onChangeText={(x) => set(f.key, Number(x.replace(/[^\d]/g, "")) || 0)}
             keyboardType="number-pad"
-            hint={f.hint ? t.msg(f.hint) : `${f.min}–${f.max}`}
+            hint={f.hint ? t.msg(f.hint) : `${f.min}–${maxFor(f)}`}
             error={errors[f.key]}
           />
         );

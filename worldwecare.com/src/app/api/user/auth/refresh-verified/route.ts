@@ -22,6 +22,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
 import { getSessionUser, setVerifiedCookie } from "@/lib/user-auth";
 
 export const dynamic = "force-dynamic";
@@ -39,15 +40,28 @@ function safeNext(raw: string | null): string {
   return raw;
 }
 
-async function refresh(): Promise<boolean> {
+interface RefreshResult {
+  verified: boolean;
+  email: string | null;
+  pendingEmail: string | null;
+}
+
+async function refresh(): Promise<RefreshResult> {
   const user = await getSessionUser();
-  if (!user || !user.emailVerifiedAt) return false;
+  if (!user) return { verified: false, email: null, pendingEmail: null };
+  if (!user.emailVerifiedAt) {
+    // A mistyped address fixed at the gate lives in pendingEmail until confirmed.
+    const row = await prisma.user
+      .findUnique({ where: { id: user.id }, select: { pendingEmail: true } })
+      .catch(() => null);
+    return { verified: false, email: user.email, pendingEmail: row?.pendingEmail ?? null };
+  }
   await setVerifiedCookie(user.id);
-  return true;
+  return { verified: true, email: user.email, pendingEmail: null };
 }
 
 export async function GET(request: NextRequest) {
-  const verified = await refresh();
+  const { verified } = await refresh();
   const target = verified
     ? safeNext(request.nextUrl.searchParams.get("next"))
     : "/verify-email";
@@ -73,7 +87,11 @@ export async function GET(request: NextRequest) {
   });
 }
 
+/**
+ * `email` / `pendingEmail` describe the signed-in account (both null
+ * without a session), so the app's verify gate can say "We sent a link
+ * to …" — the profile API is still closed to an unverified session.
+ */
 export async function POST() {
-  const verified = await refresh();
-  return NextResponse.json({ verified });
+  return NextResponse.json(await refresh());
 }

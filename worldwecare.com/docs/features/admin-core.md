@@ -181,7 +181,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 ## Admin Auth → Login
 - **Description:** Admins sign in with email and password. On success the server sets the `wwc-admin-session` cookie. Admin accounts live in a separate `AdminUser` table and never mix with member accounts.
 - **Who can use it:** Anyone (public). Only an active `AdminUser` can actually log in.
-- **Source files:** `src/app/api/admin/auth/login/route.ts`, `src/lib/admin-auth.ts` (`setAdminCookie`), `src/lib/session.ts`, `src/lib/password.ts`, `src/app/admin/login/page.tsx`, `src/app/admin/login/login-form.tsx`, `src/middleware.ts`
+- **Source files:** `src/app/api/admin/auth/login/route.ts`, `src/lib/admin-auth.ts` (`setAdminCookie`), `src/lib/session.ts`, `src/lib/password.ts`, `src/lib/rate-limit.ts`, `src/app/admin/login/page.tsx`, `src/app/admin/login/login-form.tsx`, `src/middleware.ts`
 - **User flow:**
   1. The admin opens `/admin/login`. Middleware sends unauthenticated `/admin/*` visits here with `?next=<path>`.
   2. They enter email and password, then submit.
@@ -203,14 +203,14 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```json
     { "ok": true }
     ```
-  - Errors: 400 — `Invalid JSON` — body is not JSON · 400 — `Email and password are required` · 401 — `Invalid email or password` — unknown email, inactive admin, or wrong password
+  - Errors: 400 — `Invalid JSON` — body is not JSON · 400 — `Email and password are required` · 401 — `Invalid email or password` — unknown email, inactive admin, or wrong password · 429 — `Too many sign-in attempts. Please wait a few minutes and try again.` with body `{ error, retryAfter }` (seconds) and a `Retry-After` header
 - **Form fields:**
   | Label | Type | Required | Validation | Allowed values |
   |---|---|---|---|---|
   | Email | email | yes | non-empty | – |
   | Password | password | yes | non-empty | – |
-- **Business rules:** The session lasts 30 days, with no refresh. Successful logins update `lastLoginAt`. Logins are not audit-logged.
-- **Edge cases / notes for the mobile app:** Login returns no token and no profile; the app must persist the cookie. ⚠️ There is no rate limit or lockout. ⚠️ No endpoint tells you the admin's role after login (see "Current admin / role").
+- **Business rules:** The session lasts 30 days, with no refresh. Successful logins update `lastLoginAt`. Logins are not audit-logged. Brute-force guard (`src/lib/rate-limit.ts`, in memory per server process): 30 attempts per IP and 10 per email per 15 minutes, counted before the password check; over the limit → 429. The generic 401 message and the dummy bcrypt compare for unknown emails are unchanged.
+- **Edge cases / notes for the mobile app:** Login returns no token and no profile; the app must persist the cookie, then call `GET /api/admin/auth/me` for the role (see "Current admin / role"). On 429 the app shows "Try again in N minutes" (from `retryAfter`) and refuses new tries locally until then.
 - **Status:** ✅ Complete
 
 ## Admin Auth → Logout
@@ -500,7 +500,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     | perPage | int | no | 5..100 | 25 | `50` |
   - Response (success):
     ```ts
-    interface AdminUser { id: string; email: string; displayName: string; avatarUrl: string|null; anonymousByDefault: boolean; isActive: boolean; bannedAt: string|null; banReason: string|null; emailVerifiedAt: string|null; lastLoginAt: string|null; createdAt: string; updatedAt: string; activityCount: number }
+    interface AdminUser { id: string; email: string; displayName: string; avatarUrl: string|null; anonymousByDefault: boolean; isActive: boolean; bannedAt: string|null; banReason: string|null; emailVerifiedAt: string|null; lastLoginAt: string|null; createdAt: string; updatedAt: string; activityCount: number; canStream: boolean /* false = blocked from going live */ }
     interface AdminUserListResponse { items: AdminUser[]; total: number; page: number; perPage: number; totalPages: number }
     ```
     ```json
@@ -708,7 +708,9 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Business rules:** Default variables are:
   - `name`, `email`, `siteName`, `appUrl`
   - `supportEmail` (setting `general.supportEmail`, or `support@<host>`)
-  - `confirmLink` = `<appUrl>confirm/admin-triggered` and `resetLink` = `<appUrl>reset/admin-triggered` (⚠️ placeholders)
+  - `resetLink`: when the template (subject, HTML or text) uses `{{resetLink}}` and the admin didn't supply one, a real single-use reset token is minted (`<appUrl>reset-password?token=…`, valid 10 minutes, plus `minutes`). Like "Send password-reset email", this invalidates the member's earlier reset link. Otherwise it is `<appUrl>forgot-password`.
+  - `confirmLink`: when the template uses `{{confirmLink}}` and the member's email is not confirmed yet, a real EMAIL_CONFIRM token is minted (`<appUrl>verify?token=…`). Otherwise it is `<appUrl>`.
+  - Admin-supplied variables override the defaults; blank values are ignored (the default is used).
 
   `{{var}}` placeholders with no value are left visible in the email. Audit `USER_EMAIL_SENT` (meta {templateSlug, status, providerId}). The member's feed gets `An admin sent you a "<slug>" email.`
 - **Edge cases / notes for the mobile app:** Disabled templates fail with `Template is disabled`.
@@ -1287,7 +1289,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
-    | allowed | boolean | yes (effectively) | only `true` allows; anything else, including a missing field, BLOCKS | – | `false` |
+    | allowed | boolean | yes | `true` allows, `false` blocks; anything else → 400 | – | `false` |
   - Response:
     ```ts
     interface AdminLiveOwnerResponse { ok: true; ended: number }
@@ -1295,14 +1297,14 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```json
     { "ok": true, "ended": 1 }
     ```
-  - Errors: 401 · 400 (Prisma error message for an unknown user, or `Couldn't change that.`)
+  - Errors: 401 · 400 `Say allowed: true or false.` (missing or non-boolean `allowed`) · 400 (Prisma error message for an unknown user, or `Couldn't change that.`)
 - **Form fields:** End reason (optional).
 - **Business rules:**
   - Sort order: status ascending (IDLE, LIVE, ENDED in enum order), then startedAt descending. The list is capped at **50** rows with no paging.
   - Ending a stream is idempotent. It disables recording and kicks the MediaMTX path (if configured), revokes stream grants, then sets ENDED with `endedBy=ADMIN`, `viewerCount=0` and the recording stopped.
   - Blocking sets `User.canStream=false` and ends running streams with the reason "The owner's streaming access was withdrawn."
   - Not audited, and the owner is not notified.
-- **Edge cases / notes for the mobile app:** ⚠️ Omitting `allowed` blocks the user, so always send the boolean explicitly.
+- **Edge cases / notes for the mobile app:** `allowed` must be an explicit boolean. The member's current state is `canStream` on `AdminUser` (Users screens) and `ownerCanStream` on each stream.
 - **Status:** ✅ Complete
 
 ## Notifications → Admin bell
@@ -1504,7 +1506,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - `DELETE /api/admin/email-templates/[id]`
   - Auth required: yes — any admin role
   - Response: `{ "ok": true }`
-  - Errors: 401 · 404 — `Template not found` · 400 — `"<slug>" is required by the app. Disable it from the editor if you need to stop sends.` (protected: `welcome`, `email_confirm`, `password_reset`, `password_reset_confirmed`)
+  - Errors: 401 · 404 — `Template not found` · 400 — `"<slug>" is required by the app. Disable it from the editor if you need to stop sends.` (protected: `welcome`, `email_confirm`, `password_reset`, `password_reset_confirmed`, `donation_receipt`)
   - `POST /api/admin/email-templates/[id]/test`
   - Auth required: yes — any admin role
   - Request — body:
@@ -1536,7 +1538,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Every send (including tests) writes an `email_logs` row.
   - Slugs used by the app code: `welcome`, `email_confirm`, `password_reset`, `password_reset_confirmed`, `donation_receipt`.
   - Template edits are not audited.
-- **Edge cases / notes for the mobile app:** The HTML preview needs a WebView with sample variables substituted on the client. `donation_receipt` is not in the protected list, so it can be deleted, which breaks receipts.
+- **Edge cases / notes for the mobile app:** The app has no WebView: its preview substitutes sample variables on the client and renders the HTML in a sandboxed iframe on the web, or as plain text on phones. The app hides Delete for the protected slugs.
 - **Status:** ✅ Complete
 
 ## Settings → Email logs
@@ -2310,7 +2312,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 1. ~~No "current admin" endpoint.~~ Resolved: `GET /api/admin/auth/me` → `{ admin: { id, name, email, role } }`.
 2. **Cookie-only auth.** Login returns only `{ok:true}` and sets an HttpOnly cookie. → Use a native cookie jar, or add bearer-token support to `getCurrentAdmin()`.
-3. **No brute-force protection on admin login.** → Apply `src/lib/rate-limit.ts` per IP and per email, and log failed logins.
+3. ~~No brute-force protection on admin login.~~ Resolved: 30/IP and 10/email per 15 min → 429 with `retryAfter`. Failed logins are still not logged.
 4. **Admin sessions can't be revoked.** Tokens are stateless. Logout and an owner's password reset do not kill existing sessions; only deactivation does. → Add a session version or `passwordChangedAt` check.
 5. **Non-owners can't change their own password.** → Add `POST /api/admin/auth/password`.
 6. **Moderators can change sensitive configuration.** All of these are allowed for MODERATOR:
@@ -2320,7 +2322,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
    - member creation and permanent deletion
 
    → Gate these to ADMIN or higher, the same way money and stream settings are gated.
-7. **Admin-triggered password reset sends a placeholder link** (`/reset/admin-triggered`). → Generate a real reset token.
+7. ~~Admin-triggered password reset sends a placeholder link.~~ Resolved: both "Send password-reset email" and template sends that use `{{resetLink}}` / `{{confirmLink}}` mint real tokens.
 8. **Chat admin actions are not audited**, and member/message routes don't check that the `[memberId]`/`[messageId]` belongs to the room `[id]` in the path. Status changes made through member PATCH don't adjust `memberCount`.
 9. ~~Email logs are written but never readable.~~ Resolved: `GET /api/admin/email-logs` and `GET /api/admin/email-logs/[id]`.
 10. **Several lists have no pagination:** live (fixed 50), chat rooms, members, messages (latest 100), banned words, notifications (20), payouts and donations (max 200).
@@ -2328,12 +2330,11 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 12. **Settings PUTs for general, email and cache don't validate value types.**
 13. **SVG uploads are accepted** and served from the site origin.
 14. **ffmpeg installs and payment-settings changes are not written to the AdminActionLog**, even though `PAYMENT_SETTINGS_UPDATED` exists in the enum.
-15. **`donation_receipt` can be deleted.** It is not in the protected template slugs, although the app sends it.
-16. **The block-streaming endpoint blocks when `allowed` is missing.** It should require an explicit boolean.
+15. ~~`donation_receipt` can be deleted.~~ Resolved: it is now a protected slug.
+16. ~~The block-streaming endpoint blocks when `allowed` is missing.~~ Resolved: a missing or non-boolean `allowed` → 400.
 
 ### Open questions
 - Should the admin area be built in the mobile app at all, or only a subset (moderation queue, notifications, user status)?
 - Is it intended that MODERATORs can hard-delete members, create members, edit email templates, and change the email and Google API keys?
-- Should the admin-triggered password reset generate a real token?
 - Is a cross-room chat-message report queue wanted? Today there is only a per-room "reported" filter.
 - Should ADMIN and MODERATOR accounts be able to change their own passwords?

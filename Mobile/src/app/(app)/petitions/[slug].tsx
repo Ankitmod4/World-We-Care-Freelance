@@ -6,7 +6,7 @@ import { env } from "@/config/env";
 import { contentKeys, longDate, petitionsApi, ReactionButton, useOptimisticReaction, usePetition, VideoPlayer, Cover } from "@/features/content";
 import { PetitionProgress, petitionState } from "@/features/content/components/PetitionCard";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
-import { errorMessage } from "@/lib/api";
+import { errorMessage, isApiError } from "@/lib/api";
 import { getT, useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   Checkbox,
+  EmptyState,
   ErrorView,
   GradientButton,
   Icon,
@@ -382,14 +383,28 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
 export default function PetitionDetailScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const t = useT();
+  const a = useArea("petitions");
   const q = usePetition(slug);
 
   if (q.isPending) return <LoadingView />;
   if (!q.data) {
     return (
       <Page area="petitions" title={t("mobile.petitions.detailTitle", "Petition 📜")} back>
-        <ErrorView error={q.error} onRetry={() => void q.refetch()} />
-        <Button title={t("mobile.petitions.browse", "Browse petitions")} variant="secondary" onPress={() => router.replace("/petitions")} />
+        {isApiError(q.error) && q.error.status === 404 ? (
+          <EmptyState
+            emoji="📜"
+            title={t("mobile.petitions.missingTitle", "This petition isn't here")}
+            message={t("mobile.petitions.missingMessage", "It may still be waiting for review, or the link is wrong.")}
+            color={a.color}
+            actionLabel={t("mobile.petitions.browse", "Browse petitions")}
+            onAction={() => router.replace("/petitions")}
+          />
+        ) : (
+          <>
+            <ErrorView error={q.error} onRetry={() => void q.refetch()} />
+            <Button title={t("mobile.petitions.browse", "Browse petitions")} variant="secondary" onPress={() => router.replace("/petitions")} />
+          </>
+        )}
       </Page>
     );
   }

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, placesAdmin, useAdminQuery } from "@/features/admin";
 import { PLACE_TYPES, placeTypeMeta } from "@/features/admin/utils/place-types";
+import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -20,7 +21,8 @@ export default function AdminPlaces() {
   const [type, setType] = useState<TypeFilter>("ALL");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const list = useAdminQuery(adminKey("places", status, type, q.trim(), page), () => placesAdmin.list({ status, type, q: q.trim() || undefined, page, perPage: 20 }));
+  const query = useDebounced(q.trim(), 300);
+  const list = useAdminQuery(adminKey("places", status, type, query, page), () => placesAdmin.list({ status, type, q: query || undefined, page, perPage: 20 }));
   const d = list.data;
 
   return (

@@ -5,7 +5,7 @@ import { AdminRow, adminKey, chatAdmin, useAdminMutation, useAdminQuery } from "
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Chip, EmptyState, ErrorView, LoadingView, PageList, promptText, SearchField, SegmentedControl, StatusPill } from "@/ui";
+import { AppText, Button, Card, Chip, EmptyState, ErrorView, LoadingView, PageList, promptText, SearchField, SegmentedControl, SelectField, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 type Tab = "rooms" | "categories";
@@ -25,7 +25,8 @@ export default function AdminChat() {
   const [q, setQ] = useState("");
   const [tier, setTier] = useState<Tier>("all");
   const [status, setStatus] = useState<"all" | "active" | "archived">("active");
-  const rooms = useAdminQuery(adminKey("chat-rooms", q.trim(), tier, status), () => chatAdmin.rooms({ q: q.trim() || undefined, tier, status }), tab === "rooms");
+  const [categoryId, setCategoryId] = useState("");
+  const rooms = useAdminQuery(adminKey("chat-rooms", q.trim(), tier, status, categoryId), () => chatAdmin.rooms({ q: q.trim() || undefined, tier, status, categoryId: categoryId || undefined }), tab === "rooms");
   const catKey = adminKey("chat-categories");
   const cats = useAdminQuery(catKey, chatAdmin.categories);
 
@@ -93,7 +94,7 @@ export default function AdminChat() {
           </Card>
         )}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-        ListEmptyComponent={cats.isPending ? <LoadingView /> : <EmptyState emoji="🗂️" title={t("mobile.admin.chat.noCategories", "No categories")} message={t("mobile.admin.chat.noCategoriesHint", "Group rooms so members can find them.")} color={a.color} actionLabel={t("mobile.admin.chat.addOne", "Add one")} onAction={() => void addCategory()} />}
+        ListEmptyComponent={cats.isPending ? <LoadingView /> : cats.isError ? <ErrorView error={cats.error} onRetry={() => cats.refetch()} /> : <EmptyState emoji="🗂️" title={t("mobile.admin.chat.noCategories", "No categories")} message={t("mobile.admin.chat.noCategoriesHint", "Group rooms so members can find them.")} color={a.color} actionLabel={t("mobile.admin.chat.addOne", "Add one")} onAction={() => void addCategory()} />}
       />
     );
   }
@@ -123,6 +124,17 @@ export default function AdminChat() {
             onChange={setStatus}
             color={a.strong}
           />
+          {cats.data?.categories.length ? (
+            <SelectField
+              label={t("mobile.admin.chat.category", "Category")}
+              value={categoryId}
+              options={cats.data.categories.map((c) => ({ value: c.id, label: c.name }))}
+              onChange={setCategoryId}
+              onClear={() => setCategoryId("")}
+              clearLabel={t("mobile.admin.chat.allCategories", "All categories")}
+              placeholder={t("mobile.admin.chat.allCategories", "All categories")}
+            />
+          ) : null}
         </View>
       }
       data={rooms.data?.rooms ?? []}

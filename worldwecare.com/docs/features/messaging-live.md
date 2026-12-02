@@ -167,7 +167,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   4. If `canPost` is true, show the composer. If `allowAnonymous` is true, show an "Post anonymously" toggle. If `slowModeSeconds` is above 0, show the slow-mode hint.
   5. If `isModerator` is true, enable the moderator actions in the message menu.
   6. Failure: 404 `Room not found`.
-- **Suggested mobile screen(s):** `ChatRoom` header: name, emoji, tier chip, member count (tap opens the roster), overflow menu (Leave, Rules, Crisis help), pinned bar (carousel of up to 3).
+- **Suggested mobile screen(s):** `ChatRoom` header: name, emoji, tier chip, member count (tap opens the roster), overflow menu (Leave, Rules, Crisis help), pinned bar (carousel of up to 3). The app's header has a members button and a **⋯ room menu**: *Room rules & info* (description, rules, slow mode, anonymous note), *Who's here*, *Crisis help* (every tier) and *Leave room* (members, with a confirm) or *Cancel request* (pending).
 - **API(s):**
   - `GET /api/user/chatrooms/[slug]`
   - Auth required: yes (member)
@@ -425,7 +425,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
      - Remove: drop the message locally.
      - Approve: clear the `pending` badge.
   5. Failures: 403 `Not your message` or `Moderators only`. 404 `Message not found`. 400 `Invalid reason`, `Unknown action`, `Body required`, `This message was removed.`, `Message can't be empty.`, `Message is too long.`
-- **Suggested mobile screen(s):** `ChatMessageActionSheet` (React, Reply, Copy, Edit, Delete, Report, Block author, plus a Moderator section). `ChatReportSheet` (radio list of reasons and a notes textarea).
+- **Suggested mobile screen(s):** `ChatMessageActionSheet` (React, Reply, Copy, Edit, Delete, Report, Block author, plus a Moderator section). `ChatReportSheet` (radio list of reasons and a notes textarea). In the app, **Copy** uses the clipboard on web and the share sheet (which offers Copy) on iOS/Android. **Block author** (`POST /api/user/block`, confirm first) hides that author's messages on screen at once; the server then drops them from polls and the next load. It is never offered on anonymous messages, because blocking would reveal who wrote them.
 - **API(s):**
   - `PATCH /api/user/chatrooms/[slug]/messages/[id]`
   - Auth required: yes (member; role depends on action)
@@ -540,7 +540,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - `moderatorsAlerted` counts all moderators, including the presser if they are a moderator.
   - No email, no push and no admin notification are sent.
   - There is no rate limit.
-- **Edge cases / notes for the mobile app:** The hotline is **hard-coded to the US**. For other countries, show a local-resources fallback. If `moderatorsAlerted` is 0, still show the hotline prominently.
+- **Edge cases / notes for the mobile app:** The hotline is **hard-coded to the US**. For other countries, show a local-resources fallback. If `moderatorsAlerted` is 0, still show the hotline prominently. The app shows an "I need help now" bar in SUPPORT and CRISIS rooms (the website shows it in CRISIS rooms), and *Crisis help* is in the ⋯ room menu in every tier.
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Read markers & unread
@@ -716,13 +716,14 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
       isRequest: boolean;              // pending request FOR the viewer
       blocked: boolean;                // either direction
       otherLastReadAt: string | null;  // for "Seen"
+      otherTyping: boolean;            // the other person typed in the last 6 s (for polling clients)
       messages: DmMessage[];           // chronological
       nextCursor: string | null;       // older page
     }
     interface DmMessage { id: string; senderId: string; body: string; imageUrl: string | null; deleted: boolean; isOwn: boolean; createdAt: string }
     ```
     ```json
-    { "conversationId": "cv1", "other": { "id": "u2", "name": "Ben", "avatar": null }, "isAccepted": true, "isRequest": false, "blocked": false, "otherLastReadAt": "2026-11-20T09:01:00.000Z", "messages": [ { "id": "dm1", "senderId": "u2", "body": "See you at the meetup!", "imageUrl": null, "deleted": false, "isOwn": false, "createdAt": "2026-11-20T09:00:00.000Z" } ], "nextCursor": null }
+    { "conversationId": "cv1", "other": { "id": "u2", "name": "Ben", "avatar": null }, "isAccepted": true, "isRequest": false, "blocked": false, "otherLastReadAt": "2026-11-20T09:01:00.000Z", "otherTyping": false, "messages": [ { "id": "dm1", "senderId": "u2", "body": "See you at the meetup!", "imageUrl": null, "deleted": false, "isOwn": false, "createdAt": "2026-11-20T09:00:00.000Z" } ], "nextCursor": null }
     ```
   - Errors: 404 `Not found` (self, or unknown user). 401 / 403 auth.
 
@@ -806,8 +807,8 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **API(s):**
   - `POST /api/user/messages/conversations/[id]/typing`. Auth: member. No body. 200 `{ "ok": true }`. Errors: 400 `Failed`.
 - **Form fields:** none.
-- **Business rules:** Sets `typingAt = now`. The stream computes `otherTyping = now - typingAt < 6000 ms` and only emits a `typing` event when the value changes.
-- **Edge cases / notes for the mobile app:** The thread must already have a `conversationId`; there is no typing signal before the first message.
+- **Business rules:** Sets `typingAt = now`. The stream computes `otherTyping = now - typingAt < 6000 ms` and only emits a `typing` event when the value changes. `GET …/thread/[userId]` returns the same value as `otherTyping` (always false when either side has blocked the other), so clients that poll instead of streaming can show the dots too.
+- **Edge cases / notes for the mobile app:** The thread must already have a `conversationId`; there is no typing signal before the first message. On iOS/Android (no `EventSource`) the app reads `otherTyping` from its 4 s poll of the thread.
 - **Status:** ✅ Complete
 
 ## Direct Messages → Delete message
@@ -885,7 +886,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Messages deleted before delivery arrive with `deleted: true` in `messages`; messages deleted after delivery arrive as `deleted` ids (tracked by `deletedAt` since the stream opened).
   - DMs cannot be edited (there is no edit API), so deletion is the only change a delivered message can go through — there is no `updated` event.
 - **Edge cases / notes for the mobile app:**
-  - The app uses the stream on web (cursor `"<createdAt>|<id>"`, handles `deleted` and `gone`). On native it re-GETs the newest page of the thread every 4 s, which also carries deletions in that page.
+  - The app uses the stream on web (cursor `"<createdAt>|<id>"`, handles `deleted` and `gone`). On native it re-GETs the newest page of the thread every 4 s, which also carries deletions in that page, `otherLastReadAt` ("Seen") and `otherTyping` (typing dots).
 - **Status:** ✅ Complete
 
 ## Live Streaming → How broadcasting works (MediaMTX, WHIP, HLS, recording)
@@ -1351,14 +1352,19 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     |---|---|---|---|---|---|
     | `after` (query) | cursor | no | `"<ISO>|<id>"`. Tail mode: everything newer, oldest first, max 200. | — | `2026-11-20T07:05:00.000Z|lc3` |
     | `limit` (query) | int | no | Page mode, clamped 10–100. Returns the newest N, oldest first. | 50 | `50` |
+    | `removedSince` (query) | ISO string | no | The previous response's `removedSince`. `removed` then lists ids removed after it. Works in both modes; an invalid date is ignored. | — | `2026-11-20T07:05:01.000Z` |
 
   - Response 200 (header `Cache-Control: no-store`):
     ```ts
-    interface LiveCommentsResponse { comments: LiveComment[]; canPost: boolean }
+    interface LiveCommentsResponse {
+      comments: LiveComment[]; canPost: boolean;
+      removed: string[];     // ids removed after ?removedSince= (empty without it) — drop them locally
+      removedSince: string;  // server time of this read; pass it back as ?removedSince= on the next poll
+    }
     interface LiveComment { id: string; authorUserId: string | null; authorName: string; authorAvatar: string | null; body: string; createdAt: string; isMine: boolean; canRemove: boolean }
     ```
     ```json
-    { "comments": [ { "id": "lc3", "authorUserId": "u2", "authorName": "Ben", "authorAvatar": null, "body": "Good morning!", "createdAt": "2026-11-20T07:05:00.000Z", "isMine": false, "canRemove": false } ], "canPost": true }
+    { "comments": [ { "id": "lc3", "authorUserId": "u2", "authorName": "Ben", "authorAvatar": null, "body": "Good morning!", "createdAt": "2026-11-20T07:05:00.000Z", "isMine": false, "canRemove": false } ], "canPost": true, "removed": [], "removedSince": "2026-11-20T07:05:01.000Z" }
     ```
   - Errors: 401 `Sign in to watch.` 404 `Not found`.
 
@@ -1404,7 +1410,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Business rules:**
   - Sets `removedAt` and `removedBy` (`AUTHOR` or `OWNER`). The row is kept for admin audit.
   - The comment must belong to the stream named by `[slug]`.
-- **Edge cases / notes for the mobile app:** Removals are **not** pushed over the comments stream. Other viewers keep seeing the comment until they reload.
+- **Edge cases / notes for the mobile app:** Removals reach other open chats within a few seconds: as a `removed` event on the comments stream (checked every ~4.5 s), or in `removed` when a polling client passes `?removedSince=`. The app handles both (SSE on web, `?after=&removedSince=` polling on iOS/Android).
 - **Status:** ✅ Complete
 
 ## Live Streaming → Comments stream (SSE)
@@ -1432,10 +1438,15 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     event: comments
     data: [LiveComment, ...]      // oldest first, up to 200 per tick
 
+    event: removed
+    data: ["lc3", ...]            // ids removed (author / broadcaster / admin) since the stream opened
+
     : ping                         // heartbeat after ~20 s idle
     ```
     ```ts
-    type LiveCommentsStreamEvent = { event: "comments"; data: LiveComment[] };
+    type LiveCommentsStreamEvent =
+      | { event: "comments"; data: LiveComment[] }
+      | { event: "removed"; data: string[] };
     ```
   - Errors (JSON, before the stream starts): 401 `Sign in to watch.` 404 `Not found`.
 - **Form fields:** none.
@@ -1443,8 +1454,9 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Poll every 1500 ms, heartbeat every 20 s.
   - The cursor is `"<createdAt>|<id>"` of the newest delivered comment.
   - The blocked list is re-read on every tick.
+  - Every third tick (~4.5 s) the stream also looks for comments removed since its last check (`removedCommentIdsSince` in `src/lib/live-comments.ts`) and sends their ids as `removed`.
   - The stream does not close by itself when the broadcast ends; close it client-side when `live` becomes false.
-- **Edge cases / notes for the mobile app:** React Native has no `EventSource`. Use `react-native-sse` with a `Cookie` header, or poll `GET …/comments?after=<cursor>` every 1.5–3 s (same data). Removals are not pushed.
+- **Edge cases / notes for the mobile app:** React Native has no `EventSource`. Use `react-native-sse` with a `Cookie` header, or poll `GET …/comments?after=<cursor>&removedSince=<previous removedSince>` every 1.5–3 s (same data, removals included). The app polls every 4 s on iOS/Android.
 - **Status:** ✅ Complete
 
 ## Live Streaming → MediaMTX auth hook

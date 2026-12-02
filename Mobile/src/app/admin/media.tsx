@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Platform, View } from "react-native";
-import { adminKey, mediaAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, copyWithToast, mediaAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -13,10 +13,14 @@ export default function MediaTools() {
   const a = useArea("saved");
   const isOwner = useAdminCan("ffmpeg");
   const key = adminKey("ffmpeg");
-  const q = useAdminQuery(key, mediaAdmin.ffmpeg, true, 5_000);
   const [url, setUrl] = useState("");
   const [sha, setSha] = useState("");
   const install = useAdminMutation(mediaAdmin.installFfmpeg, { success: (r) => t.server(r.message), invalidate: [key] });
+  // The report spawns ffmpeg/ffprobe on the server, so only poll while an install is running.
+  const [installingElsewhere, setInstallingElsewhere] = useState(false);
+  const q = useAdminQuery(key, mediaAdmin.ffmpeg, true, install.isPending || installingElsewhere ? 5_000 : undefined);
+  const serverInstalling = q.data?.installing ?? false;
+  if (serverInstalling !== installingElsewhere) setInstallingElsewhere(serverInstalling);
   const forget = useAdminMutation(() => mediaAdmin.removeFfmpeg(), { success: t("mobile.admin.media.removed", "Managed ffmpeg removed."), invalidate: [key] });
 
   if (q.isPending) return <LoadingView />;
@@ -83,10 +87,11 @@ export default function MediaTools() {
         ) : (
           <AppText tone="muted">{t("mobile.admin.media.noAutoInstall", "Automatic install isn't available on this server. Install it by hand:")}</AppText>
         )}
-        <View style={{ padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }}>
+        <View style={{ padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, gap: spacing.sm }}>
           <AppText selectable style={[mono, { color: colors.text }]}>
             {s.manualCommand}
           </AppText>
+          <Button title={t("mobile.admin.media.copyCommand", "Copy command")} icon="content-copy" variant="ghost" size="sm" color={a.text} onPress={() => void copyWithToast(s.manualCommand)} style={{ alignSelf: "flex-start" }} />
         </View>
         {s.archiveSha256 ? <AppText variant="caption" tone="muted">{t("mobile.admin.media.archiveSha", "Installed archive SHA-256: {sha}", { sha: s.archiveSha256 })}</AppText> : null}
         {install.data && !install.data.ok ? <AppText tone="danger">{t.server(install.data.message)}</AppText> : null}

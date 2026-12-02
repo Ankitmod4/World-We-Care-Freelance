@@ -15,14 +15,17 @@ export interface CardProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Base card (Design.md §7): surface, 1px border, radius 18. */
+/**
+ * Base card (Design.md §7): surface, 1px border, radius 18. Put actions in a
+ * footer row that is a sibling of a tappable card, never inside it.
+ */
 export function Card({ children, onPress, accessibilityLabel, color, tinted, padding, style }: CardProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, motion, tint } = useTheme();
   const base: ViewStyle = {
-    backgroundColor: tinted && color ? alpha(color, "0D") : colors.surface,
+    backgroundColor: tinted && color ? alpha(color, tint.wash) : colors.surface,
     borderWidth: 1,
-    borderColor: tinted && color ? alpha(color, "40") : colors.border,
-    borderRadius: radius.xl - 2,
+    borderColor: tinted && color ? alpha(color, tint.border) : colors.border,
+    borderRadius: radius.card,
     padding: padding ?? spacing.md,
     gap: spacing.sm,
   };
@@ -36,7 +39,7 @@ export function Card({ children, onPress, accessibilityLabel, color, tinted, pad
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         base,
-        pressed ? { transform: [{ scale: 0.985 }], borderColor: alpha(color ?? colors.brand, "AA") } : null,
+        pressed ? { transform: [{ scale: motion.pressScale.card }], borderColor: alpha(color ?? colors.brand, tint.pressed) } : null,
         style,
       ]}
     >

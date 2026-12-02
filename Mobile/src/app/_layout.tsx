@@ -9,10 +9,36 @@ import { useEffect } from "react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useSession } from "@/features/auth";
+import { queryClient, setNeedsVerificationHandler } from "@/lib/api";
 import { AppProviders } from "@/providers/AppProviders";
 import { useTheme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
+
+/**
+ * Any API call answering 403 `needsVerification` (platform.md § D) while
+ * signed in: re-check the session. refresh() re-mints the verified cookie
+ * when the email is in fact confirmed, and otherwise moves the member to
+ * the verify-email gate. One check at a time — refresh's own profile call
+ * may answer 403 too, and must not start another.
+ */
+let verifyCheck: Promise<unknown> | null = null;
+let lastVerifyCheck = 0;
+setNeedsVerificationHandler(() => {
+  if (verifyCheck || useSession.getState().status !== "signedIn") return;
+  // Belt and braces against a refetch loop if the server ever disagrees with itself.
+  if (Date.now() - lastVerifyCheck < 10_000) return;
+  lastVerifyCheck = Date.now();
+  verifyCheck = useSession
+    .getState()
+    .refresh()
+    // Cookie re-minted and still signed in: retry whatever just failed.
+    .then((status) => (status === "signedIn" ? queryClient.invalidateQueries({ refetchType: "active" }) : undefined))
+    .catch(() => undefined)
+    .finally(() => {
+      verifyCheck = null;
+    });
+});
 
 export default function RootLayout() {
   return (
@@ -51,6 +77,8 @@ function RootNavigator() {
       {/* Emailed links (deep links): work whatever the session status. */}
       <Stack.Screen name="verify" />
       <Stack.Screen name="verify-email-change" />
+      {/* Reset link works signed in or out (success signs every session out). */}
+      <Stack.Screen name="reset-password" />
       {/* Staff console: its own admin login, available whatever the member status. */}
       <Stack.Screen name="admin" />
     </Stack>

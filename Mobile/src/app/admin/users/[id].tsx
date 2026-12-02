@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import {
   adminKey,
   emailTemplatesAdmin,
+  humanize,
+  ImageField,
   liveAdmin,
   useAdminMutation,
   useAdminQuery,
@@ -25,6 +27,8 @@ import {
   FormSection,
   GradientButton,
   GroupHeading,
+  Icon,
+  type IconName,
   LoadingView,
   Page,
   Pager,
@@ -35,6 +39,7 @@ import {
   StatusPill,
   StickyBar,
   TextField,
+  toast,
 } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
@@ -42,7 +47,26 @@ interface Form {
   displayName: string;
   email: string;
   anonymousByDefault: boolean;
-  removeAvatar: boolean;
+  avatarUrl: string | null;
+}
+
+/** Activity type -> icon (the member's own timeline). */
+const ACTIVITY_ICON: Record<AdminCore.AdminUserActivity["type"], IconName> = {
+  SIGNED_UP: "person-add-alt",
+  SIGNED_IN: "login",
+  SIGN_IN_FAILED: "gpp-maybe",
+  EMAIL_VERIFIED: "mark-email-read",
+  PASSWORD_CHANGED: "lock-reset",
+  PROFILE_UPDATED: "edit",
+  ADMIN_ACTION: "admin-panel-settings",
+};
+
+/** Free-form audit `meta` -> "key: value" pairs (nested values as compact JSON). */
+function metaPairs(meta: unknown): [string, string][] {
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) return [];
+  return Object.entries(meta as Record<string, unknown>)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "")
+    .map(([k, v]) => [k, typeof v === "object" ? JSON.stringify(v) : String(v)]);
 }
 
 function isAdminEntry(x: AdminCore.AdminUserActivity | AdminCore.AdminActionEntry): x is AdminCore.AdminActionEntry {
@@ -61,10 +85,15 @@ export default function AdminUserDetail() {
   const activity = useAdminQuery(adminKey("user-activity", id, feed, page), () => usersAdmin.activity(id, { kind: feed, page, perPage: 15 }));
   const templates = useAdminQuery(adminKey("email-templates"), emailTemplatesAdmin.list);
   const [templateSlug, setTemplateSlug] = useState("");
+  const [vars, setVars] = useState<Record<string, string>>({});
+  const templateId = templates.data?.items.find((x) => x.slug === templateSlug)?.id ?? "";
+  // The chosen template's {{variables}}, so the admin can fill or override them (blank = server default).
+  const tplDetail = useAdminQuery(adminKey("email-template", templateId), () => emailTemplatesAdmin.get(templateId), !!templateId);
+  const tplVars = tplDetail.data?.item.variables ?? [];
   const u = user.data?.item;
 
-  const loaded = useMemo<Form | undefined>(() => (u ? { displayName: u.displayName, email: u.email, anonymousByDefault: u.anonymousByDefault, removeAvatar: false } : undefined), [u]);
-  const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", anonymousByDefault: false, removeAvatar: false }, loaded);
+  const loaded = useMemo<Form | undefined>(() => (u ? { displayName: u.displayName, email: u.email, anonymousByDefault: u.anonymousByDefault, avatarUrl: u.avatarUrl } : undefined), [u]);
+  const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", anonymousByDefault: false, avatarUrl: null }, loaded);
 
   const invalidate = [key, ["admin", "users"], ["admin", "user-activity", id]];
   const save = useAdminMutation((b: AdminCore.AdminUserUpdateRequest) => usersAdmin.update(id, b), { success: t("mobile.admin.users.saved", "Member saved ✨"), invalidate, onSuccess: markSaved });
@@ -73,13 +102,13 @@ export default function AdminUserDetail() {
     invalidate,
   });
   const reset = useAdminMutation(() => usersAdmin.resetPassword(id), { success: t("mobile.admin.users.resetSent", "Password-reset email sent 📬"), invalidate });
-  const send = useAdminMutation((slug: string) => usersAdmin.sendEmail(id, { templateSlug: slug }), { success: t("mobile.admin.users.emailSent", "Email sent 📬"), invalidate });
+  const send = useAdminMutation((b: AdminCore.AdminUserSendEmailRequest) => usersAdmin.sendEmail(id, b), { success: t("mobile.admin.users.emailSent", "Email sent 📬"), invalidate, onSuccess: () => setVars({}) });
   const streaming = useAdminMutation((allowed: boolean) => liveAdmin.setOwner(id, { allowed }), {
     success: (r) =>
       r.ended
         ? t.plural("mobile.admin.users.streamingBlockedEnded", r.ended, { one: "Streaming blocked. {count} live stream ended.", other: "Streaming blocked. {count} live streams ended." })
         : t("mobile.admin.users.streamingUpdated", "Streaming access updated."),
-    invalidate: [["admin", "live"]],
+    invalidate: [key, ["admin", "live"]],
   });
   const remove = useAdminMutation((reason: string) => usersAdmin.remove(id, { reason }), { success: t("mobile.admin.users.deleted", "Member deleted."), invalidate: [["admin", "users"]], onSuccess: () => router.replace("/admin/users") });
 
@@ -100,25 +129,56 @@ export default function AdminUserDetail() {
     if (reason !== null) status.mutate({ action: "deactivate", reason: reason || undefined });
   };
   const del = async () => {
-    const reason = await promptText({
+    // Strong confirmation: the admin types the member's email.
+    const typed = await promptText({
       title: t("mobile.admin.users.deleteTitle", "Delete {name} permanently?", { name: u.displayName }),
-      message: t("mobile.admin.users.deleteMessage", "This deletes the account and everything they posted. It can't be undone. Add a reason for the audit log."),
-      confirmText: t("mobile.admin.users.deleteForever", "Delete forever"),
+      message: t("mobile.admin.users.deleteTypeEmail", "This deletes the account and everything that hangs off it. It can't be undone. Type their email ({email}) to confirm.", { email: u.email }),
+      placeholder: u.email,
+      confirmText: t("mobile.admin.users.continue", "Continue"),
       destructive: true,
       required: true,
+      multiline: false,
     });
-    if (reason) remove.mutate(reason);
+    if (typed === null) return;
+    if (typed.trim().toLowerCase() !== u.email.toLowerCase()) {
+      toast(t("mobile.admin.users.deleteEmailMismatch", "That isn't their email — nothing was deleted."), "error");
+      return;
+    }
+    const reason = await promptText({
+      title: t("mobile.admin.users.deleteReasonTitle", "Reason for the audit log"),
+      message: t("mobile.admin.users.deleteReasonMessage", "Optional. Kept for the team; the member isn't told."),
+      confirmText: t("mobile.admin.users.deleteForever", "Delete forever"),
+      destructive: true,
+    });
+    if (reason !== null) remove.mutate(reason.trim());
+  };
+  const sendReset = async () => {
+    if (
+      await confirmAction({
+        title: t("mobile.admin.users.resetConfirmTitle", "Email a password-reset link?"),
+        message: t("mobile.admin.users.resetConfirmMessage", "{email} gets a link valid for 10 minutes. Any earlier reset link stops working.", { email: u.email }),
+        confirmText: t("mobile.admin.users.send", "Send"),
+      })
+    )
+      reset.mutate(undefined);
   };
   const sendTemplate = async () => {
     if (!templateSlug) return;
-    if (await confirmAction({ title: t("mobile.admin.users.sendConfirmTitle", "Send this email?"), message: t("mobile.admin.users.sendConfirmMessage", "“{template}” goes to {email}.", { template: templates.data?.items.find((x) => x.slug === templateSlug)?.name ?? "", email: u.email }), confirmText: t("mobile.admin.users.send", "Send") })) send.mutate(templateSlug);
+    const variables = Object.fromEntries(Object.entries(vars).filter(([k, v]) => tplVars.includes(k) && v.trim()));
+    if (await confirmAction({ title: t("mobile.admin.users.sendConfirmTitle", "Send this email?"), message: t("mobile.admin.users.sendConfirmMessage", "“{template}” goes to {email}.", { template: templates.data?.items.find((x) => x.slug === templateSlug)?.name ?? "", email: u.email }), confirmText: t("mobile.admin.users.send", "Send") }))
+      send.mutate({ templateSlug, ...(Object.keys(variables).length ? { variables } : {}) });
+  };
+
+  const blockStreaming = async () => {
+    if (await confirmAction({ title: t("mobile.admin.users.blockStreamingTitle", "Stop {name} from going live?", { name: u.displayName }), message: t("mobile.admin.users.blockStreamingMessage", "Any broadcast they're running ends now. They aren't notified."), confirmText: t("mobile.admin.users.block", "Block"), destructive: true }))
+      streaming.mutate(false);
   };
 
   const body: AdminCore.AdminUserUpdateRequest = {
     displayName: f.displayName.trim(),
     email: f.email.trim().toLowerCase(),
     anonymousByDefault: f.anonymousByDefault,
-    ...(f.removeAvatar ? { avatarUrl: null } : {}),
+    ...(f.avatarUrl !== u.avatarUrl ? { avatarUrl: f.avatarUrl } : {}),
   };
 
   return (
@@ -138,7 +198,7 @@ export default function AdminUserDetail() {
     >
       <Card color={st.color} tinted>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-          <Avatar uri={f.removeAvatar ? null : u.avatarUrl} name={u.displayName} size={56} color={a.color} />
+          <Avatar uri={u.avatarUrl} name={u.displayName} size={56} color={a.color} />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <StatusPill label={st.label} color={st.color} />
             <AppText variant="caption" tone="muted">
@@ -156,12 +216,13 @@ export default function AdminUserDetail() {
           ) : (
             <Button title={t("mobile.admin.users.ban", "Ban")} icon="block" variant="danger" size="sm" disabled={status.isPending} onPress={() => void ban()} />
           )}
-          {u.isActive ? (
+          {/* Unban also reactivates; "Reactivate" on a banned member would leave them blocked. */}
+          {u.bannedAt ? null : u.isActive ? (
             <Button title={t("mobile.admin.users.deactivate", "Deactivate")} icon="pause-circle-outline" variant="secondary" size="sm" color={a.color} disabled={status.isPending} onPress={() => void deactivate()} />
           ) : (
             <Button title={t("mobile.admin.users.reactivate", "Reactivate")} icon="play-circle-outline" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => status.mutate({ action: "activate" })} />
           )}
-          <Button title={t("mobile.admin.users.sendReset", "Send password reset")} icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => reset.mutate(undefined)} />
+          <Button title={t("mobile.admin.users.sendReset", "Send password reset")} icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void sendReset()} />
         </View>
       </Card>
 
@@ -174,13 +235,17 @@ export default function AdminUserDetail() {
         <TextField label={t("mobile.admin.users.displayName", "Display name")} value={f.displayName} onChangeText={(v) => set("displayName", v)} maxLength={40} error={dirty ? (nameErr ?? undefined) : undefined} />
         <TextField label={t("mobile.admin.users.email", "Email")} value={f.email} onChangeText={(v) => set("email", v)} autoCapitalize="none" keyboardType="email-address" error={dirty ? (emailErr ?? undefined) : undefined} />
         <Checkbox checked={f.anonymousByDefault} onChange={(c) => set("anonymousByDefault", c)} label={t("mobile.admin.users.postAnonymously", "Post anonymously by default")} />
-        {u.avatarUrl ? <Checkbox checked={f.removeAvatar} onChange={(c) => set("removeAvatar", c)} label={t("mobile.admin.users.removePhoto", "Remove their profile photo")} /> : null}
+        <ImageField label={t("mobile.admin.users.photo", "Profile photo")} value={f.avatarUrl} onChange={(url) => set("avatarUrl", url)} category="avatars" color={a.color} aspect={[1, 1]} hint={t("mobile.admin.users.photoHint", "Removing it here doesn't delete the old file.")} />
       </FormSection>
 
       <FormSection step={2} title={t("mobile.admin.users.sectionStreaming", "Live streaming")} hint={t("mobile.admin.users.streamingHint", "Blocking also ends any broadcast they have running.")} color={a.strong}>
-        <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-          <Button title={t("mobile.admin.users.allowStreaming", "Allow streaming")} icon="videocam" variant="tonal" size="sm" color={statusColors.success} disabled={streaming.isPending} onPress={() => streaming.mutate(true)} />
-          <Button title={t("mobile.admin.users.blockStreaming", "Block streaming")} icon="videocam-off" variant="danger" size="sm" disabled={streaming.isPending} onPress={() => streaming.mutate(false)} />
+        <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap", alignItems: "center" }}>
+          <StatusPill label={u.canStream ? t("mobile.admin.users.canStream", "Can go live") : t("mobile.admin.users.streamingBlocked", "Blocked from going live")} color={u.canStream ? statusColors.success : statusColors.danger} />
+          {u.canStream ? (
+            <Button title={t("mobile.admin.users.blockStreaming", "Block streaming")} icon="videocam-off" variant="danger" size="sm" loading={streaming.isPending} onPress={() => void blockStreaming()} />
+          ) : (
+            <Button title={t("mobile.admin.users.allowStreaming", "Allow streaming")} icon="videocam" variant="tonal" size="sm" color={statusColors.success} loading={streaming.isPending} onPress={() => streaming.mutate(true)} />
+          )}
         </View>
       </FormSection>
 
@@ -189,13 +254,26 @@ export default function AdminUserDetail() {
           label={t("mobile.admin.users.template", "Template")}
           value={templateSlug}
           options={(templates.data?.items ?? []).filter((x) => x.enabled).map((x) => ({ value: x.slug, label: x.name, hint: x.subject }))}
-          onChange={setTemplateSlug}
+          onChange={(v) => {
+            setTemplateSlug(v);
+            setVars({});
+          }}
           placeholder={t("mobile.admin.users.chooseTemplate", "Choose a template")}
           searchable
         />
+        {tplVars.length ? (
+          <View style={{ gap: spacing.sm }}>
+            <AppText variant="caption" tone="muted">
+              {t("mobile.admin.users.variablesHint", "Fill in any {{variables}} you want to set. Blank ones use the defaults (their name, email, site name, links…).")}
+            </AppText>
+            {tplVars.map((v) => (
+              <TextField key={v} label={`{{${v}}}`} value={vars[v] ?? ""} onChangeText={(x) => setVars((p) => ({ ...p, [v]: x }))} placeholder={t("mobile.admin.users.variableDefault", "Default")} autoCapitalize="none" />
+            ))}
+          </View>
+        ) : null}
         <Button title={t("mobile.admin.users.sendEmail", "Send email")} icon="send" variant="tonal" color={a.color} textColor={a.text} disabled={!templateSlug} loading={send.isPending} onPress={() => void sendTemplate()} style={{ alignSelf: "flex-start" }} />
         <AppText variant="caption" tone="muted">
-          {t("mobile.admin.users.templateLinksNote", "Reset and confirm links in admin-sent emails are placeholders on the server (known backend gap) — use “Send password reset” for a working link.")}
+          {t("mobile.admin.users.templateLinksNote", "A {{resetLink}} in the template becomes a real link valid for 10 minutes (it replaces any earlier one). {{confirmLink}} works while their email isn't confirmed.")}
         </AppText>
       </FormSection>
 
@@ -218,16 +296,21 @@ export default function AdminUserDetail() {
         ) : (
           (activity.data?.items ?? []).map((x) => (
             <View key={x.id} style={{ flexDirection: "row", gap: spacing.sm }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 7, backgroundColor: a.color }} />
+              <Icon name={isAdminEntry(x) ? "admin-panel-settings" : ACTIVITY_ICON[x.type]} size={18} color={a.color} />
               <View style={{ flex: 1 }}>
                 {isAdminEntry(x) ? (
                   <AppText>
-                    <AppText style={{ fontWeight: "700" }}>{x.admin?.displayName ?? t("mobile.admin.users.anAdmin", "An admin")}</AppText> {x.action.replace(/_/g, " ").toLowerCase()}
+                    <AppText style={{ fontWeight: "700" }}>{x.admin?.displayName ?? t("mobile.admin.users.anAdmin", "An admin")}</AppText> {humanize(x.action).toLowerCase()}
                     {x.reason ? ` — “${x.reason}”` : ""}
                   </AppText>
                 ) : (
                   <AppText>{x.message}</AppText>
                 )}
+                {metaPairs(x.meta).map(([k, v]) => (
+                  <AppText key={k} variant="caption" tone="muted" selectable numberOfLines={2}>
+                    {k}: {v}
+                  </AppText>
+                ))}
                 <AppText variant="caption" tone="muted">
                   {timeAgo(x.createdAt)}
                 </AppText>

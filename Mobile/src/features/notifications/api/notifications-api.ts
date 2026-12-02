@@ -1,6 +1,7 @@
 /**
  * Notifications inbox. Contract: worldwecare.com/docs/features/account.md (Notifications → Inbox).
- * No push and no SSE on the backend: the app polls while it is open.
+ * No SSE for member notifications: the app polls while it is open, and every
+ * notification is also sent as a push (platform.md § F), which refreshes the inbox.
  */
 import { api } from "@/lib/api";
 import type { Account } from "@/types/api-types";

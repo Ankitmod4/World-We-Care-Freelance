@@ -5,7 +5,7 @@
  * browser → result (thanks / confirming / cancelled) from
  * GET /api/user/donations/session/[sessionId].
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -224,6 +224,22 @@ export default function DonateScreen() {
   const [outcome, setOutcome] = useState<CheckoutOutcome | null>(null);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  /** 429: the server's Retry-After (seconds) — the button waits it out. */
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (cooldownUntil === null) return;
+    const id = setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= cooldownUntil) {
+        setCooldownUntil(null);
+        setServerError(null);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [cooldownUntil]);
+  const waitSecs = cooldownUntil !== null ? Math.max(0, Math.ceil((cooldownUntil - now) / 1000)) : 0;
 
   const activePreset = !useCustom && preset !== null && presets.includes(preset) ? preset : null;
   const amountCents = useCustom ? parseAmountToCents(custom) : activePreset;
@@ -253,7 +269,7 @@ export default function DonateScreen() {
   };
 
   const submit = () => {
-    if (blocker || amountCents === null || paying) return;
+    if (blocker || amountCents === null || paying || waitSecs > 0) return;
     setServerError(null);
     checkout.mutate(
       {
@@ -269,7 +285,14 @@ export default function DonateScreen() {
           void openStripe(r.url);
         },
         onError: (err) => {
-          if (isApiError(err) && err.status === 429) setServerError(t("mobile.money.tooManyAttempts", "That's a lot of donation attempts. Give it a few minutes."));
+          if (isApiError(err) && err.status === 429) {
+            const ra = err.body?.retryAfter;
+            const secs = typeof ra === "number" && ra > 0 ? Math.min(Math.ceil(ra), 3600) : 60;
+            const start = Date.now();
+            setNow(start);
+            setCooldownUntil(start + secs * 1000);
+            setServerError(t("mobile.money.tooManyAttempts", "That's a lot of donation attempts. Give it a few minutes."));
+          }
           else if (isApiError(err) && err.status >= 500) setServerError(t("mobile.money.checkoutFailed", "We couldn't start that donation. Please try again shortly."));
           else setServerError(errorMessage(err));
         },
@@ -340,7 +363,13 @@ export default function DonateScreen() {
   }
 
   const busy = checkout.isPending || paying;
-  const status = serverError ?? (blocker || (amountCents !== null ? t("mobile.money.youreGiving", "You're giving {amount} 💚", { amount: money(amountCents, config.currency) }) : undefined));
+  const cooldownText =
+    waitSecs > 0
+      ? waitSecs >= 60
+        ? t.plural("mobile.money.tryAgainInMinutes", Math.ceil(waitSecs / 60), { one: "You can try again in {count} minute.", other: "You can try again in {count} minutes." })
+        : t.plural("mobile.money.tryAgainInSeconds", waitSecs, { one: "You can try again in {count} second.", other: "You can try again in {count} seconds." })
+      : null;
+  const status = (serverError && cooldownText ? `${serverError} ${cooldownText}` : serverError) ?? (blocker || (amountCents !== null ? t("mobile.money.youreGiving", "You're giving {amount} 💚", { amount: money(amountCents, config.currency) }) : undefined));
 
   return (
     <Page
@@ -355,7 +384,7 @@ export default function DonateScreen() {
             icon="lock"
             loading={busy}
             loadingTitle={paying ? t("mobile.money.waitingForPayment", "Waiting for payment…") : t("mobile.money.starting", "Starting…")}
-            disabled={!!blocker}
+            disabled={!!blocker || waitSecs > 0}
             gradient={[a.strong, a.deep]}
             onPress={submit}
             accessibilityHint={t("mobile.money.continueToPaymentHint", "Opens Stripe's secure payment page")}

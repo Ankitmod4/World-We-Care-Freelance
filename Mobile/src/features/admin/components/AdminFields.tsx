@@ -150,6 +150,42 @@ export function GalleryField({ value, onChange, category, color, max = 10 }: { v
   );
 }
 
+/**
+ * "Insert image" for a Markdown body: picks + uploads a photo, then hands back
+ * `![alt](url)` so the editor can splice it in at the cursor. The server frees
+ * inline `/uploads/` images when the item is deleted.
+ */
+export function MarkdownImageButton({ category, color, onInsert }: { category: string; color: string; onInsert: (markdown: string) => void }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    try {
+      setBusy(true);
+      const url = await pickAndUpload(category, [16, 9]);
+      if (url) onInsert(`![${t("mobile.admin.fieldsInlineImageAlt", "Image")}](${url})`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : errorMessage(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Button
+      title={busy ? t("mobile.admin.fieldsUploading", "Uploading…") : t("mobile.admin.fieldsInsertImage", "Insert image")}
+      icon="add-photo-alternate"
+      variant="tonal"
+      size="sm"
+      color={color}
+      disabled={busy}
+      onPress={() => void add()}
+      accessibilityLabel={t("mobile.admin.fieldsInsertImageA11y", "Insert an image into the text at the cursor")}
+      style={{ alignSelf: "flex-start" }}
+    />
+  );
+}
+
 const DAYS = [
   msg("mobile.admin.fieldsSunday", "Sunday"),
   msg("mobile.admin.fieldsMonday", "Monday"),

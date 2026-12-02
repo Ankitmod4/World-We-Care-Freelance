@@ -1,11 +1,21 @@
 /**
+ * GET /api/admin/town-heroes/[id] — one nomination (same shape as a queue row) → { hero }.
  * POST /api/admin/town-heroes/[id] — { action: "approve" | "reject", reason? }
  * PATCH — edit the nomination before or after it goes out.
  * DELETE — remove it entirely.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { reviewTownHero, updateTownHero, deleteTownHero } from "@/lib/town-heroes";
+import { getTownHeroAdmin, reviewTownHero, updateTownHero, deleteTownHero } from "@/lib/town-heroes";
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+  const { id } = await params;
+  const hero = await getTownHeroAdmin(id);
+  if (!hero) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json({ hero });
+}
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin(request);

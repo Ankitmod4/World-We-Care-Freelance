@@ -8,6 +8,8 @@ const STYLE_ID = "wwc-web-globals";
  * Web only. Browser defaults that fight the design system:
  *  - Chrome/Safari autofill paints inputs light blue/white with dark text.
  *  - Inputs get the browser focus outline (our TextField draws its own focus border).
+ *  - Pressables get a visible keyboard focus ring (focus-visible only, so taps stay clean).
+ *  - CSS animations / transitions stop under prefers-reduced-motion.
  * Renders nothing; keeps a <style> tag in <head> in sync with the theme.
  */
 export function WebGlobalStyles() {
@@ -35,6 +37,14 @@ export function WebGlobalStyles() {
       }
       input::placeholder, textarea::placeholder { color: ${colors.textSubtle}; opacity: 1; }
       html, body { background-color: ${colors.ground}; }
+      [role="button"]:focus-visible, [role="link"]:focus-visible, [role="tab"]:focus-visible,
+      [role="checkbox"]:focus-visible, [role="radio"]:focus-visible, [role="switch"]:focus-visible, a:focus-visible {
+        outline: 2px solid ${colors.focusRing} !important;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+      }
     `;
   }, [colors]);
 

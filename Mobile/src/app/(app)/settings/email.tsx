@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, GradientButton, Icon, LoadingView, Page, TextField, toast } from "@/ui";
+import { AppText, Button, Card, ErrorView, GradientButton, Icon, LoadingView, Page, TextField, toast } from "@/ui";
 
 export default function ChangeEmailScreen() {
   const { spacing } = useTheme();
@@ -50,7 +50,9 @@ export default function ChangeEmailScreen() {
 
   return (
     <Page area="profile" title={t("mobile.settings.emailTitle", "Email ✉️")} subtitle={t("mobile.settings.emailSubtitle", "Where we send links and receipts.")}>
-      {!s ? (
+      {settings.isError && !s ? (
+        <ErrorView error={settings.error} onRetry={() => settings.refetch()} />
+      ) : !s ? (
         <LoadingView />
       ) : (
         <>
@@ -105,7 +107,7 @@ export default function ChangeEmailScreen() {
                   error={formState.errors.currentPassword?.message}
                   leading={<Icon name="lock-outline" size={20} />}
                   trailing={
-                    <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? t("mobile.auth.hidePassword", "Hide password") : t("mobile.auth.showPassword", "Show password")} hitSlop={spacing.md}>
+                    <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? t("mobile.auth.hidePassword", "Hide password") : t("mobile.auth.showPassword", "Show password")} hitSlop={spacing.md} style={{ padding: spacing.xs }}>
                       <Icon name={showPassword ? "visibility-off" : "visibility"} size={20} />
                     </Pressable>
                   }

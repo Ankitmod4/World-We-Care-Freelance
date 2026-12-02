@@ -25,3 +25,20 @@ export { promptText, PromptHost, type PromptOptions } from "./PromptDialog";
 export { Pager } from "./Pager";
 export { TitleInput, LedeInput } from "./TitleInput";
 export { Markdown, RichText, readMinutes, type MarkdownProps, type RichTextProps } from "./Markdown";
+export { AvatarStack, type AvatarStackProps } from "./Avatar";
+export { Emoji, type EmojiProps } from "./Emoji";
+export { FadeIn, Skeleton, SkeletonCard, type FadeInProps, type SkeletonProps } from "./Motion";
+export { ArtCover, type ArtCoverProps } from "./ArtCover";
+export {
+  DateTile,
+  ProgressBar,
+  ReadOnlyField,
+  PictureChoice,
+  PillButton,
+  type DateTileProps,
+  type ProgressBarProps,
+  type ReadOnlyFieldProps,
+  type PictureChoiceProps,
+  type PictureChoiceOption,
+  type PillButtonProps,
+} from "./Patterns";

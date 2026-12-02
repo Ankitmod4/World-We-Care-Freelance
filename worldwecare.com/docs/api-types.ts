@@ -252,7 +252,8 @@ export namespace Account {
   export type AccountLoginResponse = AccountOkResponse;
 
   export type AccountResendVerificationResponse = { ok: true } | { ok: true; alreadyVerified: true };
-  export interface AccountRefreshVerifiedResponse { verified: boolean }
+  /** `email` / `pendingEmail`: the session's account (null signed out) — the verify gate shows where the link went. */
+  export interface AccountRefreshVerifiedResponse { verified: boolean; email: string | null; pendingEmail: string | null }
   export interface AccountRefreshVerifiedQuery { next?: string }
 
   /** POST /api/user/auth/verify-email — the app's /verify deep link. 400 { error } on a bad/used/expired token. */
@@ -1520,6 +1521,8 @@ export namespace MessagingLive {
     isRequest: boolean;
     blocked: boolean;
     otherLastReadAt: string | null;
+    /** The other person is typing (signal < 6 s old). For polling clients; the SSE stream sends `typing` events instead. */
+    otherTyping: boolean;
     messages: DmMessage[];
     nextCursor: string | null;
   }
@@ -1710,11 +1713,17 @@ export namespace MessagingLive {
     after?: string;
     /** Page mode 10..100, default 50 (newest N, returned oldest first). */
     limit?: number;
+    /** ISO from the previous response's `removedSince`: `removed` then lists ids removed after it (polling clients). */
+    removedSince?: string;
   }
 
   export interface LiveCommentsResponse {
     comments: LiveComment[];
     canPost: boolean;
+    /** Ids removed after the `removedSince` query value (empty without it). Drop them locally. */
+    removed: string[];
+    /** Server time of this read — pass it back as `removedSince` on the next poll. */
+    removedSince: string;
   }
 
   export interface LivePostCommentRequest {
@@ -1731,7 +1740,10 @@ export namespace MessagingLive {
   }
 
   /** event: comments — data: LiveComment[]; heartbeat ": ping" ~20s. */
-  export type LiveCommentsStreamEvent = { event: "comments"; data: LiveComment[] };
+  export type LiveCommentsStreamEvent =
+    | { event: "comments"; data: LiveComment[] }
+    /** Ids of comments removed since the stream opened (checked every ~4.5 s). */
+    | { event: "removed"; data: string[] };
 
   /* ───────────── MediaMTX auth hook (server-to-server) ───────────── */
 
@@ -1825,6 +1837,8 @@ export namespace Content {
     authorNameSnapshot: string | null;
     authorAvatarSnapshot: string | null;
     category: { id: string; name: string; slug: string } | null;
+    /** GET /api/user/articles only, signed-in viewers only: the viewer bookmarked it. */
+    saved?: boolean;
   }
 
   export interface ArticleReaderCategory {
@@ -2751,6 +2765,8 @@ export namespace PlacesMoney {
     isAnonymous?: boolean;
   }
   export interface DonationCheckoutResponse { ok: true; url: string }
+  /** 429 body: also sent as the `Retry-After` header (seconds). */
+  export interface DonationCheckoutRateLimitedError { error: string; retryAfter: number }
 
   export interface DonationRow {
     id: string;
@@ -2939,6 +2955,8 @@ export namespace AdminCore {
   /* ── auth ───────────────────────────────────────────────── */
   export interface AdminLoginRequest { email: string; password: string }
   export interface AdminLoginResponse { ok: true }
+  /** 429 body (also sent as the Retry-After header, in seconds). */
+  export interface AdminLoginRateLimited { error: string; retryAfter: number }
   export interface AdminLogoutResponse { ok: true }
   /** Server-side shape (getCurrentAdmin). */
   export interface AdminSession { id: string; email: string; displayName: string; role: AdminRole }
@@ -3012,6 +3030,8 @@ export namespace AdminCore {
     createdAt: string;
     updatedAt: string;
     activityCount: number;
+    /** False when an admin blocked them from going live. */
+    canStream: boolean;
   }
   export type AdminUserStatusFilter = "all" | "active" | "inactive" | "banned" | "unverified";
   export type AdminUserSort = "created_desc" | "created_asc" | "last_login" | "name";
@@ -3239,6 +3259,7 @@ export namespace AdminCore {
     firstPostApproved: boolean;
     joinedAt: string;
   }
+  export interface AdminChatMembersQuery { status?: "all" | "pending" | "active" | "banned" }
   export interface AdminChatMembersResponse { members: AdminChatMember[] }
   export interface AdminChatMemberUpdateRequest {
     role?: AdminChatMemberRole;
@@ -4036,6 +4057,8 @@ export namespace AdminContent {
     isFeatured: boolean; approvedAt: string | null; reviewedAt: string | null; createdAt: string;
   }
   export interface AdminTownHeroListResponse { heroes: AdminTownHero[]; pendingCount: number; total: number; page: number; perPage: number; pageCount: number }
+  /** GET /api/admin/town-heroes/[id] */
+  export interface AdminTownHeroResponse { hero: AdminTownHero }
   export interface AdminTownHeroReviewRequest { action: "approve" | "reject"; reason?: string }
   export interface AdminTownHeroReviewResponse { status: "APPROVED" | "REJECTED" }
   export interface AdminTownHeroUpdateRequest {

@@ -50,27 +50,33 @@ interface FieldDef {
   kind: FieldKind;
   required?: boolean;
   placeholder?: string;
+  maxLength?: number;
 }
 
 const F_NAME = msg("mobile.admin.geographyFieldName", "Name");
 const F_CODE = msg("mobile.admin.geographyFieldCode", "Code");
+/** Optional everywhere: blank = made from the name (and left alone on edit). */
+const F_SLUG: FieldDef = { key: "slug", label: msg("mobile.admin.geographyFieldSlug", "Slug"), kind: "text", placeholder: "auto" };
 
 const FIELDS: Record<Level, FieldDef[]> = {
   regions: [
     { key: "name", label: F_NAME, kind: "text", required: true },
-    { key: "code", label: F_CODE, kind: "text", required: true, placeholder: "EU" },
+    { key: "code", label: F_CODE, kind: "text", required: true, placeholder: "150" },
+    F_SLUG,
   ],
   subRegions: [
     { key: "parentId", label: msg("mobile.admin.geographyFieldRegion", "Region"), kind: "parent", required: true },
     { key: "name", label: F_NAME, kind: "text", required: true },
-    { key: "code", label: F_CODE, kind: "text", required: true },
+    { key: "code", label: F_CODE, kind: "text", required: true, placeholder: "154" },
+    F_SLUG,
   ],
   countries: [
     { key: "parentId", label: msg("mobile.admin.geographyFieldSubRegion", "Sub-region"), kind: "parent", required: true },
     { key: "name", label: F_NAME, kind: "text", required: true },
-    { key: "code", label: msg("mobile.admin.geographyFieldIso2", "ISO-2 code"), kind: "text", required: true, placeholder: "GB" },
-    { key: "code3", label: msg("mobile.admin.geographyFieldIso3", "ISO-3 code"), kind: "text", placeholder: "GBR" },
-    { key: "numericCode", label: msg("mobile.admin.geographyFieldNumericCode", "Numeric code"), kind: "text", placeholder: "826" },
+    { key: "code", label: msg("mobile.admin.geographyFieldIso2", "ISO-2 code"), kind: "text", required: true, placeholder: "GB", maxLength: 2 },
+    { key: "code3", label: msg("mobile.admin.geographyFieldIso3", "ISO-3 code"), kind: "text", placeholder: "GBR", maxLength: 3 },
+    { key: "numericCode", label: msg("mobile.admin.geographyFieldNumericCode", "Numeric code"), kind: "text", placeholder: "826", maxLength: 3 },
+    F_SLUG,
     { key: "emojiFlag", label: msg("mobile.admin.geographyFieldFlagEmoji", "Flag emoji"), kind: "text", placeholder: "🇬🇧" },
     { key: "flagUrl", label: msg("mobile.admin.geographyFieldFlagUrl", "Flag image URL"), kind: "text" },
     { key: "phoneCode", label: msg("mobile.admin.geographyFieldPhoneCode", "Phone code"), kind: "text", placeholder: "+44" },
@@ -79,8 +85,9 @@ const FIELDS: Record<Level, FieldDef[]> = {
   ],
   states: [
     { key: "name", label: F_NAME, kind: "text", required: true },
-    { key: "code", label: F_CODE, kind: "text", required: true, placeholder: "CA" },
+    { key: "code", label: msg("mobile.admin.geographyFieldUspsCode", "USPS code"), kind: "text", required: true, placeholder: "CA", maxLength: 2 },
     { key: "capital", label: msg("mobile.admin.geographyFieldCapital", "Capital"), kind: "text" },
+    F_SLUG,
   ],
 };
 
@@ -136,6 +143,7 @@ export default function GeographyScreen() {
   const [q, setQ] = useState("");
   const [active, setActive] = useState<Active>("all");
   const [regionId, setRegionId] = useState("");
+  const [subRegionId, setSubRegionId] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Editing | null>(null);
 
@@ -145,7 +153,7 @@ export default function GeographyScreen() {
 
   const query = q.trim() || undefined;
   const list = useAdminQuery<{ rows: GeoRow[]; page?: number; pageCount?: number; total?: number }>(
-    adminKey("geo", level, query, active, regionId, page),
+    adminKey("geo", level, query, active, regionId, subRegionId, page),
     async () => {
       if (level === "regions") {
         const r = await geographyAdmin.regions(query);
@@ -164,7 +172,7 @@ export default function GeographyScreen() {
         };
       }
       if (level === "countries") {
-        const r = await geographyAdmin.countries({ q: query, regionId: regionId || undefined, status: active, page, perPage: 30 });
+        const r = await geographyAdmin.countries({ q: query, regionId: regionId || undefined, subRegionId: subRegionId || undefined, status: active, page, perPage: 30 });
         return {
           page: r.page,
           pageCount: r.totalPages,
@@ -172,7 +180,7 @@ export default function GeographyScreen() {
           rows: r.items.map((x) => ({
             id: x.id,
             name: `${x.emojiFlag ?? ""} ${x.name}`.trim(),
-            code: x.code,
+            code: x.code3 ? `${x.code} / ${x.code3}` : x.code,
             slug: x.slug,
             sortOrder: x.sortOrder,
             isActive: x.isActive,
@@ -182,6 +190,7 @@ export default function GeographyScreen() {
             parentId: x.subRegionId,
             extra: {
               name: x.name,
+              code: x.code,
               code3: x.code3 ?? "",
               numericCode: x.numericCode ?? "",
               emojiFlag: x.emojiFlag ?? "",
@@ -205,17 +214,23 @@ export default function GeographyScreen() {
     async (e: Editing) => {
       const v = e.values;
       const common = { name: (v.name ?? "").trim(), code: (v.code ?? "").trim(), sortOrder: Number(e.sortOrder) || 0, isActive: e.isActive };
-      const opt = (k: string) => ((v[k] ?? "").trim() ? (v[k] ?? "").trim() : undefined);
+      // Create: blank optional fields are left out. Edit: "" clears them (the API's rule).
+      const opt = (k: string) => ((v[k] ?? "").trim() ? (v[k] ?? "").trim() : e.id ? "" : undefined);
+      // A blank slug is never sent: on create the server makes one, on edit "" would be refused.
+      const slug = (v.slug ?? "").trim() || undefined;
       switch (level) {
-        case "regions":
-          return e.id ? geographyAdmin.updateRegion(e.id, common) : geographyAdmin.createRegion(common);
+        case "regions": {
+          const b = { ...common, slug };
+          return e.id ? geographyAdmin.updateRegion(e.id, b) : geographyAdmin.createRegion(b);
+        }
         case "subRegions": {
-          const b = { ...common, regionId: v.parentId ?? "" };
+          const b = { ...common, slug, regionId: v.parentId ?? "" };
           return e.id ? geographyAdmin.updateSubRegion(e.id, b) : geographyAdmin.createSubRegion(b);
         }
         case "countries": {
           const b = {
             ...common,
+            slug,
             subRegionId: v.parentId ?? "",
             code3: opt("code3"),
             numericCode: opt("numericCode"),
@@ -228,7 +243,7 @@ export default function GeographyScreen() {
           return e.id ? geographyAdmin.updateCountry(e.id, b) : geographyAdmin.createCountry(b);
         }
         case "states": {
-          const b = { ...common, capital: opt("capital") };
+          const b = { ...common, slug, capital: opt("capital") };
           return e.id ? geographyAdmin.updateState(e.id, b) : geographyAdmin.createState(b);
         }
       }
@@ -260,7 +275,7 @@ export default function GeographyScreen() {
   const startEdit = (r: GeoRow | null) =>
     setEditing({
       id: r?.id ?? null,
-      values: r ? { name: r.extra.name ?? r.name, code: r.code, parentId: r.parentId, ...r.extra } : { parentId: level === "subRegions" ? regionId : "" },
+      values: r ? { name: r.extra.name ?? r.name, code: r.code, slug: r.slug, parentId: r.parentId, ...r.extra } : { parentId: level === "subRegions" ? regionId : level === "countries" ? subRegionId : "" },
       sortOrder: String(r?.sortOrder ?? 0),
       isActive: r?.isActive ?? true,
     });
@@ -327,11 +342,34 @@ export default function GeographyScreen() {
                 options={(regionOpts.data?.items ?? []).map((r) => ({ value: r.id, label: r.name }))}
                 onChange={(v) => {
                   setRegionId(v);
+                  setSubRegionId("");
                   setPage(1);
                 }}
-                onClear={() => setRegionId("")}
+                onClear={() => {
+                  setRegionId("");
+                  setSubRegionId("");
+                  setPage(1);
+                }}
                 clearLabel={t("mobile.admin.geographyAllRegions", "All regions")}
                 placeholder={t("mobile.admin.geographyAllRegions", "All regions")}
+              />
+            ) : null}
+            {level === "countries" ? (
+              <SelectField
+                label={t.msg(FIELDS.countries[0]?.label ?? F_NAME)}
+                value={subRegionId}
+                options={(subOpts.data?.items ?? []).map((r) => ({ value: r.id, label: r.name }))}
+                onChange={(v) => {
+                  setSubRegionId(v);
+                  setPage(1);
+                }}
+                onClear={() => {
+                  setSubRegionId("");
+                  setPage(1);
+                }}
+                clearLabel={t("mobile.admin.geographyAllSubRegions", "All sub-regions")}
+                placeholder={t("mobile.admin.geographyAllSubRegions", "All sub-regions")}
+                searchable
               />
             ) : null}
           </View>
@@ -356,7 +394,7 @@ export default function GeographyScreen() {
                   {r.name} <AppText variant="caption" tone="muted">{r.code}</AppText>
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {t("mobile.admin.geographyRowSubOrder", "{sub} · order {n}", { sub: typeof r.sub === "string" ? r.sub : t.msg(r.sub.m, r.sub.vars), n: r.sortOrder })}
+                  {t("mobile.admin.geographyRowSubOrderSlug", "{sub} · order {n} · /{slug}", { sub: typeof r.sub === "string" ? r.sub : t.msg(r.sub.m, r.sub.vars), n: r.sortOrder, slug: r.slug })}
                 </AppText>
               </View>
               <StatusPill label={r.isActive ? t("mobile.admin.geographyActive", "Active") : t("mobile.admin.geographyInactive", "Inactive")} color={r.isActive ? statusColors.success : statusColors.neutral} />
@@ -386,6 +424,7 @@ export default function GeographyScreen() {
                 setQ("");
                 setActive("all");
                 setRegionId("");
+                setSubRegionId("");
               }}
             />
           )
@@ -428,7 +467,8 @@ export default function GeographyScreen() {
                       label={fd.required ? t.msg(fd.label) : t("mobile.admin.geographyOptionalField", "{label} (optional)", { label: t.msg(fd.label) })}
                       value={editing.values[fd.key] ?? ""}
                       placeholder={fd.placeholder}
-                      autoCapitalize={fd.key.toLowerCase().includes("code") ? "characters" : "sentences"}
+                      maxLength={fd.maxLength}
+                      autoCapitalize={fd.key.toLowerCase().includes("code") ? "characters" : fd.key === "slug" || fd.key === "flagUrl" ? "none" : "sentences"}
                       onChangeText={(v) => setEditing({ ...editing, values: { ...editing.values, [fd.key]: v } })}
                     />
                   ),

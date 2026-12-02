@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { router } from "expo-router";
-import { BADGE_GROUPS, todayUtc, useProgress, useRemoveStreak, useUpdateStreak } from "@/features/progress";
+import { BADGE_GROUPS, streakText, todayUtc, useProgress, useRemoveStreak, useUpdateStreak } from "@/features/progress";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -28,6 +28,7 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
   const update = useUpdateStreak();
   const remove = useRemoveStreak();
   const busy = update.isPending || remove.isPending;
+  const text = streakText(streak, t);
 
   const reset = async () => {
     const ok = await confirmAction({
@@ -45,21 +46,22 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
     );
   };
 
-  const archive = async () => {
+  /** archive=true archives (banks the best run); false deletes for good. */
+  const removeStreak = async (archive: boolean) => {
     const ok = await confirmAction({
-      title: streak.archived
-        ? t("mobile.progress.deleteConfirmTitle", "Delete this streak?")
-        : t("mobile.progress.archiveConfirmTitle", "Archive this streak?"),
-      message: streak.archived
-        ? t("mobile.progress.deleteConfirmMessage", "This permanently deletes the streak and its history.")
-        : t("mobile.progress.archiveConfirmMessage", "It stops showing on your profile. Badges you earned are kept."),
-      confirmText: streak.archived ? t("mobile.progress.delete", "Delete") : t("mobile.progress.archive", "Archive"),
-      destructive: streak.archived,
+      title: archive
+        ? t("mobile.progress.archiveConfirmTitle", "Archive this streak?")
+        : t("mobile.progress.deleteConfirmTitle", "Delete this streak?"),
+      message: archive
+        ? t("mobile.progress.archiveConfirmMessage", "It stops showing on your profile. Badges you earned are kept.")
+        : t("mobile.progress.deleteConfirmMessage", "This permanently deletes the streak and its history."),
+      confirmText: archive ? t("mobile.progress.archive", "Archive") : t("mobile.progress.delete", "Delete"),
+      destructive: !archive,
     });
     if (!ok) return;
     remove.mutate(
-      { id: streak.id, archive: !streak.archived },
-      { onSuccess: () => toast(streak.archived ? t("mobile.progress.deleted", "Streak deleted.") : t("mobile.progress.archived", "Streak archived."), "success"), onError: (e) => toast(errorMessage(e), "error") },
+      { id: streak.id, archive },
+      { onSuccess: () => toast(archive ? t("mobile.progress.archived", "Streak archived.") : t("mobile.progress.deleted", "Streak deleted."), "success"), onError: (e) => toast(errorMessage(e), "error") },
     );
   };
 
@@ -70,9 +72,9 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
           <AppText style={{ fontSize: 26, lineHeight: 32 }}>{streak.emoji}</AppText>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="cardTitle">{streak.label ?? streak.name}</AppText>
+          <AppText variant="cardTitle">{text.name}</AppText>
           <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>
-            {streak.days} <AppText variant="caption" tone="muted">{streak.unit}</AppText>
+            {t.number(streak.days)} <AppText variant="caption" tone="muted">{text.unit}</AppText>
           </AppText>
         </View>
         <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
@@ -98,7 +100,10 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
             <Button title={t("mobile.progress.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={busy} onPress={() => router.push({ pathname: "/progress/streak", params: { id: streak.id } })} />
           </>
         ) : null}
-        <Button title={streak.archived ? t("mobile.progress.delete", "Delete") : t("mobile.progress.archive", "Archive")} icon={streak.archived ? "delete-outline" : "archive"} variant="ghost" size="sm" color={streak.archived ? statusColors.danger : areas.settings.color} disabled={busy} onPress={() => void archive()} />
+        {!streak.archived ? (
+          <Button title={t("mobile.progress.archive", "Archive")} icon="archive" variant="ghost" size="sm" color={areas.settings.color} disabled={busy} onPress={() => void removeStreak(true)} />
+        ) : null}
+        <Button title={t("mobile.progress.delete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={statusColors.danger} disabled={busy} onPress={() => void removeStreak(false)} />
       </View>
     </Card>
   );

@@ -17,7 +17,17 @@ export function useLogin() {
 }
 
 export function useCaptcha() {
-  return useQuery({ queryKey: queryKeys.auth.captcha, queryFn: authApi.captcha, staleTime: 0 });
+  // Never swap the question under the user's fingers: no refetch on focus/reconnect.
+  // A stale token is fine — signup answers newChallenge and the screen reloads it.
+  return useQuery({
+    queryKey: queryKeys.auth.captcha,
+    queryFn: authApi.captcha,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 }
 
 export function useCountries() {

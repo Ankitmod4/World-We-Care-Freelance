@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Emoji } from "./Emoji";
 import { Icon } from "./Icon";
 import { SearchField } from "./SearchField";
 
@@ -67,12 +68,16 @@ export function SelectField<T extends string>({
 
   return (
     <View style={{ gap: spacing.xs + spacing.xxs }}>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="fieldLabel" tone="muted">
+        {label}
+      </AppText>
       <Pressable
         disabled={disabled}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+        accessibilityHint={error ?? hint}
+        accessibilityState={{ disabled: !!disabled, expanded: open }}
         style={{
           minHeight: 52,
           flexDirection: "row",
@@ -86,14 +91,14 @@ export function SelectField<T extends string>({
           opacity: disabled ? 0.55 : 1,
         }}
       >
-        {selected?.emoji ? <AppText>{selected.emoji}</AppText> : null}
+        {selected?.emoji ? <Emoji size="md">{selected.emoji}</Emoji> : null}
         <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"} numberOfLines={1}>
           {selected?.label ?? placeholder}
         </AppText>
         <Icon name="expand-more" size={22} />
       </Pressable>
       {error ? (
-        <AppText variant="caption" tone="danger">
+        <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </AppText>
       ) : hint ? (
@@ -156,7 +161,7 @@ export function SelectField<T extends string>({
                       close();
                     }}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: active }}
+                    accessibilityState={{ selected: active, checked: active }}
                     style={{
                       minHeight: 52,
                       flexDirection: "row",
@@ -167,7 +172,7 @@ export function SelectField<T extends string>({
                       backgroundColor: active ? alpha(colors.brand, "14") : "transparent",
                     }}
                   >
-                    {item.emoji ? <AppText style={{ fontSize: 18 }}>{item.emoji}</AppText> : null}
+                    {item.emoji ? <Emoji size={18}>{item.emoji}</Emoji> : null}
                     <View style={{ flex: 1 }}>
                       <AppText style={{ fontWeight: active ? "700" : "400" }}>{item.label}</AppText>
                       {item.hint ? (

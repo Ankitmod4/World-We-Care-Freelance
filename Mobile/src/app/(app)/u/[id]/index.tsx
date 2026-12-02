@@ -2,6 +2,8 @@ import { ActivityIndicator, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { PostCard } from "@/features/feed";
 import { ProfileCard, usePublicPosts, usePublicProfile } from "@/features/profile";
+import { DonateButton } from "@/features/money";
+import { streakText } from "@/features/progress";
 import { FollowButton, useBlock } from "@/features/social";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -99,6 +101,8 @@ export default function PublicProfileScreen() {
                 accessibilityLabel={t("mobile.social.messageA11y", "Message {name}", { name: p.displayName })}
                 onPress={() => router.push({ pathname: "/messages/[userId]", params: { userId: p.id, name: p.displayName } })}
               />
+              {/* Hides itself while donations are off (admin switch / no Stripe key). isSelf already redirected. */}
+              <DonateButton kind="member" id={p.id} name={p.displayName} variant="tonal" />
               <Button title={t("mobile.social.block", "Block")} icon="block" variant="danger" size="sm" onPress={() => void toggleBlock()} disabled={block.isPending} />
             </>
           )
@@ -110,18 +114,18 @@ export default function PublicProfileScreen() {
         </View>
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <StatTile emoji="✍️" value={p.postCount} label={t("mobile.social.statPosts", "Posts")} color={areas.profile.color} />
-        <StatTile emoji="🏠" value={p.roomCount} label={t("mobile.social.statRooms", "Rooms")} color={areas.profile.color} />
+        <StatTile emoji="✍️" value={t.number(p.postCount)} label={t("mobile.social.statPosts", "Posts")} color={areas.profile.color} />
+        <StatTile emoji="🏠" value={t.number(p.roomCount)} label={t("mobile.social.statRooms", "Rooms")} color={areas.profile.color} />
         <StatTile
           emoji="🤝"
-          value={p.followerCount}
+          value={t.number(p.followerCount)}
           label={t("mobile.social.followers", "Followers")}
           color={a.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "followers" } })}
         />
         <StatTile
           emoji="👣"
-          value={p.followingCount}
+          value={t.number(p.followingCount)}
           label={t("mobile.social.following", "Following")}
           color={a.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "following" } })}
@@ -131,31 +135,33 @@ export default function PublicProfileScreen() {
         <View style={{ gap: spacing.sm }}>
           <SectionHeader title={t("mobile.social.streaks", "Streaks 🔥")} />
           <Card color={areas.progress.color} tinted>
-            {streaks.map((st) => (
+            {streaks.map((st) => {
+              const text = streakText(st, t);
+              const daysLine = t("mobile.profile.streakDays", "{days} {unit}", { days: t.number(st.days), unit: text.unit });
+              return (
               <View
                 key={st.id}
                 accessible
-                accessibilityLabel={`${st.label ?? st.name}: ${st.days} ${st.unit}`}
+                accessibilityLabel={`${text.name}: ${daysLine}`}
                 style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}
               >
                 <AppText style={{ fontSize: 26, lineHeight: 32 }}>{st.emoji}</AppText>
                 <View style={{ flex: 1 }}>
-                  <AppText variant="cardTitle">
-                    {st.days} {st.unit}
-                  </AppText>
+                  <AppText variant="cardTitle">{daysLine}</AppText>
                   <AppText variant="caption" tone="muted" numberOfLines={1}>
-                    {st.label ?? st.name}
-                    {st.bestDays > st.days ? t("mobile.social.bestStreak", " · best {days}", { days: st.bestDays }) : ""}
+                    {text.name}
+                    {st.bestDays > st.days ? t("mobile.social.bestStreak", " · best {days}", { days: t.number(st.bestDays) }) : ""}
                   </AppText>
                 </View>
               </View>
-            ))}
+              );
+            })}
           </Card>
         </View>
       ) : null}
       {badges.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.social.badges", "Badges 🏅 · {count}", { count: badges.length })} />
+          <SectionHeader title={t("mobile.social.badges", "Badges 🏅 · {count}", { count: t.number(badges.length) })} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {badges.map((b) => (
               <View

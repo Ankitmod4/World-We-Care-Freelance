@@ -22,7 +22,9 @@ export function TextField({ label, error, hint, leading, trailing, style, ref, o
 
   return (
     <View style={{ gap: spacing.xs + spacing.xxs }}>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="fieldLabel" tone="muted">
+        {label}
+      </AppText>
       <View
         style={[
           styles.box,
@@ -39,6 +41,7 @@ export function TextField({ label, error, hint, leading, trailing, style, ref, o
         <TextInput
           ref={ref}
           accessibilityLabel={label}
+          accessibilityHint={error ?? hint}
           placeholderTextColor={colors.textSubtle}
           onFocus={(e) => {
             setFocused(true);
@@ -54,7 +57,7 @@ export function TextField({ label, error, hint, leading, trailing, style, ref, o
         {trailing}
       </View>
       {error ? (
-        <AppText variant="caption" tone="danger">
+        <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </AppText>
       ) : hint ? (

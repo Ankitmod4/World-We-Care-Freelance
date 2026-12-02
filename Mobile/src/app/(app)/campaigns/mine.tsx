@@ -120,7 +120,7 @@ export default function MyCampaignsScreen() {
         {...common}
         data={q.data?.supported ?? []}
         keyExtractor={(c) => c.id}
-        renderItem={({ item }) => <CampaignCard campaign={item} onPress={() => router.push(`/campaigns/${item.slug}`)} />}
+        renderItem={({ item }) => <CampaignCard campaign={item} showSupport onPress={() => router.push(`/campaigns/${item.slug}`)} />}
       />
     );
   }

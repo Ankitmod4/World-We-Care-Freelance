@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, View } from "react-native";
 import { FormError } from "@/features/auth";
 import { useDeactivate, useDeleteAccount } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { statusColors, useTheme } from "@/theme";
-import { AppText, Button, Card, Icon, Page, SegmentedControl, TextField } from "@/ui";
+import { AppText, Button, Card, Icon, Page, SegmentedControl, TextField, toast } from "@/ui";
 
 type Action = "deactivate" | "delete";
 
@@ -21,7 +21,9 @@ export default function DangerZoneScreen() {
   const remove = useDeleteAccount();
 
   const mutation = action === "deactivate" ? deactivate : remove;
-  const ready = password.length > 0 && (action === "deactivate" || typed === "DELETE");
+  // The word is always English DELETE, whatever the app language (the server compares after trim).
+  const typedOk = typed.trim() === "DELETE";
+  const ready = password.length > 0 && (action === "deactivate" || typedOk);
 
   const submit = async () => {
     const ok = await confirmAction(
@@ -40,8 +42,37 @@ export default function DangerZoneScreen() {
           },
     );
     if (!ok) return;
-    if (action === "deactivate") deactivate.mutate({ currentPassword: password });
-    else remove.mutate({ currentPassword: password, confirm: "DELETE" });
+    if (action === "deactivate") {
+      deactivate.mutate(
+        { currentPassword: password },
+        {
+          onSuccess: () =>
+            toast(t("mobile.settings.deactivatedToast", "Your account is deactivated. Contact us if you want it back."), "info"),
+        },
+      );
+      return;
+    }
+    try {
+      // mutateAsync: the hook signs out locally on success, which unmounts this
+      // screen; the toast (global) still shows what was removed.
+      const { removed } = await remove.mutateAsync({ currentPassword: password, confirm: "DELETE" });
+      toast(
+        t(
+          "mobile.settings.deletedSummary",
+          "Account deleted. Removed {posts} posts, {comments} comments, {gratitude} gratitude entries, {messages} messages and {chatMessages} chat messages.",
+          {
+            posts: t.number(removed.posts),
+            comments: t.number(removed.comments),
+            gratitude: t.number(removed.gratitude),
+            messages: t.number(removed.messages),
+            chatMessages: t.number(removed.chatMessages),
+          },
+        ),
+        "success",
+      );
+    } catch {
+      // Shown inline from remove.error.
+    }
   };
 
   return (
@@ -90,7 +121,7 @@ export default function DangerZoneScreen() {
           onChangeText={setPassword}
           leading={<Icon name="lock-outline" size={20} />}
           trailing={
-            <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? t("mobile.auth.hidePassword", "Hide password") : t("mobile.auth.showPassword", "Show password")} hitSlop={spacing.md}>
+            <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? t("mobile.auth.hidePassword", "Hide password") : t("mobile.auth.showPassword", "Show password")} hitSlop={spacing.md} style={{ padding: spacing.xs }}>
               <Icon name={show ? "visibility-off" : "visibility"} size={20} />
             </Pressable>
           }
@@ -105,16 +136,24 @@ export default function DangerZoneScreen() {
             autoCapitalize="characters"
             autoCorrect={false}
             placeholder="DELETE"
-            error={typed.length > 0 && typed !== "DELETE" ? t("mobile.settings.typeDeleteError", "Type DELETE in capitals.") : undefined}
+            error={typed.length > 0 && !typedOk ? t("mobile.settings.typeDeleteError", "Type DELETE in capitals.") : undefined}
           />
         ) : null}
 
         {mutation.isError ? <FormError message={errorMessage(mutation.error)} /> : null}
-        {remove.isPending ? (
-          <AppText variant="caption" tone="muted" align="center">
-            {t("mobile.settings.deletingWait", "Deleting everything — this can take a few seconds. Please keep the app open.")}
-          </AppText>
-        ) : null}
+        {/* Blocking while the account is erased: it can take several seconds. */}
+        <Modal visible={remove.isPending} transparent animationType="fade" onRequestClose={() => undefined}>
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, backgroundColor: colors.scrim }}>
+            <Card padding={spacing.lg}>
+              <View style={{ alignItems: "center", gap: spacing.md }} accessibilityLiveRegion="polite" accessibilityRole="progressbar">
+                <ActivityIndicator color={colors.danger} size="large" />
+                <AppText align="center">
+                  {t("mobile.settings.deletingWait", "Deleting everything — this can take a few seconds. Please keep the app open.")}
+                </AppText>
+              </View>
+            </Card>
+          </View>
+        </Modal>
 
         <Button
           title={action === "deactivate" ? t("mobile.settings.deactivateAccount", "Deactivate account") : t("mobile.settings.deleteMyAccount", "Delete my account")}

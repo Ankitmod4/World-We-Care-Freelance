@@ -239,7 +239,7 @@ Conventions in this module:
 - **Form fields:** n/a
 - **Business rules:** Hours are parsed defensively. Malformed entries are dropped, and `day` must be 0..6 (0 = Sunday). The view count increment is fire-and-forget.
 - **Edge cases / notes for the mobile app:** Use `GET /api/user/places/[slug]` (above). Fetching it counts a view, so don't refetch on focus.
-- **Mobile app (implemented):** when the place has coordinates, the "Where to find it" card shows a small static map: native `MapView` in lite mode (a non-interactive map on iOS), or an OpenStreetMap embed on the web. Tapping it shows the place in the maps app. "Directions" opens Apple Maps on iOS and Google Maps directions on Android (`geo:` for "Open in maps"). The web uses OpenStreetMap.
+- **Mobile app (implemented):** the region name is looked up from `GET /api/public/geo/states` (the detail only carries `stateId`) and shown with the country under the address. Country names are shown in the app language (`countryLabel()` in `Mobile/src/features/places/format.ts`, `Intl.DisplayNames` on the ISO code, English name as fallback), also in the directory and Town Heroes country filters. When the place has coordinates, the "Where to find it" card shows a small static map: native `MapView` in lite mode (a non-interactive map on iOS), or an OpenStreetMap embed on the web. Tapping it shows the place in the maps app. "Directions" opens Apple Maps on iOS and Google Maps directions on Android (`geo:` for "Open in maps"). The web uses OpenStreetMap.
 - **Status:** ✅ Complete (API added for the app)
 
 ## Places → Submit a place
@@ -648,7 +648,7 @@ Conventions in this module:
     - 400 `The smallest donation is 1.00 USD.` / `The largest single donation is 5000.00 USD.`
     - 400 `That campaign isn't accepting donations.` / `That event isn't accepting donations.` / `That broadcast isn't accepting donations.`
     - 400 `That member can't receive donations right now.`
-    - 429 `That's a lot of donation attempts. Give it a few minutes.` (12 starts per IP per 10 minutes. Header `Retry-After` in seconds.)
+    - 429 `That's a lot of donation attempts. Give it a few minutes.` (12 starts per IP per 10 minutes. Header `Retry-After` in seconds, also echoed in the body as `retryAfter` so clients that can't read headers can wait it out: `{ "error": "…", "retryAfter": 412 }`, type `PlacesMoney.DonationCheckoutRateLimitedError`.)
     - 502 `We couldn't start that donation. Please try again shortly.` (Stripe or DB error; the details are logged only)
     - 403 needsVerification (signed in but not verified)
 - **Form fields:**
@@ -668,6 +668,7 @@ Conventions in this module:
   - ⚠️ The return URLs are fixed web URLs built from the request origin (`APP_URL` env, or forwarded headers). The client cannot pass a deep link. To detect completion in the app, close the browser when its URL matches `/donate/thanks` or `/donate/cancelled`, then refetch `GET /api/user/donations` (signed in only).
   - ✅ Fixed: the trailing `/` from `appBaseUrl()` is stripped before `/donate/...` is appended (was `//donate/thanks`).
   - The amount must be integer cents. Never send a float.
+- **Mobile app (implemented):** `Mobile/src/app/(app)/donate.tsx`. On a 429 the app reads `retryAfter` from the body (60 s if missing), disables "Continue to secure payment" and counts down ("You can try again in 7 minutes."). Donate buttons appear on campaign, event and live screens (and "Donate to World We Care" on Giving & payouts); member profiles have none yet, as on the web.
 - **Status:** ✅ Complete. The app opens Checkout with `openAuthSessionAsync`, closes on the `/donate/thanks` or `/donate/cancelled` redirect, and reads the result from `GET /api/user/donations/session/[sessionId]`.
 
 ## Donations → Thanks / cancelled return pages
@@ -715,6 +716,7 @@ Conventions in this module:
 - **Form fields:** n/a
 - **Business rules:** Only `SUCCEEDED`, `REFUNDED` and `DISPUTED` rows are listed. PENDING and FAILED are hidden. Newest first, **max 50 each**. In `received`, `donorName` is null when the gift is anonymous. In `given`, the donor sees their own name. `netCents` is what credits the recipient (gross minus the Stripe fee in the default "net" mode). `refundedCents` is the **net clawback** (proportional share of net), not the amount refunded to the card. For the balance maths see Payouts → Overview.
 - **Edge cases / notes for the mobile app:** No pagination parameters. Guest donations are not linked to an account and never appear here.
+- **Mobile app (implemented):** `Mobile/src/app/(app)/money/index.tsx` shows the balance tiles (Available, On hold, Pending withdrawal, Paid out) plus a "received in total" line from `lifetimeCents`, Given / Received tabs, and a "Showing your 50 most recent" note when a list is full.
 - **Status:** ✅ Complete
 
 ## Donations → Stripe webhook

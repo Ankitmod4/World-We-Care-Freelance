@@ -4,9 +4,10 @@ import { useDigest, useLocalAccountPrefs, useSaveDigest } from "@/features/setti
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Card, Checkbox, Chip, ErrorView, GradientButton, LoadingView, Page, StickyBar, toast } from "@/ui";
+import { AppText, Button, Card, Checkbox, Chip, ErrorView, GradientButton, LoadingView, Page, StickyBar, toast } from "@/ui";
 
 const PRESET_HOURS: readonly number[] = [6, 7, 8, 9, 12, 18, 20];
+const ALL_HOURS: readonly number[] = Array.from({ length: 24 }, (_, h) => h);
 
 /** The hour as a time in the app language ("8:00 AM", "08:00"). */
 function hourLabel(h: number, locale: string): string {
@@ -28,6 +29,7 @@ export default function DigestScreen() {
   const save = useSaveDigest();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [hour, setHour] = useState<number | null>(null);
+  const [allHours, setAllHours] = useState(false);
 
   // The server copy is the truth; keep the device cache in step with it.
   const saved = server.data?.settings;
@@ -42,7 +44,7 @@ export default function DigestScreen() {
   const changed = on !== baseEnabled || at !== baseHour;
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   // An hour chosen elsewhere that isn't a preset still shows as selected.
-  const hours = PRESET_HOURS.includes(at) ? PRESET_HOURS : [...PRESET_HOURS, at].sort((x, y) => x - y);
+  const hours = allHours ? ALL_HOURS : PRESET_HOURS.includes(at) ? PRESET_HOURS : [...PRESET_HOURS, at].sort((x, y) => x - y);
 
   const submit = () =>
     save.mutate(
@@ -101,6 +103,14 @@ export default function DigestScreen() {
                   <Chip key={h} label={hourLabel(h, t.locale)} color={a.color} activeColor={a.strong} textColor={a.text} active={at === h} onPress={() => setHour(h)} />
                 ))}
               </View>
+              <Button
+                title={allHours ? t("mobile.settings.digestFewerHours", "Show fewer times") : t("mobile.settings.digestAllHours", "Show every hour")}
+                variant="ghost"
+                size="sm"
+                color={a.text}
+                onPress={() => setAllHours((v) => !v)}
+                style={{ alignSelf: "flex-start" }}
+              />
               <AppText variant="caption" tone="muted">
                 {t("mobile.settings.yourTimezone", "Your time zone: {timezone}", { timezone })}
               </AppText>

@@ -47,6 +47,8 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
         <Pressable
           onPress={() => pick(reaction ?? "LIKE")}
           onLongPress={() => setOpen(true)}
+          // The compact pill is 32pt tall; the slop brings the touch target to 44pt.
+          hitSlop={compact ? 6 : undefined}
           accessibilityRole="button"
           accessibilityState={{ selected: !!reaction }}
           accessibilityLabel={

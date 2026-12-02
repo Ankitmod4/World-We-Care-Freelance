@@ -7,9 +7,37 @@ import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { env } from "@/config/env";
 
-/** App route for a website path, or null when the app has no screen for it yet. */
+/** Hosts whose links are "ours": the API origin, plus the public app-link domain. */
+function ownHosts(): string[] {
+  const hosts: string[] = [];
+  try {
+    hosts.push(new URL(env.apiUrl).host.toLowerCase());
+  } catch {
+    // env.apiUrl is always a URL; nothing to add otherwise.
+  }
+  const domain = (process.env.EXPO_PUBLIC_APP_DOMAIN ?? "").trim().toLowerCase();
+  if (domain) hosts.push(domain, `www.${domain}`);
+  return hosts;
+}
+
+/** `https://<our host>/post/1?x` → `/post/1?x`; anything else unchanged. */
+function sitePath(path: string): string {
+  if (!/^https?:\/\//i.test(path)) return path;
+  try {
+    const u = new URL(path);
+    return ownHosts().includes(u.host.toLowerCase()) ? `${u.pathname}${u.search}${u.hash}` : path;
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * App route for a website path (or a full link to this site), or null when
+ * the app has no screen for it yet. Every notification actionUrl the server
+ * writes (platform.md § F.1) has a mapping here.
+ */
 export function appRouteFor(path: string): Href | null {
-  const clean = path.split("#")[0] ?? path;
+  const clean = sitePath(path).split("#")[0] ?? path;
   const [pathname, search = ""] = clean.split("?");
   const p = (pathname ?? "").replace(/\/+$/, "") || "/";
   const token = new URLSearchParams(search).get("token") ?? "";
@@ -18,6 +46,11 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/verify") return { pathname: "/verify", params: { token } };
   if (p === "/verify-email-change") return { pathname: "/verify-email-change", params: { token } };
   if (p === "/reset-password") return { pathname: "/reset-password", params: { token } };
+  // Auth pages: the root layout's session gate decides which one can show.
+  if (p === "/verify-email") return "/verify-email";
+  if (p === "/login") return "/login";
+  if (p === "/signup") return "/signup";
+  if (p === "/forgot-password") return "/forgot-password";
 
   const user = p.match(/^\/u\/([^/]+)$/);
   if (user?.[1]) return `/u/${user[1]}`;
@@ -29,6 +62,7 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/saved") return "/saved";
   if (p === "/members") return "/members";
   if (p === "/notifications") return "/notifications";
+  if (p === "/search") return "/search";
   // Places & money (places-money.md)
   if (p === "/places") return new URLSearchParams(search).get("category") ? ({ pathname: "/places", params: { category: new URLSearchParams(search).get("category") ?? "" } } as Href) : "/places";
   if (p === "/places/new" || p === "/places/submit") return "/places/new";

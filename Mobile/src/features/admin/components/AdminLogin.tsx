@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { AuthShell, FormError } from "@/features/auth";
-import { errorMessage } from "@/lib/api";
+import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, GradientButton, Icon, TextField } from "@/ui";
@@ -19,10 +19,17 @@ export function AdminLogin() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 429 from the server: no new tries until this time (ms).
+  const [lockedUntil, setLockedUntil] = useState(0);
 
   const submit = async () => {
     if (!email.trim() || !password) {
       setError(t("mobile.admin.login.required", "Email and password are required."));
+      return;
+    }
+    if (Date.now() < lockedUntil) {
+      const minutes = Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60_000));
+      setError(t.plural("mobile.admin.login.tooManyWait", minutes, { one: "Too many sign-in attempts. Try again in {count} minute.", other: "Too many sign-in attempts. Try again in {count} minutes." }));
       return;
     }
     setBusy(true);
@@ -30,7 +37,14 @@ export function AdminLogin() {
     try {
       await login(email, password);
     } catch (e) {
-      setError(errorMessage(e));
+      if (isApiError(e) && e.status === 429) {
+        const secs = typeof e.body?.retryAfter === "number" && e.body.retryAfter > 0 ? e.body.retryAfter : 15 * 60;
+        setLockedUntil(Date.now() + secs * 1000);
+        const minutes = Math.max(1, Math.ceil(secs / 60));
+        setError(t.plural("mobile.admin.login.tooManyWait", minutes, { one: "Too many sign-in attempts. Try again in {count} minute.", other: "Too many sign-in attempts. Try again in {count} minutes." }));
+      } else {
+        setError(errorMessage(e));
+      }
     } finally {
       setBusy(false);
     }

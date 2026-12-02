@@ -26,7 +26,8 @@ import { THUMB_SUFFIX, processImage } from "./image-variants";
 
 const PUBLIC_ROOT = path.join(process.cwd(), "public");
 
-const ALLOWED_MIME = new Set([
+/** Image types the upload routes accept (also reported to apps). */
+export const IMAGE_MIME_TYPES = [
   "image/png",
   "image/jpeg",
   "image/webp",
@@ -34,7 +35,8 @@ const ALLOWED_MIME = new Set([
   "image/svg+xml",
   "image/x-icon",
   "image/vnd.microsoft.icon",
-]);
+] as const;
+const ALLOWED_MIME = new Set<string>(IMAGE_MIME_TYPES);
 
 function extForMime(mime: string, fallbackName: string): string {
   switch (mime) {

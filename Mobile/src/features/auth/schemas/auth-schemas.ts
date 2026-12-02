@@ -65,7 +65,11 @@ export function makeSignupSchema(t: TFunction) {
       password: passwordField(t),
       confirmPassword: z.string().min(1, t("mobile.auth.confirmRequired", "Type it once more.")),
       countryId: z.string().min(1, t("mobile.auth.countryRequired", "Choose your country.")),
-      captchaAnswer: z.string().trim().min(1, t("mobile.auth.captchaRequired", "Answer the question.")),
+      captchaAnswer: z
+        .string()
+        .trim()
+        .min(1, t("mobile.auth.captchaRequired", "Answer the question."))
+        .regex(/^-?\d{1,4}$/, t("mobile.auth.captchaNumber", "Type the answer as a number.")),
       acceptedTerms: z.boolean().refine((v) => v, t("mobile.auth.termsRequired", "Please accept the terms to continue.")),
     })
     .refine((f) => f.password === f.confirmPassword, {
@@ -132,3 +136,58 @@ export function makeProfileSchema(t: TFunction) {
   });
 }
 export type ProfileForm = z.infer<ReturnType<typeof makeProfileSchema>>;
+
+/* ── password strength (port of worldwecare.com/src/lib/signup-rules.ts → passwordStrength) ── */
+
+export type StrengthLevel = 0 | 1 | 2 | 3 | 4;
+export interface PasswordStrength {
+  score: StrengthLevel;
+  /** "" for an empty password. */
+  label: string;
+  /** What would most improve it, or null once it's strong. */
+  advice: string | null;
+}
+
+/** Length-first estimate, same rules as the website meter. A hint only; nothing is rejected for scoring low. */
+export function passwordStrength(password: string, t: TFunction): PasswordStrength {
+  if (!password) return { score: 0, label: "", advice: null };
+  const len = password.length;
+  const variety = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length;
+  const repeated = /^(.)\1+$/.test(password);
+  const sequential = /^(?:0123|1234|2345|abcd|qwer|asdf)/i.test(password);
+  const common = /^(?:password|passw0rd|welcome|letmein|iloveyou|admin|qwerty|monkey|dragon|football|123456)/i.test(password);
+  if (repeated || sequential || common) {
+    return {
+      score: 0,
+      label: t("mobile.auth.strengthGuessable", "Too easy to guess"),
+      advice: t("mobile.auth.strengthGuessableAdvice", "That's one of the first things anyone would try."),
+    };
+  }
+
+  let score = 0;
+  if (len >= MIN_PASSWORD) score += 1;
+  if (len >= 12) score += 1;
+  if (len >= 16) score += 1;
+  if (variety >= 3 && len >= MIN_PASSWORD) score += 1;
+  if (len < MIN_PASSWORD) score = 0;
+  const clamped = Math.min(4, score) as StrengthLevel;
+
+  const labels = [
+    t("mobile.auth.strengthTooShort", "Too short"),
+    t("mobile.auth.strengthWeak", "Weak"),
+    t("mobile.auth.strengthFair", "Fair"),
+    t("mobile.auth.strengthGood", "Good"),
+    t("mobile.auth.strengthStrong", "Strong"),
+  ];
+  let advice: string | null = null;
+  if (len < MIN_PASSWORD) {
+    advice = t.plural("mobile.auth.strengthMoreChars", MIN_PASSWORD - len, {
+      one: "{count} more character to go.",
+      other: "{count} more characters to go.",
+    });
+  } else if (len < 12) advice = t("mobile.auth.strengthLonger", "Longer is the easiest way to make it stronger.");
+  else if (variety < 3) advice = t("mobile.auth.strengthVariety", "A capital, a number or a symbol would help.");
+  else if (clamped < 4) advice = t("mobile.auth.strengthNearly", "Nearly there — a few more characters.");
+
+  return { score: clamped, label: labels[clamped] ?? "", advice };
+}

@@ -120,9 +120,15 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
   const past = eventIsPast(e.startsAt, e.endsAt);
 
   const send = useCallback(async () => {
-    const r = await eventsApi.rsvp(e.id);
-    return { on: r.going, count: r.rsvpCount };
-  }, [e.id]);
+    try {
+      const r = await eventsApi.rsvp(e.id);
+      return { on: r.going, count: r.rsvpCount };
+    } catch (err) {
+      // "This event is full" / "Event not found" (cancelled meanwhile): reload so the page shows the real state.
+      void qc.invalidateQueries({ queryKey: contentKeys.events.detail(e.slug) });
+      throw err;
+    }
+  }, [e.id, e.slug, qc]);
   const settled = useCallback(() => {
     void qc.invalidateQueries({ queryKey: contentKeys.events.mine });
     void qc.invalidateQueries({ queryKey: contentKeys.events.all });

@@ -28,10 +28,35 @@ export interface RequestOptions {
 
 type UnauthorizedListener = () => void;
 let onUnauthorized: UnauthorizedListener | null = null;
+let onNeedsVerification: UnauthorizedListener | null = null;
 
 /** Registered once by the session store, so any 401 signs the user out everywhere. */
 export function setUnauthorizedHandler(fn: UnauthorizedListener | null) {
   onUnauthorized = fn;
+}
+
+/**
+ * Registered once by the root layout. Called for ANY 403 carrying
+ * `needsVerification: true` (the middleware's unconfirmed-email gate,
+ * platform.md § D), not only the profile load — so a session whose
+ * verified claim went missing lands on the verify-email screen from
+ * wherever the member was.
+ */
+export function setNeedsVerificationHandler(fn: UnauthorizedListener | null) {
+  onNeedsVerification = fn;
+}
+
+/**
+ * Session side effects for a failed member call. `request()` runs this for
+ * every error; callers that talk to the API without it (raw XHR/fetch
+ * uploads) should call it too.
+ */
+export function reportApiError(path: string, error: ApiError) {
+  // The admin API runs on its own session (see admin-content.md): a 401 or
+  // 403 there says nothing about the member session.
+  if (path.startsWith("/api/admin")) return;
+  if (error.isUnauthorized) onUnauthorized?.();
+  else if (error.status === 403 && error.needsVerification) onNeedsVerification?.();
 }
 
 export function buildUrl(path: string, query?: Query): string {
@@ -98,7 +123,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     const error = new ApiError(res.status, message, errBody);
     // A 401 from the admin API means the *admin* cookie is missing or expired;
     // it must not sign the member out (separate sessions, see admin-content.md).
-    if (error.isUnauthorized && !path.startsWith("/api/admin")) onUnauthorized?.();
+    reportApiError(path, error);
     throw error;
   }
 

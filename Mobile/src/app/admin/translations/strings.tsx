@@ -18,6 +18,11 @@ const FILTER_LABEL: Record<Filter, Msg> = {
   all: msg("mobile.admin.translations.filterAll", "All"),
 };
 
+/** `{name}` placeholders in a string (the machine-translate step treats a translation missing one as broken). */
+function placeholders(text: string): string[] {
+  return Array.from(new Set(text.match(/\{[a-zA-Z0-9_]+\}/g) ?? []));
+}
+
 function StringRow({ row, locale }: { row: AdminCore.AdminTranslationString; locale: string }) {
   const { colors, spacing } = useTheme();
   const t = useT();
@@ -25,6 +30,7 @@ function StringRow({ row, locale }: { row: AdminCore.AdminTranslationString; loc
   const [value, setValue] = useState(row.value ?? "");
   const save = useAdminMutation((b: AdminCore.AdminStringSaveRequest) => translationsAdmin.saveString(b), { success: t("mobile.admin.translations.saved", "Saved ✨"), invalidate: [["admin", "strings", locale], ["admin", "locales"]] });
   const changed = value !== (row.value ?? "");
+  const missing = value.trim() ? placeholders(row.english).filter((ph) => !value.includes(ph)) : [];
 
   return (
     <Card>
@@ -38,7 +44,14 @@ function StringRow({ row, locale }: { row: AdminCore.AdminTranslationString; loc
       </View>
       <AppText style={{ fontWeight: "600" }}>{row.english}</AppText>
       {row.context ? <AppText variant="caption" tone="muted">{t("mobile.admin.translations.context", "Context: {context}", { context: row.context })}</AppText> : null}
-      <TextField label={t("mobile.admin.translations.translation", "Translation")} value={value} onChangeText={setValue} multiline placeholder={t("mobile.admin.translations.notTranslated", "Not translated yet")} />
+      <TextField
+        label={t("mobile.admin.translations.translation", "Translation")}
+        value={value}
+        onChangeText={setValue}
+        multiline
+        placeholder={t("mobile.admin.translations.notTranslated", "Not translated yet")}
+        error={missing.length ? t("mobile.admin.translations.missingPlaceholders", "Keep these exactly as they are: {list}", { list: missing.join(" ") }) : undefined}
+      />
       <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
         <Button title={t("mobile.admin.translations.save", "Save")} icon="save" size="sm" color={a.strong} disabled={!changed || !value.trim() || save.isPending} onPress={() => save.mutate({ stringId: row.id, locale, value: value.trim() })} />
         {row.value && !row.reviewed && !changed ? (

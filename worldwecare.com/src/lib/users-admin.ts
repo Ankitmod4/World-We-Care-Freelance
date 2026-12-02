@@ -31,6 +31,8 @@ export interface AdminUserDto {
   createdAt: string;
   updatedAt: string;
   activityCount: number;
+  /** False when an admin blocked them from going live (POST /api/admin/live/owner/[userId]). */
+  canStream: boolean;
 }
 
 function toDto(
@@ -50,6 +52,7 @@ function toDto(
     createdAt: u.createdAt.toISOString(),
     updatedAt: u.updatedAt.toISOString(),
     activityCount: u._count?.activities ?? 0,
+    canStream: u.canStream,
   };
 }
 

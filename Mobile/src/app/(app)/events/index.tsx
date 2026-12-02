@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useEventCategories, useEvents } from "@/features/content";
+import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { EventCard } from "@/features/content/components/EventCard";
 import { zonedMonth } from "@/features/content/components/EventZone";
 import { useT } from "@/lib/i18n";
@@ -50,15 +51,17 @@ export default function EventsCalendar() {
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(linkedCategory ?? "");
   const [search, setSearch] = useState("");
+  const [countryId, setCountryId] = useState("");
   const q = useDebounced(search.trim());
-  const cats = useEventCategories();
-  const list = useEvents({ category, q, past: tab === "past", countryId: "" });
+  const cats = useEventCategories(countryId);
+  const list = useEvents({ category, q, past: tab === "past", countryId });
   const rows = useMemo(() => withMonths(list.events), [list.events]);
-  const filtered = !!category || !!q;
+  const filtered = !!category || !!q || !!countryId;
 
   const clear = () => {
     setCategory("");
     setSearch("");
+    setCountryId("");
   };
 
   const controls = (
@@ -80,11 +83,13 @@ export default function EventsCalendar() {
         placeholder={t("mobile.events.searchPlaceholder", "Search by title, summary or city")}
         returnKeyType="search"
       />
+      <CountryFilter value={countryId} onChange={setCountryId} />
       <CategoryChips
         options={(cats.data ?? []).map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: tab === "upcoming" ? c.upcomingCount : undefined }))}
         value={category}
         onChange={setCategory}
         palette={a}
+        emptyLabel={t("mobile.events.nothingYet", "Nothing yet")}
       />
     </View>
   );
@@ -115,7 +120,7 @@ export default function EventsCalendar() {
   ) : filtered ? (
     <EmptyState
       emoji="🔍"
-      title={q ? t("mobile.events.nothingFor", "Nothing for “{q}”", { q }) : t("mobile.events.emptyCategory", "Nothing in this category yet")}
+      title={q ? t("mobile.events.nothingFor", "Nothing for “{q}”", { q }) : category ? t("mobile.events.emptyCategory", "Nothing in this category yet") : t("mobile.events.emptyCountry", "Nothing in this country yet")}
       message={tab === "upcoming" ? t("mobile.events.emptyFilteredUpcoming", "Try another search or category — or host one yourself.") : t("mobile.events.emptyFilteredPast", "No past events match these filters.")}
       color={a.color}
       actionLabel={t("mobile.events.clearFilters", "Clear filters")}

@@ -20,6 +20,8 @@ export type SessionStatus = "loading" | "signedOut" | "unverified" | "signedIn";
 interface SessionState {
   status: SessionStatus;
   user: Account.AccountMyProfile | null;
+  /** While unverified: where the confirmation link went (pending address first). */
+  unverifiedEmail: string | null;
   /** Asks the backend who we are and sets the status. Safe to call any time. */
   refresh: () => Promise<SessionStatus>;
   /** Call after a successful login or signup. */
@@ -33,29 +35,35 @@ interface SessionState {
 export const useSession = create<SessionState>((set, get) => ({
   status: "loading",
   user: null,
+  unverifiedEmail: null,
 
   refresh: async () => {
     try {
-      const { profile } = await authApi.me();
-      const status: SessionStatus = profile ? "signedIn" : "signedOut";
-      set({ status, user: profile });
-      return status;
+      return await loadProfile(set);
     } catch (e) {
-      const status: SessionStatus = isApiError(e) && e.needsVerification ? "unverified" : "signedOut";
-      set({ status, user: null });
-      return status;
+      if (!(isApiError(e) && e.needsVerification)) {
+        set({ status: "signedOut", user: null, unverifiedEmail: null });
+        return "signedOut";
+      }
+      // The middleware decides from cookies alone: a verified account whose
+      // "verified" cookie is missing (app start, cleared jar) also gets 403.
+      // Re-mint it once and retry before showing the gate.
+      const check = await authApi.refreshVerified().catch(() => null);
+      if (check?.verified) {
+        try {
+          return await loadProfile(set);
+        } catch {
+          // Fall through to the gate; its polling will retry.
+        }
+      }
+      set({ status: "unverified", user: null, unverifiedEmail: check?.pendingEmail ?? check?.email ?? null });
+      return "unverified";
     }
   },
 
-  afterSignIn: async () => {
-    try {
-      // Mints the wwc-user-verified cookie if the email is already confirmed.
-      await authApi.refreshVerified();
-    } catch {
-      // The profile call below decides the final status either way.
-    }
-    return get().refresh();
-  },
+  // refresh() re-mints the wwc-user-verified cookie (POST refresh-verified)
+  // whenever the profile call answers 403 needsVerification.
+  afterSignIn: () => get().refresh(),
 
   signOut: async () => {
     // Stop pushes to this device first, while the session still exists.
@@ -75,9 +83,19 @@ export const useSession = create<SessionState>((set, get) => ({
     // will move this device's token; just forget it locally.
     void forgetPushToken();
     queryClient.clear();
-    set({ status: "signedOut", user: null });
+    set({ status: "signedOut", user: null, unverifiedEmail: null });
   },
 }));
+
+type SetSession = (patch: Partial<SessionState>) => void;
+
+/** GET /api/user/profile → signedIn / signedOut. Throws the API error (403 needsVerification included). */
+async function loadProfile(set: SetSession): Promise<SessionStatus> {
+  const { profile } = await authApi.me();
+  const status: SessionStatus = profile ? "signedIn" : "signedOut";
+  set({ status, user: profile, unverifiedEmail: null });
+  return status;
+}
 
 // Any 401 from any endpoint means the session is gone (expired, revoked, banned).
 setUnauthorizedHandler(() => {

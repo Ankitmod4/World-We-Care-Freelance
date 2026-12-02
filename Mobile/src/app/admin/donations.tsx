@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { View } from "react-native";
-import { AdminRow, adminKey, formatMoney, humanize, moneyAdmin, useAdminQuery } from "@/features/admin";
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { AdminRow, adminKey, copyWithToast, formatMoney, humanize, moneyAdmin, readableDateTime, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Card, Chip, EmptyState, ErrorView, LoadingView, PageList, SearchField, StatTile, StatusPill } from "@/ui";
+import { AppText, Card, Chip, EmptyState, ErrorView, IconButton, LoadingView, PageList, SearchField, StatTile, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 type Status = "ALL" | AdminCore.AdminDonationStatus;
@@ -16,18 +16,83 @@ const COLOR: Record<AdminCore.AdminDonationStatus, string> = {
   FAILED: statusColors.danger,
 };
 
+function Row({ label, value, copy }: { label: string; value: string | null; copy?: boolean }) {
+  const { spacing } = useTheme();
+  const t = useT();
+  if (!value) return null;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="label">{label}</AppText>
+        <AppText selectable tone="muted">
+          {value}
+        </AppText>
+      </View>
+      {copy ? <IconButton icon="content-copy" label={t("mobile.admin.donations.copyField", "Copy {field}", { field: label })} onPress={() => void copyWithToast(value)} /> : null}
+    </View>
+  );
+}
+
+/** One donation: amounts, people and the Stripe ids (refunds and disputes are handled in Stripe). */
+function DonationSheet({ d, onClose }: { d: AdminCore.AdminDonation | null; onClose: () => void }) {
+  const { colors, spacing, radius } = useTheme();
+  const { width } = useWindowDimensions();
+  const t = useT();
+  return (
+    <Modal visible={!!d} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }} onPress={onClose} accessibilityLabel={t("mobile.admin.donations.close", "Close")}>
+        <Pressable onPress={() => undefined} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
+              {d ? formatMoney(d.grossCents, d.currency) : ""}
+            </AppText>
+            <IconButton icon="close" label={t("mobile.admin.donations.close", "Close")} onPress={onClose} />
+          </View>
+          {d ? (
+            <ScrollView contentContainerStyle={{ gap: spacing.md, paddingTop: spacing.sm }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+                <StatusPill label={humanize(d.status)} color={COLOR[d.status]} />
+                {d.isAnonymous ? <StatusPill label={t("mobile.admin.donations.anonymous", "Anonymous — never shown to the recipient")} color={statusColors.neutral} /> : null}
+                {d.feeUnknown ? <StatusPill label={t("mobile.admin.donations.feeUnknownPill", "Stripe fee unknown")} color={statusColors.warning} /> : null}
+              </View>
+              <Row label={t("mobile.admin.donations.amounts", "Gross · fee · net")} value={`${formatMoney(d.grossCents, d.currency)} · ${formatMoney(d.stripeFeeCents, d.currency)} · ${formatMoney(d.netCents, d.currency)}`} />
+              {d.refundedCents ? <Row label={t("mobile.admin.donations.refundedLabel", "Refunded")} value={formatMoney(d.refundedCents, d.currency)} /> : null}
+              <Row label={t("mobile.admin.donations.donor", "Donor")} value={[d.donorName, d.donorEmail].filter(Boolean).join(" · ") || t("mobile.admin.donations.aGuest", "a guest")} />
+              <Row label={t("mobile.admin.donations.recipient", "Recipient")} value={d.recipientName ?? "World We Care"} />
+              <Row label={t("mobile.admin.donations.cause", "Cause")} value={d.causeTitle} />
+              <Row label={t("mobile.admin.donations.message", "Message")} value={d.message} />
+              <Row label={t("mobile.admin.donations.created", "Created")} value={readableDateTime(d.createdAt)} />
+              <Row label={t("mobile.admin.donations.succeeded", "Succeeded")} value={d.succeededAt ? readableDateTime(d.succeededAt) : null} />
+              <Row label={t("mobile.admin.donations.available", "Withdrawable from")} value={d.availableAt ? readableDateTime(d.availableAt) : null} />
+              <Row label={t("mobile.admin.donations.disputed", "Disputed")} value={d.disputedAt ? readableDateTime(d.disputedAt) : null} />
+              <Row label={t("mobile.admin.donations.session", "Stripe checkout session")} value={d.stripeSessionId} copy />
+              <Row label={t("mobile.admin.donations.paymentIntent", "Stripe payment intent")} value={d.stripePaymentIntentId} copy />
+              <Row label={t("mobile.admin.donations.id", "Donation id")} value={d.id} copy />
+              <AppText variant="caption" tone="muted">
+                {t("mobile.admin.donations.stripeNote", "Refunds and disputes are handled in the Stripe dashboard; this ledger updates from Stripe's webhooks.")}
+              </AppText>
+            </ScrollView>
+          ) : null}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 export default function Donations() {
   const { spacing } = useTheme();
   const t = useT();
   const a = useArea("campaigns");
   const [status, setStatus] = useState<Status>("SUCCEEDED");
   const [q, setQ] = useState("");
+  const [open, setOpen] = useState<AdminCore.AdminDonation | null>(null);
   const list = useAdminQuery(adminKey("donations", status, q.trim()), () => moneyAdmin.donations({ status, q: q.trim() || undefined, take: 100 }));
   const tot = list.data?.totals;
   const items = list.data?.donations ?? [];
   const cur = items[0]?.currency ?? "usd";
 
   return (
+    <>
     <PageList
       area="campaigns"
       title={t("mobile.admin.donations.title", "Donations 💝")}
@@ -83,6 +148,7 @@ export default function Donations() {
           meta={[timeAgo(d.createdAt), d.message ? `“${d.message}”` : null, d.availableAt ? t("mobile.admin.donations.withdrawable", "withdrawable {date}", { date: t.date(d.availableAt) }) : null].filter(Boolean).join(" · ")}
           emoji="💝"
           gradient={[a.color, a.deep]}
+          onPress={() => setOpen(d)}
         />
       )}
       ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
@@ -90,5 +156,7 @@ export default function Donations() {
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
     />
+    <DonationSheet d={open} onClose={() => setOpen(null)} />
+    </>
   );
 }

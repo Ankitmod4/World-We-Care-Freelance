@@ -5,12 +5,10 @@ import {
   adminKey,
   categoriesAdmin,
   eventsAdmin,
-  fromLocalInput,
   GalleryField,
   ImageField,
   orNull,
   readableDateTime,
-  toLocalInput,
   useAdminMutation,
   useAdminQuery,
   useEditForm,
@@ -61,6 +59,74 @@ interface Form {
 }
 
 const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+/* ── Times are typed in the EVENT's timezone (as on the web form), not the device's. ── */
+
+function isValidTimeZone(tz: string): boolean {
+  if (!tz.trim()) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Wall-clock parts of an instant in a timezone. */
+function zonedParts(d: Date, tz: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return { y: get("year"), mo: get("month"), d: get("day"), h: get("hour") % 24, mi: get("minute") };
+}
+
+/** "2026-12-06T15:00:00Z" + "America/New_York" → "2026-12-06 10:00". */
+function toZonedInput(iso: string | null | undefined, tz: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    const p = zonedParts(d, tz);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${p.y}-${pad(p.mo)}-${pad(p.d)} ${pad(p.h)}:${pad(p.mi)}`;
+  } catch {
+    return "";
+  }
+}
+
+/** "YYYY-MM-DD HH:mm" read as wall-clock time in `tz` → ISO instant (null if invalid). */
+function fromZonedInput(value: string, tz: string): string | null {
+  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/);
+  if (!m || !isValidTimeZone(tz)) return null;
+  const [y, mo, d, h, mi] = [m[1], m[2], m[3], m[4], m[5]].map(Number) as [number, number, number, number, number];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  const offset = (at: number) => {
+    const p = zonedParts(new Date(at), tz.trim());
+    return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - at;
+  };
+  // Two passes settle the offset across a DST change.
+  let guess = wall - offset(wall);
+  guess = wall - offset(guess);
+  return new Date(guess).toISOString();
+}
+
+/** IANA zones for the picker where the engine lists them (Hermes may not). */
+const TIME_ZONES: readonly string[] = (() => {
+  const intl = Intl as typeof Intl & { supportedValuesOf?: (key: "timeZone") => string[] };
+  try {
+    return intl.supportedValuesOf ? intl.supportedValuesOf("timeZone") : [];
+  } catch {
+    return [];
+  }
+})();
 const EMPTY: Form = {
   title: "",
   summary: "",
@@ -101,8 +167,8 @@ export default function EventEditor() {
             categoryId: e.categoryId ?? "",
             coverUrl: e.coverUrl,
             photos: (e.photos ?? []).map((p) => ({ url: p.url, alt: p.alt ?? "" })),
-            startsAt: toLocalInput(e.startsAt),
-            endsAt: toLocalInput(e.endsAt),
+            startsAt: toZonedInput(e.startsAt, e.timezone),
+            endsAt: toZonedInput(e.endsAt, e.timezone),
             timezone: e.timezone,
             mode: e.isOnline ? "online" : "inPerson",
             joinUrl: e.joinUrl ?? "",
@@ -117,8 +183,10 @@ export default function EventEditor() {
   );
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>(EMPTY, loaded);
 
-  const startsIso = fromLocalInput(f.startsAt);
-  const endsIso = f.endsAt ? fromLocalInput(f.endsAt) : null;
+  const tz = f.timezone.trim() || "UTC";
+  const tzOk = isValidTimeZone(tz);
+  const startsIso = fromZonedInput(f.startsAt, tz);
+  const endsIso = f.endsAt ? fromZonedInput(f.endsAt, tz) : null;
   const online = f.mode === "online";
   const cap = f.capacity.trim() ? Number(f.capacity) : null;
 
@@ -127,6 +195,8 @@ export default function EventEditor() {
     ? t("mobile.admin.eventsNeedTitle", "Add a title.")
     : !f.description.trim()
       ? t("mobile.admin.eventsNeedDescription", "Describe the event.")
+      : !tzOk
+        ? t("mobile.admin.eventsTimezoneInvalid", "Unknown timezone. Use an IANA name like Europe/London.")
       : !startsIso
         ? t("mobile.admin.eventsStartFormat", "Start: use YYYY-MM-DD HH:mm.")
         : f.endsAt && !endsIso
@@ -149,7 +219,7 @@ export default function EventEditor() {
     photos: f.photos.length ? f.photos.map((p) => ({ url: p.url, ...(p.alt ? { alt: p.alt } : {}) })) : null,
     startsAt: startsIso ?? "",
     endsAt: endsIso,
-    timezone: f.timezone.trim() || "UTC",
+    timezone: tz,
     isOnline: online,
     joinUrl: online ? orNull(f.joinUrl) : null,
     venueName: online ? null : orNull(f.venueName),
@@ -199,14 +269,33 @@ export default function EventEditor() {
     });
     if (reason !== null) review.mutate({ action: "reject", reason: reason || undefined });
   };
+  const approve = async () => {
+    // Re-approving a cancelled event is the only way to undo a cancellation.
+    if (
+      e?.status === "CANCELLED" &&
+      !(await confirmAction({
+        title: t("mobile.admin.eventsReopenTitle", "Put this event back on the calendar?"),
+        message: t("mobile.admin.eventsReopenMessage", "It becomes live again. Members who were told it was cancelled are not notified."),
+        confirmText: t("mobile.admin.eventsReopen", "Re-open"),
+      }))
+    )
+      return;
+    review.mutate({ action: "approve" });
+  };
   const cancel = async () => {
-    const reason = await promptText({
-      title: t("mobile.admin.eventsCancelTitle", "Cancel this event?"),
-      message: t("mobile.admin.eventsCancelMessage", "Everyone who RSVP'd ({count}) gets a notification. Add a reason (optional).", { count: t.number(e?.rsvpCount ?? 0) }),
-      confirmText: t("mobile.admin.eventsCancelEvent", "Cancel event"),
-      destructive: true,
-    });
-    if (reason !== null) review.mutate({ action: "cancel", reason: reason || undefined });
+    // The server only notifies RSVPs on cancel; it takes no reason.
+    if (
+      await confirmAction({
+        title: t("mobile.admin.eventsCancelTitle", "Cancel this event?"),
+        message: t.plural("mobile.admin.eventsCancelNotify", e?.rsvpCount ?? 0, {
+          one: "{count} member who RSVP'd gets a notification. It stays readable as cancelled.",
+          other: "{count} members who RSVP'd get a notification. It stays readable as cancelled.",
+        }),
+        confirmText: t("mobile.admin.eventsCancelEvent", "Cancel event"),
+        destructive: true,
+      })
+    )
+      review.mutate({ action: "cancel" });
   };
   const del = async () => {
     if (await confirmAction({
@@ -264,8 +353,14 @@ export default function EventEditor() {
           </View>
           {e.rejectionReason ? <AppText tone="muted">{t("mobile.admin.eventsReason", "Reason: {reason}", { reason: e.rejectionReason })}</AppText> : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            {e.status !== "APPROVED" && e.status !== "CANCELLED" ? (
-              <Button title={t("mobile.admin.eventsApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={() => review.mutate({ action: "approve" })} />
+            {e.status !== "APPROVED" ? (
+              <Button
+                title={e.status === "CANCELLED" ? t("mobile.admin.eventsReopen", "Re-open") : t("mobile.admin.eventsApprove", "Approve")}
+                icon={e.status === "CANCELLED" ? "event-available" : "check"}
+                color={statusColors.success}
+                loading={review.isPending}
+                onPress={() => void approve()}
+              />
             ) : null}
             {e.status === "PENDING" ? <Button title={t("mobile.admin.eventsReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} /> : null}
             {e.status === "APPROVED" ? <Button title={t("mobile.admin.eventsCancelEvent", "Cancel event")} icon="event-busy" variant="danger" disabled={review.isPending} onPress={() => void cancel()} /> : null}
@@ -305,21 +400,33 @@ export default function EventEditor() {
               value={f.startsAt}
               onChangeText={(v) => set("startsAt", v)}
               placeholder="YYYY-MM-DD HH:mm"
-              hint={startsIso ? readableDateTime(startsIso) : t("mobile.admin.eventsDeviceTime", "Your device's local time")}
+              hint={startsIso ? readableDateTime(startsIso, tz) : t("mobile.admin.eventsInEventTz", "In the event's timezone ({tz})", { tz })}
             />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label={t("mobile.admin.eventsEnds", "Ends (optional)")} value={f.endsAt} onChangeText={(v) => set("endsAt", v)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso) : undefined} />
+            <TextField label={t("mobile.admin.eventsEnds", "Ends (optional)")} value={f.endsAt} onChangeText={(v) => set("endsAt", v)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso, tz) : undefined} />
           </View>
         </View>
-        <TextField
-          label={t("mobile.admin.eventsTimezone", "Timezone")}
-          value={f.timezone}
-          onChangeText={(v) => set("timezone", v)}
-          placeholder="Europe/London"
-          autoCapitalize="none"
-          hint={t("mobile.admin.eventsTimezoneHint", "Shown to members in this zone. This device is {tz}.", { tz: deviceTz })}
-        />
+        {TIME_ZONES.length ? (
+          <SelectField
+            label={t("mobile.admin.eventsTimezone", "Timezone")}
+            value={f.timezone}
+            options={(TIME_ZONES.includes(f.timezone) || !f.timezone ? TIME_ZONES : [f.timezone, ...TIME_ZONES]).map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
+            onChange={(v) => set("timezone", v)}
+            hint={t("mobile.admin.eventsTimezoneHintTyped", "Start and end are typed in this zone and shown to members in it. This device is {tz}.", { tz: deviceTz })}
+            searchable
+          />
+        ) : (
+          <TextField
+            label={t("mobile.admin.eventsTimezone", "Timezone")}
+            value={f.timezone}
+            onChangeText={(v) => set("timezone", v)}
+            placeholder="Europe/London"
+            autoCapitalize="none"
+            error={!tzOk ? t("mobile.admin.eventsTimezoneInvalid", "Unknown timezone. Use an IANA name like Europe/London.") : undefined}
+            hint={t("mobile.admin.eventsTimezoneHintTyped", "Start and end are typed in this zone and shown to members in it. This device is {tz}.", { tz: deviceTz })}
+          />
+        )}
       </FormSection>
 
       <FormSection step={3} title={t("mobile.admin.eventsSectionWhere", "Where")} color={a.strong}>

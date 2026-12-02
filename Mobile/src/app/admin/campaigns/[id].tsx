@@ -1,14 +1,16 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   adminKey,
   campaignsAdmin,
+  categoriesAdmin,
   humanize,
   fromLocalInput,
   GalleryField,
   ImageField,
   orNull,
+  petitionsAdmin,
   readableDateTime,
   toLocalInput,
   useAdminCan,
@@ -17,7 +19,9 @@ import {
   useEditForm,
   type GalleryImage,
 } from "@/features/admin";
+import { MarkdownImageButton } from "@/features/admin/components/AdminFields";
 import { useCountries } from "@/features/auth";
+import { useDebounced } from "@/features/places";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -58,6 +62,7 @@ interface Form {
   endsAt: string;
   countryId: string;
   chatRoomId: string;
+  petitionId: string;
 }
 
 const EMPTY: Form = {
@@ -75,7 +80,11 @@ const EMPTY: Form = {
   endsAt: "",
   countryId: "",
   chatRoomId: "",
+  petitionId: "",
 };
+
+/** The server accepts https://, http:// or a site path starting with "/". */
+const CTA_URL_RE = /^(https?:\/\/|\/)/i;
 
 const STATUS_OPTIONS: readonly { value: AdminContent.AdminCampaignStatus; label: Msg }[] = [
   { value: "DRAFT", label: msg("mobile.admin.campaignsStatusDraft", "Draft") },
@@ -91,7 +100,9 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
   const t = useT();
   const a = useArea("campaigns");
   const [q, setQ] = useState("");
-  const picker = useAdminQuery(adminKey("attachables", q.trim()), () => campaignsAdmin.attachables(q.trim()), q.trim().length >= 2);
+  // Debounced; an empty search lists the 12 most recent articles and events.
+  const query = useDebounced(q.trim(), 300);
+  const picker = useAdminQuery(adminKey("attachables", query), () => campaignsAdmin.attachables(query));
   const key = adminKey("campaign", campaign.id);
   const act = useAdminMutation((b: AdminContent.AdminCampaignAttachmentRequest) => campaignsAdmin.attachments(campaign.id, b), {
     invalidate: [key, ["admin", "campaigns"]],
@@ -165,11 +176,16 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
         label={t("mobile.admin.campaignsAttachSearchLabel", "Find articles or events to attach")}
         placeholder={t("mobile.admin.campaignsAttachSearchPlaceholder", "Search articles and events")}
       />
-      {q.trim().length >= 2 && picker.data ? (
+      {picker.data ? (
         <View style={{ gap: spacing.xs }}>
+          {!query ? (
+            <AppText variant="caption" tone="muted">
+              {t("mobile.admin.campaignsAttachRecent", "Recent articles and events — search to find others.")}
+            </AppText>
+          ) : null}
           {[
             ...picker.data.articles.map((x) => ({ kind: "articles" as const, id: x.id, title: x.title, sub: t("mobile.admin.campaignsPickerArticle", "Article · {status}", { status: humanize(x.status).toLowerCase() }) })),
-            ...picker.data.events.map((x) => ({ kind: "events" as const, id: x.id, title: x.title, sub: t("mobile.admin.campaignsPickerEvent", "Event · {date}", { date: readableDateTime(x.startsAt) }) })),
+            ...picker.data.events.map((x) => ({ kind: "events" as const, id: x.id, title: x.title, sub: t("mobile.admin.campaignsPickerEventStatus", "Event · {date} · {status}", { date: readableDateTime(x.startsAt), status: humanize(x.status).toLowerCase() }) })),
           ]
             .filter((x) => !attachedIds.has(x.id))
             .map((x) => (
@@ -185,7 +201,9 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
             ))}
           {picker.data.articles.length + picker.data.events.length === 0 ? (
             <AppText variant="caption" tone="muted">
-              {t("mobile.admin.campaignsAttachNoMatch", "Nothing matches “{query}”.", { query: q.trim() })}
+              {query
+                ? t("mobile.admin.campaignsAttachNoMatch", "Nothing matches “{query}”.", { query })
+                : t("mobile.admin.campaignsAttachNothing", "No articles or events yet.")}
             </AppText>
           ) : null}
         </View>
@@ -203,7 +221,8 @@ export default function CampaignEditor() {
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
   const detail = useAdminQuery(adminKey("campaign", id), () => campaignsAdmin.get(id), !isNew);
-  const cats = useAdminQuery(adminKey("campaign-categories"), campaignsAdmin.categories);
+  const cats = useAdminQuery(adminKey("categories", "campaign"), () => categoriesAdmin.list("campaign"));
+  const petitions = useAdminQuery(adminKey("petitions", "ALL", ""), () => petitionsAdmin.list({ status: "ALL" }));
   const rooms = useAdminQuery(adminKey("attachables", ""), () => campaignsAdmin.attachables(""));
   const countries = useCountries();
   const c = detail.data?.campaign;
@@ -226,11 +245,22 @@ export default function CampaignEditor() {
             endsAt: toLocalInput(c.endsAt),
             countryId: c.countryId ?? "",
             chatRoomId: c.chatRoomId ?? "",
+            petitionId: c.petitionId ?? "",
           }
         : undefined,
     [c],
   );
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>(EMPTY, loaded);
+  // Cursor in the body, so "Insert image" lands where the admin is typing.
+  const bodySel = useRef<{ start: number; end: number } | null>(null);
+  const insertInBody = (snippet: string) => {
+    const sel = bodySel.current;
+    const at = sel ? Math.min(sel.start, f.body.length) : f.body.length;
+    const end = sel ? Math.min(sel.end, f.body.length) : f.body.length;
+    const before = f.body.slice(0, at);
+    set("body", `${before}${before && !before.endsWith("\n") ? "\n\n" : ""}${snippet}\n${f.body.slice(end)}`);
+  };
+  const selectedCat = cats.data?.find((x) => x.id === f.categoryId);
 
   const startsIso = f.startsAt ? fromLocalInput(f.startsAt) : null;
   const endsIso = f.endsAt ? fromLocalInput(f.endsAt) : null;
@@ -243,9 +273,15 @@ export default function CampaignEditor() {
           ? t("mobile.admin.campaignsEndFormat", "End date: use YYYY-MM-DD HH:mm.")
           : startsIso && endsIso && endsIso <= startsIso
             ? t("mobile.admin.campaignsEndAfterStart", "It has to end after it starts.")
-            : f.ctaUrl && !/^https?:\/\//i.test(f.ctaUrl.trim())
-              ? t("mobile.admin.campaignsCtaUrlInvalid", "The button link must start with http:// or https://.")
-              : null;
+            : f.ctaUrl.trim() && !CTA_URL_RE.test(f.ctaUrl.trim())
+              ? t("mobile.admin.campaignsCtaUrlInvalidPath", "The button link must start with https:// or be a path beginning with /.")
+              : isNew && !f.categoryId
+                ? t("mobile.admin.campaignsNeedCategory", "Choose what this campaign is about.")
+                : f.status === "PUBLISHED" && !f.categoryId
+                  ? t("mobile.admin.campaignsNeedCategoryToPublish", "Choose a category before publishing.")
+                  : selectedCat?.isActive === false && (isNew || f.status === "PUBLISHED")
+                    ? t("mobile.admin.campaignsCategoryHidden", "That category is hidden. Pick another.")
+                    : null;
 
   const body: AdminContent.AdminCampaignWriteRequest = {
     title: f.title.trim(),
@@ -262,6 +298,7 @@ export default function CampaignEditor() {
     endsAt: endsIso,
     countryId: f.countryId || null,
     chatRoomId: f.chatRoomId || null,
+    petitionId: f.petitionId || null,
   };
 
   const invalidate = [["admin", "campaigns"], ["admin", "campaign", id]];
@@ -290,7 +327,7 @@ export default function CampaignEditor() {
     onSuccess: () => router.replace("/admin/campaigns"),
   });
 
-  const approve = () => {
+  const approve = async () => {
     if (!f.categoryId) {
       void confirmAction({
         title: t("mobile.admin.campaignsChooseCategoryTitle", "Choose a category first"),
@@ -299,7 +336,12 @@ export default function CampaignEditor() {
       });
       return;
     }
-    review.mutate({ action: "approve", categoryId: f.categoryId });
+    const note = await promptText({
+      title: t("mobile.admin.campaignsApproveTitle", "Approve and publish?"),
+      message: t("mobile.admin.campaignsApproveMessage", "It goes live and the member is notified. Add a note for the record (optional)."),
+      confirmText: t("mobile.admin.campaignsApprove", "Approve"),
+    });
+    if (note !== null) review.mutate({ action: "approve", categoryId: f.categoryId, reason: note ? note.slice(0, 2000) : undefined });
   };
   const reject = async () => {
     const reason = await promptText({
@@ -309,7 +351,7 @@ export default function CampaignEditor() {
       destructive: true,
       placeholder: t("mobile.admin.campaignsRejectPlaceholder", "It didn't meet our community guidelines."),
     });
-    if (reason !== null) review.mutate({ action: "reject", reason: reason || undefined });
+    if (reason !== null) review.mutate({ action: "reject", reason: reason ? reason.slice(0, 2000) : undefined });
   };
   const del = async () => {
     if (await confirmAction({
@@ -365,13 +407,13 @@ export default function CampaignEditor() {
             {t("mobile.admin.campaignsApproveHint", "Approving publishes it and notifies the member. Pick a category below first.")}
           </AppText>
           <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-            <Button title={t("mobile.admin.campaignsApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={approve} />
+            <Button title={t("mobile.admin.campaignsApprove", "Approve")} icon="check" color={statusColors.success} loading={review.isPending} onPress={() => void approve()} />
             <Button title={t("mobile.admin.campaignsReject", "Reject")} icon="close" variant="danger" disabled={review.isPending} onPress={() => void reject()} />
           </View>
         </Card>
       ) : null}
       {c?.reviewNote ? (
-        <Card color={statusColors.danger} tinted>
+        <Card color={c.status === "REJECTED" ? statusColors.danger : statusColors.neutral} tinted>
           <AppText variant="label">{t("mobile.admin.campaignsReviewNote", "Review note")}</AppText>
           <AppText tone="muted">{c.reviewNote}</AppText>
         </Card>
@@ -394,12 +436,14 @@ export default function CampaignEditor() {
         <SelectField
           label={t("mobile.admin.campaignsCategory", "Category")}
           value={f.categoryId}
-          options={(cats.data?.categories ?? []).map((x) => ({ value: x.id, label: x.name, emoji: x.emoji }))}
+          options={(cats.data ?? [])
+            .filter((x) => x.isActive !== false || x.id === f.categoryId)
+            .map((x) => ({ value: x.id, label: x.isActive === false ? t("mobile.admin.campaignsCategoryHiddenLabel", "{name} (hidden)", { name: x.name }) : x.name, emoji: x.emoji }))}
           onChange={(v) => set("categoryId", v)}
           onClear={() => set("categoryId", "")}
           clearLabel={t("mobile.admin.campaignsUncategorised", "Uncategorised")}
           placeholder={t("mobile.admin.campaignsUncategorised", "Uncategorised")}
-          hint={t("mobile.admin.campaignsCategoryHint", "Needed before a campaign can be approved.")}
+          hint={t("mobile.admin.campaignsCategoryHintRequired", "Required. It must be visible before the campaign can be published or approved.")}
         />
         <SelectField
           label={t("mobile.admin.campaignsStatus", "Status")}
@@ -412,19 +456,33 @@ export default function CampaignEditor() {
           label={t("mobile.admin.campaignsBody", "Body")}
           value={f.body}
           onChangeText={(v) => set("body", v)}
+          onSelectionChange={(e) => {
+            bodySel.current = e.nativeEvent.selection;
+          }}
+          maxLength={40000}
           multiline
           placeholder={t("mobile.admin.campaignsBodyPlaceholder", "What is this campaign for, and what should change?")} style={{ minHeight: 200, textAlignVertical: "top", paddingVertical: spacing.md }} />
+        <MarkdownImageButton category="campaigns" color={a.color} onInsert={insertInBody} />
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
             <TextField
               label={t("mobile.admin.campaignsButtonText", "Button text")}
               value={f.callToAction}
               onChangeText={(v) => set("callToAction", v)}
+              maxLength={120}
               placeholder={t("mobile.admin.campaignsButtonTextPlaceholder", "Sign the pledge")}
             />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label={t("mobile.admin.campaignsButtonLink", "Button link")} value={f.ctaUrl} onChangeText={(v) => set("ctaUrl", v)} placeholder="https://…" autoCapitalize="none" keyboardType="url" />
+            <TextField
+              label={t("mobile.admin.campaignsButtonLink", "Button link")}
+              value={f.ctaUrl}
+              onChangeText={(v) => set("ctaUrl", v)}
+              placeholder="https://… or /petitions/…"
+              autoCapitalize="none"
+              keyboardType="url"
+              maxLength={500}
+            />
           </View>
         </View>
       </FormSection>
@@ -474,6 +532,21 @@ export default function CampaignEditor() {
           onClear={() => set("chatRoomId", "")}
           clearLabel={t("mobile.admin.campaignsNoChatRoom", "No chat room")}
           placeholder={t("mobile.admin.campaignsNoChatRoom", "No chat room")}
+          searchable
+        />
+        <SelectField
+          label={t("mobile.admin.campaignsPetition", "Linked petition")}
+          value={f.petitionId}
+          options={[
+            ...(petitions.data?.petitions ?? []).map((x) => ({ value: x.id, label: x.title, hint: `${humanize(x.status)} · ${x.target}` })),
+            // Keep a linked petition that isn't among the first 200 rows selectable.
+            ...(f.petitionId && petitions.data && !petitions.data.petitions.some((x) => x.id === f.petitionId) ? [{ value: f.petitionId, label: f.petitionId }] : []),
+          ]}
+          onChange={(v) => set("petitionId", v)}
+          onClear={() => set("petitionId", "")}
+          clearLabel={t("mobile.admin.campaignsNoPetition", "No petition")}
+          placeholder={t("mobile.admin.campaignsNoPetition", "No petition")}
+          hint={t("mobile.admin.campaignsPetitionHint", "Shown on the campaign page as its petition.")}
           searchable
         />
       </FormSection>

@@ -13,6 +13,8 @@
  *  POST …/messages/[id]/react                      optimistic reactions
  *  POST …/panic                                    "I need help now" (support & crisis rooms)
  *  POST …/read                                     after loads, new messages, sends and on focus (debounced)
+ *  Room menu (⋯): rules, who's here, crisis help (every tier), leave room / cancel request.
+ *  Message menu also offers Copy and Block author (POST /api/user/block; hidden for anonymous posts).
  */
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
@@ -24,11 +26,13 @@ import {
   MessageBubble,
   PinnedBar,
   RoomEmoji,
+  RoomRulesSheet,
   buildTimelineRows,
   displayName,
   isCalmTier,
   memberCount,
   roomColor,
+  roomRules,
   roomTitle,
   useChatMembers,
   useChatRoom,
@@ -43,12 +47,15 @@ import {
   type TimelineRow,
 } from "@/features/chat";
 import { useSession } from "@/features/auth";
+import { ActionSheet, type SheetAction } from "@/features/feed/components/ActionSheet";
 import { ReportSheet } from "@/features/feed/components/ReportSheet";
+import { copyLabel, copyText } from "@/features/messages";
+import { useBlock } from "@/features/social";
 import { errorMessage } from "@/lib/api";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Chip, ErrorView, GradientButton, Icon, IconButton, LoadingView, PageHeader, promptText, StatusPill, usePageGutter } from "@/ui";
+import { AppText, Button, Chip, ErrorView, GradientButton, Icon, IconButton, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 export default function ChatRoomScreen() {
@@ -84,17 +91,6 @@ const OPENERS: Record<"calm" | "open", readonly Msg[]> = {
   ],
 };
 
-function rulesOf(text: string | null): string[] {
-  if (!text) return [];
-  const lines = text.split(/\n+/).map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim()).filter(Boolean);
-  if (lines.length > 1) return lines;
-  return text
-    .split(/\.\s+/)
-    .map((s) => s.trim().replace(/\.$/, ""))
-    .filter(Boolean)
-    .map((s) => `${s}.`);
-}
-
 function Room({ room }: { room: M.ChatRoomDetail }) {
   const { colors, spacing, radius } = useTheme();
   const t = useT();
@@ -110,15 +106,25 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   const members = useChatMembers(slug, room.canRead);
   const join = useJoinRoom(slug);
   const cancelRequest = useLeaveRoom(slug);
+  const leave = useLeaveRoom(slug);
   const panic = usePanic(slug);
+  const block = useBlock();
 
   const [target, setTarget] = useState<TimelineMessage | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<M.ChatMessage | null>(null);
   const [fill, setFill] = useState<{ text: string; n: number } | null>(null);
   const [help, setHelp] = useState<{ open: boolean; result: M.ChatPanicResponse | null; error: string | null }>({ open: false, result: null, error: null });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  // Authors blocked from this screen: hidden at once (the server drops them on the next load / poll).
+  const [blockedNow, setBlockedNow] = useState<ReadonlySet<string>>(() => new Set());
 
-  const rows = useMemo(() => buildTimelineRows(tl.messages, t), [tl.messages, t]);
+  const visible = useMemo(
+    () => (blockedNow.size ? tl.messages.filter((m) => m.isOwn || !m.authorId || !blockedNow.has(m.authorId)) : tl.messages),
+    [tl.messages, blockedNow],
+  );
+  const rows = useMemo(() => buildTimelineRows(visible, t), [visible, t]);
   const listRef = useRef<FlatList<TimelineRow>>(null);
   const send = useCallback(
     (input: SendInput) => {
@@ -152,6 +158,60 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     if (ok) firePanic();
   };
 
+  /* ── block an author ── */
+  const blockAuthor = async (authorId: string, name: string) => {
+    const ok = await confirmAction({
+      title: t("mobile.chat.blockConfirmTitle", "Block {name}?", { name }),
+      message: t("mobile.chat.blockConfirmMessage", "You won't see their messages in chat rooms or anywhere else, and they can't message you. You can unblock them in Settings."),
+      confirmText: t("mobile.chat.block", "Block"),
+      destructive: true,
+    });
+    if (!ok) return;
+    block.mutate(
+      { userId: authorId, block: true },
+      {
+        onSuccess: () => {
+          setBlockedNow((prev) => new Set(prev).add(authorId));
+          toast(t("mobile.chat.blockedToast", "{name} is blocked.", { name }), "success");
+        },
+        onError: (e) => toast(errorMessage(e), "error"),
+      },
+    );
+  };
+
+  /* ── room menu ── */
+  const leaveRoom = async () => {
+    const ok = await confirmAction({
+      title: t("mobile.chat.leaveConfirmTitle", "Leave {name}?", { name: room.name }),
+      message:
+        room.tier === "PUBLIC"
+          ? t("mobile.chat.leaveConfirmPublic", "It leaves “Your rooms” and you stop getting unread counts. You can rejoin any time.")
+          : t("mobile.chat.leaveConfirmPrivate", "You won't be able to read this room until you join again."),
+      confirmText: t("mobile.chat.leave", "Leave"),
+      cancelText: t("mobile.chat.stay", "Stay"),
+      destructive: true,
+    });
+    if (!ok) return;
+    leave.mutate(undefined, {
+      onSuccess: () => {
+        toast(t("mobile.chat.leftRoom", "You left {name}.", { name: room.name }), "success");
+        if (router.canGoBack()) router.back();
+        else router.replace("/chatrooms");
+      },
+    });
+  };
+
+  const menuActions: SheetAction[] = [
+    { label: t("mobile.chat.menuRules", "Room rules & info"), icon: "info-outline", onPress: () => setRulesOpen(true) },
+    { label: t("mobile.chat.menuWhosHere", "Who's here"), hint: memberCount(t, room.memberCount), icon: "groups", onPress: () => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } }) },
+    { label: t("mobile.chat.menuCrisisHelp", "Crisis help"), hint: t("mobile.chat.needHelpNowHint", "Alerts the room's moderators and shows crisis lines"), icon: "support-agent", onPress: () => void askForHelp() },
+    ...(room.isMember
+      ? [{ label: t("mobile.chat.leaveRoom", "Leave room"), icon: "logout" as const, destructive: true, onPress: () => void leaveRoom() }]
+      : room.requestPending
+        ? [{ label: t("mobile.chat.cancelRequest", "Cancel request"), icon: "close" as const, destructive: true, onPress: () => cancelRequest.mutate() }]
+        : []),
+  ];
+
   /* ── message actions ── */
   const actionsFor = (m: TimelineMessage): MessageAction[] => {
     if (m.local) {
@@ -164,6 +224,19 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     }
     const list: MessageAction[] = [];
     if (showComposer) list.push({ key: "reply", label: t("mobile.chat.reply", "Reply"), icon: "reply", onPress: () => setReplyTo(m) });
+    if (m.body) {
+      const body = m.body;
+      list.push({
+        key: "copy",
+        label: t.msg(copyLabel),
+        icon: "content-copy",
+        onPress: () =>
+          void copyText(body).then((r) => {
+            if (r === "copied") toast(t("mobile.chat.copied", "Copied to clipboard."), "success");
+            else if (r === "failed") toast(t("mobile.chat.copyFailed", "Couldn't copy that message."), "error");
+          }),
+      });
+    }
     if (!m.isOwn && !m.isAnonymous && m.authorId) {
       const id = m.authorId;
       list.push({ key: "profile", label: t("mobile.chat.viewProfile", "View {name}'s profile", { name: m.authorName }), icon: "person-outline", onPress: () => router.push({ pathname: "/u/[id]", params: { id } }) });
@@ -196,6 +269,19 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
       });
     } else {
       list.push({ key: "report", label: t("mobile.chat.report", "Report"), hint: t("mobile.chat.reportHint", "Privately flag it for the team"), icon: "flag", destructive: true, onPress: () => setReportId(m.id) });
+      // Never offered on anonymous posts: blocking would reveal who wrote it.
+      if (!m.isAnonymous && m.authorId) {
+        const authorId = m.authorId;
+        const name = m.authorName;
+        list.push({
+          key: "block",
+          label: t("mobile.chat.blockAuthor", "Block {name}", { name }),
+          hint: t("mobile.chat.blockAuthorHint", "Hide their messages everywhere; they can't message you"),
+          icon: "block",
+          destructive: true,
+          onPress: () => void blockAuthor(authorId, name),
+        });
+      }
     }
     if (room.isModerator) {
       list.push({ key: "pin", label: m.isPinned ? t("mobile.chat.unpin", "Unpin") : t("mobile.chat.pinToTop", "Pin to the top"), icon: "push-pin", moderator: true, onPress: () => void tl.moderate(m.id, m.isPinned ? "unpin" : "pin") });
@@ -250,7 +336,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   /* ── body ── */
   let body: React.ReactNode;
   if (!room.canRead) {
-    const rules = rulesOf(room.rulesText);
+    const rules = roomRules(room.rulesText);
     body = (
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: spacing.xxl, gap: spacing.lg }}>
         <View style={{ alignItems: "center", gap: spacing.sm, paddingTop: spacing.md }}>
@@ -437,27 +523,30 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         title={roomTitle(room)}
         subtitle={subtitle}
         right={
-          <View>
-            <IconButton
-              icon="groups"
-              label={
-                room.pendingRequests
-                  ? t.plural(
-                      "mobile.chat.whosHereRequestsA11y",
-                      room.pendingRequests,
-                      { one: "Who's here, {members}. {count} join request waiting", other: "Who's here, {members}. {count} join requests waiting" },
-                      { members: memberLabel },
-                    )
-                  : t("mobile.chat.whosHereA11y", "Who's here, {members}", { members: memberLabel })
-              }
-              tone="glass"
-              onPress={() => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } })}
-            />
-            {room.pendingRequests ? (
-              <View pointerEvents="none" style={{ position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: statusColors.warning }}>
-                <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "800", color: colors.onHero }}>{room.pendingRequests > 99 ? "99+" : room.pendingRequests}</AppText>
-              </View>
-            ) : null}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+            <View>
+              <IconButton
+                icon="groups"
+                label={
+                  room.pendingRequests
+                    ? t.plural(
+                        "mobile.chat.whosHereRequestsA11y",
+                        room.pendingRequests,
+                        { one: "Who's here, {members}. {count} join request waiting", other: "Who's here, {members}. {count} join requests waiting" },
+                        { members: memberLabel },
+                      )
+                    : t("mobile.chat.whosHereA11y", "Who's here, {members}", { members: memberLabel })
+                }
+                tone="glass"
+                onPress={() => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } })}
+              />
+              {room.pendingRequests ? (
+                <View pointerEvents="none" style={{ position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: statusColors.warning }}>
+                  <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "800", color: colors.onHero }}>{room.pendingRequests > 99 ? "99+" : room.pendingRequests}</AppText>
+                </View>
+              ) : null}
+            </View>
+            <IconButton icon="more-vert" label={t("mobile.chat.roomMenuA11y", "Room menu: rules, crisis help, leave")} tone="glass" onPress={() => setMenuOpen(true)} />
           </View>
         }
       >
@@ -533,6 +622,8 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         onClose={() => setReportId(null)}
         onSubmit={(b) => (reportId ? tl.report(reportId, b.reason, b.notes) : Promise.reject(new Error("No message")))}
       />
+      <ActionSheet visible={menuOpen} title={roomTitle(room)} actions={menuActions} onClose={() => setMenuOpen(false)} />
+      <RoomRulesSheet room={room} visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       <CrisisHelpSheet visible={help.open} result={help.result} error={help.error} onRetry={firePanic} onClose={() => setHelp((h) => ({ ...h, open: false }))} />
     </KeyboardAvoidingView>
   );

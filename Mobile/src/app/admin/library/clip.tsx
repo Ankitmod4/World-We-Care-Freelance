@@ -13,6 +13,7 @@ import {
   useEditForm,
   waitForVideo,
 } from "@/features/admin";
+import { VideoPlayer } from "@/features/content";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
@@ -113,7 +114,7 @@ export default function ClipEditor() {
     ? t("mobile.admin.libraryClipNeedTitle", "Add a title.")
     : f.kind === "EMBED" && !EMBED_RE.test(f.embedUrl)
       ? t("mobile.admin.libraryClipNeedLink", "Paste a YouTube, Vimeo, Loom, Dailymotion, Spotify or SoundCloud link.")
-      : f.kind === "UPLOAD" && isNew && !f.videoAssetId
+      : f.kind === "UPLOAD" && !f.videoAssetId && clip?.kind !== "UPLOAD"
         ? t("mobile.admin.libraryClipNeedUpload", "Upload a video first.")
         : upload
           ? t("mobile.admin.libraryClipWaitProcessing", "Wait for the video to finish processing.")
@@ -151,11 +152,12 @@ export default function ClipEditor() {
       <FormSection step={1} title={t("mobile.admin.librarySectionClip", "The clip")} color={a.strong}>
         <TitleInput
           label={t("mobile.admin.libraryClipTitle", "Title")}
-          placeholder={t("mobile.admin.libraryClipTitlePlaceholder", "Clip title")} value={f.title} onChangeText={(v) => set("title", v)} color={a.color} />
+          placeholder={t("mobile.admin.libraryClipTitlePlaceholder", "Clip title")} value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} color={a.color} />
         <TextField
           label={t("mobile.admin.libraryClipCaption", "Caption")}
           value={f.caption}
           onChangeText={(v) => set("caption", v)}
+          maxLength={4000}
           multiline
           placeholder={t("mobile.admin.libraryOptional", "Optional")}
         />
@@ -163,6 +165,16 @@ export default function ClipEditor() {
       </FormSection>
 
       <FormSection step={2} title={t("mobile.admin.librarySectionVideo", "The video")} color={a.strong}>
+        {clip && !replacingUpload && f.kind === clip.kind && (f.kind === "UPLOAD" || f.embedUrl.trim() === (clip.embedUrl ?? "")) ? (
+          <VideoPlayer
+            videoUrl={clip.videoUrl}
+            embedUrl={clip.embedUrl}
+            posterUrl={clip.posterUrl}
+            aspectRatio={clip.width && clip.height ? clip.width / clip.height : undefined}
+            title={clip.title}
+            color={a.color}
+          />
+        ) : null}
         <SegmentedControl<AdminContent.AdminClipKind>
           options={[
             { value: "EMBED", label: t("mobile.admin.libraryKindLink", "🔗 Link") },

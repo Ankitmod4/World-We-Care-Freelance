@@ -2,12 +2,13 @@ import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { adminKey, humanize, petitionsAdmin, readableDateTime, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { VideoPlayer } from "@/features/content";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, ErrorView, Icon, LoadingView, Page, promptText, StatTile, StatusPill } from "@/ui";
+import { AppText, Button, Card, ErrorView, LoadingView, Markdown, Page, promptText, StatTile, StatusPill } from "@/ui";
 
 export default function PetitionDetail() {
   const { colors, spacing, radius } = useTheme();
@@ -43,7 +44,7 @@ export default function PetitionDetail() {
       confirmText: t("mobile.admin.petitionsReject", "Reject"),
       destructive: true,
     });
-    if (reason !== null) review.mutate({ action: "reject", reason: reason || undefined });
+    if (reason !== null) review.mutate({ action: "reject", reason: reason ? reason.slice(0, 2000) : undefined });
   };
   const close = async () => {
     if (await confirmAction({
@@ -103,22 +104,25 @@ export default function PetitionDetail() {
       ) : null}
 
       {p.video ? (
-        <Card onPress={() => openOnWeb(p.video?.url ?? "")} accessibilityLabel={t("mobile.admin.petitionsPlayVideo", "Play the petition video")} color={a.color}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <Icon name="play-circle-outline" size={28} color={a.text} />
-            <AppText style={{ flex: 1 }}>
-              {p.video.durationSec
-                ? t("mobile.admin.petitionsVideoDuration", "Video · {seconds}s", { seconds: Math.round(p.video.durationSec) })
-                : t("mobile.admin.petitionsVideo", "Video")}
+        <View style={{ gap: spacing.xs }}>
+          <VideoPlayer
+            videoUrl={p.video.url}
+            posterUrl={p.video.posterUrl ?? p.coverUrl}
+            aspectRatio={p.video.width && p.video.height ? p.video.width / p.video.height : undefined}
+            title={p.title}
+            color={a.color}
+          />
+          {p.video.durationSec ? (
+            <AppText variant="caption" tone="muted">
+              {t("mobile.admin.petitionsVideoDuration", "Video · {seconds}s", { seconds: Math.round(p.video.durationSec) })}
             </AppText>
-            <Icon name="open-in-new" size={18} />
-          </View>
-        </Card>
+          ) : null}
+        </View>
       ) : null}
 
       <Card padding={spacing.lg}>
         {p.summary ? <AppText style={{ fontStyle: "italic" }} tone="muted">{p.summary}</AppText> : null}
-        <AppText>{p.body}</AppText>
+        <Markdown text={p.body} color={a.text} />
       </Card>
 
       <Card color={statusColors.danger} tinted>

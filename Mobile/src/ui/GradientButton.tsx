@@ -16,7 +16,7 @@ export interface GradientButtonProps extends Omit<PressableProps, "children"> {
 
 /** Primary call to action (Design.md §5): 14 radius, gradient fill, bold white label, scale on press. */
 export function GradientButton({ title, loading, loadingTitle, icon, gradient, disabled, style, ...rest }: GradientButtonProps) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, motion } = useTheme();
   const isDisabled = disabled || loading;
   const stops = gradient ?? [colors.heroStart, colors.heroEnd];
 
@@ -30,8 +30,8 @@ export function GradientButton({ title, loading, loadingTitle, icon, gradient, d
         {
           borderRadius: radius.lg,
           overflow: "hidden",
-          opacity: isDisabled ? 0.55 : 1,
-          transform: [{ scale: state.pressed && !isDisabled ? 0.98 : 1 }],
+          opacity: isDisabled ? motion.disabledOpacity : 1,
+          transform: [{ scale: state.pressed && !isDisabled ? motion.pressScale.button : 1 }],
         },
         typeof style === "function" ? style(state) : style,
       ]}

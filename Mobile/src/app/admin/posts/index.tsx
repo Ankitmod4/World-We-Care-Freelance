@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { AdminRow, adminKey, postsAdmin, useAdminQuery } from "@/features/admin";
+import { AdminRow, adminKey, postsAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { Chip, EmptyState, ErrorView, LoadingView, Pager, PageList, SearchField, StatTile, StatusPill } from "@/ui";
+import { Button, Chip, EmptyState, ErrorView, LoadingView, Pager, PageList, promptText, SearchField, StatTile, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 const FILTERS: readonly { value: AdminCore.AdminPostStatusFilter; label: Msg }[] = [
@@ -28,6 +28,15 @@ export default function AdminPosts() {
   const list = useAdminQuery(adminKey("posts", q.trim(), status, featured ? "featured" : "", page), () =>
     postsAdmin.list({ q: q.trim() || undefined, status, featured: featured ? "1" : undefined, page, perPage: 20 }),
   );
+  // Quick moderation from the list (same POST /posts/[id]/action as the detail screen).
+  const act = useAdminMutation(({ id, b }: { id: string; b: AdminCore.AdminPostActionRequest }) => postsAdmin.action(id, b), {
+    success: t("mobile.admin.posts.postUpdated", "Post updated."),
+    invalidate: [["admin", "posts"], ["admin", "posts-stats"], ["admin", "post"]],
+  });
+  const remove = async (id: string) => {
+    const reason = await promptText({ title: t("mobile.admin.posts.removeTitle", "Remove this post?"), message: t("mobile.admin.posts.removeMessage", "It's hidden from the feed and the author sees a “removed” label. Reason (kept for the team):"), confirmText: t("mobile.admin.posts.remove", "Remove"), destructive: true });
+    if (reason !== null) act.mutate({ id, b: { action: "remove", reason: reason || undefined } });
+  };
   const s = stats.data;
   const d = list.data;
 
@@ -77,6 +86,25 @@ export default function AdminPosts() {
           emoji="✍️"
           gradient={[a.color, a.deep]}
           onPress={() => router.push({ pathname: "/admin/posts/[id]", params: { id: p.id } })}
+          actions={
+            <>
+              {p.status === "REMOVED" ? (
+                <Button title={t("mobile.admin.posts.restore", "Restore")} icon="restore" variant="tonal" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => act.mutate({ id: p.id, b: { action: "restore" } })} />
+              ) : p.status === "PENDING" ? (
+                <Button title={t("mobile.admin.posts.approve", "Approve")} icon="check" variant="tonal" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => act.mutate({ id: p.id, b: { action: "restore" } })} />
+              ) : null}
+              {p.status !== "REMOVED" ? <Button title={t("mobile.admin.posts.remove", "Remove")} icon="remove-circle-outline" variant="ghost" size="sm" color={statusColors.danger} disabled={act.isPending} onPress={() => void remove(p.id)} /> : null}
+              <Button
+                title={p.isFeatured ? t("mobile.admin.posts.unfeature", "Unfeature") : t("mobile.admin.posts.feature", "Feature")}
+                icon={p.isFeatured ? "star-outline" : "star"}
+                variant="ghost"
+                size="sm"
+                color={a.text}
+                disabled={act.isPending}
+                onPress={() => act.mutate({ id: p.id, b: { action: p.isFeatured ? "unfeature" : "feature" } })}
+              />
+            </>
+          }
         />
       )}
       ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
