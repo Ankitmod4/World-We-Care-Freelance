@@ -106,6 +106,15 @@ export default function GratitudeDetailScreen() {
             const r = await gratitudeApi.comment(id, { body, isAnonymous, parentId: parentId ?? undefined });
             await refresh(r.commentCount);
           }}
+          onReport={async (cid, b) => {
+            try {
+              return await gratitudeApi.reportComment(cid, b);
+            } catch (err) {
+              // 404 = deleted meanwhile: reload drops it from the list.
+              if (isApiError(err) && err.status === 404) void comments.refetch();
+              throw err;
+            }
+          }}
           onDelete={async (cid) => {
             const r = await gratitudeApi.removeComment(cid);
             await refresh(r.commentCount);

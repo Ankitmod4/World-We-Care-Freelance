@@ -11,7 +11,7 @@ import { checkVideoLimits, isUploadAborted, pickMemberVideo, uploadMemberVideo, 
 import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, statusColors, useTheme } from "@/theme";
+import { alpha, statusColors, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Icon } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
@@ -44,6 +44,7 @@ function converting(t: TFunction, s: number | null) {
 
 export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color, textColor }: GratitudeVideoFieldProps) {
   const { colors, spacing, radius } = useTheme();
+  const statusText = useStatusColors().text;
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const poll = useRef<{ cancelled: boolean } | null>(null);
@@ -160,7 +161,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
             <Icon name="play-arrow" size={30} color={colors.onHero} />
           </View>
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText variant="caption" style={{ color: statusColors.success, fontWeight: "700" }}>
+            <AppText variant="caption" style={{ color: statusText.success, fontWeight: "700" }}>
               {t("mobile.media.ready", "✓ Ready")}
             </AppText>
           </View>
@@ -173,7 +174,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
   if (phase.kind === "failed") {
     return (
       <View style={[box, { padding: spacing.md, gap: spacing.sm, borderColor: alpha(statusColors.danger, "66"), backgroundColor: alpha(statusColors.danger, "0F") }]}>
-        <AppText variant="label" style={{ color: statusColors.danger, fontWeight: "700" }}>
+        <AppText variant="label" style={{ color: statusText.danger, fontWeight: "700" }}>
           {t("mobile.media.videoFailedTitle", "That video didn't work")}
         </AppText>
         <AppText variant="caption">{phase.error}</AppText>

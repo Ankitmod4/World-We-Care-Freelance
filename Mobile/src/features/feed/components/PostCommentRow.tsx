@@ -8,7 +8,7 @@ import { router } from "expo-router";
 import { ReactionButton, useOptimisticReaction, type ReactionState } from "@/features/content";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { useArea, useTheme } from "@/theme";
+import { hitSlopFor, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Icon, RichText } from "@/ui";
 import type { Content as C, Feed } from "@/types/api-types";
 import { feedApi } from "../api/feed-api";
@@ -95,6 +95,7 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
                     ? t("mobile.feed.translatedShowOriginalA11y", "Translated to {language}. Show original", { language: tr.localeName })
                     : t("mobile.feed.translateTo", "Translate to {language}", { language: tr.localeName })
                 }
+                hitSlop={{ top: hitSlopFor(32), bottom: hitSlopFor(32), left: spacing.xxs, right: spacing.xxs }}
                 style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 32, paddingHorizontal: spacing.xs }}
               >
                 {tr.pending ? <ActivityIndicator size="small" color={a.color} /> : <Icon name="translate" size={14} color={a.text} />}

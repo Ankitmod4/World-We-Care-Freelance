@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n";
 import { useTheme, type AreaPalette } from "@/theme";
-import { AppText, Button } from "@/ui";
+import { AppText, Emoji, Button } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { libraryApi } from "../api";
 import { compact } from "../format";
@@ -66,12 +66,12 @@ export const LibraryThemeCard = memo(function LibraryThemeCard({ theme, palette,
         accessibilityHint={t("mobile.library.opensTheme", "Opens the theme")}
         style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
       >
-        <Cover uri={theme.coverUrl} emoji={emoji} palette={palette} aspectRatio={16 / 8} rounded={0}>
+        <Cover uri={theme.coverUrl} emoji={emoji} palette={palette} aspectRatio={16 / 8} rounded={0} thumb>
           {theme.coverUrl ? (
             <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface }}>
-              <AppText style={{ fontSize: 22, lineHeight: 28 }} accessibilityElementsHidden importantForAccessibility="no">
+              <Emoji size={22}>
                 {emoji}
-              </AppText>
+              </Emoji>
             </View>
           ) : null}
         </Cover>

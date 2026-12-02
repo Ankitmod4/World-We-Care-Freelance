@@ -2130,6 +2130,236 @@
     "context": "mobile:src/app/admin/chat/index.tsx"
   },
   {
+    "key": "mobile.admin.commentReports.anonymousAuthor",
+    "english": "{name} (anonymous)",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.authorWrote",
+    "english": "{name} wrote:",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.closedBy",
+    "english": "Closed by {name} {ago}",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.commentGone",
+    "english": "The comment no longer exists.",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.countDismissed.one",
+    "english": "{count} dismissed report",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.countDismissed.other",
+    "english": "{count} dismissed reports",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.countOpen.one",
+    "english": "{count} open report",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.countOpen.other",
+    "english": "{count} open reports",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.countResolved.one",
+    "english": "{count} resolved report",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.countResolved.other",
+    "english": "{count} resolved reports",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.dismiss",
+    "english": "Dismiss",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.dismissTitle",
+    "english": "Dismiss this report?",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.dismissedToast",
+    "english": "Report dismissed",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.emptyMessage",
+    "english": "When members flag an article, library or gratitude comment, it shows up here.",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.emptyOpen",
+    "english": "No open reports",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.emptyOther",
+    "english": "Nothing here",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.filterDismissed",
+    "english": "Dismissed",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.filterOpen",
+    "english": "Open",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.filterResolved",
+    "english": "Resolved",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.filterWithCount",
+    "english": "{label} · {count}",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindAll",
+    "english": "All",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindArticle",
+    "english": "Articles",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindClip",
+    "english": "Library",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindFilterA11y",
+    "english": "Comment type",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindGratitude",
+    "english": "Gratitude",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.noteMessage",
+    "english": "Note for the team (optional). The reporter isn't notified.",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.onTarget",
+    "english": "On: {title}",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.open",
+    "english": "Open",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.openA11y",
+    "english": "Open where the comment was posted",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.remove",
+    "english": "Remove",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.removeAndResolve",
+    "english": "Remove comment & resolve",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.removeGratitudeMessage",
+    "english": "Gratitude comments are deleted, with their replies. Note for the team (optional); the reporter isn't notified.",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.removeTitle",
+    "english": "Remove the comment and resolve?",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.removedToast",
+    "english": "Comment removed and report resolved ✅",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.reportedBy",
+    "english": "{ago} · by {name}",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.reportedByMember",
+    "english": "{ago} · by a member",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.reporterNote",
+    "english": "Reporter: “{note}”",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.resolution",
+    "english": "{name}: {resolution}",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.resolutionByAdmin",
+    "english": "An admin: {resolution}",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.resolve",
+    "english": "Resolve",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.resolveA11y",
+    "english": "Resolve and keep the comment",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.resolveTitle",
+    "english": "Resolve and keep the comment?",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.resolvedToast",
+    "english": "Report resolved ✅",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.selfHarmWarning",
+    "english": "Possible self-harm — check on this first",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.subtitle",
+    "english": "Flagged article, library and gratitude comments",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.title",
+    "english": "Comment reports 🚩",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
     "key": "mobile.admin.copied",
     "english": "Copied.",
     "context": "mobile:src/features/admin/components/OneTimeSecret.tsx"
@@ -3070,6 +3300,11 @@
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
+    "key": "mobile.admin.eventsNeedStart",
+    "english": "Pick when it starts.",
+    "context": "mobile:src/app/admin/events/[id].tsx"
+  },
+  {
     "key": "mobile.admin.eventsNeedTitle",
     "english": "Add a title.",
     "context": "mobile:src/app/admin/events/[id].tsx"
@@ -3270,8 +3505,8 @@
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
-    "key": "mobile.admin.eventsTimezoneHintTyped",
-    "english": "Start and end are typed in this zone and shown to members in it. This device is {tz}.",
+    "key": "mobile.admin.eventsTimezoneHintPicked",
+    "english": "Start and end are set in this zone and shown to members in it. This device is {tz}.",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3880,6 +4115,11 @@
     "context": "mobile:src/app/admin/heroes/[id].tsx (+1)"
   },
   {
+    "key": "mobile.admin.heroesBackToList",
+    "english": "Go to town heroes",
+    "context": "mobile:src/app/admin/heroes/[id].tsx"
+  },
+  {
     "key": "mobile.admin.heroesCategory",
     "english": "Category",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
@@ -4018,6 +4258,16 @@
     "key": "mobile.admin.heroesNominatedByAnon",
     "english": "nominated by {name} (anonymous)",
     "context": "mobile:src/app/admin/heroes/index.tsx"
+  },
+  {
+    "key": "mobile.admin.heroesNotFoundMessage",
+    "english": "It may have been deleted. The list shows every nomination that's left.",
+    "context": "mobile:src/app/admin/heroes/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.heroesNotFoundTitle",
+    "english": "This nomination isn't here",
+    "context": "mobile:src/app/admin/heroes/[id].tsx"
   },
   {
     "key": "mobile.admin.heroesNotSet",
@@ -4250,6 +4500,11 @@
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
+    "key": "mobile.admin.home.queueCommentReports",
+    "english": "Reported comments",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
     "key": "mobile.admin.home.queueEvents",
     "english": "Events",
     "context": "mobile:src/app/admin/index.tsx"
@@ -4447,6 +4702,16 @@
   {
     "key": "mobile.admin.home.tile.chatRoomsHint",
     "english": "Rooms, members, messages",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.tile.commentReports",
+    "english": "Comment reports",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.tile.commentReportsHint",
+    "english": "Article, library & gratitude comments",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -10830,6 +11095,11 @@
     "context": "mobile:src/app/verify-email.tsx"
   },
   {
+    "key": "mobile.auth.notFoundHint",
+    "english": "The link may be old, or the page has moved.",
+    "context": "mobile:src/app/+not-found.tsx"
+  },
+  {
     "key": "mobile.auth.notFoundMessage",
     "english": "This screen doesn't exist.",
     "context": "mobile:src/app/+not-found.tsx"
@@ -12942,7 +13212,7 @@
   {
     "key": "mobile.common.cancel",
     "english": "Cancel",
-    "context": "mobile:src/app/(app)/money/methods.tsx (+12)"
+    "context": "mobile:src/app/(app)/money/methods.tsx (+13)"
   },
   {
     "key": "mobile.common.errorGeneric",
@@ -12983,6 +13253,11 @@
     "key": "mobile.content.cancelReplyA11y",
     "english": "Cancel the reply to {name}",
     "context": "mobile:src/features/content/components/CommentThread.tsx"
+  },
+  {
+    "key": "mobile.content.chipEmpty",
+    "english": "{name} · {empty}",
+    "context": "mobile:src/features/content/components/Cover.tsx"
   },
   {
     "key": "mobile.content.chooseReaction",
@@ -13110,6 +13385,16 @@
     "context": "mobile:src/features/content/components/CommentThread.tsx"
   },
   {
+    "key": "mobile.content.railError",
+    "english": "Couldn't load this right now.",
+    "context": "mobile:src/features/content/components/Rail.tsx"
+  },
+  {
+    "key": "mobile.content.railErrorRetry",
+    "english": "Couldn't load this right now. Tap to try again.",
+    "context": "mobile:src/features/content/components/Rail.tsx"
+  },
+  {
     "key": "mobile.content.react",
     "english": "React",
     "context": "mobile:src/features/content/components/Reactions.tsx"
@@ -13192,6 +13477,26 @@
   {
     "key": "mobile.content.replyingTo",
     "english": "Replying to {name}",
+    "context": "mobile:src/features/content/components/CommentThread.tsx"
+  },
+  {
+    "key": "mobile.content.report",
+    "english": "Report",
+    "context": "mobile:src/features/content/components/CommentThread.tsx"
+  },
+  {
+    "key": "mobile.content.reportCommentA11y",
+    "english": "Report {name}'s comment",
+    "context": "mobile:src/features/content/components/CommentThread.tsx"
+  },
+  {
+    "key": "mobile.content.reportCommentHint",
+    "english": "Private — the author isn't told who reported",
+    "context": "mobile:src/features/content/components/CommentThread.tsx"
+  },
+  {
+    "key": "mobile.content.reportUnavailable",
+    "english": "This comment can't be reported right now.",
     "context": "mobile:src/features/content/components/CommentThread.tsx"
   },
   {
@@ -13612,11 +13917,6 @@
   {
     "key": "mobile.events.coverLabel",
     "english": "Cover photo",
-    "context": "mobile:src/app/(app)/events/new.tsx"
-  },
-  {
-    "key": "mobile.events.dateFormatError",
-    "english": "Use YYYY-MM-DD HH:mm",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
@@ -14118,11 +14418,6 @@
     "key": "mobile.events.shareEvent",
     "english": "Share this event",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
-  },
-  {
-    "key": "mobile.events.startsExample",
-    "english": "e.g. 2026-12-14 18:30",
-    "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
     "key": "mobile.events.startsLabel",
@@ -22375,9 +22670,69 @@
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
+    "key": "mobile.progress.badgeCrisisResponderDesc",
+    "english": "You replied in a crisis room.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeCrisisResponderName",
+    "english": "There at 2am",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
     "key": "mobile.progress.badgeEarnedA11y",
     "english": "{name}. {description}. Earned",
     "context": "mobile:src/app/(app)/progress/index.tsx"
+  },
+  {
+    "key": "mobile.progress.badgeFirstEntryDesc",
+    "english": "You wrote your first private journal entry.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeFirstEntryName",
+    "english": "First words",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeFirstPostDesc",
+    "english": "Your first post in the community.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeFirstPostName",
+    "english": "Said hello",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeFirstReplyDesc",
+    "english": "You answered somebody.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeFirstReplyName",
+    "english": "First reply",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeGaveDesc",
+    "english": "You supported a cause with a donation.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeGaveName",
+    "english": "Gave",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeGrateful10Desc",
+    "english": "Ten posts on the gratitude wall.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeGrateful10Name",
+    "english": "Ten gratitudes",
+    "context": "mobile:src/features/progress/index.ts"
   },
   {
     "key": "mobile.progress.badgeGroupAction",
@@ -22400,9 +22755,99 @@
     "context": "mobile:src/features/progress/index.ts"
   },
   {
+    "key": "mobile.progress.badgeHeroSpotterDesc",
+    "english": "A Town Hero you nominated was published.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeHeroSpotterName",
+    "english": "Hero spotter",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeJournal30Desc",
+    "english": "Thirty entries in your journal.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeJournal30Name",
+    "english": "Thirty entries",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
     "key": "mobile.progress.badgeNotEarnedA11y",
     "english": "{name}. {description}. Not earned yet",
     "context": "mobile:src/app/(app)/progress/index.tsx"
+  },
+  {
+    "key": "mobile.progress.badgeOpenedUpDesc",
+    "english": "You shared something from your journal.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeOpenedUpName",
+    "english": "Opened up",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgePetitionStarterDesc",
+    "english": "You started a petition.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgePetitionStarterName",
+    "english": "Asked for change",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeShowedUpDesc",
+    "english": "You said yes to a real event.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeShowedUpName",
+    "english": "Showed up",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeSober30Desc",
+    "english": "Thirty days on your sobriety streak.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeSober30Name",
+    "english": "Thirty days",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeSober365Desc",
+    "english": "A full year sober.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeSober365Name",
+    "english": "A year",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeSober90Desc",
+    "english": "Ninety days. That is a season of your life.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeSober90Name",
+    "english": "Ninety days",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeStartedAgainDesc",
+    "english": "You reset a streak and kept going. That is the hard part.",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.badgeStartedAgainName",
+    "english": "Started again",
+    "context": "mobile:src/features/progress/index.ts"
   },
   {
     "key": "mobile.progress.badges",
@@ -24182,12 +24627,107 @@
   {
     "key": "mobile.ui.close",
     "english": "Close",
-    "context": "mobile:src/ui/SelectField.tsx"
+    "context": "mobile:src/app/admin/categories/[kind].tsx (+7)"
   },
   {
     "key": "mobile.ui.comingSoon",
     "english": "Coming soon. Spec: {doc}",
     "context": "mobile:src/ui/StateViews.tsx"
+  },
+  {
+    "key": "mobile.ui.dtClear",
+    "english": "Clear",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtClearA11y",
+    "english": "Clear {label}",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtDayPeriod",
+    "english": "AM or PM",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtDone",
+    "english": "Done",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtHour",
+    "english": "Hour",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtHourDown",
+    "english": "Earlier hour",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtHourUp",
+    "english": "Later hour",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtInZone",
+    "english": "Times in {zone}",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtMinute",
+    "english": "Minute",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtMinuteDown",
+    "english": "Earlier minute",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtMinuteUp",
+    "english": "Later minute",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtNextMonth",
+    "english": "Next month",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtPickDate",
+    "english": "Pick a date",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtPickDateTime",
+    "english": "Pick a date and time",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtPickTime",
+    "english": "Pick a time",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtPrevMonth",
+    "english": "Previous month",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtTodayA11y",
+    "english": "{date}, today",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtTooEarly",
+    "english": "Pick something from {min} on.",
+    "context": "mobile:src/ui/DateTimeField.tsx"
+  },
+  {
+    "key": "mobile.ui.dtTooLate",
+    "english": "Pick something up to {max}.",
+    "context": "mobile:src/ui/DateTimeField.tsx"
   },
   {
     "key": "mobile.ui.errorTitle",
@@ -24253,6 +24793,16 @@
     "key": "mobile.ui.previous",
     "english": "Previous",
     "context": "mobile:src/ui/Pager.tsx"
+  },
+  {
+    "key": "mobile.ui.promptCount",
+    "english": "{count}/{max}",
+    "context": "mobile:src/ui/PromptDialog.tsx"
+  },
+  {
+    "key": "mobile.ui.promptMaxA11y",
+    "english": "Up to {max} characters",
+    "context": "mobile:src/ui/PromptDialog.tsx"
   },
   {
     "key": "mobile.ui.required",

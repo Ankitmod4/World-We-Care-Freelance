@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Checkbox, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { AppText, Button, Card, Checkbox, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 /** Server rules (town-heroes.ts nominateHero). */
@@ -28,9 +28,9 @@ function Success({ hero, onAnother }: { hero: PM.TownHero; onAnother: () => void
       onBack={() => router.replace("/town-heroes")}
     >
       <Card color={a.color} tinted padding={spacing.xl}>
-        <AppText style={{ fontSize: 48, lineHeight: 58, textAlign: "center" }} accessibilityElementsHidden importantForAccessibility="no">
+        <Emoji size="xxl" style={{ textAlign: "center" }}>
           🦸💛
-        </AppText>
+        </Emoji>
         <AppText variant="section" align="center">
           {t("mobile.heroes.sentInReview", "{name} is in review", { name: hero.heroName })}
         </AppText>

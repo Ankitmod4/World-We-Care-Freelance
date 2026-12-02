@@ -13,9 +13,10 @@ import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { openWebPath } from "@/lib/utils/web-path";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import {
   AppText,
+  Emoji,
   Avatar,
   Button,
   Card,
@@ -27,9 +28,11 @@ import {
   LoadingView,
   Markdown,
   Page,
+  ProgressBar,
   SectionHeader,
   StatusPill,
   StickyBar,
+  usePageGutter,
   type IconName,
 } from "@/ui";
 import type { Content } from "@/types/api-types";
@@ -60,20 +63,14 @@ function Essential({ icon, value, sub, children }: { icon: IconName; value: stri
 
 /** Capacity bar: green under 70 %, amber to 90 %, red above (Design.md §11). */
 function CapacityBar({ count, capacity }: { count: number; capacity: number }) {
-  const { colors, radius } = useTheme();
   const t = useT();
   const pct = Math.min(1, capacity > 0 ? count / capacity : 0);
-  const color = pct < 0.7 ? statusColors.success : pct < 0.9 ? statusColors.warning : statusColors.danger;
   return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
+    <ProgressBar
+      value={pct}
+      height={8}
       accessibilityLabel={t("mobile.events.placesTaken", "{count} of {capacity} places taken", { count: t.number(count), capacity: t.number(capacity) })}
-      accessibilityValue={{ min: 0, max: capacity, now: Math.min(count, capacity) }}
-      style={{ height: 8, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}
-    >
-      <View style={{ width: `${Math.round(pct * 100)}%`, height: "100%", backgroundColor: color, borderRadius: radius.pill }} />
-    </View>
+    />
   );
 }
 
@@ -110,7 +107,9 @@ function AttendeeStack({ attendees, total }: { attendees: Content.EventAttendee[
 }
 
 function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventDetailResponse; refreshing: boolean; onRefresh: () => void }) {
-  const { colors, spacing, radius, typography } = useTheme();
+  const { colors, spacing, radius } = useTheme();
+  const statusText = useStatusColors().text;
+  const gutter = usePageGutter();
   const t = useT();
   const a = useArea("events");
   const qc = useQueryClient();
@@ -205,9 +204,9 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
           accessibilityRole="alert"
           style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(statusColors.danger, "1F"), borderWidth: 1, borderColor: alpha(statusColors.danger, "55") }}
         >
-          <Icon name="event-busy" size={22} color={statusColors.danger} />
+          <Icon name="event-busy" size={22} color={statusText.danger} />
           <View style={{ flex: 1 }}>
-            <AppText variant="label" style={{ color: statusColors.danger, fontWeight: "700" }}>
+            <AppText variant="label" style={{ color: statusText.danger, fontWeight: "700" }}>
               {t("mobile.events.cancelledTitle", "This event was cancelled")}
             </AppText>
             <AppText variant="caption" tone="muted">
@@ -233,7 +232,9 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
 
       {e.summary ? (
         <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-          <AppText style={{ ...typography.body, fontStyle: "italic", color: colors.textMuted }}>{e.summary}</AppText>
+          <AppText variant="lede" tone="muted">
+            {e.summary}
+          </AppText>
         </View>
       ) : null}
 
@@ -304,9 +305,9 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       {e.room ? (
         <Card color={a.color} tinted onPress={() => openWebPath(`/chatrooms/${e.room?.slug ?? ""}`)} accessibilityLabel={t("mobile.events.joinChatA11y", "Join the chat: {name}", { name: e.room.name })}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <AppText style={{ fontSize: 26, lineHeight: 32 }} accessibilityElementsHidden importantForAccessibility="no">
+            <Emoji size="lg">
               💬
-            </AppText>
+            </Emoji>
             <View style={{ flex: 1 }}>
               <AppText variant="cardTitle">{t("mobile.events.joinChat", "Join the chat")}</AppText>
               <AppText variant="caption" tone="muted" numberOfLines={1}>
@@ -386,7 +387,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       {e.photos?.length ? (
         <View style={{ gap: spacing.md }}>
           <SectionHeader title={t("mobile.events.photosCount", "📸 Photos · {count}", { count: e.photos.length })} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: spacing.md, paddingHorizontal: gutter }}>
             {e.photos.map((p, i) => {
               const src = mediaUrl(p.url);
               return src ? (

@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import { Cover } from "@/features/content";
 import { PostCard } from "@/features/feed";
 import { useSavedArticles, useSavedClips, useSavedPosts } from "@/features/saved";
 import { useT } from "@/lib/i18n";
-import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { areas, useArea, useTheme } from "@/theme";
 import { AppText, Card, EmptyState, ErrorView, Icon, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
@@ -14,17 +12,10 @@ import type { Account } from "@/types/api-types";
 
 type Tab = "posts" | "articles" | "clips";
 
-/** Thumbnail: the photo, or gradient art with the emoji (Design.md §7 "missing photo"). */
+/** Thumbnail (small `-thumb` image, falling back to the full one), or gradient art with the emoji (Design.md §7 "missing photo"). */
 function Thumb({ uri, emoji, colors: stops }: { uri: string | null; emoji: string; colors: readonly [string, string] }) {
   const { radius } = useTheme();
-  const src = mediaUrl(uri);
-  const box = { width: 84, height: 84, borderRadius: radius.md, overflow: "hidden" as const };
-  if (src) return <Image source={src} style={box} contentFit="cover" cachePolicy="memory-disk" />;
-  return (
-    <LinearGradient colors={[stops[0], stops[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, { alignItems: "center", justifyContent: "center" }]}>
-      <AppText style={{ fontSize: 30, lineHeight: 36 }}>{emoji}</AppText>
-    </LinearGradient>
-  );
+  return <Cover uri={uri} emoji={emoji} palette={{ color: stops[0], deep: stops[1] }} size={84} rounded={radius.md} thumb />;
 }
 
 function ArticleRow({ article }: { article: Account.AccountSavedArticle }) {

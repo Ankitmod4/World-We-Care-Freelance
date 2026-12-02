@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Animated, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
+import { useArea, useReducedMotion, useTheme } from "@/theme";
 import { AppText } from "@/ui";
 
 /** "Ben is typing…" with three softly fading dots (still when Reduce Motion is on). */
@@ -9,12 +9,8 @@ export function TypingBubble({ name }: { name: string }) {
   const { colors, spacing, radius } = useTheme();
   const t = useT();
   const a = useArea("messages");
-  const [reduce, setReduce] = useState(false);
+  const reduce = useReducedMotion();
   const dots = useRef([new Animated.Value(0.3), new Animated.Value(0.3), new Animated.Value(0.3)]).current;
-
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => undefined);
-  }, []);
 
   useEffect(() => {
     if (reduce) {

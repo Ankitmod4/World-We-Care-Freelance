@@ -21,7 +21,7 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SectionHeader, StatTile, TextField, toast } from "@/ui";
+import { AppText, Button, Card, Emoji, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SectionHeader, StatTile, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: boolean; onPress: () => void }) {
@@ -55,9 +55,7 @@ function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: 
         transform: [{ scale: pressed ? 0.985 : 1 }],
       })}
     >
-      <AppText style={{ fontSize: 20, lineHeight: 26 }} accessibilityElementsHidden importantForAccessibility="no">
-        {meta.emoji}
-      </AppText>
+      <Emoji size="md">{meta.emoji}</Emoji>
       <View style={{ flex: 1 }}>
         <AppText variant="label" numberOfLines={1}>
           {m.label ?? m.typeLabel}
@@ -270,7 +268,7 @@ export default function WithdrawScreen() {
             ))}
             <View style={{ flexDirection: "row", justifyContent: "space-between" }} accessible accessibilityLabel={t("mobile.money.youReceiveA11y", "You receive {amount}", { amount: money(Math.max(0, netCents), cur) })}>
               <AppText variant="label">{t("mobile.money.youReceiveLabel", "You receive")}</AppText>
-              <AppText style={{ fontSize: 18, lineHeight: 23, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>{money(Math.max(0, netCents), cur)}</AppText>
+              <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>{money(Math.max(0, netCents), cur)}</AppText>
             </View>
             <AppText variant="caption" tone="muted">
               {t.plural("mobile.money.holdNote", limits.holdDays, {

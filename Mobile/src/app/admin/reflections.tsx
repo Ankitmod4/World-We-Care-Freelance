@@ -9,6 +9,8 @@ import {
   Button,
   Card,
   Checkbox,
+  dateToWallDay,
+  DateTimeField,
   EmptyState,
   ErrorView,
   GradientButton,
@@ -221,8 +223,13 @@ export default function ReflectionsCalendar() {
       />
 
       <Modal visible={!!editing} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
-        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }} onPress={() => setEditing(null)}>
-          <Pressable onPress={() => undefined} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }}
+          onPress={() => setEditing(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.ui.close", "Close")}
+        >
+          <Pressable onPress={() => undefined} accessible={false} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
             {editing ? (
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -263,7 +270,14 @@ export default function ReflectionsCalendar() {
                   style={{ minHeight: 100, textAlignVertical: "top", paddingVertical: spacing.md }}
                 />
                 {editing.kind === "quote" ? <TextField label={t("mobile.admin.reflections.attribution", "Attribution (optional)")} value={editing.attribution} onChangeText={(v) => setEditing({ ...editing, attribution: v })} placeholder="Maya Angelou" /> : null}
-                <TextField label={t("mobile.admin.reflections.day", "Day (UTC)")} value={editing.date} onChangeText={(v) => setEditing({ ...editing, date: v })} placeholder="YYYY-MM-DD" maxLength={10} keyboardType="numbers-and-punctuation" leading={<Icon name="event" size={20} />} />
+                <DateTimeField
+                  label={t("mobile.admin.reflections.day", "Day (UTC)")}
+                  mode="date"
+                  timeZone="UTC"
+                  value={DATE_RE.test(editing.date) ? new Date(`${editing.date}T00:00:00Z`) : null}
+                  onChange={(d) => setEditing({ ...editing, date: d ? dateToWallDay(d, "UTC") : "" })}
+                  color={a.strong}
+                />
                 <Checkbox checked={editing.isActive} onChange={(c) => setEditing({ ...editing, isActive: c })} label={t("mobile.admin.reflections.showOnDay", "Show it on that day")} />
                 {blocker ? (
                   <AppText variant="caption" tone="danger">

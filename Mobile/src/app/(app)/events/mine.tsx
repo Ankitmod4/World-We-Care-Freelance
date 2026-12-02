@@ -4,33 +4,35 @@ import { router } from "expo-router";
 import { useMyEvents } from "@/features/content";
 import { EventCard, EventRow } from "@/features/content/components/EventCard";
 import { msg, useT, type Msg } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useStatusColors, useTheme, type statusColors } from "@/theme";
 import { AppText, EmptyState, ErrorView, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
 import type { Content } from "@/types/api-types";
 
 type Tab = "hosting" | "going";
 
-const STATUS: Record<Content.EventStatus, { label: Msg; color: string; hint: Msg }> = {
-  PENDING: { label: msg("mobile.events.statusPending", "In review"), color: statusColors.warning, hint: msg("mobile.events.statusPendingHint", "A moderator will look at it soon — we'll notify you.") },
-  APPROVED: { label: msg("mobile.events.statusLive", "Live"), color: statusColors.success, hint: msg("mobile.events.statusLiveHint", "It's on the calendar 🎉") },
-  REJECTED: { label: msg("mobile.events.statusRejected", "Not approved"), color: statusColors.danger, hint: msg("mobile.events.statusRejectedHint", "It wasn't approved.") },
-  CANCELLED: { label: msg("mobile.events.cancelled", "Cancelled"), color: statusColors.neutral, hint: msg("mobile.events.statusCancelledHint", "This event was cancelled.") },
+const STATUS: Record<Content.EventStatus, { label: Msg; tone: keyof typeof statusColors; hint: Msg }> = {
+  PENDING: { label: msg("mobile.events.statusPending", "In review"), tone: "warning", hint: msg("mobile.events.statusPendingHint", "A moderator will look at it soon — we'll notify you.") },
+  APPROVED: { label: msg("mobile.events.statusLive", "Live"), tone: "success", hint: msg("mobile.events.statusLiveHint", "It's on the calendar 🎉") },
+  REJECTED: { label: msg("mobile.events.statusRejected", "Not approved"), tone: "danger", hint: msg("mobile.events.statusRejectedHint", "It wasn't approved.") },
+  CANCELLED: { label: msg("mobile.events.cancelled", "Cancelled"), tone: "neutral", hint: msg("mobile.events.statusCancelledHint", "This event was cancelled.") },
 };
 
 function HostedRow({ event }: { event: Content.MyHostedEvent }) {
   const { spacing, radius } = useTheme();
   const t = useT();
+  const status = useStatusColors();
   const s = STATUS[event.status];
+  const fill = status.fill[s.tone];
   const viewable = event.status === "APPROVED" || event.status === "CANCELLED";
   const note = event.status === "REJECTED" && event.rejectionReason ? t("mobile.events.reason", "Reason: {reason}", { reason: event.rejectionReason }) : t.msg(s.hint);
   return (
     <EventRow
       event={event}
       onPress={viewable ? () => router.push(`/events/${event.slug}`) : undefined}
-      pills={<StatusPill label={t.msg(s.label)} color={s.color} />}
+      pills={<StatusPill label={t.msg(s.label)} color={fill} />}
       footer={
-        <View style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: alpha(s.color, "14") }}>
-          <AppText variant="caption" tone="muted" style={event.status === "REJECTED" ? { color: s.color, fontWeight: "600" } : undefined}>
+        <View style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: alpha(fill, "14") }}>
+          <AppText variant="caption" tone="muted" style={event.status === "REJECTED" ? { color: status.text[s.tone], fontWeight: "600" } : undefined}>
             {note}
           </AppText>
         </View>

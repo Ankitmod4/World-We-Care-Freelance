@@ -3,7 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Icon, type IconName } from "@/ui";
+import { AppText, Emoji, Icon, type IconName } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { CHAT_REACTIONS } from "../api";
 
@@ -121,7 +121,7 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
                       transform: [{ scale: pressed ? 0.92 : 1 }],
                     })}
                   >
-                    <AppText style={{ fontSize: 24, lineHeight: 30 }}>{emoji}</AppText>
+                    <Emoji size={24}>{emoji}</Emoji>
                   </Pressable>
                 );
               })}

@@ -1,0 +1,36 @@
+/**
+ * GET /api/admin/comment-reports — reports on article, library-clip and
+ * gratitude comments.
+ *
+ * Query: status=OPEN|RESOLVED|DISMISSED (default OPEN), kind=ARTICLE_COMMENT|
+ * CLIP_COMMENT|GRATITUDE_COMMENT (optional), page (1+), perPage (5..100, default 25).
+ * → { items, total, page, perPage, totalPages, counts: { OPEN, RESOLVED, DISMISSED } }
+ * (counts respect `kind`). Any admin role.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { ReportStatus } from "@prisma/client";
+import { requireAdmin } from "@/lib/admin-auth";
+import { isCommentKind, listCommentReports } from "@/lib/comment-reports";
+
+export const dynamic = "force-dynamic";
+
+const STATUSES: readonly ReportStatus[] = [ReportStatus.OPEN, ReportStatus.RESOLVED, ReportStatus.DISMISSED];
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+  const params = new URL(request.url).searchParams;
+  const statusRaw = (params.get("status") ?? "OPEN").toUpperCase();
+  const status = STATUSES.find((s) => s === statusRaw) ?? ReportStatus.OPEN;
+  const kindRaw = params.get("kind");
+  if (kindRaw && !isCommentKind(kindRaw)) {
+    return NextResponse.json({ error: "Invalid kind" }, { status: 400 });
+  }
+  const result = await listCommentReports({
+    status,
+    kind: kindRaw && isCommentKind(kindRaw) ? kindRaw : undefined,
+    page: Number.parseInt(params.get("page") ?? "1", 10),
+    perPage: Number.parseInt(params.get("perPage") ?? "25", 10),
+  });
+  return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+}

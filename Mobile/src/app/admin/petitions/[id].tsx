@@ -39,6 +39,7 @@ export default function PetitionDetail() {
 
   const reject = async () => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.petitionsRejectTitle", "Why isn't it approved?"),
       message: t("mobile.admin.petitionsRejectMessage", "The creator sees this reason."),
       confirmText: t("mobile.admin.petitionsReject", "Reject"),

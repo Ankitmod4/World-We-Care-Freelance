@@ -16,6 +16,8 @@ export interface PromptOptions {
   destructive?: boolean;
   multiline?: boolean;
   initial?: string;
+  /** Cap the text length and show a "12/2000" counter under the field. */
+  maxLength?: number;
 }
 
 interface PromptState {
@@ -61,9 +63,15 @@ export function PromptHost() {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => done(null)}>
-      <Pressable style={{ flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.lg }} onPress={() => done(null)}>
+      <Pressable
+        style={{ flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.lg }}
+        onPress={() => done(null)}
+        accessibilityRole="button"
+        accessibilityLabel={t("mobile.ui.close", "Close")}
+      >
         <Pressable
           onPress={() => undefined}
+          accessible={false}
           style={{ width: "100%", maxWidth: 460, backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.md }}
         >
           <AppText variant="section" accessibilityRole="header">
@@ -77,7 +85,9 @@ export function PromptHost() {
             multiline={open.multiline ?? true}
             placeholder={open.placeholder ?? (open.required ? t("mobile.ui.required", "Required") : t("mobile.ui.optional", "Optional"))}
             placeholderTextColor={colors.textSubtle}
+            maxLength={open.maxLength}
             accessibilityLabel={open.title}
+            accessibilityHint={open.maxLength ? t("mobile.ui.promptMaxA11y", "Up to {max} characters", { max: t.number(open.maxLength) }) : undefined}
             style={[
               typography.body,
               {
@@ -92,6 +102,11 @@ export function PromptHost() {
               },
             ]}
           />
+          {open.maxLength ? (
+            <AppText variant="caption" tone={text.length >= open.maxLength ? "danger" : "muted"} align="right" style={{ marginTop: -spacing.sm, fontVariant: ["tabular-nums"] }}>
+              {t("mobile.ui.promptCount", "{count}/{max}", { count: t.number(text.length), max: t.number(open.maxLength) })}
+            </AppText>
+          ) : null}
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
             <Button title={t("mobile.common.cancel", "Cancel")} variant="secondary" onPress={() => done(null)} style={{ flex: 1 }} />
             <Button

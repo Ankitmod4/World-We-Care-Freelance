@@ -60,23 +60,23 @@ export default function PayoutDetail() {
   const cur = p.currency;
 
   const approve = async () => {
-    const note = await promptText({ title: t("mobile.admin.payouts.approveTitle", "Approve this payout?"), message: t("mobile.admin.payouts.approveMessage", "Money isn't sent automatically — you pay it by hand, then mark it paid. Note (optional):"), confirmText: t("mobile.admin.payouts.approve", "Approve") });
+    const note = await promptText({ maxLength: 2000, title: t("mobile.admin.payouts.approveTitle", "Approve this payout?"), message: t("mobile.admin.payouts.approveMessage", "Money isn't sent automatically — you pay it by hand, then mark it paid. Note (optional):"), confirmText: t("mobile.admin.payouts.approve", "Approve") });
     if (note !== null) act.mutate({ action: "approve", adminNote: note || undefined });
   };
   const paid = async () => {
-    const ref = await promptText({ title: t("mobile.admin.payouts.markPaidTitle", "Mark as paid"), message: t("mobile.admin.payouts.markPaidMessage", "Confirm you sent {amount}. Add the transfer reference (optional, max 160).", { amount: formatMoney(p.netCents, cur) }), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid"), multiline: false });
+    const ref = await promptText({ maxLength: 160, title: t("mobile.admin.payouts.markPaidTitle", "Mark as paid"), message: t("mobile.admin.payouts.markPaidMessage", "Confirm you sent {amount}. Add the transfer reference (optional, max 160).", { amount: formatMoney(p.netCents, cur) }), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid"), multiline: false });
     if (ref === null) return;
-    const note = await promptText({ title: t("mobile.admin.payouts.noteTitle", "Note for the team"), message: t("mobile.admin.payouts.noteMessage", "Optional, internal only (max 2000)."), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid") });
+    const note = await promptText({ maxLength: 2000, title: t("mobile.admin.payouts.noteTitle", "Note for the team"), message: t("mobile.admin.payouts.noteMessage", "Optional, internal only (max 2000)."), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid") });
     if (note !== null) act.mutate({ action: "paid", externalRef: ref.trim().slice(0, 160) || undefined, adminNote: note.trim().slice(0, 2000) || undefined });
   };
   const reject = async () => {
-    const reason = await promptText({ title: t("mobile.admin.payouts.rejectTitle", "Reject this payout?"), message: t("mobile.admin.payouts.rejectMessage", "The member sees this reason and the amount returns to their balance."), confirmText: t("mobile.admin.payouts.reject", "Reject"), destructive: true, required: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.payouts.rejectTitle", "Reject this payout?"), message: t("mobile.admin.payouts.rejectMessage", "The member sees this reason and the amount returns to their balance."), confirmText: t("mobile.admin.payouts.reject", "Reject"), destructive: true, required: true });
     if (reason) act.mutate({ action: "reject", rejectionReason: reason });
   };
   const reverse = async () => {
     const ok = await confirmAction({ title: t("mobile.admin.payouts.reverseTitle", "Reverse a paid payout?"), message: t("mobile.admin.payouts.reverseMessage", "Use this if the transfer bounced or was sent by mistake."), confirmText: t("mobile.admin.payouts.continue", "Continue"), destructive: true });
     if (!ok) return;
-    const reason = await promptText({ title: t("mobile.admin.payouts.reverseReasonTitle", "Why is it reversed?"), message: t("mobile.admin.payouts.reverseReasonMessage", "The member sees this reason."), confirmText: t("mobile.admin.payouts.reverse", "Reverse"), destructive: true, required: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.payouts.reverseReasonTitle", "Why is it reversed?"), message: t("mobile.admin.payouts.reverseReasonMessage", "The member sees this reason."), confirmText: t("mobile.admin.payouts.reverse", "Reverse"), destructive: true, required: true });
     if (reason) act.mutate({ action: "reverse", rejectionReason: reason });
   };
 

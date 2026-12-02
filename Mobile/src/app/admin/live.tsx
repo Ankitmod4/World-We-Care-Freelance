@@ -42,6 +42,7 @@ export default function AdminLive() {
 
   const endIt = async (s: AdminCore.AdminStream) => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.liveEndConfirmTitle", "End “{title}”?", { title: s.title }),
       message: t("mobile.admin.liveEndConfirmMessage", "The stream stops for everyone. Reason (optional, kept on the stream):"),
       confirmText: t("mobile.admin.liveEndBroadcast", "End broadcast"),

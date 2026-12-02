@@ -13,6 +13,7 @@ import {
   useEditForm,
 } from "@/features/admin";
 import { useCountries } from "@/features/auth";
+import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
@@ -22,6 +23,7 @@ import {
   Button,
   Card,
   Checkbox,
+  EmptyState,
   ErrorView,
   FormSection,
   GradientButton,
@@ -101,8 +103,27 @@ export default function HeroEditor() {
     onSuccess: () => router.replace("/admin/heroes"),
   });
 
-  if (detail.isPending) return <LoadingView />;
-  if (!hero) return <ErrorView error={detail.error} onRetry={() => detail.refetch()} />;
+  if (id && detail.isPending) return <LoadingView />;
+  if (!hero) {
+    // Never a blank form: a missing / deleted nomination says so; other failures can be retried.
+    const notFound = !id || detail.isSuccess || (isApiError(detail.error) && detail.error.status === 404);
+    return (
+      <Page area="social" title={t("mobile.admin.heroesEditTitle", "Edit hero ✏️")} back>
+        {notFound ? (
+          <EmptyState
+            emoji="🦸"
+            title={t("mobile.admin.heroesNotFoundTitle", "This nomination isn't here")}
+            message={t("mobile.admin.heroesNotFoundMessage", "It may have been deleted. The list shows every nomination that's left.")}
+            color={a.color}
+            actionLabel={t("mobile.admin.heroesBackToList", "Go to town heroes")}
+            onAction={() => router.replace("/admin/heroes")}
+          />
+        ) : (
+          <ErrorView error={detail.error} onRetry={() => void detail.refetch()} />
+        )}
+      </Page>
+    );
+  }
 
   const blocker = !f.heroName.trim()
     ? t("mobile.admin.heroesNeedName", "Add the hero's name.")
@@ -124,6 +145,7 @@ export default function HeroEditor() {
 
   const reject = async () => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.heroesRejectTitle", "Why isn't it published?"),
       message: t("mobile.admin.heroesRejectMessage", "The nominator sees this reason."),
       confirmText: t("mobile.admin.heroesReject", "Reject"),

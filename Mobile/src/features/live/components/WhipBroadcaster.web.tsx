@@ -213,7 +213,7 @@ export function WhipBroadcaster({ stream, viewers, recording, onLive, overlay, r
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: a.strong, opacity: phase !== "preview" ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
               >
                 {phase === "starting" ? <ActivityIndicator size="small" color={colors.onHero} /> : <Icon name="sensors" size={18} color={colors.onHero} />}
-                <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "800", color: colors.onHero }}>{phase === "starting" ? t("mobile.live.connecting", "Connecting…") : resuming ? t("mobile.live.reconnect", "Reconnect") : t("mobile.live.goLive", "Go live")}</AppText>
+                <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.onHero }}>{phase === "starting" ? t("mobile.live.connecting", "Connecting…") : resuming ? t("mobile.live.reconnect", "Reconnect") : t("mobile.live.goLive", "Go live")}</AppText>
               </Pressable>
             ) : null}
           </View>

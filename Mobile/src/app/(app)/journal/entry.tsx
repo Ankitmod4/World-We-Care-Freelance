@@ -91,7 +91,7 @@ export default function JournalEntryScreen() {
           placeholder={t("mobile.journal.entryPlaceholder", "What's on your mind today?")}
           placeholderTextColor={colors.textSubtle}
           accessibilityLabel={t("mobile.journal.entryA11y", "Journal entry")}
-          style={[typography.body, { minHeight: 260, fontSize: 17, lineHeight: 26, color: colors.text, textAlignVertical: "top" }]}
+          style={[typography.lede, { minHeight: 260, fontStyle: "normal", color: colors.text, textAlignVertical: "top" }]}
         />
       </Card>
     </Page>

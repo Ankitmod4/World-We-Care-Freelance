@@ -1,11 +1,11 @@
-import { memo, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { getT, msg, useT, type Msg } from "@/lib/i18n";
-import { mediaUrl } from "@/lib/utils/media";
+import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
 import { statusColors, useTheme } from "@/theme";
-import { AppText, Card, StatusPill } from "@/ui";
+import { AppText, Card, Emoji, StatusPill } from "@/ui";
 
 /** Status → colour for every admin status value. */
 export function statusColor(status: string): string {
@@ -101,7 +101,11 @@ export interface AdminRowProps {
 export const AdminRow = memo(function AdminRow({ title, subtitle, meta, status, pills, imageUrl, emoji, gradient, onPress, actions }: AdminRowProps) {
   const { colors, spacing, radius } = useTheme();
   useT(); // re-render (and re-translate status labels) when the app language changes
-  const src = mediaUrl(imageUrl);
+  // The small "-thumb" upload first; the full image if it has none (older uploads).
+  const [failed, setFailed] = useState<string | null>(null);
+  const full = mediaUrl(imageUrl);
+  const thumb = failed === imageUrl ? undefined : mediaThumbUrl(imageUrl);
+  const src = thumb ?? full;
   const box = { width: 72, height: 72, borderRadius: radius.md, overflow: "hidden" as const };
 
   return (
@@ -109,10 +113,16 @@ export const AdminRow = memo(function AdminRow({ title, subtitle, meta, status, 
       <Card onPress={onPress} accessibilityLabel={[title, status ? humanize(status) : null, subtitle].filter(Boolean).join(". ")} padding={0} style={{ borderWidth: 0, backgroundColor: "transparent" }}>
         <View style={{ flexDirection: "row", gap: spacing.md }}>
           {src ? (
-            <Image source={src} style={[box, { backgroundColor: colors.surfaceMuted }]} contentFit="cover" cachePolicy="memory-disk" />
+            <Image
+              source={src}
+              style={[box, { backgroundColor: colors.surfaceMuted }]}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              onError={thumb && thumb !== full ? () => setFailed(imageUrl ?? null) : undefined}
+            />
           ) : (
             <LinearGradient colors={[gradient[0], gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, { alignItems: "center", justifyContent: "center" }]}>
-              <AppText style={{ fontSize: 28, lineHeight: 34 }}>{emoji ?? "✨"}</AppText>
+              <Emoji size={28}>{emoji ?? "✨"}</Emoji>
             </LinearGradient>
           )}
           <View style={{ flex: 1, gap: spacing.xs }}>

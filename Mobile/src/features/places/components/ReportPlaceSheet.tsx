@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Button, GradientButton, Icon, TextField, toast } from "@/ui";
+import { AppText, Button, Emoji, GradientButton, Icon, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { placesApi } from "../api";
 import { PLACE_REPORT_KINDS } from "../format";
@@ -61,9 +61,7 @@ export function ReportPlaceSheet({ visible, placeId, placeName, onClose }: Repor
       <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={close} accessibilityLabel={t("mobile.places.close", "Close")} accessibilityRole="button" />
       <View style={{ maxHeight: "88%", backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingBottom: insets.bottom + spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.sm }}>
-          <AppText style={{ fontSize: 22, lineHeight: 28 }} accessibilityElementsHidden importantForAccessibility="no">
-            🚩
-          </AppText>
+          <Emoji size={22}>🚩</Emoji>
           <View style={{ flex: 1 }}>
             <AppText variant="section">{t("mobile.places.reportTitle", "Report a problem")}</AppText>
             <AppText variant="caption" tone="muted" numberOfLines={1}>

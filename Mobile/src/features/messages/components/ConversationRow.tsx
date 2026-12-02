@@ -105,7 +105,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation: c, 
                 justifyContent: "center",
               }}
             >
-              <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "800", color: colors.onHero }}>{c.unread > 99 ? "99+" : c.unread}</AppText>
+              <AppText variant="pill" style={{ color: colors.onHero }}>{c.unread > 99 ? "99+" : c.unread}</AppText>
             </View>
           ) : null}
         </View>

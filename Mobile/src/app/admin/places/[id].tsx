@@ -22,7 +22,7 @@ import { openInMaps, PlaceMiniMap } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import {
   AppText,
   Button,
@@ -93,6 +93,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export default function PlaceEditor() {
   const { spacing } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("places");
   // DELETE refuses MODERATOR (admin-content.md), so the button is hidden for them.
@@ -229,6 +230,7 @@ export default function PlaceEditor() {
 
   const reject = async () => {
     const note = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.placesRejectTitle", "Why isn't it added?"),
       message: t("mobile.admin.placesRejectMessage", "The member who submitted it sees this."),
       confirmText: t("mobile.admin.placesReject", "Reject"),
@@ -291,7 +293,7 @@ export default function PlaceEditor() {
       {p?.status === "PENDING" || p?.status === "REJECTED" ? (
         <Card color={p.status === "PENDING" ? statusColors.warning : statusColors.danger} tinted>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <Icon name={p.status === "PENDING" ? "hourglass-top" : "block"} size={20} color={p.status === "PENDING" ? statusColors.warning : statusColors.danger} />
+            <Icon name={p.status === "PENDING" ? "hourglass-top" : "block"} size={20} color={p.status === "PENDING" ? stText.warning : stText.danger} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
               {p.status === "PENDING" ? t("mobile.admin.placesWaitingForReview", "Waiting for review") : t("mobile.admin.placesRejectedCard", "Rejected — not in the directory")}
             </AppText>

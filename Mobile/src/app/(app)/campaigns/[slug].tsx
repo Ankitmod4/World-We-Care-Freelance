@@ -13,8 +13,8 @@ import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
-import { alpha, areas, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, StatusPill, usePageGutter, type IconName } from "@/ui";
+import { alpha, areas, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Emoji, Button, Card, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, StatusPill, usePageGutter, type IconName } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 function shareCampaign(c: C.CampaignDetail) {
@@ -73,6 +73,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   const t = useT();
   const a = useArea("campaigns");
   const gutter = usePageGutter();
+  const statusText = useStatusColors().text;
   const qc = useQueryClient();
   const published = c.status === "PUBLISHED";
   const status = campaignStatusMeta(c.status, c.finished);
@@ -110,7 +111,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
       {c.status === "PENDING" ? (
         <Card color={statusColors.warning} tinted>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-            <Icon name="hourglass-top" size={20} color={statusColors.warning} />
+            <Icon name="hourglass-top" size={20} color={statusText.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
               {t("mobile.campaigns.bannerPendingTitle", "In review ⏳")}
             </AppText>
@@ -124,7 +125,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
       {c.status === "REJECTED" ? (
         <Card color={statusColors.danger} tinted>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-            <Icon name="error-outline" size={20} color={statusColors.danger} />
+            <Icon name="error-outline" size={20} color={statusText.danger} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
               {t("mobile.campaigns.statusRejected", "Not approved")}
             </AppText>
@@ -146,9 +147,9 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
         </View>
         {c.coverUrl && c.emoji ? (
           <View style={{ position: "absolute", bottom: spacing.md, left: spacing.md, width: 52, height: 52, borderRadius: 26, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" }}>
-            <AppText style={{ fontSize: 28, lineHeight: 34 }} accessibilityElementsHidden importantForAccessibility="no">
+            <Emoji size={28}>
               {c.emoji}
-            </AppText>
+            </Emoji>
           </View>
         ) : null}
       </Cover>
@@ -159,7 +160,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
         </AppText>
         {c.summary ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-            <AppText style={{ fontStyle: "italic" }} tone="muted">
+            <AppText variant="lede" tone="muted">
               {c.summary}
             </AppText>
           </View>
@@ -182,15 +183,17 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
       {published ? (
         <Card padding={spacing.lg} color={a.color} tinted style={{ gap: spacing.md }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <AppText style={{ fontSize: 30, lineHeight: 36 }} accessibilityElementsHidden importantForAccessibility="no">
+            <Emoji size={30}>
               {support.on ? "💖" : "🤝"}
-            </AppText>
+            </Emoji>
             <View
               style={{ flex: 1 }}
               accessible
               accessibilityLabel={t.plural("mobile.campaigns.supportersCount", support.count, { one: "{count} supporter", other: "{count} supporters" })}
             >
-              <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>{compact(support.count)}</AppText>
+              <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>
+                {compact(support.count)}
+              </AppText>
               <AppText variant="caption" tone="muted">
                 {support.on
                   ? support.count > 1

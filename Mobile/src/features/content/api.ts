@@ -25,6 +25,8 @@ export const articlesApi = {
   comment: (id: string, b: C.CreateArticleCommentRequest) => api.post<C.CreateArticleCommentResponse>(`/api/user/articles/${e(id)}/comments`, b),
   deleteComment: (commentId: string) => api.delete<C.ArticleCommentDeleteResponse>(`/api/user/articles/comments/${e(commentId)}`),
   likeComment: (commentId: string, type?: C.ContentReactionType) => api.post<C.ArticleCommentLikeResponse>(`/api/user/articles/comments/${e(commentId)}/like`, type ? { type } : {}),
+  /** 404 removed/unknown, 400 own comment; { duplicate: true } when already reported. */
+  reportComment: (commentId: string, b: C.CommentReportRequest) => api.post<C.CommentReportResponse>(`/api/user/articles/comments/${e(commentId)}/report`, b),
 };
 
 export const libraryApi = {
@@ -40,6 +42,8 @@ export const libraryApi = {
   comment: (clipId: string, b: C.CreateClipCommentRequest) => api.post<C.CreateClipCommentResponse>(`/api/user/library/clips/${e(clipId)}/comments`, b),
   deleteComment: (commentId: string) => api.delete<C.ClipCommentDeleteResponse>(`/api/user/library/comments/${e(commentId)}`),
   likeComment: (commentId: string, type?: C.ContentReactionType) => api.post<C.ClipCommentLikeResponse>(`/api/user/library/comments/${e(commentId)}/like`, type ? { type } : {}),
+  /** 404 removed/unknown, 400 own comment; { duplicate: true } when already reported. */
+  reportComment: (commentId: string, b: C.CommentReportRequest) => api.post<C.CommentReportResponse>(`/api/user/library/comments/${e(commentId)}/report`, b),
 };
 
 export const eventsApi = {

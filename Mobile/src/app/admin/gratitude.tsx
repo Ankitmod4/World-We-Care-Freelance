@@ -6,7 +6,7 @@ import { VideoPlayer } from "@/features/content";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Avatar, Button, Card, EmptyState, ErrorView, Icon, LoadingView, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
@@ -14,6 +14,7 @@ type Status = AdminContent.AdminGratitudeStatus | "ALL";
 
 export default function GratitudeQueue() {
   const { colors, spacing, radius } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("notifications");
   const [status, setStatus] = useState<Status>("PENDING");
@@ -29,6 +30,7 @@ export default function GratitudeQueue() {
 
   const reject = async (id: string) => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.gratitudeRejectTitle", "Why isn't it approved?"),
       message: t("mobile.admin.gratitudeRejectMessage", "The author sees this reason."),
       confirmText: t("mobile.admin.gratitudeReject", "Reject"),
@@ -90,7 +92,7 @@ export default function GratitudeQueue() {
           ) : null}
           {item.rejectionReason ? (
             <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "center" }}>
-              <Icon name="info-outline" size={16} color={statusColors.danger} />
+              <Icon name="info-outline" size={16} color={stText.danger} />
               <AppText variant="caption" tone="muted">
                 {item.rejectionReason}
               </AppText>

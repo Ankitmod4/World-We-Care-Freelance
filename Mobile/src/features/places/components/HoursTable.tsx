@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, statusColors, useTheme } from "@/theme";
+import { alpha, useStatusColors, useTheme } from "@/theme";
 import { AppText, StatusPill } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { cleanHours, DAY_NAMES, dayText, openState } from "../format";
@@ -8,9 +8,10 @@ import { cleanHours, DAY_NAMES, dayText, openState } from "../format";
 /** Open-now badge from the hours (device clock). Renders nothing when no hours are listed. */
 export function OpenBadge({ hours }: { hours: readonly PM.PlaceOpeningHour[] | null | undefined }) {
   useT(); // re-render when the app language changes (openState translates via getT)
+  const { fill } = useStatusColors();
   const s = openState(hours);
   if (s.state === "unknown") return null;
-  return <StatusPill label={s.state === "open" ? `🟢 ${s.label}` : s.label} color={s.state === "open" ? statusColors.success : statusColors.neutral} />;
+  return <StatusPill label={s.state === "open" ? `🟢 ${s.label}` : s.label} color={s.state === "open" ? fill.success : fill.neutral} />;
 }
 
 /** Sun–Sat table with today highlighted; days without a row say "Not listed". */

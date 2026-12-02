@@ -2,25 +2,26 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, StatTile, StatusPill } from "@/ui";
+import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Emoji, StatTile, StatusPill } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { donationStatusMeta, METHOD_META, money, payoutStatusMeta, shortDate } from "../format";
 
 export function BalanceTiles({ balance }: { balance: PM.MoneyBalance }) {
   const a = useArea("money");
   const { spacing } = useTheme();
+  const { fill } = useStatusColors();
   const t = useT();
   const c = balance.currency;
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
         <StatTile emoji="💚" value={money(balance.availableCents, c)} label={t("mobile.money.available", "Available")} color={a.color} />
-        <StatTile emoji="⏳" value={money(balance.onHoldCents, c)} label={t("mobile.money.onHold", "On hold")} color={statusColors.warning} />
+        <StatTile emoji="⏳" value={money(balance.onHoldCents, c)} label={t("mobile.money.onHold", "On hold")} color={fill.warning} />
       </View>
       <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
         <StatTile emoji="📨" value={money(balance.reservedCents, c)} label={t("mobile.money.pendingWithdrawal", "Pending withdrawal")} color={a.second} />
-        <StatTile emoji="✅" value={money(balance.paidOutCents, c)} label={t("mobile.money.paidOut", "Paid out")} color={statusColors.success} />
+        <StatTile emoji="✅" value={money(balance.paidOutCents, c)} label={t("mobile.money.paidOut", "Paid out")} color={fill.success} />
       </View>
       {/* lifetime = matured + on hold (refunds already netted out). */}
       <AppText variant="caption" tone="muted" align="center">
@@ -46,6 +47,7 @@ function RowShell({ children, label }: { children: ReactNode; label: string }) {
 export function DonationRowItem({ row, side }: { row: PM.DonationRow; side: "given" | "received" }) {
   const a = useArea("money");
   const { spacing } = useTheme();
+  const tones = useStatusColors();
   const t = useT();
   const status = donationStatusMeta(row.status);
   const statusLabel = t.msg(status.label);
@@ -74,9 +76,7 @@ export function DonationRowItem({ row, side }: { row: PM.DonationRow; side: "giv
   return (
     <RowShell label={label}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <AppText style={{ fontSize: 20, lineHeight: 26 }} accessibilityElementsHidden importantForAccessibility="no">
-          {side === "given" ? "💝" : "🎁"}
-        </AppText>
+        <Emoji size="md">{side === "given" ? "💝" : "🎁"}</Emoji>
         <View style={{ flex: 1 }}>
           <AppText variant="label" numberOfLines={2}>
             {who}
@@ -87,17 +87,17 @@ export function DonationRowItem({ row, side }: { row: PM.DonationRow; side: "giv
             </AppText>
           ) : null}
         </View>
-        <AppText style={{ fontSize: 16, lineHeight: 21, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>{money(amount, row.currency)}</AppText>
+        <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>{money(amount, row.currency)}</AppText>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-        <StatusPill label={statusLabel} color={status.color} />
+        <StatusPill label={statusLabel} color={tones.fill[status.tone]} />
         <AppText variant="caption" tone="muted">
           {shortDate(row.createdAt)}
           {side === "received" && row.grossCents !== row.netCents ? t("mobile.money.beforeCardFees", " · {amount} before card fees", { amount: money(row.grossCents, row.currency) }) : ""}
         </AppText>
       </View>
       {row.refundedCents > 0 ? (
-        <AppText variant="caption" style={{ color: statusColors.danger }}>
+        <AppText variant="caption" style={{ color: tones.text.danger }}>
           {t("mobile.money.refunded", "−{amount} refunded", { amount: money(row.refundedCents, row.currency) })}
         </AppText>
       ) : null}
@@ -118,6 +118,7 @@ export function DonationRowItem({ row, side }: { row: PM.DonationRow; side: "giv
 export function PayoutRowItem({ row, onCancel, cancelling }: { row: PM.Payout; onCancel?: (row: PM.Payout) => void; cancelling?: boolean }) {
   const a = useArea("money");
   const { colors, spacing } = useTheme();
+  const tones = useStatusColors();
   const t = useT();
   const status = payoutStatusMeta(row.status);
   const statusLabel = t.msg(status.label);
@@ -132,9 +133,7 @@ export function PayoutRowItem({ row, onCancel, cancelling }: { row: PM.Payout; o
       <RowShell label={label}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: alpha(a.color, "1F"), alignItems: "center", justifyContent: "center" }}>
-            <AppText style={{ fontSize: 18, lineHeight: 22 }} accessibilityElementsHidden importantForAccessibility="no">
-              {method?.emoji ?? "💸"}
-            </AppText>
+            <Emoji size={18}>{method?.emoji ?? "💸"}</Emoji>
           </View>
           <View style={{ flex: 1 }}>
             <AppText variant="label" numberOfLines={1}>
@@ -145,14 +144,14 @@ export function PayoutRowItem({ row, onCancel, cancelling }: { row: PM.Payout; o
             </AppText>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <AppText style={{ fontSize: 16, lineHeight: 21, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>{money(row.netCents, row.currency)}</AppText>
+            <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>{money(row.netCents, row.currency)}</AppText>
             <AppText variant="micro" tone="muted" style={{ letterSpacing: 0 }}>
               {t("mobile.money.youReceive", "you receive")}
             </AppText>
           </View>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-          <StatusPill label={statusLabel} color={status.color} />
+          <StatusPill label={statusLabel} color={tones.fill[status.tone]} />
           <AppText variant="caption" tone="muted">
             {t("mobile.money.payoutFeeLine", "{amount} − {fee} fee · {date}", {
               amount: money(row.amountCents, row.currency),

@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { msg, useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, usePageGutter } from "@/ui";
+import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Emoji, usePageGutter } from "@/ui";
 
 /** Incoming request: "<name> wants to message you" with Accept / Decline. */
 export function RequestBanner({ name, onAccept, onDecline, busy }: { name: string; onAccept: () => void; onDecline: () => void; busy: boolean }) {
@@ -46,6 +46,7 @@ export function RequestBanner({ name, onAccept, onDecline, busy }: { name: strin
 /** Outgoing first contact: explain the request box so silence isn't confusing. */
 export function PendingRequestNotice({ name }: { name: string }) {
   const { spacing, radius } = useTheme();
+  const status = useStatusColors();
   const t = useT();
   const gutter = usePageGutter();
   const first = name.split(" ")[0] ?? name;
@@ -58,12 +59,10 @@ export function PendingRequestNotice({ name }: { name: string }) {
           alignItems: "center",
           padding: spacing.md,
           borderRadius: radius.lg,
-          backgroundColor: alpha(statusColors.warning, "1A"),
+          backgroundColor: alpha(status.fill.warning, "1A"),
         }}
       >
-        <AppText style={{ fontSize: 20, lineHeight: 26 }} accessibilityElementsHidden importantForAccessibility="no">
-          ⏳
-        </AppText>
+        <Emoji size="md">⏳</Emoji>
         <AppText variant="caption" style={{ flex: 1 }}>
           {t(
             "mobile.messages.pendingNotice",
@@ -109,10 +108,8 @@ export function ThreadOpeners({ name, onPick }: { name: string; onPick: (text: s
   const a = useArea("messages");
   return (
     <View style={{ alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxl }}>
-      <AppText style={{ fontSize: 40, lineHeight: 48 }} accessibilityElementsHidden importantForAccessibility="no">
-        💬
-      </AppText>
-      <AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: "700" }} align="center">
+      <Emoji size="xl">💬</Emoji>
+      <AppText variant="emptyTitle" align="center" accessibilityRole="header">
         {t("mobile.messages.openersTitle", "Start a kind conversation with {name}", { name })}
       </AppText>
       <AppText tone="muted" align="center">
@@ -135,7 +132,7 @@ export function ThreadOpeners({ name, onPick }: { name: string; onPick: (text: s
               backgroundColor: alpha(a.color, pressed ? "26" : "12"),
             })}
           >
-            <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: "700", color: a.text }}>{o}</AppText>
+            <AppText variant="chip" style={{ color: a.text }}>{o}</AppText>
           </Pressable>
         ))}
       </View>

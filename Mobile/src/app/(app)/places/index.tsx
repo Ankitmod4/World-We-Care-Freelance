@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import {
@@ -210,7 +210,7 @@ export default function PlacesDirectory() {
 
   const setsRow = (
     <View style={{ gap: spacing.xs }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, alignItems: "center", paddingVertical: spacing.xxs }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center", paddingVertical: spacing.xxs }}>
         <Pressable
           onPress={() => void saveCurrent()}
           disabled={saveSet.isPending}
@@ -232,14 +232,15 @@ export default function PlacesDirectory() {
           hitSlop={spacing.xs}
         >
           <Icon name="bookmark-add" size={16} color={a.text} />
-          <AppText variant="caption" style={{ color: a.text, fontWeight: "700" }}>
+          <AppText variant="chip" style={{ color: a.text }}>
             {saveSet.isPending ? t("mobile.places.saving", "Saving…") : t("mobile.places.saveSearch", "Save this search")}
           </AppText>
         </Pressable>
         {(sets.data ?? []).map((s) => (
           <Chip
             key={s.id}
-            label={`🔖 ${s.name}`}
+            label={s.name}
+            emoji="🔖"
             active={isActiveSet(s)}
             onPress={() => applySet(s)}
             onClear={() => void removeSet(s)}
@@ -248,7 +249,7 @@ export default function PlacesDirectory() {
             textColor={a.text}
           />
         ))}
-      </ScrollView>
+      </View>
       {sets.data?.length ? (
         <AppText variant="micro" tone="muted" style={{ fontWeight: "600", letterSpacing: 0 }}>
           {t("mobile.places.setsHint", "Tap a saved search to apply it · ✕ deletes it")}

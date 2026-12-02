@@ -22,6 +22,7 @@ Shared conventions in this module:
   - [Articles → Comments](#articles--comments)
   - [Articles → Delete own comment](#articles--delete-own-comment)
   - [Articles → React to comment](#articles--react-to-comment)
+  - [Articles & Library → Report a comment](#articles--library--report-a-comment)
 - Video Library
   - [Library → Themes & clip feeds](#library--themes--clip-feeds)
   - [Library → Follow theme](#library--follow-theme)
@@ -69,12 +70,14 @@ Shared conventions in this module:
 | POST | /api/user/articles/[id]/save | Articles → Save (bookmark) | Member |
 | DELETE | /api/user/articles/comments/[commentId] | Articles → Delete own comment | Member (author) |
 | POST | /api/user/articles/comments/[commentId]/like | Articles → React to comment | Member |
+| POST | /api/user/articles/comments/[commentId]/report | Articles & Library → Report a comment | Member |
 | GET | /api/user/library | Library → Themes & clip feeds | Member |
 | POST | /api/user/library/[id]/follow | Library → Follow theme | Member |
 | GET | /api/user/library/clips/[id]/comments | Library → Clip comments | Optional |
 | POST | /api/user/library/clips/[id]/comments | Library → Clip comments | Member |
 | DELETE | /api/user/library/comments/[commentId] | Library → Delete own clip comment | Member (author) |
 | POST | /api/user/library/comments/[commentId]/like | Library → React to clip comment | Member |
+| POST | /api/user/library/comments/[commentId]/report | Articles & Library → Report a comment | Member |
 | POST | /api/user/clips/[id]/like | Library → React to clip | Member |
 | POST | /api/user/clips/[id]/save | Library → Save clip | Member |
 | GET | /api/public/event-categories | Events → Categories | Public |
@@ -336,6 +339,41 @@ Shared conventions in this module:
 - **Form fields:** none
 - **Business rules:** One reaction per (comment, user). The count is recounted. No notification.
 - **Edge cases / notes for the mobile app:** Reacting to your own comment is allowed.
+- **Status:** ✅ Complete
+
+## Articles & Library → Report a comment
+- **Description:** Flag someone else's article comment or library-clip comment for the moderators. Same contract as the feed's "Report comment" (`feed.md`), stored in its own table (`ContentCommentReport`, see `data-models.md`) because these comments have no post. Gratitude comments use the same flow (`feed.md → Gratitude → Report a comment`).
+- **Who can use it:** Signed-in, verified members, on comments that aren't their own.
+- **Source files:** `src/app/api/user/articles/comments/[commentId]/report/route.ts`, `src/app/api/user/library/comments/[commentId]/report/route.ts`, `src/lib/comment-report-route.ts` (`handleCommentReport`), `src/lib/comment-reports.ts` (`reportContentComment`), `src/lib/posts-user.ts` (`isValidReason`).
+- **User flow:**
+  1. "Report" on a comment that isn't yours opens the report sheet (reason with hints + optional notes).
+  2. `POST { reason, notes? }`.
+  3. Toast "Thanks — our moderators will take a look", or "You've already reported this" when `duplicate` is true.
+  4. 404 → the comment was removed meanwhile: reload the thread.
+- **Suggested mobile screen(s):** The comment thread on the article and clip screens (`CommentThread` `onReport` → `ReportSheet`).
+- **API(s):**
+  - `POST /api/user/articles/comments/[commentId]/report`
+  - `POST /api/user/library/comments/[commentId]/report`
+  - Auth required: yes (member)
+  - Request:
+
+    | Field | Type | Required | Validation / Rules | Default | Example |
+    |---|---|---|---|---|---|
+    | commentId (path) | string | yes | a PUBLISHED comment of that kind, not yours | — | `clxcm01` |
+    | reason (body) | ReportReason | yes | SPAM, HARASSMENT, HATE_SPEECH, SELF_HARM, ADULT_CONTENT, MISINFORMATION, OFF_TOPIC, OTHER | — | `"HARASSMENT"` |
+    | notes (body) | string | no | ≤ 2000 characters | — | `"Targets another member"` |
+
+  - Response (success) 200:
+    ```ts
+    interface CommentReportResponse { ok: true; duplicate: boolean }
+    ```
+    ```json
+    { "ok": true, "duplicate": false }
+    ```
+  - Errors: 401 — "Unauthorized". 400 — "Invalid reason" / "Invalid notes" / "Notes must be 2000 characters or fewer" / "You can't report your own comment". 404 — "Comment not found" (unknown or REMOVED comment). 500 — "Report failed".
+- **Form fields:** reason (radio list), notes (multiline, optional, 2000 max).
+- **Business rules:** One OPEN report per member per comment: `openKey = "<KIND>:<commentId>"` (`ARTICLE_COMMENT:…`, `CLIP_COMMENT:…`) with a unique index on (reporterId, openKey). A repeat answers `{ ok: true, duplicate: true }` without a new row. Every new report notifies all active admins (`POST_REPORTED`, title e.g. "Article comment reported (spam)", message naming the kind and the author — "an anonymous member" for anonymous comments — `actionUrl` `/admin/comment-reports`). Once a moderator closes the report the key is released and the member can report the same comment again. No rate limit (the feed report has none either); the open-report key is the guard against repeats.
+- **Edge cases / notes for the mobile app:** Hide "Report" on your own comments (`isOwn`). The reporter is never told the outcome. Moderators handle these in `admin-core.md → Moderation → Comment reports queue`.
 - **Status:** ✅ Complete
 
 ---

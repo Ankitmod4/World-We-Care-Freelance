@@ -29,7 +29,7 @@ import {
   type BroadcasterHandle,
 } from "@/features/live";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Button, EmptyState, ErrorView, Icon, IconButton, LoadingView, toast, usePageGutter } from "@/ui";
+import { AppText, Button, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 function TopBar({ title, onBack }: { title: string; onBack: () => void }) {
@@ -249,7 +249,7 @@ export default function StudioScreen() {
 
   const stageView = ended ? (
     <View style={{ padding: spacing.lg, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), alignItems: "center", gap: spacing.xs }}>
-      <AppText style={{ fontSize: 30, lineHeight: 36 }}>🎬</AppText>
+      <Emoji size="xl">🎬</Emoji>
       <AppText variant="cardTitle" align="center">
         {t("mobile.live.broadcastHasEnded", "This broadcast has ended")}
       </AppText>

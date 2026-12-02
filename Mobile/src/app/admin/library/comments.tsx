@@ -22,6 +22,7 @@ export default function ClipComments() {
 
   const removeIt = async (c: AdminContent.AdminClipComment) => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.libraryCommentRemoveTitle", "Remove this comment?"),
       message: t("mobile.admin.libraryCommentRemoveMessage", "Optional note for the team (not shown to the author)."),
       confirmText: t("mobile.admin.libraryCommentRemove", "Remove"),

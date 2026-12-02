@@ -24,6 +24,7 @@ export default function PlaceReports() {
 
   const handle = async (r: AdminContent.AdminPlaceReport, action: "resolve" | "dismiss") => {
     const note = await promptText({
+      maxLength: 2000,
       title: action === "resolve" ? t("mobile.admin.placesReportResolveTitle", "What did you change?") : t("mobile.admin.placesReportDismissTitle", "Why dismiss it?"),
       message: t("mobile.admin.placesReportNoteMessage", "Saved on the report for the team (the reporter isn't notified)."),
       confirmText: action === "resolve" ? t("mobile.admin.placesReportResolve", "Resolve") : t("mobile.admin.placesReportDismiss", "Dismiss"),

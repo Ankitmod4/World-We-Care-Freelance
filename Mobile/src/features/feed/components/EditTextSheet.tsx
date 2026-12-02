@@ -10,7 +10,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } fro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, GradientButton, Icon, toast } from "@/ui";
 
 export interface EditTextSheetProps {
@@ -27,6 +27,7 @@ export interface EditTextSheetProps {
 
 export function EditTextSheet({ visible, what, initial, max, allowEmpty = false, onClose, onSave }: EditTextSheetProps) {
   const { colors, spacing, radius, typography } = useTheme();
+  const statusText = useStatusColors().text;
   const a = useArea("feed");
   const insets = useSafeAreaInsets();
   const t = useT();
@@ -81,7 +82,7 @@ export function EditTextSheet({ visible, what, initial, max, allowEmpty = false,
               placeholder={what === "post" ? t("mobile.feed.postPlaceholder", "What's on your mind?") : t("mobile.feed.commentPlaceholder", "Your comment")}
               placeholderTextColor={colors.textSubtle}
               accessibilityLabel={what === "post" ? t("mobile.feed.postTextA11y", "Post text") : t("mobile.feed.commentTextA11y", "Comment text")}
-              style={[typography.body, { minHeight: what === "post" ? 160 : 96, maxHeight: 320, fontSize: 17, lineHeight: 25, color: colors.text, textAlignVertical: "top" }]}
+              style={[typography.lede, { minHeight: what === "post" ? 160 : 96, maxHeight: 320, fontStyle: "normal", color: colors.text, textAlignVertical: "top" }]}
             />
             <View style={{ flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm }}>
               <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
@@ -93,7 +94,7 @@ export function EditTextSheet({ visible, what, initial, max, allowEmpty = false,
               </AppText>
               <AppText
                 variant="caption"
-                style={{ color: over ? colors.danger : trimmed.length > max * 0.9 ? statusColors.warning : colors.textMuted, fontWeight: "600" }}
+                style={{ color: over ? colors.danger : trimmed.length > max * 0.9 ? statusText.warning : colors.textMuted, fontWeight: "600" }}
                 accessibilityLiveRegion="polite"
               >
                 {`${t.number(trimmed.length)}/${t.number(max)}`}

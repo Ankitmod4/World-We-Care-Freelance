@@ -62,11 +62,11 @@ export default function TeamMember() {
         : null;
 
   const deactivate = async () => {
-    const reason = await promptText({ title: t("mobile.admin.team.deactivateTitle", "Deactivate {name}?", { name: m.displayName }), message: t("mobile.admin.team.deactivateMessage", "They lose console access immediately. Reason (optional):"), confirmText: t("mobile.admin.team.deactivate", "Deactivate"), destructive: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.team.deactivateTitle", "Deactivate {name}?", { name: m.displayName }), message: t("mobile.admin.team.deactivateMessage", "They lose console access immediately. Reason (optional):"), confirmText: t("mobile.admin.team.deactivate", "Deactivate"), destructive: true });
     if (reason !== null) status.mutate({ action: "deactivate", reason: reason || undefined });
   };
   const del = async () => {
-    const reason = await promptText({ title: t("mobile.admin.team.removeTitle", "Remove {name} from the team?", { name: m.displayName }), message: t("mobile.admin.team.removeMessage", "The account is deleted. The last owner can't be removed. Reason (optional):"), confirmText: t("mobile.admin.team.remove", "Remove"), destructive: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.team.removeTitle", "Remove {name} from the team?", { name: m.displayName }), message: t("mobile.admin.team.removeMessage", "The account is deleted. The last owner can't be removed. Reason (optional):"), confirmText: t("mobile.admin.team.remove", "Remove"), destructive: true });
     if (reason !== null) remove.mutate(reason);
   };
   const resetPw = async () => {

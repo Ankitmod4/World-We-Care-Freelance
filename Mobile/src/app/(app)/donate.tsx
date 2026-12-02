@@ -29,8 +29,8 @@ import {
 } from "@/features/money";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Checkbox, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, StickyBar, TextField } from "@/ui";
+import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Card, Checkbox, Emoji, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, StickyBar, TextField } from "@/ui";
 
 const PRESETS = [500, 1000, 2500, 5000];
 const MESSAGE_MAX = 500;
@@ -51,7 +51,7 @@ function RecipientCard({ target }: { target: DonateTarget }) {
         accessibilityLabel={t("mobile.money.donatingToA11y", "Donating to {name}. {note}", { name, note })}
       >
         <View style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: alpha(a.color, "26"), alignItems: "center", justifyContent: "center" }}>
-          <AppText style={{ fontSize: 26, lineHeight: 32 }}>{meta.emoji}</AppText>
+          <Emoji size="lg">{meta.emoji}</Emoji>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
@@ -103,6 +103,7 @@ function AmountTile({ label, selected, onPress }: { label: string; selected: boo
 function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }: { outcome: CheckoutOutcome; target: DonateTarget; onRetry: () => void; onCheckAgain: () => void; checking: boolean; onOpen: (url: string) => void }) {
   const a = useArea("money");
   const { spacing } = useTheme();
+  const status = useStatusColors();
   const t = useT();
   const name = target.kind === "charity" ? "World We Care" : target.name;
   const back = backHref(target, outcome.kind === "thanks" ? outcome.returnTo : null);
@@ -138,7 +139,7 @@ function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }
               "mobile.money.processingMessage",
               "Stripe has your payment and we're waiting for the final confirmation. It usually takes a few seconds and will then show in your giving.",
             ),
-        color: statusColors.warning,
+        color: status.fill.warning,
       };
       break;
     case "cancelled":
@@ -146,7 +147,7 @@ function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }
         emoji: "🌱",
         title: t("mobile.money.cancelledTitle", "No donation was made"),
         message: t("mobile.money.cancelledMessage", "You cancelled before paying, so nothing was charged. You can try again whenever you like."),
-        color: statusColors.neutral,
+        color: status.fill.neutral,
       };
       break;
     case "closed":
@@ -154,7 +155,7 @@ function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }
         emoji: "🪟",
         title: t("mobile.money.closedTitle", "Payment window closed"),
         message: t("mobile.money.closedMessage", "We didn't see a finished payment. If you did complete it, it will appear in your giving in a moment — otherwise nothing was charged."),
-        color: statusColors.neutral,
+        color: status.fill.neutral,
       };
       break;
     case "blocked":
@@ -205,6 +206,7 @@ export default function DonateScreen() {
   const target = useMemo(() => parseTarget(params), [params.kind, params.id, params.name, params.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const a = useArea("money");
   const { spacing } = useTheme();
+  const statusTone = useStatusColors();
   const t = useT();
   const qc = useQueryClient();
   const signedIn = useSession((s) => s.status === "signedIn");
@@ -500,7 +502,7 @@ export default function DonateScreen() {
           </AppText>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs }}>
-          <Icon name="lock" size={16} color={statusColors.success} />
+          <Icon name="lock" size={16} color={statusTone.text.success} />
           <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
             {t("mobile.money.stripeNote", "Secure payment by Stripe. Your card details never touch this app.")}
           </AppText>

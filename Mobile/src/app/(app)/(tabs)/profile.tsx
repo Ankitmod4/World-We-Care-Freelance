@@ -4,12 +4,13 @@ import { PostCard } from "@/features/feed";
 import { ReflectionCard } from "@/features/journal";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { ProfileCard, useJourneyStats, useMe, useMyPosts, useSidebar } from "@/features/profile";
-import { streakText } from "@/features/progress";
+import { badgeText, streakText } from "@/features/progress";
 import { alpha, areas, useArea, useTheme } from "@/theme";
 import {
   AppText,
   Button,
   Card,
+  Emoji,
   EmptyState,
   ErrorView,
   IconButton,
@@ -93,7 +94,7 @@ export default function MyProfileScreen() {
         <Card onPress={() => router.push("/progress")} accessibilityLabel={t("mobile.profile.yourProgress", "Your progress")} color={areas.progress.color} tinted>
           {top && topText ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-              <AppText style={{ fontSize: 30, lineHeight: 36 }}>{top.emoji}</AppText>
+              <Emoji size={30}>{top.emoji}</Emoji>
               <View style={{ flex: 1 }}>
                 <AppText variant="cardTitle">
                   {t("mobile.profile.streakDays", "{days} {unit}", { days: t.number(top.days), unit: topText.unit })}
@@ -109,10 +110,11 @@ export default function MyProfileScreen() {
               {badges.map((b) => (
                 <View
                   key={b.slug}
-                  accessibilityLabel={b.name}
+                  accessible
+                  accessibilityLabel={badgeText(b, t).name}
                   style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: alpha(areas.progress.color, "1F") }}
                 >
-                  <AppText style={{ fontSize: 17, lineHeight: 22 }}>{b.emoji}</AppText>
+                  <Emoji size={17}>{b.emoji}</Emoji>
                 </View>
               ))}
               <AppText variant="caption" tone="muted" style={{ marginLeft: spacing.xs }}>
@@ -137,7 +139,7 @@ export default function MyProfileScreen() {
                   title={r.name}
                   leading={
                     <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: alpha(areas.chat.color, "1F") }}>
-                      <AppText style={{ fontSize: 18, lineHeight: 22 }}>{r.emoji ?? "💬"}</AppText>
+                      <Emoji size={18}>{r.emoji ?? "💬"}</Emoji>
                     </View>
                   }
                   trailing={

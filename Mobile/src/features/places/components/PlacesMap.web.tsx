@@ -5,10 +5,10 @@
  * place and the same bottom card as native. Never imports react-native-maps.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Button } from "@/ui";
+import { AppText, Button, Emoji } from "@/ui";
 import { boundsOf, isMappable, openResultsMap, osmEmbedUrl } from "../format";
 import { MapPlaceSheet } from "./MapPlaceSheet";
 import type { PlacesMapProps } from "./PlacesMap.types";
@@ -43,9 +43,7 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
   if (!src) {
     return (
       <View style={{ minHeight: 220, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.xl, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0A") }}>
-        <AppText style={{ fontSize: 40, lineHeight: 48 }} accessibilityElementsHidden importantForAccessibility="no">
-          🗺️
-        </AppText>
+        <Emoji size="xl">🗺️</Emoji>
         <AppText variant="cardTitle" align="center">
           {t("mobile.places.noPinsTitle", "No map pins here yet")}
         </AppText>
@@ -85,7 +83,7 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
               ? t("mobile.places.tapPinOne", "Tap the place to show it on the map:")
               : t("mobile.places.tapPinMany", "Tap a place to show it on the map ({count} pins):", { count: t.number(pins.length) })}
           </AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xxs }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingVertical: spacing.xxs }}>
             {pins.map((p) => {
               const meta = metaFor(p.type);
               const active = p.id === selectedId;
@@ -117,7 +115,7 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </View>
         </View>
       ) : null}
 

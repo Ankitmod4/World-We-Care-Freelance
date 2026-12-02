@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
-import { AppText, Icon, type IconName } from "@/ui";
+import { AppText, Emoji, Icon, type IconName } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 /** Same order, emoji and words as the website picker (src/lib/reactions.ts). Translate `label` with `t.msg()`. */
@@ -68,7 +68,7 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
             transform: [{ scale: pressed ? 0.96 : 1 }],
           })}
         >
-          {mine ? <AppText style={{ fontSize: compact ? 14 : 17 }}>{mine.emoji}</AppText> : <Icon name="thumb-up-off-alt" size={compact ? 16 : 19} color={colors.textMuted} />}
+          {mine ? <Emoji size={compact ? 14 : 17}>{mine.emoji}</Emoji> : <Icon name="thumb-up-off-alt" size={compact ? 16 : 19} color={colors.textMuted} />}
           <AppText variant={compact ? "caption" : "label"} style={{ color: reaction ? color : colors.textMuted, fontWeight: "700" }}>
             {count > 0 ? count : compact ? "" : t("mobile.content.react", "React")}
           </AppText>
@@ -113,7 +113,7 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
                 transform: [{ scale: pressed ? 1.2 : 1 }],
               })}
             >
-              <AppText style={{ fontSize: 22, lineHeight: 28 }}>{r.emoji}</AppText>
+              <Emoji size={22}>{r.emoji}</Emoji>
             </Pressable>
           ))}
         </View>

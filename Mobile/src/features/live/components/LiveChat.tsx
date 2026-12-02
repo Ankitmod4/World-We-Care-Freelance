@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, ErrorView, Icon } from "@/ui";
+import { AppText, Avatar, Emoji, ErrorView, Icon } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 import { LIVE_COMMENT_MAX } from "../api";
 import type { LiveChatItem, useLiveChat } from "../hooks";
@@ -40,7 +40,7 @@ const ChatRow = memo(function ChatRow({ c, onRemove, ownerUserId }: { c: LiveCha
           </AppText>
           {host ? (
             <View style={{ paddingHorizontal: spacing.xs + spacing.xxs, borderRadius: radius.pill, backgroundColor: alpha(a.color, "22") }}>
-              <AppText style={{ fontSize: 10, lineHeight: 14, fontWeight: "800", color: a.text }}>{t("mobile.live.hostBadge", "HOST")}</AppText>
+              <AppText variant="pill" style={{ color: a.text }}>{t("mobile.live.hostBadge", "HOST")}</AppText>
             </View>
           ) : null}
           <AppText variant="caption" tone="subtle">
@@ -142,7 +142,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
             <ErrorView error={chat.error} onRetry={() => void chat.refetch()} />
           ) : (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xs, padding: spacing.lg }}>
-              <AppText style={{ fontSize: 30, lineHeight: 36 }}>👋</AppText>
+              <Emoji size="xl">👋</Emoji>
               <AppText variant="label" align="center">
                 {ended
                   ? t("mobile.live.chatEmptyEnded", "Nobody chatted during this one")

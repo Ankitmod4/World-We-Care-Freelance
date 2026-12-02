@@ -3,13 +3,13 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { PostCard } from "@/features/feed";
 import { ProfileCard, usePublicPosts, usePublicProfile } from "@/features/profile";
 import { DonateButton } from "@/features/money";
-import { streakText } from "@/features/progress";
+import { badgeText, streakText } from "@/features/progress";
 import { FollowButton, useBlock } from "@/features/social";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, LoadingView, PageList, SectionHeader, StatTile, StatusPill, toast } from "@/ui";
+import { AppText, Emoji, Button, Card, EmptyState, ErrorView, LoadingView, PageList, SectionHeader, StatTile, StatusPill, toast } from "@/ui";
 
 export default function PublicProfileScreen() {
   const { spacing, radius } = useTheme();
@@ -145,7 +145,7 @@ export default function PublicProfileScreen() {
                 accessibilityLabel={`${text.name}: ${daysLine}`}
                 style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}
               >
-                <AppText style={{ fontSize: 26, lineHeight: 32 }}>{st.emoji}</AppText>
+                <Emoji size="lg">{st.emoji}</Emoji>
                 <View style={{ flex: 1 }}>
                   <AppText variant="cardTitle">{daysLine}</AppText>
                   <AppText variant="caption" tone="muted" numberOfLines={1}>
@@ -167,7 +167,7 @@ export default function PublicProfileScreen() {
               <View
                 key={b.slug}
                 accessible
-                accessibilityLabel={t("mobile.social.badgeA11y", "{name} badge. {description}", { name: b.name, description: b.description })}
+                accessibilityLabel={t("mobile.social.badgeA11y", "{name} badge. {description}", { name: badgeText(b, t).name, description: badgeText(b, t).description })}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -178,8 +178,8 @@ export default function PublicProfileScreen() {
                   backgroundColor: alpha(areas.progress.color, "1F"),
                 }}
               >
-                <AppText style={{ fontSize: 18, lineHeight: 24 }}>{b.emoji}</AppText>
-                <AppText variant="label">{b.name}</AppText>
+                <Emoji size={18}>{b.emoji}</Emoji>
+                <AppText variant="label">{badgeText(b, t).name}</AppText>
               </View>
             ))}
           </View>

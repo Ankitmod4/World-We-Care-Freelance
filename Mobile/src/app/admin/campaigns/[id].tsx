@@ -25,11 +25,12 @@ import { useDebounced } from "@/features/places";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import {
   AppText,
   Button,
   Card,
+  DateTimeField,
   ErrorView,
   FormSection,
   GradientButton,
@@ -214,6 +215,7 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
 
 export default function CampaignEditor() {
   const { spacing } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("campaigns");
   // DELETE refuses MODERATOR (admin-content.md), so the button is hidden for them.
@@ -337,6 +339,7 @@ export default function CampaignEditor() {
       return;
     }
     const note = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.campaignsApproveTitle", "Approve and publish?"),
       message: t("mobile.admin.campaignsApproveMessage", "It goes live and the member is notified. Add a note for the record (optional)."),
       confirmText: t("mobile.admin.campaignsApprove", "Approve"),
@@ -345,6 +348,7 @@ export default function CampaignEditor() {
   };
   const reject = async () => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.campaignsRejectTitle", "Why isn't it approved?"),
       message: t("mobile.admin.campaignsRejectMessage", "The member sees this reason."),
       confirmText: t("mobile.admin.campaignsReject", "Reject"),
@@ -396,7 +400,7 @@ export default function CampaignEditor() {
       {pending && c ? (
         <Card color={statusColors.warning} tinted>
           <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
-            <Icon name="hourglass-top" size={20} color={statusColors.warning} />
+            <Icon name="hourglass-top" size={20} color={stText.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
               {t("mobile.admin.campaignsSubmittedBy", "Submitted by {name} — waiting for review", {
                 name: c.submitterNameSnapshot ?? t("mobile.admin.campaignsAMember", "a member"),
@@ -502,16 +506,27 @@ export default function CampaignEditor() {
       <FormSection step={4} title={t("mobile.admin.campaignsSectionWhen", "When & where")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField
+            <DateTimeField
               label={t("mobile.admin.campaignsStarts", "Starts (optional)")}
-              value={f.startsAt}
-              onChangeText={(v) => set("startsAt", v)}
-              placeholder="YYYY-MM-DD HH:mm"
+              mode="datetime"
+              value={startsIso ? new Date(startsIso) : null}
+              onChange={(d) => set("startsAt", d ? toLocalInput(d.toISOString()) : "")}
+              color={a.strong}
+              clearable
               hint={startsIso ? readableDateTime(startsIso) : t("mobile.admin.campaignsLocalTime", "Your local time")}
             />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label={t("mobile.admin.campaignsEnds", "Ends (optional)")} value={f.endsAt} onChangeText={(v) => set("endsAt", v)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso) : undefined} />
+            <DateTimeField
+              label={t("mobile.admin.campaignsEnds", "Ends (optional)")}
+              mode="datetime"
+              value={endsIso ? new Date(endsIso) : null}
+              onChange={(d) => set("endsAt", d ? toLocalInput(d.toISOString()) : "")}
+              minimumDate={startsIso ? new Date(startsIso) : null}
+              color={a.strong}
+              clearable
+              hint={endsIso ? readableDateTime(endsIso) : undefined}
+            />
           </View>
         </View>
         <SelectField

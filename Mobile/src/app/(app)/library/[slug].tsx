@@ -8,7 +8,7 @@ import { LibraryFollowButton, useThemeFollow } from "@/features/content/componen
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, EmptyState, ErrorView, LoadingView, Markdown, Page, PageList, StatTile } from "@/ui";
+import { AppText, Emoji, EmptyState, ErrorView, LoadingView, Markdown, Page, PageList, StatTile } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTotal: number }) {
@@ -27,9 +27,9 @@ function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTot
           end={{ x: 1, y: 1 }}
           style={{ width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" }}
         >
-          <AppText style={{ fontSize: 32, lineHeight: 40 }} accessibilityElementsHidden importantForAccessibility="no">
+          <Emoji size={32}>
             {emoji}
-          </AppText>
+          </Emoji>
         </LinearGradient>
         <View style={{ flex: 1, gap: spacing.xxs }}>
           {theme.tagline ? (

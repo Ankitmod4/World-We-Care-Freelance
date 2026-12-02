@@ -561,6 +561,41 @@ enum ReportReason {
   OTHER
 }
 
+/// Which kind of comment a ContentCommentReport points at.
+enum ContentCommentKind {
+  ARTICLE_COMMENT
+  CLIP_COMMENT
+  GRATITUDE_COMMENT
+}
+
+/// A member's report on an article, library-clip or gratitude comment.
+/// Feed posts/comments use PostReport (which needs a Post row); these
+/// comments have no post, so they get their own table with the same
+/// reason/status vocabulary and the same openKey de-duplication trick.
+/// **Loose ids** — commentId, reporterId, resolvedById have no FK, so a
+/// deleted comment or account never deletes the report history.
+model ContentCommentReport {
+  id           String             @id @default(cuid())
+  kind         ContentCommentKind
+  commentId    String
+  reporterId   String?
+  reason       ReportReason
+  notes        String?            @db.Text
+  status       ReportStatus       @default(OPEN)
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String?            @db.Text
+  createdAt    DateTime           @default(now())
+  /// "<KIND>:<commentId>" while OPEN, null once resolved/dismissed — the
+  /// unique index below stops duplicate open reports from one member.
+  openKey      String?
+
+  @@unique([reporterId, openKey])
+  @@index([status, createdAt])
+  @@index([kind, commentId])
+  @@map("content_comment_reports")
+}
+
 model PostReport {
   id           String           @id @default(cuid())
   targetType   ReportTargetType

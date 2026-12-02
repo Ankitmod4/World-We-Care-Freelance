@@ -3,10 +3,9 @@
  * bar and status helpers used by the petition screens.
  */
 import { View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { getT, useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Card, Icon, StatusPill } from "@/ui";
+import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Avatar, Card, Icon, ProgressBar, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { Cover } from "./Cover";
 import { compact, daysLeft } from "../format";
@@ -33,7 +32,8 @@ export interface PetitionProgressProps {
 
 /** Signatures toward the goal (or just the count when there is no goal). */
 export function PetitionProgress({ count, goal, large }: PetitionProgressProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing } = useTheme();
+  const statusText = useStatusColors().text;
   const t = useT();
   const a = useArea("petitions");
   const pct = goal ? Math.min(1, count / goal) : 0;
@@ -45,7 +45,7 @@ export function PetitionProgress({ count, goal, large }: PetitionProgressProps) 
   return (
     <View style={{ gap: spacing.xs }} accessible accessibilityLabel={reached ? t("mobile.petitions.goalReachedA11y", "{label}. Goal reached", { label }) : label}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: spacing.xs }}>
-        <AppText style={{ fontSize: large ? 24 : 15, lineHeight: large ? 30 : 20, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>
+        <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>
           {large ? t.number(count) : compact(count)}
         </AppText>
         <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
@@ -54,20 +54,13 @@ export function PetitionProgress({ count, goal, large }: PetitionProgressProps) 
             : t.plural("mobile.petitions.signatureWord", count, { one: "signature", other: "signatures" })}
         </AppText>
         {goal ? (
-          <AppText variant="caption" style={{ fontWeight: "700", color: reached ? statusColors.success : a.text }}>
+          <AppText variant="caption" style={{ fontWeight: "700", color: reached ? statusText.success : a.text }}>
             {reached ? t("mobile.petitions.goalReached", "Goal reached 🎉") : `${Math.round(pct * 100)}%`}
           </AppText>
         ) : null}
       </View>
       {goal ? (
-        <View style={{ height: large ? 12 : 8, borderRadius: radius.pill, backgroundColor: alpha(a.color, "22"), overflow: "hidden" }}>
-          <LinearGradient
-            colors={[a.color, reached ? statusColors.success : a.strong]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{ width: `${Math.max(pct * 100, count > 0 ? 3 : 0)}%`, height: "100%", borderRadius: radius.pill }}
-          />
-        </View>
+        <ProgressBar value={Math.max(pct, count > 0 ? 0.03 : 0)} color={reached ? statusColors.success : a.strong} height={large ? 12 : 8} />
       ) : (
         <View style={{ height: 2, backgroundColor: colors.borderSoft }} />
       )}
@@ -98,11 +91,11 @@ export function PetitionCard({ petition: p, onPress }: PetitionCardProps) {
       style={{ overflow: "hidden", gap: 0 }}
       accessibilityLabel={`${p.title}. ${t("mobile.petitions.toTarget", "To {target}", { target: p.target })}. ${signatures}. ${state.label}`}
     >
-      <Cover uri={p.coverUrl ?? p.video?.posterUrl ?? p.photos[0]?.url} emoji={emoji} palette={a} aspectRatio={16 / 8} rounded={0} alt={p.title}>
+      <Cover uri={p.coverUrl ?? p.video?.posterUrl ?? p.photos[0]?.url} emoji={emoji} palette={a} aspectRatio={16 / 8} rounded={0} alt={p.title} thumb>
         <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
           {p.category ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
-              <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.onHero }} numberOfLines={1}>
+              <AppText variant="pill" style={{ color: colors.onHero }} numberOfLines={1}>
                 {p.category.emoji ? `${p.category.emoji} ` : ""}
                 {p.category.name}
               </AppText>

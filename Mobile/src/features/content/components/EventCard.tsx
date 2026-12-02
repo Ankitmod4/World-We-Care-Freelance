@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { getT, useT } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Card, Icon, StatusPill } from "@/ui";
+import { AppText, Card, DateTile, Icon, StatusPill } from "@/ui";
 import type { Content } from "@/types/api-types";
 import { compact, dateBadge, eventWhen } from "../format";
 import { Cover } from "./Cover";
@@ -36,29 +36,16 @@ export interface EventDateBadgeProps {
   timezone?: string | null;
   /** Tile width; height follows. */
   size?: number;
+  /** Frosted look when sitting on a photo. */
+  onMedia?: boolean;
 }
 
-/** Date tile: coloured month band, big day number, tiny weekday — in the event's zone. */
-export function EventDateBadge({ iso, timezone, size = 60 }: EventDateBadgeProps) {
-  const { colors, radius } = useTheme();
+/** Date tile (`<DateTile>`): coloured month band, big day number, tiny weekday — in the event's zone. */
+export function EventDateBadge({ iso, timezone, size = 60, onMedia }: EventDateBadgeProps) {
   const a = useArea("events");
   const { month, day } = dateBadge(iso, timezone);
   const weekday = zonedWeekday(iso, timezone);
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${weekday} ${day} ${month}`}
-      style={{ width: size, borderRadius: radius.md + 2, overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
-    >
-      <View style={{ backgroundColor: a.strong, paddingVertical: 2, alignItems: "center" }}>
-        <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "800", letterSpacing: 0.8, color: colors.onHero }}>{month}</AppText>
-      </View>
-      <View style={{ alignItems: "center", paddingTop: 2, paddingBottom: 4 }}>
-        <AppText style={{ fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.48), fontWeight: "800", fontVariant: ["tabular-nums"] }}>{day}</AppText>
-        <AppText style={{ fontSize: 9, lineHeight: 11, fontWeight: "700", letterSpacing: 0.6, color: colors.textMuted }}>{weekday}</AppText>
-      </View>
-    </View>
-  );
+  return <DateTile month={month} day={day} weekday={weekday} color={a.strong} size={size} onMedia={onMedia} />;
 }
 
 /** The fields an agenda row needs — shared by EventCard and MyHostedEvent. */
@@ -78,7 +65,7 @@ export interface EventRowProps {
 
 /** Agenda row: date tile · title, when, where, pills · cover thumbnail. */
 export function EventRow({ event, onPress, pills, footer }: EventRowProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const t = useT();
   const a = useArea("events");
   const catColor = eventCategoryColor(event.category, a.color);
@@ -137,7 +124,7 @@ export function EventRow({ event, onPress, pills, footer }: EventRowProps) {
             {full && event.status !== "CANCELLED" && !past ? <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} /> : null}
           </View>
         </View>
-        <Cover uri={event.coverUrl} emoji={event.category?.emoji ?? a.emoji} palette={a} size={64} rounded={12} />
+        <Cover uri={event.coverUrl} emoji={event.category?.emoji ?? a.emoji} palette={a} size={64} rounded={radius.tile} />
       </View>
       {footer}
     </Card>

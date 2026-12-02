@@ -1,5 +1,5 @@
 import { getT, msg, useT, type TFunction } from "@/lib/i18n";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { useArea, useStatusColors, useTheme } from "@/theme";
 import type { MessagingLive as M } from "@/types/api-types";
 import { GROUP_WINDOW_MS } from "./api";
 import type { TimelineMessage } from "./hooks";
@@ -9,8 +9,10 @@ export const ANON_NAME = msg("mobile.chat.anonymousMember", "Anonymous member");
 export interface TierStyle {
   label: string;
   emoji: string;
-  /** Readable #RRGGBB tint for pills and accents. */
+  /** #RRGGBB tint for pill fills, borders and accents. */
   color: string;
+  /** Readable text colour for the tier on `surface` / its own tint (AA in both schemes). */
+  text: string;
   /** Support & crisis rooms get the quieter look. */
   calm: boolean;
 }
@@ -19,12 +21,13 @@ export interface TierStyle {
 export function useTierStyles(): Record<M.ChatTier, TierStyle> {
   const a = useArea("chat");
   const { colors } = useTheme();
+  const status = useStatusColors();
   const t = useT();
   return {
-    PUBLIC: { label: t("mobile.chat.tierPublic", "Open room"), emoji: "💬", color: a.text, calm: false },
-    SUPPORT: { label: t("mobile.chat.tierSupport", "Support"), emoji: "🌿", color: colors.brand, calm: true },
-    CRISIS: { label: t("mobile.chat.tierCrisis", "Crisis support"), emoji: "🫶", color: statusColors.danger, calm: true },
-    CAVALRY: { label: t("mobile.chat.tierCavalry", "Cavalry"), emoji: "🛡️", color: statusColors.gold, calm: false },
+    PUBLIC: { label: t("mobile.chat.tierPublic", "Open room"), emoji: "💬", color: a.text, text: a.text, calm: false },
+    SUPPORT: { label: t("mobile.chat.tierSupport", "Support"), emoji: "🌿", color: colors.brand, text: colors.brand, calm: true },
+    CRISIS: { label: t("mobile.chat.tierCrisis", "Crisis support"), emoji: "🫶", color: status.fill.danger, text: status.text.danger, calm: true },
+    CAVALRY: { label: t("mobile.chat.tierCavalry", "Cavalry"), emoji: "🛡️", color: status.fill.gold, text: status.text.gold, calm: false },
   };
 }
 

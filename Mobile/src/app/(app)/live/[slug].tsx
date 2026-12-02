@@ -178,7 +178,7 @@ export default function WatchStreamScreen() {
         )}
         {s.recording && s.status === "LIVE" ? (
           <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: alpha(a.color, "1F") }} accessible accessibilityLabel={t("mobile.live.beingRecordedA11y", "This broadcast is being recorded")}>
-            <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: a.text }}>{t("mobile.live.recordingBadge", "● Recording")}</AppText>
+            <AppText variant="pill" style={{ color: a.text }}>{t("mobile.live.recordingBadge", "● Recording")}</AppText>
           </View>
         ) : null}
       </View>

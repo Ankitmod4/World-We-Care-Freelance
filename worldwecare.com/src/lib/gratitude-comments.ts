@@ -217,6 +217,24 @@ export async function deleteOwnGratitudeComment(
   return { commentCount: await recount(comment.entryId) };
 }
 
+/**
+ * A moderator takes a comment down (from the comment-report queue).
+ *
+ * Gratitude comments have no status column, so this is the same hard
+ * delete (replies cascade) and recount as deleting your own. Returns
+ * false when the comment is already gone.
+ */
+export async function removeGratitudeCommentAsAdmin(commentId: string): Promise<boolean> {
+  const comment = await prisma.gratitudeComment.findUnique({
+    where: { id: commentId },
+    select: { id: true, entryId: true },
+  });
+  if (!comment) return false;
+  await prisma.gratitudeComment.delete({ where: { id: commentId } });
+  await recount(comment.entryId);
+  return true;
+}
+
 /** Rule 3. */
 async function recount(entryId: string): Promise<number> {
   const commentCount = await prisma.gratitudeComment.count({ where: { entryId } });

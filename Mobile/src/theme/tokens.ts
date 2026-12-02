@@ -253,6 +253,27 @@ export const areas = {
 
 export type AreaName = keyof typeof areas;
 
+/**
+ * Preview swatch per website theme (the light-mode brand colour of each theme
+ * in worldwecare.com/src/lib/theming.ts), for the Appearance picker.
+ */
+export const themeSwatches = {
+  sky: "#1777b8",
+  grounded: "#008974",
+  dusk: "#6b64ba",
+  meadow: "#298646",
+  ember: "#a75c00",
+  plum: "#8e57a5",
+  rose: "#af4c60",
+  slate: "#5c7588",
+  apricot: "#ba6f5c",
+  citron: "#8e894a",
+  lagoon: "#1d97a3",
+  mulberry: "#af6d97",
+} as const;
+
+export type ThemeSwatchId = keyof typeof themeSwatches;
+
 /** Status colours (Design.md §2), shown as text/dots on a "22" tint. */
 export const statusColors = {
   success: "#16A34A",

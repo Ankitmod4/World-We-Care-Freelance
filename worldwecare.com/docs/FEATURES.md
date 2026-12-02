@@ -54,7 +54,7 @@ Money flows through **donations** (Stripe Checkout) to campaigns, event hosts, l
 
 - **Next.js 15** (App Router) — the backend is ~356 HTTP endpoints implemented as Route Handlers in `src/app/api/**/route.ts`, plus `src/middleware.ts`. No server actions, no `pages/api`.
 - **TypeScript** (strict), **React 19** (the web frontend lives in the same project).
-- **Prisma 6 ORM** on **MySQL** — 93 models, 39 enums (`prisma/schema.prisma`). Schema applied with `prisma db push` (no migration history).
+- **Prisma 6 ORM** on **MySQL** — 95 models, 40 enums (`prisma/schema.prisma`). Schema applied with `prisma db push` (no migration history).
 - **bcryptjs** (password hashing), Web Crypto HMAC-SHA256 (session cookies), AES-256-GCM (`src/lib/secret-box.ts`, for Stripe key and payout details).
 - **Stripe** SDK (donations), **sharp** (image processing), **ffmpeg** (video transcoding), **MediaMTX** (live streaming server, config in `deploy/mediamtx/`).
 
@@ -196,6 +196,7 @@ _Details: [features/feed.md](features/feed.md)_
 - [ ] ✅ Gratitude: Comments (list + add, one-level replies)
 - [ ] ✅ Gratitude: Delete own comment
 - [ ] ✅ Gratitude: React to comment
+- [ ] ✅ Gratitude: Report a comment
 - [ ] ✅ Gratitude: Categories & category tiles
 - [ ] ✅ Gratitude: Entry detail (single entry)
 - [ ] ➖ Confessions wall (REMOVED: DB tables only, no API, no pages)
@@ -255,6 +256,7 @@ _Details: [features/content.md](features/content.md)_
 - [ ] ✅ Articles: Comments
 - [ ] ✅ Articles: Delete own comment
 - [ ] ✅ Articles: React to comment
+- [ ] ✅ Articles: Report a comment
 - [ ] ✅ Library: Themes & clip feeds
 - [ ] ✅ Library: Follow theme
 - [ ] ✅ Library: Theme detail page
@@ -264,6 +266,7 @@ _Details: [features/content.md](features/content.md)_
 - [ ] ✅ Library: Clip comments
 - [ ] ✅ Library: Delete own clip comment
 - [ ] ✅ Library: React to clip comment
+- [ ] ✅ Library: Report a clip comment
 - [ ] ✅ Events: Categories
 - [ ] ✅ Events: Browse calendar
 - [ ] ✅ Events: Event detail & attendees
@@ -339,6 +342,7 @@ _Details: [features/admin-core.md](features/admin-core.md)_
 - [ ] ✅ Moderation: Post actions
 - [ ] ✅ Moderation: Comment actions
 - [ ] ✅ Moderation: Reports queue
+- [ ] ✅ Moderation: Comment reports queue
 - [ ] ✅ Moderation: Banned words
 - [ ] ✅ Chat: Categories
 - [ ] ✅ Chat: Rooms
@@ -420,17 +424,17 @@ The detailed write-up of every feature (description, flow, screens, every API wi
 
 # 5. Data Models
 
-All 93 Prisma models and 39 enums — every field, type, default, uniqueness, relations and per-domain Mermaid ER diagrams — are documented in **[features/data-models.md](features/data-models.md)**.
+All 95 Prisma models and 40 enums — every field, type, default, uniqueness, relations and per-domain Mermaid ER diagrams — are documented in **[features/data-models.md](features/data-models.md)**.
 
 <details><summary>Model list</summary>
 
-`AdminUser`, `User`, `VerificationToken`, `UserActivity`, `AdminActionLog`, `AdminNotification`, `Post`, `PostComment`, `PostLike`, `PostSave`, `PostReport`, `Region`, `SubRegion`, `Country`, `State`, `Locale`, `TranslationString`, `Translation`, `ContentTranslation`, `PlatformSetting`, `DailyQuote`, `DailyQuestion`, `DailyReflection`, `UserStreak`, `UserBadge`, `EmailTemplate`, `EmailLog`, `CampaignCategory`, `PetitionCategory`, `Petition`, `PetitionSignature`, `PetitionReaction`, `ChatCategory`, `ChatRoom`, `ChatMembership`, `ChatMessage`, `ChatMessageReaction`, `ChatMessageReport`, `UserBlock`, `UserFollow`, `UserNotification`, `ConfessionCategory`, `Confession`, `ConfessionSupport`, `ConfessionComment`, `GratitudeCategory`, `GratitudeEntry`, `GratitudeComment`, `GratitudeHeart`, `Conversation`, `ConversationParticipant`, `DirectMessage`, `BannedWord`, `PageBanner`, `ArticleCategory`, `Article`, `ArticleComment`, `ArticleCommentLike`, `ArticleLike`, `ArticleSave`, `Event`, `EventRsvp`, `VideoAsset`, `LibraryTheme`, `ThemeFollow`, `Clip`, `ClipComment`, `ClipCommentLike`, `PostCommentReaction`, `ConfessionCommentReaction`, `GratitudeCommentReaction`, `ClipLike`, `ClipSave`, `UploadedFile`, `Campaign`, `CampaignArticle`, `CampaignEvent`, `CampaignSupport`, `Place`, `PlaceReport`, `PlaceSave`, `PlaceFilterSet`, `EventCategory`, `LiveCategory`, `LiveStream`, `LiveComment`, `LiveStreamGrant`, `Donation`, `PayoutMethod`, `Payout`, `TownHeroCategory`, `TownHero`, `TownHeroHeart`
+`AdminUser`, `User`, `VerificationToken`, `UserActivity`, `AdminActionLog`, `AdminNotification`, `Post`, `PostComment`, `PostLike`, `PostSave`, `PostReport`, `ContentCommentReport`, `Region`, `SubRegion`, `Country`, `State`, `Locale`, `TranslationString`, `Translation`, `ContentTranslation`, `PlatformSetting`, `DailyQuote`, `DailyQuestion`, `DailyReflection`, `UserStreak`, `UserBadge`, `EmailTemplate`, `EmailLog`, `CampaignCategory`, `PetitionCategory`, `Petition`, `PetitionSignature`, `PetitionReaction`, `ChatCategory`, `ChatRoom`, `ChatMembership`, `ChatMessage`, `ChatMessageReaction`, `ChatMessageReport`, `UserBlock`, `UserFollow`, `UserNotification`, `ConfessionCategory`, `Confession`, `ConfessionSupport`, `ConfessionComment`, `GratitudeCategory`, `GratitudeEntry`, `GratitudeComment`, `GratitudeHeart`, `Conversation`, `ConversationParticipant`, `DirectMessage`, `BannedWord`, `PageBanner`, `ArticleCategory`, `Article`, `ArticleComment`, `ArticleCommentLike`, `ArticleLike`, `ArticleSave`, `Event`, `EventRsvp`, `VideoAsset`, `LibraryTheme`, `ThemeFollow`, `Clip`, `ClipComment`, `ClipCommentLike`, `PostCommentReaction`, `ConfessionCommentReaction`, `GratitudeCommentReaction`, `ClipLike`, `ClipSave`, `UploadedFile`, `Campaign`, `CampaignArticle`, `CampaignEvent`, `CampaignSupport`, `Place`, `PlaceReport`, `PlaceSave`, `PlaceFilterSet`, `EventCategory`, `LiveCategory`, `LiveStream`, `LiveComment`, `LiveStreamGrant`, `Donation`, `PayoutMethod`, `Payout`, `TownHeroCategory`, `TownHero`, `TownHeroHeart`
 
 </details>
 
 <details><summary>Enum list</summary>
 
-`AdminRole`, `VerificationPurpose`, `UserActivityType`, `AdminAction`, `AdminNotifType`, `PostStatus`, `Reaction`, `ReportTargetType`, `ReportStatus`, `ReportReason`, `TextDirection`, `TranslationSource`, `StreakKind`, `EmailStatus`, `PetitionStatus`, `ChatTier`, `ChatRoomStatus`, `ChatMemberRole`, `ChatMemberStatus`, `ChatMessageStatus`, `UserNotifType`, `ConfessionStatus`, `GratitudeStatus`, `ArticleStatus`, `ArticleCommentStatus`, `EventStatus`, `VideoStatus`, `ClipCommentStatus`, `ClipKind`, `CampaignStatus`, `PlaceType`, `PlaceStatus`, `PlaceReportKind`, `LiveStreamStatus`, `LiveStreamVisibility`, `DonationStatus`, `PayoutMethodType`, `PayoutStatus`, `TownHeroStatus`
+`AdminRole`, `VerificationPurpose`, `UserActivityType`, `AdminAction`, `AdminNotifType`, `PostStatus`, `Reaction`, `ReportTargetType`, `ReportStatus`, `ReportReason`, `ContentCommentKind`, `TextDirection`, `TranslationSource`, `StreakKind`, `EmailStatus`, `PetitionStatus`, `ChatTier`, `ChatRoomStatus`, `ChatMemberRole`, `ChatMemberStatus`, `ChatMessageStatus`, `UserNotifType`, `ConfessionStatus`, `GratitudeStatus`, `ArticleStatus`, `ArticleCommentStatus`, `EventStatus`, `VideoStatus`, `ClipCommentStatus`, `ClipKind`, `CampaignStatus`, `PlaceType`, `PlaceStatus`, `PlaceReportKind`, `LiveStreamStatus`, `LiveStreamVisibility`, `DonationStatus`, `PayoutMethodType`, `PayoutStatus`, `TownHeroStatus`
 
 </details>
 
@@ -484,6 +488,8 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/admin/chat/rooms/[id]/messages` | Chat: Message moderation | Admin | OWNER, ADMIN, MODERATOR | Latest 100 messages by status |
 | DELETE | `/api/admin/chat/rooms/[id]/messages/[messageId]` | Chat: Message moderation | Admin | OWNER, ADMIN, MODERATOR | Hard-delete message |
 | PATCH | `/api/admin/chat/rooms/[id]/messages/[messageId]` | Chat: Message moderation | Admin | OWNER, ADMIN, MODERATOR | approve \| remove \| restore \| pin \| unpin |
+| GET | `/api/admin/comment-reports` | Moderation: Comment reports queue | Admin | OWNER, ADMIN, MODERATOR | Article / clip / gratitude comment reports by status + kind, with comment snapshot, link target and per-status counts |
+| PATCH | `/api/admin/comment-reports/[id]` | Moderation: Comment reports queue | Admin | OWNER, ADMIN, MODERATOR | resolve \| dismiss, optional removeComment (kind's own moderation path) |
 | DELETE | `/api/admin/daily-reflections` | Daily Reflections | Admin | OWNER, ADMIN, MODERATOR | Delete quote/question (JSON body) |
 | GET | `/api/admin/daily-reflections` | Daily Reflections | Admin | OWNER, ADMIN, MODERATOR | Latest 60 quotes and 60 questions |
 | POST | `/api/admin/daily-reflections` | Daily Reflections | Admin | OWNER, ADMIN, MODERATOR | Create quote/question for a date |
@@ -643,6 +649,7 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/user/articles/[id]/save` | Articles: Save (bookmark) | Member | member | Toggle bookmark; returns saved, saveCount |
 | DELETE | `/api/user/articles/comments/[commentId]` | Articles: Delete own comment | Member | comment author | Hard-delete own comment (replies cascade); returns commentCount |
 | POST | `/api/user/articles/comments/[commentId]/like` | Articles: React to comment | Member | member | Add/change/remove a reaction on an article comment |
+| POST | `/api/user/articles/comments/[commentId]/report` | Articles: Report a comment | Member | verified member, not own comment | Report an article comment with a reason; one open report per member; notifies all admins |
 | GET | `/api/user/auth/captcha` | Auth: Captcha challenge | Public | - | Issue a signed arithmetic challenge {question, token} for signup (40/IP/10min) |
 | POST | `/api/user/auth/forgot-password` | Auth: Forgot password | Public | - | Always-same answer; emails 10-minute reset link if account active |
 | POST | `/api/user/auth/login` | Auth: Log in | Public | - | Email+password login; sets wwc-user-session (+ wwc-user-verified if email confirmed) |
@@ -690,6 +697,7 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/user/gratitude/[id]/heart` | Gratitude: React to entry | Member | verified member | Add / change / remove a reaction on an APPROVED entry |
 | DELETE | `/api/user/gratitude/comments/[commentId]` | Gratitude: Delete own comment | Member | comment author | Delete own comment; replies cascade |
 | POST | `/api/user/gratitude/comments/[commentId]/like` | Gratitude: React to comment | Member | verified member | Add / change / remove a reaction on a gratitude comment |
+| POST | `/api/user/gratitude/comments/[commentId]/report` | Gratitude: Report a comment | Member | verified member, not own comment | Report a gratitude comment with a reason; one open report per member; notifies all admins |
 | GET | `/api/user/journal` | Journal: Private journal | Member | Verified member | Own entries newest first, id cursor, limit 1-50 (default 20), total |
 | POST | `/api/user/journal` | Journal: Private journal | Member | Verified member | Write a free-form entry (max 20,000 chars) |
 | DELETE | `/api/user/journal/[id]` | Journal: Private journal | Member | Verified member (owner) | Delete entry |
@@ -701,6 +709,7 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/user/library/clips/[id]/comments` | Library: Clip comments | Member | member | Add a clip comment or reply (max 4000 chars) |
 | DELETE | `/api/user/library/comments/[commentId]` | Library: Delete own clip comment | Member | comment author | Hard-delete own clip comment (replies cascade) |
 | POST | `/api/user/library/comments/[commentId]/like` | Library: React to clip comment | Member | member | Add/change/remove a reaction on a clip comment |
+| POST | `/api/user/library/comments/[commentId]/report` | Library: Report a clip comment | Member | verified member, not own comment | Report a clip comment with a reason; one open report per member; notifies all admins |
 | GET | `/api/user/link-preview` | Utilities: Link preview | Member | verified member | Open Graph preview for ?url= |
 | GET | `/api/user/live` | Live: Browse live now | Optional | public; signed-in adds blockedReason | PUBLIC+LIVE streams (max 30) + categories; ?countryId ?categoryId ?category(slug) |
 | POST | `/api/user/live` | Live: Create stream | Member | member with canStream, not banned, email verified (setting) | Create IDLE stream (title, categoryId, summary, visibility) |
@@ -798,7 +807,7 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/user/upload/video/[id]` | Uploads: Video status & discard | Member | asset owner | Poll conversion status / progress |
 | POST | `/api/webhooks/stripe` | Donations: Stripe webhook | Signature | Stripe | Applies 8 Stripe events to donation rows (signature verified) |
 
-_Total: 356 endpoints in 252 route files._
+_Total: 361 endpoints in 257 route files._
 
 # 7. Background Jobs, Webhooks & Scripts
 
@@ -1065,7 +1074,7 @@ flowchart TD
 |---|---|---|
 | **GratitudeWall** | Category tabs, cursor list, status badges on own entries, reactions, delete own | GET /api/user/gratitude; GET /api/public/categories?kind=gratitude; POST /api/user/gratitude/[id]/heart; DELETE /api/user/gratitude/[id] |
 | **ComposeGratitude** | Text up to 1000, category (required if any exist), photo OR video, anonymous | POST /api/user/upload; POST /api/user/upload/video; POST /api/user/gratitude |
-| **GratitudeDetail** | Entry + one-level threaded comments, reactions on comments | GET/POST /api/user/gratitude/[id]/comments; POST /api/user/gratitude/comments/[commentId]/like; DELETE /api/user/gratitude/comments/[commentId] |
+| **GratitudeDetail** | Entry + one-level threaded comments, reactions on comments | GET/POST /api/user/gratitude/[id]/comments; POST /api/user/gratitude/comments/[commentId]/like; DELETE /api/user/gratitude/comments/[commentId]; POST /api/user/gratitude/comments/[commentId]/report |
 
 ### Shared
 
@@ -1108,7 +1117,7 @@ flowchart TD
 |---|---|---|
 | **ArticlesList** | Browse, search, category filter, paging | GET /api/user/articles |
 | **ArticleDetail** | Read, react, save, comments | POST /api/user/articles/[id]/like, POST /api/user/articles/[id]/save, GET/POST /api/user/articles/[id]/comments (detail itself has NO API) |
-| **ArticleComments** | Thread, reply, anonymous, react, delete own | GET/POST /api/user/articles/[id]/comments, POST /api/user/articles/comments/[commentId]/like, DELETE /api/user/articles/comments/[commentId] |
+| **ArticleComments** | Thread, reply, anonymous, react, delete own, report others' | GET/POST /api/user/articles/[id]/comments, POST /api/user/articles/comments/[commentId]/like, DELETE /api/user/articles/comments/[commentId], POST /api/user/articles/comments/[commentId]/report |
 
 ### Library
 
@@ -1116,7 +1125,7 @@ flowchart TD
 |---|---|---|
 | **LibraryHome** | Theme grid with follow, Following feed | GET /api/user/library, GET /api/user/library?scope=following, POST /api/user/library/[id]/follow |
 | **ThemeClips** | Clip grid for one theme, react/save | GET /api/user/library?scope=clips&themeId=, POST /api/user/clips/[id]/like, POST /api/user/clips/[id]/save |
-| **ClipPlayer** | Player, react, save, comments | POST /api/user/clips/[id]/like\|save, GET/POST /api/user/library/clips/[id]/comments, POST /api/user/library/comments/[commentId]/like, DELETE /api/user/library/comments/[commentId] |
+| **ClipPlayer** | Player, react, save, comments | POST /api/user/clips/[id]/like\|save, GET/POST /api/user/library/clips/[id]/comments, POST /api/user/library/comments/[commentId]/like, DELETE /api/user/library/comments/[commentId], POST /api/user/library/comments/[commentId]/report |
 
 ### Events
 
@@ -1186,6 +1195,7 @@ flowchart TD
 | **AdminPostsList** | Moderation: Posts list & stats | GET /api/admin/posts, GET /api/admin/posts/stats |
 | **AdminPostDetail** | Post detail, actions, comment actions, permanent delete | GET/DELETE /api/admin/posts/[id], POST /api/admin/posts/[id]/action, POST /api/admin/posts/comments/[id]/action |
 | **AdminReportsQueue** | Moderation: Reports queue | GET /api/admin/posts/reports, POST /api/admin/posts/reports/[id] |
+| **AdminCommentReports** | Moderation: Comment reports queue (article / clip / gratitude comments) | GET /api/admin/comment-reports, PATCH /api/admin/comment-reports/[id] |
 | **AdminBannedWords** | Moderation: Banned words | GET/POST /api/admin/banned-words, DELETE /api/admin/banned-words/[id] |
 | **AdminChatRooms** | Chat: Rooms list/create | GET/POST /api/admin/chat/rooms |
 | **AdminChatRoomDetail** | Chat: room edit, members, messages | GET/PATCH/DELETE /api/admin/chat/rooms/[id], members + messages endpoints |

@@ -61,7 +61,7 @@ export function ReflectionCard() {
 
         {data.quote ? (
           <View style={{ gap: spacing.xs, borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-            <AppText style={[typography.body, { fontStyle: "italic", fontSize: 17, lineHeight: 25 }]}>“{data.quote.body}”</AppText>
+            <AppText variant="lede">“{data.quote.body}”</AppText>
             {data.quote.attribution ? (
               <AppText variant="caption" tone="muted">
                 — {data.quote.attribution}

@@ -18,8 +18,8 @@ import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Card, GradientButton, Icon, Page, StickyBar, toast, type IconName } from "@/ui";
+import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Avatar, Button, Card, Emoji, GradientButton, Icon, Page, StickyBar, toast, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
 const BODY_MAX = 5000;
@@ -53,6 +53,7 @@ const verifyMessage = (e: unknown) => {
 
 export default function NewPostScreen() {
   const { colors, spacing, radius, typography } = useTheme();
+  const statusText = useStatusColors().text;
   const t = useT();
   const a = useArea("feed");
   const live = useArea("live");
@@ -299,7 +300,7 @@ export default function NewPostScreen() {
           placeholder={t("mobile.post.placeholder", "What's on your mind? Share a win, a worry or a thank-you…")}
           placeholderTextColor={colors.textSubtle}
           accessibilityLabel={t("mobile.feed.postTextA11y", "Post text")}
-          style={[typography.body, { minHeight: 180, fontSize: 17, lineHeight: 25, color: colors.text, textAlignVertical: "top" }]}
+          style={[typography.lede, { minHeight: 180, fontStyle: "normal", color: colors.text, textAlignVertical: "top" }]}
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm }}>
           {MARKERS.map((m) => (
@@ -314,7 +315,7 @@ export default function NewPostScreen() {
             </Pressable>
           ))}
           <View style={{ flex: 1 }} />
-          <AppText variant="caption" style={{ color: over ? colors.danger : trimmed.length > BODY_MAX * 0.9 ? statusColors.warning : colors.textMuted, fontWeight: "600" }} accessibilityLiveRegion="polite">
+          <AppText variant="caption" style={{ color: over ? colors.danger : trimmed.length > BODY_MAX * 0.9 ? statusText.warning : colors.textMuted, fontWeight: "600" }} accessibilityLiveRegion="polite">
             {`${t.number(trimmed.length)}/${t.number(BODY_MAX)}`}
           </AppText>
         </View>
@@ -417,9 +418,7 @@ export default function NewPostScreen() {
       {/* options */}
       <Card padding={spacing.md} style={{ gap: spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
-          <AppText style={{ fontSize: 22 }} accessibilityElementsHidden importantForAccessibility="no">
-            🕶️
-          </AppText>
+          <Emoji size={22}>🕶️</Emoji>
           <View style={{ flex: 1 }}>
             <AppText variant="label">{t("mobile.post.anonymous", "Post anonymously")}</AppText>
             <AppText variant="caption" tone="muted">
@@ -427,6 +426,7 @@ export default function NewPostScreen() {
             </AppText>
           </View>
           <Switch
+            accessibilityRole="switch"
             value={anon}
             onValueChange={setAnon}
             accessibilityLabel={t("mobile.post.anonymous", "Post anonymously")}
@@ -449,6 +449,7 @@ export default function NewPostScreen() {
 
 function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "idle" }>; onRemove: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const statusText = useStatusColors().text;
   const t = useT();
   const live = useArea("live");
   const failed = video.phase === "failed";
@@ -489,7 +490,7 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
           <Image source={poster} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted }} contentFit="cover" accessibilityLabel={t("mobile.post.videoPoster", "Video poster")} />
         ) : (
           <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha(tint, "26") }}>
-            {failed ? <Icon name="error-outline" size={22} color={colors.danger} /> : ready ? <Icon name="check-circle" size={22} color={tint} /> : <ActivityIndicator color={live.color} />}
+            {failed ? <Icon name="error-outline" size={22} color={colors.danger} /> : ready ? <Icon name="check-circle" size={22} color={statusText.success} /> : <ActivityIndicator color={live.color} />}
           </View>
         )}
         <View style={{ flex: 1 }} accessibilityLiveRegion="polite">

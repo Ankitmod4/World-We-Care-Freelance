@@ -1,8 +1,8 @@
 /** Live UI badges: the red LIVE pill with a pulsing dot, viewer / recording pills, status pill. */
 import { useEffect, useRef } from "react";
-import { AccessibilityInfo, Animated, Platform, View } from "react-native";
+import { Animated, Platform, View } from "react-native";
 import { msg, useT, type Msg } from "@/lib/i18n";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { useArea, useReducedMotion, useStatusColors, useTheme, type statusColors } from "@/theme";
 import { AppText, Icon, StatusPill } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
@@ -12,25 +12,25 @@ export function LivePill({ small = false }: { small?: boolean }) {
   const t = useT();
   const a = useArea("live");
   const pulse = useRef(new Animated.Value(1)).current;
+  const reduce = useReducedMotion();
 
   useEffect(() => {
-    let loop: Animated.CompositeAnimation | null = null;
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (reduce || cancelled) return;
-      loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 0.25, duration: 700, useNativeDriver: Platform.OS !== "web" }),
-          Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== "web" }),
-        ]),
-      );
-      loop.start();
-    });
+    if (reduce) {
+      pulse.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.25, duration: 700, useNativeDriver: Platform.OS !== "web" }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== "web" }),
+      ]),
+    );
+    loop.start();
     return () => {
-      cancelled = true;
-      loop?.stop();
+      loop.stop();
+      pulse.setValue(1);
     };
-  }, [pulse]);
+  }, [pulse, reduce]);
 
   return (
     <View
@@ -48,7 +48,7 @@ export function LivePill({ small = false }: { small?: boolean }) {
       }}
     >
       <Animated.View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.onHero, opacity: pulse }} />
-      <AppText style={{ fontSize: small ? 10.5 : 11.5, lineHeight: 14, fontWeight: "800", letterSpacing: 0.8, color: colors.onHero }}>{t("mobile.live.livePill", "LIVE")}</AppText>
+      <AppText variant="pill" style={{ letterSpacing: 0.8, color: colors.onHero }}>{t("mobile.live.livePill", "LIVE")}</AppText>
     </View>
   );
 }
@@ -79,15 +79,16 @@ export function RecordingPill() {
   return <MediaPill icon="fiber-manual-record" label={t("mobile.live.recording", "Recording")} tint={a.color} />;
 }
 
-const STATUS: Record<L.LiveStreamStatus, { label: Msg; color: string }> = {
-  LIVE: { label: msg("mobile.live.live", "Live"), color: statusColors.danger },
-  IDLE: { label: msg("mobile.live.notStarted", "Not started"), color: statusColors.warning },
-  ENDED: { label: msg("mobile.live.ended", "Ended"), color: statusColors.neutral },
+const STATUS: Record<L.LiveStreamStatus, { label: Msg; tone: keyof typeof statusColors }> = {
+  LIVE: { label: msg("mobile.live.live", "Live"), tone: "danger" },
+  IDLE: { label: msg("mobile.live.notStarted", "Not started"), tone: "warning" },
+  ENDED: { label: msg("mobile.live.ended", "Ended"), tone: "neutral" },
 };
 
 /** Status chip for "My streams" and the studio: Live / Not started / Ended. */
 export function StreamStatusPill({ status }: { status: L.LiveStreamStatus }) {
   const t = useT();
+  const { fill } = useStatusColors();
   const s = STATUS[status];
-  return <StatusPill label={t.msg(s.label)} color={s.color} />;
+  return <StatusPill label={t.msg(s.label)} color={fill[s.tone]} />;
 }

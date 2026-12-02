@@ -18,11 +18,13 @@ import { useCountries } from "@/features/auth";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import {
   AppText,
   Button,
   Card,
+  dateToWallInput,
+  DateTimeField,
   ErrorView,
   FormSection,
   GradientButton,
@@ -36,6 +38,8 @@ import {
   StickyBar,
   TextField,
   TitleInput,
+  isValidTimeZone,
+  wallInputToDate,
 } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
@@ -60,32 +64,9 @@ interface Form {
 
 const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
-/* ── Times are typed in the EVENT's timezone (as on the web form), not the device's. ── */
-
-function isValidTimeZone(tz: string): boolean {
-  if (!tz.trim()) return false;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: tz.trim() });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Wall-clock parts of an instant in a timezone. */
-function zonedParts(d: Date, tz: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(d);
-  const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return { y: get("year"), mo: get("month"), d: get("day"), h: get("hour") % 24, mi: get("minute") };
-}
+/* ── Times are picked in the EVENT's timezone (as on the web form), not the device's. ──
+ * The form keeps the wall clock ("YYYY-MM-DD HH:mm"), so changing the zone keeps the
+ * clock time and moves the instant. The zone maths lives in the UI kit (`@/ui` date-wall). */
 
 /** "2026-12-06T15:00:00Z" + "America/New_York" → "2026-12-06 10:00". */
 function toZonedInput(iso: string | null | undefined, tz: string): string {
@@ -93,9 +74,7 @@ function toZonedInput(iso: string | null | undefined, tz: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   try {
-    const p = zonedParts(d, tz);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${p.y}-${pad(p.mo)}-${pad(p.d)} ${pad(p.h)}:${pad(p.mi)}`;
+    return dateToWallInput(d, tz);
   } catch {
     return "";
   }
@@ -103,19 +82,8 @@ function toZonedInput(iso: string | null | undefined, tz: string): string {
 
 /** "YYYY-MM-DD HH:mm" read as wall-clock time in `tz` → ISO instant (null if invalid). */
 function fromZonedInput(value: string, tz: string): string | null {
-  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/);
-  if (!m || !isValidTimeZone(tz)) return null;
-  const [y, mo, d, h, mi] = [m[1], m[2], m[3], m[4], m[5]].map(Number) as [number, number, number, number, number];
-  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
-  const wall = Date.UTC(y, mo - 1, d, h, mi);
-  const offset = (at: number) => {
-    const p = zonedParts(new Date(at), tz.trim());
-    return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - at;
-  };
-  // Two passes settle the offset across a DST change.
-  let guess = wall - offset(wall);
-  guess = wall - offset(guess);
-  return new Date(guess).toISOString();
+  if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(value.trim()) || !isValidTimeZone(tz)) return null;
+  return wallInputToDate(value, tz.trim())?.toISOString() ?? null;
 }
 
 /** IANA zones for the picker where the engine lists them (Hermes may not). */
@@ -148,6 +116,7 @@ const EMPTY: Form = {
 
 export default function EventEditor() {
   const { spacing } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("events");
   const { id = "new" } = useLocalSearchParams<{ id: string }>();
@@ -197,6 +166,8 @@ export default function EventEditor() {
       ? t("mobile.admin.eventsNeedDescription", "Describe the event.")
       : !tzOk
         ? t("mobile.admin.eventsTimezoneInvalid", "Unknown timezone. Use an IANA name like Europe/London.")
+      : !f.startsAt.trim()
+        ? t("mobile.admin.eventsNeedStart", "Pick when it starts.")
       : !startsIso
         ? t("mobile.admin.eventsStartFormat", "Start: use YYYY-MM-DD HH:mm.")
         : f.endsAt && !endsIso
@@ -262,6 +233,7 @@ export default function EventEditor() {
 
   const reject = async () => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.eventsRejectTitle", "Why isn't it approved?"),
       message: t("mobile.admin.eventsRejectMessage", "The host sees this reason."),
       confirmText: t("mobile.admin.eventsReject", "Reject"),
@@ -340,7 +312,7 @@ export default function EventEditor() {
       {e ? (
         <Card color={e.status === "PENDING" ? statusColors.warning : a.color} tinted>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <Icon name={e.status === "PENDING" ? "hourglass-top" : e.status === "APPROVED" ? "event-available" : "event-busy"} size={20} color={e.status === "PENDING" ? statusColors.warning : a.text} />
+            <Icon name={e.status === "PENDING" ? "hourglass-top" : e.status === "APPROVED" ? "event-available" : "event-busy"} size={20} color={e.status === "PENDING" ? stText.warning : a.text} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
               {e.status === "PENDING"
                 ? t("mobile.admin.eventsStatusWaiting", "Waiting for review")
@@ -395,16 +367,28 @@ export default function EventEditor() {
       <FormSection step={2} title={t("mobile.admin.eventsSectionWhen", "When")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField
+            <DateTimeField
               label={t("mobile.admin.eventsStarts", "Starts")}
-              value={f.startsAt}
-              onChangeText={(v) => set("startsAt", v)}
-              placeholder="YYYY-MM-DD HH:mm"
+              mode="datetime"
+              value={wallInputToDate(f.startsAt, tzOk ? tz : null)}
+              onChange={(d) => set("startsAt", d ? dateToWallInput(d, tzOk ? tz : null) : "")}
+              timeZone={tzOk ? tz : null}
+              color={a.strong}
               hint={startsIso ? readableDateTime(startsIso, tz) : t("mobile.admin.eventsInEventTz", "In the event's timezone ({tz})", { tz })}
             />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField label={t("mobile.admin.eventsEnds", "Ends (optional)")} value={f.endsAt} onChangeText={(v) => set("endsAt", v)} placeholder="YYYY-MM-DD HH:mm" hint={endsIso ? readableDateTime(endsIso, tz) : undefined} />
+            <DateTimeField
+              label={t("mobile.admin.eventsEnds", "Ends (optional)")}
+              mode="datetime"
+              value={wallInputToDate(f.endsAt, tzOk ? tz : null)}
+              onChange={(d) => set("endsAt", d ? dateToWallInput(d, tzOk ? tz : null) : "")}
+              timeZone={tzOk ? tz : null}
+              minimumDate={startsIso ? new Date(startsIso) : null}
+              color={a.strong}
+              clearable
+              hint={endsIso ? readableDateTime(endsIso, tz) : undefined}
+            />
           </View>
         </View>
         {TIME_ZONES.length ? (
@@ -413,7 +397,7 @@ export default function EventEditor() {
             value={f.timezone}
             options={(TIME_ZONES.includes(f.timezone) || !f.timezone ? TIME_ZONES : [f.timezone, ...TIME_ZONES]).map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
             onChange={(v) => set("timezone", v)}
-            hint={t("mobile.admin.eventsTimezoneHintTyped", "Start and end are typed in this zone and shown to members in it. This device is {tz}.", { tz: deviceTz })}
+            hint={t("mobile.admin.eventsTimezoneHintPicked", "Start and end are set in this zone and shown to members in it. This device is {tz}.", { tz: deviceTz })}
             searchable
           />
         ) : (
@@ -424,7 +408,7 @@ export default function EventEditor() {
             placeholder="Europe/London"
             autoCapitalize="none"
             error={!tzOk ? t("mobile.admin.eventsTimezoneInvalid", "Unknown timezone. Use an IANA name like Europe/London.") : undefined}
-            hint={t("mobile.admin.eventsTimezoneHintTyped", "Start and end are typed in this zone and shown to members in it. This device is {tz}.", { tz: deviceTz })}
+            hint={t("mobile.admin.eventsTimezoneHintPicked", "Start and end are set in this zone and shown to members in it. This device is {tz}.", { tz: deviceTz })}
           />
         )}
       </FormSection>

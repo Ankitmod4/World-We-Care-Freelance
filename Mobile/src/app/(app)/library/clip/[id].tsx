@@ -162,6 +162,15 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
           patchClip({ commentCount: r.commentCount });
           await refreshComments();
         }}
+        onReport={async (cid, b) => {
+          try {
+            return await libraryApi.reportComment(cid, b);
+          } catch (err) {
+            // 404 = removed meanwhile: reload drops it from the list.
+            if (isApiError(err) && err.status === 404) void refreshComments();
+            throw err;
+          }
+        }}
         onDelete={async (cid) => {
           const r = await libraryApi.deleteComment(cid);
           patchClip({ commentCount: r.commentCount });

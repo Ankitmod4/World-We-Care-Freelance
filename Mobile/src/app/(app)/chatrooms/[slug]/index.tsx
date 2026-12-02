@@ -55,7 +55,7 @@ import { errorMessage } from "@/lib/api";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Chip, ErrorView, GradientButton, Icon, IconButton, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
+import { AppText, Button, Chip, Emoji, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 export default function ChatRoomScreen() {
@@ -418,16 +418,12 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   } else if (!rows.length) {
     body = (
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: gutter, paddingBottom: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
-        <View style={{ alignItems: "center", gap: spacing.sm, padding: spacing.xl, borderRadius: radius.xl - 2, borderWidth: 1, borderStyle: "dashed", borderColor: alpha(a.color, "66"), backgroundColor: alpha(a.color, "0F") }}>
-          <AppText style={{ fontSize: 40, lineHeight: 48 }} accessibilityElementsHidden importantForAccessibility="no">
-            👋
-          </AppText>
-          <AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: "700" }} align="center">
-            {t("mobile.chat.sayHello", "Say hello 👋")}
-          </AppText>
-          <AppText tone="muted" align="center">
-            {showComposer ? t("mobile.chat.quietHint", "It's quiet in here. Start the conversation — pick an opener or write your own.") : t("mobile.chat.noMessages", "No messages yet.")}
-          </AppText>
+        <EmptyState
+          emoji="👋"
+          title={t("mobile.chat.sayHello", "Say hello 👋")}
+          message={showComposer ? t("mobile.chat.quietHint", "It's quiet in here. Start the conversation — pick an opener or write your own.") : t("mobile.chat.noMessages", "No messages yet.")}
+          color={a.color}
+        >
           {showComposer ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: spacing.xs }}>
               {OPENERS[calm ? "calm" : "open"].map((o) => {
@@ -436,7 +432,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
               })}
             </View>
           ) : null}
-        </View>
+        </EmptyState>
       </ScrollView>
     );
   } else {
@@ -542,7 +538,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
               />
               {room.pendingRequests ? (
                 <View pointerEvents="none" style={{ position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: statusColors.warning }}>
-                  <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "800", color: colors.onHero }}>{room.pendingRequests > 99 ? "99+" : room.pendingRequests}</AppText>
+                  <AppText variant="pill" style={{ color: colors.onHero }}>{room.pendingRequests > 99 ? "99+" : room.pendingRequests}</AppText>
                 </View>
               ) : null}
             </View>
@@ -570,7 +566,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
                   backgroundColor: alpha(statusColors.danger, pressed ? "1F" : "12"),
                 })}
               >
-                <AppText style={{ fontSize: 16, lineHeight: 20 }}>🫶</AppText>
+                <Emoji size="sm">🫶</Emoji>
                 <AppText variant="label" style={{ flex: 1, color: colors.text }}>
                   {t("mobile.chat.needHelpNow", "I need help now")}
                 </AppText>

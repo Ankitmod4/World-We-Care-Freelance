@@ -5,7 +5,7 @@ import { STREAK_KINDS, streakText, todayUtc, useProgress, useStartStreak, useUpd
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Card, Checkbox, Chip, GradientButton, Icon, Page, StickyBar, TextField, toast } from "@/ui";
+import { AppText, Emoji, Card, Checkbox, Chip, GradientButton, Icon, Page, StickyBar, TextField, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -117,7 +117,7 @@ export default function StreakFormScreen() {
                     opacity: disabled ? 0.45 : 1,
                   }}
                 >
-                  <AppText style={{ fontSize: 24, lineHeight: 30 }}>{k.emoji}</AppText>
+                  <Emoji size={24}>{k.emoji}</Emoji>
                   <AppText variant="label">{t.msg(k.label)}</AppText>
                   {disabled ? (
                     <AppText variant="caption" tone="muted">

@@ -4,7 +4,7 @@
  * Money is always integer cents; fees are basis points (100 bp = 1%).
  */
 import { getT, msg, type Msg } from "@/lib/i18n";
-import { statusColors } from "@/theme";
+import type { statusColors } from "@/theme";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 /**
@@ -65,36 +65,37 @@ export function shortDate(iso: string): string {
 export interface StatusMeta {
   /** Translate with `t.msg(meta.label)`. */
   label: Msg;
-  color: string;
+  /** Status key: resolve at render with `useStatusColors()` (`fill[tone]` for pills, `text[tone]` for text). */
+  tone: keyof typeof statusColors;
 }
 
 export function donationStatusMeta(s: PM.DonationStatus): StatusMeta {
   switch (s) {
     case "SUCCEEDED":
-      return { label: msg("mobile.money.statusCompleted", "Completed"), color: statusColors.success };
+      return { label: msg("mobile.money.statusCompleted", "Completed"), tone: "success" };
     case "PENDING":
-      return { label: msg("mobile.money.statusProcessing", "Processing"), color: statusColors.warning };
+      return { label: msg("mobile.money.statusProcessing", "Processing"), tone: "warning" };
     case "REFUNDED":
-      return { label: msg("mobile.money.statusRefunded", "Refunded"), color: statusColors.neutral };
+      return { label: msg("mobile.money.statusRefunded", "Refunded"), tone: "neutral" };
     case "DISPUTED":
-      return { label: msg("mobile.money.statusDisputed", "Disputed"), color: statusColors.danger };
+      return { label: msg("mobile.money.statusDisputed", "Disputed"), tone: "danger" };
     case "FAILED":
-      return { label: msg("mobile.money.statusFailed", "Failed"), color: statusColors.danger };
+      return { label: msg("mobile.money.statusFailed", "Failed"), tone: "danger" };
   }
 }
 
 export function payoutStatusMeta(s: PM.PayoutStatus): StatusMeta {
   switch (s) {
     case "REQUESTED":
-      return { label: msg("mobile.money.statusRequested", "Requested"), color: statusColors.warning };
+      return { label: msg("mobile.money.statusRequested", "Requested"), tone: "warning" };
     case "APPROVED":
-      return { label: msg("mobile.money.statusApproved", "Approved"), color: statusColors.gold };
+      return { label: msg("mobile.money.statusApproved", "Approved"), tone: "gold" };
     case "PAID":
-      return { label: msg("mobile.money.statusPaid", "Paid"), color: statusColors.success };
+      return { label: msg("mobile.money.statusPaid", "Paid"), tone: "success" };
     case "REJECTED":
-      return { label: msg("mobile.money.statusRejected", "Rejected"), color: statusColors.danger };
+      return { label: msg("mobile.money.statusRejected", "Rejected"), tone: "danger" };
     case "CANCELLED":
-      return { label: msg("mobile.money.statusCancelled", "Cancelled"), color: statusColors.neutral };
+      return { label: msg("mobile.money.statusCancelled", "Cancelled"), tone: "neutral" };
   }
 }
 

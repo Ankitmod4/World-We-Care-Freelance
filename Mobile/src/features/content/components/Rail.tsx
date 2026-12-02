@@ -2,15 +2,16 @@
  * Horizontal preview rails (Discover + the discovery strips on the Home feed).
  *  - MiniCard: a 220-wide cover + title + meta card for one item.
  *  - Rail: section header with "See all", then a horizontal scroller of cards.
- *    With no children it shows `empty` as a hint, or renders nothing when
- *    `empty` is omitted (the Home feed hides empty strips).
+ *    With no children it shows `empty` as a hint (or a retry hint when the
+ *    query failed), or renders nothing when `empty` is omitted (the Home feed
+ *    hides empty strips). The scroller bleeds to the screen edge.
  */
 import { memo, type ReactNode } from "react";
 import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { router, type Href } from "expo-router";
 import { useT } from "@/lib/i18n";
 import { areas, alpha, useArea, useTheme, type AreaName } from "@/theme";
-import { AppText, SectionHeader } from "@/ui";
+import { AppText, SectionHeader, Skeleton, usePageGutter } from "@/ui";
 import { Cover } from "./Cover";
 
 export const MINI_CARD_WIDTH = 220;
@@ -36,7 +37,7 @@ export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, 
       accessibilityLabel={`${title}. ${meta}`}
       style={({ pressed }) => ({ width: MINI_CARD_WIDTH, borderRadius: radius.xl - 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: "hidden", transform: [{ scale: pressed ? 0.98 : 1 }] })}
     >
-      <Cover uri={uri} emoji={emoji} palette={a} aspectRatio={16 / 10} rounded={0}>
+      <Cover uri={uri} emoji={emoji} palette={a} aspectRatio={16 / 10} rounded={0} thumb>
         {badge ? (
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: "center" }}>
             <AppText variant="micro" style={{ color: a.strong }}>
@@ -58,7 +59,7 @@ export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, 
   );
 });
 
-/** Static placeholder the size of a MiniCard, shown while a rail's first page loads. */
+/** Placeholder the size of a MiniCard, shown while a rail's first page loads. */
 export function MiniCardSkeleton() {
   const { colors, spacing, radius } = useTheme();
   return (
@@ -67,10 +68,10 @@ export function MiniCardSkeleton() {
       importantForAccessibility="no-hide-descendants"
       style={{ width: MINI_CARD_WIDTH, borderRadius: radius.xl - 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: "hidden" }}
     >
-      <View style={{ aspectRatio: 16 / 10, backgroundColor: colors.surfaceHover }} />
+      <Skeleton height={Math.round(MINI_CARD_WIDTH / (16 / 10))} rounded={0} />
       <View style={{ padding: spacing.md, gap: spacing.sm }}>
-        <View style={{ height: 12, width: "85%", borderRadius: radius.sm, backgroundColor: colors.surfaceHover }} />
-        <View style={{ height: 10, width: "55%", borderRadius: radius.sm, backgroundColor: colors.surfaceHover }} />
+        <Skeleton width="85%" height={12} />
+        <Skeleton width="55%" height={10} />
       </View>
     </View>
   );
@@ -85,23 +86,44 @@ export interface RailProps {
   empty?: string;
   /** First load in flight: show placeholder cards instead of the empty hint. */
   loading?: boolean;
+  /** The query failed: show a retry hint instead of the empty hint (hidden when `empty` is omitted). */
+  error?: boolean;
+  onRetry?: () => void;
   actionLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Rail({ title, area, href, children, empty, loading = false, actionLabel, style }: RailProps) {
+export function Rail({ title, area, href, children, empty, loading = false, error = false, onRetry, actionLabel, style }: RailProps) {
   const { spacing, radius } = useTheme();
   const t = useT();
   const a = useArea(area);
+  const gutter = usePageGutter();
   const has = children.length > 0;
   if (!has && !loading && empty === undefined) return null;
+  const failed = error && !has && !loading;
   return (
     <View style={[{ gap: spacing.sm }, style]}>
       <SectionHeader title={title} actionLabel={actionLabel ?? t("mobile.content.seeAll", "See all")} onAction={() => router.push(href)} color={a.text} />
       {has || loading ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.md }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -gutter }}
+          contentContainerStyle={{ gap: spacing.md, paddingHorizontal: gutter }}
+        >
           {has ? children : [<MiniCardSkeleton key="s1" />, <MiniCardSkeleton key="s2" />]}
         </ScrollView>
+      ) : failed ? (
+        <Pressable
+          onPress={onRetry}
+          disabled={!onRetry}
+          accessibilityRole={onRetry ? "button" : undefined}
+          style={{ minHeight: 44, justifyContent: "center", padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12") }}
+        >
+          <AppText variant="caption" tone="muted">
+            {onRetry ? t("mobile.content.railErrorRetry", "Couldn't load this right now. Tap to try again.") : t("mobile.content.railError", "Couldn't load this right now.")}
+          </AppText>
+        </Pressable>
       ) : (
         <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12") }}>
           <AppText variant="caption" tone="muted">

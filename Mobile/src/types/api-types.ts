@@ -901,6 +901,10 @@ export namespace Feed {
     commentCount: number;
   }
 
+  /** POST /api/user/gratitude/comments/[commentId]/report — same body/response as the feed report. 404 unknown, 400 own comment. */
+  export type FeedGratitudeCommentReportRequest = FeedReportRequest;
+  export type FeedGratitudeCommentReportResponse = FeedReportResponse;
+
   /** GET /api/public/categories?kind=gratitude (documented elsewhere; used by composer). */
   export interface FeedGratitudeCategoriesResponse {
     categories: FeedGratitudeCategoryRef[];
@@ -1921,6 +1925,21 @@ export namespace Content {
 
   export interface ArticleCommentLikeResponse extends ContentReactionResult {
     ok: true;
+  }
+
+  /**
+   * POST /api/user/articles/comments/[commentId]/report and
+   * POST /api/user/library/comments/[commentId]/report.
+   * 400 bad reason / notes > 2000 / your own comment; 404 unknown or removed comment.
+   */
+  export interface CommentReportRequest {
+    reason: ReportReason;
+    notes?: string;
+  }
+  export interface CommentReportResponse {
+    ok: true;
+    /** true when the caller already has an OPEN report on this comment. */
+    duplicate: boolean;
   }
 
   /* ── library ────────────────────────────────────────────── */
@@ -2974,6 +2993,8 @@ export namespace AdminCore {
     /** Items waiting on the team, per area. */
     queues: {
       postReports: number; events: number; places: number; placeReports: number;
+      /** Open reports on article / clip / gratitude comments. */
+      commentReports: number;
       gratitude: number; heroes: number; campaigns: number; petitions: number;
     };
     recent: {
@@ -3182,6 +3203,67 @@ export namespace AdminCore {
   export type AdminReportListResponse = AdminPaged<AdminReport>;
   export interface AdminReportResolveRequest { outcome: "remove" | "keep" | "dismiss"; note?: string }
   export interface AdminReportCountResponse { openCount: number }
+
+  /* ── comment reports (article / library clip / gratitude comments) ── */
+  export type AdminCommentReportKind = "ARTICLE_COMMENT" | "CLIP_COMMENT" | "GRATITUDE_COMMENT";
+  export type AdminCommentReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
+  /** Where the reported comment lives — the fields for its kind are set, the rest null. */
+  export interface AdminCommentReportTarget {
+    kind: AdminCommentReportKind;
+    articleId: string | null;
+    articleSlug: string | null;
+    clipId: string | null;
+    themeSlug: string | null;
+    entryId: string | null;
+    /** Article / clip title, or the start of the gratitude entry. */
+    title: string | null;
+  }
+  export interface AdminCommentReport {
+    id: string;
+    kind: AdminCommentReportKind;
+    commentId: string;
+    reporterId: string | null;
+    reporterName: string | null;
+    reason: AdminReportReason;
+    notes: string | null;
+    status: AdminCommentReportStatus;
+    resolvedByName: string | null;
+    resolvedAt: string | null;
+    resolution: string | null;
+    createdAt: string;
+    /** null when the comment no longer exists. Real author even when anonymous (isAnonymous flags it). Body max 600 chars + "…". */
+    comment: {
+      body: string;
+      authorId: string;
+      authorName: string;
+      isAnonymous: boolean;
+      status: "PUBLISHED" | "REMOVED";
+      createdAt: string;
+    } | null;
+    target: AdminCommentReportTarget | null;
+  }
+  /** GET /api/admin/comment-reports */
+  export interface AdminCommentReportListQuery extends AdminPageQuery {
+    status?: AdminCommentReportStatus; // default OPEN
+    kind?: AdminCommentReportKind;
+  }
+  export interface AdminCommentReportListResponse extends AdminPaged<AdminCommentReport> {
+    /** Per status, respecting `kind`. */
+    counts: Record<AdminCommentReportStatus, number>;
+  }
+  /** PATCH /api/admin/comment-reports/[id] — removeComment only with "resolve". 409 when already closed. */
+  export interface AdminCommentReportActionRequest {
+    action: "resolve" | "dismiss";
+    resolution?: string;
+    removeComment?: boolean;
+  }
+  export interface AdminCommentReportActionResponse {
+    ok: true;
+    status: AdminCommentReportStatus;
+    commentRemoved: boolean;
+    /** Reports closed by this call (removing a comment closes every open report on it). */
+    closed: number;
+  }
 
   /* ── banned words ───────────────────────────────────────── */
   export interface AdminBannedWord { id: string; word: string; createdAt: string }

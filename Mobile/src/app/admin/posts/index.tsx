@@ -34,7 +34,7 @@ export default function AdminPosts() {
     invalidate: [["admin", "posts"], ["admin", "posts-stats"], ["admin", "post"]],
   });
   const remove = async (id: string) => {
-    const reason = await promptText({ title: t("mobile.admin.posts.removeTitle", "Remove this post?"), message: t("mobile.admin.posts.removeMessage", "It's hidden from the feed and the author sees a “removed” label. Reason (kept for the team):"), confirmText: t("mobile.admin.posts.remove", "Remove"), destructive: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.posts.removeTitle", "Remove this post?"), message: t("mobile.admin.posts.removeMessage", "It's hidden from the feed and the author sees a “removed” label. Reason (kept for the team):"), confirmText: t("mobile.admin.posts.remove", "Remove"), destructive: true });
     if (reason !== null) act.mutate({ id, b: { action: "remove", reason: reason || undefined } });
   };
   const s = stats.data;
@@ -53,7 +53,7 @@ export default function AdminPosts() {
             {FILTERS.map((f) => (
               <Chip key={f.value} label={t.msg(f.label)} color={a.color} activeColor={a.strong} textColor={a.text} active={status === f.value} onPress={() => { setStatus(f.value); setPage(1); }} />
             ))}
-            <Chip label={t("mobile.admin.posts.featured", "★ Featured")} color={a.second} activeColor={a.strong} active={featured} onPress={() => { setFeatured((v) => !v); setPage(1); }} />
+            <Chip label={t("mobile.admin.posts.featured", "★ Featured")} color={a.second} activeColor={a.strong} textColor={a.text} active={featured} onPress={() => { setFeatured((v) => !v); setPage(1); }} />
           </View>
         </View>
       }

@@ -4,12 +4,13 @@ import { router } from "expo-router";
 import { adminKey, translationsAdmin, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, Checkbox, ErrorView, FormSection, GroupHeading, Icon, LoadingView, Page, promptText, SelectField, StatTile, StatusPill, TextField, toast } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 export default function Translations() {
   const { colors, spacing, radius } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("search");
   // prune:true needs OWNER/ADMIN (same tier as the content deletes).
@@ -79,7 +80,7 @@ export default function Translations() {
         <>
           <Card color={d.configured ? statusColors.success : statusColors.warning} tinted>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-              <Icon name="key" size={20} color={d.configured ? statusColors.success : statusColors.warning} />
+              <Icon name="key" size={20} color={d.configured ? stText.success : stText.warning} />
               <AppText variant="cardTitle" style={{ flex: 1 }}>
                 {d.configured ? t("mobile.admin.translations.keySet", "Google key set ({source})", { source: d.source }) : t("mobile.admin.translations.noKey", "No Google Translate key")}
               </AppText>

@@ -31,15 +31,16 @@ Common rules (see the shared brief): auth is cookie-based (`wwc-user-session`). 
 17. [Gratitude → Comments (list + add, one-level replies)](#gratitude--comments-list--add-one-level-replies)
 18. [Gratitude → Delete own comment](#gratitude--delete-own-comment)
 19. [Gratitude → React to comment](#gratitude--react-to-comment)
-20. [Gratitude → Categories & category tiles](#gratitude--categories--category-tiles)
-21. [Gratitude → Entry detail (single entry)](#gratitude--entry-detail-single-entry)
-22. [Confessions → Confession wall (removed)](#confessions--confession-wall-removed)
-23. [Uploads → Image upload](#uploads--image-upload)
-24. [Uploads → Video upload + limits](#uploads--video-upload--limits)
-25. [Uploads → Video status polling & discard](#uploads--video-status-polling--discard)
-26. [Utilities → Link preview](#utilities--link-preview)
-27. [Utilities → Translate content](#utilities--translate-content)
-28. [Reference: reaction types & report reasons](#reference-reaction-types--report-reasons)
+20. [Gratitude → Report a comment](#gratitude--report-a-comment)
+21. [Gratitude → Categories & category tiles](#gratitude--categories--category-tiles)
+22. [Gratitude → Entry detail (single entry)](#gratitude--entry-detail-single-entry)
+23. [Confessions → Confession wall (removed)](#confessions--confession-wall-removed)
+24. [Uploads → Image upload](#uploads--image-upload)
+25. [Uploads → Video upload + limits](#uploads--video-upload--limits)
+26. [Uploads → Video status polling & discard](#uploads--video-status-polling--discard)
+27. [Utilities → Link preview](#utilities--link-preview)
+28. [Utilities → Translate content](#utilities--translate-content)
+29. [Reference: reaction types & report reasons](#reference-reaction-types--report-reasons)
 
 ## Endpoints in this module
 
@@ -64,6 +65,7 @@ Common rules (see the shared brief): auth is cookie-based (`wwc-user-session`). 
 | POST | `/api/user/gratitude/[id]/comments` | Gratitude → Comments | Member |
 | DELETE | `/api/user/gratitude/comments/[commentId]` | Gratitude → Delete own comment | Member (author) |
 | POST | `/api/user/gratitude/comments/[commentId]/like` | Gratitude → React to comment | Member |
+| POST | `/api/user/gratitude/comments/[commentId]/report` | Gratitude → Report a comment | Member |
 | POST | `/api/user/upload` | Uploads → Image upload | Member |
 | POST | `/api/user/upload/video` | Uploads → Video upload | Member (email verified) |
 | GET | `/api/user/upload/video` | Uploads → Video limits | Member |
@@ -732,6 +734,23 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Form fields:** None.
 - **Business rules:** `likeCount` is recounted each time. No notification is sent. The server does not check that the comment or its entry is still approved or visible.
 - **Edge cases / notes for the mobile app:** An unknown id gives a 400 with a technical error message. Show a generic error.
+- **Status:** ✅ Complete
+
+## Gratitude → Report a comment
+- **Description:** Flag someone else's gratitude comment (or reply) for the moderators. Same contract as Feed → Report comment, stored in `ContentCommentReport` (kind `GRATITUDE_COMMENT`, see `data-models.md`); article and clip comments share it (`content.md → Articles & Library → Report a comment`).
+- **Who can use it:** Signed-in, verified members, on comments that aren't their own.
+- **Source files:** `src/app/api/user/gratitude/comments/[commentId]/report/route.ts`, `src/lib/comment-report-route.ts`, `src/lib/comment-reports.ts` (`reportContentComment`)
+- **User flow:** 1. "Report" on a comment that isn't yours → report sheet (reason + optional notes). 2. `POST { reason, notes? }`. 3. Toast thanks, or "already reported" when `duplicate`. 4. 404 → reload the thread.
+- **Suggested mobile screen(s):** Gratitude entry detail → comment row → Report (`CommentThread` `onReport` → `ReportSheet`).
+- **API(s):**
+  - `POST /api/user/gratitude/comments/[commentId]/report`
+  - Auth required: yes (Member)
+  - Request (JSON body): `reason` (ReportReason, required), `notes` (string, optional, ≤ 2000).
+  - Response (success, 200): `{ "ok": true, "duplicate": false }` (`FeedGratitudeCommentReportResponse`)
+  - Errors: 400 — `Invalid reason` / `Invalid notes` / `Notes must be 2000 characters or fewer` / `You can't report your own comment`; 404 — `Comment not found` (unknown comment, or its entry is no longer approved); 401; 500 — `Report failed`.
+- **Form fields:** reason (radio list), notes (optional, 2000 max).
+- **Business rules:** One OPEN report per member per comment (`openKey = "GRATITUDE_COMMENT:<commentId>"`, unique with reporterId); a repeat answers `duplicate: true`. Each new report notifies all admins (`POST_REPORTED`, "Gratitude comment reported (…)", actionUrl `/admin/comment-reports`). Closing the report releases the key. A moderator's "remove" hard-deletes the comment and its replies (gratitude comments have no status column) and recounts the entry's `commentCount`.
+- **Edge cases / notes for the mobile app:** Hide "Report" on your own comments (`isOwn`).
 - **Status:** ✅ Complete
 
 ## Gratitude → Categories & category tiles

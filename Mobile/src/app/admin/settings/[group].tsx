@@ -5,7 +5,7 @@ import { adminKey, ImageField, settingsAdmin, useAdminCan, useAdminMutation, use
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { statusColors, useArea, useTheme, type AreaName } from "@/theme";
+import { statusColors, useArea, useStatusColors, useTheme, type AreaName } from "@/theme";
 import { AppText, Button, Card, Checkbox, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SelectField, StatTile, StatusPill, StickyBar, TextField } from "@/ui";
 
 type Value = string | number | boolean;
@@ -183,6 +183,7 @@ function CacheExtras() {
 
 function StreamHealth() {
   const { spacing } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("live");
   const check = useAdminMutation(() => settingsAdmin.streamHealth(), { invalidate: [] });
@@ -195,7 +196,7 @@ function StreamHealth() {
           <StatusPill label={h.ok ? t("mobile.admin.settings.form.allGood", "All good") : h.configured ? t("mobile.admin.settings.form.problemFound", "Problem found") : t("mobile.admin.settings.form.notConfigured", "Not configured")} color={h.ok ? statusColors.success : statusColors.danger} />
           {h.steps.map((s) => (
             <View key={s.step} style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
-              <Icon name={s.ok ? "check-circle" : "error-outline"} size={18} color={s.ok ? statusColors.success : statusColors.danger} />
+              <Icon name={s.ok ? "check-circle" : "error-outline"} size={18} color={s.ok ? stText.success : stText.danger} />
               <View style={{ flex: 1 }}>
                 <AppText variant="label">{s.label}</AppText>
                 {s.detail ? (

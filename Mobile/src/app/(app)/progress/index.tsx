@@ -1,12 +1,13 @@
 import { View } from "react-native";
 import { router } from "expo-router";
-import { BADGE_GROUPS, streakText, todayUtc, useProgress, useRemoveStreak, useUpdateStreak } from "@/features/progress";
+import { BADGE_GROUPS, badgeText, streakText, todayUtc, useProgress, useRemoveStreak, useUpdateStreak } from "@/features/progress";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, statusColors, useArea, useTheme } from "@/theme";
 import {
   AppText,
+  Emoji,
   Button,
   Card,
   EmptyState,
@@ -69,11 +70,11 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
     <Card color={a.color} tinted={!streak.archived}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: alpha(a.color, "26") }}>
-          <AppText style={{ fontSize: 26, lineHeight: 32 }}>{streak.emoji}</AppText>
+          <Emoji size="lg">{streak.emoji}</Emoji>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="cardTitle">{text.name}</AppText>
-          <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: "700", color: a.text, fontVariant: ["tabular-nums"] }}>
+          <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>
             {t.number(streak.days)} <AppText variant="caption" tone="muted">{text.unit}</AppText>
           </AppText>
         </View>
@@ -114,12 +115,14 @@ function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
   const a = useArea("progress");
   const t = useT();
   const earned = !!badge.earnedAt;
+  const text = badgeText(badge, t);
   return (
     <View
+      accessible
       accessibilityLabel={
         earned
-          ? t("mobile.progress.badgeEarnedA11y", "{name}. {description}. Earned", { name: badge.name, description: badge.description })
-          : t("mobile.progress.badgeNotEarnedA11y", "{name}. {description}. Not earned yet", { name: badge.name, description: badge.description })
+          ? t("mobile.progress.badgeEarnedA11y", "{name}. {description}. Earned", { name: text.name, description: text.description })
+          : t("mobile.progress.badgeNotEarnedA11y", "{name}. {description}. Not earned yet", { name: text.name, description: text.description })
       }
       style={{
         flexBasis: "47%",
@@ -133,10 +136,10 @@ function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
         opacity: earned ? 1 : 0.6,
       }}
     >
-      <AppText style={{ fontSize: 26, lineHeight: 32 }}>{earned ? badge.emoji : "🔒"}</AppText>
-      <AppText variant="label">{badge.name}</AppText>
+      <Emoji size="lg">{earned ? badge.emoji : "🔒"}</Emoji>
+      <AppText variant="label">{text.name}</AppText>
       <AppText variant="caption" tone="muted" numberOfLines={2}>
-        {badge.description}
+        {text.description}
       </AppText>
       {earned && badge.earnedAt ? (
         <AppText variant="micro" style={{ color: a.text, letterSpacing: 0 }}>

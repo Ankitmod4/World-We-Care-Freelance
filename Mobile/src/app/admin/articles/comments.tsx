@@ -33,6 +33,7 @@ export default function ArticleComments() {
 
   const remove = async (c: AdminContent.AdminArticleComment) => {
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.articlesCommentRemoveTitle", "Remove this comment?"),
       message: t("mobile.admin.articlesCommentRemoveMessage", "It disappears for members. The note is for the team only."),
       confirmText: t("mobile.admin.articlesCommentRemove", "Remove"),

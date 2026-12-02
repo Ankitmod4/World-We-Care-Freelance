@@ -7,7 +7,7 @@ import { SEARCH_KINDS, useSearch } from "@/features/search";
 import { useT } from "@/lib/i18n";
 import { appRouteFor, openWebPath } from "@/lib/utils/web-path";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Chip, EmptyState, ErrorView, GroupHeading, Icon, PageList, SearchField } from "@/ui";
+import { AppText, Emoji, Avatar, Chip, EmptyState, ErrorView, GroupHeading, Icon, PageList, SearchField } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 type Row = { kind: "heading"; label: string; count: number } | { kind: "hit"; hit: Account.AccountSearchHit };
@@ -30,7 +30,7 @@ function HitRow({ hit }: { hit: Account.AccountSearchHit }) {
         <Avatar uri={hit.avatarUrl} name={hit.title} size={40} color={a.color} />
       ) : (
         <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: alpha(a.color, "1F") }}>
-          <AppText style={{ fontSize: 20, lineHeight: 26 }}>{hit.emoji}</AppText>
+          <Emoji size="md">{hit.emoji}</Emoji>
         </View>
       )}
       <View style={{ flex: 1 }}>

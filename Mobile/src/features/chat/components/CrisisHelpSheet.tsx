@@ -6,8 +6,8 @@
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getT, msg, useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, GradientButton, Icon, toast } from "@/ui";
+import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Emoji, GradientButton, Icon, toast } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 const STEPS = [
@@ -36,6 +36,7 @@ async function open(url: string) {
 
 export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: CrisisHelpSheetProps) {
   const { colors, spacing, radius } = useTheme();
+  const status = useStatusColors();
   const t = useT();
   const a = useArea("chat");
   const insets = useSafeAreaInsets();
@@ -99,8 +100,8 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
             </AppText>
           </View>
 
-          <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(statusColors.danger, "14") }}>
-            <Icon name="emergency" size={20} color={statusColors.danger} />
+          <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(status.fill.danger, "14") }}>
+            <Icon name="emergency" size={20} color={status.text.danger} />
             <AppText variant="label" style={{ flex: 1, color: colors.text }}>
               {hotline?.emergency ?? t("mobile.chat.emergencyNote", "If you're in immediate danger, call your local emergency number.")}
             </AppText>
@@ -113,9 +114,7 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
             {STEPS.map((s) => (
               <View key={s.emoji} style={{ flexDirection: "row", gap: spacing.md, alignItems: "flex-start" }}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: alpha(a.color, "1F"), alignItems: "center", justifyContent: "center" }}>
-                  <AppText style={{ fontSize: 18, lineHeight: 22 }} accessibilityElementsHidden importantForAccessibility="no">
-                    {s.emoji}
-                  </AppText>
+                  <Emoji size={18}>{s.emoji}</Emoji>
                 </View>
                 <AppText style={{ flex: 1, paddingTop: spacing.xs }}>{t.msg(s.text)}</AppText>
               </View>

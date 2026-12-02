@@ -14,7 +14,7 @@ import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Avatar, EmptyState, ErrorView, LoadingView, Markdown, PageHeader, SectionHeader, StatusPill, toast, usePageGutter } from "@/ui";
+import { AppText, Avatar, Emoji, EmptyState, ErrorView, LoadingView, Markdown, PageHeader, SectionHeader, StatusPill, toast, usePageGutter } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 /** Page-like scroll (wash header + centred content) that exposes its ScrollView for "jump to comments". */
@@ -182,7 +182,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
         </AppText>
         {article.excerpt ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-            <AppText tone="muted" style={{ fontStyle: "italic", fontSize: 17, lineHeight: 25 }}>
+            <AppText variant="lede" tone="muted">
               {article.excerpt}
             </AppText>
           </View>
@@ -206,7 +206,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-        <AppText style={{ fontSize: 20, lineHeight: 26 }}>{a.emoji}</AppText>
+        <Emoji size="md">{a.emoji}</Emoji>
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
       </View>
 
@@ -243,6 +243,15 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
             const r = await articlesApi.comment(article.id, { body, isAnonymous, parentId });
             setCommentCount(r.commentCount);
             await qc.invalidateQueries({ queryKey: contentKeys.articles.comments(article.id) });
+          }}
+          onReport={async (id, b) => {
+            try {
+              return await articlesApi.reportComment(id, b);
+            } catch (err) {
+              // 404 = removed meanwhile: reload drops it from the list.
+              if (isApiError(err) && err.status === 404) void qc.invalidateQueries({ queryKey: contentKeys.articles.comments(article.id) });
+              throw err;
+            }
           }}
           onDelete={async (id) => {
             const r = await articlesApi.deleteComment(id);

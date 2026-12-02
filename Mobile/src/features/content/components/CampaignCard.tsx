@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { getT, useT } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Icon, StatusPill } from "@/ui";
+import { AppText, Emoji, Button, Card, Icon, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { campaignsApi } from "../api";
 import { Cover } from "./Cover";
@@ -78,11 +78,11 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
       style={{ overflow: "hidden", gap: 0 }}
       accessibilityLabel={spoken}
     >
-      <Cover uri={c.coverUrl} emoji={emoji} palette={{ color: a.color, deep: a.deep }} aspectRatio={16 / 8} rounded={0} alt={c.title}>
+      <Cover uri={c.coverUrl} emoji={emoji} palette={{ color: a.color, deep: a.deep }} aspectRatio={16 / 8} rounded={0} alt={c.title} thumb>
         <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
           {c.category ? (
             <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
-              <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.onHero }} numberOfLines={1}>
+              <AppText variant="pill" style={{ color: colors.onHero }} numberOfLines={1}>
                 {c.category.emoji ? `${c.category.emoji} ` : ""}
                 {c.category.name}
               </AppText>
@@ -102,9 +102,9 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
         </View>
         {c.coverUrl && c.emoji ? (
           <View style={{ position: "absolute", bottom: -1, left: spacing.md, width: 40, height: 40, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
-            <AppText style={{ fontSize: 22, lineHeight: 28 }} accessibilityElementsHidden importantForAccessibility="no">
+            <Emoji size={22}>
               {c.emoji}
-            </AppText>
+            </Emoji>
           </View>
         ) : null}
       </Cover>

@@ -1,7 +1,7 @@
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
-import { AppText, Icon } from "@/ui";
+import { AppText, Emoji, Icon } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import type { PlaceTypeMeta } from "./PlaceCard";
 
@@ -11,12 +11,12 @@ export interface PlaceTypeTilesProps {
   onToggle: (t: PM.PlaceType) => void;
 }
 
-/** Horizontal strip of the 10 type tiles: emoji in a coloured disc, label, count or "Nothing yet". Multi-select. */
+/** Wrapping grid of the 10 type tiles (Design.md §6: wrap, don't scroll sideways): emoji in a coloured disc, label, count or "Nothing yet". Multi-select. */
 export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProps) {
   const { colors, spacing, radius } = useTheme();
   const tr = useT();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xxs }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingVertical: spacing.xxs }}>
       {tiles.map((t) => {
         const on = selected.includes(t.value);
         const countText =
@@ -39,7 +39,9 @@ export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProp
                 : tr("mobile.places.tileA11y", "{tile}. Tap to filter", { tile: described })
             }
             style={({ pressed }) => ({
-              width: 112,
+              flexGrow: 1,
+              flexBasis: "30%",
+              minWidth: 96,
               minHeight: 112,
               padding: spacing.sm + spacing.xxs,
               gap: spacing.xs,
@@ -52,13 +54,11 @@ export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProp
           >
             <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
               <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: alpha(t.color, on ? "44" : "26") }}>
-                <AppText style={{ fontSize: 20, lineHeight: 26 }} accessibilityElementsHidden importantForAccessibility="no">
-                  {t.emoji}
-                </AppText>
+                <Emoji size="md">{t.emoji}</Emoji>
               </View>
               {on ? <Icon name="check-circle" size={18} color={t.color} /> : null}
             </View>
-            <AppText variant="label" numberOfLines={2} style={{ fontSize: 13, lineHeight: 17 }}>
+            <AppText variant="chip" numberOfLines={2}>
               {t.label}
             </AppText>
             <AppText variant="micro" tone="muted" style={{ fontWeight: "600", letterSpacing: 0 }} numberOfLines={1}>
@@ -67,6 +67,6 @@ export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProp
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }

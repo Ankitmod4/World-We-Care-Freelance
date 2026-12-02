@@ -22,7 +22,7 @@ import { PostSkeleton } from "@/features/feed/components/PostSkeleton";
 import { ReflectionCard } from "@/features/journal";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
+import { AppText, Emoji, Avatar, Button, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
 function QuickButton({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
@@ -104,9 +104,9 @@ function GratitudeTile() {
     >
       <LinearGradient colors={[g.strong, g.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }}>
         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.onHeroSoft }}>
-          <AppText style={{ fontSize: 22, lineHeight: 28 }} accessibilityElementsHidden importantForAccessibility="no">
+          <Emoji size={22}>
             🙏
-          </AppText>
+          </Emoji>
         </View>
         <View style={{ flex: 1 }}>
           <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>

@@ -70,6 +70,13 @@ export const postsAdmin = {
   reportCount: () => api.get<A.AdminReportCountResponse>("/api/admin/posts/reports/count"),
 };
 
+/* ── Comment reports (article / library clip / gratitude comments) ── */
+export const commentReportsAdmin = {
+  list: (q: A.AdminCommentReportListQuery) => api.get<A.AdminCommentReportListResponse>("/api/admin/comment-reports", { ...q }),
+  /** removeComment only with action "resolve"; 409 when the report is already closed. */
+  act: (id: string, b: A.AdminCommentReportActionRequest) => api.patch<A.AdminCommentReportActionResponse>(`/api/admin/comment-reports/${id$(id)}`, b),
+};
+
 /* ── Banned words ── */
 export const bannedWordsAdmin = {
   list: () => api.get<A.AdminBannedWordsResponse>("/api/admin/banned-words"),

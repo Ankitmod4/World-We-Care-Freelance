@@ -14,6 +14,8 @@ import {
   AppText,
   Button,
   Card,
+  dateToWallInput,
+  DateTimeField,
   FormSection,
   GradientButton,
   Icon,
@@ -24,6 +26,7 @@ import {
   StickyBar,
   TextField,
   TitleInput,
+  wallInputToDate,
 } from "@/ui";
 import type { Content } from "@/types/api-types";
 
@@ -176,6 +179,8 @@ export default function SubmitEvent() {
   };
 
   const tzOk = isValidTimeZone(f.timezone);
+  // The pickers show and set the wall clock in the event's zone (device zone until it's valid).
+  const pickerZone = tzOk ? f.timezone.trim() : null;
   const startsIso = tzOk ? zonedInputToIso(f.startsAt, f.timezone) : null;
   const endsIso = tzOk && f.endsAt.trim() ? zonedInputToIso(f.endsAt, f.timezone) : null;
   const online = f.mode === "online";
@@ -286,25 +291,27 @@ export default function SubmitEvent() {
       <FormSection step={2} title={t("mobile.events.stepWhen", "When")} hint={t("mobile.events.stepWhenHint", "Enter the local time where the event happens.")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField
+            <DateTimeField
               label={t("mobile.events.startsLabel", "Starts")}
-              value={f.startsAt}
-              onChangeText={(v) => set("startsAt", v)}
-              placeholder="YYYY-MM-DD HH:mm"
-              autoCapitalize="none"
-              keyboardType="numbers-and-punctuation"
-              hint={startsIso ? zonedReadable(startsIso, f.timezone) : t("mobile.events.startsExample", "e.g. 2026-12-14 18:30")}
-              error={f.startsAt.trim().length >= 16 && !startsIso && tzOk ? t("mobile.events.dateFormatError", "Use YYYY-MM-DD HH:mm") : undefined}
+              mode="datetime"
+              value={wallInputToDate(f.startsAt, pickerZone)}
+              onChange={(d) => set("startsAt", d ? dateToWallInput(d, pickerZone) : "")}
+              timeZone={pickerZone}
+              minimumDate={new Date()}
+              color={a.strong}
+              hint={startsIso ? zonedReadable(startsIso, f.timezone) : undefined}
             />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <TextField
+            <DateTimeField
               label={t("mobile.events.endsLabel", "Ends (optional)")}
-              value={f.endsAt}
-              onChangeText={(v) => set("endsAt", v)}
-              placeholder="YYYY-MM-DD HH:mm"
-              autoCapitalize="none"
-              keyboardType="numbers-and-punctuation"
+              mode="datetime"
+              value={wallInputToDate(f.endsAt, pickerZone)}
+              onChange={(d) => set("endsAt", d ? dateToWallInput(d, pickerZone) : "")}
+              timeZone={pickerZone}
+              minimumDate={startsIso ? new Date(startsIso) : new Date()}
+              color={a.strong}
+              clearable
               hint={endsIso ? zonedReadable(endsIso, f.timezone) : undefined}
               error={endsIso && startsIso && endsIso <= startsIso ? t("mobile.events.errEndBeforeStart", "It has to end after it starts.") : undefined}
             />

@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { AppText, Icon } from "@/ui";
+import { AppText, Emoji, Icon } from "@/ui";
 
 /** Soft, decorative symbols scattered over the header. Hidden from screen readers. */
 const DECOR: { glyph: string; top: `${number}%`; left: `${number}%`; size: number; rotate: string }[] = [
@@ -53,20 +53,13 @@ export function AuthHero({ compact = false, underStatusBar = true, minHeight, on
     >
       <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {DECOR.map((d) => (
-          <AppText
+          <Emoji
             key={d.glyph}
-            style={{
-              position: "absolute",
-              top: d.top,
-              left: d.left,
-              fontSize: d.size,
-              lineHeight: d.size * 1.3,
-              opacity: 0.7,
-              transform: [{ rotate: d.rotate }],
-            }}
+            size={d.size}
+            style={{ position: "absolute", top: d.top, left: d.left, opacity: 0.7, transform: [{ rotate: d.rotate }] }}
           >
             {d.glyph}
-          </AppText>
+          </Emoji>
         ))}
       </View>
 
@@ -105,7 +98,7 @@ export function AuthHero({ compact = false, underStatusBar = true, minHeight, on
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <AppText style={{ fontSize: 32, lineHeight: 40 }}>🌍</AppText>
+        <Emoji size={32}>🌍</Emoji>
       </View>
 
       <AppText

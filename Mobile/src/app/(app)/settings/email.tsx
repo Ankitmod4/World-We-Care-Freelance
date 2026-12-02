@@ -7,11 +7,12 @@ import { useCancelEmailChange, useChangeEmail, useSettings } from "@/features/se
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, ErrorView, GradientButton, Icon, LoadingView, Page, TextField, toast } from "@/ui";
 
 export default function ChangeEmailScreen() {
   const { spacing } = useTheme();
+  const statusText = useStatusColors().text;
   const t = useT();
   const schema = useMemo(() => makeEmailChangeSchema(t), [t]);
   const a = useArea("profile");
@@ -64,7 +65,7 @@ export default function ChangeEmailScreen() {
             {s.pendingEmail ? (
               <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 14, backgroundColor: alpha(statusColors.warning, "1A") }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                  <Icon name="hourglass-top" size={18} color={statusColors.warning} />
+                  <Icon name="hourglass-top" size={18} color={statusText.warning} />
                   <AppText style={{ flex: 1, fontWeight: "600" }}>{t("mobile.settings.emailWaiting", "Waiting for you to confirm {email}", { email: s.pendingEmail })}</AppText>
                 </View>
                 <AppText variant="caption" tone="muted">

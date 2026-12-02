@@ -9,8 +9,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Card, Icon, StatusPill } from "@/ui";
+import { alpha, statusText, useArea, useTheme } from "@/theme";
+import { AppText, Emoji, Avatar, Card, Icon, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { articlesApi } from "../api";
 import { compact } from "../format";
@@ -97,15 +97,20 @@ export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress 
           pointerEvents="none"
         />
         <View style={{ position: "absolute", top: spacing.md, left: spacing.md, paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.onHero }}>
-          <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "800", color: statusColors.gold }}>{t("mobile.content.featured", "★ Featured")}</AppText>
+          {/* The pill is always white, so the light-scheme gold is the readable one. */}
+          <AppText variant="pill" style={{ color: statusText.light.gold }}>
+            {t("mobile.content.featured", "★ Featured")}
+          </AppText>
         </View>
         <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm }}>
           {article.category ? (
             <View style={{ alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: a.strong }}>
-              <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.onHero }}>{article.category.name}</AppText>
+              <AppText variant="pill" style={{ color: colors.onHero }}>
+                {article.category.name}
+              </AppText>
             </View>
           ) : null}
-          <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: "800", color: colors.onHero }} numberOfLines={3}>
+          <AppText variant="hero" style={{ color: colors.onHero }}>
             {article.title}
           </AppText>
           {article.excerpt ? (
@@ -181,10 +186,12 @@ export const ArticleRailCard = memo(function ArticleRailCard({ article, onPress,
       accessibilityLabel={spokenLabel(t, article)}
       style={({ pressed }) => ({ width, gap: spacing.sm, transform: [{ scale: pressed ? 0.98 : 1 }] })}
     >
-      <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={3 / 2} rounded={radius.lg + 2} alt={article.coverAlt}>
+      <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={3 / 2} rounded={radius.lg + 2} alt={article.coverAlt} thumb>
         {article.category ? (
           <View style={{ position: "absolute", left: spacing.sm, bottom: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: a.text }}>{article.category.name}</AppText>
+            <AppText variant="pill" style={{ color: a.text }}>
+              {article.category.name}
+            </AppText>
           </View>
         ) : null}
       </Cover>
@@ -231,9 +238,9 @@ export const ArticleCategoryTile = memo(function ArticleCategoryTile({ tile, onP
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <AppText style={{ fontSize: 26, lineHeight: 32 }} accessibilityElementsHidden importantForAccessibility="no">
+      <Emoji size="lg">
         {tile.emoji ?? EMOJI}
-      </AppText>
+      </Emoji>
       <AppText variant="cardTitle" numberOfLines={1}>
         {tile.name}
       </AppText>

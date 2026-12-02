@@ -10,7 +10,7 @@ import { errorMessage, isApiError } from "@/lib/api";
 import { getT, useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, statusTextFor, useArea, useStatusColors, useTheme } from "@/theme";
 import {
   AppText,
   Avatar,
@@ -60,11 +60,11 @@ function progressCopy(t: TFunction, p: C.PetitionDetail): string {
 }
 
 function Banner({ icon, color, title, message }: { icon: "hourglass-top" | "error-outline" | "lock-outline" | "event-busy"; color: string; title: string; message?: string }) {
-  const { spacing } = useTheme();
+  const { spacing, scheme } = useTheme();
   return (
     <Card color={color} tinted>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-        <Icon name={icon} size={20} color={color} />
+        <Icon name={icon} size={20} color={statusTextFor(color, scheme)} />
         <AppText variant="cardTitle" style={{ flex: 1 }}>
           {title}
         </AppText>
@@ -121,6 +121,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
   const t = useT();
   const a = useArea("petitions");
   const gutter = usePageGutter();
+  const statusText = useStatusColors().text;
   const qc = useQueryClient();
   const p = data.petition;
   const slug = p.slug;
@@ -271,7 +272,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         </View>
         {p.summary ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-            <AppText style={{ fontStyle: "italic" }} tone="muted">
+            <AppText variant="lede" tone="muted">
               {p.summary}
             </AppText>
           </View>
@@ -303,8 +304,8 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         {p.hasSigned ? (
           <View style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(statusColors.success, "1F") }}>
-              <Icon name="check-circle" size={22} color={statusColors.success} />
-              <AppText style={{ flex: 1, fontWeight: "700", color: statusColors.success }}>{t("mobile.petitions.youSigned", "You signed ✓")}</AppText>
+              <Icon name="check-circle" size={22} color={statusText.success} />
+              <AppText style={{ flex: 1, fontWeight: "700", color: statusText.success }}>{t("mobile.petitions.youSigned", "You signed ✓")}</AppText>
             </View>
             <Button title={t("mobile.petitions.withdrawMine", "Withdraw my signature")} icon="undo" variant="ghost" color={colors.textMuted} loading={sign.isPending} onPress={() => void withdraw()} />
           </View>

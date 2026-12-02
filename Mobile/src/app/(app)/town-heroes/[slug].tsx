@@ -6,7 +6,7 @@ import { Cover, longDate } from "@/features/content";
 import { CategoryTag, HeartButton, useCategoryColor, useHero } from "@/features/heroes";
 import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
@@ -23,6 +23,7 @@ function shareHero(h: HeroDetail) {
 
 function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refreshing: boolean; onRefresh: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const status = useStatusColors();
   const t = useT();
   const a = useArea("heroes");
   const c = useCategoryColor(h.category);
@@ -39,9 +40,9 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
       onRefresh={onRefresh}
     >
       {h.isOwn && h.status === "PENDING" ? (
-        <Card color={statusColors.warning} tinted>
+        <Card color={status.fill.warning} tinted>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-            <Icon name="hourglass-top" size={20} color={statusColors.warning} />
+            <Icon name="hourglass-top" size={20} color={status.text.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
               {t("mobile.heroes.inReview", "In review ⏳")}
             </AppText>
@@ -50,9 +51,9 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
         </Card>
       ) : null}
       {h.isOwn && h.status === "REJECTED" ? (
-        <Card color={statusColors.danger} tinted>
+        <Card color={status.fill.danger} tinted>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-            <Icon name="error-outline" size={20} color={statusColors.danger} />
+            <Icon name="error-outline" size={20} color={status.text.danger} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
               {t("mobile.heroes.notApproved", "Not approved")}
             </AppText>
@@ -70,11 +71,11 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
         <LinearGradient colors={[alpha(colors.text, "00"), colors.scrim]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "50%" }} pointerEvents="none" />
         {h.isFeatured ? (
           <View style={{ position: "absolute", top: spacing.md, left: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "700", color: statusColors.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
+            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
           </View>
         ) : null}
         <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.xxs }}>
-          <AppText style={{ fontSize: 27, lineHeight: 33, fontWeight: "700", color: colors.onHero }} accessibilityRole="header">
+          <AppText variant="hero" style={{ color: colors.onHero }} accessibilityRole="header">
             {h.heroName}
           </AppText>
           {h.town ? (

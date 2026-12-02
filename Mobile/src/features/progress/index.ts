@@ -49,6 +49,35 @@ export const BADGE_GROUPS: readonly { group: Account.AccountBadgeGroup; label: M
   { group: "action", label: msg("mobile.progress.badgeGroupAction", "Taking action"), emoji: "🚶" },
 ];
 
+/**
+ * Badge names and descriptions in the app language, keyed by slug. Mirrors the
+ * server registry (worldwecare.com/src/lib/badges.ts), whose text is English.
+ * Literal keys so `i18n:extract` sees them; unknown slugs keep the server text.
+ */
+const BADGE_TEXT: Readonly<Record<string, { name: Msg; description: Msg }>> = {
+  "sober-30": { name: msg("mobile.progress.badgeSober30Name", "Thirty days"), description: msg("mobile.progress.badgeSober30Desc", "Thirty days on your sobriety streak.") },
+  "sober-90": { name: msg("mobile.progress.badgeSober90Name", "Ninety days"), description: msg("mobile.progress.badgeSober90Desc", "Ninety days. That is a season of your life.") },
+  "sober-365": { name: msg("mobile.progress.badgeSober365Name", "A year"), description: msg("mobile.progress.badgeSober365Desc", "A full year sober.") },
+  "started-again": { name: msg("mobile.progress.badgeStartedAgainName", "Started again"), description: msg("mobile.progress.badgeStartedAgainDesc", "You reset a streak and kept going. That is the hard part.") },
+  "first-entry": { name: msg("mobile.progress.badgeFirstEntryName", "First words"), description: msg("mobile.progress.badgeFirstEntryDesc", "You wrote your first private journal entry.") },
+  "journal-30": { name: msg("mobile.progress.badgeJournal30Name", "Thirty entries"), description: msg("mobile.progress.badgeJournal30Desc", "Thirty entries in your journal.") },
+  "opened-up": { name: msg("mobile.progress.badgeOpenedUpName", "Opened up"), description: msg("mobile.progress.badgeOpenedUpDesc", "You shared something from your journal.") },
+  "grateful-10": { name: msg("mobile.progress.badgeGrateful10Name", "Ten gratitudes"), description: msg("mobile.progress.badgeGrateful10Desc", "Ten posts on the gratitude wall.") },
+  "first-post": { name: msg("mobile.progress.badgeFirstPostName", "Said hello"), description: msg("mobile.progress.badgeFirstPostDesc", "Your first post in the community.") },
+  "first-reply": { name: msg("mobile.progress.badgeFirstReplyName", "First reply"), description: msg("mobile.progress.badgeFirstReplyDesc", "You answered somebody.") },
+  "crisis-responder": { name: msg("mobile.progress.badgeCrisisResponderName", "There at 2am"), description: msg("mobile.progress.badgeCrisisResponderDesc", "You replied in a crisis room.") },
+  "hero-spotter": { name: msg("mobile.progress.badgeHeroSpotterName", "Hero spotter"), description: msg("mobile.progress.badgeHeroSpotterDesc", "A Town Hero you nominated was published.") },
+  "showed-up": { name: msg("mobile.progress.badgeShowedUpName", "Showed up"), description: msg("mobile.progress.badgeShowedUpDesc", "You said yes to a real event.") },
+  "petition-starter": { name: msg("mobile.progress.badgePetitionStarterName", "Asked for change"), description: msg("mobile.progress.badgePetitionStarterDesc", "You started a petition.") },
+  "gave": { name: msg("mobile.progress.badgeGaveName", "Gave"), description: msg("mobile.progress.badgeGaveDesc", "You supported a cause with a donation.") },
+};
+
+export function badgeText(badge: { slug: string; name: string; description?: string | null }, t: TFunction): { name: string; description: string } {
+  const known = BADGE_TEXT[badge.slug];
+  if (!known) return { name: badge.name, description: badge.description ?? "" };
+  return { name: t.msg(known.name), description: t.msg(known.description) };
+}
+
 /** Today's date as YYYY-MM-DD in UTC (what the server compares against). */
 export function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);

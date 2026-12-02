@@ -22,7 +22,7 @@ import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { AppText, Button, Card, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { AdminContent, PlacesMoney as PM } from "@/types/api-types";
 
 /** Server cut-offs (places-admin.ts normalise) — the form stops at the same lengths. */
@@ -65,9 +65,9 @@ function Success({ name, onAnother }: { name: string; onAnother: () => void }) {
       onBack={() => router.replace("/places")}
     >
       <Card color={a.color} tinted padding={spacing.xl}>
-        <AppText style={{ fontSize: 48, lineHeight: 58, textAlign: "center" }} accessibilityElementsHidden importantForAccessibility="no">
+        <Emoji size="xxl" style={{ textAlign: "center" }}>
           📍💚
-        </AppText>
+        </Emoji>
         <AppText variant="section" align="center">
           {t("mobile.places.sentThanks", "Thanks for adding {name}!", { name })}
         </AppText>

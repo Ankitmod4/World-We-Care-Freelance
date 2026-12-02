@@ -121,11 +121,11 @@ export default function AdminUserDetail() {
   const blocker = nameErr ?? emailErr;
 
   const ban = async () => {
-    const reason = await promptText({ title: t("mobile.admin.users.banTitle", "Ban {name}?", { name: u.displayName }), message: t("mobile.admin.users.banMessage", "They are signed out and can't sign in. The reason is kept for the team (they don't see it)."), confirmText: t("mobile.admin.users.ban", "Ban"), destructive: true, required: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.users.banTitle", "Ban {name}?", { name: u.displayName }), message: t("mobile.admin.users.banMessage", "They are signed out and can't sign in. The reason is kept for the team (they don't see it)."), confirmText: t("mobile.admin.users.ban", "Ban"), destructive: true, required: true });
     if (reason) status.mutate({ action: "ban", reason });
   };
   const deactivate = async () => {
-    const reason = await promptText({ title: t("mobile.admin.users.deactivateTitle", "Deactivate {name}?", { name: u.displayName }), message: t("mobile.admin.users.deactivateMessage", "They are signed out until you reactivate them. Reason (optional):"), confirmText: t("mobile.admin.users.deactivate", "Deactivate"), destructive: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.users.deactivateTitle", "Deactivate {name}?", { name: u.displayName }), message: t("mobile.admin.users.deactivateMessage", "They are signed out until you reactivate them. Reason (optional):"), confirmText: t("mobile.admin.users.deactivate", "Deactivate"), destructive: true });
     if (reason !== null) status.mutate({ action: "deactivate", reason: reason || undefined });
   };
   const del = async () => {
@@ -145,6 +145,7 @@ export default function AdminUserDetail() {
       return;
     }
     const reason = await promptText({
+      maxLength: 2000,
       title: t("mobile.admin.users.deleteReasonTitle", "Reason for the audit log"),
       message: t("mobile.admin.users.deleteReasonMessage", "Optional. Kept for the team; the member isn't told."),
       confirmText: t("mobile.admin.users.deleteForever", "Delete forever"),

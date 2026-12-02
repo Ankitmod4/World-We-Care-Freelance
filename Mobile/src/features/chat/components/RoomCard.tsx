@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Icon, StatusPill } from "@/ui";
+import { AppText, Emoji, Icon, StatusPill } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { memberCount, roomColor, useTierStyles } from "../format";
 
@@ -34,9 +34,7 @@ export function RoomEmoji({ emoji, color, size = 48 }: { emoji: string | null; c
       end={{ x: 1, y: 1 }}
       style={{ width: size, height: size, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: alpha(color, "40") }}
     >
-      <AppText style={{ fontSize: size * 0.5, lineHeight: size * 0.62 }} accessibilityElementsHidden importantForAccessibility="no">
-        {emoji ?? "💬"}
-      </AppText>
+      <Emoji size={size * 0.5}>{emoji ?? "💬"}</Emoji>
     </LinearGradient>
   );
 }

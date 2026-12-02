@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Emoji,
   EmptyState,
   ErrorView,
   GradientButton,
@@ -208,7 +209,7 @@ export default function CategoriesScreen() {
             <Card color={tint}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha(tint, "26") }}>
-                  <AppText style={{ fontSize: 22, lineHeight: 28 }}>{c.emoji ?? meta.emoji}</AppText>
+                  <Emoji size={22}>{c.emoji ?? meta.emoji}</Emoji>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <AppText variant="cardTitle">{c.name}</AppText>
@@ -280,9 +281,15 @@ export default function CategoriesScreen() {
       />
 
       <Modal visible={!!editing} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
-        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }} onPress={() => setEditing(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }}
+          onPress={() => setEditing(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.ui.close", "Close")}
+        >
           <Pressable
             onPress={() => undefined}
+            accessible={false}
             style={{ width: "100%", maxWidth: 520, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}
           >
             {v ? (

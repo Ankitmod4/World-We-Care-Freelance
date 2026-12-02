@@ -4,11 +4,12 @@ import { adminKey, copyWithToast, mediaAdmin, useAdminCan, useAdminMutation, use
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, StatusPill, TextField } from "@/ui";
 
 export default function MediaTools() {
   const { colors, spacing, radius } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("saved");
   const isOwner = useAdminCan("ffmpeg");
@@ -33,7 +34,7 @@ export default function MediaTools() {
     <Page area="saved" title={t("mobile.admin.media.title", "Media tools 🎞️")} subtitle={t("mobile.admin.media.subtitle", "ffmpeg converts uploaded videos so they play everywhere")} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <Card color={s.ready ? statusColors.success : statusColors.danger} tinted>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Icon name={s.ready ? "check-circle" : "error-outline"} size={22} color={s.ready ? statusColors.success : statusColors.danger} />
+          <Icon name={s.ready ? "check-circle" : "error-outline"} size={22} color={s.ready ? stText.success : stText.danger} />
           <AppText variant="cardTitle" style={{ flex: 1 }}>
             {s.installing ? t("mobile.admin.media.installing", "Installing…") : s.ready ? t("mobile.admin.media.ready", "Video processing is ready") : t("mobile.admin.media.notReady", "Video uploads can't be processed")}
           </AppText>
@@ -53,7 +54,7 @@ export default function MediaTools() {
       <FormSection title={t("mobile.admin.media.checks", "Checks")} color={a.strong}>
         {s.checks.map((c) => (
           <View key={c.id} style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
-            <Icon name={c.state === "pass" ? "check-circle" : c.state === "warn" ? "warning-amber" : "error-outline"} size={18} color={c.state === "pass" ? statusColors.success : c.state === "warn" ? statusColors.warning : statusColors.danger} />
+            <Icon name={c.state === "pass" ? "check-circle" : c.state === "warn" ? "warning-amber" : "error-outline"} size={18} color={c.state === "pass" ? stText.success : c.state === "warn" ? stText.warning : stText.danger} />
             <View style={{ flex: 1 }}>
               <AppText variant="label">{c.label}</AppText>
               <AppText variant="caption" tone="muted">

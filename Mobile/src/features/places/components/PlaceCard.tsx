@@ -2,8 +2,8 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { Cover } from "@/features/content";
 import { useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Icon, type IconName } from "@/ui";
+import { alpha, statusTextFor, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Emoji, Icon, type IconName } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { canLocate, distanceText, openDirections, openPhone } from "../format";
 import { usePlaceSave } from "../hooks";
@@ -33,27 +33,30 @@ export function TypePill({ meta, large }: { meta: PlaceTypeMeta; large?: boolean
         borderColor: alpha(meta.color, "55"),
       }}
     >
-      <AppText style={{ fontSize: large ? 14 : 12, lineHeight: large ? 18 : 16 }} accessibilityElementsHidden importantForAccessibility="no">
-        {meta.emoji}
+      <Emoji size={large ? 14 : "xs"}>{meta.emoji}</Emoji>
+      <AppText variant={large ? "chip" : "pill"} style={{ color: colors.text }}>
+        {meta.label}
       </AppText>
-      <AppText style={{ fontSize: large ? 13 : 11, lineHeight: large ? 17 : 14, fontWeight: "700", color: colors.text }}>{meta.label}</AppText>
     </View>
   );
 }
 
 export function DonorPill() {
   const t = useT();
-  return <BadgePill emoji="💝" label={t("mobile.places.donorBusiness", "Donor business")} color={statusColors.gold} />;
+  const { fill } = useStatusColors();
+  return <BadgePill emoji="💝" label={t("mobile.places.donorBusiness", "Donor business")} color={fill.gold} />;
 }
 
 export function BadgePill({ emoji, label, color }: { emoji: string; label: string; color: string }) {
-  const { spacing, radius } = useTheme();
+  const { spacing, radius, scheme } = useTheme();
+  // Status fills (e.g. gold) are swapped for their readable text variant.
+  const text = statusTextFor(color, scheme);
   return (
     <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: alpha(color, "22") }}>
-      <AppText style={{ fontSize: 12, lineHeight: 16 }} accessibilityElementsHidden importantForAccessibility="no">
-        {emoji}
+      <Emoji size="xs">{emoji}</Emoji>
+      <AppText variant="pill" style={{ color: text }}>
+        {label}
       </AppText>
-      <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color }}>{label}</AppText>
     </View>
   );
 }
@@ -98,6 +101,7 @@ export interface PlaceCardProps {
 /** Directory list card: photo, type tag, name, town + distance, summary, needs, quick actions, save. */
 export const PlaceCard = memo(function PlaceCard({ place: p, meta, onPress, showDistance = false }: PlaceCardProps) {
   const { colors, spacing, radius } = useTheme();
+  const status = useStatusColors();
   const a = useArea("places");
   const save = usePlaceSave(p);
   const t = useT();
@@ -140,7 +144,7 @@ export const PlaceCard = memo(function PlaceCard({ place: p, meta, onPress, show
         </View>
       </Pressable>
       {p.needs ? (
-        <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.md, backgroundColor: alpha(statusColors.warning, "14") }}>
+        <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.md, backgroundColor: alpha(status.fill.warning, "14") }}>
           <AppText variant="caption" numberOfLines={2}>
             🙏 <AppText variant="caption" style={{ fontWeight: "700" }}>{t("mobile.places.needsLabel", "Needs: ")}</AppText>
             {p.needs}

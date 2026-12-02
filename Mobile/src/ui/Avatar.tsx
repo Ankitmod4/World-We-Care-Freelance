@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import { mediaUrl } from "@/lib/utils/media";
+import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
 import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
@@ -28,7 +29,11 @@ function initials(name: string): string {
 export function Avatar({ uri, name, size = 40, ringColor, anonymous = false, color }: AvatarProps) {
   const { colors } = useTheme();
   const tint = color ?? colors.brand;
-  const src = anonymous ? undefined : mediaUrl(uri);
+  // The small "-thumb" upload first; the full image if it has none (older uploads).
+  const [failed, setFailed] = useState<string | null>(null);
+  const full = anonymous ? undefined : mediaUrl(uri);
+  const thumb = anonymous || failed === uri ? undefined : mediaThumbUrl(uri);
+  const src = thumb ?? full;
   const ring = ringColor ? 2 : 0;
 
   return (
@@ -52,6 +57,7 @@ export function Avatar({ uri, name, size = 40, ringColor, anonymous = false, col
           contentFit="cover"
           transition={150}
           cachePolicy="memory-disk"
+          onError={thumb && thumb !== full ? () => setFailed(uri ?? null) : undefined}
         />
       ) : (
         <View

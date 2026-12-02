@@ -6,7 +6,7 @@
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Button, Icon, type IconName } from "@/ui";
+import { AppText, Button, Emoji, Icon, type IconName } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { canLocate, distanceText, isMappable, openDirections, openResultsMap } from "../format";
 import type { PlaceTypeMeta } from "./PlaceCard";
@@ -66,9 +66,7 @@ export function MapPlaceSheet({ place: p, meta, showDistance, onOpen, onClose }:
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: alpha(meta.color, "26") }}>
-          <AppText style={{ fontSize: 20, lineHeight: 24 }} accessibilityElementsHidden importantForAccessibility="no">
-            {meta.emoji}
-          </AppText>
+          <Emoji size="md">{meta.emoji}</Emoji>
         </View>
         <View style={{ flex: 1 }}>
           <AppText variant="cardTitle" numberOfLines={1}>
@@ -138,9 +136,7 @@ export function MapFallback({ places, height, message }: { places: readonly PM.P
         backgroundColor: alpha(a.color, "0A"),
       }}
     >
-      <AppText style={{ fontSize: 40, lineHeight: 48 }} accessibilityElementsHidden importantForAccessibility="no">
-        🗺️
-      </AppText>
+      <Emoji size="xl">🗺️</Emoji>
       <AppText variant="cardTitle" align="center">
         {pins.length
           ? t.plural("mobile.places.pinCount", pins.length, { one: "{count} place with a map pin", other: "{count} places with a map pin" })

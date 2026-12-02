@@ -4,8 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Cover } from "@/features/content";
 import { safeHex } from "@/features/places";
 import { useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Icon, StatusPill } from "@/ui";
+import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Emoji, Icon, StatusPill } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { useHeroHeart } from "../hooks";
 
@@ -22,11 +22,9 @@ export function CategoryTag({ category }: { category: PM.TownHeroCategoryRef }) 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: alpha(c, "22"), borderWidth: 1, borderColor: alpha(c, "55") }}>
       {category.emoji ? (
-        <AppText style={{ fontSize: 12, lineHeight: 16 }} accessibilityElementsHidden importantForAccessibility="no">
-          {category.emoji}
-        </AppText>
+        <Emoji size="xs">{category.emoji}</Emoji>
       ) : null}
-      <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.text }}>{category.name}</AppText>
+      <AppText variant="pill" style={{ color: colors.text }}>{category.name}</AppText>
     </View>
   );
 }
@@ -34,14 +32,16 @@ export function CategoryTag({ category }: { category: PM.TownHeroCategoryRef }) 
 /** "Pending review" / "Not approved" badge for the nominator's own cards. */
 export function HeroStatusPill({ status }: { status: PM.TownHeroStatus }) {
   const t = useT();
-  if (status === "PENDING") return <StatusPill label={t("mobile.heroes.pendingReview", "⏳ Pending review")} color={statusColors.warning} />;
-  if (status === "REJECTED") return <StatusPill label={t("mobile.heroes.notApproved", "Not approved")} color={statusColors.danger} />;
+  const { fill } = useStatusColors();
+  if (status === "PENDING") return <StatusPill label={t("mobile.heroes.pendingReview", "⏳ Pending review")} color={fill.warning} />;
+  if (status === "REJECTED") return <StatusPill label={t("mobile.heroes.notApproved", "Not approved")} color={fill.danger} />;
   return null;
 }
 
 /** 44pt heart pill with count. Only APPROVED heroes can be hearted. */
 export function HeartButton({ hero, large }: { hero: PM.TownHero; large?: boolean }) {
   const { colors, spacing, radius } = useTheme();
+  const { fill } = useStatusColors();
   const a = useArea("heroes");
   const t = useT();
   const heart = useHeroHeart(hero);
@@ -69,16 +69,14 @@ export function HeartButton({ hero, large }: { hero: PM.TownHero; large?: boolea
         minWidth: 44,
         paddingHorizontal: large ? spacing.lg : spacing.md,
         borderRadius: radius.pill,
-        backgroundColor: heart.on ? alpha(statusColors.danger, "1F") : colors.surfaceMuted,
+        backgroundColor: heart.on ? alpha(fill.danger, "1F") : colors.surfaceMuted,
         borderWidth: 1,
-        borderColor: heart.on ? alpha(statusColors.danger, "55") : colors.border,
+        borderColor: heart.on ? alpha(fill.danger, "55") : colors.border,
         opacity: can ? 1 : 0.6,
         transform: [{ scale: pressed ? 0.94 : 1 }],
       })}
     >
-      <AppText style={{ fontSize: large ? 20 : 16, lineHeight: large ? 26 : 20 }} accessibilityElementsHidden importantForAccessibility="no">
-        {heart.on ? "❤️" : "🤍"}
-      </AppText>
+      <Emoji size={large ? "md" : "sm"}>{heart.on ? "❤️" : "🤍"}</Emoji>
       <AppText variant="label" style={{ color: heart.on ? a.text : colors.textMuted, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
         {large
           ? heart.on
@@ -100,6 +98,7 @@ export interface HeroCardProps {
 /** Wall card: photo (or category art), Featured ribbon, own-status badge, category, name, town, summary, heart. */
 export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardProps) {
   const { colors, spacing, radius } = useTheme();
+  const status = useStatusColors();
   const t = useT();
   const where = h.town ? t("mobile.heroes.nameInTown", "{name}, {town}", { name: h.heroName, town: h.town }) : h.heroName;
   // Separate whole sentences, joined like before: "Name, Town. Category. Featured. Your nomination, pending review. Read their story"
@@ -115,19 +114,19 @@ export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardPro
   const a = useArea("heroes");
   const c = useCategoryColor(h.category);
   return (
-    <View style={{ borderRadius: radius.xl - 2, borderWidth: 1, borderColor: h.isFeatured ? alpha(statusColors.gold, "66") : alpha(c, "40"), backgroundColor: colors.surface, overflow: "hidden" }}>
+    <View style={{ borderRadius: radius.xl - 2, borderWidth: 1, borderColor: h.isFeatured ? alpha(status.fill.gold, "66") : alpha(c, "40"), backgroundColor: colors.surface, overflow: "hidden" }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={cardA11y}
         style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
       >
-        <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={16 / 10} rounded={0} alt={h.photoAlt || h.heroName}>
+        <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={16 / 10} rounded={0} alt={h.photoAlt || h.heroName} thumb>
           {h.photoUrl ? <LinearGradient colors={[alpha(colors.text, "00"), colors.scrim]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%" }} pointerEvents="none" /> : null}
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
             {h.isFeatured ? (
               <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-                <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: statusColors.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
+                <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
               </View>
             ) : null}
             {h.isOwn && h.status !== "APPROVED" ? (
@@ -137,7 +136,7 @@ export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardPro
             ) : null}
           </View>
           <View style={{ position: "absolute", left: spacing.md, right: spacing.md, bottom: spacing.md, gap: spacing.xxs }}>
-            <AppText style={{ fontSize: 22, lineHeight: 27, fontWeight: "700", color: colors.onHero }}>{h.heroName}</AppText>
+            <AppText variant="hero" style={{ color: colors.onHero }}>{h.heroName}</AppText>
             {h.town ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
                 <Icon name="place" size={14} color={colors.onHeroMuted} />
@@ -179,6 +178,7 @@ export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardPro
 /** Compact highlight tile for the horizontal strip. */
 export function HeroTile({ hero: h, onPress }: HeroCardProps) {
   const { colors, spacing, radius } = useTheme();
+  const status = useStatusColors();
   const t = useT();
   const where = h.town ? t("mobile.heroes.nameInTown", "{name}, {town}", { name: h.heroName, town: h.town }) : h.heroName;
   const a = useArea("heroes");
@@ -194,15 +194,15 @@ export function HeroTile({ hero: h, onPress }: HeroCardProps) {
       })}
       style={({ pressed }) => ({ width: 156, gap: spacing.xs, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
-      <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={1} rounded={radius.lg} alt={h.photoAlt || h.heroName}>
+      <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={1} rounded={radius.lg} alt={h.photoAlt || h.heroName} thumb>
         {h.isFeatured ? (
           <View style={{ position: "absolute", top: spacing.xs, left: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText style={{ fontSize: 10, lineHeight: 13, fontWeight: "700", color: statusColors.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
+            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
           </View>
         ) : null}
         <View style={{ position: "absolute", bottom: spacing.xs, right: spacing.xs, flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
-          <AppText style={{ fontSize: 11, lineHeight: 14 }}>❤️</AppText>
-          <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.onHero }}>{t.number(h.heartCount)}</AppText>
+          <Emoji size="xs">❤️</Emoji>
+          <AppText variant="pill" style={{ color: colors.onHero }}>{t.number(h.heartCount)}</AppText>
         </View>
       </Cover>
       <AppText variant="label" numberOfLines={1}>

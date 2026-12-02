@@ -14,7 +14,7 @@ import { ChatRoomsRail, EventsRail, HeroesRail, PetitionsRail } from "@/features
 import { heroesKeys } from "@/features/heroes";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { areas, useTheme, type AreaName } from "@/theme";
-import { AppText, Icon, type IconName, Page } from "@/ui";
+import { AppText, Emoji, Icon, type IconName, Page } from "@/ui";
 
 interface Tile {
   area: AreaName;
@@ -55,7 +55,7 @@ const AreaTile = memo(function AreaTile({ tile }: { tile: Tile }) {
           <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.glass }}>
             <Icon name={tile.icon} size={22} color={colors.onHero} />
           </View>
-          <AppText style={{ fontSize: 26, lineHeight: 32 }}>{a.emoji}</AppText>
+          <Emoji size="lg">{a.emoji}</Emoji>
         </View>
         <AppText variant="cardTitle" style={{ color: colors.onHero }}>
           {title}
@@ -99,7 +99,7 @@ export default function DiscoverScreen() {
 
       <EventsRail showLoading empty={t("mobile.discover.eventsEmpty", "No upcoming events yet — host the first one!")} />
 
-      <Rail title={t("mobile.discover.freshReads", "📰 Fresh reads")} area="articles" href="/articles" loading={articles.isPending} empty={t("mobile.discover.articlesEmpty", "New articles land here soon.")}>
+      <Rail title={t("mobile.discover.freshReads", "📰 Fresh reads")} area="articles" href="/articles" loading={articles.isPending} error={articles.isError} onRetry={() => void articles.refetch()} empty={t("mobile.discover.articlesEmpty", "New articles land here soon.")}>
         {articles.articles.slice(0, 8).map((x) => (
           <MiniCard
             key={x.id}
@@ -113,7 +113,7 @@ export default function DiscoverScreen() {
         ))}
       </Rail>
 
-      <Rail title={t("mobile.discover.videoThemes", "🎬 Video themes")} area="library" href="/library" loading={themes.isPending} empty={t("mobile.discover.libraryEmpty", "The library is being filled with clips.")}>
+      <Rail title={t("mobile.discover.videoThemes", "🎬 Video themes")} area="library" href="/library" loading={themes.isPending} error={themes.isError} onRetry={() => void themes.refetch()} empty={t("mobile.discover.libraryEmpty", "The library is being filled with clips.")}>
         {(themes.data ?? []).slice(0, 8).map((th) => (
           <MiniCard
             key={th.id}
@@ -133,7 +133,7 @@ export default function DiscoverScreen() {
 
       <PetitionsRail showLoading empty={t("mobile.discover.petitionsEmpty", "No open petitions — start one for a cause you care about.")} />
 
-      <Rail title={t("mobile.discover.liveCampaigns", "📣 Live campaigns")} area="campaigns" href="/campaigns" loading={campaigns.isPending} empty={t("mobile.discover.campaignsEmpty", "No live campaigns right now.")}>
+      <Rail title={t("mobile.discover.liveCampaigns", "📣 Live campaigns")} area="campaigns" href="/campaigns" loading={campaigns.isPending} error={campaigns.isError} onRetry={() => void campaigns.refetch()} empty={t("mobile.discover.campaignsEmpty", "No live campaigns right now.")}>
         {campaigns.campaigns.slice(0, 8).map((c) => (
           <MiniCard
             key={c.id}

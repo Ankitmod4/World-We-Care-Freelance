@@ -40,6 +40,8 @@ export const gratitudeApi = {
   comment: (id: string, b: F.FeedCreateGratitudeCommentRequest) => api.post<F.FeedCreateGratitudeCommentResponse>(`/api/user/gratitude/${e(id)}/comments`, b),
   removeComment: (commentId: string) => api.delete<F.FeedDeleteGratitudeCommentResponse>(`/api/user/gratitude/comments/${e(commentId)}`),
   reactComment: (commentId: string, type?: F.FeedReactionType) => api.post<F.FeedCommentReactionResponse>(`/api/user/gratitude/comments/${e(commentId)}/like`, type ? { type } : {}),
+  /** 404 unknown, 400 own comment; { duplicate: true } when already reported. */
+  reportComment: (commentId: string, b: F.FeedGratitudeCommentReportRequest) => api.post<F.FeedGratitudeCommentReportResponse>(`/api/user/gratitude/comments/${e(commentId)}/report`, b),
   categories: () => api.get<F.FeedGratitudeCategoriesResponse>("/api/public/categories", { kind: "gratitude" }),
   categoryTiles: () => api.get<F.FeedGratitudeCategoryTilesResponse>("/api/public/gratitude-categories"),
 };

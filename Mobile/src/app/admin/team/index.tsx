@@ -122,8 +122,13 @@ export default function AdminTeam() {
       />
 
       <Modal visible={!!inv} transparent animationType="fade" onRequestClose={() => setInvite(null)}>
-        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }} onPress={() => setInvite(null)}>
-          <Pressable onPress={() => undefined} style={{ width: "100%", maxWidth: 520, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }}
+          onPress={() => setInvite(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.ui.close", "Close")}
+        >
+          <Pressable onPress={() => undefined} accessible={false} style={{ width: "100%", maxWidth: 520, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
             {inv ? (
               <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>

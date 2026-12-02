@@ -2,7 +2,7 @@
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Icon, type IconName } from "@/ui";
+import { AppText, Emoji, Icon, type IconName } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 export interface LivePlayerProps {
@@ -19,7 +19,7 @@ export function StageNote({ emoji, title, message }: { emoji: string; title: str
   const { colors, spacing, radius } = useTheme();
   return (
     <View style={{ alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.lg, backgroundColor: colors.scrim, maxWidth: 420 }}>
-      <AppText style={{ fontSize: 26, lineHeight: 32 }}>{emoji}</AppText>
+      <Emoji size="lg">{emoji}</Emoji>
       <AppText variant="cardTitle" align="center" style={{ color: colors.onHero }}>
         {title}
       </AppText>
@@ -44,7 +44,7 @@ export function WatchButton({ label, onPress, icon = "play-arrow" }: { label: st
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: a.strong, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <Icon name={icon} size={icon === "play-arrow" ? 26 : 20} color={colors.onHero} />
-      <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "800", color: colors.onHero }}>{label}</AppText>
+      <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", color: colors.onHero }}>{label}</AppText>
     </Pressable>
   );
 }

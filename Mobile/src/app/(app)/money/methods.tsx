@@ -10,7 +10,7 @@ import { MethodForm, METHOD_META, usePayoutMethods, usePayoutsOverview, useRemov
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, LoadingView, Page, SectionHeader, StatusPill } from "@/ui";
+import { AppText, Button, Card, Emoji, EmptyState, ErrorView, LoadingView, Page, SectionHeader, StatusPill } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 const MAX_METHODS = 5;
@@ -34,7 +34,7 @@ function MethodCard({ m, onDefault, onRemove, removing }: { m: PM.PayoutMethod; 
         }
       >
         <View style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: alpha(a.color, "1F"), alignItems: "center", justifyContent: "center" }}>
-          <AppText style={{ fontSize: 22, lineHeight: 28 }}>{meta.emoji}</AppText>
+          <Emoji size={22}>{meta.emoji}</Emoji>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="cardTitle" numberOfLines={1}>

@@ -7,11 +7,12 @@ import { HeroCard, HeroTile, useHeroCategories, useHeroes, useHeroHighlights } f
 import { countryLabel, useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, SelectField } from "@/ui";
+import { AppText, Button, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, SelectField, usePageGutter } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 export default function TownHeroesScreen() {
   const { spacing } = useTheme();
+  const gutter = usePageGutter();
   const t = useT();
   const a = useArea("heroes");
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
@@ -58,7 +59,7 @@ export default function TownHeroesScreen() {
       {showStrip ? (
         <View style={{ gap: spacing.sm }}>
           <SectionHeader title={t("mobile.heroes.spotlight", "Spotlight ✨")} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
             {(highlights.data ?? []).map((h) => (
               <HeroTile key={h.id} hero={h} onPress={() => router.push(`/town-heroes/${h.slug}`)} />
             ))}

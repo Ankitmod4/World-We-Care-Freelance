@@ -21,6 +21,7 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   const user = path.match(/^\/admin\/users\/([^/]+)$/);
   if (user?.[1]) return { pathname: "/admin/users/[id]", params: { id: user[1] } };
   if (path.startsWith("/admin/posts/reports")) return "/admin/reports";
+  if (path.startsWith("/admin/comment-reports")) return "/admin/comment-reports";
   if (path.startsWith("/admin/posts")) return "/admin/posts";
   if (path.startsWith("/admin/chatrooms")) return "/admin/chat";
   if (path.startsWith("/admin/events")) return "/admin/events";
@@ -28,6 +29,14 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   if (path.startsWith("/admin/petitions")) return "/admin/petitions";
   if (path.startsWith("/admin/campaigns")) return "/admin/campaigns";
   if (path.startsWith("/admin/gratitude")) return "/admin/gratitude";
+  // Town heroes: the web admin lives at /admin/town-heroes; the console's screens at /admin/heroes.
+  // A nomination opens its editor (GET /api/admin/town-heroes/[id] loads it directly).
+  if (path.startsWith("/admin/town-heroes/categories")) return { pathname: "/admin/categories/[kind]", params: { kind: "hero" } };
+  const hero = path.match(/^\/admin\/(?:town-)?heroes\/([^/]+)$/);
+  if (hero?.[1]) return { pathname: "/admin/heroes/[id]", params: { id: decodeURIComponent(hero[1]) } };
+  const heroQuery = actionUrl.match(/^\/admin\/(?:town-)?heroes\/?\?(?:.*&)?id=([^&#]+)/);
+  if (heroQuery?.[1]) return { pathname: "/admin/heroes/[id]", params: { id: decodeURIComponent(heroQuery[1]) } };
+  if (path.startsWith("/admin/town-heroes") || path.startsWith("/admin/heroes")) return "/admin/heroes";
   if (path.startsWith("/admin/users")) return "/admin/users";
   return null;
 }

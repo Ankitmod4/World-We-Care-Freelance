@@ -38,7 +38,7 @@ function Pill({ label, icon, active, onPress, accessibilityLabel, children, flex
     >
       {children}
       {icon ? <Icon name={icon} size={18} color={active ? colors.onHero : a.text} /> : null}
-      <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: "700", color: active ? colors.onHero : a.text }}>{label}</AppText>
+      <AppText variant="chip" style={{ color: active ? colors.onHero : a.text }}>{label}</AppText>
     </Pressable>
   );
 }

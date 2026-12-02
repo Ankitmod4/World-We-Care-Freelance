@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { adminKey, bannedWordsAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, hitSlopFor, useArea, useTheme } from "@/theme";
 import { AppText, Card, EmptyState, ErrorView, GradientButton, Icon, LoadingView, Page, SearchField, TextField } from "@/ui";
 
 export default function BannedWords() {
@@ -56,7 +56,7 @@ export default function BannedWords() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={t("mobile.admin.bannedWords.removeA11y", "Remove {word}", { word: w.word })}
-                hitSlop={spacing.sm}
+                hitSlop={hitSlopFor(24)}
                 style={{ padding: spacing.xs }}
               >
                 <Icon name="close" size={16} color={colors.danger} />

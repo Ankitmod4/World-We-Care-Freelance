@@ -76,7 +76,7 @@ function PillButton({ label, a11y, icon, onPress, busy, disabled, strong }: { la
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: strong ? a.strong : colors.onHeroSoft, opacity: disabled ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       {busy ? <ActivityIndicator size="small" color={colors.onHero} /> : icon ? <Icon name={icon} size={18} color={colors.onHero} /> : null}
-      <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "800", color: colors.onHero }}>{label}</AppText>
+      <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.onHero }}>{label}</AppText>
     </Pressable>
   );
 }

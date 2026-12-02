@@ -15,8 +15,8 @@ import {
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, areas, statusColors, useArea, useTheme, type AreaName } from "@/theme";
-import { AppText, Card, ErrorView, GroupHeading, IconButton, Page, SectionHeader, StatTile, StatusPill } from "@/ui";
+import { alpha, areas, statusColors, statusTextFor, useArea, useTheme, type AreaName } from "@/theme";
+import { AppText, Card, Emoji, ErrorView, GroupHeading, IconButton, Page, SectionHeader, StatTile, StatusPill } from "@/ui";
 
 interface Tile {
   title: Msg;
@@ -35,6 +35,7 @@ label: msg("mobile.admin.home.group.peopleSafety", "People & safety"),
       { title: msg("mobile.admin.home.tile.members", "Members"), hint: msg("mobile.admin.home.tile.membersHint", "Accounts, bans, activity"), emoji: "👥", area: "social", href: "/admin/users" },
       { title: msg("mobile.admin.home.tile.postModeration", "Post moderation"), hint: msg("mobile.admin.home.tile.postModerationHint", "Wall posts & comments"), emoji: "🧹", area: "profile", href: "/admin/posts" },
       { title: msg("mobile.admin.home.tile.reports", "Reports"), hint: msg("mobile.admin.home.tile.reportsHint", "Flagged posts & comments"), emoji: "🚩", area: "danger", href: "/admin/reports" },
+      { title: msg("mobile.admin.home.tile.commentReports", "Comment reports"), hint: msg("mobile.admin.home.tile.commentReportsHint", "Article, library & gratitude comments"), emoji: "💬", area: "danger", href: "/admin/comment-reports" },
       { title: msg("mobile.admin.home.tile.bannedWords", "Banned words"), hint: msg("mobile.admin.home.tile.bannedWordsHint", "Masked automatically"), emoji: "🤐", area: "settings", href: "/admin/banned-words" },
       { title: msg("mobile.admin.home.tile.chatRooms", "Chat rooms"), hint: msg("mobile.admin.home.tile.chatRoomsHint", "Rooms, members, messages"), emoji: "💬", area: "search", href: "/admin/chat" },
       { title: msg("mobile.admin.home.tile.live", "Live"), hint: msg("mobile.admin.home.tile.liveHint", "Broadcast moderation"), emoji: "🎥", area: "live", href: "/admin/live" },
@@ -113,7 +114,7 @@ function RecentRow({ title, meta, onPress }: { title: string; meta: string; onPr
 }
 
 function QueueCard({ label, emoji, count, href, color }: { label: string; emoji: string; count: number | undefined; href: Href; color: string }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, scheme } = useTheme();
   const t = useT();
   const busy = (count ?? 0) > 0;
   return (
@@ -135,9 +136,9 @@ function QueueCard({ label, emoji, count, href, color }: { label: string; emoji:
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <AppText style={{ fontSize: 22, lineHeight: 28 }}>{emoji}</AppText>
+      <Emoji size={22}>{emoji}</Emoji>
       <View style={{ flex: 1 }}>
-        <AppText style={{ fontSize: 20, lineHeight: 24, fontWeight: "700", fontVariant: ["tabular-nums"], color: busy ? color : colors.text }}>{count === undefined ? "–" : t.number(count)}</AppText>
+        <AppText variant="stat" style={{ fontVariant: ["tabular-nums"], color: busy ? statusTextFor(color, scheme) : colors.text }}>{count === undefined ? "–" : t.number(count)}</AppText>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
           {label}
         </AppText>
@@ -221,6 +222,7 @@ export default function AdminHome() {
         <SectionHeader title={t("mobile.admin.home.needsReview", "Needs review ⏳")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           <QueueCard label={t("mobile.admin.home.queueReportedPosts", "Reported posts")} emoji="🚩" count={qs?.postReports} href="/admin/reports" color={statusColors.danger} />
+          <QueueCard label={t("mobile.admin.home.queueCommentReports", "Reported comments")} emoji="💬" count={qs?.commentReports} href="/admin/comment-reports" color={statusColors.danger} />
           <QueueCard label={t("mobile.admin.home.queueEvents", "Events")} emoji="📅" count={qs?.events} href="/admin/events" color={areas.events.strong} />
           <QueueCard label={t("mobile.admin.home.queuePlaces", "Places")} emoji="📍" count={qs?.places} href="/admin/places" color={areas.places.strong} />
           <QueueCard label={t("mobile.admin.home.queuePlaceReports", "Place reports")} emoji="🚩" count={qs?.placeReports} href="/admin/places/reports" color={statusColors.danger} />
@@ -312,7 +314,7 @@ export default function AdminHome() {
                 <View key={tile.title.key} style={{ width: `${(100 - (cols - 1) * 2) / cols}%` }}>
                   <Card onPress={() => router.push(tile.href)} accessibilityLabel={t("mobile.admin.home.tileA11y", "{title}. {hint}", { title, hint })} color={area.color} style={{ minHeight: 112 }}>
                     <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: alpha(area.color, "22") }}>
-                      <AppText style={{ fontSize: 20, lineHeight: 26 }}>{tile.emoji}</AppText>
+                      <Emoji size="md">{tile.emoji}</Emoji>
                     </View>
                     <AppText variant="cardTitle" numberOfLines={1}>
                       {title}

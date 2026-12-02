@@ -11,7 +11,8 @@ import { router } from "expo-router";
 import { BalanceTiles, DonateButton, DonationRowItem, money, useDonationHistory, usePayoutsOverview } from "@/features/money";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Card, EmptyState, ErrorView, GradientButton, ListRow, LoadingView, Page, SegmentedControl } from "@/ui";
+import { AppText, Card, EmptyState, ErrorView, GradientButton, ListRow, LoadingView, Page, PageList, SegmentedControl } from "@/ui";
+import type { PlacesMoney as PM } from "@/types/api-types";
 
 type Tab = "given" | "received";
 
@@ -45,15 +46,8 @@ export default function MoneyScreen() {
   const rows = tab === "given" ? given : received;
   const hasReceived = received.length > 0 || balance.lifetimeCents > 0 || balance.paidOutCents > 0;
 
-  return (
-    <Page
-      area="money"
-      title={t("mobile.money.title", "Giving & payouts 💚")}
-      subtitle={t("mobile.money.subtitle", "Your donations, and what others have given you.")}
-      back
-      refreshing={history.isRefetching || payouts.isRefetching}
-      onRefresh={refresh}
-    >
+  const intro = (
+    <View style={{ gap: spacing.xl }}>
       {hasReceived || tab === "received" ? (
         <View style={{ gap: spacing.md }}>
           <BalanceTiles balance={balance} />
@@ -92,43 +86,57 @@ export default function MoneyScreen() {
           icon="account-balance" color={a.text} onPress={() => router.push("/money/methods")} />
       </Card>
 
-      <View style={{ gap: spacing.md }}>
-        <SegmentedControl
-          options={[
-            { value: "given", label: t("mobile.money.tabGiven", "Given"), count: given.length },
-            { value: "received", label: t("mobile.money.tabReceived", "Received"), count: received.length },
-          ]}
-          value={tab}
-          onChange={setTab}
-          color={a.strong}
-          accessibilityLabel={t("mobile.money.tabsA11y", "Show donations given or received")}
-        />
-        {rows.length ? (
-          <View style={{ gap: spacing.sm }}>
-            {rows.map((r) => (
-              <DonationRowItem key={r.id} row={r} side={tab} />
-            ))}
-            {rows.length >= 50 ? (
-              <AppText variant="caption" tone="muted" align="center">
-                {t("mobile.money.showingRecent", "Showing your {count} most recent.", { count: t.number(50) })}
-              </AppText>
-            ) : null}
-          </View>
-        ) : (
-          <EmptyState
-            emoji={tab === "given" ? "💝" : "🎁"}
-            title={t("mobile.money.noDonations", "No donations yet")}
-            message={
-              tab === "given"
-                ? t("mobile.money.noDonationsGiven", "When you support a campaign, event, broadcast or member, it shows up here.")
-                : t("mobile.money.noDonationsReceived", "Gifts people send you — on your events, broadcasts or profile — appear here.")
-            }
-            color={a.color}
-          />
-        )}
-      </View>
+      <SegmentedControl
+        options={[
+          { value: "given", label: t("mobile.money.tabGiven", "Given"), count: given.length },
+          { value: "received", label: t("mobile.money.tabReceived", "Received"), count: received.length },
+        ]}
+        value={tab}
+        onChange={setTab}
+        color={a.strong}
+        accessibilityLabel={t("mobile.money.tabsA11y", "Show donations given or received")}
+      />
+    </View>
+  );
 
+  const footer = (
+    <View style={{ gap: spacing.xl, paddingTop: rows.length >= 50 ? spacing.sm : spacing.xl }}>
+      {rows.length >= 50 ? (
+        <AppText variant="caption" tone="muted" align="center">
+          {t("mobile.money.showingRecent", "Showing your {count} most recent.", { count: t.number(50) })}
+        </AppText>
+      ) : null}
       <DonateButton kind="charity" name="World We Care" title={t("mobile.money.donateToCharity", "Donate to World We Care 💚")} />
-    </Page>
+    </View>
+  );
+
+  return (
+    <PageList<PM.DonationRow>
+      area="money"
+      title={t("mobile.money.title", "Giving & payouts 💚")}
+      subtitle={t("mobile.money.subtitle", "Your donations, and what others have given you.")}
+      back
+      refreshing={history.isRefetching || payouts.isRefetching}
+      onRefresh={refresh}
+      intro={intro}
+      data={rows}
+      keyExtractor={(r) => r.id}
+      renderItem={({ item }) => <DonationRowItem row={item} side={tab} />}
+      extraData={tab}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+      ListEmptyComponent={
+        <EmptyState
+          emoji={tab === "given" ? "💝" : "🎁"}
+          title={t("mobile.money.noDonations", "No donations yet")}
+          message={
+            tab === "given"
+              ? t("mobile.money.noDonationsGiven", "When you support a campaign, event, broadcast or member, it shows up here.")
+              : t("mobile.money.noDonationsReceived", "Gifts people send you — on your events, broadcasts or profile — appear here.")
+          }
+          color={a.color}
+        />
+      }
+      ListFooterComponent={footer}
+    />
   );
 }

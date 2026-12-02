@@ -13,8 +13,8 @@ import { pickImage, uploadImage } from "@/features/media";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Icon, toast } from "@/ui";
+import { alpha, hitSlopFor, useArea, useTheme } from "@/theme";
+import { AppText, Avatar, Emoji, Icon, toast } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { CHAT_BODY_MAX, CHAT_MAX_ATTACHMENTS } from "../api";
 import { displayName } from "../format";
@@ -180,7 +180,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
                 onPress={() => setPhotos((list) => list.filter((x) => x.key !== p.key))}
                 accessibilityRole="button"
                 accessibilityLabel={t("mobile.chat.removePhotoA11y", "Remove photo {n}", { n: t.number(i + 1) })}
-                hitSlop={10}
+                hitSlop={hitSlopFor(22)}
                 style={{ position: "absolute", top: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.glassOnMedia, alignItems: "center", justifyContent: "center" }}
               >
                 <Icon name="close" size={14} color={colors.onHero} />
@@ -209,7 +209,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
             accessibilityLabel={t("mobile.chat.postAnonymously", "Post anonymously")}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: anon ? alpha(a.color, "26") : "transparent" }}
           >
-            <AppText style={{ fontSize: 20, lineHeight: 24, opacity: anon ? 1 : 0.55 }}>🕶️</AppText>
+            <Emoji size="md" style={{ opacity: anon ? 1 : 0.55 }}>🕶️</Emoji>
           </Pressable>
         ) : null}
         <TextInput

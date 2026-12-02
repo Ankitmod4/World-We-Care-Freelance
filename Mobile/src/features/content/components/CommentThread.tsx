@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 // Direct path (not the feed barrel): the feed barrel imports this module back.
 import { useTranslation } from "@/features/feed/hooks/use-feed";
+import { ReportSheet } from "@/features/feed/components/ReportSheet";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -9,7 +10,7 @@ import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, useTheme } from "@/theme";
 import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, RichText, TextField, toast } from "@/ui";
-import type { Content as C } from "@/types/api-types";
+import type { Content as C, Feed as F } from "@/types/api-types";
 import { useOptimisticReaction, type ReactionState } from "../hooks";
 import { ReactionButton } from "./Reactions";
 
@@ -43,6 +44,11 @@ export interface CommentThreadProps {
    * Omit to hide the Translate toggle.
    */
   translateKind?: "articleComment" | "clipComment" | "gratitudeComment";
+  /**
+   * Report someone else's comment (POST …/comments/[id]/report). When set,
+   * comments that aren't yours get a "Report" action opening the ReportSheet.
+   */
+  onReport?: (commentId: string, b: F.FeedReportRequest) => Promise<F.FeedReportResponse>;
 }
 
 /** Comment text (**bold**, *italic*, ~~strike~~) with an optional Translate / Show original toggle. */
@@ -145,7 +151,7 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo 
   );
 }
 
-const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: ThreadComment; reply: boolean; props: CommentThreadProps; onReply?: () => void }) {
+const CommentRow = memo(function CommentRow({ c, reply, props, onReply, onReport }: { c: ThreadComment; reply: boolean; props: CommentThreadProps; onReply?: () => void; onReport?: (id: string) => void }) {
   const { colors, spacing, radius } = useTheme();
   const t = useT();
   const r = useOptimisticReaction({ reaction: c.myReaction, count: c.likeCount }, (type) => props.onReact(c.id, type));
@@ -207,6 +213,17 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: T
               onPress={() => void remove()}
               accessibilityLabel={t("mobile.content.deleteYourCommentA11y", "Delete your comment")}
             />
+          ) : onReport ? (
+            <Button
+              title={t("mobile.content.report", "Report")}
+              icon="outlined-flag"
+              variant="ghost"
+              size="sm"
+              color={colors.textMuted}
+              onPress={() => onReport(c.id)}
+              accessibilityLabel={t("mobile.content.reportCommentA11y", "Report {name}'s comment", { name })}
+              accessibilityHint={t("mobile.content.reportCommentHint", "Private — the author isn't told who reported")}
+            />
           ) : null}
         </View>
       </View>
@@ -214,11 +231,13 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply }: { c: T
   );
 });
 
-/** Comments with one level of replies, a composer, react / reply / delete-own. */
+/** Comments with one level of replies, a composer, react / reply / delete-own / report others'. */
 export function CommentThread(props: CommentThreadProps) {
   const { spacing } = useTheme();
   const t = useT();
   const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const onReport = props.onReport ? setReporting : undefined;
   const max = props.max ?? 4000;
   const all = props.comments ?? [];
   const roots = all.filter((c) => !c.parentId || !all.some((x) => x.id === c.parentId));
@@ -237,9 +256,9 @@ export function CommentThread(props: CommentThreadProps) {
       ) : (
         roots.map((c) => (
           <View key={c.id} style={{ gap: spacing.sm }}>
-            <CommentRow c={c} reply={false} props={props} onReply={() => setReplyTo(replyTo === c.id ? null : c.id)} />
+            <CommentRow c={c} reply={false} props={props} onReply={() => setReplyTo(replyTo === c.id ? null : c.id)} onReport={onReport} />
             {repliesOf(c.id).map((r) => (
-              <CommentRow key={r.id} c={r} reply props={props} />
+              <CommentRow key={r.id} c={r} reply props={props} onReport={onReport} />
             ))}
             {replyTo === c.id ? (
               <View style={{ marginLeft: spacing.xl }}>
@@ -257,6 +276,18 @@ export function CommentThread(props: CommentThreadProps) {
           </View>
         ))
       )}
+      {props.onReport ? (
+        <ReportSheet
+          visible={reporting !== null}
+          what="comment"
+          onClose={() => setReporting(null)}
+          onSubmit={(b) => {
+            const report = props.onReport;
+            if (!report || !reporting) return Promise.reject(new Error(t("mobile.content.reportUnavailable", "This comment can't be reported right now.")));
+            return report(reporting, b);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

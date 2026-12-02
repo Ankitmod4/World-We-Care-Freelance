@@ -80,7 +80,7 @@ export default function ChatRooms() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         <Chip label={t("mobile.chat.filterAll", "All")} emoji="✨" color={a.color} activeColor={a.strong} textColor={a.text} active={!tier} count={rooms.length} onPress={() => setTier("")} />
         {TIERS.filter((k) => counts[k] > 0).map((k) => (
-          <Chip key={k} label={tiers[k].label} emoji={tiers[k].emoji} color={tiers[k].color} active={tier === k} count={counts[k]} onPress={() => setTier(tier === k ? "" : k)} />
+          <Chip key={k} label={tiers[k].label} emoji={tiers[k].emoji} color={tiers[k].color} textColor={tiers[k].text} active={tier === k} count={counts[k]} onPress={() => setTier(tier === k ? "" : k)} />
         ))}
         <CountryFilter value={countryId} onChange={setCountryId} />
       </View>

@@ -1,11 +1,10 @@
-import type { ReactNode } from "react";
-import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
+import { useState, type ReactNode } from "react";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
-import { mediaUrl } from "@/lib/utils/media";
+import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
 import { useTheme, type AreaPalette } from "@/theme";
-import { AppText, Chip } from "@/ui";
+import { ArtCover, Chip } from "@/ui";
 
 export interface CoverProps {
   uri: string | null | undefined;
@@ -17,13 +16,33 @@ export interface CoverProps {
   size?: number;
   rounded?: number;
   alt?: string | null;
+  /**
+   * Load the small `-thumb` variant (cards, rails, grids), falling back to the
+   * full image if it is missing. Defaults to true for fixed-size thumbnails;
+   * detail heroes keep the full image.
+   */
+  thumb?: boolean;
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded, alt, children, style }: CoverProps) {
+export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded, alt, thumb, children, style }: CoverProps) {
   const { radius } = useTheme();
-  const src = mediaUrl(uri);
+  const useThumb = thumb ?? size !== undefined;
+  // Remember which URL failed so a new `uri` gets a fresh try at its thumbnail.
+  const [failed, setFailed] = useState<string | null>(null);
+  const full = mediaUrl(uri);
+  const small = useThumb && failed !== uri ? mediaThumbUrl(uri) : undefined;
+  const src = small ?? full;
+
+  if (!src) {
+    return (
+      <ArtCover emoji={emoji} gradient={[palette.color, palette.deep]} aspectRatio={aspectRatio} size={size} rounded={rounded ?? radius.lg} style={style}>
+        {children}
+      </ArtCover>
+    );
+  }
+
   const box: StyleProp<ViewStyle> = [
     { overflow: "hidden", borderRadius: rounded ?? radius.lg },
     size ? { width: size, height: size } : { width: "100%", aspectRatio },
@@ -31,13 +50,15 @@ export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded
   ];
   return (
     <View style={box}>
-      {src ? (
-        <Image source={src} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="memory-disk" accessibilityLabel={alt ?? undefined} transition={150} />
-      ) : (
-        <LinearGradient colors={[palette.color, palette.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-          <AppText style={{ fontSize: size ? Math.round(size * 0.36) : 44, lineHeight: size ? Math.round(size * 0.46) : 54 }}>{emoji}</AppText>
-        </LinearGradient>
-      )}
+      <Image
+        source={src}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        accessibilityLabel={alt ?? undefined}
+        transition={150}
+        onError={small && small !== full ? () => setFailed(uri ?? null) : undefined}
+      />
       {children}
     </View>
   );
@@ -51,20 +72,23 @@ export interface CategoryOption {
 }
 
 /**
- * Horizontal "All + categories" chip row. `value` is the category slug ("" = all).
- * `emptyLabel` is shown instead of a zero count (e.g. "Nothing yet") when given.
+ * "All + categories" chip row, wrapping onto new lines (Design.md §6). `value`
+ * is the category slug ("" = all). `emptyLabel` is shown instead of a zero
+ * count (e.g. "Nothing yet") when given.
  */
 export function CategoryChips({ options, value, onChange, palette, emptyLabel }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; palette: { color: string; strong: string; text: string }; emptyLabel?: string }) {
   const { spacing } = useTheme();
   const t = useT();
   if (!options.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xxs }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingVertical: spacing.xxs }}>
       <Chip label={t("mobile.content.all", "All")} active={!value} onPress={() => onChange("")} color={palette.color} activeColor={palette.strong} textColor={palette.text} />
       {options.map((c) => (
         <Chip
           key={c.slug}
-          label={`${c.emoji ? `${c.emoji} ` : ""}${c.name}${c.count ? ` · ${c.count}` : c.count === 0 && emptyLabel ? ` · ${emptyLabel}` : ""}`}
+          label={c.count === 0 && emptyLabel ? t("mobile.content.chipEmpty", "{name} · {empty}", { name: c.name, empty: emptyLabel }) : c.name}
+          emoji={c.emoji ?? undefined}
+          count={c.count ? c.count : undefined}
           active={value === c.slug}
           onPress={() => onChange(value === c.slug ? "" : c.slug)}
           color={palette.color}
@@ -72,6 +96,6 @@ export function CategoryChips({ options, value, onChange, palette, emptyLabel }:
           textColor={palette.text}
         />
       ))}
-    </ScrollView>
+    </View>
   );
 }

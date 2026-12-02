@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, toast } from "@/ui";
+import { AppText, Emoji, Button, Card, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, toast } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 const TITLE = { min: 6, max: 200 };
@@ -24,9 +24,9 @@ function Submitted({ slug }: { slug: string }) {
   return (
     <Page area="campaigns" title={t("mobile.campaigns.sentTitle", "Sent for review 🎉")} back onBack={() => router.replace("/campaigns")}>
       <Card color={a.color} tinted padding={spacing.xl} style={{ alignItems: "center", gap: spacing.md }}>
-        <AppText style={{ fontSize: 48, lineHeight: 58 }} accessibilityElementsHidden importantForAccessibility="no">
+        <Emoji size="xxl">
           📣
-        </AppText>
+        </Emoji>
         <AppText variant="heading" align="center">
           {t("mobile.campaigns.sentHeading", "Thanks for starting something!")}
         </AppText>

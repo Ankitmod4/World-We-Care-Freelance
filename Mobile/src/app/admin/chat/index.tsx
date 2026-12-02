@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { AdminRow, adminKey, chatAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, Chip, EmptyState, ErrorView, LoadingView, PageList, promptText, SearchField, SegmentedControl, SelectField, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
@@ -19,6 +19,7 @@ const TIER_LABEL: Record<AdminCore.AdminChatTier, Msg> = {
 
 export default function AdminChat() {
   const { colors, spacing } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("search");
   const [tab, setTab] = useState<Tab>("rooms");
@@ -111,7 +112,7 @@ export default function AdminChat() {
           <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.chat.searchRooms", "Search rooms")} placeholder={t("mobile.admin.chat.searchRooms", "Search rooms")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {(["all", "PUBLIC", "SUPPORT", "CRISIS", "CAVALRY"] as const).map((x) => (
-              <Chip key={x} label={x === "all" ? t("mobile.admin.chat.allTiers", "All tiers") : t.msg(TIER_LABEL[x])} color={x === "CRISIS" ? statusColors.danger : a.color} activeColor={x === "CRISIS" ? statusColors.danger : a.strong} textColor={x === "CRISIS" ? statusColors.danger : a.text} active={tier === x} onPress={() => setTier(x)} />
+              <Chip key={x} label={x === "all" ? t("mobile.admin.chat.allTiers", "All tiers") : t.msg(TIER_LABEL[x])} color={x === "CRISIS" ? statusColors.danger : a.color} activeColor={x === "CRISIS" ? statusColors.danger : a.strong} textColor={x === "CRISIS" ? stText.danger : a.text} active={tier === x} onPress={() => setTier(x)} />
             ))}
           </View>
           <SegmentedControl

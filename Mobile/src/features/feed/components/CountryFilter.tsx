@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCountries } from "@/features/auth";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Chip, ErrorView, Icon, LoadingView, SearchField } from "@/ui";
+import { AppText, Emoji, Chip, ErrorView, Icon, LoadingView, SearchField } from "@/ui";
 
 export function CountryFilter({ value, onChange }: { value: string; onChange: (countryId: string) => void }) {
   const { colors, spacing, radius } = useTheme();
@@ -87,7 +87,7 @@ export function CountryFilter({ value, onChange }: { value: string; onChange: (c
                       backgroundColor: on ? alpha(color, "1F") : pressed ? colors.surfaceHover : "transparent",
                     })}
                   >
-                    <AppText style={{ fontSize: 20 }}>{item.emojiFlag ?? "📍"}</AppText>
+                    <Emoji size="md">{item.emojiFlag ?? "📍"}</Emoji>
                     <AppText style={{ flex: 1 }} variant={on ? "label" : "body"}>
                       {item.name}
                     </AppText>

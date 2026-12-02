@@ -9,7 +9,7 @@ import { router } from "expo-router";
 import { PostImageGrid } from "@/features/feed/components/PostImages";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Icon } from "@/ui";
+import { AppText, Avatar, Emoji, Icon } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { clockTime, displayName } from "../format";
 import type { TimelineMessage } from "../hooks";
@@ -189,7 +189,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
                     transform: [{ scale: pressed ? 0.94 : 1 }],
                   })}
                 >
-                  <AppText style={{ fontSize: 14, lineHeight: 18 }}>{re.emoji}</AppText>
+                  <Emoji size={14}>{re.emoji}</Emoji>
                   <AppText variant="caption" style={{ fontWeight: "700", color: re.mine ? a.text : colors.textMuted, fontVariant: ["tabular-nums"] }}>
                     {t.number(re.count)}
                   </AppText>

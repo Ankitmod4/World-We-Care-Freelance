@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { adminKey, humanize, postsAdmin, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { statusColors, useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, EmptyState, ErrorView, Icon, LoadingView, Pager, PageList, promptText, SegmentedControl, SelectField, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
@@ -22,6 +22,7 @@ const REASONS: readonly { value: AdminCore.AdminReportReason; label: Msg }[] = [
 
 export default function PostReports() {
   const { colors, spacing } = useTheme();
+  const stText = useStatusColors().text;
   const t = useT();
   const a = useArea("danger");
   const [status, setStatus] = useState<Status>("open");
@@ -36,6 +37,7 @@ export default function PostReports() {
 
   const handle = async (r: AdminCore.AdminReport, outcome: AdminCore.AdminReportResolveRequest["outcome"]) => {
     const note = await promptText({
+      maxLength: 2000,
       title:
         outcome === "remove"
           ? r.targetType === "POST"
@@ -90,7 +92,7 @@ export default function PostReports() {
           <Card color={urgent ? statusColors.danger : undefined} tinted={urgent}>
             {urgent ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-                <Icon name="sos" size={18} color={statusColors.danger} />
+                <Icon name="sos" size={18} color={stText.danger} />
                 <AppText variant="label" style={{ color: colors.danger }}>
                   {t("mobile.admin.reports.selfHarmWarning", "Possible self-harm — check on this first")}
                 </AppText>

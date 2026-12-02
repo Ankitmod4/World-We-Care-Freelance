@@ -4,7 +4,7 @@ import { adminKey, adminNotificationsApi, useAdminBell, useAdminMutation } from 
 import { adminNotifMeta, adminRouteFor } from "@/features/admin/utils/admin-links";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, statusTextFor, useArea, useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
@@ -12,7 +12,7 @@ import type { AdminCore } from "@/types/api-types";
  * Admin bell: live over SSE on the web, polled every 20 s on phones (see useAdminBell).
  */
 export default function AdminNotifications() {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, scheme } = useTheme();
   const t = useT();
   const a = useArea("admin");
   const key = adminKey("bell");
@@ -53,7 +53,7 @@ export default function AdminNotifications() {
             })}
           >
             <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: alpha(meta.color, "22") }}>
-              <Icon name={meta.icon} size={20} color={meta.color} />
+              <Icon name={meta.icon} size={20} color={statusTextFor(meta.color, scheme)} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <AppText style={{ fontWeight: n.readAt ? "500" : "700" }}>{n.title}</AppText>

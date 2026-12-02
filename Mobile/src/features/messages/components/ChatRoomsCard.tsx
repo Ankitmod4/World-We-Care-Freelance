@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Icon } from "@/ui";
+import { AppText, Emoji, Icon } from "@/ui";
 
 /** Shortcut from the inbox to group chat rooms (built in src/app/(app)/chatrooms). */
 export function ChatRoomsCard() {
@@ -27,12 +27,10 @@ export function ChatRoomsCard() {
         <View
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onHeroSoft, alignItems: "center", justifyContent: "center" }}
         >
-          <AppText style={{ fontSize: 22, lineHeight: 28 }} accessibilityElementsHidden importantForAccessibility="no">
-            🏠
-          </AppText>
+          <Emoji size={22}>🏠</Emoji>
         </View>
         <View style={{ flex: 1 }}>
-          <AppText style={{ fontSize: 16, lineHeight: 21, fontWeight: "700", color: colors.onHero }}>{t("mobile.messages.chatRooms", "Chat rooms")}</AppText>
+          <AppText variant="cardTitle" style={{ color: colors.onHero }}>{t("mobile.messages.chatRooms", "Chat rooms")}</AppText>
           <AppText variant="caption" numberOfLines={1} style={{ color: colors.onHeroMuted }}>
             {t("mobile.messages.chatRoomsBlurb", "Join a themed room and talk with the community")}
           </AppText>

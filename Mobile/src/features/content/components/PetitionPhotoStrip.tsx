@@ -1,9 +1,10 @@
 /** Horizontal photo gallery for petition and campaign detail pages. Tap opens the full photo. */
+import { useState } from "react";
 import { Pressable, ScrollView } from "react-native";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { useT } from "@/lib/i18n";
-import { mediaUrl } from "@/lib/utils/media";
+import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
 
 export interface PhotoStripProps {
@@ -12,8 +13,26 @@ export interface PhotoStripProps {
   gutter: number;
 }
 
+/** The small `-thumb` image, falling back to the full one when it is missing. */
+function StripPhoto({ url }: { url: string }) {
+  const { colors, radius } = useTheme();
+  const [failed, setFailed] = useState(false);
+  const thumb = mediaThumbUrl(url);
+  const full = mediaUrl(url);
+  const src = failed ? full : thumb;
+  return (
+    <Image
+      source={src}
+      style={{ width: 220, aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }}
+      contentFit="cover"
+      cachePolicy="memory-disk"
+      onError={!failed && thumb !== full ? () => setFailed(true) : undefined}
+    />
+  );
+}
+
 export function PhotoStrip({ photos, gutter }: PhotoStripProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing } = useTheme();
   const t = useT();
   const items = photos.filter((p) => !!mediaUrl(p.url));
   if (!items.length) return null;
@@ -38,7 +57,7 @@ export function PhotoStrip({ photos, gutter }: PhotoStripProps) {
             }
             style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}
           >
-            <Image source={src} style={{ width: 220, aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }} contentFit="cover" cachePolicy="memory-disk" />
+            <StripPhoto url={p.url} />
           </Pressable>
         );
       })}

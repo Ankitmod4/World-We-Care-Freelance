@@ -30,7 +30,7 @@ import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, type IconName } from "@/ui";
+import { AppText, Button, Card, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, type IconName } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 function sharePlace(p: PM.PlaceDetail) {
@@ -256,9 +256,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
       {p.room ? (
         <Card onPress={() => router.push(`/chatrooms/${p.room?.slug ?? ""}`)} accessibilityLabel={t.plural("mobile.places.joinRoomA11y", p.room.memberCount, { one: "Join the chat room {name}, {count} member", other: "Join the chat room {name}, {count} members" }, { name: p.room.name })} color={a.color} tinted padding={spacing.lg}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <AppText style={{ fontSize: 26, lineHeight: 32 }} accessibilityElementsHidden importantForAccessibility="no">
-              💬
-            </AppText>
+            <Emoji size="lg">💬</Emoji>
             <View style={{ flex: 1 }}>
               <AppText variant="cardTitle">{t("mobile.places.joinChat", "Join the chat")}</AppText>
               <AppText variant="caption" tone="muted">

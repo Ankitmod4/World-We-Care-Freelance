@@ -52,9 +52,10 @@ function LogDetailSheet({ id, onClose }: { id: string | null; onClose: () => voi
       <Pressable
         style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }}
         onPress={onClose}
+        accessibilityRole="button"
         accessibilityLabel={t("mobile.admin.emailLogs.closeDetails", "Close details")}
       >
-        <Pressable onPress={() => undefined} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
+        <Pressable onPress={() => undefined} accessible={false} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
               {t("mobile.admin.emailLogs.detailsTitle", "Email details")}

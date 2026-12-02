@@ -92,7 +92,7 @@ export const ClipTile = memo(function ClipTile({ clip, width, onPress, showTheme
       accessibilityHint={t("mobile.content.playsClip", "Plays the clip")}
       style={({ pressed }) => ({ width, gap: spacing.xs + 2, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
-      <Cover uri={clip.posterUrl} emoji={emoji} palette={{ color: a.color, deep: areas.saved.deep }} aspectRatio={3 / 4} rounded={radius.lg + 2}>
+      <Cover uri={clip.posterUrl} emoji={emoji} palette={{ color: a.color, deep: areas.saved.deep }} aspectRatio={3 / 4} rounded={radius.lg + 2} thumb>
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }} pointerEvents="none">
           <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.glassOnMedia }}>
             <Icon name="play-arrow" size={26} color={colors.onHero} />
@@ -100,7 +100,9 @@ export const ClipTile = memo(function ClipTile({ clip, width, onPress, showTheme
         </View>
         {time ? (
           <View style={{ position: "absolute", right: spacing.sm, bottom: spacing.sm, paddingHorizontal: spacing.xs + 2, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: colors.scrim }}>
-            <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.onHero, fontVariant: ["tabular-nums"] }}>{time}</AppText>
+            <AppText variant="pill" style={{ color: colors.onHero, fontVariant: ["tabular-nums"] }}>
+              {time}
+            </AppText>
           </View>
         ) : null}
       </Cover>

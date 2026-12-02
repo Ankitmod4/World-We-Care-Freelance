@@ -49,6 +49,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - [Moderation → Post actions](#moderation--post-actions)
 - [Moderation → Comment actions](#moderation--comment-actions)
 - [Moderation → Reports queue](#moderation--reports-queue)
+- [Moderation → Comment reports queue](#moderation--comment-reports-queue)
 - [Moderation → Banned words](#moderation--banned-words)
 - [Chat → Categories](#chat--categories)
 - [Chat → Rooms](#chat--rooms)
@@ -109,6 +110,8 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 | GET | /api/admin/posts/reports | Moderation → Reports queue | Admin (all roles) |
 | POST | /api/admin/posts/reports/[id] | Moderation → Reports queue | Admin (all roles) |
 | GET | /api/admin/posts/reports/count | Moderation → Reports queue | Admin (all roles) |
+| GET | /api/admin/comment-reports | Moderation → Comment reports queue | Admin (all roles) |
+| PATCH | /api/admin/comment-reports/[id] | Moderation → Comment reports queue | Admin (all roles) |
 | GET | /api/admin/banned-words | Moderation → Banned words | Admin (all roles) |
 | POST | /api/admin/banned-words | Moderation → Banned words | Admin (all roles) |
 | DELETE | /api/admin/banned-words/[id] | Moderation → Banned words | Admin (all roles) |
@@ -271,7 +274,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - published posts, posts today, published comments
   - open reports, reports resolved in the last 7 days
   - active countries and states
-  - review queues: open post reports, pending events, places, gratitude, town heroes, campaigns, petitions, and open place reports
+  - review queues: open post reports, open comment reports (article / clip / gratitude comments), pending events, places, gratitude, town heroes, campaigns, petitions, and open place reports
   - 5 recent signups, 5 recent posts, 5 recent open reports
 - **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
 - **Source files:** `src/app/api/admin/dashboard/route.ts`, `src/app/admin/(dashboard)/page.tsx`
@@ -288,7 +291,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
       posts: { published: number; today: number; publishedComments: number };
       reports: { open: number; resolvedLast7Days: number };
       geography: { activeCountries: number; activeStates: number };
-      queues: { postReports: number; events: number; places: number; placeReports: number; gratitude: number; heroes: number; campaigns: number; petitions: number };
+      queues: { postReports: number; events: number; places: number; placeReports: number; commentReports: number; gratitude: number; heroes: number; campaigns: number; petitions: number };
       recent: {
         signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
         posts: { id: string; author: string | null /* null when anonymous */; isAnonymous: boolean; snippet: string; createdAt: string }[];
@@ -300,7 +303,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     { "users": { "total": 1, "last7Days": 1, "previous7Days": 0, "unverifiedOver3Days": 0, "verifiedRate": 100 },
       "admins": { "active": 1 }, "posts": { "published": 0, "today": 0, "publishedComments": 0 },
       "reports": { "open": 0, "resolvedLast7Days": 0 }, "geography": { "activeCountries": 167, "activeStates": 51 },
-      "queues": { "postReports": 0, "events": 0, "places": 0, "placeReports": 0, "gratitude": 0, "heroes": 0, "campaigns": 0, "petitions": 0 },
+      "queues": { "postReports": 0, "events": 0, "places": 0, "placeReports": 0, "commentReports": 0, "gratitude": 0, "heroes": 0, "campaigns": 0, "petitions": 0 },
       "recent": { "signups": [], "posts": [], "reports": [] } }
     ```
   - Errors: 401.
@@ -940,6 +943,72 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - `SELF_HARM` reports deserve a distinct, high-priority UI.
   - Poll the count endpoint about every 20s, or derive it from the notification stream.
   - Chat-message reports are not in this queue (see Chat → Message moderation).
+  - Article, library-clip and gratitude comment reports are not in this queue either (see Moderation → Comment reports queue).
+- **Status:** ✅ Complete
+
+## Moderation → Comment reports queue
+- **Description:** Member reports on article comments, library-clip comments and gratitude comments (filed via `content.md → Articles & Library → Report a comment` and `feed.md → Gratitude → Report a comment`). Kept apart from the feed queue because these comments have no post (`ContentCommentReport`). Each item carries a snapshot of the comment and where it lives, so the moderator can act without opening the thread.
+- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Source files:** `src/app/api/admin/comment-reports/route.ts`, `src/app/api/admin/comment-reports/[id]/route.ts`, `src/lib/comment-reports.ts` (`listCommentReports`, `closeCommentReport`), `src/lib/articles-admin.ts` (`setArticleCommentStatus`), `src/lib/clip-comments.ts` (`setClipCommentStatus`), `src/lib/gratitude-comments.ts` (`removeGratitudeCommentAsAdmin`). App: `Mobile/src/app/admin/comment-reports.tsx`. No web admin page yet; the notification `actionUrl` is `/admin/comment-reports` (the app maps it to its screen).
+- **User flow:**
+  1. The dashboard "Reported comments" queue card shows `queues.commentReports`; admins also get a `POST_REPORTED` bell notification per new report.
+  2. Open the queue (default: OPEN, oldest first) and optionally filter by kind.
+  3. Read the reason, the reporter's notes and the comment preview; "Open" goes to the article / clip / gratitude entry.
+  4. Choose **Remove comment & resolve**, **Resolve** (keep the comment) or **Dismiss**, with an optional note.
+- **Suggested mobile screen(s):** `AdminCommentReports`: status segmented control with counts, kind chips (All / Articles / Library / Gratitude), paged cards (reason pill, kind, status, reporter, notes, comment preview, Open / actions).
+- **API(s):**
+  - `GET /api/admin/comment-reports`
+  - Auth required: yes — any admin role
+  - Request — query:
+    | Field | Type | Required | Validation / Rules | Default | Example |
+    |---|---|---|---|---|---|
+    | status | `OPEN`\|`RESOLVED`\|`DISMISSED` | no | case-insensitive; invalid → OPEN | OPEN | `OPEN` |
+    | kind | `ARTICLE_COMMENT`\|`CLIP_COMMENT`\|`GRATITUDE_COMMENT` | no | invalid → 400 | all kinds | `CLIP_COMMENT` |
+    | page / perPage | int | no | page ≥ 1, perPage 5..100 | 1 / 25 | – |
+  - Response (`Cache-Control: no-store`):
+    ```ts
+    interface AdminCommentReport {
+      id: string; kind: AdminCommentReportKind; commentId: string;
+      reporterId: string | null; reporterName: string | null;
+      reason: AdminReportReason; notes: string | null;
+      status: "OPEN" | "RESOLVED" | "DISMISSED";
+      resolvedByName: string | null; resolvedAt: string | null; resolution: string | null; createdAt: string;
+      // null when the comment no longer exists. Real author even on anonymous comments (as in the other admin comment lists).
+      comment: { body: string /* ≤ 600 + "…" */; authorId: string; authorName: string; isAnonymous: boolean; status: "PUBLISHED" | "REMOVED"; createdAt: string } | null;
+      // Fields for the comment's kind are set, the rest null.
+      target: { kind; articleId; articleSlug; clipId; themeSlug; entryId; title: string | null } | null;
+    }
+    // { items: AdminCommentReport[]; total; page; perPage; totalPages; counts: { OPEN; RESOLVED; DISMISSED } }
+    ```
+    ```json
+    { "items": [{ "id": "clccr1", "kind": "CLIP_COMMENT", "commentId": "clcc9", "reporterId": "cluser03", "reporterName": "Asha", "reason": "HARASSMENT", "notes": null, "status": "OPEN", "resolvedByName": null, "resolvedAt": null, "resolution": null, "createdAt": "2026-12-02T09:00:00.000Z",
+        "comment": { "body": "…", "authorId": "cluser07", "authorName": "Sam", "isAnonymous": true, "status": "PUBLISHED", "createdAt": "2026-12-01T18:00:00.000Z" },
+        "target": { "kind": "CLIP_COMMENT", "articleId": null, "articleSlug": null, "clipId": "clclip2", "themeSlug": "stillness", "entryId": null, "title": "Morning breath" } }],
+      "total": 1, "page": 1, "perPage": 25, "totalPages": 1, "counts": { "OPEN": 1, "RESOLVED": 4, "DISMISSED": 0 } }
+    ```
+  - Errors: 401 · 400 — `Invalid kind`
+  - `PATCH /api/admin/comment-reports/[id]`
+  - Auth required: yes — any admin role
+  - Request — body:
+    | Field | Type | Required | Validation / Rules | Default | Example |
+    |---|---|---|---|---|---|
+    | action | `resolve`\|`dismiss` | yes | – | – | `resolve` |
+    | resolution | string | no | ≤ 2000; stored on the report and, with removeComment, as the comment's removed reason | – | `Harassment confirmed` |
+    | removeComment | boolean | no | only with `resolve` | false | `true` |
+  - Response: `{ "ok": true, "status": "RESOLVED", "commentRemoved": true, "closed": 2 }` (`AdminCommentReportActionResponse`)
+  - Errors: 401 · 400 — `Invalid action` / `Invalid resolution` / `Resolution must be 2000 characters or fewer` / `Invalid removeComment` / `removeComment only goes with resolve` · 404 — `Report not found` · 409 — `This report is already closed`
+- **Form fields:** Note (text, optional, 2000 max).
+- **Business rules:**
+  - OPEN lists oldest first (work the queue in order); RESOLVED / DISMISSED newest first. `counts` respect the `kind` filter.
+  - removeComment uses each kind's own moderation path: article → `setArticleCommentStatus(REMOVED, reason)` and clip → `setClipCommentStatus(REMOVED, reason)` (the same as `POST /api/admin/article-comments/[id]` and `POST /api/admin/library/comments/[id]`: soft remove, counter recount, restorable there); gratitude → hard delete with replies + recount (gratitude comments have no status column; same as the author deleting it).
+  - Removing the comment resolves **every** open report on that comment (`closed` says how many). Without removal only this report is closed.
+  - Every close sets `status`, `resolvedById`, `resolvedAt`, `resolution` and clears `openKey`, so the member can report the comment again later.
+  - Audit entry: `REPORT_RESOLVED` / `REPORT_DISMISSED` (meta {commentReportId, kind, commentId, commentRemoved, closed}).
+  - New reports fan out a `POST_REPORTED` admin notification (`src/lib/comment-reports.ts`), actionUrl `/admin/comment-reports`.
+- **Edge cases / notes for the mobile app:**
+  - `SELF_HARM` reports get the same high-priority treatment as in the feed queue.
+  - `comment: null` means the author deleted it (or its article/clip/entry is gone): resolve or dismiss only.
+  - Hide "Remove" when the comment is already REMOVED.
 - **Status:** ✅ Complete
 
 ## Moderation → Banned words

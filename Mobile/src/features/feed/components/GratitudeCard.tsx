@@ -20,8 +20,8 @@ import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Chip, RichText, StatusPill, toast } from "@/ui";
+import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Avatar, Button, Chip, Emoji, RichText, StatusPill, toast } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
 /** Lines shown on the wall before "Read more". */
@@ -54,6 +54,7 @@ export interface GratitudeCardProps {
 
 export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, onDeleted }: GratitudeCardProps) {
   const { colors, spacing, radius } = useTheme();
+  const statusText = useStatusColors().text;
   const a = useArea("gratitude");
   const qc = useQueryClient();
   const t = useT();
@@ -164,13 +165,9 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         style={{ padding: spacing.md, gap: spacing.md }}
       >
         {/* decorative corner emoji */}
-        <AppText
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ position: "absolute", top: -6, right: spacing.sm, fontSize: 44, lineHeight: 56, opacity: 0.16 }}
-        >
+        <Emoji size={44} style={{ position: "absolute", top: -6, right: spacing.sm, opacity: 0.16 }}>
           {catEmoji}
-        </AppText>
+        </Emoji>
 
         {/* author row */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
@@ -208,7 +205,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         ) : null}
         {item.isOwn && item.status === "REJECTED" && item.rejectionReason ? (
           <View style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderLeftWidth: 3, borderLeftColor: statusColors.danger }}>
-            <AppText variant="caption" style={{ color: statusColors.danger, fontWeight: "700" }}>
+            <AppText variant="caption" style={{ color: statusText.danger, fontWeight: "700" }}>
               {t("mobile.gratitude.reasonLabel", "Reason:")} <AppText variant="caption">{item.rejectionReason}</AppText>
             </AppText>
           </View>
