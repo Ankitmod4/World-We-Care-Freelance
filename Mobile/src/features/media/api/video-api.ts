@@ -42,6 +42,11 @@ export const videoApi = {
 /** Checks the picked file against the server limits; returns an error message or null. */
 export function checkVideoLimits(v: PickedVideo, limits: Feed.FeedVideoLimitsResponse): string | null {
   const t = getT();
+  // Server allow-list (src/lib/video-upload.ts): video/*, application/octet-stream, application/mp4.
+  const mime = (v.mimeType || "application/octet-stream").toLowerCase();
+  if (!mime.startsWith("video/") && mime !== "application/octet-stream" && mime !== "application/mp4") {
+    return t("mobile.media.videoTypeUnsupported", "That file isn't a video we can use. Choose an MP4, MOV or other video file.");
+  }
   if (v.sizeBytes && v.sizeBytes > limits.maxMB * 1024 * 1024) return t("mobile.media.videoTooBig", "That video is over {mb} MB.", { mb: t.number(limits.maxMB) });
   if (v.durationSec && limits.maxSeconds && v.durationSec > limits.maxSeconds) {
     const m = Math.floor(limits.maxSeconds / 60);
@@ -52,33 +57,91 @@ export function checkVideoLimits(v: PickedVideo, limits: Feed.FeedVideoLimitsRes
   return null;
 }
 
-/** Sends the file and returns the video asset id. */
-export async function uploadMemberVideo(v: PickedVideo): Promise<string> {
-  const blob = await (await fetch(v.uri)).blob();
-  let res: Response;
-  try {
-    res = await fetch(buildUrl("/api/user/upload/video"), {
-      method: "POST",
-      credentials: "include",
-      headers: { Accept: "application/json", "Content-Type": v.mimeType || "application/octet-stream", "x-filename": encodeURIComponent(v.name).slice(0, 300) },
-      body: blob,
-    });
-  } catch {
-    throw new ApiError(0, "Network request failed");
-  }
-  const data = (await res.json().catch(() => null)) as { ok?: boolean; id?: string; error?: string } | null;
-  if (!res.ok || !data?.id) throw new ApiError(res.status, data?.error ?? `Upload failed (${res.status})`);
-  return data.id;
+export interface VideoUploadOptions {
+  /** Upload progress, 0–1 (only when the platform reports it). */
+  onProgress?: (fraction: number) => void;
+  /** Aborts the upload (Cancel). The promise then rejects with an ApiError of status 0. */
+  signal?: AbortSignal;
 }
 
-/** Polls every 1.5 s until READY or FAILED, reporting progress. Set `signal.cancelled` to stop. */
+interface UploadReply {
+  ok?: boolean;
+  id?: string;
+  error?: string;
+}
+
+function parseUploadReply(text: string): UploadReply | null {
+  if (!text) return null;
+  try {
+    const v: unknown = JSON.parse(text);
+    return v && typeof v === "object" ? (v as UploadReply) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Thrown when the caller aborted the upload. */
+export const isUploadAborted = (e: unknown) => e instanceof ApiError && e.body?.aborted === true;
+
+/**
+ * Sends the file as the raw request body and returns the video asset id.
+ * Uses XMLHttpRequest (not fetch) so the bytes going up report progress and
+ * the upload can be cancelled — on native and on the web.
+ */
+export async function uploadMemberVideo(v: PickedVideo, opts: VideoUploadOptions = {}): Promise<string> {
+  const blob = await (await fetch(v.uri)).blob();
+  if (opts.signal?.aborted) throw new ApiError(0, "Cancelled", { aborted: true });
+  return new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const onAbort = () => xhr.abort();
+    opts.signal?.addEventListener("abort", onAbort);
+    xhr.open("POST", buildUrl("/api/user/upload/video"));
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("Content-Type", v.mimeType || "application/octet-stream");
+    // Cut the plain name before encoding so a %XX escape is never split.
+    xhr.setRequestHeader("x-filename", encodeURIComponent(v.name.slice(0, 200)));
+    if (opts.onProgress && xhr.upload) {
+      const report = opts.onProgress;
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && e.total > 0) report(Math.min(1, e.loaded / e.total));
+      };
+    }
+    const done = () => opts.signal?.removeEventListener("abort", onAbort);
+    xhr.onload = () => {
+      done();
+      const data = parseUploadReply(xhr.responseText);
+      if (xhr.status >= 200 && xhr.status < 300 && data?.id) resolve(data.id);
+      else reject(new ApiError(xhr.status, data?.error ?? `Upload failed (${xhr.status})`, data ? { ...data } : null));
+    };
+    xhr.onerror = () => {
+      done();
+      reject(new ApiError(0, "Network request failed"));
+    };
+    xhr.onabort = () => {
+      done();
+      reject(new ApiError(0, "Cancelled", { aborted: true }));
+    };
+    xhr.send(blob);
+  });
+}
+
+/**
+ * Polls every 1.5 s (4 s after a network error) until READY or FAILED,
+ * reporting progress. Set `signal.cancelled` to stop. A 404 (the asset was
+ * discarded, or isn't yours) or 401 stops polling and rejects.
+ */
 export async function waitForMemberVideo(id: string, onProgress: (s: Feed.FeedVideoStatusResponse) => void, signal?: { cancelled: boolean }): Promise<Feed.FeedVideoStatusResponse> {
   for (;;) {
     if (signal?.cancelled) throw new Error("Cancelled");
     let s: Feed.FeedVideoStatusResponse;
     try {
       s = await videoApi.status(id);
-    } catch {
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 404 || e.status === 401)) {
+        const t = getT();
+        throw new ApiError(e.status, e.status === 404 ? t("mobile.media.videoGone", "That video upload is gone. Please upload it again.") : e.message);
+      }
       await new Promise((r) => setTimeout(r, 4000));
       continue;
     }

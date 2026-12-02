@@ -22,7 +22,7 @@ import { PostSkeleton } from "@/features/feed/components/PostSkeleton";
 import { ReflectionCard } from "@/features/journal";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
+import { AppText, Avatar, Button, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
 function QuickButton({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
@@ -268,12 +268,19 @@ export default function FeedScreen() {
         contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.xxl, flexGrow: 1 }}
         onEndReachedThreshold={0.6}
         onEndReached={() => {
-          if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
+          if (feed.hasNextPage && !feed.isFetchingNextPage && !feed.isFetchNextPageError) void feed.fetchNextPage();
         }}
         ListFooterComponent={
           feed.isFetchingNextPage ? (
             <View style={{ paddingVertical: spacing.xl }}>
               <ActivityIndicator color={a.color} />
+            </View>
+          ) : feed.isFetchNextPageError ? (
+            <View style={{ paddingVertical: spacing.lg, alignItems: "center", gap: spacing.xs }}>
+              <AppText variant="caption" tone="muted" align="center">
+                {t("mobile.feed.loadMoreFailed", "Couldn't load more posts.")}
+              </AppText>
+              <Button title={t("mobile.feed.tryAgain", "Try again")} icon="refresh" variant="ghost" size="sm" color={a.text} onPress={() => void feed.fetchNextPage()} />
             </View>
           ) : feed.posts.length > 0 && !feed.hasNextPage ? (
             <AppText variant="caption" tone="muted" align="center" style={{ paddingVertical: spacing.xl }}>

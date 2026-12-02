@@ -135,6 +135,9 @@ function decodeCursor(cursor: string): { createdAt: Date; id: string } | null {
   return { createdAt: d, id };
 }
 
+/** Display name sent for anonymous posts and comments. */
+export const ANONYMOUS_NAME = "Anonymous";
+
 /** Shared row → FeedPost projection so the feed, saved, and profile
  *  surfaces all render identical cards. */
 function toFeedPost(
@@ -161,11 +164,14 @@ function toFeedPost(
   myReaction: ReactionType | null = null,
 ): FeedPost {
   const editedAt = editedStamp(p.editedAt);
+  // Anonymous posts never carry the real author over the wire (the
+  // snapshot holds the real name). `isOwn` is still worked out from the
+  // real author id so members can edit/delete their own anonymous posts.
   return {
     id: p.id,
-    authorId: p.authorId,
-    authorName: p.authorNameSnapshot,
-    authorAvatar: p.authorAvatarSnapshot,
+    authorId: p.isAnonymous ? null : p.authorId,
+    authorName: p.isAnonymous ? ANONYMOUS_NAME : p.authorNameSnapshot,
+    authorAvatar: p.isAnonymous ? null : p.authorAvatarSnapshot,
     body: p.body,
     images: parseImages(p.images),
     video: parseVideo(p.video),

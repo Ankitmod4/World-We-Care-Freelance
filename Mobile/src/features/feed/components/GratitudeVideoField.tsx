@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
-import { checkVideoLimits, pickMemberVideo, uploadMemberVideo, videoApi, waitForMemberVideo } from "@/features/media";
+import { checkVideoLimits, isUploadAborted, pickMemberVideo, uploadMemberVideo, videoApi, waitForMemberVideo } from "@/features/media";
 import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
@@ -17,7 +17,7 @@ import type { Feed as F } from "@/types/api-types";
 
 type Phase =
   | { kind: "idle" }
-  | { kind: "uploading"; name: string }
+  | { kind: "uploading"; name: string; progress: number | null }
   | { kind: "processing"; id: string; status: F.FeedVideoStatusResponse | null }
   | { kind: "ready"; id: string; status: F.FeedVideoStatusResponse }
   | { kind: "failed"; id: string | null; error: string };
@@ -47,6 +47,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const poll = useRef<{ cancelled: boolean } | null>(null);
+  const uploadAbort = useRef<AbortController | null>(null);
   const assetId = useRef<string | null>(null);
   const committedRef = useRef(isCommitted);
   const mounted = useRef(true);
@@ -58,6 +59,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
     return () => {
       mounted.current = false;
       if (poll.current) poll.current.cancelled = true;
+      uploadAbort.current?.abort();
       if (assetId.current && !committedRef.current()) discard(assetId.current);
     };
   }, []);
@@ -68,6 +70,8 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
   const reset = () => {
     if (poll.current) poll.current.cancelled = true;
     poll.current = null;
+    uploadAbort.current?.abort();
+    uploadAbort.current = null;
     if (assetId.current) discard(assetId.current);
     assetId.current = null;
     onChange(null);
@@ -84,13 +88,23 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
     } catch {
       // Limits are a courtesy check; the server still enforces them.
     }
-    setPhase({ kind: "uploading", name: v.name });
+    setPhase({ kind: "uploading", name: v.name, progress: null });
+    const abort = new AbortController();
+    uploadAbort.current = abort;
     let id: string;
     try {
-      id = await uploadMemberVideo(v);
+      id = await uploadMemberVideo(v, {
+        signal: abort.signal,
+        onProgress: (f) => {
+          if (mounted.current && !abort.signal.aborted) setPhase({ kind: "uploading", name: v.name, progress: f });
+        },
+      });
     } catch (e) {
-      if (mounted.current) setPhase({ kind: "failed", id: null, error: errorMessage(e, t("mobile.media.uploadUnfinished", "The upload did not finish. Please try again.")) });
+      // Cancel resets the field itself; anything else is a real failure.
+      if (mounted.current && !isUploadAborted(e)) setPhase({ kind: "failed", id: null, error: errorMessage(e, t("mobile.media.uploadUnfinished", "The upload did not finish. Please try again.")) });
       return;
+    } finally {
+      if (uploadAbort.current === abort) uploadAbort.current = null;
     }
     assetId.current = id;
     if (!mounted.current) {
@@ -109,8 +123,9 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
       } else {
         setPhase({ kind: "failed", id, error: s.error ? t.server(s.error) : t("mobile.media.convertFailed", "Something went wrong while converting that video.") });
       }
-    } catch {
-      // cancelled
+    } catch (e) {
+      // Cancelled — or the asset is gone (404): show that instead of spinning forever.
+      if (!signal.cancelled && mounted.current) setPhase({ kind: "failed", id, error: errorMessage(e) });
     }
   };
 
@@ -182,6 +197,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
   // uploading / processing
   const st = phase.kind === "processing" ? phase.status : null;
   const percent = st ? Math.max(0, Math.min(100, st.percent)) : 0;
+  const sent = phase.kind === "uploading" && phase.progress !== null ? Math.round(phase.progress * 100) : null;
   const label = phase.kind === "uploading" ? t("mobile.media.uploadingVideo", "Uploading your video…") : st?.message ? t.server(st.message) : t("mobile.media.waitingSlot", "Waiting for a slot…");
   return (
     <View style={[box, { padding: spacing.md, gap: spacing.sm }]} accessibilityLiveRegion="polite">
@@ -190,24 +206,24 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
         <AppText variant="label" style={{ flex: 1 }} numberOfLines={2}>
           {label}
         </AppText>
-        {phase.kind === "processing" ? (
+        {phase.kind === "processing" || sent !== null ? (
           <AppText variant="caption" style={{ color: textColor, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-            {percent}%
+            {phase.kind === "processing" ? percent : sent}%
           </AppText>
         ) : null}
       </View>
       <View
         accessibilityRole="progressbar"
         accessibilityLabel={label}
-        accessibilityValue={phase.kind === "processing" ? { min: 0, max: 100, now: percent } : undefined}
+        accessibilityValue={phase.kind === "processing" ? { min: 0, max: 100, now: percent } : sent !== null ? { min: 0, max: 100, now: sent } : undefined}
         style={{ height: 8, borderRadius: radius.pill, backgroundColor: alpha(color, "26"), overflow: "hidden" }}
       >
-        <View style={{ height: 8, width: phase.kind === "uploading" ? "35%" : `${Math.max(4, percent)}%`, borderRadius: radius.pill, backgroundColor: color }} />
+        <View style={{ height: 8, width: phase.kind === "uploading" ? (sent !== null ? `${Math.max(4, sent)}%` : "35%") : `${Math.max(4, percent)}%`, borderRadius: radius.pill, backgroundColor: color }} />
       </View>
       <AppText variant="caption" tone="muted">
         {phase.kind === "uploading" ? t("mobile.media.sendingFile", "Sending {name} — keep the app open.", { name: phase.name }) : converting(t, st?.etaSeconds ?? null)}
       </AppText>
-      <Button title={t("mobile.common.cancel", "Cancel")} icon="close" variant="ghost" size="sm" color={colors.textMuted} onPress={reset} style={{ alignSelf: "flex-end" }} disabled={phase.kind === "uploading"} />
+      <Button title={t("mobile.common.cancel", "Cancel")} icon="close" variant="ghost" size="sm" color={colors.textMuted} onPress={reset} style={{ alignSelf: "flex-end" }} />
     </View>
   );
 }

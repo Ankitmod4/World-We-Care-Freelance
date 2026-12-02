@@ -13,7 +13,7 @@ import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CountryPicker, useSession } from "@/features/auth";
 import { feedApi } from "@/features/feed";
-import { checkVideoLimits, pickImage, pickMemberVideo, uploadImage, uploadMemberVideo, videoApi, waitForMemberVideo } from "@/features/media";
+import { checkVideoLimits, isUploadAborted, pickImage, pickMemberVideo, uploadImage, uploadMemberVideo, videoApi, waitForMemberVideo } from "@/features/media";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -35,7 +35,7 @@ interface Photo {
 
 type VideoState =
   | { phase: "idle" }
-  | { phase: "uploading"; name: string }
+  | { phase: "uploading"; name: string; progress: number | null }
   | { phase: "processing"; id: string; status: Feed.FeedVideoStatusResponse | null }
   | { phase: "ready"; id: string; status: Feed.FeedVideoStatusResponse }
   | { phase: "failed"; id: string | null; error: string };
@@ -74,12 +74,14 @@ export default function NewPostScreen() {
 
   /* video lifecycle: stop polling and free server files if the screen closes */
   const poll = useRef<{ cancelled: boolean }>({ cancelled: false });
+  const uploadAbort = useRef<AbortController | null>(null);
   const gen = useRef(0);
   const videoId = useRef<string | null>(null);
   const posted = useRef(false);
   useEffect(
     () => () => {
       poll.current.cancelled = true;
+      uploadAbort.current?.abort();
       if (videoId.current && !posted.current) void videoApi.discard(videoId.current).catch(() => undefined);
     },
     [],
@@ -156,6 +158,8 @@ export default function NewPostScreen() {
   const removeVideo = useCallback(() => {
     gen.current += 1;
     poll.current.cancelled = true;
+    uploadAbort.current?.abort();
+    uploadAbort.current = null;
     const id = videoId.current;
     videoId.current = null;
     setVideo({ phase: "idle" });
@@ -178,13 +182,22 @@ export default function NewPostScreen() {
     const mine = ++gen.current;
     const signal = { cancelled: false };
     poll.current = signal;
-    setVideo({ phase: "uploading", name: picked.name });
+    setVideo({ phase: "uploading", name: picked.name, progress: null });
+    const abort = new AbortController();
+    uploadAbort.current = abort;
     let id: string;
     try {
-      id = await uploadMemberVideo(picked);
+      id = await uploadMemberVideo(picked, {
+        signal: abort.signal,
+        onProgress: (f) => {
+          if (gen.current === mine) setVideo({ phase: "uploading", name: picked.name, progress: f });
+        },
+      });
     } catch (e) {
-      if (gen.current === mine) setVideo({ phase: "failed", id: null, error: verifyMessage(e) });
+      if (gen.current === mine && !isUploadAborted(e)) setVideo({ phase: "failed", id: null, error: verifyMessage(e) });
       return;
+    } finally {
+      if (uploadAbort.current === abort) uploadAbort.current = null;
     }
     if (gen.current !== mine) {
       // Removed while the bytes were still going up.
@@ -204,8 +217,9 @@ export default function NewPostScreen() {
       if (gen.current !== mine) return;
       if (done.status === "READY") setVideo({ phase: "ready", id, status: done });
       else setVideo({ phase: "failed", id, error: done.error ? t.server(done.error) : t("mobile.post.convertFailed", "Couldn't convert this video. Try another one.") });
-    } catch {
-      // Cancelled (screen closed or removed).
+    } catch (e) {
+      // Cancelled (screen closed or removed) — or the asset is gone (404).
+      if (gen.current === mine && !signal.cancelled) setVideo({ phase: "failed", id, error: errorMessage(e) });
     }
   }, [limits.data, qc, video.phase, t]);
 
@@ -441,6 +455,7 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
   const ready = video.phase === "ready";
   const s = video.phase === "processing" ? video.status : video.phase === "ready" ? video.status : null;
   const percent = ready ? 100 : s ? Math.max(0, Math.min(99, s.percent)) : 0;
+  const sent = video.phase === "uploading" && video.progress !== null ? Math.round(video.progress * 100) : null;
   const title = failed
     ? t("mobile.media.videoFailedTitle", "That video didn't work")
     : ready
@@ -460,7 +475,9 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
     : ready
       ? t("mobile.post.videoReadyHint", "It will play on every device.")
       : video.phase === "uploading"
-        ? t("mobile.post.keepOpen", "Keep this screen open until it finishes.")
+        ? sent !== null
+          ? t("mobile.post.uploadedPercent", "{percent}% sent · keep this screen open", { percent: sent })
+          : t("mobile.post.keepOpen", "Keep this screen open until it finishes.")
         : [`${percent}%`, eta, s?.stage].filter(Boolean).join(" · ");
   const poster = ready ? mediaUrl(video.status.posterUrl) : undefined;
   const tint = failed ? colors.danger : ready ? statusColors.success : live.color;
@@ -487,11 +504,11 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
       {!failed && !ready ? (
         <View
           accessibilityRole="progressbar"
-          accessibilityValue={video.phase === "uploading" ? undefined : { min: 0, max: 100, now: percent }}
+          accessibilityValue={video.phase === "uploading" ? (sent !== null ? { min: 0, max: 100, now: sent } : undefined) : { min: 0, max: 100, now: percent }}
           accessibilityLabel={t("mobile.post.videoProgress", "Video progress")}
           style={{ height: 8, borderRadius: 4, backgroundColor: colors.surfaceHover, overflow: "hidden" }}
         >
-          <View style={{ width: video.phase === "uploading" ? "35%" : `${Math.max(4, percent)}%`, height: "100%", borderRadius: 4, backgroundColor: live.color }} />
+          <View style={{ width: video.phase === "uploading" ? (sent !== null ? `${Math.max(4, sent)}%` : "35%") : `${Math.max(4, percent)}%`, height: "100%", borderRadius: 4, backgroundColor: live.color }} />
         </View>
       ) : null}
       <Button

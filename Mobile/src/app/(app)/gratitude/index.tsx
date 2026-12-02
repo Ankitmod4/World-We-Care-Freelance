@@ -13,7 +13,7 @@ import { GratitudeCard } from "@/features/feed/components/GratitudeCard";
 import { feedKeys, useGratitude, useGratitudeTiles } from "@/features/feed/hooks/use-feed";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
+import { AppText, Button, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
 const openComposer = () => router.push("/gratitude/new");
@@ -114,9 +114,15 @@ export default function GratitudeWallScreen() {
       ListEmptyComponent={empty}
       onEndReachedThreshold={0.5}
       onEndReached={() => {
-        if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+        if (list.hasNextPage && !list.isFetchingNextPage && !list.isFetchNextPageError) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.strong} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={
+        list.isFetchingNextPage ? (
+          <ActivityIndicator color={a.strong} style={{ margin: spacing.lg }} />
+        ) : list.isFetchNextPageError ? (
+          <Button title={t("mobile.gratitude.loadMoreRetry", "Couldn't load more · Try again")} icon="refresh" variant="ghost" size="sm" color={a.text} onPress={() => void list.fetchNextPage()} />
+        ) : undefined
+      }
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => {
         void list.refetch();

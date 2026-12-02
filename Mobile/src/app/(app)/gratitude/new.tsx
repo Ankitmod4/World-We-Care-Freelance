@@ -6,7 +6,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { Switch, View } from "react-native";
-import { router } from "expo-router";
+import { router, usePreventRemove } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImageField } from "@/features/admin";
 import { gratitudeApi } from "@/features/feed/api/feed-api";
@@ -58,11 +58,24 @@ export default function NewGratitudeScreen() {
             ? t("mobile.post.videoProcessing", "Your video is still processing — wait for it to finish.")
             : null;
 
+  // Swipe-back, the Android back button and the header back all ask first.
+  const disablePrevention = usePreventRemove(dirty && !shared, ({ repeat }) => {
+    void confirmAction({
+      title: t("mobile.gratitude.discardTitle", "Discard your gratitude post?"),
+      message: t("mobile.gratitude.discardMessage", "What you've written will be lost."),
+      confirmText: t("mobile.gratitude.discard", "Discard"),
+      destructive: true,
+    }).then((ok) => {
+      if (ok) repeat();
+    });
+  });
+
   const create = useMutation({
     mutationFn: (b: F.FeedCreateGratitudeRequest) => gratitudeApi.create(b),
     onSuccess: () => {
       sharedRef.current = true;
       setShared(true);
+      disablePrevention();
       void qc.invalidateQueries({ queryKey: feedKeys.gratitude.all });
       const tt = getT();
       toast(tt("mobile.gratitude.submitted", "Submitted for review 🙏"), "success");
@@ -104,18 +117,8 @@ export default function NewGratitudeScreen() {
     setMedia(next);
   };
 
-  const leave = async () => {
-    if (
-      dirty &&
-      !shared &&
-      !(await confirmAction({
-        title: t("mobile.gratitude.discardTitle", "Discard your gratitude post?"),
-        message: t("mobile.gratitude.discardMessage", "What you've written will be lost."),
-        confirmText: t("mobile.gratitude.discard", "Discard"),
-        destructive: true,
-      }))
-    )
-      return;
+  /** The prevent-remove guard above asks before a dirty form is left. */
+  const leave = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/gratitude");
   };
@@ -130,7 +133,7 @@ export default function NewGratitudeScreen() {
       title={t("mobile.gratitude.newTitle", "Share gratitude 🌻")}
       subtitle={t("mobile.gratitude.newSubtitle", "What lifted you today? Big or small, it counts.")}
       back
-      onBack={() => void leave()}
+      onBack={leave}
       footer={
         <StickyBar status={status} statusTone={serverError ? "danger" : blocker ? (dirty && trimmed ? "danger" : "muted") : "success"}>
           <GradientButton title={t("mobile.gratitude.share", "Share")} icon="send" loading={create.isPending} loadingTitle={t("mobile.post.sharing", "Sharing…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />

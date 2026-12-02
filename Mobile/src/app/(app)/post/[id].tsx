@@ -17,7 +17,7 @@ import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, PageList, usePageGutter, toast } from "@/ui";
+import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, PageList, usePageGutter, toast } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
 const COMMENT_MAX = 2000;
@@ -74,6 +74,11 @@ export default function PostDetailScreen() {
         bumpCount(-1);
         toast(t("mobile.post.commentDeleted", "Comment deleted."), "success");
       } catch (e) {
+        // 404: it's already gone — drop it from the list too.
+        if (isApiError(e) && e.status === 404) {
+          editComments((items) => items.filter((x) => x.id !== c.id));
+          bumpCount(-1);
+        }
         toast(errorMessage(e), "error");
       }
     },
@@ -213,9 +218,17 @@ export default function PostDetailScreen() {
         }
         onEndReachedThreshold={0.5}
         onEndReached={() => {
-          if (thread.hasNextPage && !thread.isFetchingNextPage) void thread.fetchNextPage();
+          if (thread.hasNextPage && !thread.isFetchingNextPage && !thread.isFetchNextPageError) void thread.fetchNextPage();
         }}
-        ListFooterComponent={thread.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ paddingVertical: spacing.lg }} /> : undefined}
+        ListFooterComponent={
+          thread.isFetchingNextPage ? (
+            <ActivityIndicator color={a.color} style={{ paddingVertical: spacing.lg }} />
+          ) : thread.isFetchNextPageError ? (
+            <Button title={t("mobile.post.loadMoreCommentsRetry", "Couldn't load more comments · Try again")} icon="refresh" variant="ghost" size="sm" color={a.text} onPress={() => void thread.fetchNextPage()} />
+          ) : thread.hasNextPage && thread.comments.length > 0 ? (
+            <Button title={t("mobile.post.loadMoreComments", "Load more comments")} icon="expand-more" variant="ghost" size="sm" color={a.text} onPress={() => void thread.fetchNextPage()} />
+          ) : undefined
+        }
         refreshing={(post.isRefetching || thread.isRefetching) && !thread.isFetchingNextPage}
         onRefresh={() => {
           void post.refetch();

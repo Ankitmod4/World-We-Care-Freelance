@@ -17,7 +17,7 @@ import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
-import { editedStamp } from "./posts-feed";
+import { ANONYMOUS_NAME, editedStamp } from "./posts-feed";
 
 export const COMMENT_BODY_MAX = 2000;
 
@@ -134,11 +134,12 @@ function toFeedComment(
   mask: (s: string) => string,
 ): FeedComment {
   const editedAt = editedStamp(c.editedAt);
+  // Anonymous comments never carry the real author (see toFeedPost).
   return {
     id: c.id,
-    authorId: c.authorId,
-    authorName: c.authorNameSnapshot,
-    authorAvatar: c.authorAvatarSnapshot,
+    authorId: c.isAnonymous ? null : c.authorId,
+    authorName: c.isAnonymous ? ANONYMOUS_NAME : c.authorNameSnapshot,
+    authorAvatar: c.isAnonymous ? null : c.authorAvatarSnapshot,
     body: mask(c.body),
     isAnonymous: c.isAnonymous,
     likeCount: c.likeCount,
@@ -209,21 +210,8 @@ export async function createComment(input: CreateCommentInput): Promise<FeedComm
     });
   }
 
-  return {
-    id: comment.id,
-    authorId: comment.authorId,
-    authorName: comment.authorNameSnapshot,
-    authorAvatar: comment.authorAvatarSnapshot,
-    body: comment.body,
-    isAnonymous: comment.isAnonymous,
-    likeCount: 0,
-    liked: false,
-    myReaction: null,
-    isOwn: true,
-    createdAt: comment.createdAt.toISOString(),
-    editedAt: null,
-    isEdited: false,
-  };
+  // Same projection as the list: banned words masked, anonymous redacted.
+  return toFeedComment(comment, input.authorId, null, await getMasker());
 }
 
 /**

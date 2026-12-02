@@ -134,7 +134,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   - For non-anonymous posts, the current display name and avatar replace the name and avatar saved at posting time.
   - Banned words in `body` are masked with `*`.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ **Anonymity leak:** for anonymous posts the API still returns the real `authorId` and the author's real name and avatar as saved at posting time. The web hides them in the UI only (`composer.tsx`, `comment-thread.tsx`). The mobile app **must** show "Anonymous member" with no avatar and no profile link when `isAnonymous` is true. See Gaps.
+  - **Anonymity:** for anonymous posts the server returns `authorId: null`, `authorName: "Anonymous"` and `authorAvatar: null` (`toFeedPost`, same as gratitude). `isOwn` is still worked out from the real author, so members can edit/delete their own anonymous posts. The app shows "Anonymous member" with no avatar and no profile link when `isAnonymous` is true.
   - The cursor is opaque. Send it back exactly as received (URL-encode it).
   - Body formatting is a small markup set: `**bold**`/`__bold__`, `*italic*`, `~~strike~~`, line breaks and paragraphs (`src/lib/rich-text.tsx` `RichText`). Render links as plain text.
   - Thumbnails: for any `/uploads/...` raster image, the thumbnail is at the same path with the extension replaced by `-thumb.webp` (`src/lib/image-urls.ts` `thumbUrlFor`; not for .svg/.gif/.ico/.avif). The thumbnail may not exist, so fall back to the full URL on error.
@@ -426,12 +426,12 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 
 - **Business rules:**
   - Only PUBLISHED comments are listed. Comments by authors the viewer blocked are hidden. The body is masked for banned words.
-  - Unlike the feed, the name and avatar shown are the ones saved when the comment was posted; they are not updated to the current values.
+  - Unlike the feed, the name and avatar shown are the ones saved when the comment was posted; they are not updated to the current values. Anonymous comments return no author (see notes).
   - `Post.commentCount` goes up by 1 in the same transaction as the insert.
   - The post author gets an in-app notification (if they are not the commenter): `POST_COMMENT`, "`<name | Someone> commented on your post`", the first 120 characters, link `/post/<id>`.
 - **Edge cases / notes for the mobile app:**
-  - ⚠️ **Anonymity leak:** like posts, anonymous comments still return the real `authorId` and `authorName`/`authorAvatar`. The app must hide them itself.
-  - The `comment` returned by POST is **not** banned-word masked; the list endpoint does mask it.
+  - **Anonymity:** like posts, anonymous comments come back with `authorId: null`, `authorName: "Anonymous"`, `authorAvatar: null` (list, POST and PATCH responses); `isOwn` still uses the real author.
+  - The `comment` returned by POST uses the same projection as the list (`toFeedComment`), so it is banned-word masked too.
 - **Status:** ✅ Complete
 
 ## Feed → Delete own comment
@@ -877,7 +877,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   - The length limit (`storage.maxVideoSeconds`, if above 0) is checked **after** upload, during the "inspect" stage. A video that is too long ends as `FAILED` with "That video is Ns long — the limit is Ms."
   - Output: `/uploads/videos/<id>.mp4` and poster `/uploads/videos/<id>.jpg` (frame at 10% of the length, at most 10 s in, width at most 1280). If conversion fails, the original file is **never** used as a fallback.
   - The route stores the asset with category `clips`.
-- **Edge cases / notes for the mobile app:** Use a streaming or background upload (the server allows up to 900 s for the request, `maxDuration`). On Android, set the real MIME type; `application/octet-stream` is accepted. If the user abandons the upload, call DELETE to free the server files.
+- **Edge cases / notes for the mobile app:** Use a streaming or background upload (the server allows up to 900 s for the request, `maxDuration`). The app sends it with `XMLHttpRequest` (`Mobile/src/features/media/api/video-api.ts` `uploadMemberVideo`) so the composer shows real "N% sent" progress and Cancel aborts the upload mid-way. On Android, set the real MIME type; `application/octet-stream` is accepted. If the user abandons the upload, call DELETE to free the server files.
 - **Status:** ✅ Complete
 
 ## Uploads → Video status polling & discard
@@ -918,7 +918,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   - Each poll also restarts work: a QUEUED asset is started, and a PROCESSING asset with no heartbeat for 90 s (for example after a server restart) is put back in the queue and restarted. **Keep polling** so queued work keeps moving.
   - FAILED messages include: "ffmpeg is not installed on this server…", "That file does not contain a video track.", "That video is Ns long — the limit is Ms.", "Could not convert this video. …", "The converted file was not usable…", "The uploaded file is missing — please upload it again."
   - DELETE removes `<id>.mp4`, `.mp4.part`, `.jpg`, `.jpg.part`, the temporary source file, and the database row.
-- **Edge cases / notes for the mobile app:** Stop polling when the screen closes. Never discard an asset that is already attached to a published post; deleting the post discards it automatically.
+- **Edge cases / notes for the mobile app:** Stop polling when the screen closes. A 404 while polling means the asset is gone: the app stops polling and shows "upload it again" instead of retrying forever. Never discard an asset that is already attached to a published post; deleting the post discards it automatically.
 - **Status:** ✅ Complete
 
 ## Utilities → Link preview
