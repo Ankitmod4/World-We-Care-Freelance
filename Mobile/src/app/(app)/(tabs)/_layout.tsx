@@ -25,7 +25,7 @@ export default function TabsLayout() {
         // Every tab draws its own Design.md page header.
         headerShown: false,
         // Tall enough for icon + label on every platform (the default 49pt clips the label on web).
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 62 + insets.bottom, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 68 + insets.bottom, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 6) },
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: "600" },

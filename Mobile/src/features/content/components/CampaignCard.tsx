@@ -3,7 +3,7 @@
  * helper used by the campaign screens.
  */
 import { useCallback } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { getT, useT } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
@@ -70,14 +70,8 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
     .filter(Boolean)
     .join(". ");
 
-  return (
-    <Card
-      onPress={onPress}
-      color={a.color}
-      padding={0}
-      style={{ overflow: "hidden", gap: 0 }}
-      accessibilityLabel={spoken}
-    >
+  const body = (
+    <>
       <Cover uri={c.coverUrl} emoji={emoji} palette={{ color: a.color, deep: a.deep }} aspectRatio={16 / 8} rounded={0} alt={c.title} thumb>
         <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
           {c.category ? (
@@ -130,7 +124,20 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
               {linked.join(" · ")}
             </AppText>
           ) : null}
-          {canSupport ? (
+        </View>
+      </View>
+    </>
+  );
+
+  // The Support button can't live inside the card's own button (nested buttons are
+  // invalid on web and confuse screen readers), so the card body is its own pressable.
+  if (canSupport)
+    return (
+      <Card color={a.color} padding={0} style={{ overflow: "hidden", gap: 0 }}>
+        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={spoken}>
+          {body}
+        </Pressable>
+        <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md, alignItems: "flex-start" }}>
             <Button
               title={support.on ? t("mobile.campaigns.supportingPill", "Supporting ✓") : t("mobile.campaigns.support", "Support")}
               icon={support.on ? "favorite" : "favorite-border"}
@@ -142,9 +149,13 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
               accessibilityLabel={support.on ? t("mobile.campaigns.supportingCardA11y", "Supporting {title}. Tap to stop supporting", { title: c.title }) : t("mobile.campaigns.supportCardA11y", "Support {title}", { title: c.title })}
               accessibilityState={{ selected: support.on, busy: support.pending }}
             />
-          ) : null}
         </View>
-      </View>
+      </Card>
+    );
+
+  return (
+    <Card onPress={onPress} color={a.color} padding={0} style={{ overflow: "hidden", gap: 0 }} accessibilityLabel={spoken}>
+      {body}
     </Card>
   );
 }

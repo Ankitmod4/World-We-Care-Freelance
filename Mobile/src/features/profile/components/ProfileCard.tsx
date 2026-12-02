@@ -78,7 +78,7 @@ export function ProfileCard({ name, avatarUrl, coverUrl, bio, location, createdA
       </View>
 
       <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.sm }}>
-        <View style={{ marginTop: -avatarSize / 2, alignSelf: "flex-start", borderRadius: avatarSize, borderWidth: 4, borderColor: colors.surface, position: "relative", zIndex: 1 }}>
+        <View style={{ marginTop: -avatarSize / 2, alignSelf: "flex-start", borderRadius: avatarSize, borderWidth: 4, borderColor: colors.surface, backgroundColor: colors.surface, position: "relative", zIndex: 1 }}>
           <Avatar uri={avatarUrl} name={name} size={avatarSize} color={a.color} />
         </View>
         <AppText variant="page" accessibilityRole="header">

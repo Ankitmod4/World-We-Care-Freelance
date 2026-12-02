@@ -58,7 +58,8 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
             </AppText>
           ) : null}
         </View>
-        <AppText variant="micro" tone="muted" numberOfLines={1} style={{ fontWeight: "600", letterSpacing: 0 }}>
+        {/* Two lines: three tiles share a phone row, so longer labels ("Reports closed (7d)") must wrap, not truncate. */}
+        <AppText variant="micro" tone="muted" numberOfLines={2} style={{ fontWeight: "600", letterSpacing: 0 }}>
           {label}
         </AppText>
       </View>
