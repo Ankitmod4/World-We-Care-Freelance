@@ -40,7 +40,7 @@ export function ProfileCard({ name, avatarUrl, coverUrl, bio, location, createdA
 
   return (
     <View style={{ borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" }}>
-      <View style={{ aspectRatio: 3, minHeight: 110, maxHeight: 200 }}>
+      <View style={{ aspectRatio: 3, minHeight: 110, maxHeight: 200, overflow: "hidden" }}>
         {cover ? (
           <Image source={cover} style={{ flex: 1 }} contentFit="cover" cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
         ) : (
@@ -78,7 +78,7 @@ export function ProfileCard({ name, avatarUrl, coverUrl, bio, location, createdA
       </View>
 
       <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.sm }}>
-        <View style={{ marginTop: -avatarSize / 2, alignSelf: "flex-start", borderRadius: avatarSize, borderWidth: 4, borderColor: colors.surface }}>
+        <View style={{ marginTop: -avatarSize / 2, alignSelf: "flex-start", borderRadius: avatarSize, borderWidth: 4, borderColor: colors.surface, position: "relative", zIndex: 1 }}>
           <Avatar uri={avatarUrl} name={name} size={avatarSize} color={a.color} />
         </View>
         <AppText variant="page" accessibilityRole="header">

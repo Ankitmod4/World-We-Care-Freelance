@@ -90,6 +90,16 @@
     "context": "mobile:src/app/admin/articles/comments.tsx"
   },
   {
+    "key": "mobile.admin.articlesCommentsPick",
+    "english": "Open an article to see its comments.",
+    "context": "mobile:src/app/admin/articles/comments.tsx"
+  },
+  {
+    "key": "mobile.admin.articlesCommentsPickList",
+    "english": "Go to articles",
+    "context": "mobile:src/app/admin/articles/comments.tsx"
+  },
+  {
     "key": "mobile.admin.articlesCommentsSubtitle",
     "english": "On “{title}” · {visible} visible, {removed} removed",
     "context": "mobile:src/app/admin/articles/comments.tsx"
@@ -5177,6 +5187,16 @@
   {
     "key": "mobile.admin.libraryCommentsOn",
     "english": "On “{title}” · {count} comments",
+    "context": "mobile:src/app/admin/library/comments.tsx"
+  },
+  {
+    "key": "mobile.admin.libraryCommentsPick",
+    "english": "Open a clip to see its comments.",
+    "context": "mobile:src/app/admin/library/comments.tsx"
+  },
+  {
+    "key": "mobile.admin.libraryCommentsPickList",
+    "english": "Go to the library",
     "context": "mobile:src/app/admin/library/comments.tsx"
   },
   {
@@ -11178,11 +11198,6 @@
     "key": "mobile.auth.resentToast",
     "english": "Sent — check your inbox 📬",
     "context": "mobile:src/app/verify-email.tsx"
-  },
-  {
-    "key": "mobile.auth.resetHeader",
-    "english": "New password",
-    "context": "mobile:src/app/(auth)/_layout.tsx"
   },
   {
     "key": "mobile.auth.resetLinkBrowserHint",

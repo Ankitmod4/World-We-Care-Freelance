@@ -1,5 +1,6 @@
 import type { ColorValue } from "react-native";
 import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDmUnread } from "@/features/messages";
 import { useUnreadCount } from "@/features/notifications";
 import { useT } from "@/lib/i18n";
@@ -10,22 +11,24 @@ function tabIcon(name: IconName) {
   return ({ color, size }: { color: ColorValue; size: number }) => <Icon name={name} size={size} color={typeof color === "string" ? color : undefined} />;
 }
 
-/** Main tabs. Alerts and Profile draw their own Design.md headers. */
+/** Main tabs. Each screen draws its own Design.md header. */
 export default function TabsLayout() {
   const { colors } = useTheme();
   const t = useT();
   const unread = useUnreadCount();
   const dmUnread = useDmUnread();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.text,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        // Every tab draws its own Design.md page header.
+        headerShown: false,
+        // Tall enough for icon + label on every platform (the default 49pt clips the label on web).
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 62 + insets.bottom, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) },
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: "600" },
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("mobile.tabs.feed", "Feed"), tabBarIcon: tabIcon("home") }} />

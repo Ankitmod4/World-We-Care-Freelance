@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { adminKey, articlesAdmin, humanize, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Card, EmptyState, ErrorView, LoadingView, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
+import { AppText, Avatar, Button, Card, EmptyState, ErrorView, Page, LoadingView, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
 type Filter = "ALL" | AdminContent.AdminArticleCommentStatus;
@@ -17,7 +17,7 @@ export default function ArticleComments() {
   const a = useArea("journal");
   const { id = "", title } = useLocalSearchParams<{ id: string; title?: string }>();
   const [filter, setFilter] = useState<Filter>("ALL");
-  const list = useAdminQuery(adminKey("article-comments", id), () => articlesAdmin.comments(id));
+  const list = useAdminQuery(adminKey("article-comments", id), () => articlesAdmin.comments(id), !!id);
   const act = useAdminMutation(({ commentId, b }: { commentId: string; b: AdminContent.AdminArticleCommentActionRequest }) => articlesAdmin.commentAction(commentId, b), {
     success: (r) =>
       r.status === "REMOVED"
@@ -41,6 +41,20 @@ export default function ArticleComments() {
     });
     if (reason !== null) act.mutate({ commentId: c.id, b: { action: "remove", reason: reason || undefined } });
   };
+
+  // Opened without a id (e.g. a bare link): nothing to moderate here.
+  if (!id)
+    return (
+      <Page area="journal" title={t("mobile.admin.articlesCommentsTitle", "Article comments 💬")}>
+        <EmptyState
+          emoji="💬"
+          color={a.color}
+          title={t("mobile.admin.articlesCommentsPick", "Open an article to see its comments.")}
+          actionLabel={t("mobile.admin.articlesCommentsPickList", "Go to articles")}
+          onAction={() => router.replace("/admin/articles")}
+        />
+      </Page>
+    );
 
   return (
     <PageList

@@ -1,10 +1,10 @@
 import { View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { adminKey, humanize, libraryAdmin, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, LoadingView, PageList, promptText, StatusPill } from "@/ui";
+import { AppText, Button, Card, EmptyState, ErrorView, Page, LoadingView, PageList, promptText, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
 export default function ClipComments() {
@@ -12,7 +12,7 @@ export default function ClipComments() {
   const t = useT();
   const a = useArea("saved");
   const { clipId = "", title } = useLocalSearchParams<{ clipId: string; title?: string }>();
-  const list = useAdminQuery(adminKey("clip-comments", clipId), () => libraryAdmin.clipComments(clipId));
+  const list = useAdminQuery(adminKey("clip-comments", clipId), () => libraryAdmin.clipComments(clipId), !!clipId);
   const act = useAdminMutation(({ id, b }: { id: string; b: AdminContent.AdminClipCommentActionRequest }) => libraryAdmin.commentAction(id, b), {
     success: (r) => (r.status === "REMOVED" ? t("mobile.admin.libraryCommentRemovedToast", "Comment removed.") : t("mobile.admin.libraryCommentRestoredToast", "Comment restored.")),
     invalidate: [["admin", "clip-comments", clipId], ["admin", "library-theme"]],
@@ -30,6 +30,20 @@ export default function ClipComments() {
     });
     if (reason !== null) act.mutate({ id: c.id, b: { action: "remove", reason: reason || undefined } });
   };
+
+  // Opened without a clipId (e.g. a bare link): nothing to moderate here.
+  if (!clipId)
+    return (
+      <Page area="saved" title={t("mobile.admin.libraryCommentsTitle", "Clip comments 💬")}>
+        <EmptyState
+          emoji="💬"
+          color={a.color}
+          title={t("mobile.admin.libraryCommentsPick", "Open a clip to see its comments.")}
+          actionLabel={t("mobile.admin.libraryCommentsPickList", "Go to the library")}
+          onAction={() => router.replace("/admin/library")}
+        />
+      </Page>
+    );
 
   return (
     <PageList

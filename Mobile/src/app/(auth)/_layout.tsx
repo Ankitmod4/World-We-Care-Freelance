@@ -20,7 +20,6 @@ export default function AuthLayout() {
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="signup" options={{ headerShown: false, title: t("mobile.auth.signupHeader", "Create account") }} />
       <Stack.Screen name="forgot-password" options={{ headerShown: false, title: t("mobile.auth.forgotHeader", "Reset password") }} />
-      <Stack.Screen name="reset-password" options={{ headerShown: false, title: t("mobile.auth.resetHeader", "New password") }} />
     </Stack>
   );
 }

@@ -305,13 +305,14 @@ export default function AdminHome() {
       {groups.map((g) => (
         <View key={g.label.key} style={{ gap: spacing.md }}>
           <GroupHeading label={t.msg(g.label)} count={g.tiles.length} color={a.text} />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {/* Percentage columns + a flex gap overflow 100%, so each tile carries half the gap as padding. */}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", marginHorizontal: -spacing.sm / 2, rowGap: spacing.sm }}>
             {g.tiles.map((tile) => {
               const area = areas[tile.area];
               const title = t.msg(tile.title);
               const hint = t.msg(tile.hint);
               return (
-                <View key={tile.title.key} style={{ width: `${(100 - (cols - 1) * 2) / cols}%` }}>
+                <View key={tile.title.key} style={{ width: `${100 / cols}%`, paddingHorizontal: spacing.sm / 2 }}>
                   <Card onPress={() => router.push(tile.href)} accessibilityLabel={t("mobile.admin.home.tileA11y", "{title}. {hint}", { title, hint })} color={area.color} style={{ minHeight: 112 }}>
                     <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: alpha(area.color, "22") }}>
                       <Emoji size="md">{tile.emoji}</Emoji>
