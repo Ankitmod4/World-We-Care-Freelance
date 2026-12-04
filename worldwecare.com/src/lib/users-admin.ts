@@ -17,6 +17,7 @@ import { hashPassword } from "./password";
 import { logAdminAction } from "./admin-action-log";
 import { logUserActivity } from "./user-activity";
 import { removeAllPushTokens } from "./push";
+import { deleteAccount } from "./account";
 
 export interface AdminUserDto {
   id: string;
@@ -313,9 +314,9 @@ export async function deleteUserAdmin(
       `This member is owed ${formatCents(owed.balanceCents + owed.openPayoutCents, owed.currency)} in donations. Pay it out first. To keep them off the site until then, ban the account.`,
     );
   }
-  await prisma.user.delete({ where: { id } });
-  // No FK from device tokens to User, so no cascade.
-  await removeAllPushTokens(id);
+  // Everything they wrote goes too. Deleting only the row left their
+  // posts public under their real name.
+  await deleteAccount(id);
   await logAdminAction({
     adminId,
     action: AdminAction.USER_DELETED,

@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getPost, listComments, purgePost } from "@/lib/posts-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function GET(
   request: NextRequest,
@@ -40,7 +41,7 @@ export async function DELETE(
     return NextResponse.json({ ok: true, bytesFreed });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Delete failed" },
+      { error: publicError(err, "Delete failed") },
       { status: 400 },
     );
   }

@@ -12,6 +12,7 @@ import type { ContentCommentKind } from "@prisma/client";
 import { requireUser } from "./user-auth";
 import { isValidReason } from "./posts-user";
 import { CommentReportError, reportContentComment } from "./comment-reports";
+import { tooFast } from "./spam-guard";
 
 export async function handleCommentReport(
   request: NextRequest,
@@ -20,6 +21,8 @@ export async function handleCommentReport(
 ): Promise<NextResponse> {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "report");
+  if (slow) return slow;
   const body = (await request.json().catch(() => ({}))) as { reason?: unknown; notes?: unknown };
   if (!isValidReason(body.reason)) {
     return NextResponse.json({ error: "Invalid reason" }, { status: 400 });

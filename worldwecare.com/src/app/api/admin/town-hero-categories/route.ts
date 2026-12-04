@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { listHeroCategoriesAdmin, createHeroCategory } from "@/lib/town-hero-categories";
+import { publicError } from "@/lib/public-error";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(created, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed" },
+      { error: publicError(err) },
       { status: 400 },
     );
   }

@@ -22,6 +22,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { extractStrings } from "@/lib/i18n-extract";
 import { clearI18nCache } from "@/lib/i18n";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 // Around 700 files to read and a row per string to upsert. Well
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ...report });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not read the code." },
+      { error: publicError(err, "Could not read the code.") },
       { status: 500 },
     );
   }

@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listTownHeroes, nominateHero, HeroRefused } from "@/lib/town-heroes";
 import { validHeroCategoryId } from "@/lib/town-hero-categories";
+import { pageParam, sizeParam } from "@/lib/query-params";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -13,8 +15,8 @@ export async function GET(request: NextRequest) {
     countryId: searchParams.get("countryId"),
     categorySlug: searchParams.get("category"),
     q: searchParams.get("q"),
-    take: Number(searchParams.get("take")) || undefined,
-    page: Number(searchParams.get("page")) || undefined,
+    take: sizeParam(searchParams, "take"),
+    page: pageParam(searchParams),
   });
   return NextResponse.json({ heroes });
 }
@@ -22,6 +24,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "submission");
+  if (slow) return slow;
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v : null);
   try {

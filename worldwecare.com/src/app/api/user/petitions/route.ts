@@ -9,6 +9,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { listPetitions, submitPetition } from "@/lib/petitions";
 import { categoryIdForSlug } from "@/lib/petition-categories";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
+import { tooFast } from "@/lib/spam-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +26,8 @@ export async function GET(request: NextRequest) {
     countryId: sp.get("country"),
     categoryId: await categoryIdForSlug(sp.get("category")),
     openOnly: sp.get("open") === "1",
-    take: Number(sp.get("take")) || undefined,
-    page: Number(sp.get("page")) || undefined,
+    take: sizeParam(sp, "take"),
+    page: pageParam(sp),
   });
   return NextResponse.json({ petitions }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -32,6 +35,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const viewer = await getCurrentUser();
   if (!viewer) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const slow = tooFast(viewer.id, "submission");
+  if (slow) return slow;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "Expected a JSON object." }, { status: 400 });
@@ -61,7 +66,7 @@ export async function POST(request: NextRequest) {
     // processing", "belongs to someone else". A 500 here would lose
     // the one sentence that tells the person what to do about it.
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't start that petition." },
+      { error: publicError(err, "Couldn't start that petition.") },
       { status: 400 },
     );
   }

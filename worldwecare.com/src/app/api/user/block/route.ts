@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { blockUser, unblockUser } from "@/lib/blocks";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
@@ -15,6 +16,6 @@ export async function POST(request: NextRequest) {
     else await blockUser(auth.id, b.userId);
     return NextResponse.json({ ok: true, blocked: b.block !== false });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err) }, { status: 400 });
   }
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { ChatTier } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createRoom, listRooms } from "@/lib/chat-admin";
+import { publicError } from "@/lib/public-error";
 
 const TIERS = ["PUBLIC", "SUPPORT", "CRISIS", "CAVALRY"];
 
@@ -50,6 +51,6 @@ export async function POST(request: NextRequest) {
     );
     return NextResponse.json({ ok: true, id: room.id, slug: room.slug }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Create failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Create failed") }, { status: 400 });
   }
 }

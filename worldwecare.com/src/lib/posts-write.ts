@@ -24,6 +24,7 @@ import {
   sanitiseImages,
   type AttachedVideo,
 } from "./attached-media";
+import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 
 export interface CreatePostInput {
   authorId: string;
@@ -109,7 +110,8 @@ export async function createPost(input: CreatePostInput): Promise<CreatePostOutc
 /**
  * Author-initiated hard delete. Verifies ownership first, then
  * removes the post — PostComment / PostLike / PostSave / PostReport
- * all cascade on the Post relation, so the row goes cleanly.
+ * all cascade on the Post relation, so the row goes cleanly. A post with
+ * an open report is hidden instead; see lib/evidence.
  *
  * Throws "Not your post" (→ 403) if the caller isn't the author, so
  * a guessed id can never delete someone else's content.
@@ -117,10 +119,22 @@ export async function createPost(input: CreatePostInput): Promise<CreatePostOutc
 export async function deletePost(userId: string, postId: string): Promise<void> {
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { authorId: true, images: true, video: true, body: true },
+    select: { authorId: true, images: true, video: true, body: true, removedReason: true },
   });
-  if (!post) throw new Error("Post not found");
+  if (!post || post.removedReason?.startsWith(AUTHOR_DELETED)) throw new Error("Post not found");
   if (post.authorId !== userId) throw new Error("Not your post");
+
+  // Reported, and nobody has looked yet: gone for everyone except the
+  // moderator. `resolveReport` finishes the job. Counts reports on the
+  // comments under it too, since those would go with it.
+  if (await prisma.postReport.count({ where: { postId, status: "OPEN" } })) {
+    await prisma.post.update({
+      where: { id: postId },
+      data: { status: "REMOVED", removedReason: AUTHOR_DELETED, isFeatured: false },
+    });
+    return;
+  }
+
   await prisma.post.delete({ where: { id: postId } });
 
   // Take the media with it, scoped to this user. The image URLs came
@@ -152,7 +166,7 @@ export async function deletePost(userId: string, postId: string): Promise<void> 
 export async function editPost(userId: string, postId: string, rawBody: string): Promise<void> {
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { authorId: true, status: true, body: true, images: true, video: true },
+    select: { authorId: true, authorNameSnapshot: true, status: true, body: true, images: true, video: true },
   });
   if (!post) throw new Error("Post not found");
   if (post.authorId !== userId) throw new Error("Not your post");
@@ -175,6 +189,7 @@ export async function editPost(userId: string, postId: string, rawBody: string):
 
   // Unchanged text is a no-op, so it doesn't pick up an "edited" label.
   if (body === post.body) return;
+  await keepOriginalWords("POST", [{ ...post, id: postId }], "edited");
   await prisma.post.update({ where: { id: postId }, data: { body, editedAt: new Date() } });
 
   // Inline uploads the edit took out of the text are now orphans.

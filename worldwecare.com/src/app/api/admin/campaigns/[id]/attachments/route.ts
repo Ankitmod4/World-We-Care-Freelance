@@ -14,6 +14,7 @@ import {
   detachEvent,
   reorderAttachments,
 } from "@/lib/campaigns-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export async function POST(
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed" },
+      { error: publicError(err) },
       { status: 400 },
     );
   }

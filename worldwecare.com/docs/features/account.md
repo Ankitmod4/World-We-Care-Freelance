@@ -309,7 +309,7 @@ Total: 51 endpoints (42 route files).
   - The ban check runs before the password check.
   - Logs `SIGN_IN_FAILED` (banned / deactivated / wrong password) or `SIGNED_IN`.
   - Updates `lastLoginAt`.
-  - Login has **no rate limit** (⚠️ note for the backend).
+  - Login allows 30 attempts per connection and 10 per account every 15 minutes, then answers 429.
 - **Edge cases / notes for the mobile app:**
   - The response has no user data. Fetch `GET /api/user/profile` after verification. Before verification that call returns 403 `needsVerification`; use this to decide which stack to show.
   - Cookies last 30 days.
@@ -682,10 +682,13 @@ Total: 51 endpoints (42 route files).
     - uploaded clips and videos
     - follows (both directions) and blocks (both directions)
     - notifications
-    - likes, saves, RSVPs, supports, theme follows, hearts and reactions
-    - avatar and cover files
+    - likes, saves, RSVPs, supports, theme follows, hearts, reactions and petition signatures
+    - avatar, cover and every other file they uploaded that nothing left still shows
+    - the log of emails sent to them, and notifications naming them in other members' lists (kept when another member has the same name)
     - by database cascade: tokens, activity, reflections, streaks and badges
-  - **Detached (kept, link to the user removed):** places they submitted, events they hosted, and reports they filed (place, post and chat).
+  - **Detached (kept, without the link, name or photo):** places, events, petitions, campaigns and town heroes they submitted, and reports they filed.
+  - **Kept:** donations and payouts. Posts and chat messages with an open report are hidden from everyone but moderators. Other reported text is copied into the report's notes (`src/lib/evidence.ts`).
+  - Staff deleting a member (`DELETE /api/admin/users/[id]`) does exactly the same.
   - Counters on other people's content are recounted at the end, best-effort.
   - Cookies are cleared.
 - **Edge cases / notes for the mobile app:**
@@ -1493,7 +1496,7 @@ All emails go through `sendEmail` (`src/lib/email.ts`), which uses DB-stored tem
 6. ~~Public profile API is incomplete.~~ Resolved: `GET /api/user/u/[id]` returns `isFollowing`, `followsYou`, `blockedByMe`, public streaks and badges.
 7. **Profile images.** `avatarUrl` and `coverUrl` accept any string, and old files are not cleaned up when replaced.
 8. **Display-name limits differ.** Signup allows 2–40 characters; profile edit allows 1–60.
-9. **Logout.** It is not revoked server-side and responds with a 303 redirect instead of JSON. Login has no rate limit.
+9. **Logout.** It is not revoked server-side and responds with a 303 redirect instead of JSON.
 10. **Unpaginated lists.** Followers and following are capped at 200; saved articles and clips at 50; the blocked list is unbounded.
 11. **In-memory limits.** Rate limits and spent captcha nonces live in process memory and are not shared between workers.
 12. ~~No push notifications and no device-token endpoint.~~ Fixed: `POST`/`DELETE /api/user/push-tokens`; every in-app notification is mirrored as an Expo push. The web still polls every 30 seconds.

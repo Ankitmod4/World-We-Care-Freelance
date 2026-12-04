@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/user-auth";
 import { listGratitude, createGratitude } from "@/lib/gratitude";
 import { getHiddenIds } from "@/lib/blocks";
 import { categoryIdForSlug, validCategoryId } from "@/lib/post-categories";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -28,6 +30,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "post");
+  if (slow) return slow;
   const b = (await request.json().catch(() => ({}))) as { body?: unknown; isAnonymous?: unknown; imageUrl?: unknown; videoAssetId?: unknown; categoryId?: unknown };
   try {
     const item = await createGratitude(auth.id, {
@@ -44,6 +48,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ item }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err) }, { status: 400 });
   }
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireMoneyAdmin } from "@/lib/admin-auth";
 import { getPaymentSettings, savePaymentSettings } from "@/lib/payments";
 import { maskSecret, secretsConfigured } from "@/lib/secret-box";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't save those settings." },
+      { error: publicError(err, "Couldn't save those settings.") },
       { status: 400 },
     );
   }

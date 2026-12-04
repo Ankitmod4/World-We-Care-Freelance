@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { cancelEvent, reviewEvent } from "@/lib/events";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin(request);
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     return NextResponse.json({ ok: true, ...(await reviewEvent(id, auth.id, body.action, body.reason)) });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Review failed";
+    const msg = publicError(err, "Review failed");
     return NextResponse.json({ error: msg }, { status: msg === "Event not found" ? 404 : 400 });
   }
 }

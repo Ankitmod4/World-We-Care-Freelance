@@ -15,13 +15,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { listFeed } from "@/lib/posts-feed";
 import { getHiddenIds } from "@/lib/blocks";
+import { sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const viewer = await getCurrentUser();
   const params = new URL(request.url).searchParams;
   const cursor = params.get("cursor") ?? undefined;
-  const limitRaw = params.get("limit");
-  const limit = limitRaw ? Number.parseInt(limitRaw, 10) : undefined;
+  const limit = sizeParam(params, "limit");
   const countryId = params.get("countryId") ?? undefined;
 
   const blockedIds = viewer ? await getHiddenIds(viewer.id) : [];

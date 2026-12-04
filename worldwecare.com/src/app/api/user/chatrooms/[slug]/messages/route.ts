@@ -6,6 +6,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { getRoomForUser, listMessages, postMessage } from "@/lib/chat-user";
 import { getBlockedIds } from "@/lib/blocks";
+import { publicError } from "@/lib/public-error";
+import { sizeParam } from "@/lib/query-params";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function GET(
   request: NextRequest,
@@ -25,7 +28,7 @@ export async function GET(
     viewerId: auth.id,
     before: sp.get("before"),
     after: sp.get("after"),
-    limit: sp.get("limit") ? Number.parseInt(sp.get("limit")!, 10) : undefined,
+    limit: sizeParam(sp, "limit"),
     blockedIds: await getBlockedIds(auth.id),
     moderator: room.isModerator,
   });
@@ -38,6 +41,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "message");
+  if (slow) return slow;
   const { slug } = await params;
   const body = (await request.json().catch(() => ({}))) as {
     body?: unknown;
@@ -71,7 +76,7 @@ export async function POST(
     });
     return NextResponse.json({ ok: true, ...res }, { status: 201 });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Post failed";
+    const msg = publicError(err, "Post failed");
     return NextResponse.json({ error: msg }, { status: msg === "Room not found" ? 404 : 400 });
   }
 }

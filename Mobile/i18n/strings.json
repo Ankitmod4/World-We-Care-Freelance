@@ -10196,7 +10196,7 @@
   },
   {
     "key": "mobile.admin.users.deleteTypeEmail",
-    "english": "This deletes the account and everything that hangs off it. It can't be undone. Type their email ({email}) to confirm.",
+    "english": "This deletes the account and everything they wrote. It can't be undone. Type their email ({email}) to confirm.",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -18301,7 +18301,7 @@
   },
   {
     "key": "mobile.messages.declineConfirmMessage",
-    "english": "This deletes the conversation for both of you.",
+    "english": "The chat leaves your messages, and new ones from them stay hidden. They aren't told.",
     "context": "mobile:src/app/(app)/messages/[userId].tsx"
   },
   {

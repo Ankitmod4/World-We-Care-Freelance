@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { deleteComment, editComment } from "@/lib/comments";
+import { publicError } from "@/lib/public-error";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireUser(request);
@@ -21,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const comment = await editComment(auth.id, id, b.body);
     return NextResponse.json({ ok: true, comment });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Edit failed";
+    const msg = publicError(err, "Edit failed");
     const status = msg === "Comment not found" ? 404 : msg === "Not your comment" ? 403 : 400;
     return NextResponse.json({ error: msg }, { status });
   }
@@ -38,7 +39,7 @@ export async function DELETE(
     await deleteComment(auth.id, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Delete failed";
+    const msg = publicError(err, "Delete failed");
     const status = msg === "Comment not found" ? 404 : msg === "Not your comment" ? 403 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

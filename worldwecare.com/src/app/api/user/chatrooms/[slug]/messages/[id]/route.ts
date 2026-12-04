@@ -13,6 +13,8 @@ import {
   modRemoveMessage,
   reportMessage,
 } from "@/lib/chat-user";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 function statusFor(msg: string): number {
   if (msg === "Message not found") return 404;
@@ -42,6 +44,8 @@ export async function PATCH(
       }
       case "report": {
         if (!isValidReason(b.reason)) return NextResponse.json({ error: "Invalid reason" }, { status: 400 });
+        const slow = tooFast(auth.id, "report");
+        if (slow) return slow;
         const res = await reportMessage({
           viewerId: auth.id,
           messageId: id,
@@ -64,7 +68,7 @@ export async function PATCH(
         return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Action failed";
+    const msg = publicError(err, "Action failed");
     return NextResponse.json({ error: msg }, { status: statusFor(msg) });
   }
 }
@@ -80,7 +84,7 @@ export async function DELETE(
     await deleteOwnMessage(auth.id, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Delete failed";
+    const msg = publicError(err, "Delete failed");
     return NextResponse.json({ error: msg }, { status: statusFor(msg) });
   }
 }

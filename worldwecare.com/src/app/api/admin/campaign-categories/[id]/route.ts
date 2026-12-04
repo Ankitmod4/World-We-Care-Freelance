@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { deleteCauseCategory, updateCauseCategory } from "@/lib/cause-categories-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Update failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Update failed") }, { status: 400 });
   }
 }
 
@@ -34,6 +35,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     await deleteCauseCategory("campaign", id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Delete failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Delete failed") }, { status: 400 });
   }
 }

@@ -12,10 +12,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { createPost } from "@/lib/posts-write";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "post");
+  if (slow) return slow;
 
   const body = (await request.json().catch(() => ({}))) as {
     body?: unknown;
@@ -51,7 +55,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, id: result.id }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Post failed" },
+      { error: publicError(err, "Post failed") },
       { status: 400 },
     );
   }

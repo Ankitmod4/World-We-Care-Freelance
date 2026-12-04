@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { countTownHeroesAdmin, listTownHeroesAdmin } from "@/lib/town-heroes";
 import { prisma } from "@/lib/db";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED", "ALL"] as const;
 type QueueStatus = (typeof STATUSES)[number];
@@ -21,8 +22,8 @@ export async function GET(request: NextRequest) {
   // Unknown values fall back to the default instead of reaching Prisma.
   const status: QueueStatus = raw && (STATUSES as readonly string[]).includes(raw) ? (raw as QueueStatus) : "PENDING";
   const q = searchParams.get("q");
-  const page = Math.max(1, Math.floor(Number(searchParams.get("page")) || 1));
-  const perPage = Math.min(100, Math.max(1, Math.floor(Number(searchParams.get("perPage")) || 50)));
+  const page = Math.max(1, Math.floor(pageParam(searchParams) ?? 1));
+  const perPage = Math.min(100, Math.max(1, Math.floor(sizeParam(searchParams, "perPage") ?? 50)));
   const [heroes, total, pendingCount] = await Promise.all([
     listTownHeroesAdmin({ status, q, take: perPage, skip: (page - 1) * perPage }),
     countTownHeroesAdmin({ status, q }),

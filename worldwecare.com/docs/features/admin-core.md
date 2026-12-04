@@ -596,7 +596,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   | Anonymous by default | switch | no | – | – |
 - **Business rules:**
   - Update: audit `USER_UPDATED` (meta = diff). The member's feed gets "Profile updated by an admin."
-  - Delete: hard `prisma.user.delete`, so related rows cascade per the schema. Posts keep their author snapshots because authorId is nullable. Audit `USER_DELETED` with `targetUserId: null` and meta `{deletedUserId, email, displayName}`.
+  - Delete: the same as a member deleting their own account (`deleteAccount`, see account.md), so everything they wrote goes too. To keep it, ban them instead. Audit `USER_DELETED` with `targetUserId: null` and meta `{deletedUserId, email, displayName}`.
 - **Edge cases / notes for the mobile app:** Use a strong confirmation for delete (type the email to confirm). Note that a removed avatar URL does not delete the file.
 - **Status:** ✅ Complete
 
@@ -888,6 +888,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   3. For each report, read the target preview and reason, then choose Remove content, Keep, or Dismiss, with an optional note.
   4. The report moves out of the open list.
   5. If someone else already closed it, the call is a silent no-op and still returns `{ok:true}`.
+  6. A reported post its author deleted is only hidden. It can't be restored. Removing it keeps it on file; once its last report is closed any other way, it is really deleted. Text that was deleted or edited is quoted in the report's notes.
 - **Suggested mobile screen(s):** `AdminReportsQueue`
   - Status chips (Open / Resolved / Dismissed / All) and a reason filter.
   - Cards showing: target type, preview (240 characters max), target author, reporter, reason, notes, time.

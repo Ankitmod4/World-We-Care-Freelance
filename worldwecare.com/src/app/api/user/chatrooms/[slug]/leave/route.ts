@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { leaveRoom } from "@/lib/chat-user";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(
   request: NextRequest,
@@ -14,7 +15,7 @@ export async function POST(
     const res = await leaveRoom({ slug, viewerId: auth.id });
     return NextResponse.json({ ok: true, ...res });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Leave failed";
+    const msg = publicError(err, "Leave failed");
     return NextResponse.json({ error: msg }, { status: msg === "Room not found" ? 404 : 400 });
   }
 }

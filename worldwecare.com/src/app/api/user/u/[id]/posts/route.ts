@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { isBlockedBy } from "@/lib/blocks";
 import { listFeed } from "@/lib/posts-feed";
+import { sizeParam } from "@/lib/query-params";
 
 export async function GET(
   request: NextRequest,
@@ -18,7 +19,7 @@ export async function GET(
     authorId: id,
     excludeAnonymous: true,
     cursor: sp.get("cursor"),
-    limit: sp.get("limit") ? Number.parseInt(sp.get("limit")!, 10) : undefined,
+    limit: sizeParam(sp, "limit"),
   });
   return NextResponse.json(page);
 }

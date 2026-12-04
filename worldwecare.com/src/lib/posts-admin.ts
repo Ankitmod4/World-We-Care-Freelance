@@ -15,7 +15,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { parseVideo, type PostVideo } from "./posts-feed";
-import { deleteMediaByUrls, extractLocalImageUrls } from "./media";
+import { deleteMediaByUrls, deleteUnusedFilesOf, extractLocalImageUrls } from "./media";
 import { postImageUrls } from "./posts-write";
 import { discardVideo } from "./video-status";
 import {
@@ -26,6 +26,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "./db";
 import { logAdminAction } from "./admin-action-log";
+import { AUTHOR_DELETED, AUTHOR_DELETED_UPHELD, assertRestorable } from "./evidence";
 
 /* ── DTOs ────────────────────────────────────────────────────── */
 
@@ -320,8 +321,9 @@ export async function purgePost(actorId: string, id: string): Promise<{ bytesFre
 }
 
 export async function restorePost(actorId: string, id: string): Promise<void> {
-  const before = await prisma.post.findUnique({ where: { id }, select: { status: true } });
+  const before = await prisma.post.findUnique({ where: { id }, select: { status: true, removedReason: true } });
   if (!before) throw new Error("Post not found");
+  assertRestorable(before.removedReason);
   if (before.status === "PUBLISHED") return;
   await prisma.post.update({
     where: { id },
@@ -474,8 +476,11 @@ export async function listReports(opts: ListReportsOptions): Promise<{
     items: rows.map((r) => {
       const isComment = r.targetType === "COMMENT" && r.commentId;
       const commentSrc = isComment ? commentPreviews.get(r.commentId!) : undefined;
-      const preview = commentSrc?.body ?? r.post.body;
-      const authorName = commentSrc?.authorNameSnapshot ?? r.post.authorNameSnapshot;
+      // A deleted comment must not fall back to the post: that showed an
+      // innocent person's name and words as the thing reported. What the
+      // comment said is in the notes.
+      const preview = isComment ? commentSrc?.body ?? "(deleted)" : r.post.body;
+      const authorName = isComment ? commentSrc?.authorNameSnapshot ?? "Deleted comment" : r.post.authorNameSnapshot;
       return {
         id: r.id,
         targetType: r.targetType,
@@ -520,7 +525,8 @@ export async function resolveReport(
   if (outcome === "remove") {
     if (report.targetType === "POST") {
       await removePost(actorId, report.postId, resolutionNote);
-    } else if (report.commentId) {
+    } else if (report.commentId && (await prisma.postComment.count({ where: { id: report.commentId } }))) {
+      // Already deleted by its author otherwise, and nothing to remove.
       await removeComment(actorId, report.commentId, resolutionNote);
     }
   }
@@ -540,6 +546,7 @@ export async function resolveReport(
       openKey: null,
     },
   });
+  await settleAuthorDeleted(report.postId, outcome === "remove" && report.targetType === "POST");
 
   await logAdminAction({
     adminId: actorId,
@@ -555,6 +562,41 @@ export async function resolveReport(
       outcome,
     } as unknown as Prisma.InputJsonValue,
   });
+}
+
+/**
+ * The post's author deleted it while it was reported, so it was only
+ * hidden. Upheld: it stays on file. Otherwise, once no report is left
+ * open, it is deleted as they asked.
+ */
+async function settleAuthorDeleted(postId: string, upheld: boolean): Promise<void> {
+  const post = await prisma.post.findFirst({
+    where: { id: postId, removedReason: AUTHOR_DELETED },
+    select: { authorId: true, images: true, video: true, body: true },
+  });
+  if (!post) return;
+  if (upheld) {
+    await prisma.post.update({ where: { id: postId }, data: { removedReason: AUTHOR_DELETED_UPHELD } });
+    return;
+  }
+  if (await prisma.postReport.count({ where: { postId, status: ReportStatus.OPEN } })) return;
+
+  await prisma.post.delete({ where: { id: postId } });
+  // A post's video is always its author's own, so there is nobody else's to lose.
+  const video = parseVideo(post.video);
+  if (video?.assetId) await discardVideo(video.assetId, { id: "", isAdmin: true }).catch(() => {});
+
+  const urls = [...postImageUrls(post.images), ...extractLocalImageUrls(post.body)];
+  if (post.authorId) {
+    await deleteMediaByUrls(urls, { ownerId: post.authorId });
+    return;
+  }
+  // They have left since. The photos still carry the old account's id;
+  // anything belonging to a current member is not theirs to delete.
+  const owners = await prisma.uploadedFile.findMany({ where: { url: { in: urls } }, select: { ownerId: true } });
+  for (const id of new Set(owners.map((f) => f.ownerId))) {
+    if (id && !(await prisma.user.count({ where: { id } }))) await deleteUnusedFilesOf(id);
+  }
 }
 
 /* ── Overview stats ─────────────────────────────────────────── */

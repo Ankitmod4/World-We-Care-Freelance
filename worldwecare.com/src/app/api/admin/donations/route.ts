@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireMoneyAdmin } from "@/lib/admin-auth";
 import { listAllDonations, donationTotals } from "@/lib/donations";
+import { sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   const [donations, totals] = await Promise.all([
-    listAllDonations({ status, q: p.get("q") ?? undefined, take: Number(p.get("take")) || 50 }),
+    listAllDonations({ status, q: p.get("q") ?? undefined, take: sizeParam(p, "take") ?? 50 }),
     donationTotals(),
   ]);
   return NextResponse.json({ donations, totals });

@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listMembers } from "@/lib/follows";
+import { sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
       q: sp.get("q"),
       countryId: sp.get("country"),
       cursor: sp.get("cursor"),
-      limit: Number(sp.get("limit")) || 24,
+      limit: sizeParam(sp, "limit") ?? 24,
     });
     return NextResponse.json(page);
   } catch {

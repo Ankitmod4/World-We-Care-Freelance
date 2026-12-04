@@ -255,6 +255,14 @@ export async function collectReferencedUrls(): Promise<Set<string>> {
   return refs;
 }
 
+/** Delete a member's uploads that nothing in the database shows any more. */
+export async function deleteUnusedFilesOf(ownerId: string): Promise<void> {
+  const files = await prisma.uploadedFile.findMany({ where: { ownerId }, select: { url: true, relPath: true } });
+  if (!files.length) return;
+  const inUse = await collectReferencedUrls();
+  await deleteMediaByUrls(files.filter((f) => !inUse.has(f.relPath)).map((f) => f.url), { ownerId });
+}
+
 /* ── orphans ─────────────────────────────────────────────────── */
 
 export interface OrphanFile {
@@ -330,7 +338,7 @@ export async function listOrphans(graceHours = 24): Promise<OrphanReport> {
       where: { createdAt: { lt: cutoff } },
       orderBy: { bytes: "desc" },
       select: {
-        id: true, url: true, category: true, bytes: true,
+        id: true, url: true, relPath: true, category: true, bytes: true,
         mime: true, ownerId: true, createdAt: true,
       },
     }),
@@ -374,8 +382,9 @@ export async function listOrphans(graceHours = 24): Promise<OrphanReport> {
   }
 
   const orphanFiles = files
-    .filter((f) => !referenced.has(f.url))
-    .map((f) => ({ ...f, createdAt: f.createdAt.toISOString() }));
+    // By path, not URL: with a CDN address set, the URL starts with it.
+    .filter((f) => !referenced.has(f.relPath))
+    .map(({ relPath: _path, ...f }) => ({ ...f, createdAt: f.createdAt.toISOString() }));
 
   const orphanVideos = assets
     .filter((a) => !attached.has(a.id))

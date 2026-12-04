@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { regeocodePlace } from "@/lib/places-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -25,7 +26,7 @@ export async function POST(
     return NextResponse.json({ ok: !coords.geocodeError, ...coords });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Lookup failed" },
+      { error: publicError(err, "Lookup failed") },
       { status: 400 },
     );
   }

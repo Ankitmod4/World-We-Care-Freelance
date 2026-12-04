@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listNotifications } from "@/lib/notifications";
+import { sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
   const sp = new URL(request.url).searchParams;
   const page = await listNotifications(auth.id, {
     cursor: sp.get("cursor"),
-    limit: sp.get("limit") ? Number.parseInt(sp.get("limit")!, 10) : undefined,
+    limit: sizeParam(sp, "limit"),
   });
   return NextResponse.json(page);
 }

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { hardDeleteMessage, moderateMessage } from "@/lib/chat-admin";
+import { publicError } from "@/lib/public-error";
 
 const ACTIONS = ["approve", "remove", "restore", "pin", "unpin"] as const;
 type Action = (typeof ACTIONS)[number];
@@ -21,7 +22,7 @@ export async function PATCH(
     await moderateMessage(messageId, b.action as Action, typeof b.reason === "string" ? b.reason : undefined);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Action failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Action failed") }, { status: 400 });
   }
 }
 
@@ -36,6 +37,6 @@ export async function DELETE(
     await hardDeleteMessage(messageId);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Delete failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Delete failed") }, { status: 400 });
   }
 }

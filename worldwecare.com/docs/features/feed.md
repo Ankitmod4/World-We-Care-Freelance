@@ -187,7 +187,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   | Label | Type | Required | Validation | Allowed values |
   |---|---|---|---|---|
   | What's on your mind | multiline text | conditional | ≤5000 chars after trim | markup `**b**` `*i*` `~~s~~` |
-  | Photos | image picker | no | ≤6; each uploaded via /api/user/upload | png, jpeg, webp, gif, svg, ico |
+  | Photos | image picker | no | ≤6; each uploaded via /api/user/upload | png, jpeg, webp, gif |
   | Video | video picker | no | one; must reach READY | video/* |
   | Post anonymously | switch | no | none | true/false |
 
@@ -269,7 +269,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   - Response (success, 200): `{ ok: true }`
   - Errors: 404 — `Post not found`; 403 — `Not your post`; 400 — other failure; 401 — not signed in.
 - **Form fields:** None.
-- **Business rules:** The post row is hard-deleted. Comments, likes, saves and reports are deleted with it. Image files listed in `images` and `/uploads/` images written in the body (`![](...)`) are deleted, together with their `-thumb` files, but only files whose UploadedFile owner is the caller. The attached VideoAsset and its MP4 and poster are deleted too, again only if the caller owns them.
+- **Business rules:** A post with an open report is hidden from everyone but moderators instead, and deleted once the report is closed (the reply is the same). Otherwise the post row is hard-deleted. Comments, likes, saves and reports are deleted with it. Image files listed in `images` and `/uploads/` images written in the body (`![](...)`) are deleted, together with their `-thumb` files, but only files whose UploadedFile owner is the caller. The attached VideoAsset and its MP4 and poster are deleted too, again only if the caller owns them.
 - **Edge cases / notes for the mobile app:** The same works for posts with any status (for example REMOVED by a moderator).
 - **Status:** ✅ Complete
 
@@ -821,7 +821,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
-    | file | File | yes | MIME must be one of `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `image/x-icon`, `image/vnd.microsoft.icon`. Size ≤ `storage.maxFileMB` (default **8 MB**, admin can set 1–1024). Raster images up to **50 megapixels**. | none | `photo.jpg` |
+    | file | File | yes | MIME must be one of `image/png`, `image/jpeg`, `image/webp`, `image/gif`. Size ≤ `storage.maxFileMB` (default **8 MB**, admin can set 1–1024). Raster images up to **50 megapixels**. | none | `photo.jpg` |
 
   - Response (success, 200):
     ```ts
@@ -965,7 +965,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
     ```
   - Errors: 401/403 only. Any fetch problem gives `{ preview: null }`.
 - **Form fields:** None.
-- **Business rules:** 4.5 s timeout. Only the first 300 KB of HTML is read. User-Agent is `WorldWeCareBot/1.0 (+link-preview)`. A response that is not HTML gives `{ url }` only. `siteName` falls back to the host name without `www.`. Results are not cached.
+- **Business rules:** Only public addresses on the normal web ports, checked again on every redirect. 4.5 s timeout. Only the first 300 KB of HTML is read. User-Agent is `WorldWeCareBot/1.0 (+link-preview)`. A response that is not HTML gives `{ url }` only. `siteName` falls back to the host name without `www.`. Results are not cached.
 - **Edge cases / notes for the mobile app:** Debounce requests and cache results on the device. The `image` may be a relative or a remote URL.
 - **Status:** ✅ Complete
 

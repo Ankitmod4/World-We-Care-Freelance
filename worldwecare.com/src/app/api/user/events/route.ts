@@ -6,6 +6,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { listEvents, submitEvent, type EventWriteInput } from "@/lib/events";
 import { categoryIdForSlug } from "@/lib/event-categories";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
@@ -19,8 +22,8 @@ export async function GET(request: NextRequest) {
       categoryId,
       q: sp.get("q") ?? undefined,
       past: sp.get("past") === "1",
-      page: Number(sp.get("page")) || 1,
-      perPage: Number(sp.get("perPage")) || 12,
+      page: pageParam(sp) ?? 1,
+      perPage: sizeParam(sp, "perPage") ?? 12,
     }),
   );
 }
@@ -28,6 +31,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "submission");
+  if (slow) return slow;
   // Unverified accounts can read everything but can't put an event in
   // front of the whole community.
   const viewer = await getCurrentUser();
@@ -48,7 +53,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, id: event.id, slug: event.slug }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not submit the event" },
+      { error: publicError(err, "Could not submit the event") },
       { status: 400 },
     );
   }

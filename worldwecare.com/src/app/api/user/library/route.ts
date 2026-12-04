@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listClips, listLibraryThemes } from "@/lib/library";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,8 @@ export async function GET(request: NextRequest) {
       await listClips({
         followedBy: auth.id,
         viewerId: auth.id,
-        page: Number(sp.get("page")) || 1,
-        perPage: Number(sp.get("perPage")) || 24,
+        page: pageParam(sp) ?? 1,
+        perPage: sizeParam(sp, "perPage") ?? 24,
       }),
     );
   }
@@ -29,8 +30,8 @@ export async function GET(request: NextRequest) {
       await listClips({
         themeId,
         viewerId: auth.id,
-        page: Number(sp.get("page")) || 1,
-        perPage: Number(sp.get("perPage")) || 24,
+        page: pageParam(sp) ?? 1,
+        perPage: sizeParam(sp, "perPage") ?? 24,
       }),
     );
   }

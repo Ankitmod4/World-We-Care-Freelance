@@ -9,6 +9,7 @@ import { requireUser, getCurrentUser } from "@/lib/user-auth";
 import { receiveVideoUpload } from "@/lib/video-upload";
 import { getGroup } from "@/lib/settings";
 import { normaliseLimits } from "@/lib/upload-limits";
+import { tooFast } from "@/lib/spam-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export const maxDuration = 900;
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "video");
+  if (slow) return slow;
 
   // Same bar as submitting an event: an unverified account should not
   // be able to spend the server's CPU on transcoding.

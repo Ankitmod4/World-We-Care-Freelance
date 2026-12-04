@@ -7,6 +7,7 @@ import {
   type CampaignStatusValue,
   type CampaignWriteInput,
 } from "@/lib/campaigns-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ...campaign }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Create failed" },
+      { error: publicError(err, "Create failed") },
       { status: 400 },
     );
   }

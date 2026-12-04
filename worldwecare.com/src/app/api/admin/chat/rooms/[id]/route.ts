@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { ChatTier } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
 import { deleteRoom, getRoomAdmin, updateRoom } from "@/lib/chat-admin";
+import { publicError } from "@/lib/public-error";
 
 const TIERS = ["PUBLIC", "SUPPORT", "CRISIS", "CAVALRY"];
 
@@ -45,7 +46,7 @@ export async function PATCH(
     });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Update failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Update failed") }, { status: 400 });
   }
 }
 
@@ -60,6 +61,6 @@ export async function DELETE(
     await deleteRoom(id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Delete failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Delete failed") }, { status: 400 });
   }
 }

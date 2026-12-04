@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listSaved } from "@/lib/posts-feed";
+import { sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -14,8 +15,7 @@ export async function GET(request: NextRequest) {
 
   const sp = new URL(request.url).searchParams;
   const cursor = sp.get("cursor") ?? undefined;
-  const limitRaw = sp.get("limit");
-  const limit = limitRaw ? Number.parseInt(limitRaw, 10) : undefined;
+  const limit = sizeParam(sp, "limit");
 
   const page = await listSaved({ viewerId: auth.id, cursor: cursor || null, limit });
   return NextResponse.json(page);

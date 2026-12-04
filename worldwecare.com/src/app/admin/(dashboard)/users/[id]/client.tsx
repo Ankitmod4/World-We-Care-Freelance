@@ -620,7 +620,7 @@ function ActionsPanel({
         <CardHeader>
           <CardTitle>Danger zone</CardTitle>
           <CardDescription>
-            Deleting the account is permanent — activity + admin log entries survive for auditing.
+            Deleting is permanent and takes their posts, comments and messages too. The admin log survives. To keep their content, ban them instead.
           </CardDescription>
         </CardHeader>
         <CardBody>

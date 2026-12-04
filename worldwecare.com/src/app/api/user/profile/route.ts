@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { getMyProfile, updateMyProfile } from "@/lib/profile";
+import { publicError } from "@/lib/public-error";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -24,6 +25,6 @@ export async function PATCH(request: NextRequest) {
     });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Update failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Update failed") }, { status: 400 });
   }
 }

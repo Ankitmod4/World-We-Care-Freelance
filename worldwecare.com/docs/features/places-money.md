@@ -302,7 +302,7 @@ Conventions in this module:
   - Because of the queue, the request can take several seconds when the queue is busy.
   - Side effect: an admin notification `PLACE_PENDING` goes to all admins (`places-admin.ts:382`).
   - Statuses: `PENDING → APPROVED | REJECTED` (admin). `CLOSED` exists in the enum but no member flow uses it. On approval a chat room is created for the place, and the submitter gets an in-app notification (`places-admin.ts:415`).
-- **Edge cases / notes for the mobile app:** There is no "my submissions" endpoint, so a member cannot see their pending places. No rate limit.
+- **Edge cases / notes for the mobile app:** There is no "my submissions" endpoint, so a member cannot see their pending places. 15 submissions an hour per member (429).
 - **Mobile app (implemented):** "Use my current location" in step 2 gets a fresh position fix and reverse-geocodes it. Native uses the OS geocoder; the web uses OpenStreetMap Nominatim. The address, town, postcode, country (matched by ISO code) and region (matched by name once the country's regions load) are filled in for the member to check. Members can't send coordinates (the server ignores them), so only the address is sent, and the server geocodes it as usual.
 - **Status:** ✅ Complete
 
@@ -560,7 +560,7 @@ Conventions in this module:
   | Photo | image | no | one image | |
   | Keep my name off it | switch | no | | true/false |
 - **Business rules:** The slug comes from heroName. Reserved slugs (`new`, `nominate`, `category`, `mine`, `search`, `all`, `town`) get `-hero` added, and clashes get `-2` and so on. Banned words are masked when stored. Anonymity hides the nominator from readers only, and admins still see who sent it. **No admin notification is sent** for a new nomination (unlike places). Statuses: `PENDING → APPROVED | REJECTED` (admin). `approvedAt` is set only on the first approval. Admins can also feature a hero and edit it.
-- **Edge cases / notes for the mobile app:** No rate limit. A member cannot edit or delete their own nomination; there is no endpoint for it.
+- **Edge cases / notes for the mobile app:** 15 submissions an hour per member (429). A member cannot edit or delete their own nomination; there is no endpoint for it.
 - **Status:** ✅ Complete
 
 ## Town Heroes → Heart a hero

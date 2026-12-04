@@ -9,6 +9,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { toggleSignature } from "@/lib/petitions";
+import { tooFast } from "@/lib/spam-guard";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -21,18 +23,26 @@ export async function POST(
   // A count anyone can add to without an account is a number nobody
   // can defend, which discredits the cause rather than helping it.
   if (!viewer) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const slow = tooFast(viewer.id, "react");
+  if (slow) return slow;
 
   const body = (await request.json().catch(() => ({}))) as {
     comment?: unknown;
     anonymous?: unknown;
   };
 
-  const result = await toggleSignature({
-    slug,
-    user: { id: viewer.id, displayName: viewer.displayName, avatarUrl: viewer.avatarUrl },
-    comment: typeof body.comment === "string" ? body.comment : null,
-    anonymous: body.anonymous === true,
-  });
+  let result;
+  try {
+    result = await toggleSignature({
+      slug,
+      user: { id: viewer.id, displayName: viewer.displayName, avatarUrl: viewer.avatarUrl },
+      comment: typeof body.comment === "string" ? body.comment : null,
+      anonymous: body.anonymous === true,
+    });
+  } catch (err) {
+    // Mostly a double tap: the first one already signed.
+    return NextResponse.json({ error: publicError(err) }, { status: 409 });
+  }
 
   if (!result.ok) {
     return NextResponse.json(

@@ -21,6 +21,7 @@ import {
 } from "./attached-media";
 import { discardVideo } from "./video-status";
 import { deleteMediaByUrls } from "./media";
+import { keepOriginalWords } from "./evidence";
 
 const BODY_MAX = 1000;
 
@@ -346,6 +347,8 @@ export async function deleteGratitude(userId: string, entryId: string): Promise<
   });
   if (!row) return;
   if (row.authorId !== userId) throw new Error("You can only delete your own entries.");
+  // The comments under it go too. What was reported is kept.
+  await keepOriginalWords("GRATITUDE_COMMENT", await prisma.gratitudeComment.findMany({ where: { entryId } }), "deleted");
   await prisma.gratitudeEntry.delete({ where: { id: entryId } });
 
   /*

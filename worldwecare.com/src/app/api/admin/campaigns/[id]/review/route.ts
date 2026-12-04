@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { reviewCampaign } from "@/lib/campaigns-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin(request);
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // The category refusals throw with a sentence worth reading — "it
     // won't appear under any tile". A 500 would lose the one line that
     // tells the reviewer what to do about it.
-    const msg = err instanceof Error ? err.message : "Review failed";
+    const msg = publicError(err, "Review failed");
     return NextResponse.json({ error: msg }, { status: msg === "Campaign not found" ? 404 : 400 });
   }
 }

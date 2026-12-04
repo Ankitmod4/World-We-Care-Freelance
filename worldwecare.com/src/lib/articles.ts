@@ -14,6 +14,7 @@ import { reactionOutcome, commentReactionResult } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 import { prisma } from "./db";
 import { getHiddenIds } from "./blocks";
+import { keepOriginalWords } from "./evidence";
 
 const CARD_SELECT = {
   id: true,
@@ -439,6 +440,9 @@ export async function deleteOwnArticleComment(commentId: string, userId: string)
   });
   if (!comment || comment.authorId !== userId) throw new Error("Not found");
 
+  // Replies go with it, so what they said is kept too.
+  const going = await prisma.articleComment.findMany({ where: { OR: [{ id: commentId }, { parentId: commentId }] } });
+  await keepOriginalWords("ARTICLE_COMMENT", going, "deleted");
   await prisma.articleComment.delete({ where: { id: commentId } });
   const commentCount = await prisma.articleComment.count({
     where: { articleId: comment.articleId, status: "PUBLISHED" },

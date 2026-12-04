@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { deleteGratitude, getGratitudeEntry } from "@/lib/gratitude";
 import { getHiddenIds } from "@/lib/blocks";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,6 @@ export async function DELETE(
     await deleteGratitude(auth.id, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err) }, { status: 400 });
   }
 }

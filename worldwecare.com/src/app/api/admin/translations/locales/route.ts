@@ -22,6 +22,7 @@ import {
   setTranslationKey,
   translationKeyStatus,
 } from "@/lib/translations-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
     // The adapter's errors name the cause — a missing key, a disabled
     // API, a billing problem. A 500 would lose the only useful part.
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "That didn't work." },
+      { error: publicError(err, "That didn't work.") },
       { status: 400 },
     );
   }

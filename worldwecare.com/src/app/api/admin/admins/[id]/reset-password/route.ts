@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, requireOwner } from "@/lib/admin-auth";
 import { resetAdminPassword, suggestPassword } from "@/lib/admins-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(
   request: NextRequest,
@@ -32,7 +33,7 @@ export async function POST(
     return NextResponse.json({ ok: true, newPassword });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Reset failed" },
+      { error: publicError(err, "Reset failed") },
       { status: 400 },
     );
   }

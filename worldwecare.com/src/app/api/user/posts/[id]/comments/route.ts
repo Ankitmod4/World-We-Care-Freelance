@@ -11,6 +11,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { createComment, listComments } from "@/lib/comments";
 import { getHiddenIds } from "@/lib/blocks";
+import { publicError } from "@/lib/public-error";
+import { sizeParam } from "@/lib/query-params";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function GET(
   request: NextRequest,
@@ -20,8 +23,7 @@ export async function GET(
   const { id } = await params;
   const sp = new URL(request.url).searchParams;
   const cursor = sp.get("cursor") ?? undefined;
-  const limitRaw = sp.get("limit");
-  const limit = limitRaw ? Number.parseInt(limitRaw, 10) : undefined;
+  const limit = sizeParam(sp, "limit");
 
   const page = await listComments({
     postId: id,
@@ -39,6 +41,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "comment");
+  if (slow) return slow;
   const { id } = await params;
 
   const body = (await request.json().catch(() => ({}))) as {
@@ -58,7 +62,7 @@ export async function POST(
     });
     return NextResponse.json({ ok: true, comment }, { status: 201 });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Comment failed";
+    const msg = publicError(err, "Comment failed");
     const status = msg === "Post not found" ? 404 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

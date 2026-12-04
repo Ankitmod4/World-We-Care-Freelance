@@ -7,6 +7,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { listPlaces, PLACE_TYPES, type PlaceTypeValue } from "@/lib/places";
 import { submitPlace, type PlaceWriteInput } from "@/lib/places-admin";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
+import { tooFast } from "@/lib/spam-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -51,8 +54,8 @@ export async function GET(request: NextRequest) {
           ? { lat, lng, km: Math.min(2000, Math.max(1, km)) }
           : null,
       mappableOnly: sp.get("mappable") === "1",
-      page: Number(sp.get("page")) || 1,
-      perPage: Number(sp.get("perPage")) || 50,
+      page: pageParam(sp) ?? 1,
+      perPage: sizeParam(sp, "perPage") ?? 50,
       viewerId: auth.id,
     }),
   );
@@ -61,6 +64,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "submission");
+  if (slow) return slow;
 
   // Same bar as submitting an event: an unverified account shouldn't
   // be able to put an address in front of the whole community.
@@ -78,7 +83,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ...place }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not add the place" },
+      { error: publicError(err, "Could not add the place") },
       { status: 400 },
     );
   }

@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { joinRoom } from "@/lib/chat-user";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(
   request: NextRequest,
@@ -18,7 +19,7 @@ export async function POST(
     const res = await joinRoom({ slug, viewerId: auth.id, userName: auth.displayName, userAvatar: auth.avatarUrl });
     return NextResponse.json({ ok: true, ...res });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Join failed";
+    const msg = publicError(err, "Join failed");
     return NextResponse.json({ error: msg }, { status: msg === "Room not found" ? 404 : 400 });
   }
 }

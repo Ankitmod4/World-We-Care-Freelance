@@ -15,6 +15,7 @@ import { requireUser } from "@/lib/user-auth";
 import { IMAGE_MIME_TYPES, uploadFile } from "@/lib/upload";
 import { getSetting } from "@/lib/settings";
 import { DEFAULT_MAX_FILE_MB } from "@/lib/upload-limits";
+import { tooFast } from "@/lib/spam-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +31,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "image");
+  if (slow) return slow;
 
   let form: FormData;
   try {

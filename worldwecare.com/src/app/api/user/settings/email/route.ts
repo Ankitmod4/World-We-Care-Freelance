@@ -3,12 +3,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { cancelEmailChange, requestEmailChange } from "@/lib/account";
 import { appBaseUrl } from "@/lib/app-url";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "emailChange");
+  if (slow) return slow;
 
   const body = (await request.json().catch(() => ({}))) as {
     email?: unknown;
@@ -26,7 +30,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't do that" },
+      { error: publicError(err, "Couldn't do that") },
       { status: 400 },
     );
   }

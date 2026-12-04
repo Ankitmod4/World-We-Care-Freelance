@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { markRead } from "@/lib/dm";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireUser(request);
@@ -11,6 +12,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await markRead(auth.id, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err) }, { status: 400 });
   }
 }

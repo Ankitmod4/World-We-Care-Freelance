@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { setArticleCommentStatus } from "@/lib/articles-admin";
 import { prisma } from "@/lib/db";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const article = await prisma.article.findUnique({ where: { id: comment.articleId }, select: { commentCount: true } });
     return NextResponse.json({ ok: true, status: comment.status, commentCount: article?.commentCount ?? 0 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Could not update the comment" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Could not update the comment") }, { status: 400 });
   }
 }

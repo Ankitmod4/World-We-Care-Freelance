@@ -480,7 +480,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - 200 `{ "ok": true }`
   - Errors: 404 `Message not found`. 403 `Not your message`. 400 other.
 - **Form fields:** none.
-- **Business rules:** This hard-deletes the row (reactions and replies follow the DB cascade rules). If the message was `PUBLISHED`, `room.messageCount` is decremented.
+- **Business rules:** A message with an open report is hidden (`REMOVED`) instead, so moderators can still see it. Otherwise this hard-deletes the row (reactions and replies follow the DB cascade rules). If the message was `PUBLISHED`, `room.messageCount` is decremented.
 - **Edge cases / notes for the mobile app:** Other clients get an SSE `deleted` event (or the id in `deleted` from `…/messages/sync`) and drop the message.
 - **Status:** ✅ Complete
 
@@ -540,7 +540,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Every active admin gets an admin notification (`POST_REPORTED`, "URGENT: crisis alert in `<room>`") with the member's name, linking to `/admin/chatrooms/<id>`.
   - `moderatorsAlerted` counts the moderators (never the presser) plus the admins.
   - No email is sent.
-  - There is no rate limit.
+  - 40 messages a minute per member, and 20 new conversations an hour (429 with `retryAfter`).
 - **Edge cases / notes for the mobile app:** The hotline is **hard-coded to the US**. For other countries, show a local-resources fallback. If `moderatorsAlerted` is 0, still show the hotline prominently. The app shows an "I need help now" bar in SUPPORT and CRISIS rooms (the website shows it in CRISIS rooms), and *Crisis help* is in the ⋯ room menu in every tier.
 - **Status:** ✅ Complete
 
@@ -767,7 +767,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Status:** ✅ Complete
 
 ## Direct Messages → Accept / decline request
-- **Description:** Accept moves a request thread into the primary inbox. Decline deletes the whole conversation for **both** people.
+- **Description:** Accept moves a request thread into the primary inbox. Decline hides the thread for the person declining. Nothing is deleted, so there is still a record.
 - **Who can use it:** A participant of the conversation.
 - **Source files:** `src/app/api/user/messages/conversations/[id]/accept/route.ts`, `.../decline/route.ts`, `src/lib/dm.ts` (`acceptRequest`, `declineRequest`).
 - **User flow:** In the request banner:
@@ -780,10 +780,10 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - `POST /api/user/messages/conversations/[id]/decline`. Auth: member. No body. 200 `{ "ok": true }`. Errors: 400 `Not found.`
 - **Form fields:** none.
 - **Business rules:**
-  - Decline is a hard delete of the conversation, and all its messages cascade with it.
-  - The sender is not told. If they write again, a new conversation (and a new request) is created.
-  - Either participant can call decline on any conversation, including an accepted one. The code does not restrict it to requests.
-- **Edge cases / notes for the mobile app:** Use the decline confirm text "This deletes the conversation for both of you."
+  - Decline archives the thread on the decliner's side only. The sender keeps their copy.
+  - The sender is not told. If they write again, it stays hidden. The decliner can still reopen it from the sender's profile, and replying brings it back.
+  - Only a pending request can be declined.
+- **Edge cases / notes for the mobile app:** Say that declining hides the conversation, not that it deletes it.
 - **Status:** ✅ Complete
 
 ## Direct Messages → Read receipts

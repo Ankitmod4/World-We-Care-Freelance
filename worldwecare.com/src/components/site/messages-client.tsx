@@ -349,7 +349,7 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
                     {t("messages.requestNote", "This is a message request. Accept to reply.")}
                   </p>
                   <div className="flex items-center gap-2">
-                    <button onClick={decline} className="h-8 px-3 rounded-full text-[12.5px] font-medium text-[color:var(--color-text-muted)] hover:bg-black/5">{t("common.delete", "Delete")}</button>
+                    <button onClick={decline} className="h-8 px-3 rounded-full text-[12.5px] font-medium text-[color:var(--color-text-muted)] hover:bg-black/5">{t("messages.decline", "Decline")}</button>
                     <button onClick={accept} className="h-8 px-3.5 rounded-full text-[12.5px] font-semibold bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)] hover:bg-[color:var(--color-brand-hover)]">{t("messages.accept", "Accept")}</button>
                   </div>
                 </div>

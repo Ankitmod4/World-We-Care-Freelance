@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { isReportKind, reportPlace } from "@/lib/place-reports";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "report");
+  if (slow) return slow;
   const { id } = await params;
 
   const body = (await request.json().catch(() => ({}))) as { kind?: unknown; notes?: unknown };
@@ -29,7 +33,7 @@ export async function POST(
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not send that" },
+      { error: publicError(err, "Could not send that") },
       { status: 400 },
     );
   }

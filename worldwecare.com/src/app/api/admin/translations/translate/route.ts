@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { machineTranslateMissing } from "@/lib/translations-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 // 623 strings is seven batched requests to Google; the default
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Translation failed." },
+      { error: publicError(err, "Translation failed.") },
       { status: 400 },
     );
   }

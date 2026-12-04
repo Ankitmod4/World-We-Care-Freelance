@@ -13,6 +13,8 @@ import {
   type RoleFilter,
   type StatusFilter,
 } from "@/lib/admins-admin";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 const ROLES = new Set<string>(Object.values(AdminRole));
 
@@ -30,8 +32,8 @@ export async function GET(request: NextRequest) {
     roleRaw !== "all" && ROLES.has(roleRaw)
       ? (roleRaw as AdminRole)
       : "all";
-  const page = Number.parseInt(searchParams.get("page") ?? "1", 10);
-  const perPage = Number.parseInt(searchParams.get("perPage") ?? "25", 10);
+  const page = pageParam(searchParams) ?? 1;
+  const perPage = sizeParam(searchParams, "perPage") ?? 25;
 
   const result = await listAdmins({ q, status, role, page, perPage });
   return NextResponse.json(result);
@@ -81,7 +83,7 @@ export async function POST(request: NextRequest) {
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Create failed" },
+      { error: publicError(err, "Create failed") },
       { status: 400 },
     );
   }

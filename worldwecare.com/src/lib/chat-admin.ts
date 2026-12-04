@@ -13,6 +13,7 @@ import type { Prisma, ChatTier, ChatRoomStatus, ChatMemberRole, ChatMemberStatus
 import { prisma } from "./db";
 import { slugify } from "./geography-admin";
 import { createUserNotification } from "./notifications";
+import { AUTHOR_DELETED, AUTHOR_DELETED_UPHELD, assertRestorable } from "./evidence";
 
 /* ── slugs ───────────────────────────────────────────────────── */
 
@@ -366,7 +367,7 @@ export async function moderateMessage(
 ) {
   const msg = await prisma.chatMessage.findUnique({
     where: { id: messageId },
-    select: { id: true, roomId: true, status: true, authorId: true },
+    select: { id: true, roomId: true, status: true, authorId: true, removedReason: true },
   });
   if (!msg) throw new Error("Message not found");
 
@@ -381,7 +382,11 @@ export async function moderateMessage(
     const ops: Prisma.PrismaPromise<unknown>[] = [
       prisma.chatMessage.update({
         where: { id: messageId },
-        data: { status: "REMOVED", removedReason: reason ?? null, isPinned: false },
+        data: {
+          status: "REMOVED",
+          removedReason: msg.removedReason?.startsWith(AUTHOR_DELETED) ? AUTHOR_DELETED_UPHELD : reason ?? null,
+          isPinned: false,
+        },
       }),
     ];
     if (msg.status === "PUBLISHED") {
@@ -400,6 +405,7 @@ export async function moderateMessage(
   }
 
   // approve (PENDING → PUBLISHED) or restore (REMOVED → PUBLISHED)
+  assertRestorable(msg.removedReason);
   const wasCounted = msg.status === "PUBLISHED";
   await prisma.$transaction([
     prisma.chatMessage.update({

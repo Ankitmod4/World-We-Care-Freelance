@@ -23,20 +23,24 @@ import { getSetting } from "./settings";
 import { DEFAULT_MAX_FILE_MB } from "./upload-limits";
 import { recordUpload } from "./media";
 import { THUMB_SUFFIX, processImage } from "./image-variants";
+import { publicError } from "./public-error";
 
 const PUBLIC_ROOT = path.join(process.cwd(), "public");
 
-/** Image types the upload routes accept (also reported to apps). */
-export const IMAGE_MIME_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
+/** Image types members may upload (also reported to apps). */
+export const IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
+
+/**
+ * Staff can also upload logos and favicons. Members can't: an SVG is a
+ * document that can carry a script, and opening one from our own
+ * address runs it as us, signed in as whoever opened it.
+ */
+const ADMIN_MIME_TYPES = [
+  ...IMAGE_MIME_TYPES,
   "image/svg+xml",
   "image/x-icon",
   "image/vnd.microsoft.icon",
 ] as const;
-const ALLOWED_MIME = new Set<string>(IMAGE_MIME_TYPES);
 
 function extForMime(mime: string, fallbackName: string): string {
   switch (mime) {
@@ -84,8 +88,9 @@ export async function uploadFile(
    */
   owner?: { id: string | null; kind: "USER" | "ADMIN" | "SYSTEM" },
 ): Promise<UploadResult> {
-  if (!ALLOWED_MIME.has(mime)) {
-    return { ok: false, error: `Unsupported file type: ${mime}` };
+  const allowed: readonly string[] = owner?.kind === "USER" ? IMAGE_MIME_TYPES : ADMIN_MIME_TYPES;
+  if (!allowed.includes(mime)) {
+    return { ok: false, error: "That kind of file isn't supported. Use a JPG, PNG, WebP or GIF." };
   }
   const maxMB = await getSetting<number>("storage.maxFileMB", DEFAULT_MAX_FILE_MB);
   if (buf.byteLength > maxMB * 1024 * 1024) {
@@ -120,7 +125,7 @@ export async function uploadFile(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to write file",
+      error: publicError(err, "Couldn't save that file. Please try again."),
     };
   }
 

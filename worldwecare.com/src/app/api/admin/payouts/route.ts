@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireMoneyAdmin } from "@/lib/admin-auth";
 import { listAllPayouts, payoutTotals } from "@/lib/payouts";
+import { sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     listAllPayouts({
       status,
       q: p.get("q") ?? undefined,
-      take: Number(p.get("take")) || 50,
+      take: sizeParam(p, "take") ?? 50,
     }),
     payoutTotals(),
   ]);

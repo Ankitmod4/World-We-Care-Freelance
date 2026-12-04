@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { addArticleComment, listArticleComments } from "@/lib/articles";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function GET(
   request: NextRequest,
@@ -32,6 +34,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "comment");
+  if (slow) return slow;
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   if (typeof body.body !== "string" || !body.body.trim()) {
@@ -49,7 +53,7 @@ export async function POST(
     });
     return NextResponse.json({ ok: true, ...res }, { status: 201 });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Comment failed";
+    const msg = publicError(err, "Comment failed");
     return NextResponse.json({ error: msg }, { status: msg === "Article not found" ? 404 : 400 });
   }
 }

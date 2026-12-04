@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { toggleClipLike } from "@/lib/library";
+import { tooFast } from "@/lib/spam-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "react");
+  if (slow) return slow;
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { type?: unknown };
   try {

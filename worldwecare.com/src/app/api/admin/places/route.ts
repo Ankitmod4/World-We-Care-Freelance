@@ -8,6 +8,8 @@ import {
   type PlaceStatusValue,
   type PlaceWriteInput,
 } from "@/lib/places-admin";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
 // Creating a place geocodes it, and the rate limiter may make that
@@ -23,8 +25,8 @@ export async function GET(request: NextRequest) {
       status: (sp.get("status") as PlaceStatusValue | "ALL") ?? "ALL",
       type: (sp.get("type") as PlaceTypeValue | "ALL") ?? "ALL",
       q: sp.get("q") ?? undefined,
-      page: Number(sp.get("page")) || 1,
-      perPage: Number(sp.get("perPage")) || 25,
+      page: pageParam(sp) ?? 1,
+      perPage: sizeParam(sp, "perPage") ?? 25,
     }),
   );
 }
@@ -38,7 +40,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ...place }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Create failed" },
+      { error: publicError(err, "Create failed") },
       { status: 400 },
     );
   }

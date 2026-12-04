@@ -9,6 +9,7 @@ import { prisma } from "./db";
 import { getMasker } from "./banned-words";
 import { isFollowing } from "./follows";
 import { encodeCursor as encodeChatCursor, newerThan, type Cursor } from "./cursor";
+import { tooFast } from "./spam-guard";
 
 const BODY_MAX = 4000;
 
@@ -227,6 +228,9 @@ export async function sendMessage(
     // made-up id created a conversation with nobody on the other side.
     const recipient = await prisma.user.findUnique({ where: { id: otherId }, select: { isActive: true, bannedAt: true } });
     if (!recipient || !recipient.isActive || recipient.bannedAt) throw new Error("This member isn't available.");
+    if (tooFast(viewerId, "newConversation")) {
+      throw new Error("You've started a lot of new chats. Try again in a while.");
+    }
     // First-ever message: recipient's thread is a request unless they
     // already follow the sender.
     const recipientFollowsSender = await isFollowing(otherId, viewerId);
@@ -245,10 +249,14 @@ export async function sendMessage(
       include: { participants: true },
     });
   } else {
-    // Sending implies the sender has accepted their side.
+    // Sending implies the sender has accepted their side, even one they
+    // declined before.
     const mine = convo.participants.find((p) => p.userId === viewerId);
-    if (mine && !mine.isAccepted) {
-      await prisma.conversationParticipant.update({ where: { id: mine.id }, data: { isAccepted: true } });
+    if (mine && (!mine.isAccepted || mine.archivedAt)) {
+      await prisma.conversationParticipant.update({
+        where: { id: mine.id },
+        data: { isAccepted: true, archivedAt: null },
+      });
     }
   }
 
@@ -297,18 +305,24 @@ export async function markRead(viewerId: string, conversationId: string): Promis
 export async function acceptRequest(viewerId: string, conversationId: string): Promise<void> {
   await prisma.conversationParticipant.updateMany({
     where: { conversationId, userId: viewerId },
-    data: { isAccepted: true },
+    data: { isAccepted: true, archivedAt: null },
   });
 }
 
-/** Decline = delete the whole thread (1:1). */
+/**
+ * Decline a request: it leaves the viewer's lists and later messages
+ * from that person stay out of them too. Nothing is deleted.
+ *
+ * It used to delete the whole thread for both people. That let someone
+ * send abuse and then remove every trace of it by declining their own
+ * side, and let a sender start again with a clean new request.
+ */
 export async function declineRequest(viewerId: string, conversationId: string): Promise<void> {
-  const part = await prisma.conversationParticipant.findFirst({
-    where: { conversationId, userId: viewerId },
-    select: { id: true },
+  const res = await prisma.conversationParticipant.updateMany({
+    where: { conversationId, userId: viewerId, isAccepted: false },
+    data: { archivedAt: new Date(), typingAt: null },
   });
-  if (!part) throw new Error("Not found.");
-  await prisma.conversation.delete({ where: { id: conversationId } });
+  if (res.count === 0) throw new Error("There's no request to decline.");
 }
 
 export async function deleteMessage(viewerId: string, messageId: string): Promise<void> {
@@ -337,7 +351,7 @@ export async function isParticipant(viewerId: string, conversationId: string): P
 /**
  * For the SSE stream: messages after the `(createdAt, id)` cursor, ids
  * deleted since `deletedSince`, and the other side's read + typing
- * state. Null when the conversation is gone (declined) or the viewer
+ * state. Null when the conversation doesn't exist or the viewer
  * isn't in it.
  */
 export async function pollThread(

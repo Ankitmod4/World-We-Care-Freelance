@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { updateHeroCategory, deleteHeroCategory } from "@/lib/town-hero-categories";
+import { publicError } from "@/lib/public-error";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin(request);
@@ -20,7 +21,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed" },
+      { error: publicError(err) },
       { status: 400 },
     );
   }
@@ -37,7 +38,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     // "In use" is the expected answer here, not a server fault — the
     // message tells the admin to retire it instead.
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed" },
+      { error: publicError(err) },
       { status: 400 },
     );
   }

@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { EmailStatus, type Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,8 @@ export async function GET(request: NextRequest) {
   const statusRaw = (sp.get("status") ?? "all").toUpperCase();
   const templateSlug = (sp.get("templateSlug") ?? "").trim();
   const q = (sp.get("q") ?? "").trim().slice(0, 200);
-  const pageRaw = Number.parseInt(sp.get("page") ?? "1", 10);
-  const perPageRaw = Number.parseInt(sp.get("perPage") ?? "25", 10);
-  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
-  const perPage = Number.isFinite(perPageRaw) ? Math.min(100, Math.max(5, perPageRaw)) : 25;
+  const page = pageParam(sp) ?? 1;
+  const perPage = Math.min(100, Math.max(5, sizeParam(sp, "perPage") ?? 25));
 
   const where: Prisma.EmailLogWhereInput = {};
   if (STATUSES.has(statusRaw)) where.status = statusRaw as EmailStatus;

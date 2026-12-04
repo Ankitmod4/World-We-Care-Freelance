@@ -12,6 +12,7 @@ import {
   getAdminActionsForUser,
   getUserActivityAdmin,
 } from "@/lib/users-admin";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export async function GET(
   request: NextRequest,
@@ -22,8 +23,8 @@ export async function GET(
   const { id } = await params;
 
   const { searchParams } = new URL(request.url);
-  const page = Number.parseInt(searchParams.get("page") ?? "1", 10);
-  const perPage = Number.parseInt(searchParams.get("perPage") ?? "25", 10);
+  const page = pageParam(searchParams) ?? 1;
+  const perPage = sizeParam(searchParams, "perPage") ?? 25;
   const kind = searchParams.get("kind") === "admin" ? "admin" : "user";
 
   const result =

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { resolvePlaceReport } from "@/lib/place-reports";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export async function POST(
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not update" },
+      { error: publicError(err, "Could not update") },
       { status: 400 },
     );
   }

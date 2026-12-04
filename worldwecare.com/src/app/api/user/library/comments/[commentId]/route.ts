@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { deleteOwnClipComment } from "@/lib/clip-comments";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function DELETE(
     return NextResponse.json({ ok: true, ...(await deleteOwnClipComment(commentId, auth.id)) });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't delete that." },
+      { error: publicError(err, "Couldn't delete that.") },
       { status: 400 },
     );
   }

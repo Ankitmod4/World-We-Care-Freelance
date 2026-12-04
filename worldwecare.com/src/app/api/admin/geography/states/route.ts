@@ -10,6 +10,7 @@ import {
   getUsCountryId,
   listStates,
 } from "@/lib/geography-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Create failed" },
+      { error: publicError(err, "Create failed") },
       { status: 400 },
     );
   }

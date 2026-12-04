@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listJoinRequests } from "@/lib/chat-user";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function GET(
   try {
     return NextResponse.json({ requests: await listJoinRequests(auth.id, slug) });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed";
+    const msg = publicError(err);
     const status = msg === "Room not found" ? 404 : msg === "Moderators only" ? 403 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

@@ -19,6 +19,7 @@ import { createUserNotification } from "./notifications";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 import { ANONYMOUS_NAME, editedStamp } from "./posts-feed";
+import { keepOriginalWords } from "./evidence";
 
 export const COMMENT_BODY_MAX = 2000;
 
@@ -250,6 +251,7 @@ export async function editComment(userId: string, commentId: string, rawBody: st
   if (author.bannedAt) throw new Error("Account is banned.");
 
   // Unchanged text is a no-op, so it doesn't pick up an "edited" label.
+  if (c.body !== body) await keepOriginalWords("POST_COMMENT", [c], "edited");
   const row =
     c.body === body ? c : await prisma.postComment.update({ where: { id: commentId }, data: { body, editedAt: new Date() } });
   const mine = await prisma.postCommentReaction.findUnique({
@@ -268,10 +270,11 @@ export async function editComment(userId: string, commentId: string, rawBody: st
 export async function deleteComment(userId: string, commentId: string): Promise<void> {
   const c = await prisma.postComment.findUnique({
     where: { id: commentId },
-    select: { authorId: true, postId: true, status: true },
+    select: { authorId: true, authorNameSnapshot: true, body: true, postId: true, status: true },
   });
   if (!c) throw new Error("Comment not found");
   if (c.authorId !== userId) throw new Error("Not your comment");
+  await keepOriginalWords("POST_COMMENT", [{ ...c, id: commentId }], "deleted");
 
   if (c.status === "PUBLISHED") {
     await prisma.$transaction([

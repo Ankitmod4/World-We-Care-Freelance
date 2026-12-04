@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { closePetitionAsAdmin, reviewPetition } from "@/lib/petitions-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin(request);
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ...(await reviewPetition(id, auth.id, body.action, body.reason)),
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Review failed";
+    const msg = publicError(err, "Review failed");
     return NextResponse.json({ error: msg }, { status: msg === "Petition not found" ? 404 : 400 });
   }
 }

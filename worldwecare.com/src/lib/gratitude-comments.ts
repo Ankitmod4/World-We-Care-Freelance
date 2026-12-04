@@ -33,6 +33,7 @@ import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
+import { keepOriginalWords } from "./evidence";
 
 const BODY_MAX = 4000;
 
@@ -213,6 +214,9 @@ export async function deleteOwnGratitudeComment(
   if (!comment) throw new Error("Comment not found");
   if (comment.authorId !== userId) throw new Error("Not your comment");
 
+  // Replies go with it, so what they said is kept too.
+  const going = await prisma.gratitudeComment.findMany({ where: { OR: [{ id: commentId }, { parentId: commentId }] } });
+  await keepOriginalWords("GRATITUDE_COMMENT", going, "deleted");
   await prisma.gratitudeComment.delete({ where: { id: commentId } });
   return { commentCount: await recount(comment.entryId) };
 }

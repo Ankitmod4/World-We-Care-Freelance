@@ -13,6 +13,7 @@ import {
   MoneyOwed,
   updateUserAdmin,
 } from "@/lib/users-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function GET(
   request: NextRequest,
@@ -44,7 +45,7 @@ export async function PUT(
     return NextResponse.json({ item: user });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Update failed" },
+      { error: publicError(err, "Update failed") },
       { status: 400 },
     );
   }

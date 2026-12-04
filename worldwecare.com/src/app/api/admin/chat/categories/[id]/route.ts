@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { deleteCategory, updateCategory } from "@/lib/chat-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function PATCH(
   request: NextRequest,
@@ -18,7 +19,7 @@ export async function PATCH(
     });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Update failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Update failed") }, { status: 400 });
   }
 }
 
@@ -33,6 +34,6 @@ export async function DELETE(
     await deleteCategory(id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Delete failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Delete failed") }, { status: 400 });
   }
 }

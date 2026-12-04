@@ -7,6 +7,7 @@ import {
   updateArticle,
   type ArticleStatusValue,
 } from "@/lib/articles-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function GET(
   request: NextRequest,
@@ -45,7 +46,7 @@ export async function PATCH(
     await updateArticle(id, patch);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Update failed";
+    const msg = publicError(err, "Update failed");
     return NextResponse.json({ error: msg }, { status: msg === "Article not found" ? 404 : 400 });
   }
 }

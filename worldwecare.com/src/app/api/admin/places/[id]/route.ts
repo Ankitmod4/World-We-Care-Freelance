@@ -7,6 +7,7 @@ import {
   updatePlace,
   type PlaceWriteInput,
 } from "@/lib/places-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -35,7 +36,7 @@ export async function PATCH(
     return NextResponse.json({ ok: true, ...(await updatePlace(id, body)) });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Save failed" },
+      { error: publicError(err, "Save failed") },
       { status: 400 },
     );
   }

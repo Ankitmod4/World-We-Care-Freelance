@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { createStream, listLive, maybeSweepStreams, whyNotAllowed } from "@/lib/live-streams";
 import { categoryIdForSlug, listPublicCategories } from "@/lib/live-categories";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, stream }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't create that stream." },
+      { error: publicError(err, "Couldn't create that stream.") },
       { status: 400 },
     );
   }

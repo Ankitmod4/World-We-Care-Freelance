@@ -14,6 +14,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { isValidReason, reportPost } from "@/lib/posts-user";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function POST(
   request: NextRequest,
@@ -21,6 +23,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "report");
+  if (slow) return slow;
   const { id: postId } = await params;
   const body = (await request.json().catch(() => ({}))) as {
     reason?: unknown;
@@ -40,7 +44,7 @@ export async function POST(
     });
     return NextResponse.json({ ok: true, duplicate: outcome.duplicate });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Report failed";
+    const msg = publicError(err, "Report failed");
     const status = msg === "Post not found" ? 404 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

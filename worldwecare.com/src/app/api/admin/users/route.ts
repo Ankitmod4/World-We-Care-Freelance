@@ -7,6 +7,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createUserAdmin, listUsersAdmin } from "@/lib/users-admin";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -30,8 +32,8 @@ export async function GET(request: NextRequest) {
     sortRaw === "name"
       ? sortRaw
       : "created_desc";
-  const page = Number.parseInt(searchParams.get("page") ?? "1", 10);
-  const perPage = Number.parseInt(searchParams.get("perPage") ?? "25", 10);
+  const page = pageParam(searchParams) ?? 1;
+  const perPage = sizeParam(searchParams, "perPage") ?? 25;
 
   const result = await listUsersAdmin({ q, status, sort, page, perPage });
   return NextResponse.json(result);
@@ -70,7 +72,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ item: user }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Create failed" },
+      { error: publicError(err, "Create failed") },
       { status: 400 },
     );
   }

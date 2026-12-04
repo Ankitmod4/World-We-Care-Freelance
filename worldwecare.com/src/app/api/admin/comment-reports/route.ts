@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ReportStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
 import { isCommentKind, listCommentReports } from "@/lib/comment-reports";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,8 @@ export async function GET(request: NextRequest) {
   const result = await listCommentReports({
     status,
     kind: kindRaw && isCommentKind(kindRaw) ? kindRaw : undefined,
-    page: Number.parseInt(params.get("page") ?? "1", 10),
-    perPage: Number.parseInt(params.get("perPage") ?? "25", 10),
+    page: pageParam(params) ?? 1,
+    perPage: sizeParam(params, "perPage") ?? 25,
   });
   return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
 }

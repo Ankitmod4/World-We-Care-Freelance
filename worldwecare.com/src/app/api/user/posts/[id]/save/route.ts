@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { toggleSave } from "@/lib/posts-feed";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(
   request: NextRequest,
@@ -18,7 +19,7 @@ export async function POST(
     const res = await toggleSave(auth.id, id);
     return NextResponse.json({ ok: true, ...res });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Save failed";
+    const msg = publicError(err, "Save failed");
     const status = msg === "Post not found" ? 404 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

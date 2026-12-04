@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { toggleArticleSave } from "@/lib/articles";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(
   request: NextRequest,
@@ -14,7 +15,7 @@ export async function POST(
     return NextResponse.json({ ok: true, ...(await toggleArticleSave(id, auth.id)) });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Save failed" },
+      { error: publicError(err, "Save failed") },
       { status: 400 },
     );
   }

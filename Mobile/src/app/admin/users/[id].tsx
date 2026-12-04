@@ -132,7 +132,7 @@ export default function AdminUserDetail() {
     // Strong confirmation: the admin types the member's email.
     const typed = await promptText({
       title: t("mobile.admin.users.deleteTitle", "Delete {name} permanently?", { name: u.displayName }),
-      message: t("mobile.admin.users.deleteTypeEmail", "This deletes the account and everything that hangs off it. It can't be undone. Type their email ({email}) to confirm.", { email: u.email }),
+      message: t("mobile.admin.users.deleteTypeEmail", "This deletes the account and everything they wrote. It can't be undone. Type their email ({email}) to confirm.", { email: u.email }),
       placeholder: u.email,
       confirmText: t("mobile.admin.users.continue", "Continue"),
       destructive: true,

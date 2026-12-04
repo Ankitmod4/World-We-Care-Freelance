@@ -7,6 +7,7 @@ import {
   updateCampaign,
   type CampaignWriteInput,
 } from "@/lib/campaigns-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function PATCH(
     return NextResponse.json({ ok: true, ...(await updateCampaign(id, body)) });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Save failed" },
+      { error: publicError(err, "Save failed") },
       { status: 400 },
     );
   }

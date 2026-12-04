@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { startBroadcast } from "@/lib/live-streams";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function POST(
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't start the broadcast." },
+      { error: publicError(err, "Couldn't start the broadcast.") },
       { status: 400 },
     );
   }

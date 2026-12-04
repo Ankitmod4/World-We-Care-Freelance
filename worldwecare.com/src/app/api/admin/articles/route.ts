@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createArticle, listArticles, type ArticleStatusValue } from "@/lib/articles-admin";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -14,8 +16,8 @@ export async function GET(request: NextRequest) {
       q: sp.get("q") ?? undefined,
       status: status ?? "ALL",
       categoryId: sp.get("categoryId") ?? undefined,
-      page: Number(sp.get("page")) || 1,
-      perPage: Number(sp.get("perPage")) || 20,
+      page: pageParam(sp) ?? 1,
+      perPage: sizeParam(sp, "perPage") ?? 20,
     }),
   );
 }
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, id: article.id, slug: article.slug }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Create failed" },
+      { error: publicError(err, "Create failed") },
       { status: 400 },
     );
   }

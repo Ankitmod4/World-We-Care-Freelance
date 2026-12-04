@@ -5,6 +5,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { listStrings, markReviewed, saveTranslation } from "@/lib/translations-admin";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +24,8 @@ export async function GET(request: NextRequest) {
       q: sp.get("q") ?? undefined,
       // "app" = the mobile app's strings (keys `mobile.*`, context `mobile:*`).
       scope: (["web", "app"] as const).find((v) => v === sp.get("scope")) ?? "all",
-      take: Number(sp.get("take")) || undefined,
-      skip: Number(sp.get("skip")) || undefined,
+      take: sizeParam(sp, "take"),
+      skip: pageParam(sp, "skip"),
     }),
   );
 }
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not save." },
+      { error: publicError(err, "Could not save.") },
       { status: 400 },
     );
   }

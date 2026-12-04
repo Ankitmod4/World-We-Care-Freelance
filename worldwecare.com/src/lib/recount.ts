@@ -270,6 +270,69 @@ const SPECS: Spec[] = [
     write: (id, value) => prisma.place.update({ where: { id }, data: { saveCount: value } }),
   },
 
+  {
+    counter: "User.followerCount",
+    parents: (ids) =>
+      prisma.user.findMany({ where: ids ? { id: { in: ids } } : {}, select: { id: true, followerCount: true } })
+        .then((r) => r.map((u) => ({ id: u.id, value: u.followerCount }))),
+    tally: (ids) =>
+      prisma.userFollow.groupBy({ by: ["followingId"], where: scope("followingId", ids), _count: { _all: true } })
+        .then((r) => toMap(r, "followingId")),
+    write: (id, value) => prisma.user.update({ where: { id }, data: { followerCount: value } }),
+  },
+
+  /* reactions and comments */
+  {
+    counter: "PostComment.likeCount",
+    parents: (ids) =>
+      prisma.postComment.findMany({ where: ids ? { id: { in: ids } } : {}, select: { id: true, likeCount: true } })
+        .then((r) => r.map((x) => ({ id: x.id, value: x.likeCount }))),
+    tally: (ids) =>
+      prisma.postCommentReaction.groupBy({ by: ["commentId"], where: scope("commentId", ids), _count: { _all: true } })
+        .then((r) => toMap(r, "commentId")),
+    write: (id, value) => prisma.postComment.update({ where: { id }, data: { likeCount: value } }),
+  },
+  {
+    counter: "GratitudeEntry.commentCount",
+    parents: (ids) =>
+      prisma.gratitudeEntry.findMany({ where: ids ? { id: { in: ids } } : {}, select: { id: true, commentCount: true } })
+        .then((r) => r.map((x) => ({ id: x.id, value: x.commentCount }))),
+    tally: (ids) =>
+      prisma.gratitudeComment.groupBy({ by: ["entryId"], where: scope("entryId", ids), _count: { _all: true } })
+        .then((r) => toMap(r, "entryId")),
+    write: (id, value) => prisma.gratitudeEntry.update({ where: { id }, data: { commentCount: value } }),
+  },
+  {
+    counter: "GratitudeComment.likeCount",
+    parents: (ids) =>
+      prisma.gratitudeComment.findMany({ where: ids ? { id: { in: ids } } : {}, select: { id: true, likeCount: true } })
+        .then((r) => r.map((x) => ({ id: x.id, value: x.likeCount }))),
+    tally: (ids) =>
+      prisma.gratitudeCommentReaction.groupBy({ by: ["commentId"], where: scope("commentId", ids), _count: { _all: true } })
+        .then((r) => toMap(r, "commentId")),
+    write: (id, value) => prisma.gratitudeComment.update({ where: { id }, data: { likeCount: value } }),
+  },
+  {
+    counter: "Petition.reactionCount",
+    parents: (ids) =>
+      prisma.petition.findMany({ where: ids ? { id: { in: ids } } : {}, select: { id: true, reactionCount: true } })
+        .then((r) => r.map((x) => ({ id: x.id, value: x.reactionCount }))),
+    tally: (ids) =>
+      prisma.petitionReaction.groupBy({ by: ["petitionId"], where: scope("petitionId", ids), _count: { _all: true } })
+        .then((r) => toMap(r, "petitionId")),
+    write: (id, value) => prisma.petition.update({ where: { id }, data: { reactionCount: value } }),
+  },
+  {
+    counter: "TownHero.heartCount",
+    parents: (ids) =>
+      prisma.townHero.findMany({ where: ids ? { id: { in: ids } } : {}, select: { id: true, heartCount: true } })
+        .then((r) => r.map((x) => ({ id: x.id, value: x.heartCount }))),
+    tally: (ids) =>
+      prisma.townHeroHeart.groupBy({ by: ["heroId"], where: scope("heroId", ids), _count: { _all: true } })
+        .then((r) => toMap(r, "heroId")),
+    write: (id, value) => prisma.townHero.update({ where: { id }, data: { heartCount: value } }),
+  },
+
   /* chatrooms */
   {
     // ACTIVE only: PENDING is a join request and BANNED is not a member.

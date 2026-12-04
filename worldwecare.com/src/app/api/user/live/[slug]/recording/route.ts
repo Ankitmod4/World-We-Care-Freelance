@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { setRecording } from "@/lib/live-streams";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function POST(
     return NextResponse.json(await setRecording(slug, auth.id, b.wanted === true));
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't change that." },
+      { error: publicError(err, "Couldn't change that.") },
       { status: 400 },
     );
   }

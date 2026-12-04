@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { listPosts, type PostStatusFilter } from "@/lib/posts-admin";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 const STATUSES = new Set<PostStatusFilter>([
   "all",
@@ -23,8 +24,8 @@ export async function GET(request: NextRequest) {
   const q = params.get("q") ?? "";
   const statusRaw = (params.get("status") ?? "all") as PostStatusFilter;
   const status = STATUSES.has(statusRaw) ? statusRaw : "all";
-  const page = Number.parseInt(params.get("page") ?? "1", 10);
-  const perPage = Number.parseInt(params.get("perPage") ?? "25", 10);
+  const page = pageParam(params) ?? 1;
+  const perPage = sizeParam(params, "perPage") ?? 25;
   const authorId = params.get("authorId") ?? undefined;
   const countryId = params.get("countryId") ?? undefined;
   const onlyFeatured = params.get("featured") === "1";

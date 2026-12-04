@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { addGratitudeComment, listGratitudeComments } from "@/lib/gratitude-comments";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "comment");
+  if (slow) return slow;
   const { id } = await params;
 
   const b = (await request.json().catch(() => ({}))) as {
@@ -48,7 +52,7 @@ export async function POST(
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't post that." },
+      { error: publicError(err, "Couldn't post that.") },
       { status: 400 },
     );
   }

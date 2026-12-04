@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createCauseCategory, listCauseCategories } from "@/lib/cause-categories-admin";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ ok: true, id: cat.id }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Create failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Create failed") }, { status: 400 });
   }
 }

@@ -6,6 +6,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createCountry, listCountries } from "@/lib/geography-admin";
+import { publicError } from "@/lib/public-error";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -19,8 +21,8 @@ export async function GET(request: NextRequest) {
     regionId: params.get("regionId") ?? undefined,
     subRegionId: params.get("subRegionId") ?? undefined,
     status,
-    page: Number.parseInt(params.get("page") ?? "1", 10),
-    perPage: Number.parseInt(params.get("perPage") ?? "50", 10),
+    page: pageParam(params) ?? 1,
+    perPage: sizeParam(params, "perPage") ?? 50,
   });
   return NextResponse.json(result);
 }
@@ -54,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Create failed" },
+      { error: publicError(err, "Create failed") },
       { status: 400 },
     );
   }

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { removeBannedWord } from "@/lib/banned-words";
+import { publicError } from "@/lib/public-error";
 
 export async function DELETE(
   request: NextRequest,
@@ -14,6 +15,6 @@ export async function DELETE(
     await removeBannedWord(id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Delete failed" }, { status: 400 });
+    return NextResponse.json({ error: publicError(err, "Delete failed") }, { status: 400 });
   }
 }

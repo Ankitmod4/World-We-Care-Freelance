@@ -22,6 +22,7 @@ import { getSessionUser } from "@/lib/user-auth";
 import { requestEmailChange } from "@/lib/account";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { appBaseUrl } from "@/lib/app-url";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't do that" },
+      { error: publicError(err, "Couldn't do that") },
       { status: 400 },
     );
   }

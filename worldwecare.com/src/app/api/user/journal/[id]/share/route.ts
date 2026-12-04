@@ -8,10 +8,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { shareEntry, JournalRefused } from "@/lib/journal";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "post");
+  if (slow) return slow;
   const { id } = await params;
   const b = (await request.json().catch(() => ({}))) as { isAnonymous?: unknown };
   try {

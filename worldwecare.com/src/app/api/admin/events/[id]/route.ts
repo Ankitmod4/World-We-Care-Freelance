@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { deleteEvent, getAdminEvent, updateEvent, type EventWriteInput } from "@/lib/events";
+import { publicError } from "@/lib/public-error";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin(request);
@@ -21,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     await updateEvent(id, body);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Update failed";
+    const msg = publicError(err, "Update failed");
     return NextResponse.json({ error: msg }, { status: msg === "Event not found" ? 404 : 400 });
   }
 }

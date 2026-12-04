@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
+import { publicError } from "@/lib/public-error";
 
 const dateOf = (value: unknown) => {
   const raw = String(value ?? "");
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
       ? await prisma.dailyQuote.create({ data: { body, attribution: String(input.attribution ?? "").trim() || null, displayDate, isActive: input.isActive !== false } })
       : await prisma.dailyQuestion.create({ data: { body, displayDate, isActive: input.isActive !== false } });
     return NextResponse.json({ item }, { status: 201 });
-  } catch (err) { return NextResponse.json({ error: err instanceof Error ? err.message : "This date already has content." }, { status: 400 }); }
+  } catch (err) { return NextResponse.json({ error: publicError(err, "This date already has content.") }, { status: 400 }); }
 }
 
 export async function PUT(request: NextRequest) {

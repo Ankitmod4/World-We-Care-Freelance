@@ -21,10 +21,11 @@ import { confirmError, emailError, passwordError } from "./signup-rules";
 import { consumeToken, sendEmailChangeEmail } from "./verification";
 import { deletePost, postImageUrls } from "./posts-write";
 import { discardVideo } from "./video-status";
-import { deleteMediaByUrls, extractLocalImageUrls } from "./media";
+import { deleteMediaByUrls, deleteUnusedFilesOf, extractLocalImageUrls } from "./media";
 import { THEMES, parseAppearanceMode, parseTone } from "./theming";
 import { recountCounters } from "./recount";
 import { removeAllPushTokens } from "./push";
+import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 
 /* ── email ───────────────────────────────────────────────────── */
 
@@ -279,9 +280,9 @@ export interface DeleteAccountResult {
  *
  * The schema was built so that hard-deleting a user does NOT take
  * their content with it: `Post.authorId` and friends are
- * `onDelete: SetNull`, which would leave a feed full of authorless
- * posts. That is the right default for an admin removing an account,
- * and the wrong one for a person exercising their own erasure.
+ * `onDelete: SetNull`, which would leave a feed full of posts still
+ * carrying the person's name. So staff deleting a member come through
+ * here too, not just members deleting themselves.
  *
  * So the content is removed explicitly, in dependency order, before
  * the row goes. The split is deliberate:
@@ -291,11 +292,16 @@ export interface DeleteAccountResult {
  *   and every uploaded file behind them.
  *
  *   DETACHED — contributions to shared resources: a place they
- *   submitted, an event they hosted, a report they filed. Deleting a
- *   food bank listing because the person who told us about it left
- *   would punish everyone who still needs it. Those keep the display
- *   snapshot the loose-FK convention already stores, and lose the
- *   link to the person.
+ *   submitted, an event they hosted, a petition they started, a report
+ *   they filed. Deleting a food bank listing because the person who told
+ *   us about it left would punish everyone who still needs it. Those
+ *   lose the link to the person, and their name and photo.
+ *
+ *   KEPT, for now — anything with an open report, hidden from everyone
+ *   but the moderators. Leaving must not be a way out of one. See
+ *   lib/evidence.
+ *
+ *   KEPT — donations and payouts. They are financial records.
  *
  * Anything not in either list is cascaded by the database.
  */
@@ -333,6 +339,13 @@ async function deleteCommentsAndRecount(userId: string): Promise<{ count: number
       .then((r) => uniq(r.map((x) => x.clipId)))
       .catch(() => [] as string[]),
   ]);
+
+  // What was reported is copied into the report first. Deleting a
+  // comment takes its replies, so those are included.
+  const mineOrUnderMine = { OR: [{ authorId: userId }, { parent: { authorId: userId } }] };
+  await keepOriginalWords("POST_COMMENT", await prisma.postComment.findMany({ where: { authorId: userId } }), "deleted");
+  await keepOriginalWords("ARTICLE_COMMENT", await prisma.articleComment.findMany({ where: mineOrUnderMine }), "deleted");
+  await keepOriginalWords("CLIP_COMMENT", await prisma.clipComment.findMany({ where: mineOrUnderMine }), "deleted");
 
   const comments = await prisma.postComment.deleteMany({ where: { authorId: userId } });
   await Promise.all(
@@ -385,52 +398,36 @@ async function deleteCommentsAndRecount(userId: string): Promise<{ count: number
   return { count: comments.count };
 }
 
+/**
+ * "Sam Lee commented on your post", with the comment quoted below it, in
+ * other people's bells. Those rows hold a name and no id, so they are
+ * only removed when no other member's name could be the one meant.
+ * Call it once the account is gone.
+ */
+async function forgetInNotifications(displayName: string): Promise<void> {
+  const name = displayName.trim();
+  if (!name) return;
+  // LIKE wildcards, which Prisma passes straight through.
+  const like = `${name} `.replace(/[\\%_]/g, "\\$&");
+  const namesake = await prisma.user.count({
+    where: { OR: [{ displayName: name }, { displayName: { startsWith: like } }] },
+  });
+  if (namesake) return;
+  const rows = await prisma.userNotification.findMany({
+    where: { title: { startsWith: like } },
+    select: { id: true, title: true },
+  });
+  const ids = rows.filter((n) => n.title.startsWith(`${name} `)).map((n) => n.id);
+  if (ids.length) await prisma.userNotification.deleteMany({ where: { id: { in: ids } } });
+}
+
+/** The name left on an event or petition whose creator has gone. */
+const FORMER_MEMBER = "A former member";
+
 export async function deleteAccount(userId: string): Promise<DeleteAccountResult> {
-  // 1. Posts, one at a time, through the same path the delete button
-  //    uses — so the media and video assets go too, with the same
-  //    ownership checks. Slower than a deleteMany, and the only way
-  //    the files on disk actually leave.
-  const posts = await prisma.post.findMany({
-    where: { authorId: userId },
-    select: { id: true },
-  });
-  for (const p of posts) {
-    await deletePost(userId, p.id).catch(() => {});
-  }
-
-  // 2. Comments they left on other people's posts, articles and
-  //    clips. Each parent carries a cached commentCount, so every one
-  //    that loses a comment here has to be recounted — a deleteMany
-  //    does not touch them, and a count that says 4 above a thread of
-  //    2 is the drift the rest of the codebase recounts to avoid.
-  const comments = await deleteCommentsAndRecount(userId);
-
-  // 3. Their gratitude entries.
-  const gratitude = await prisma.gratitudeEntry.deleteMany({ where: { authorId: userId } });
-
-  // 4. Conversations. Their own messages go; the other person's stay
-  //    in their own inbox, which is theirs and not ours to delete.
-  const messages = await prisma.directMessage.deleteMany({ where: { senderId: userId } });
-  await prisma.conversationParticipant.deleteMany({ where: { userId } }).catch(() => {});
-
-  // 5. Chatroom messages.
-  const chatMessages = await prisma.chatMessage.deleteMany({ where: { authorId: userId } });
-  await prisma.chatMembership.deleteMany({ where: { userId } }).catch(() => {});
-
-  // 6. Clips and the files behind them. `discardVideo` owns the
-  //    knowledge of which files an asset has and re-checks ownership,
-  //    so it is the only thing that should be deleting them.
-  const clipRows = await prisma.videoAsset.findMany({
-    where: { ownerId: userId },
-    select: { id: true },
-  });
-  for (const v of clipRows) {
-    await discardVideo(v.id, { id: userId, isAdmin: false }).catch(() => {});
-  }
-
-  // 6a. WHOSE COUNTERS THIS DELETION IS ABOUT TO BREAK.
+  // 0. WHOSE COUNTERS THIS DELETION IS ABOUT TO BREAK.
   //
-  //    Everything in step 7 — plus the PostLike / PostSave rows the
+  //    Everything below — plus the PostLike / PostSave rows the
   //    User cascade takes in step 10 — belongs to OTHER PEOPLE'S
   //    posts, clips, rooms and campaigns. Deleting them silently left
   //    every one of those counters too high, forever. This was the one
@@ -449,6 +446,18 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
 
   await Promise.all(
     [
+      prisma.userFollow.findMany({ where: { followerId: userId }, select: { followingId: true } })
+        .then((r) => note("User", r.map((x) => x.followingId))),
+      prisma.gratitudeComment.findMany({ where: { authorId: userId }, select: { entryId: true } })
+        .then((r) => note("GratitudeEntry", r.map((x) => x.entryId))),
+      prisma.postCommentReaction.findMany({ where: { userId }, select: { commentId: true } })
+        .then((r) => note("PostComment", r.map((x) => x.commentId))),
+      prisma.gratitudeCommentReaction.findMany({ where: { userId }, select: { commentId: true } })
+        .then((r) => note("GratitudeComment", r.map((x) => x.commentId))),
+      prisma.petitionReaction.findMany({ where: { userId }, select: { petitionId: true } })
+        .then((r) => note("Petition", r.map((x) => x.petitionId))),
+      prisma.townHeroHeart.findMany({ where: { userId }, select: { heroId: true } })
+        .then((r) => note("TownHero", r.map((x) => x.heroId))),
       prisma.postLike.findMany({ where: { userId }, select: { postId: true } })
         .then((r) => note("Post", r.map((x) => x.postId))),
       prisma.postSave.findMany({ where: { userId }, select: { postId: true } })
@@ -486,12 +495,95 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     ].map((q) => q.catch(() => undefined)),
   );
 
+  // 1. Posts, one at a time, through the same path the delete button
+  //    uses — so the media and video assets go too, with the same
+  //    ownership checks. Slower than a deleteMany, and the only way
+  //    the files on disk actually leave.
+  const posts = await prisma.post.findMany({
+    where: { authorId: userId },
+    select: { id: true },
+  });
+  for (const p of posts) {
+    await deletePost(userId, p.id).catch(() => {});
+  }
+
+  // 2. Comments they left on other people's posts, articles and
+  //    clips. Each parent carries a cached commentCount, so every one
+  //    that loses a comment here has to be recounted — a deleteMany
+  //    does not touch them, and a count that says 4 above a thread of
+  //    2 is the drift the rest of the codebase recounts to avoid.
+  const comments = await deleteCommentsAndRecount(userId);
+
+  // 3. Their gratitude entries, and what they wrote under other
+  //    people's. Comments under either can carry an open report.
+  const gratitudeComments = { OR: [{ authorId: userId }, { parent: { authorId: userId } }, { entry: { authorId: userId } }] };
+  await keepOriginalWords(
+    "GRATITUDE_COMMENT",
+    await prisma.gratitudeComment.findMany({ where: gratitudeComments }),
+    "deleted",
+  );
+  await prisma.gratitudeComment.deleteMany({ where: { authorId: userId } });
+  const gratitude = await prisma.gratitudeEntry.deleteMany({ where: { authorId: userId } });
+
+  // 4. Conversations. Their own messages go; the other person's stay
+  //    in their own inbox, which is theirs and not ours to delete.
+  const messages = await prisma.directMessage.deleteMany({ where: { senderId: userId } });
+  await prisma.conversationParticipant.deleteMany({ where: { userId } }).catch(() => {});
+  // The other person's list shows a copy of the last message. Show the
+  // last one that is left, or drop the chat if nothing is.
+  const lastWasTheirs = await prisma.conversation.findMany({
+    where: { lastSenderId: userId },
+    select: {
+      id: true,
+      messages: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  });
+  for (const c of lastWasTheirs) {
+    const last = c.messages[0];
+    if (!last) await prisma.conversation.delete({ where: { id: c.id } }).catch(() => {});
+    else {
+      await prisma.conversation.update({
+        where: { id: c.id },
+        data: { lastMessageText: last.body.slice(0, 300) || "📷 Photo", lastMessageAt: last.createdAt, lastSenderId: last.senderId },
+      });
+    }
+  }
+
+  // 5. Chatroom messages. Reported ones are hidden, not deleted.
+  await prisma.chatMessage.updateMany({
+    where: { authorId: userId, reports: { some: { status: "OPEN" } } },
+    data: { status: "REMOVED", removedReason: AUTHOR_DELETED, isPinned: false },
+  });
+  const chatMessages = await prisma.chatMessage.deleteMany({
+    where: { authorId: userId, NOT: { reports: { some: { status: "OPEN" } } } },
+  });
+  await prisma.chatMembership.deleteMany({ where: { userId } }).catch(() => {});
+
+  // 6. Clips and the files behind them. `discardVideo` owns the
+  //    knowledge of which files an asset has and re-checks ownership,
+  //    so it is the only thing that should be deleting them.
+  const clipRows = await prisma.videoAsset.findMany({
+    where: { ownerId: userId },
+    select: { id: true },
+  });
+  // A reported post still needs its video.
+  const reportedPosts = await prisma.post.findMany({
+    where: { authorId: userId, removedReason: AUTHOR_DELETED },
+    select: { video: true },
+  });
+  const evidence = new Set(reportedPosts.map((p) => (p.video as { assetId?: string } | null)?.assetId));
+  for (const v of clipRows) {
+    if (evidence.has(v.id)) continue;
+    await discardVideo(v.id, { id: userId, isAdmin: false }).catch(() => {});
+  }
+
   // 7. Everything else they own outright, and every trace of who they
   //    followed, blocked, saved or supported.
   await Promise.all([
     prisma.userFollow.deleteMany({ where: { OR: [{ followerId: userId }, { followingId: userId }] } }),
     prisma.userBlock.deleteMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] } }),
-    prisma.userNotification.deleteMany({ where: { userId } }),
+    // Theirs, and "X followed you" in other people's.
+    prisma.userNotification.deleteMany({ where: { OR: [{ userId }, { actionUrl: `/u/${userId}` }] } }),
     prisma.placeSave.deleteMany({ where: { userId } }),
     prisma.placeFilterSet.deleteMany({ where: { userId } }),
     prisma.articleLike.deleteMany({ where: { userId } }),
@@ -503,13 +595,53 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     prisma.themeFollow.deleteMany({ where: { userId } }),
     prisma.gratitudeHeart.deleteMany({ where: { userId } }),
     prisma.chatMessageReaction.deleteMany({ where: { userId } }),
+    // A signature shows a name, a photo and a comment.
+    prisma.petitionSignature.deleteMany({ where: { userId } }),
+    prisma.petitionReaction.deleteMany({ where: { userId } }),
+    prisma.postCommentReaction.deleteMany({ where: { userId } }),
+    prisma.gratitudeCommentReaction.deleteMany({ where: { userId } }),
+    prisma.articleCommentLike.deleteMany({ where: { userId } }),
+    prisma.townHeroHeart.deleteMany({ where: { userId } }),
+    prisma.liveComment.deleteMany({ where: { authorUserId: userId } }),
+    prisma.liveStreamGrant.deleteMany({ where: { userId } }),
+    // No screen shows these any more, but the rows still exist.
+    prisma.confession.deleteMany({ where: { authorId: userId } }),
+    prisma.confessionComment.deleteMany({ where: { authorId: userId } }),
+    prisma.confessionSupport.deleteMany({ where: { userId } }),
+    prisma.confessionCommentReaction.deleteMany({ where: { userId } }),
   ].map((p) => p.catch(() => undefined)));
 
   // 8. Detach, don't delete — see the header.
   await Promise.all([
-    prisma.place.updateMany({ where: { submittedByUserId: userId }, data: { submittedByUserId: null } }),
-    prisma.event.updateMany({ where: { hostUserId: userId }, data: { hostUserId: null } }),
-    prisma.placeReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
+    prisma.place.updateMany({
+      where: { submittedByUserId: userId },
+      data: { submittedByUserId: null, submitterSnapshot: null },
+    }),
+    prisma.event.updateMany({
+      where: { hostUserId: userId },
+      data: { hostUserId: null, hostNameSnapshot: FORMER_MEMBER, hostAvatarSnapshot: null },
+    }),
+    prisma.petition.updateMany({
+      where: { creatorUserId: userId },
+      data: { creatorUserId: null, creatorNameSnapshot: FORMER_MEMBER, creatorAvatarSnapshot: null },
+    }),
+    prisma.campaign.updateMany({
+      where: { submittedByUserId: userId },
+      data: { submittedByUserId: null, submitterNameSnapshot: null, submitterAvatarSnapshot: null },
+    }),
+    prisma.townHero.updateMany({
+      where: { nominatedByUserId: userId },
+      data: { nominatedByUserId: null, nominatorSnapshot: null },
+    }),
+    prisma.liveStream.updateMany({
+      where: { ownerUserId: userId },
+      data: { ownerUserId: null, ownerNameSnapshot: FORMER_MEMBER, ownerAvatarSnapshot: null },
+    }),
+    prisma.placeReport.updateMany({
+      where: { reporterId: userId },
+      data: { reporterId: null, reporterSnapshot: null },
+    }),
+    prisma.contentCommentReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
     prisma.postReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
     prisma.chatMessageReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
   ].map((p) => p.catch(() => undefined)));
@@ -518,7 +650,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   //    steps above didn't already claim.
   const profile = await prisma.user.findUnique({
     where: { id: userId },
-    select: { avatarUrl: true, coverUrl: true },
+    select: { avatarUrl: true, coverUrl: true, email: true, pendingEmail: true, displayName: true },
   });
   await deleteMediaByUrls([profile?.avatarUrl, profile?.coverUrl], {
     ownerId: userId,
@@ -529,6 +661,25 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   await prisma.user.delete({ where: { id: userId } });
   // Device push tokens have no FK to User, so no cascade — remove them by hand.
   await removeAllPushTokens(userId);
+
+  // 10a. Their email address, where it was written down about them: the
+  //      log of emails sent, and "X joined" in every admin's bell.
+  const emails = [profile?.email, profile?.pendingEmail].filter((e): e is string => !!e);
+  await Promise.all(
+    [
+      prisma.emailLog.deleteMany({ where: { toEmail: { in: emails } } }),
+      prisma.adminNotification.deleteMany({
+        where: { OR: [{ actionUrl: { contains: userId } }, { message: { in: emails } }] },
+      }),
+    ].map((q) => q.catch(() => undefined)),
+  );
+
+  if (profile) await forgetInNotifications(profile.displayName).catch(() => undefined);
+
+  // 10b. Every other file they uploaded (photos sent in chats and
+  //      messages, mostly), unless something that stays still shows it:
+  //      a place's photo, a reported post.
+  await deleteUnusedFilesOf(userId).catch(() => undefined);
 
   // 11. Every child row is gone now, cascades included. Put the
   //     counters back. Best-effort on purpose: the account IS deleted

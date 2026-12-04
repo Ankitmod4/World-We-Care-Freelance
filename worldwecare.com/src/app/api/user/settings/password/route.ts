@@ -14,6 +14,7 @@ import { sendPasswordChangedEmail } from "@/lib/verification";
 import { logUserActivity } from "@/lib/user-activity";
 import { prisma } from "@/lib/db";
 import { appBaseUrl } from "@/lib/app-url";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Couldn't change it" },
+      { error: publicError(err, "Couldn't change it") },
       { status: 400 },
     );
   }

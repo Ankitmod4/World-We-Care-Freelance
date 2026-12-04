@@ -124,7 +124,7 @@ export default function DmThreadScreen() {
     if (!conversationId) return;
     const ok = await confirmAction({
       title: t("mobile.messages.declineConfirmTitle", "Decline {name}'s request?", { name }),
-      message: t("mobile.messages.declineConfirmMessage", "This deletes the conversation for both of you."),
+      message: t("mobile.messages.declineConfirmMessage", "The chat leaves your messages, and new ones from them stay hidden. They aren't told."),
       confirmText: t("mobile.messages.decline", "Decline"),
       destructive: true,
     });

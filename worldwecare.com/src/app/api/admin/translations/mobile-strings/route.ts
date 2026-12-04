@@ -23,6 +23,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { clearI18nCache } from "@/lib/i18n";
 import { syncMobileStrings } from "@/lib/i18n-mobile";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not save the strings." },
+      { error: publicError(err, "Could not save the strings.") },
       { status: 500 },
     );
   }

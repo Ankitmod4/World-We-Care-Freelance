@@ -14,6 +14,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { toggleLike } from "@/lib/posts-feed";
+import { publicError } from "@/lib/public-error";
+import { tooFast } from "@/lib/spam-guard";
 
 export async function POST(
   request: NextRequest,
@@ -21,13 +23,15 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "react");
+  if (slow) return slow;
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { type?: unknown };
   try {
     const res = await toggleLike(auth.id, id, auth.displayName, body.type);
     return NextResponse.json({ ok: true, ...res });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Like failed";
+    const msg = publicError(err, "Like failed");
     const status = msg === "Post not found" ? 404 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

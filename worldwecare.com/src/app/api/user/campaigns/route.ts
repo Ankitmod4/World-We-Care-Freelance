@@ -7,6 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listCampaigns, submitCampaign } from "@/lib/campaigns";
 import { categoryIdForSlug } from "@/lib/campaign-categories";
+import { pageParam, sizeParam } from "@/lib/query-params";
+import { tooFast } from "@/lib/spam-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +26,8 @@ export async function GET(request: NextRequest) {
       // dead end. Same rule as petitions.
       categoryId: await categoryIdForSlug(sp.get("category")),
       liveOnly: sp.get("live") === "1",
-      take: Number(sp.get("take")) || undefined,
-      page: Number(sp.get("page")) || undefined,
+      take: sizeParam(sp, "take"),
+      page: pageParam(sp),
     }),
   });
 }
@@ -33,6 +35,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
+  const slow = tooFast(auth.id, "submission");
+  if (slow) return slow;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "Expected a JSON object." }, { status: 400 });

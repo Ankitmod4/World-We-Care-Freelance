@@ -185,7 +185,11 @@ MediaMTX calls this for every publish or read request. It returns a bare **200 (
 - **ffmpeg/ffprobe** (`src/lib/ffmpeg.ts`, `src/lib/video.ts`) convert uploaded video. The binary is found in this order: `FFMPEG_PATH` env, then the managed install (`media.ffmpegPath`), then `FFMPEG_HOME`, then PATH. Admins can install a managed ffmpeg from an allow-listed URL, with SHA-256 verification.
 
 ### C.7 Link previews
-`GET /api/user/link-preview` (`src/lib/link-preview.ts#fetchLinkPreview`) fetches only http(s) URLs, with a short timeout and a response-size cap, and blocks localhost and private ranges (SSRF guard). It returns `{ title, description, image, siteName, ... }` built from `og:*`/`<title>` tags, or null.
+`GET /api/user/link-preview` (`src/lib/link-preview.ts#fetchLinkPreview`) fetches only http(s) URLs, with a short timeout and a response-size cap, and connects only to public addresses, checked after the DNS lookup and on every redirect.
+
+**Speed limits:** `src/lib/spam-guard.ts` holds how fast one member may post, comment, message, react, report, submit and upload. Past a limit the API answers 429 `{ error, retryAfter }`. The chatroom panic button has none.
+
+The link preview returns `{ title, description, image, siteName, ... }` built from `og:*`/`<title>` tags, or null.
 
 ### C.8 Embeds
 Library clips of kind EMBED store the pasted URL. `src/lib/embeds.ts` turns it into an allow-listed iframe src (YouTube, Vimeo, Spotify) at render time. Mobile needs its own player mapping.
@@ -288,7 +292,7 @@ No notifications are sent for confession moderation, confession comments, articl
 | Category | always `posts` | from the form |
 | Response | `{ ok: true, url, thumbUrl, width, height }` or 400 `{ ok:false, error }` | `{ ok, url, thumbUrl?, width?, height? }` |
 
-- **Allowed MIME:** `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `image/x-icon`, `image/vnd.microsoft.icon`. Anything else returns "Unsupported file type: <mime>".
+- **Allowed MIME:** `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `image/x-icon`, `image/vnd.microsoft.icon`. Members may upload only the first four. SVG and ICO are for staff, because an SVG can carry scripts; the server also sends `nosniff` on `/uploads` and a sandbox policy on `.svg` (`next.config.ts`). If nginx serves `/uploads` itself, set the same headers there.
 - **Size limit:** `storage.maxFileMB` (default 8 MB, admin range 1–1024). It is checked against the uploaded bytes.
 - **Variants** (`src/lib/image-variants.ts`): raster images are auto-rotated and re-encoded as WebP with the long edge ≤ **1600 px**. A **thumbnail** with long edge ≤ **480 px** is saved as `<stem>-thumb.webp`; `thumbUrlFor(url)` (`src/lib/image-urls.ts`) derives its URL: always `.webp`, none for SVG/GIF/ICO/AVIF, and optimistic (older uploads may have no thumbnail, so renderers fall back to the original on error). Inputs over **50 megapixels** are refused. SVG, GIF and ICO pass through unchanged.
 - **Mobile** (`Mobile/src/features/media/api/upload-api.ts`): `uploadImage` returns the URL; `uploadImageDetailed` returns `{ url, thumbUrl, width, height }`. Both refuse a MIME type outside the allow-list before uploading (`checkImage`, translated message); the picker asks iOS for a JPEG rendition so HEIC never reaches the server. ⚠️ `storage.maxFileMB` is not exposed to members, so the app cannot pre-check image size; the server's "File larger than N MB limit." is shown instead (Gaps 12). Posts allow at most **6** images (`MAX_IMAGES` in `src/lib/posts-write.ts`, mirrored by the post composer). `Mobile/src/lib/utils/media.ts` has `thumbUrlFor` / `mediaThumbUrl` (same rule as the server) for list rows and grids.

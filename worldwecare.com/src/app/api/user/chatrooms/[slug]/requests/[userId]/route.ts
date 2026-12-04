@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { decideJoinRequest } from "@/lib/chat-user";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(
   request: NextRequest,
@@ -21,7 +22,7 @@ export async function POST(
     await decideJoinRequest({ viewerId: auth.id, slug, userId, approve: b.action === "approve" });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed";
+    const msg = publicError(err);
     const status = msg === "Room not found" || msg === "Request not found" ? 404 : msg === "Moderators only" ? 403 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { deletePost, editPost } from "@/lib/posts-write";
 import { getPost } from "@/lib/posts-feed";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!post) return NextResponse.json({ error: "Post not found" }, { status: 404 });
     return NextResponse.json({ ok: true, post });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Edit failed";
+    const msg = publicError(err, "Edit failed");
     const status = msg === "Post not found" ? 404 : msg === "Not your post" ? 403 : 400;
     return NextResponse.json({ error: msg }, { status });
   }
@@ -54,7 +55,7 @@ export async function DELETE(
     await deletePost(auth.id, id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Delete failed";
+    const msg = publicError(err, "Delete failed");
     const status = msg === "Post not found" ? 404 : msg === "Not your post" ? 403 : 400;
     return NextResponse.json({ error: msg }, { status });
   }

@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/user-auth";
 import { listPublishedArticles, listReaderCategories } from "@/lib/articles";
+import { pageParam, sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
@@ -14,8 +15,8 @@ export async function GET(request: NextRequest) {
     listPublishedArticles({
       categorySlug: sp.get("category") ?? undefined,
       q: sp.get("q") ?? undefined,
-      page: Number(sp.get("page")) || 1,
-      perPage: Number(sp.get("perPage")) || 12,
+      page: pageParam(sp) ?? 1,
+      perPage: sizeParam(sp, "perPage") ?? 12,
     }),
     listReaderCategories(),
     getCurrentUser(),

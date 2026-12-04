@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { getBySlug } from "@/lib/live-streams";
 import { createComment, listComments, MAX_BODY, removedCommentIdsSince } from "@/lib/live-comments";
+import { sizeParam } from "@/lib/query-params";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export async function GET(
     viewerId: viewer.id,
     isOwner: stream.isMine,
     after: sp.get("after"),
-    limit: Number(sp.get("limit")) || undefined,
+    limit: sizeParam(sp, "limit"),
   });
   // Polling clients (no EventSource) pass back `removedSince` from the
   // previous response and get the ids removed since then.

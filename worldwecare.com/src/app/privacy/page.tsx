@@ -98,7 +98,7 @@ export default async function PrivacyPage() {
         <p>
           {t(
             "privacy.YourAccountAndIts",
-            "Your account and its content stay until you delete them. Deleting your account removes your profile and your posts. Some records — the fact that a moderation decision was made, for instance — are kept without your personal details attached, because removing them entirely would undermine the safety of everyone else.",
+            "Your account and its content stay until you delete them. Deleting your account removes your profile and your posts. Anything that has been reported is hidden, and kept for our moderators until they have looked at it. Some records — the fact that a moderation decision was made, for instance — are kept without your personal details attached, because removing them entirely would undermine the safety of everyone else.",
           )}
         </p>
       </Section>

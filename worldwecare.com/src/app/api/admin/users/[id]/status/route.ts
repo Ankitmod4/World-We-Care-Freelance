@@ -14,6 +14,7 @@ import {
   setActiveAdmin,
   unbanUserAdmin,
 } from "@/lib/users-admin";
+import { publicError } from "@/lib/public-error";
 
 const ACTIONS = new Set(["activate", "deactivate", "ban", "unban"] as const);
 
@@ -58,7 +59,7 @@ export async function POST(
     return NextResponse.json({ item: user });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Action failed" },
+      { error: publicError(err, "Action failed") },
       { status: 400 },
     );
   }

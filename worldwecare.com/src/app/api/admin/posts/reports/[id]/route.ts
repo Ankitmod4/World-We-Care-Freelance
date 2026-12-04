@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { resolveReport } from "@/lib/posts-admin";
+import { publicError } from "@/lib/public-error";
 
 export async function POST(
   request: NextRequest,
@@ -31,7 +32,7 @@ export async function POST(
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Action failed" },
+      { error: publicError(err, "Action failed") },
       { status: 400 },
     );
   }

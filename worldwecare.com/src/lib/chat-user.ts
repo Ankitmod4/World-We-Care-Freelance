@@ -26,6 +26,7 @@ import { createForAllAdmins } from "./admin-notifications";
 import { createManyUserNotifications, createUserNotification } from "./notifications";
 import { getMasker, type Masker } from "./banned-words";
 import { encodeCursor, newerThan, olderThan, parseCursor } from "./cursor";
+import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 
 export const CHAT_BODY_MAX = 2000;
 
@@ -798,10 +799,14 @@ export async function editOwnMessage(viewerId: string, messageId: string, body: 
   const trimmed = body.trim();
   if (!trimmed) throw new Error("Message can't be empty.");
   if (trimmed.length > CHAT_BODY_MAX) throw new Error("Message is too long.");
-  const m = await prisma.chatMessage.findUnique({ where: { id: messageId }, select: { authorId: true, status: true } });
+  const m = await prisma.chatMessage.findUnique({
+    where: { id: messageId },
+    select: { authorId: true, authorNameSnapshot: true, body: true, status: true },
+  });
   if (!m) throw new Error("Message not found");
   if (m.authorId !== viewerId) throw new Error("Not your message");
   if (m.status === "REMOVED") throw new Error("This message was removed.");
+  if (m.body !== trimmed) await keepOriginalWords("CHAT_MESSAGE", [{ ...m, id: messageId }], "edited");
   await prisma.chatMessage.update({ where: { id: messageId }, data: { body: trimmed, editedAt: new Date() } });
   const full = await prisma.chatMessage.findUnique({ where: { id: messageId }, include: MSG_INCLUDE });
   const mask = await getMasker();
@@ -815,8 +820,15 @@ export async function deleteOwnMessage(viewerId: string, messageId: string) {
   });
   if (!m) throw new Error("Message not found");
   if (m.authorId !== viewerId) throw new Error("Not your message");
+  // Reported, and nobody has looked yet: hidden instead. See lib/evidence.
+  const reported = await prisma.chatMessageReport.count({ where: { messageId, status: "OPEN" } });
   await prisma.$transaction([
-    prisma.chatMessage.delete({ where: { id: messageId } }),
+    reported
+      ? prisma.chatMessage.update({
+          where: { id: messageId },
+          data: { status: "REMOVED", removedReason: AUTHOR_DELETED, isPinned: false },
+        })
+      : prisma.chatMessage.delete({ where: { id: messageId } }),
     ...(m.status === "PUBLISHED"
       ? [prisma.chatRoom.update({ where: { id: m.roomId }, data: { messageCount: { decrement: 1 } } })]
       : []),

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listJournal, writeEntry, JournalRefused } from "@/lib/journal";
+import { sizeParam } from "@/lib/query-params";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(
     await listJournal(auth.id, {
       cursor: searchParams.get("cursor"),
-      limit: Number(searchParams.get("limit")) || undefined,
+      limit: sizeParam(searchParams, "limit"),
     }),
   );
 }

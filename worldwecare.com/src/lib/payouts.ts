@@ -15,6 +15,7 @@ import {
   balanceFor, formatCents, getPaymentSettings, isLiveMoney, isLivePayout, ledgerFor, splitFee,
   type PaymentSettings,
 } from "./payments";
+import { publicError } from "./public-error";
 export { balanceFor as balanceSummaryFor };
 
 export type MethodType = "PAYPAL" | "BANK" | "WISE" | "CHECK";
@@ -331,7 +332,7 @@ export async function requestPayout(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Couldn't create that request.",
+      error: publicError(err, "Couldn't create that request."),
     };
   }
 }
