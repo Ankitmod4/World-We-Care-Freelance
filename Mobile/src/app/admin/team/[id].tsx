@@ -117,7 +117,7 @@ export default function TeamMember() {
           <Avatar name={m.displayName} size={52} color={a.color} />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <View style={{ flexDirection: "row", gap: spacing.xs }}>
-              <StatusPill label={ROLE_LABEL[m.role] ?? m.role} color={a.strong} />
+              <StatusPill label={ROLE_LABEL[m.role] ?? m.role} color={a.color} />
               <StatusPill label={m.isActive ? t("mobile.admin.team.active", "Active") : t("mobile.admin.team.deactivated", "Deactivated")} color={m.isActive ? statusColors.success : statusColors.neutral} />
             </View>
             <AppText variant="caption" tone="muted">

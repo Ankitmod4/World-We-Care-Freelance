@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { CategoryChips, useCampaignCategories, useCampaigns } from "@/features/content";
+import { CategoryFilter, useCampaignCategories, useCampaigns } from "@/features/content";
 import { CampaignCard } from "@/features/content/components/CampaignCard";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { useCountryFilter } from "@/lib/country-filter";
@@ -47,7 +47,7 @@ export default function CampaignsScreen() {
         accessibilityLabel={t("mobile.campaigns.scopeA11y", "Which campaigns to show")}
       />
       <CountryFilter value={countryId} onChange={setCountryId} />
-      <CategoryChips options={options} value={category} onChange={setCategory} palette={a} />
+      <CategoryFilter options={options} value={category} onChange={setCategory} />
     </View>
   );
 

@@ -5,7 +5,7 @@
  */
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Emoji, Icon, type IconName } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { canLocate, distanceText, isMappable, openDirections, openResultsMap } from "../format";
@@ -119,6 +119,7 @@ export function MapPlaceSheet({ place: p, meta, showDistance, onOpen, onClose }:
 /** Shown where a map can't be drawn (e.g. an Android build without a Maps key). */
 export function MapFallback({ places, height, message }: { places: readonly PM.PlaceCard[]; height: number; message: string }) {
   const { spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const a = useArea("places");
   const t = useT();
   const pins = places.filter(isMappable);
@@ -133,7 +134,7 @@ export function MapFallback({ places, height, message }: { places: readonly PM.P
         borderRadius: radius.xl - 2,
         borderWidth: 1,
         borderColor: alpha(a.color, "40"),
-        backgroundColor: alpha(a.color, "0A"),
+        backgroundColor: tinted(a.color, "0A"),
       }}
     >
       <Emoji size="xl">🗺️</Emoji>

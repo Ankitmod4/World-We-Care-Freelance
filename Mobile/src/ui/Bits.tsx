@@ -4,7 +4,7 @@
  */
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, hitSlopFor, statusTextFor, useStatusColors, useTheme } from "@/theme";
+import { alpha, hitSlopFor, readableText, statusTextFor, usePageColor, useStatusColors, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 import { Icon, type IconName } from "./Icon";
@@ -21,8 +21,9 @@ export interface StatTileProps {
 }
 
 export function StatTile({ emoji, value, label, color, onPress, delta }: StatTileProps) {
-  const { colors, spacing, radius, typography, motion, tint } = useTheme();
+  const { colors, scheme, spacing, radius, typography, motion, tint } = useTheme();
   const status = useStatusColors();
+  const colored = usePageColor();
   const t = useT();
   const { fontScale } = useWindowDimensions();
   const deltaText = delta && delta > 0 ? `+${t.number(delta)}` : null;
@@ -44,13 +45,13 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
         paddingVertical: spacing.sm + spacing.xxs,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: alpha(color, tint.border),
+        borderColor: colored ? colors.border : alpha(color, tint.border),
         backgroundColor: colors.surface,
         transform: [{ scale: pressed ? motion.pressScale.button : 1 }],
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-        <Emoji size={18} color={color}>
+        <Emoji size={18} color={colored ? readableText(color, scheme) : color}>
           {emoji}
         </Emoji>
         <AppText style={[typography.stat, { flexShrink: 1, fontVariant: ["tabular-nums"] }]}>{value}</AppText>
@@ -71,7 +72,7 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
 export function StatusPill({ label, color, emoji }: { label: string; color: string; emoji?: string | null }) {
   const { spacing, radius, scheme, typography, tint } = useTheme();
   // statusColors.* fills are swapped for their readable text variant (AA in both schemes).
-  const text = statusTextFor(color, scheme);
+  const text = readableText(statusTextFor(color, scheme), scheme);
   return (
     <View
       style={{
@@ -135,6 +136,7 @@ export function SectionHeader({ title, actionLabel, onAction, color, emoji }: Se
 /* ── Divided group heading (§8): UPPERCASE 12 label in the colour, rule, muted count ── */
 export function GroupHeading({ label, count, color, emoji }: { label: string; count?: number; color: string; emoji?: string | null }) {
   const { colors, spacing } = useTheme();
+  const colored = usePageColor();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="header">
       {emoji ? (
@@ -142,7 +144,7 @@ export function GroupHeading({ label, count, color, emoji }: { label: string; co
           {emoji}
         </Emoji>
       ) : null}
-      <AppText variant="group" style={{ color, textTransform: "uppercase", flexShrink: 1 }}>
+      <AppText variant="group" style={{ color: colored ? colors.textMuted : color, textTransform: "uppercase", flexShrink: 1 }}>
         {label}
       </AppText>
       <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDmUnread } from "@/features/messages";
 import { useUnreadCount } from "@/features/notifications";
 import { useT } from "@/lib/i18n";
-import { useTheme } from "@/theme";
+import { pageArea, PageColorContext, pagePalette, useTheme } from "@/theme";
 import { Icon, type IconName } from "@/ui";
 
 function tabIcon(name: IconName) {
@@ -13,7 +13,7 @@ function tabIcon(name: IconName) {
 
 /** Main tabs. Each screen draws its own Design.md header. */
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const t = useT();
   const unread = useUnreadCount();
   const dmUnread = useDmUnread();
@@ -26,15 +26,21 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      screenOptions={{
-        // Every tab draws its own Design.md page header.
-        headerShown: false,
-        // Tall enough for icon + label on every platform (the default 49pt clips the label on web).
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 68 + insets.bottom, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 6) },
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarAllowFontScaling: false,
-        tabBarLabelStyle: { fontSize: labelSize, lineHeight: labelSize + 4, fontWeight: "600" },
+      screenLayout={({ route, children }) => <PageColorContext.Provider value={pageArea(route.name)}>{children}</PageColorContext.Provider>}
+      screenOptions={({ route }) => {
+        const area = pageArea(route.name);
+        const bar = area ? pagePalette(area, scheme) : colors;
+        return {
+          sceneStyle: { backgroundColor: area ? "transparent" : colors.ground },
+          // Every tab draws its own Design.md page header.
+          headerShown: false,
+          // Tall enough for icon + label on every platform (the default 49pt clips the label on web).
+          tabBarStyle: { backgroundColor: bar.surface, borderTopColor: bar.border, height: 68 + insets.bottom, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 6) },
+          tabBarActiveTintColor: bar.brand,
+          tabBarInactiveTintColor: bar.textMuted,
+          tabBarAllowFontScaling: false,
+          tabBarLabelStyle: { fontSize: labelSize, lineHeight: labelSize + 4, fontWeight: "600" },
+        };
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("mobile.tabs.feed", "Feed"), tabBarIcon: tabIcon("home") }} />

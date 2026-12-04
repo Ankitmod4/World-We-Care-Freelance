@@ -15,7 +15,7 @@ import { feedKeys, useGratitudeCategories } from "@/features/feed/hooks/use-feed
 import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
 import { Emoji, AppText, FormSection, GradientButton, Page, SegmentedControl, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
@@ -24,6 +24,7 @@ type MediaKind = "photo" | "video";
 
 export default function NewGratitudeScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const a = useArea("gratitude");
   const qc = useQueryClient();
@@ -140,7 +141,7 @@ export default function NewGratitudeScreen() {
         </StickyBar>
       }
     >
-      <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "14"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
+      <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: tinted(a.color, "14"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
         <Emoji size={18}>🛡️</Emoji>
         <AppText variant="caption" style={{ flex: 1 }}>
           {t(

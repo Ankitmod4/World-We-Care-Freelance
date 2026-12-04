@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { STREAK_KINDS, streakText, todayUtc, useProgress, useStartStreak, useUpdateStreak } from "@/features/progress";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
+import { useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Emoji, Card, Checkbox, Chip, DateTimeField, GradientButton, Icon, Page, StickyBar, TextField, dateToWallDay, toast, wallInputToDate, useTileMinWidth } from "@/ui";
 import type { Account } from "@/types/api-types";
 
@@ -16,6 +16,7 @@ function daysAgo(n: number): string {
 
 export default function StreakFormScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const tileMin = useTileMinWidth(116);
   const a = useArea("progress");
   const t = useT();
@@ -118,7 +119,7 @@ export default function StreakFormScreen() {
                     borderRadius: radius.lg,
                     borderWidth: active ? 2 : 1,
                     borderColor: active ? a.color : colors.border,
-                    backgroundColor: active ? alpha(a.color, "14") : colors.surface,
+                    backgroundColor: active ? tinted(a.color, "14") : colors.surface,
                     opacity: disabled ? 0.45 : 1,
                   }}
                 >

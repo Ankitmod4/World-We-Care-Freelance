@@ -84,7 +84,7 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
           <View style={{ flex: 1 }} />
           {support.on ? (
             <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
-              <StatusPill emoji="✓" label={t("mobile.campaigns.supportingPill", "Supporting")} color={a.strong} />
+              <StatusPill emoji="✓" label={t("mobile.campaigns.supportingPill", "Supporting")} color={a.color} />
             </View>
           ) : null}
           {c.finished || c.status !== "PUBLISHED" ? (

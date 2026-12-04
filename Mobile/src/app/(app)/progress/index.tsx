@@ -4,7 +4,7 @@ import { BADGE_GROUPS, badgeText, streakText, todayUtc, useProgress, useRemoveSt
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, areas, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, areas, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
 import {
   AppText,
   Emoji,
@@ -112,6 +112,7 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
 
 function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const a = useArea("progress");
   const t = useT();
   const earned = !!badge.earnedAt;
@@ -132,7 +133,7 @@ function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
         borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: earned ? alpha(a.color, "55") : colors.border,
-        backgroundColor: earned ? alpha(a.color, "12") : colors.surface,
+        backgroundColor: earned ? tinted(a.color, "12") : colors.surface,
         opacity: earned ? 1 : 0.6,
       }}
     >

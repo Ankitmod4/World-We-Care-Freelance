@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { FlatList, Modal, Pressable, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
@@ -29,6 +29,8 @@ export interface SelectFieldProps<T extends string> {
   /** Show a search box (long lists such as countries). */
   searchable?: boolean;
   disabled?: boolean;
+  /** Draws its own button in place of the labelled field. */
+  trigger?: (open: () => void) => ReactNode;
 }
 
 /** Dropdown for choosing one of several options in a form (Design.md §6). Opens a sheet. */
@@ -44,6 +46,7 @@ export function SelectField<T extends string>({
   hint,
   searchable,
   disabled,
+  trigger,
 }: SelectFieldProps<T>) {
   const { colors, spacing, radius } = useTheme();
   const t = useT();
@@ -68,45 +71,51 @@ export function SelectField<T extends string>({
 
   return (
     <View style={{ gap: spacing.xs + spacing.xxs }}>
-      <AppText variant="fieldLabel" tone="muted">
-        {label}
-      </AppText>
-      <Pressable
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
-        accessibilityHint={error ?? hint}
-        accessibilityState={{ disabled: !!disabled, expanded: open }}
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.sm,
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm,
-          borderWidth: 1.5,
-          borderRadius: radius.lg,
-          borderColor: error ? colors.danger : colors.border,
-          backgroundColor: colors.surfaceMuted,
-          opacity: disabled ? 0.55 : 1,
-        }}
-      >
-        {selected?.emoji ? <Emoji size="md">{selected.emoji}</Emoji> : null}
-        <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"}>
-          {selected?.label ?? placeholder}
-        </AppText>
-        <Icon name="expand-more" size={22} />
-      </Pressable>
-      {error ? (
-        <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite">
-          {error}
-        </AppText>
-      ) : hint ? (
-        <AppText variant="caption" tone="muted">
-          {hint}
-        </AppText>
-      ) : null}
+      {trigger ? (
+        trigger(() => setOpen(true))
+      ) : (
+        <>
+          <AppText variant="fieldLabel" tone="muted">
+            {label}
+          </AppText>
+          <Pressable
+            disabled={disabled}
+            onPress={() => setOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+            accessibilityHint={error ?? hint}
+            accessibilityState={{ disabled: !!disabled, expanded: open }}
+            style={{
+              minHeight: 52,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.sm,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm,
+              borderWidth: 1.5,
+              borderRadius: radius.lg,
+              borderColor: error ? colors.danger : colors.border,
+              backgroundColor: colors.surfaceMuted,
+              opacity: disabled ? 0.55 : 1,
+            }}
+          >
+            {selected?.emoji ? <Emoji size="md">{selected.emoji}</Emoji> : null}
+            <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"}>
+              {selected?.label ?? placeholder}
+            </AppText>
+            <Icon name="expand-more" size={22} />
+          </Pressable>
+          {error ? (
+            <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite">
+              {error}
+            </AppText>
+          ) : hint ? (
+            <AppText variant="caption" tone="muted">
+              {hint}
+            </AppText>
+          ) : null}
+        </>
+      )}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: wide ? "center" : "flex-end", alignItems: "center" }} onPress={close} accessible={false}>

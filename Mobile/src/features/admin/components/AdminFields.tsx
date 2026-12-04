@@ -10,7 +10,7 @@ import { pickImage, uploadImage } from "@/features/media";
 import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, useTheme } from "@/theme";
+import { alpha, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Checkbox, Icon, TextField, toast } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
@@ -35,6 +35,7 @@ export interface ImageFieldProps {
 /** Large dashed "Add a cover photo" box; Change / Remove pills once set (Design.md §10 media). */
 export function ImageField({ label, value, onChange, category, color, aspect = [16, 9], hint }: ImageFieldProps) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const [busy, setBusy] = useState(false);
   const src = mediaUrl(value);
@@ -67,7 +68,7 @@ export function ImageField({ label, value, onChange, category, color, aspect = [
           borderWidth: src ? 0 : 1.5,
           borderStyle: "dashed",
           borderColor: alpha(color, "66"),
-          backgroundColor: alpha(color, "0F"),
+          backgroundColor: tinted(color, "0F"),
           alignItems: "center",
           justifyContent: "center",
           gap: spacing.xs,

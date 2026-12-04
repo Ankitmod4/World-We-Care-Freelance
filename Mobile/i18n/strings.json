@@ -13245,8 +13245,8 @@
     "context": "mobile:src/features/content/components/CommentThread.tsx"
   },
   {
-    "key": "mobile.content.all",
-    "english": "All",
+    "key": "mobile.content.allCategories",
+    "english": "All categories",
     "context": "mobile:src/features/content/components/Cover.tsx"
   },
   {
@@ -13265,9 +13265,19 @@
     "context": "mobile:src/features/content/components/CommentThread.tsx"
   },
   {
+    "key": "mobile.content.categoryChosenA11y",
+    "english": "Category: {name}. Change",
+    "context": "mobile:src/features/content/components/Cover.tsx"
+  },
+  {
     "key": "mobile.content.chooseReaction",
     "english": "Choose a reaction",
     "context": "mobile:src/features/content/components/Reactions.tsx"
+  },
+  {
+    "key": "mobile.content.clearCategory",
+    "english": "Show all categories",
+    "context": "mobile:src/features/content/components/Cover.tsx"
   },
   {
     "key": "mobile.content.closeReactions",
@@ -13323,6 +13333,11 @@
     "key": "mobile.content.everywhere",
     "english": "Everywhere",
     "context": "mobile:src/features/content/components/CountryFilter.tsx"
+  },
+  {
+    "key": "mobile.content.exploreByCategory",
+    "english": "Explore by category",
+    "context": "mobile:src/features/content/components/Cover.tsx"
   },
   {
     "key": "mobile.content.featured",

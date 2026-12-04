@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
-import { statusColors, useTheme } from "@/theme";
+import { statusColors, useArtFill, useTheme } from "@/theme";
 import { AppText, Card, Emoji, StatusPill } from "@/ui";
 
 /** Status → colour for every admin status value. */
@@ -100,6 +100,7 @@ export interface AdminRowProps {
 /** List row card: thumbnail (or gradient art + emoji), title, lines, status pill. */
 export const AdminRow = memo(function AdminRow({ title, subtitle, meta, status, pills, imageUrl, emoji, gradient, onPress, actions }: AdminRowProps) {
   const { colors, spacing, radius } = useTheme();
+  const artFill = useArtFill();
   useT(); // re-render (and re-translate status labels) when the app language changes
   // The small "-thumb" upload first; the full image if it has none (older uploads).
   const [failed, setFailed] = useState<string | null>(null);
@@ -121,7 +122,7 @@ export const AdminRow = memo(function AdminRow({ title, subtitle, meta, status, 
               onError={thumb && thumb !== full ? () => setFailed(imageUrl ?? null) : undefined}
             />
           ) : (
-            <LinearGradient colors={[gradient[0], gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, { alignItems: "center", justifyContent: "center" }]}>
+            <LinearGradient colors={artFill(gradient)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, { alignItems: "center", justifyContent: "center" }]}>
               <Emoji size={28} color={colors.onHero}>
                 {emoji ?? "✨"}
               </Emoji>

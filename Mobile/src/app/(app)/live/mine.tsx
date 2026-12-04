@@ -11,12 +11,13 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { LiveCard, liveApi, liveKeys, useMyStreams } from "@/features/live";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, Icon, LoadingView, PageList, StatTile, toast } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 export default function MyStreamsScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const a = useArea("live");
   const qc = useQueryClient();
@@ -70,7 +71,7 @@ export default function MyStreamsScreen() {
             </View>
           ) : null}
           {blocked ? (
-            <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
+            <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: tinted(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
               <Icon name="info-outline" size={18} color={a.text} />
               <AppText variant="caption" style={{ flex: 1, color: colors.text }}>
                 {t.server(blocked)}

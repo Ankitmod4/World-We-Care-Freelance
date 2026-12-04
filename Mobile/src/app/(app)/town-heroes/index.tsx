@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
-import { CategoryChips } from "@/features/content";
+import { CategoryFilter } from "@/features/content";
 import { HeroCard, HeroTile, useHeroCategories, useHeroes, useHeroHighlights } from "@/features/heroes";
 import { countryLabel, useDebounced } from "@/features/places";
 import { useCountryFilter } from "@/lib/country-filter";
@@ -46,11 +46,10 @@ export default function TownHeroesScreen() {
   const controls = (
     <View style={{ gap: spacing.md }}>
       <SearchField value={search} onChangeText={setSearch} label={t("mobile.heroes.searchLabel", "Search town heroes")} placeholder={t("mobile.heroes.searchPlaceholder", "Search by name or town")} returnKeyType="search" />
-      <CategoryChips
+      <CategoryFilter
         options={(cats.data ?? []).map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: c.publicCount || undefined }))}
         value={category}
         onChange={setCategory}
-        palette={a}
       />
     </View>
   );

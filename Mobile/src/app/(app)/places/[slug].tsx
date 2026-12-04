@@ -29,7 +29,7 @@ import {
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Card, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, type IconName, useTileMinWidth } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
@@ -40,7 +40,8 @@ function sharePlace(p: PM.PlaceDetail) {
 
 /** Big contact tile: icon disc, label, detail line. */
 function ContactTile({ icon, label, detail, onPress, color }: { icon: IconName; label: string; detail?: string; onPress: () => void; color: string }) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const tileMin = useTileMinWidth(140);
   const t = useT();
   return (
@@ -60,7 +61,7 @@ function ContactTile({ icon, label, detail, onPress, color }: { icon: IconName; 
         borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: pressed ? alpha(color, "AA") : alpha(color, "40"),
-        backgroundColor: alpha(color, "0D"),
+        backgroundColor: tinted(color, "0D"),
         transform: [{ scale: pressed ? 0.97 : 1 }],
       })}
     >

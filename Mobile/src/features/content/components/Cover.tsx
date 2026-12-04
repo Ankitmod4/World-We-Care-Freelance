@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { useT } from "@/lib/i18n";
 import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
 import { useTheme, type AreaPalette } from "@/theme";
-import { ArtCover, Chip } from "@/ui";
+import { AppText, ArtCover, Emoji, Icon, IconButton, SelectField } from "@/ui";
 
 export interface CoverProps {
   uri: string | null | undefined;
@@ -74,27 +74,51 @@ export interface CategoryOption {
   count?: number;
 }
 
-/** "All + categories" chip row, wrapping onto new lines (Design.md §6). `value` is the category slug ("" = all). */
-export function CategoryChips({ options, value, onChange, palette }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; palette: { color: string; strong: string; text: string } }) {
-  const { spacing } = useTheme();
+/** "Explore by category" button that opens the list of categories. `value` is the category slug ("" = all). */
+export function CategoryFilter({ options, value, onChange }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void }) {
+  const { colors, spacing, radius, motion } = useTheme();
   const t = useT();
   if (!options.length) return null;
+  const chosen = options.find((c) => c.slug === value);
+  const label = t("mobile.content.exploreByCategory", "Explore by category");
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingVertical: spacing.xxs }}>
-      <Chip label={t("mobile.content.all", "All")} active={!value} onPress={() => onChange("")} color={palette.color} activeColor={palette.strong} textColor={palette.text} />
-      {options.map((c) => (
-        <Chip
-          key={c.slug}
-          label={c.name}
-          emoji={c.emoji ?? undefined}
-          count={c.count ? c.count : undefined}
-          active={value === c.slug}
-          onPress={() => onChange(value === c.slug ? "" : c.slug)}
-          color={palette.color}
-          activeColor={palette.strong}
-          textColor={palette.text}
-        />
-      ))}
-    </View>
+    <SelectField
+      label={label}
+      value={value}
+      options={options.map((c) => ({ value: c.slug, label: c.count ? `${c.name} (${t.number(c.count)})` : c.name, emoji: c.emoji }))}
+      onChange={onChange}
+      onClear={() => onChange("")}
+      clearLabel={t("mobile.content.allCategories", "All categories")}
+      trigger={(open) => (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
+          <Pressable
+            onPress={open}
+            accessibilityRole="button"
+            accessibilityLabel={chosen ? t("mobile.content.categoryChosenA11y", "Category: {name}. Change", { name: chosen.name }) : label}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.sm,
+              maxWidth: "100%",
+              minHeight: 44,
+              paddingHorizontal: spacing.lg,
+              paddingVertical: spacing.xs,
+              borderRadius: radius.pill,
+              borderWidth: 1,
+              borderColor: colors.borderStrong,
+              backgroundColor: colors.surface,
+              transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
+            })}
+          >
+            {chosen?.emoji ? <Emoji size={18}>{chosen.emoji}</Emoji> : <Icon name="tune" size={18} color={colors.text} />}
+            <AppText variant="label" style={{ flexShrink: 1 }}>
+              {chosen?.name ?? label}
+            </AppText>
+            <Icon name="expand-more" size={20} color={colors.textMuted} />
+          </Pressable>
+          {chosen ? <IconButton icon="close" label={t("mobile.content.clearCategory", "Show all categories")} onPress={() => onChange("")} /> : null}
+        </View>
+      )}
+    />
   );
 }

@@ -135,7 +135,7 @@ export function PetitionCard({ petition: p, onPress }: PetitionCardProps) {
           <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
             {t("mobile.petitions.byCreator", "by {name}", { name: p.creatorName })}
           </AppText>
-          {p.isMine ? <StatusPill label={t("mobile.petitions.yours", "Yours")} color={a.strong} /> : null}
+          {p.isMine ? <StatusPill label={t("mobile.petitions.yours", "Yours")} color={a.color} /> : null}
           {p.reactionCount > 0 ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
               <Icon name="favorite" size={14} color={a.text} />

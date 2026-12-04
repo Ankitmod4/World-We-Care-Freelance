@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { useArea, useTheme } from "@/theme";
+import { useArea, useArtFill, useTheme } from "@/theme";
 import { AppText, Avatar, Icon } from "@/ui";
 
 export interface ProfileCardProps {
@@ -33,6 +33,7 @@ const DOTS: readonly { top: `${number}%`; left: `${number}%`; s: number }[] = [
  */
 export function ProfileCard({ name, avatarUrl, coverUrl, bio, location, createdAt, actions }: ProfileCardProps) {
   const { colors, spacing, radius } = useTheme();
+  const artFill = useArtFill();
   const a = useArea("profile");
   const t = useT();
   const cover = mediaUrl(coverUrl);
@@ -44,7 +45,7 @@ export function ProfileCard({ name, avatarUrl, coverUrl, bio, location, createdA
         {cover ? (
           <Image source={cover} style={{ flex: 1 }} contentFit="cover" cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
         ) : (
-          <LinearGradient colors={[a.color, a.second]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
+          <LinearGradient colors={artFill([a.color, a.second])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
             <View pointerEvents="none" style={{ flex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {DOTS.map((d, i) => (
                 <View

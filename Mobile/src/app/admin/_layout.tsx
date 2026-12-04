@@ -6,8 +6,8 @@ import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { AdminLogin } from "@/features/admin/components/AdminLogin";
 import { useAdminSession } from "@/features/admin";
-import { useTheme } from "@/theme";
-import { LoadingView } from "@/ui";
+import { pageArea, useTheme } from "@/theme";
+import { ColoredPage, LoadingView } from "@/ui";
 
 export default function AdminLayout() {
   const { colors } = useTheme();
@@ -21,5 +21,10 @@ export default function AdminLayout() {
   if (status === "unknown" || status === "checking") return <LoadingView />;
   if (status !== "signedIn") return <AdminLogin />;
 
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }} />;
+  return (
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}
+      screenLayout={({ route, children }) => <ColoredPage area={pageArea(`admin/${route.name}`)}>{children}</ColoredPage>}
+    />
+  );
 }

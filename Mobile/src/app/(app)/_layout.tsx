@@ -13,7 +13,8 @@ import { View } from "react-native";
 import { Stack } from "expo-router";
 import { hasTopBar, WithTopBar } from "@/features/menu";
 import { PushPrimer, usePushNotifications } from "@/features/notifications";
-import { useTheme } from "@/theme";
+import { pageArea, useTheme } from "@/theme";
+import { ColoredPage } from "@/ui";
 
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
@@ -24,7 +25,7 @@ export default function AppLayout() {
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}
-        screenLayout={({ route, children }) => (hasTopBar(route.name) ? <WithTopBar>{children}</WithTopBar> : children)}
+        screenLayout={({ route, children }) => (hasTopBar(route.name) ? <WithTopBar route={route.name}>{children}</WithTopBar> : <ColoredPage area={pageArea(route.name)}>{children}</ColoredPage>)}
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="menu" options={{ animation: "slide_from_left" }} />

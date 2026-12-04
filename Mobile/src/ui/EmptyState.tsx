@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { alpha, useTheme } from "@/theme";
+import { alpha, useTheme, useTintedFill } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { IconBadge } from "./IconBadge";
@@ -21,6 +21,7 @@ export interface EmptyStateProps {
 /** Dashed, warm empty state with one next step (Design.md §9). */
 export function EmptyState({ emoji, title, message, color, actionLabel, onAction, children }: EmptyStateProps) {
   const { spacing, radius, typography, tint } = useTheme();
+  const tintedFill = useTintedFill();
   return (
     <View
       style={{
@@ -32,7 +33,7 @@ export function EmptyState({ emoji, title, message, color, actionLabel, onAction
         borderWidth: 1,
         borderStyle: "dashed",
         borderColor: alpha(color, tint.dashed),
-        backgroundColor: alpha(color, tint.empty),
+        backgroundColor: tintedFill(color, tint.empty),
       }}
     >
       <IconBadge emoji={emoji} color={color} />

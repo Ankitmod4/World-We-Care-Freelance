@@ -30,7 +30,8 @@ export function GradientButton({ title, loading, loadingTitle, icon, gradient, d
         {
           borderRadius: radius.lg,
           overflow: "hidden",
-          opacity: isDisabled ? motion.disabledOpacity : 1,
+          // Still clearly in the page's colour while it waits for the form to be filled in.
+          opacity: isDisabled ? 0.7 : 1,
           transform: [{ scale: state.pressed && !isDisabled ? motion.pressScale.button : 1 }],
         },
         typeof style === "function" ? style(state) : style,

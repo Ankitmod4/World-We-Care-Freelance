@@ -30,7 +30,7 @@ import {
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Checkbox, Chip, EmptyState, ErrorView, Icon, LoadingView, PageList, promptText, SearchField, SegmentedControl, SelectField, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
@@ -40,6 +40,7 @@ const sameTypes = (a: readonly string[], b: readonly string[]) => a.length === b
 
 export default function PlacesDirectory() {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const a = useArea("places");
   const t = useT();
 
@@ -170,7 +171,7 @@ export default function PlacesDirectory() {
   );
 
   const filtersPanel = showFilters ? (
-    <View style={{ gap: spacing.md, padding: spacing.md, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0A") }}>
+    <View style={{ gap: spacing.md, padding: spacing.md, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: tinted(a.color, "0A") }}>
       <SelectField
         label={t("mobile.places.country", "Country")}
         value={countryId}

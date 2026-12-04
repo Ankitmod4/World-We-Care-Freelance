@@ -18,7 +18,7 @@ import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useStatusColors, useTheme, useTintedFill } from "@/theme";
 import { AppText, Avatar, Button, Card, Emoji, GradientButton, Icon, Page, StickyBar, toast, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
@@ -449,6 +449,7 @@ export default function NewPostScreen() {
 
 function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "idle" }>; onRemove: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const statusText = useStatusColors().text;
   const t = useT();
   const live = useArea("live");
@@ -484,7 +485,7 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
   const tint = failed ? colors.danger : ready ? statusColors.success : live.color;
 
   return (
-    <View style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(tint, "55"), backgroundColor: alpha(tint, "0F"), padding: spacing.md, gap: spacing.md }}>
+    <View style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(tint, "55"), backgroundColor: tinted(tint, "0F"), padding: spacing.md, gap: spacing.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         {poster ? (
           <Image source={poster} style={{ width: 72, height: 54, borderRadius: radius.sm, backgroundColor: colors.surfaceMuted }} contentFit="cover" accessibilityLabel={t("mobile.post.videoPoster", "Video poster")} />

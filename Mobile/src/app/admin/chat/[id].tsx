@@ -140,7 +140,7 @@ function Members({ roomId, header, intro }: { roomId: string; header: PageHeader
               </AppText>
             </View>
             <View style={{ alignItems: "flex-end", gap: 4 }}>
-              {m.role === "MODERATOR" ? <StatusPill label={t("mobile.admin.chat.moderator", "Moderator")} color={a.strong} /> : null}
+              {m.role === "MODERATOR" ? <StatusPill label={t("mobile.admin.chat.moderator", "Moderator")} color={a.color} /> : null}
               <StatusPill label={humanize(m.status)} color={m.status === "ACTIVE" ? statusColors.success : m.status === "BANNED" ? statusColors.danger : statusColors.warning} />
             </View>
           </View>
@@ -426,7 +426,7 @@ export default function ChatRoomAdmin() {
                   <AppText variant="label" style={{ flex: 1 }}>
                     {t.msg(x.label)}
                   </AppText>
-                  {f.tier === x.value ? <StatusPill label={t("mobile.admin.chat.selected", "Selected")} color={x.value === "CRISIS" ? statusColors.danger : a.strong} /> : null}
+                  {f.tier === x.value ? <StatusPill label={t("mobile.admin.chat.selected", "Selected")} color={x.value === "CRISIS" ? statusColors.danger : a.color} /> : null}
                 </View>
                 <AppText variant="caption" tone="muted">
                   {t.msg(x.hint)}

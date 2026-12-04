@@ -22,7 +22,7 @@ import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { IconBadge, AppText, Button, Card, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { IconBadge, AppText, Button, Card, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { AdminContent, PlacesMoney as PM } from "@/types/api-types";
 
 /** Server cut-offs (places-admin.ts normalise) — the form stops at the same lengths. */

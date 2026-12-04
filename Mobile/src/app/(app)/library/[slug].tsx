@@ -7,12 +7,13 @@ import { ClipTile, useClipGridWidth } from "@/features/content/components/ClipTi
 import { LibraryFollowButton, useThemeFollow } from "@/features/content/components/LibraryThemeCard";
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
+import { useArea, useArtFill, useTheme } from "@/theme";
 import { AppText, Emoji, EmptyState, ErrorView, LoadingView, Markdown, Page, PageList, StatTile } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTotal: number }) {
   const { colors, spacing, radius } = useTheme();
+  const artFill = useArtFill();
   const t = useT();
   const a = useArea("library");
   const follow = useThemeFollow(theme);
@@ -22,7 +23,7 @@ function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTot
     <View style={{ gap: spacing.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <LinearGradient
-          colors={[a.color, a.deep]}
+          colors={artFill([a.color, a.deep])}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{ width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" }}

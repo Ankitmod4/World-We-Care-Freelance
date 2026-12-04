@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusText, useArea, useTheme } from "@/theme";
+import { alpha, statusText, useArea, usePageColor, useTheme, useTintedFill } from "@/theme";
 import { AppText, Emoji, Avatar, Card, Icon, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { articlesApi } from "../api";
@@ -217,6 +217,8 @@ const HEX = /^#(?:[0-9a-f]{3}){1,2}$/i;
 /** Category tile (web /articles grid): emoji, name, description, count and freshness. Empty categories included. */
 export const ArticleCategoryTile = memo(function ArticleCategoryTile({ tile, onPress, width = 200 }: { tile: C.ArticleCategoryTile; onPress: () => void; width?: number }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
+  const colored = usePageColor();
   const t = useT();
   const a = useArea("articles");
   const tint = tile.color && HEX.test(tile.color) ? tile.color : a.color;
@@ -235,8 +237,8 @@ export const ArticleCategoryTile = memo(function ArticleCategoryTile({ tile, onP
         gap: spacing.xs,
         borderRadius: radius.lg + 2,
         borderWidth: 1,
-        borderColor: alpha(tint, "55"),
-        backgroundColor: alpha(tint, "14"),
+        borderColor: colored ? colors.border : alpha(tint, "55"),
+        backgroundColor: tinted(tint, "14"),
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >

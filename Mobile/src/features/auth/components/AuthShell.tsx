@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useTheme } from "@/theme";
-import { AppText } from "@/ui";
+import { pageArea, usePageColor, usePageGround, useTheme } from "@/theme";
+import { AppText, ColoredPage } from "@/ui";
 import { AuthHero } from "./AuthHero";
 
 /** Width at which the auth screens switch from full-bleed to a centred card. */
@@ -23,8 +23,19 @@ export interface AuthShellProps {
  * Layout for signed-out screens: gradient brand header + a rounded form card
  * that overlaps it. Phones: full-bleed. Tablets / desktop web: a centred card.
  */
-export function AuthShell({ title, subtitle, onBack, compactHero = false, children }: AuthShellProps) {
+export function AuthShell(props: AuthShellProps) {
+  // The staff sign-in already sits on a coloured page.
+  const colored = usePageColor();
+  return (
+    <ColoredPage area={colored ? null : pageArea("index")}>
+      <Shell {...props} />
+    </ColoredPage>
+  );
+}
+
+function Shell({ title, subtitle, onBack, compactHero = false, children }: AuthShellProps) {
   const { colors, spacing, radius } = useTheme();
+  const ground = usePageGround();
   const { width, height } = useWindowDimensions();
   const wide = width >= WIDE_BREAKPOINT;
   const compact = compactHero || height < 720;
@@ -70,7 +81,7 @@ export function AuthShell({ title, subtitle, onBack, compactHero = false, childr
   return (
     <SafeAreaView
       edges={wide ? ["top", "bottom"] : ["bottom"]}
-      style={{ flex: 1, backgroundColor: wide ? colors.ground : colors.surface }}
+      style={{ flex: 1, backgroundColor: wide ? ground : colors.surface }}
     >
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView

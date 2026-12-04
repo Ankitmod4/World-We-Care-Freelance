@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { CategoryChips, useEventCategories, useEvents } from "@/features/content";
+import { CategoryFilter, useEventCategories, useEvents } from "@/features/content";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { EventCard } from "@/features/content/components/EventCard";
 import { zonedMonth } from "@/features/content/components/EventZone";
@@ -85,11 +85,10 @@ export default function EventsCalendar() {
         returnKeyType="search"
       />
       <CountryFilter value={countryId} onChange={setCountryId} />
-      <CategoryChips
+      <CategoryFilter
         options={(cats.data ?? []).map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: tab === "upcoming" ? c.upcomingCount : undefined }))}
         value={category}
         onChange={setCategory}
-        palette={a}
       />
     </View>
   );

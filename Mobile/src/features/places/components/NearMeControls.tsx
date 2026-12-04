@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Icon, type IconName } from "@/ui";
 import { NEAR_RADII, type NearRadius } from "../hooks";
 
@@ -13,6 +13,7 @@ export type DirectoryView = "list" | "map";
 
 function Pill({ label, icon, active, onPress, accessibilityLabel, children, flex }: { label: string; icon?: IconName; active: boolean; onPress: () => void; accessibilityLabel: string; children?: ReactNode; flex?: boolean }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const a = useArea("places");
   return (
     <Pressable
@@ -32,7 +33,7 @@ function Pill({ label, icon, active, onPress, accessibilityLabel, children, flex
         borderRadius: radius.pill,
         borderWidth: 1,
         borderColor: active ? a.strong : alpha(a.color, "55"),
-        backgroundColor: active ? a.strong : alpha(a.color, "12"),
+        backgroundColor: active ? a.strong : tinted(a.color, "12"),
         transform: [{ scale: pressed ? 0.97 : 1 }],
       })}
     >

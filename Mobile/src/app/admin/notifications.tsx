@@ -4,7 +4,7 @@ import { adminKey, adminNotificationsApi, useAdminBell, useAdminMutation } from 
 import { adminNotifMeta, adminRouteFor } from "@/features/admin/utils/admin-links";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusTextFor, useArea, useTheme } from "@/theme";
+import { alpha, statusTextFor, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
@@ -13,6 +13,7 @@ import type { AdminCore } from "@/types/api-types";
  */
 export default function AdminNotifications() {
   const { colors, spacing, radius, scheme } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const a = useArea("admin");
   const key = adminKey("bell");
@@ -48,7 +49,7 @@ export default function AdminNotifications() {
               borderRadius: radius.xl - 2,
               borderWidth: 1,
               borderColor: n.readAt ? colors.border : alpha(meta.color, "55"),
-              backgroundColor: n.readAt ? colors.surface : alpha(meta.color, "0D"),
+              backgroundColor: n.readAt ? colors.surface : tinted(meta.color, "0D"),
               transform: [{ scale: pressed ? 0.985 : 1 }],
             })}
           >

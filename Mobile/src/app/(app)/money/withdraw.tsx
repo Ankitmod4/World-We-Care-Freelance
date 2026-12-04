@@ -20,13 +20,14 @@ import {
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { statusColors, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Card, Emoji, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SectionHeader, StatTile, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: boolean; onPress: () => void }) {
   const a = useArea("money");
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const meta = METHOD_META[m.type];
   const a11yParts = [
@@ -50,7 +51,7 @@ function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: 
         borderRadius: radius.lg,
         borderWidth: 1.5,
         borderColor: selected ? a.strong : colors.border,
-        backgroundColor: selected ? alpha(a.color, "12") : colors.surface,
+        backgroundColor: selected ? tinted(a.color, "12") : colors.surface,
         opacity: m.readable ? 1 : 0.6,
         transform: [{ scale: pressed ? 0.985 : 1 }],
       })}
@@ -65,7 +66,7 @@ function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: 
           {m.readable ? m.displayHint : t("mobile.money.methodUnreadableShort", "Can't be read — remove and add it again")}
         </AppText>
       </View>
-      <Icon name={selected ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={selected ? a.strong : colors.textMuted} />
+      <Icon name={selected ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={selected ? a.text : colors.textMuted} />
     </Pressable>
   );
 }

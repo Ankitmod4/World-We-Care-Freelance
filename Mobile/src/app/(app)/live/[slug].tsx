@@ -18,7 +18,7 @@ import { timeAgo } from "@/lib/utils/time-ago";
 import { DonateButton } from "@/features/money";
 import { VideoPlayer } from "@/features/content";
 import { liveWebPath, LiveChat, LivePlayer, LivePill, StreamStatusPill, useLiveChat, useLiveRecordings, useLiveStream, useLiveViewers } from "@/features/live";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
 import { AppText, Avatar, Button, Chip, EmptyState, ErrorView, IconButton, LoadingView, usePageGutter } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
@@ -53,6 +53,7 @@ function formatDuration(sec: number): string {
 /** "Watch recording" for an ENDED broadcast: one player per recorded segment (segments are ≤ 1 h). */
 function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
   const { spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const a = useArea("live");
   const t = useT();
   const q = useLiveRecordings(stream.slug, stream.status === "ENDED");
@@ -89,7 +90,7 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
   const current = segs[Math.min(part, segs.length - 1)];
   if (!current) return null;
   return (
-    <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0D") }}>
+    <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: tinted(a.color, "0D") }}>
       <AppText variant="label" accessibilityRole="header">
         {t("mobile.live.watchRecording", "Watch recording")}
       </AppText>
@@ -114,7 +115,8 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
 
 export default function WatchStreamScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, radius } = useTheme();
+  const ground = usePageGround();
   const a = useArea("live");
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -127,7 +129,7 @@ export default function WatchStreamScreen() {
 
   if (q.isPending) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, backgroundColor: ground }}>
         <TopBar title={t("mobile.live.watchTitle", "Live")} />
         <LoadingView />
       </View>
@@ -136,7 +138,7 @@ export default function WatchStreamScreen() {
   if (q.isError || !s) {
     const missing = isApiError(q.error) && q.error.status === 404;
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, backgroundColor: ground }}>
         <TopBar title={t("mobile.live.watchTitle", "Live")} />
         <View style={{ padding: gutter }}>
           {missing ? (
@@ -218,7 +220,7 @@ export default function WatchStreamScreen() {
   const player = <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} />;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <TopBar title={s.title} onShare={() => shareStream(s)} />
       {wide ? (
         <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: gutter > 24 ? spacing.xl : gutter, paddingBottom: insets.bottom + spacing.md }}>

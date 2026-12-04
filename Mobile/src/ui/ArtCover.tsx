@@ -3,7 +3,7 @@ import { View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, useTheme } from "@/theme";
+import { alpha, useArtFill, useTheme } from "@/theme";
 import { Emoji } from "./Emoji";
 
 export interface ArtCoverProps {
@@ -43,6 +43,7 @@ const DOTS = [
  */
 export function ArtCover({ uri, alt, emoji, gradient, aspectRatio = 16 / 9, size, rounded, cornerEmoji, scrim, children, style }: ArtCoverProps) {
   const { radius, colors } = useTheme();
+  const artFill = useArtFill();
   const src = mediaUrl(uri ?? null);
   const white = colors.onHero;
   const emojiPx = size ? Math.round(size * 0.36) : cornerEmoji ? 40 : 44;
@@ -61,7 +62,7 @@ export function ArtCover({ uri, alt, emoji, gradient, aspectRatio = 16 / 9, size
         />
       ) : (
         <LinearGradient
-          colors={[gradient[0], gradient[1]]}
+          colors={artFill(gradient)}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}

@@ -13,19 +13,20 @@ import { ArticleRailCard } from "@/features/content/components/ArticleCard";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { useArea, useTheme } from "@/theme";
+import { useArea, usePageGround, useTheme } from "@/theme";
 import { AppText, Avatar, Emoji, EmptyState, ErrorView, LoadingView, Markdown, PageHeader, SectionHeader, StatusPill, toast, usePageGutter } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 /** Page-like scroll (wash header + centred content) that exposes its ScrollView for "jump to comments". */
 function ReaderScroll({ children, scrollRef, contentY, refreshing, onRefresh }: { children: ReactNode; scrollRef?: RefObject<ScrollViewInstance | null>; contentY?: RefObject<number>; refreshing?: boolean; onRefresh?: () => void }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
+  const ground = usePageGround();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const a = useArea("articles");
   const t = useT();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
@@ -52,7 +53,6 @@ const isUploadedVideo = (url: string) => url.startsWith("/") || /\.(mp4|webm|mov
 function Gallery({ photos, title }: { photos: { url: string; alt?: string | null }[]; title: string }) {
   const { colors, spacing, radius } = useTheme();
   const gutter = usePageGutter();
-  const a = useArea("articles");
   const t = useT();
   return (
     <View style={{ gap: spacing.md }}>

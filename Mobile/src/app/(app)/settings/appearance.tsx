@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { THEMES, TONES, useAppearance, useLocalAccountPrefs, useSaveAppearance } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
+import { useArea, useTheme, useThemeStore, useTintedFill, type AppearanceMode } from "@/theme";
 import { AppText, Button, Card, Chip, Icon, Page, SegmentedControl, toast, useTileMinWidth } from "@/ui";
 import type { Account } from "@/types/api-types";
 
@@ -15,6 +15,7 @@ const MODES = [
 
 export default function AppearanceScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const tileMin = useTileMinWidth(108);
   const t = useT();
   const modes = MODES.map((m) => ({ value: m.value as AppearanceMode, label: t.msg(m.label) }));
@@ -61,7 +62,7 @@ export default function AppearanceScreen() {
     <Page area="journal" title={t("mobile.settings.appearanceTitle", "Appearance")} subtitle={t("mobile.settings.appearanceSubtitle", "Make it feel like yours.")} refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
       {server.isLoading ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={a.strong} />
+          <ActivityIndicator color={a.color} />
           <AppText variant="caption" tone="muted">
             {t("mobile.settings.appearanceLoading", "Loading your saved choices…")}
           </AppText>
@@ -107,7 +108,7 @@ export default function AppearanceScreen() {
                   borderRadius: radius.lg,
                   borderWidth: active ? 2 : 1,
                   borderColor: active ? th.swatch : colors.border,
-                  backgroundColor: active ? alpha(th.swatch, "14") : colors.surface,
+                  backgroundColor: active ? tinted(th.swatch, "14") : colors.surface,
                 }}
               >
                 <View style={{ height: 28, borderRadius: radius.md, backgroundColor: th.swatch }} />

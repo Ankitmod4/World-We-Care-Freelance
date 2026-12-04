@@ -9,7 +9,7 @@ import { deviceTimeZone, isValidTimeZone, zonedInputToIso, zonedReadable } from 
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
 import {
   AppText,
   Button,
@@ -126,6 +126,7 @@ function VerifyCard() {
 
 function Success({ title }: { title: string }) {
   const { spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const a = useArea("events");
   return (
@@ -139,7 +140,7 @@ function Success({ title }: { title: string }) {
           borderRadius: radius.xl,
           borderWidth: 1,
           borderColor: alpha(a.color, "55"),
-          backgroundColor: alpha(a.color, "14"),
+          backgroundColor: tinted(a.color, "14"),
         }}
       >
         <IconBadge emoji="🎉" color={a.color} size={88} />

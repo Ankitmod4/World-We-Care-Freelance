@@ -4,7 +4,7 @@
  * picture choice cards (§6), small action pill (§5).
  */
 import { Pressable, View } from "react-native";
-import { alpha, hitSlopFor, readableText, statusColors, useTheme } from "@/theme";
+import { alpha, hitSlopFor, mix, readableText, statusColors, usePageColor, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 import { Icon, type IconName } from "./Icon";
@@ -214,8 +214,9 @@ export interface PillButtonProps {
 const PILL_HEIGHT = 32;
 
 export function PillButton({ label, icon, color, onPress, disabled, accessibilityLabel }: PillButtonProps) {
-  const { spacing, radius, scheme, typography, motion, tint } = useTheme();
+  const { colors, spacing, radius, scheme, typography, motion, tint } = useTheme();
   const fg = readableText(color, scheme);
+  const colored = usePageColor();
   return (
     <Pressable
       onPress={onPress}
@@ -232,13 +233,13 @@ export function PillButton({ label, icon, color, onPress, disabled, accessibilit
         minHeight: PILL_HEIGHT,
         paddingHorizontal: spacing.md,
         borderRadius: radius.pill,
-        backgroundColor: alpha(color, tint.action),
+        backgroundColor: colored ? mix(colors.surface, color, 0.18) : alpha(color, tint.action),
         opacity: disabled ? motion.disabledOpacity : 1,
         transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
       })}
     >
       {icon ? <Icon name={icon} size={16} color={fg} /> : null}
-      <AppText style={[typography.chip, { color: fg }]}>{label}</AppText>
+      <AppText style={[typography.chip, { color: colored ? colors.text : fg }]}>{label}</AppText>
     </Pressable>
   );
 }

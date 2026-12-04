@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
-import { alpha, readableText, useArea, useTheme } from "@/theme";
+import { alpha, readableText, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Emoji, Icon, StatusPill } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { memberCount, roomColor, useTierStyles } from "../format";
@@ -43,6 +43,7 @@ export function RoomEmoji({ emoji, color, size = 48 }: { emoji: string | null; c
 
 export function RoomCard({ room, onPress }: { room: M.ChatRoomSummary; onPress: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const tiers = useTierStyles();
   const tier = tiers[room.tier];
@@ -74,7 +75,7 @@ export function RoomCard({ room, onPress }: { room: M.ChatRoomSummary; onPress: 
         borderRadius: radius.xl - 2,
         borderWidth: 1,
         borderColor: pressed ? alpha(tint, "AA") : tier.calm ? alpha(tier.color, "40") : colors.border,
-        backgroundColor: tier.calm ? alpha(tier.color, "0D") : colors.surface,
+        backgroundColor: tier.calm ? tinted(tier.color, "0D") : colors.surface,
         transform: [{ scale: pressed ? 0.985 : 1 }],
       })}
     >

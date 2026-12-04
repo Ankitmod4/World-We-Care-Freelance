@@ -47,7 +47,7 @@ export function ReflectionCard() {
   const showEditor = !saved || editing;
 
   return (
-    <View style={{ borderRadius: radius.xl, overflow: "hidden", borderWidth: 1, borderColor: alpha(a.color, "40") }}>
+    <View style={{ borderRadius: radius.xl, overflow: "hidden", borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: colors.surface }}>
       <LinearGradient
         colors={[alpha(a.color, "26"), alpha(a.second, "14"), colors.surface]}
         locations={[0, 0.55, 1]}

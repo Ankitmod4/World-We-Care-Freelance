@@ -26,7 +26,7 @@ import {
 import { isApiError } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, usePageColor, usePageGround, useTheme } from "@/theme";
 import { AppText, Avatar, EmptyState, ErrorView, IconButton, LoadingView, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
 
@@ -83,7 +83,8 @@ function buildRows(messages: ML.DmMessage[], pending: PendingDm[], otherLastRead
 }
 
 export default function DmThreadScreen() {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
+  const ground = usePageGround();
   const t = useT();
   const a = useArea("messages");
   const { userId = "", name: nameParam } = useLocalSearchParams<{ userId: string; name?: string }>();
@@ -254,7 +255,7 @@ export default function DmThreadScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ThreadHeader userId={userId} name={name} avatar={other?.avatar ?? null} typing={dm.otherTyping} />
       {thread?.isRequest && dm.conversationId ? (
         <RequestBanner
@@ -276,20 +277,23 @@ export default function DmThreadScreen() {
 
 function ThreadHeader({ userId, name, avatar, typing }: { userId: string; name: string; avatar: string | null; typing: boolean }) {
   const { colors, spacing, typography } = useTheme();
+  const colored = usePageColor();
   const t = useT();
   const a = useArea("messages");
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   return (
     <View style={{ paddingTop: insets.top + spacing.sm, paddingBottom: spacing.md, paddingHorizontal: gutter }}>
-      <LinearGradient
-        colors={[alpha(a.color, "40"), alpha(a.second, "1F"), alpha(colors.ground, "00")]}
-        locations={[0, 0.6, 1]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.7, y: 1 }}
-        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-        pointerEvents="none"
-      />
+      {colored ? null : (
+        <LinearGradient
+          colors={[alpha(a.color, "40"), alpha(a.second, "1F"), alpha(colors.ground, "00")]}
+          locations={[0, 0.6, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.7, y: 1 }}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          pointerEvents="none"
+        />
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
         <IconButton icon="arrow-back" label={t("mobile.messages.goBack", "Go back")} tone="glass" onPress={() => (router.canGoBack() ? router.back() : router.replace("/messages"))} />
         <Pressable

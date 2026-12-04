@@ -54,20 +54,20 @@ import { useBlock } from "@/features/social";
 import { errorMessage } from "@/lib/api";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Chip, Emoji, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 export default function ChatRoomScreen() {
   const { slug: raw } = useLocalSearchParams<{ slug: string }>();
   const slug = typeof raw === "string" ? raw : "";
-  const { colors } = useTheme();
+  const ground = usePageGround();
   const t = useT();
   const room = useChatRoom(slug);
 
   if (room.data) return <Room room={room.data} />;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, backgroundColor: ground }}>
       <PageHeader area="chat" title={t("mobile.chat.roomFallbackTitle", "Chat room")} />
       {room.isError ? (
         <ErrorView error={room.error} onRetry={() => void room.refetch()} />
@@ -93,6 +93,8 @@ const OPENERS: Record<"calm" | "open", readonly Msg[]> = {
 
 function Room({ room }: { room: M.ChatRoomDetail }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
+  const ground = usePageGround();
   const t = useT();
   const a = useArea("chat");
   const gutter = usePageGutter();
@@ -353,7 +355,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           ) : null}
         </View>
         {rules.length ? (
-          <View style={{ padding: spacing.md, gap: spacing.sm, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0D") }}>
+          <View style={{ padding: spacing.md, gap: spacing.sm, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: tinted(a.color, "0D") }}>
             <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
               {t("mobile.chat.roomRules", "Room rules")}
             </AppText>
@@ -517,7 +519,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     .join(" · ");
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <PageHeader
         area="chat"
         title={roomTitle(room)}
@@ -582,7 +584,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
             ) : null}
             {room.canRead ? <PinnedBar pinned={room.pinned} /> : null}
             {room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, paddingLeft: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, paddingLeft: spacing.md, borderRadius: radius.lg, backgroundColor: tinted(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
                 <AppText variant="caption" style={{ flex: 1 }}>
                   {t("mobile.chat.guestBanner", "You're reading as a guest. Join to keep it in “Your rooms” — or just say hello.")}
                 </AppText>

@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from "react-native";
-import { alpha, readableText, useTheme } from "@/theme";
+import { alpha, mix, readableText, statusColors, usePageColor, useSoftLook, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
 
@@ -46,29 +46,37 @@ export function Button({
   // Coloured labels (tonal / ghost) must stay readable even when `color` is a pale area tone.
   const tintText = color ? readableText(color, scheme) : colors.brand;
 
+  const small = size === "sm";
+  // Coloured pages: small main buttons repeat down lists, so they get a soft tint;
+  // the rest are neutral with a coloured icon. Warnings keep their colour throughout.
+  const warning = variant === "danger" || [colors.danger, statusColors.danger].includes(textColor ?? color ?? "");
+  const colored = !!usePageColor() && !warning;
+  const soft = useSoftLook()(tint);
+  const softPrimary = colored && small && variant === "primary";
+
   const bg = {
-    primary: tint,
+    primary: softPrimary ? soft.fill : tint,
     secondary: "transparent",
-    tonal: alpha(tint, "1A"),
+    tonal: colored ? mix(colors.surface, tint, 0.18) : alpha(tint, "1A"),
     ghost: "transparent",
     danger: "transparent",
   }[variant];
   const border = {
     primary: "transparent",
-    secondary: alpha(tint, "55"),
+    secondary: colored ? colors.borderStrong : alpha(tint, "55"),
     tonal: "transparent",
     ghost: "transparent",
     danger: alpha(colors.danger, "88"),
   }[variant];
   const fg = {
-    primary: color ? colors.onHero : colors.onBrand,
+    primary: softPrimary ? soft.text : color ? colors.onHero : colors.onBrand,
     secondary: textColor ?? colors.text,
     tonal: textColor ?? tintText,
     ghost: textColor ?? tintText,
     danger: colors.danger,
   }[variant];
 
-  const small = size === "sm";
+  const label = colored && icon && variant !== "primary" ? colors.text : fg;
 
   return (
     <Pressable
@@ -98,8 +106,8 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.row}>
-          {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
-          <AppText variant="label" style={{ color: fg, fontWeight: "700", fontSize: small ? 13 : 15, flexShrink: 1, textAlign: "center" }}>
+          {icon ? <Icon name={icon} size={small ? 16 : 18} color={variant === "secondary" && colored ? tintText : fg} /> : null}
+          <AppText variant="label" style={{ color: label, fontWeight: "700", fontSize: small ? 13 : 15, flexShrink: 1, textAlign: "center" }}>
             {loading && loadingTitle ? loadingTitle : title}
           </AppText>
         </View>

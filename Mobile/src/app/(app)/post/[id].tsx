@@ -16,7 +16,7 @@ import { patchPost } from "@/features/feed/post-cache";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, usePageGround, useTheme } from "@/theme";
 import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, PageList, usePageGutter, toast } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
@@ -26,6 +26,7 @@ type CommentData = InfiniteData<Feed.FeedCommentPage, string | undefined>;
 export default function PostDetailScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const { colors, spacing, radius, typography } = useTheme();
+  const ground = usePageGround();
   const t = useT();
   const a = useArea("feed");
   const qc = useQueryClient();
@@ -180,7 +181,7 @@ export default function PostDetailScreen() {
   const count = p.commentCount;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <PageList
         area="feed"
         title={t("mobile.post.detailTitle", "Post")}

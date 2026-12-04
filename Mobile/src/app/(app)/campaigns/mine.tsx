@@ -36,7 +36,7 @@ function SubmissionCard({ campaign: c }: { campaign: C.MySubmittedCampaign }) {
         <View style={{ flex: 1, gap: spacing.xs }}>
           <View style={{ flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
             <StatusPill label={status.label} color={status.color} />
-            {c.category ? <StatusPill emoji={c.category.emoji} label={c.category.name} color={a.strong} /> : null}
+            {c.category ? <StatusPill emoji={c.category.emoji} label={c.category.name} color={a.color} /> : null}
           </View>
           <AppText variant="cardTitle">
             {c.title}

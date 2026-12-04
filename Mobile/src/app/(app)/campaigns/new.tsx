@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { IconBadge, AppText, Emoji, Button, Card, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, toast } from "@/ui";
+import { IconBadge, AppText, Button, Card, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, toast } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 const TITLE = { min: 6, max: 200 };

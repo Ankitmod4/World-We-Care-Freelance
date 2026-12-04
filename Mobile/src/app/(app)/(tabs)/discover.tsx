@@ -13,8 +13,8 @@ import { compact, contentKeys, MiniCard, Rail, useArticles, useCampaigns, useLib
 import { ChatRoomsRail, EventsRail, HeroesRail, PetitionsRail } from "@/features/feed";
 import { heroesKeys } from "@/features/heroes";
 import { msg, useT, type Msg } from "@/lib/i18n";
-import { areas, useTheme, type AreaName } from "@/theme";
-import { AppText, Emoji, Icon, type IconName, Page } from "@/ui";
+import { areas, useTheme, useTileLook, type AreaName } from "@/theme";
+import { AppText, Icon, type IconName, Page } from "@/ui";
 
 interface Tile {
   area: AreaName;
@@ -38,11 +38,12 @@ const TILES: readonly Tile[] = [
 ];
 
 const AreaTile = memo(function AreaTile({ tile }: { tile: Tile }) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, radius } = useTheme();
   const t = useT();
   const a = areas[tile.area];
   const title = t.msg(tile.title);
   const blurb = t.msg(tile.blurb);
+  const look = useTileLook(a.color, [a.color, a.deep]);
   return (
     <Pressable
       onPress={() => router.push(tile.href)}
@@ -50,18 +51,18 @@ const AreaTile = memo(function AreaTile({ tile }: { tile: Tile }) {
       accessibilityLabel={`${title}. ${blurb}`}
       style={({ pressed }) => ({ flexGrow: 1, flexBasis: "46%", minWidth: 150, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
-      <LinearGradient colors={[a.color, a.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: spacing.md, minHeight: 112, gap: spacing.xs, overflow: "hidden" }}>
+      <LinearGradient colors={look.fill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexGrow: 1, borderRadius: radius.xl, padding: spacing.md, minHeight: 112, gap: spacing.xs, overflow: "hidden" }}>
         {/* The same icon again, large and faint, as decoration. */}
-        <View style={{ position: "absolute", right: -14, top: -10, opacity: 0.16 }} pointerEvents="none">
-          <Icon name={tile.icon} size={92} color={colors.onHero} />
+        <View style={{ position: "absolute", right: -14, top: -10, opacity: 0.12 }} pointerEvents="none">
+          <Icon name={tile.icon} size={92} color={look.icon} />
         </View>
-        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.onHeroSoft }}>
-          <Icon name={tile.icon} size={22} color={colors.onHero} />
+        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: look.disc }}>
+          <Icon name={tile.icon} size={22} color={look.icon} />
         </View>
-        <AppText variant="cardTitle" style={{ color: colors.onHero }}>
+        <AppText variant="cardTitle" style={{ color: look.title }}>
           {title}
         </AppText>
-        <AppText variant="caption" style={{ color: colors.onHero, opacity: 0.9 }}>
+        <AppText variant="caption" style={{ color: look.body }}>
           {blurb}
         </AppText>
       </LinearGradient>

@@ -112,7 +112,7 @@ export const PlaceCard = memo(function PlaceCard({ place: p, meta, onPress, show
   const cardA11y = [p.name, meta.label, p.city, away, p.isDonor ? t("mobile.places.donorBusinessLower", "donor business") : null].filter((x): x is string => !!x).join(", ");
 
   return (
-    <View style={{ borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(meta.color, "40"), backgroundColor: colors.surface, overflow: "hidden" }}>
+    <View style={{ borderRadius: radius.xl - 2, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"

@@ -82,7 +82,7 @@ export default function AdminArticles() {
           status={item.status}
           pills={
             <>
-              {item.isFeatured ? <StatusPill emoji="★" label={t("mobile.admin.articlesFeaturedPill", "Featured")} color={a.strong} /> : null}
+              {item.isFeatured ? <StatusPill emoji="★" label={t("mobile.admin.articlesFeaturedPill", "Featured")} color={a.color} /> : null}
               {item.category ? <StatusPill label={item.category.name} color={a.color} /> : null}
             </>
           }

@@ -29,7 +29,7 @@ import {
 } from "@/features/money";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
+import { alpha, useArea, useStatusColors, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Card, Checkbox, Emoji, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, StickyBar, TextField } from "@/ui";
 
 const PRESETS = [500, 1000, 2500, 5000];
@@ -72,6 +72,7 @@ function RecipientCard({ target }: { target: DonateTarget }) {
 function AmountTile({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const a = useArea("money");
   const { colors, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   return (
     <Pressable
@@ -89,7 +90,7 @@ function AmountTile({ label, selected, onPress }: { label: string; selected: boo
         borderRadius: radius.lg,
         borderWidth: 1.5,
         borderColor: selected ? a.strong : alpha(a.color, "55"),
-        backgroundColor: selected ? a.strong : alpha(a.color, "12"),
+        backgroundColor: selected ? a.strong : tinted(a.color, "12"),
         transform: [{ scale: pressed ? 0.97 : 1 }],
       })}
     >

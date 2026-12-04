@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Avatar, StatusPill } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
 
@@ -15,6 +15,7 @@ export interface ConversationRowProps {
 /** Inbox row: avatar (with unread dot), name, "You: …" preview, time, unread bubble, "Request" pill. */
 export const ConversationRow = memo(function ConversationRow({ conversation: c, meId, onPress }: ConversationRowProps) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const a = useArea("messages");
   const unread = c.unread > 0;
@@ -52,7 +53,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation: c, 
         borderRadius: radius.xl - 4,
         borderWidth: 1,
         borderColor: pressed ? alpha(a.color, "AA") : unread ? alpha(a.color, "40") : colors.border,
-        backgroundColor: unread ? alpha(a.color, "0D") : colors.surface,
+        backgroundColor: unread ? tinted(a.color, "0D") : colors.surface,
         transform: [{ scale: pressed ? 0.985 : 1 }],
       })}
     >

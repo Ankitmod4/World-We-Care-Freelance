@@ -28,7 +28,7 @@ import {
   WhipBroadcaster,
   type BroadcasterHandle,
 } from "@/features/live";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
@@ -52,6 +52,8 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace("/live
 export default function StudioScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
+  const ground = usePageGround();
   const a = useArea("live");
   const t = useT();
   const qc = useQueryClient();
@@ -83,7 +85,7 @@ export default function StudioScreen() {
 
   if (q.isPending) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, backgroundColor: ground }}>
         <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <LoadingView />
       </View>
@@ -92,7 +94,7 @@ export default function StudioScreen() {
   if (q.isError || !s) {
     const missing = isApiError(q.error) && q.error.status === 404;
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, backgroundColor: ground }}>
         <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <View style={{ padding: gutter }}>
           {missing ? (
@@ -106,7 +108,7 @@ export default function StudioScreen() {
   }
   if (!s.isMine) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, backgroundColor: ground }}>
         <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <View style={{ padding: gutter }}>
           <EmptyState emoji="🔒" title={t("mobile.live.notYourStream", "This isn't your stream")} message={t("mobile.live.notYourStreamHint", "Only the person who set it up can broadcast from the studio.")} color={a.color} actionLabel={t("mobile.live.watchInstead", "Watch instead")} onAction={() => router.replace(`/live/${s.slug}`)} />
@@ -248,7 +250,7 @@ export default function StudioScreen() {
   );
 
   const stageView = ended ? (
-    <View style={{ padding: spacing.lg, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), alignItems: "center", gap: spacing.xs }}>
+    <View style={{ padding: spacing.lg, borderRadius: radius.lg, backgroundColor: tinted(a.color, "12"), alignItems: "center", gap: spacing.xs }}>
       <Emoji size="xl">🎬</Emoji>
       <AppText variant="cardTitle" align="center">
         {t("mobile.live.broadcastHasEnded", "This broadcast has ended")}
@@ -267,7 +269,7 @@ export default function StudioScreen() {
   const title = s.title;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <TopBar title={title} onBack={() => void leave()} />
       {wide ? (
         <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: spacing.xl, paddingBottom: insets.bottom + spacing.md }}>

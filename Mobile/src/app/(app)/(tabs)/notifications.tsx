@@ -5,7 +5,7 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
 
@@ -19,6 +19,7 @@ const NotificationRow = memo(function NotificationRow({
   onOpen: (n: Account.AccountNotification) => void;
 }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const meta = notificationMeta(n.type);
   const crisis = n.type === "CRISIS_ALERT";
@@ -43,7 +44,7 @@ const NotificationRow = memo(function NotificationRow({
         borderRadius: radius.xl - 2,
         borderWidth: 1,
         borderColor: crisis ? alpha(statusColors.danger, "66") : n.isRead ? colors.border : alpha(meta.color, "55"),
-        backgroundColor: crisis ? alpha(statusColors.danger, "14") : n.isRead ? colors.surface : alpha(meta.color, "0D"),
+        backgroundColor: crisis ? tinted(statusColors.danger, "14") : n.isRead ? colors.surface : tinted(meta.color, "0D"),
         transform: [{ scale: pressed ? 0.985 : 1 }],
       })}
     >

@@ -21,7 +21,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
 import { router, useCanGoBack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { alpha, hitSlopFor, useArea, useTheme, type AreaName } from "@/theme";
+import { alpha, hitSlopFor, useArea, usePageColor, useTheme, type AreaName } from "@/theme";
 import { AppText } from "./AppText";
 import { IconButton } from "./Bits";
 import { IconTint } from "./Emoji";
@@ -79,6 +79,7 @@ export function PageHeader({ area, title, subtitle, back, onBack, action, right,
   const a = useArea(area);
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
+  const colored = usePageColor();
   const canGoBack = useCanGoBack();
   const showBack = back ?? canGoBack;
   const { width, fontScale } = useWindowDimensions();
@@ -94,14 +95,17 @@ export function PageHeader({ area, title, subtitle, back, onBack, action, right,
 
   return (
     <View style={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.lg, paddingHorizontal: gutter }}>
-      <LinearGradient
-        colors={[alpha(a.color, tint.border), alpha(a.second, tint.pill), alpha(colors.ground, "00")]}
-        locations={[0, 0.6, 1]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.7, y: 1 }}
-        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-        pointerEvents="none"
-      />
+      {/* On a coloured page the colours already fill the whole background. */}
+      {colored ? null : (
+        <LinearGradient
+          colors={[alpha(a.color, tint.border), alpha(a.second, tint.pill), alpha(colors.ground, "00")]}
+          locations={[0, 0.6, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.7, y: 1 }}
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          pointerEvents="none"
+        />
+      )}
       <View style={{ gap: spacing.md }}>
         <View style={{ gap: spacing.xs }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.md, rowGap: spacing.sm, minHeight: hasActions ? 36 : 44 }}>
@@ -219,10 +223,11 @@ export function Page({ controls, children, refreshing, onRefresh, footer, ...hea
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const a = useArea(header.area);
+  const colored = usePageColor();
 
   return (
     <IconTint.Provider value={a.text}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colored ? "transparent" : colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: (footer ? 0 : insets.bottom) + spacing.xxl }}
@@ -267,10 +272,11 @@ export function PageList<T>({
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const a = useArea(area);
+  const colored = usePageColor();
 
   return (
     <IconTint.Provider value={a.text}>
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, backgroundColor: colored ? "transparent" : colors.ground }}>
         <FlatList
           keyboardShouldPersistTaps="handled"
           {...list}

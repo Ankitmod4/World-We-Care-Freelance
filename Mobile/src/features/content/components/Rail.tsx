@@ -10,7 +10,7 @@ import { memo, type ReactNode } from "react";
 import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { router, type Href } from "expo-router";
 import { useT } from "@/lib/i18n";
-import { areas, alpha, useArea, useTheme, type AreaName } from "@/theme";
+import { useArea, useTheme, useTintedFill, type AreaName } from "@/theme";
 import { AppText, SectionHeader, Skeleton, usePageGutter } from "@/ui";
 import { Cover } from "./Cover";
 
@@ -29,7 +29,7 @@ export interface MiniCardProps {
 /** Horizontal preview card used by every rail. */
 export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, badge, onPress }: MiniCardProps) {
   const { colors, spacing, radius } = useTheme();
-  const a = areas[area];
+  const a = useArea(area);
   return (
     <Pressable
       onPress={onPress}
@@ -40,7 +40,7 @@ export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, 
       <Cover uri={uri} emoji={emoji} palette={a} aspectRatio={16 / 10} rounded={0} thumb>
         {badge ? (
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: "center" }}>
-            <AppText variant="micro" style={{ color: a.strong }}>
+            <AppText variant="micro" style={{ color: a.text }}>
               {badge.top}
             </AppText>
             <AppText variant="cardTitle">{badge.bottom}</AppText>
@@ -95,6 +95,7 @@ export interface RailProps {
 
 export function Rail({ title, area, href, children, empty, loading = false, error = false, onRetry, actionLabel, style }: RailProps) {
   const { spacing, radius } = useTheme();
+  const tintedFill = useTintedFill();
   const t = useT();
   const a = useArea(area);
   const gutter = usePageGutter();
@@ -118,14 +119,14 @@ export function Rail({ title, area, href, children, empty, loading = false, erro
           onPress={onRetry}
           disabled={!onRetry}
           accessibilityRole={onRetry ? "button" : undefined}
-          style={{ minHeight: 44, justifyContent: "center", padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12") }}
+          style={{ minHeight: 44, justifyContent: "center", padding: spacing.md, borderRadius: radius.lg, backgroundColor: tintedFill(a.color, "12") }}
         >
           <AppText variant="caption" tone="muted">
             {onRetry ? t("mobile.content.railErrorRetry", "Couldn't load this right now. Tap to try again.") : t("mobile.content.railError", "Couldn't load this right now.")}
           </AppText>
         </Pressable>
       ) : (
-        <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12") }}>
+        <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: tintedFill(a.color, "12") }}>
           <AppText variant="caption" tone="muted">
             {empty}
           </AppText>

@@ -254,7 +254,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
       <View style={{ gap: spacing.sm }}>
         <View style={{ flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
           <StatusPill label={state.label} color={state.color} />
-          {p.isMine ? <StatusPill label={t("mobile.petitions.yours", "Yours")} color={a.strong} /> : null}
+          {p.isMine ? <StatusPill label={t("mobile.petitions.yours", "Yours")} color={a.color} /> : null}
         </View>
         <AppText variant="title" accessibilityRole="header">
           {p.title}

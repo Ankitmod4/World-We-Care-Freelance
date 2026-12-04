@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native";
-import { useTheme } from "@/theme";
+import { usePageColor, useSoftLook, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 
@@ -28,6 +28,9 @@ export interface SegmentedControlProps<T extends string> {
  */
 export function SegmentedControl<T extends string>({ options, value, onChange, color, accessibilityLabel }: SegmentedControlProps<T>) {
   const { colors, spacing, radius } = useTheme();
+  // A soft tint on coloured pages, so the page's main button stays the strongest thing on it.
+  const soft = useSoftLook()(color);
+  const on = usePageColor() ? soft : { fill: color, text: colors.onHero };
   return (
     <View
       accessibilityRole="tablist"
@@ -62,22 +65,22 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
               flexDirection: "row",
               gap: spacing.xs,
               borderRadius: radius.pill,
-              backgroundColor: active ? color : "transparent",
+              backgroundColor: active ? on.fill : "transparent",
               paddingHorizontal: spacing.sm,
             }}
           >
             {o.emoji ? (
-              <Emoji size={15} color={active ? colors.onHero : colors.textMuted}>
+              <Emoji size={15} color={active ? on.text : colors.textMuted}>
                 {o.emoji}
               </Emoji>
             ) : null}
             <AppText
-              style={{ flexShrink: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontWeight: active ? "700" : "600", color: active ? colors.onHero : colors.textMuted }}
+              style={{ flexShrink: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontWeight: active ? "700" : "600", color: active ? on.text : colors.textMuted }}
             >
               {o.label}
             </AppText>
             {o.count !== undefined ? (
-              <AppText style={{ fontSize: 12, lineHeight: 16, color: active ? colors.onHeroMuted : colors.textSubtle }}>
+              <AppText style={{ fontSize: 12, lineHeight: 16, color: active ? on.text : colors.textSubtle }}>
                 {o.count}
               </AppText>
             ) : null}

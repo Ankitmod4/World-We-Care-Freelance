@@ -11,7 +11,7 @@ import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { LIVE_SUMMARY_MAX, LIVE_TITLE_MAX, liveApi, liveKeys, useLiveCategories, useMyStreams } from "@/features/live";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, FormSection, GradientButton, Icon, LedeInput, LoadingView, Page, SegmentedControl, SelectField, StickyBar, TitleInput, toast } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
@@ -22,6 +22,7 @@ const VISIBILITY = [
 
 export default function GoLiveScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const a = useArea("live");
   const qc = useQueryClient();
@@ -133,7 +134,7 @@ export default function GoLiveScreen() {
       }
     >
       {idle.length ? (
-        <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
+        <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: tinted(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
           <Icon name="info-outline" size={18} color={a.text} />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <AppText variant="caption" style={{ color: colors.text }}>

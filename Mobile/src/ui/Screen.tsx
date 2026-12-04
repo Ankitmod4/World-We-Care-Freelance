@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View, type ViewStyle } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
-import { useTheme } from "@/theme";
+import { usePageGround, useTheme } from "@/theme";
 
 export interface ScreenProps {
   children: ReactNode;
@@ -13,11 +13,12 @@ export interface ScreenProps {
 }
 
 export function Screen({ children, scroll = false, edges = ["top", "bottom"], contentStyle }: ScreenProps) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
+  const ground = usePageGround();
   const padding: ViewStyle = { padding: spacing.lg, gap: spacing.lg };
 
   return (
-    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.ground }}>
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: ground }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
           <ScrollView

@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { IconBadge, AppText, Button, Card, Checkbox, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { IconBadge, AppText, Button, Card, Checkbox, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 /** Server rules (town-heroes.ts nominateHero). */

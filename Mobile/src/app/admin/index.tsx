@@ -15,7 +15,7 @@ import {
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, areas, statusColors, statusTextFor, useArea, useTheme, type AreaName } from "@/theme";
+import { alpha, areas, readableText, statusColors, statusTextFor, useArea, useTheme, useTintedFill, type AreaName } from "@/theme";
 import { AppText, Card, Emoji, ErrorView, GroupHeading, IconButton, Page, SectionHeader, StatTile, StatusPill } from "@/ui";
 
 interface Tile {
@@ -115,6 +115,7 @@ function RecentRow({ title, meta, onPress }: { title: string; meta: string; onPr
 
 function QueueCard({ label, emoji, count, href, color }: { label: string; emoji: string; count: number | undefined; href: Href; color: string }) {
   const { colors, spacing, radius, scheme } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const busy = (count ?? 0) > 0;
   return (
@@ -132,13 +133,13 @@ function QueueCard({ label, emoji, count, href, color }: { label: string; emoji:
         borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: busy ? alpha(color, "66") : colors.border,
-        backgroundColor: busy ? alpha(color, "14") : colors.surface,
+        backgroundColor: busy ? tinted(color, "14") : colors.surface,
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
       <Emoji size={22}>{emoji}</Emoji>
       <View style={{ flex: 1 }}>
-        <AppText variant="stat" style={{ fontVariant: ["tabular-nums"], color: busy ? statusTextFor(color, scheme) : colors.text }}>{count === undefined ? "–" : t.number(count)}</AppText>
+        <AppText variant="stat" style={{ fontVariant: ["tabular-nums"], color: busy ? readableText(statusTextFor(color, scheme), scheme) : colors.text }}>{count === undefined ? "–" : t.number(count)}</AppText>
         <AppText variant="caption" tone="muted">
           {label}
         </AppText>

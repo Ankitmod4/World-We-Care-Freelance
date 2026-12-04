@@ -8,7 +8,7 @@ import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useT } from "@/lib/i18n";
-import { alpha, useTheme } from "@/theme";
+import { alpha, useTheme, useTintedFill } from "@/theme";
 import { AppText, Icon } from "@/ui";
 import { utilsApi } from "../api/feed-api";
 
@@ -26,6 +26,7 @@ function absoluteImage(image: string | undefined, pageUrl: string): string | und
 
 export const LinkPreviewCard = memo(function LinkPreviewCard({ url, color }: { url: string; color: string }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const q = useQuery({
     queryKey: ["linkPreview", url],
@@ -49,7 +50,7 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({ url, color }: { u
         borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: pressed ? alpha(color, "AA") : alpha(color, "40"),
-        backgroundColor: alpha(color, "0D"),
+        backgroundColor: tinted(color, "0D"),
         overflow: "hidden",
         minHeight: 72,
         transform: [{ scale: pressed ? 0.985 : 1 }],

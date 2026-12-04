@@ -1,11 +1,12 @@
 import { Pressable, View } from "react-native";
 import { msg, useT } from "@/lib/i18n";
-import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
+import { alpha, useArea, useStatusColors, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Emoji, usePageGutter } from "@/ui";
 
 /** Incoming request: "<name> wants to message you" with Accept / Decline. */
 export function RequestBanner({ name, onAccept, onDecline, busy }: { name: string; onAccept: () => void; onDecline: () => void; busy: boolean }) {
   const { spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const a = useArea("messages");
   const gutter = usePageGutter();
@@ -18,7 +19,7 @@ export function RequestBanner({ name, onAccept, onDecline, busy }: { name: strin
           borderRadius: radius.xl - 2,
           borderWidth: 1,
           borderColor: alpha(a.color, "55"),
-          backgroundColor: alpha(a.color, "14"),
+          backgroundColor: tinted(a.color, "14"),
         }}
         accessibilityLiveRegion="polite"
       >

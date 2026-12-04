@@ -48,7 +48,7 @@ export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProp
               gap: spacing.xs,
               borderRadius: radius.lg,
               borderWidth: 1.5,
-              borderColor: on ? t.color : alpha(t.color, "40"),
+              borderColor: on ? t.color : colors.border,
               backgroundColor: on ? alpha(t.color, "22") : colors.surface,
               transform: [{ scale: pressed ? 0.96 : 1 }],
             })}

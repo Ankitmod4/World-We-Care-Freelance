@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { CategoryChips, useArticleCategoryTiles, useArticles } from "@/features/content";
+import { CategoryFilter, useArticleCategoryTiles, useArticles } from "@/features/content";
 import { ArticleCard, ArticleCategoryTile, ArticleHeroCard } from "@/features/content/components/ArticleCard";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
@@ -61,7 +61,8 @@ export default function ArticlesScreen() {
       controls={
         <View style={{ gap: spacing.md }}>
           <SearchField value={text} onChangeText={setText} label={t("mobile.articles.searchLabel", "Search articles")} placeholder={t("mobile.articles.searchPlaceholder", "Search stories…")} />
-          <CategoryChips options={chipOptions} value={category} onChange={setCategory} palette={a} />
+          {/* Unfiltered, the "Browse by category" row below does this job. */}
+          {filtered ? <CategoryFilter options={chipOptions} value={category} onChange={setCategory} /> : null}
         </View>
       }
       intro={

@@ -6,7 +6,7 @@ import { useFollowingClips, useLibraryThemes } from "@/features/content";
 import { ClipTile, useClipGridWidth } from "@/features/content/components/ClipTile";
 import { LibraryThemeCard } from "@/features/content/components/LibraryThemeCard";
 import { useT } from "@/lib/i18n";
-import { areas, useArea, useColorSchemeResolved, useTheme, type AreaName } from "@/theme";
+import { areas, useArea, useTheme, type AreaName } from "@/theme";
 import { EmptyState, ErrorView, LoadingView, PageList, SegmentedControl } from "@/ui";
 
 type Tab = "themes" | "following";
@@ -18,7 +18,6 @@ export default function LibraryScreen() {
   const { spacing } = useTheme();
   const t = useT();
   const a = useArea("library");
-  const dark = useColorSchemeResolved() === "dark";
   const [tab, setTab] = useState<Tab>("themes");
   const themes = useLibraryThemes();
   const following = useFollowingClips(tab === "following");
@@ -98,7 +97,7 @@ export default function LibraryScreen() {
         return (
           <LibraryThemeCard
             theme={item}
-            palette={{ ...p, text: dark ? p.color : p.strong }}
+            palette={{ color: p.color, deep: p.deep, strong: a.strong, text: a.text }}
             onPress={() => router.push({ pathname: "/library/[slug]", params: { slug: item.slug } })}
           />
         );

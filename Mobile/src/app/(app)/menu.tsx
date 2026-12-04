@@ -15,7 +15,7 @@ import { errorMessage } from "@/lib/api";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, areas, useArea, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
+import { alpha, areas, useArea, usePageColor, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
 import { AppText, Avatar, Card, Emoji, GroupHeading, Icon, IconButton, ListRow, SearchField, SegmentedControl, toast, usePageGutter } from "@/ui";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -61,6 +61,7 @@ function Tile({ destination: d, active, onPress }: { destination: Destination; a
 
 export default function MenuScreen() {
   const { colors, spacing, radius } = useTheme();
+  const colored = usePageColor();
   const t = useT();
   const a = useArea("settings");
   const insets = useSafeAreaInsets();
@@ -104,7 +105,7 @@ export default function MenuScreen() {
   const divider = { borderTopWidth: 1, borderTopColor: colors.borderSoft } as const;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceMuted }}>
+    <View style={{ flex: 1, backgroundColor: colored ? "transparent" : colors.surfaceMuted }}>
       <View
         style={{
           flexDirection: "row",

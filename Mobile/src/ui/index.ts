@@ -17,6 +17,7 @@ export { StatTile, StatusPill, SectionHeader, GroupHeading, IconButton, type Sta
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Avatar, type AvatarProps } from "./Avatar";
 export { ListRow, type ListRowProps } from "./ListRow";
+export { ColoredPage, PageBackground } from "./PageBackground";
 export { Page, PageHeader, PageList, StickyBar, usePageGutter, useTileMinWidth, CONTENT_MAX_WIDTH, type PageProps, type PageHeaderProps, type PageListProps, type HeaderAction } from "./Page";
 export { toast, ToastHost } from "./Toast";
 export { SearchField, type SearchFieldProps } from "./SearchField";

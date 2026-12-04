@@ -110,7 +110,7 @@ export default function PublicProfileScreen() {
       />
       {followsYou && !isBlocked ? (
         <View style={{ flexDirection: "row" }} accessibilityLabel={t("mobile.social.followsYouA11y", "{name} follows you", { name: p.displayName })}>
-          <StatusPill label={t("mobile.social.followsYou", "Follows you")} color={a.strong} />
+          <StatusPill label={t("mobile.social.followsYou", "Follows you")} color={a.color} />
         </View>
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>

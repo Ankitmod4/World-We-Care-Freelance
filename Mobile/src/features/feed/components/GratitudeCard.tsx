@@ -154,7 +154,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         borderRadius: radius.xl,
         overflow: "hidden",
         borderWidth: 1,
-        borderColor: alpha(a.color, "40"),
+        borderColor: colors.border,
         backgroundColor: colors.surface,
       }}
     >

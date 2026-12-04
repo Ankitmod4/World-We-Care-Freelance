@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
-import { alpha, useTheme } from "@/theme";
+import { alpha, usePageColor, useTheme, useTintedFill } from "@/theme";
 
 export interface CardProps {
   children: ReactNode;
@@ -21,10 +21,12 @@ export interface CardProps {
  */
 export function Card({ children, onPress, accessibilityLabel, color, tinted, padding, style }: CardProps) {
   const { colors, spacing, radius, motion, tint } = useTheme();
+  const tintedFill = useTintedFill();
+  const colored = usePageColor();
   const base: ViewStyle = {
-    backgroundColor: tinted && color ? alpha(color, tint.wash) : colors.surface,
+    backgroundColor: tinted && color ? tintedFill(color, tint.wash) : colors.surface,
     borderWidth: 1,
-    borderColor: tinted && color ? alpha(color, tint.border) : colors.border,
+    borderColor: tinted && color && !colored ? alpha(color, tint.border) : colors.border,
     borderRadius: radius.card,
     padding: padding ?? spacing.md,
     gap: spacing.sm,

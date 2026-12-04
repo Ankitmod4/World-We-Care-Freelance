@@ -11,11 +11,12 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Avatar, Button, Card, GradientButton, Icon, Page, StickyBar, TextField, toast } from "@/ui";
 
 export default function EditProfileScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const a = useArea("profile");
   const t = useT();
   const schema = useMemo(() => makeProfileSchema(t), [t]);
@@ -118,7 +119,7 @@ export default function EditProfileScreen() {
             borderWidth: cover ? 0 : 1.5,
             borderStyle: "dashed",
             borderColor: alpha(a.color, "66"),
-            backgroundColor: alpha(a.color, "0F"),
+            backgroundColor: tinted(a.color, "0F"),
             alignItems: "center",
             justifyContent: "center",
             gap: spacing.sm,

@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, useTheme } from "@/theme";
+import { alpha, useTheme, useTintedFill } from "@/theme";
 import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, RichText, TextField, toast } from "@/ui";
 import type { Content as C, Feed as F } from "@/types/api-types";
 import { useOptimisticReaction, type ReactionState } from "../hooks";
@@ -153,6 +153,7 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo 
 
 const CommentRow = memo(function CommentRow({ c, reply, props, onReply, onReport }: { c: ThreadComment; reply: boolean; props: CommentThreadProps; onReply?: () => void; onReport?: (id: string) => void }) {
   const { colors, spacing, radius } = useTheme();
+  const tinted = useTintedFill();
   const t = useT();
   const r = useOptimisticReaction({ reaction: c.myReaction, count: c.likeCount }, (type) => props.onReact(c.id, type));
   const name = c.isAnonymous ? t("mobile.content.anonymousMember", "Anonymous member") : c.authorName;
@@ -179,7 +180,7 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply, onReport
     <View style={{ flexDirection: "row", gap: spacing.sm, marginLeft: reply ? spacing.xl : 0 }}>
       <Avatar uri={c.isAnonymous ? undefined : mediaUrl(c.authorAvatar)} name={name} size={reply ? 30 : 36} />
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: c.isOwn ? alpha(props.color, "12") : colors.surfaceMuted, gap: spacing.xxs }}>
+        <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: c.isOwn ? tinted(props.color, "12") : colors.surfaceMuted, gap: spacing.xxs }}>
           <AppText variant="label">
             {name}
             <AppText variant="caption" tone="muted">

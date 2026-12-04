@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { CategoryChips, usePetitionCategories, usePetitions } from "@/features/content";
+import { CategoryFilter, usePetitionCategories, usePetitions } from "@/features/content";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { PetitionCard } from "@/features/content/components/PetitionCard";
 import { useCountryFilter } from "@/lib/country-filter";
@@ -61,7 +61,7 @@ export default function PetitionsScreen() {
         accessibilityLabel={t("mobile.petitions.scopeA11y", "Which petitions to show")}
       />
       <CountryFilter value={countryId} onChange={setCountryId} />
-      <CategoryChips options={options} value={category} onChange={setCategory} palette={a} />
+      <CategoryFilter options={options} value={category} onChange={setCategory} />
     </View>
   );
 

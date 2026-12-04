@@ -8,20 +8,21 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient } from "@tanstack/react-query";
-import { CategoryChips } from "@/features/content";
+import { CategoryFilter } from "@/features/content";
 import { GratitudeCard } from "@/features/feed/components/GratitudeCard";
 import { feedKeys, useGratitude, useGratitudeTiles } from "@/features/feed/hooks/use-feed";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
+import { useArea, useTheme, useTileLook } from "@/theme";
 import { AppText, Button, Emoji, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
 const openComposer = () => router.push("/gratitude/new");
 
 function ComposerPrompt() {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, radius } = useTheme();
   const t = useT();
   const a = useArea("gratitude");
+  const look = useTileLook(a.color, [a.strong, a.second]);
   return (
     <Pressable
       onPress={openComposer}
@@ -29,17 +30,17 @@ function ComposerPrompt() {
       accessibilityLabel={t("mobile.gratitude.promptA11y", "Share something you're grateful for")}
       style={({ pressed }) => ({ borderRadius: radius.xl, overflow: "hidden", transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
-      <LinearGradient colors={[a.strong, a.second]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: spacing.lg, gap: spacing.sm }}>
-        <Emoji size="xl" color={colors.onHero} style={{ position: "absolute", right: spacing.md, top: spacing.sm, opacity: 0.35 }}>
+      <LinearGradient colors={look.fill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: spacing.lg, gap: spacing.sm }}>
+        <Emoji size="xl" color={look.icon} style={{ position: "absolute", right: spacing.md, bottom: spacing.md, opacity: 0.35 }}>
           🌻
         </Emoji>
-        <AppText variant="heading" style={{ color: colors.onHero, fontWeight: "700" }}>
+        <AppText variant="heading" style={{ color: look.title, fontWeight: "700" }}>
           {t("mobile.gratitude.promptTitle", "What are you grateful for today?")}
         </AppText>
-        <AppText style={{ color: colors.onHeroMuted }}>{t("mobile.gratitude.promptHint", "A small win, a kind person, a quiet moment — it all counts.")}</AppText>
-        <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.onHeroSoft }}>
-          <Icon name="edit" size={18} color={colors.onHero} />
-          <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
+        <AppText style={{ color: look.body }}>{t("mobile.gratitude.promptHint", "A small win, a kind person, a quiet moment — it all counts.")}</AppText>
+        <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: look.disc }}>
+          <Icon name="edit" size={18} color={look.icon} />
+          <AppText variant="label" style={{ color: look.title, fontWeight: "700" }}>
             {t("mobile.gratitude.shareYours", "Share yours")}
           </AppText>
         </View>
@@ -105,7 +106,7 @@ export default function GratitudeWallScreen() {
       title={t("mobile.gratitude.title", "Gratitude wall")}
       subtitle={t("mobile.gratitude.subtitle", "Little thank-yous from the community.")}
       action={{ label: t("mobile.gratitude.share", "Share"), icon: "add", onPress: openComposer }}
-      controls={<CategoryChips options={options} value={category} onChange={setCategory} palette={a} />}
+      controls={<CategoryFilter options={options} value={category} onChange={setCategory} />}
       intro={<ComposerPrompt />}
       data={list.items}
       keyExtractor={(g) => g.id}
@@ -118,7 +119,7 @@ export default function GratitudeWallScreen() {
       }}
       ListFooterComponent={
         list.isFetchingNextPage ? (
-          <ActivityIndicator color={a.strong} style={{ margin: spacing.lg }} />
+          <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} />
         ) : list.isFetchNextPageError ? (
           <Button title={t("mobile.gratitude.loadMoreRetry", "Couldn't load more · Try again")} icon="refresh" variant="ghost" size="sm" color={a.text} onPress={() => void list.fetchNextPage()} />
         ) : undefined

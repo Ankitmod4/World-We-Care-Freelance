@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, hitSlopFor, readableText, useTheme } from "@/theme";
+import { alpha, hitSlopFor, readableText, usePageColor, useSoftLook, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 import { Icon } from "./Icon";
@@ -30,10 +30,13 @@ const HEIGHT = 34;
 export function Chip({ label, color, activeColor, textColor, active = false, emoji, dot, count, onClear, onPress, disabled }: ChipProps) {
   const { colors, spacing, radius, scheme, typography, motion, tint } = useTheme();
   const t = useT();
-  const fill = activeColor ?? color;
+  // On a coloured page chips are neutral with a coloured icon; the chosen one gets a soft tint.
+  const colored = !!usePageColor();
+  const soft = useSoftLook()(color);
+  const fill = colored ? soft.fill : (activeColor ?? color);
   // Vivid area colours can be too light (or dark) for 13pt text; nudge them to AA when no textColor is given.
   const readable = textColor ?? readableText(color, scheme);
-  const fg = active ? colors.onHero : readable;
+  const fg = active ? (colored ? soft.text : colors.onHero) : readable;
   const slop = hitSlopFor(HEIGHT);
 
   return (
@@ -57,8 +60,8 @@ export function Chip({ label, color, activeColor, textColor, active = false, emo
         minHeight: HEIGHT,
         borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: active ? fill : alpha(color, tint.borderStrong),
-        backgroundColor: active ? fill : alpha(color, tint.chip),
+        borderColor: active ? (colored ? soft.border : fill) : colored ? colors.borderStrong : alpha(color, tint.borderStrong),
+        backgroundColor: active ? fill : colored ? colors.surface : alpha(color, tint.chip),
         opacity: disabled ? motion.disabledOpacity : 1,
         transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
       })}
@@ -68,11 +71,11 @@ export function Chip({ label, color, activeColor, textColor, active = false, emo
           {emoji}
         </Emoji>
       ) : dot ? (
-        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: active ? colors.onHero : color }} />
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: active ? fg : color }} />
       ) : null}
-      <AppText style={[typography.chip, { color: fg, flexShrink: 1 }]}>{label}</AppText>
+      <AppText style={[typography.chip, { color: colored && !active ? colors.text : fg, flexShrink: 1 }]}>{label}</AppText>
       {count !== undefined ? (
-        <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "600", color: active ? colors.onHeroMuted : colors.textMuted }}>
+        <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "600", color: active ? (colored ? soft.text : colors.onHeroMuted) : colors.textMuted }}>
           {count}
         </AppText>
       ) : null}

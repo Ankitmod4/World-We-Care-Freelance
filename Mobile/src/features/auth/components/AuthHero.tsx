@@ -11,7 +11,7 @@ const DECOR: { glyph: string; top: `${number}%`; left: `${number}%`; size: numbe
   { glyph: "💛", top: "10%", left: "78%", size: 20, rotate: "10deg" },
   { glyph: "🕊️", top: "44%", left: "88%", size: 22, rotate: "-6deg" },
   { glyph: "🤝", top: "62%", left: "5%", size: 22, rotate: "8deg" },
-  { glyph: "🌻", top: "70%", left: "80%", size: 18, rotate: "-14deg" },
+  { glyph: "🌻", top: "72%", left: "90%", size: 18, rotate: "-14deg" },
   { glyph: "✨", top: "30%", left: "22%", size: 14, rotate: "0deg" },
   { glyph: "🌍", top: "26%", left: "66%", size: 14, rotate: "0deg" },
 ];
@@ -51,8 +51,9 @@ export function AuthHero({ compact = false, underStatusBar = true, minHeight, on
         minHeight,
       }}
     >
+      {/* The seedling sits where the back button goes. */}
       <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {DECOR.map((d) => (
+        {DECOR.filter((d) => !onBack || d.glyph !== "🌱").map((d) => (
           <Emoji
             key={d.glyph}
             size={d.size}

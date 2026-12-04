@@ -22,7 +22,7 @@ import { PostSkeleton } from "@/features/feed/components/PostSkeleton";
 import { ReflectionCard } from "@/features/journal";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, useArea, usePageGround, useTheme, useTileLook } from "@/theme";
 import { AppText, Emoji, Avatar, Button, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
@@ -63,7 +63,7 @@ function ComposerPrompt() {
   const t = useT();
   const user = useSession((s) => s.user);
   return (
-    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: alpha(a.color, "40"), borderRadius: radius.xl, padding: spacing.md, gap: spacing.md }}>
+    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: spacing.md, gap: spacing.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <Avatar uri={user?.avatarUrl} name={user?.displayName} size={40} color={a.color} />
         <Pressable
@@ -94,9 +94,10 @@ function ComposerPrompt() {
 }
 
 function GratitudeTile() {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, radius } = useTheme();
   const g = useArea("gratitude");
   const t = useT();
+  const look = useTileLook(g.color, [g.strong, g.deep]);
   return (
     <Pressable
       onPress={() => router.push("/gratitude")}
@@ -104,21 +105,21 @@ function GratitudeTile() {
       accessibilityLabel={t("mobile.feed.gratitudeTileA11y", "Gratitude wall. Read and share thank-yous")}
       style={({ pressed }) => ({ borderRadius: radius.xl, overflow: "hidden", transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
-      <LinearGradient colors={[g.strong, g.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.onHeroSoft }}>
-          <Emoji size={22} color={colors.onHero}>
+      <LinearGradient colors={look.fill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: look.disc }}>
+          <Emoji size={22} color={look.icon}>
             💛
           </Emoji>
         </View>
         <View style={{ flex: 1 }}>
-          <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
+          <AppText variant="label" style={{ color: look.title, fontWeight: "700" }}>
             {t("mobile.feed.gratitudeTileTitle", "Gratitude wall")}
           </AppText>
-          <AppText variant="caption" style={{ color: colors.onHeroMuted }}>
+          <AppText variant="caption" style={{ color: look.body }}>
             {t("mobile.feed.gratitudeTileHint", "Notice something good? Say thank you")}
           </AppText>
         </View>
-        <Icon name="chevron-right" size={24} color={colors.onHero} />
+        <Icon name="chevron-right" size={24} color={look.chevron} />
       </LinearGradient>
     </Pressable>
   );
@@ -163,6 +164,7 @@ function EmptyFeedStrips({ countryId }: { countryId: string }) {
 
 export default function FeedScreen() {
   const { colors, spacing, radius } = useTheme();
+  const ground = usePageGround();
   const a = useArea("feed");
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -237,7 +239,7 @@ export default function FeedScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, backgroundColor: ground }}>
       <FlatList
         ref={listRef}
         data={rows}
