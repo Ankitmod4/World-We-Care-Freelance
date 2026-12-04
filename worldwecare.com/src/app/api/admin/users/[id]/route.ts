@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import {
   deleteUserAdmin,
   getUserAdmin,
+  MoneyOwed,
   updateUserAdmin,
 } from "@/lib/users-admin";
 
@@ -57,6 +58,11 @@ export async function DELETE(
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { reason?: string };
-  await deleteUserAdmin(auth.id, id, body.reason);
+  try {
+    await deleteUserAdmin(auth.id, id, body.reason);
+  } catch (err) {
+    if (err instanceof MoneyOwed) return NextResponse.json({ error: err.message }, { status: 409 });
+    throw err;
+  }
   return NextResponse.json({ ok: true });
 }

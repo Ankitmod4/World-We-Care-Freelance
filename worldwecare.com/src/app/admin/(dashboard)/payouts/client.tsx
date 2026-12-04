@@ -41,6 +41,8 @@ interface Payout {
 interface Detail {
   payout: Payout;
   details: { type: string; details: Record<string, unknown> } | null;
+  /** Set when the money behind this request is gone. */
+  blocked: { reason: string; message: string } | null;
   balance: {
     availableCents: number;
     onHoldCents: number;
@@ -106,7 +108,7 @@ export function AdminPayoutsClient() {
     if (res?.ok) setDetail((await res.json()) as Detail);
   };
 
-  const act = async (id: string, action: string, extra: Record<string, unknown> = {}) => {
+  const act = async (id: string, action: string, extra: Record<string, unknown> = {}): Promise<void> => {
     setBusy(true);
     setError(null);
     const res = await fetch(`/api/admin/payouts/${id}`, {
@@ -116,7 +118,15 @@ export function AdminPayoutsClient() {
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+      const d = (await res?.json().catch(() => ({}))) as { error?: string; code?: string } | undefined;
+      // Refunded between the transfer and this click. The money has
+      // gone, so it has to be possible to write that down.
+      if (
+        action === "paid" && d?.code === "BALANCE_SHORT" &&
+        window.confirm(`${d.error}\n\nHave you ALREADY sent this money? OK records it as paid. Cancel leaves it unpaid.`)
+      ) {
+        return act(id, action, { ...extra, alreadySent: true });
+      }
       setError(d?.error ?? "That didn't work.");
       return;
     }
@@ -255,6 +265,11 @@ export function AdminPayoutsClient() {
                     <p className="text-[13px] text-[color:var(--color-text-subtle)]">Loading…</p>
                   ) : (
                     <div className="space-y-4">
+                      {detail.blocked && (
+                        <p className="rounded-[12px] bg-[color:var(--color-danger-soft)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--color-danger-ink)]">
+                          {detail.blocked.message}
+                        </p>
+                      )}
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                           <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)]">
@@ -275,7 +290,9 @@ export function AdminPayoutsClient() {
                             </dl>
                           ) : (
                             <p className="text-[13px] text-[color:var(--color-text-muted)]">
-                              {p.status === "REQUESTED" || p.status === "APPROVED"
+                              {detail.blocked
+                                ? "Hidden, because this shouldn't be sent."
+                                : p.status === "REQUESTED" || p.status === "APPROVED"
                                 ? "The stored details can't be read — ask the member to re-add their payout method."
                                 : "Details are only shown while a payout is still open."}
                             </p>
@@ -335,13 +352,16 @@ export function AdminPayoutsClient() {
                             </label>
                           </div>
                           <div className="flex flex-wrap gap-2">
-                            <Button
-                              loading={busy}
-                              onClick={() => void act(p.id, "paid", { externalRef })}
-                            >
-                              Mark paid — {money(p.netCents)} sent
-                            </Button>
-                            {p.status === "REQUESTED" && (
+                            {detail.blocked?.reason !== "TEST_MONEY" && (
+                              <Button
+                                loading={busy}
+                                variant={detail.blocked ? "secondary" : "primary"}
+                                onClick={() => void act(p.id, "paid", { externalRef })}
+                              >
+                                {detail.blocked ? "Already sent?" : `Mark paid — ${money(p.netCents)} sent`}
+                              </Button>
+                            )}
+                            {p.status === "REQUESTED" && !detail.blocked && (
                               <Button
                                 variant="secondary"
                                 disabled={busy}

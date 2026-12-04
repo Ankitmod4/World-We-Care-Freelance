@@ -8,9 +8,13 @@
  * only at the moment an admin is actually sending something.
  */
 
+import type { PayoutStatus, Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { open, seal } from "./secret-box";
-import { balanceFor, getPaymentSettings, splitFee } from "./payments";
+import {
+  balanceFor, formatCents, getPaymentSettings, isLiveMoney, isLivePayout, ledgerFor, splitFee,
+  type PaymentSettings,
+} from "./payments";
 export { balanceFor as balanceSummaryFor };
 
 export type MethodType = "PAYPAL" | "BANK" | "WISE" | "CHECK";
@@ -292,7 +296,7 @@ export async function requestPayout(
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
 
       // On `tx`, not the global client — see the note on balanceFor.
-      const balance = await balanceFor(userId, tx);
+      const balance = await balanceFor(userId, tx, settings);
       if (amount > balance.availableCents) {
         throw new Error(
           `You can withdraw up to ${(balance.availableCents / 100).toFixed(2)} ${settings.currency.toUpperCase()} right now.`,
@@ -314,6 +318,8 @@ export async function requestPayout(
             type: method.type,
             label: method.label,
             displayHint: method.displayHint,
+            // Test or real money — see isLivePayout.
+            livemode: isLiveMoney(settings),
           },
           status: "REQUESTED",
         },
@@ -394,26 +400,102 @@ export async function revealPayoutDetails(
   }
 }
 
-export async function approvePayout(id: string, adminId: string, note?: string) {
-  const res = await prisma.payout.updateMany({
-    where: { id, status: "REQUESTED" },
-    data: {
-      status: "APPROVED",
-      reviewedAt: new Date(),
-      reviewedByAdminId: adminId,
-      adminNote: note?.slice(0, 2000) ?? undefined,
-    },
-  });
-  return res.count > 0;
+/**
+ * Why this withdrawal must not be sent, or null when it may be.
+ *
+ * The balance is checked when a member ASKS. A refund or a chargeback
+ * can land between then and the day somebody sends the money, and the
+ * donation it was going to come from is gone.
+ *
+ * Money already sent always counts against the member. Other requests
+ * count only when approving, and only the ones already approved:
+ * otherwise two requests with money for one would block each other.
+ */
+async function whyNotPayable(
+  payout: { id: string; userId: string; amountCents: number; status: string; methodSnapshot: unknown },
+  db: Parameters<typeof ledgerFor>[1],
+  settings: PaymentSettings,
+): Promise<{ reason: "TEST_MONEY" | "BALANCE_SHORT"; message: string } | null> {
+  const live = isLiveMoney(settings);
+  if (isLivePayout(payout.methodSnapshot) !== live) {
+    return {
+      reason: "TEST_MONEY",
+      message: live
+        ? "This request was made with test money, so there is nothing real to send. Decline it."
+        : "This request was made with real money, but the site is in test mode now.",
+    };
+  }
+  const l = await ledgerFor(payout.userId, db, settings);
+  const committed = l.paidOutCents + (payout.status === "REQUESTED" ? l.approvedCents : 0);
+  const left = Math.max(0, l.maturedCents - committed);
+  if (payout.amountCents <= left) return null;
+  return {
+    reason: "BALANCE_SHORT",
+    message:
+      left > 0
+        ? `Don't send this. Donations were refunded or disputed after the request, and only ${formatCents(left, settings.currency)} of the ${formatCents(payout.amountCents, settings.currency)} is left. Decline it and the member can ask again for what remains.`
+        : "Don't send this. Donations were refunded or disputed after the request, and none of the money is left. Decline it.",
+  };
 }
 
-/**
- * Mark it sent.
- *
- * Reachable from REQUESTED as well as APPROVED, because approving and
- * then paying is one action in practice and forcing two clicks just
- * means the first one gets skipped.
- */
+const PAYABLE_SELECT = {
+  id: true, userId: true, amountCents: true, status: true, methodSnapshot: true,
+} as const;
+
+/** The same answer for the admin screen, before anybody sends anything. */
+export async function payoutBlock(id: string) {
+  const payout = await prisma.payout.findUnique({ where: { id }, select: PAYABLE_SELECT });
+  if (!payout || (payout.status !== "REQUESTED" && payout.status !== "APPROVED")) return null;
+  return whyNotPayable(payout, prisma, await getPaymentSettings());
+}
+
+export type PayoutActionResult =
+  | { ok: true }
+  | { ok: false; reason: "ALREADY_ACTIONED" | "TEST_MONEY" | "BALANCE_SHORT"; message: string };
+
+const ALREADY_ACTIONED: PayoutActionResult = {
+  ok: false,
+  reason: "ALREADY_ACTIONED",
+  // The status guards mean "no rows updated" is almost always someone
+  // else having actioned it first.
+  message: "That payout has already been actioned — reload the page.",
+};
+
+/** Check the money and change the status as one step, under the same
+ *  lock `requestPayout` takes. */
+async function settlePayout(
+  id: string,
+  from: PayoutStatus[],
+  data: Prisma.PayoutUpdateManyMutationInput,
+  skipBalanceCheck = false,
+): Promise<PayoutActionResult> {
+  const settings = await getPaymentSettings();
+  const owner = await prisma.payout.findUnique({ where: { id }, select: { userId: true } });
+  if (!owner) return ALREADY_ACTIONED;
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${owner.userId} FOR UPDATE`;
+    const payout = await tx.payout.findUnique({ where: { id }, select: PAYABLE_SELECT });
+    if (!payout || !from.includes(payout.status)) return ALREADY_ACTIONED;
+
+    const block = await whyNotPayable(payout, tx, settings);
+    if (block && !(skipBalanceCheck && block.reason === "BALANCE_SHORT")) {
+      return { ok: false as const, ...block };
+    }
+    const res = await tx.payout.updateMany({ where: { id, status: { in: from } }, data });
+    return res.count > 0 ? { ok: true as const } : ALREADY_ACTIONED;
+  });
+}
+
+export async function approvePayout(id: string, adminId: string, note?: string) {
+  return settlePayout(id, ["REQUESTED"], {
+    status: "APPROVED",
+    reviewedAt: new Date(),
+    reviewedByAdminId: adminId,
+    adminNote: note?.slice(0, 2000) ?? undefined,
+  });
+}
+
 /**
  * Undo a payout marked PAID in error, or one the bank sent back.
  *
@@ -444,15 +526,28 @@ export async function reversePayout(id: string, adminId: string, reason: string)
   return res.count > 0;
 }
 
+/**
+ * Mark it sent.
+ *
+ * Reachable from REQUESTED as well as APPROVED, because approving and
+ * then paying is one action in practice and forcing two clicks just
+ * means the first one gets skipped.
+ *
+ * `alreadySent` is for a refund that lands between the transfer and
+ * this click. The money has gone, so refusing to write it down would
+ * leave the member free to withdraw it a second time.
+ */
 export async function markPaid(
   id: string,
   adminId: string,
   externalRef?: string,
   note?: string,
+  alreadySent = false,
 ) {
-  const res = await prisma.payout.updateMany({
-    where: { id, status: { in: ["REQUESTED", "APPROVED"] } },
-    data: {
+  return settlePayout(
+    id,
+    ["REQUESTED", "APPROVED"],
+    {
       status: "PAID",
       paidAt: new Date(),
       reviewedAt: new Date(),
@@ -460,8 +555,8 @@ export async function markPaid(
       externalRef: externalRef?.trim()?.slice(0, 160) || null,
       adminNote: note?.slice(0, 2000) ?? undefined,
     },
-  });
-  return res.count > 0;
+    alreadySent,
+  );
 }
 
 /** Declining releases the reservation, so the money is available again. */

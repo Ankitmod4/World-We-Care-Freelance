@@ -233,6 +233,42 @@ export async function savePaymentSettings(
 
 /* ── money ───────────────────────────────────────────────────── */
 
+/* ── test money and real money ───────────────────────────────── */
+
+/**
+ * Is the site taking real money right now?
+ *
+ * The KEY decides, not the mode dropdown: a live key charges real cards
+ * whatever the dropdown says. The dropdown is only the answer when
+ * there is no readable key.
+ */
+export function isLiveMoney(settings: Pick<PaymentSettings, "secretKey" | "mode">): boolean {
+  const m = /^(?:sk|rk)_(live|test)_/.exec(settings.secretKey);
+  return m ? m[1] === "live" : settings.mode === "live";
+}
+
+/**
+ * Only donations made with the kind of money the site takes now.
+ *
+ * A gift made with a test card looks exactly like a real one in every
+ * column but this: Stripe puts the mode in the checkout session's id.
+ * Without this filter, test gifts made before launch became balance a
+ * member could withdraw as real money afterwards.
+ */
+export function donationMoneyFilter(live: boolean) {
+  return { stripeSessionId: { startsWith: live ? "cs_live_" : "cs_test_" } };
+}
+
+/**
+ * The same question for a payout. A payout has no Stripe id, so
+ * `requestPayout` freezes the mode into `methodSnapshot`. One with no
+ * mark predates this and counts as real, which can only ever withhold
+ * money, never give it out twice.
+ */
+export function isLivePayout(methodSnapshot: unknown): boolean {
+  return (methodSnapshot as { livemode?: unknown } | null)?.livemode !== false;
+}
+
 /* ── balances ────────────────────────────────────────────────── */
 
 export interface Balance {
@@ -249,6 +285,62 @@ export interface Balance {
   currency: string;
 }
 
+type MoneyDb = Pick<typeof prisma, "donation" | "payout">;
+
+/**
+ * The raw figures, NOT clamped at zero.
+ *
+ * `db` lets a caller pass a transaction client, and `settings` the
+ * settings it has already read. `requestPayout` calls this from inside
+ * `$transaction`, which is already holding a pooled connection; asking
+ * the global client for more from in there can hold every connection in
+ * the pool waiting for a connection, and the application stalls.
+ */
+export async function ledgerFor(
+  userId: string,
+  db: MoneyDb,
+  settings: PaymentSettings,
+): Promise<{ maturedCents: number; onHoldCents: number; requestedCents: number; approvedCents: number; paidOutCents: number }> {
+  const now = new Date();
+  const live = isLiveMoney(settings);
+  const credited = {
+    recipientUserId: userId,
+    // REFUNDED includes part-refunds, where the rest is still theirs.
+    status: { in: ["SUCCEEDED" as const, "REFUNDED" as const] },
+    ...donationMoneyFilter(live),
+  };
+
+  const [matured, held, payouts] = await Promise.all([
+    db.donation.aggregate({
+      where: { ...credited, availableAt: { lte: now } },
+      _sum: { netCents: true, refundedCents: true },
+    }),
+    db.donation.aggregate({
+      where: { ...credited, availableAt: { gt: now } },
+      _sum: { netCents: true, refundedCents: true },
+    }),
+    // One member's withdrawals — a short list, and the mode lives in
+    // the JSON snapshot where a groupBy can't see it.
+    db.payout.findMany({
+      where: { userId, status: { in: ["REQUESTED", "APPROVED", "PAID"] } },
+      select: { status: true, amountCents: true, methodSnapshot: true },
+    }),
+  ]);
+
+  const spent = { REQUESTED: 0, APPROVED: 0, PAID: 0 };
+  for (const p of payouts) {
+    if (isLivePayout(p.methodSnapshot) === live) spent[p.status as keyof typeof spent] += p.amountCents;
+  }
+
+  return {
+    maturedCents: (matured._sum.netCents ?? 0) - (matured._sum.refundedCents ?? 0),
+    onHoldCents: (held._sum.netCents ?? 0) - (held._sum.refundedCents ?? 0),
+    requestedCents: spent.REQUESTED,
+    approvedCents: spent.APPROVED,
+    paidOutCents: spent.PAID,
+  };
+}
+
 /**
  * Derived from the rows every time rather than kept as a running
  * column. A materialised balance drifts the first time a webhook is
@@ -257,68 +349,42 @@ export interface Balance {
  *
  * A refund landing after a payout can push the arithmetic negative.
  * `availableCents` is clamped at zero so nothing offers to pay out a
- * negative, but the true figure is what's used to decide, so the
- * shortfall can't be withdrawn around.
- */
-/**
- * `db` lets a caller pass a transaction client.
- *
- * `requestPayout` calls this from inside `$transaction`, which is
- * already holding a pooled connection. Running the three aggregates on
- * the GLOBAL client from in there asks the pool for three more while
- * refusing to release the one it has — about ten concurrent payout
- * requests will hold every connection in the pool waiting for a
- * connection, and the whole application stalls until Prisma's timeout
- * fires. Passing `tx` keeps it all on the one connection.
+ * negative. Anything deciding whether money may LEAVE must use
+ * `ledgerFor` instead: a clamped zero looks the same whether the member
+ * is square or owes money back.
  */
 export async function balanceFor(
   userId: string,
-  db: Pick<typeof prisma, "donation" | "payout"> = prisma,
+  db: MoneyDb = prisma,
+  known?: PaymentSettings,
 ): Promise<Balance> {
-  const now = new Date();
-  const settings = await getPaymentSettings();
-
-  const [matured, held, payouts] = await Promise.all([
-    db.donation.aggregate({
-      where: {
-        recipientUserId: userId,
-        status: { in: ["SUCCEEDED", "REFUNDED"] },
-        availableAt: { lte: now },
-      },
-      _sum: { netCents: true, refundedCents: true },
-    }),
-    db.donation.aggregate({
-      where: {
-        recipientUserId: userId,
-        status: "SUCCEEDED",
-        availableAt: { gt: now },
-      },
-      _sum: { netCents: true, refundedCents: true },
-    }),
-    db.payout.groupBy({
-      by: ["status"],
-      where: { userId, status: { in: ["REQUESTED", "APPROVED", "PAID"] } },
-      _sum: { amountCents: true },
-    }),
-  ]);
-
-  const maturedNet = (matured._sum.netCents ?? 0) - (matured._sum.refundedCents ?? 0);
-  const onHold = Math.max(0, (held._sum.netCents ?? 0) - (held._sum.refundedCents ?? 0));
-
-  let reserved = 0;
-  let paidOut = 0;
-  for (const row of payouts) {
-    const sum = row._sum.amountCents ?? 0;
-    if (row.status === "PAID") paidOut += sum;
-    else reserved += sum;
-  }
+  const settings = known ?? (await getPaymentSettings());
+  const l = await ledgerFor(userId, db, settings);
+  const reserved = l.requestedCents + l.approvedCents;
 
   return {
-    availableCents: Math.max(0, maturedNet - reserved - paidOut),
-    onHoldCents: onHold,
+    availableCents: Math.max(0, l.maturedCents - reserved - l.paidOutCents),
+    onHoldCents: Math.max(0, l.onHoldCents),
     reservedCents: reserved,
-    paidOutCents: paidOut,
-    lifetimeCents: maturedNet + onHold,
+    paidOutCents: l.paidOutCents,
+    lifetimeCents: l.maturedCents + l.onHoldCents,
     currency: settings.currency,
   };
+}
+
+/**
+ * Real money a member would lose if their account went away: what they
+ * could still withdraw, what is still on hold, and withdrawals nobody
+ * has sent yet. Null when there is none. Test money is owed to nobody.
+ */
+export async function moneyOwedTo(
+  userId: string,
+): Promise<{ balanceCents: number; openPayoutCents: number; currency: string } | null> {
+  const settings = await getPaymentSettings();
+  if (!isLiveMoney(settings)) return null;
+  const l = await ledgerFor(userId, prisma, settings);
+  const open = l.requestedCents + l.approvedCents;
+  const balance = Math.max(0, l.maturedCents + l.onHoldCents - open - l.paidOutCents);
+  if (open === 0 && balance === 0) return null;
+  return { balanceCents: balance, openPayoutCents: open, currency: settings.currency };
 }

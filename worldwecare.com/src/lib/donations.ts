@@ -7,11 +7,12 @@
  * record that a checkout was started, and counts for nothing.
  */
 
+import type { DonationStatus, Prisma } from "@prisma/client";
 import type Stripe from "stripe";
 import { prisma } from "./db";
 import { getStripe } from "./stripe";
 import { notifyDonationReceived, sendDonationReceipt } from "./payment-notify";
-import { getPaymentSettings } from "./payments";
+import { donationMoneyFilter, getPaymentSettings, isLiveMoney } from "./payments";
 
 export interface CheckoutInput {
   amountCents: number;
@@ -101,6 +102,13 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
     );
   }
 
+  // One cause per donation. Two together let one of them name the cause
+  // while the other chose who was paid — somebody else's campaign, the
+  // sender's own event.
+  if ([input.campaignId, input.eventId, input.liveStreamId].filter(Boolean).length > 1) {
+    throw new DonationRefused("Choose one thing to donate to.");
+  }
+
   // An event decides its own recipient: the host. Trusting a
   // client-supplied recipientUserId alongside an eventId would let
   // anyone point a donation for someone else's event at their own
@@ -125,6 +133,10 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
     }
     campaignId = campaign.id;
     causeTitle = campaign.title;
+    // Campaign money is the charity's. Keeping the recipient the caller
+    // sent let a donor file a gift under a campaign and have it land on
+    // their own balance.
+    recipientUserId = null;
   }
 
   /*
@@ -170,6 +182,11 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
     causeTitle = event.title;
     // No host means the team created it — the money is the charity's.
     recipientUserId = event.hostUserId;
+  }
+
+  // Paying yourself turns a card payment into a withdrawal.
+  if (recipientUserId && recipientUserId === input.donorUserId) {
+    throw new DonationRefused("You can't donate to yourself.");
   }
 
   // Confirm the recipient is a real, active account before taking
@@ -285,7 +302,13 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
         metadata: { donationId: donation.id },
         // Repeated on the PaymentIntent because refund events carry the
         // intent, not the session, and the handler needs the id there too.
-        payment_intent_data: { metadata: { donationId: donation.id } },
+        payment_intent_data: {
+          metadata: { donationId: donation.id },
+          // Stripe's default finishes the capture in the background, and
+          // its real fee isn't known yet when the completed event
+          // arrives. Capturing straight away means it is.
+          capture_method: "automatic",
+        },
       },
       // Stripe-side idempotency: a double-submitted form returns the
       // same session instead of charging twice.
@@ -349,22 +372,25 @@ export async function applyStripeEvent(event: Stripe.Event): Promise<{ handled: 
       return handleAsyncFailed(event.data.object as Stripe.Checkout.Session);
 
     case "charge.refunded":
-      return handleRefund(event.data.object as Stripe.Charge);
+      return handleRefund((event.data.object as Stripe.Charge).id);
 
-    // A refund can fail after the fact (a closed bank account). Stripe
-    // reports `amount_refunded` net of failed refunds, so re-reading
-    // the charge and running the same set-not-increment logic puts the
-    // credit back without any special case.
+    // A refund can also change later — most importantly, it can fail
+    // (a closed bank account) and the money comes back. Which of these
+    // Stripe sends depends on how the donor paid.
     case "charge.refund.updated":
-      return handleRefundUpdated(event.data.object as Stripe.Refund);
+    case "refund.updated":
+    case "refund.failed":
+      return handleRefund(idOf((event.data.object as Stripe.Refund).charge));
 
-    // Chargebacks. The money leaves the platform account the moment a
-    // dispute opens, so the credit has to leave the member's balance
-    // at the same moment.
+    // Chargebacks. All of them carry the dispute, and all of them are
+    // answered from where the dispute stands NOW, so the order they
+    // arrive in doesn't matter.
     case "charge.dispute.created":
-      return handleDisputeOpened(event.data.object as Stripe.Dispute);
+    case "charge.dispute.updated":
+    case "charge.dispute.funds_withdrawn":
+    case "charge.dispute.funds_reinstated":
     case "charge.dispute.closed":
-      return handleDisputeClosed(event.data.object as Stripe.Dispute);
+      return handleDispute(event.data.object as Stripe.Dispute);
 
     case "checkout.session.expired":
       return handleExpired(event.data.object as Stripe.Checkout.Session);
@@ -389,7 +415,7 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
   // Ask Stripe what it actually kept, rather than recomputing a rate
   // that is wrong for Amex, international cards and negotiated pricing.
   let stripeFeeCents = 0;
-  let chargeId: string | null = null;
+  let charge: Stripe.Charge | null = null;
   let feeUnknown = false;
   if (intentId) {
     try {
@@ -397,10 +423,10 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
       const intent = await stripe.paymentIntents.retrieve(intentId, {
         expand: ["latest_charge.balance_transaction"],
       });
-      const charge = intent.latest_charge as Stripe.Charge | null;
-      chargeId = charge?.id ?? null;
+      charge = intent.latest_charge as Stripe.Charge | null;
       const bt = charge?.balance_transaction as Stripe.BalanceTransaction | null;
       if (bt && typeof bt.fee === "number") stripeFeeCents = bt.fee;
+      else feeUnknown = true;
     } catch {
       // A fee we couldn't read is recorded as 0 rather than guessed —
       // the donation is real and must be credited either way. But in
@@ -423,8 +449,11 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
 
   const data = {
     status: "SUCCEEDED" as const,
+    // Already stored at checkout, unless that write was lost — and the
+    // balance needs it to tell test money from real.
+    stripeSessionId: s.id,
     stripePaymentIntentId: intentId,
-    stripeChargeId: chargeId,
+    stripeChargeId: charge?.id ?? null,
     stripeFeeCents,
     feeUnknown,
     platformFeeCents,
@@ -446,6 +475,10 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
       where: { id: donationId, status: { in: ["PENDING", "FAILED"] } },
       data,
     });
+    // A refund that reached us before this event had no credit to take
+    // back. The charge says whether there was one. Done on a replay too,
+    // in case the first attempt stopped right here.
+    if (charge && charge.amount_refunded > 0) await applyRefund(donationId, charge);
     if (res.count === 0) {
       return { handled: true, note: `Donation ${donationId} already settled — replay ignored` };
     }
@@ -469,7 +502,6 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
   await prisma.donation.create({
     data: {
       ...data,
-      stripeSessionId: s.id,
       grossCents: gross,
       currency: s.currency ?? settings.currency,
       donorEmail: s.customer_details?.email ?? null,
@@ -478,47 +510,57 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
   return { handled: true, note: `Recorded unattributed session ${s.id}` };
 }
 
-async function handleRefund(charge: Stripe.Charge) {
-  const refunded = charge.amount_refunded ?? 0;
-  const intentId =
-    typeof charge.payment_intent === "string"
-      ? charge.payment_intent
-      : charge.payment_intent?.id ?? null;
-  if (!intentId) return { handled: false, note: "Refund with no payment intent" };
-
-  const donation = await prisma.donation.findFirst({
-    where: { stripePaymentIntentId: intentId },
-    select: { id: true, grossCents: true, netCents: true, refundedCents: true, status: true },
+/** Take back the refunded share of what the recipient was credited.
+ *  False when the donation hasn't been credited yet. */
+async function applyRefund(donationId: string, charge: Stripe.Charge): Promise<boolean> {
+  const donation = await prisma.donation.findUnique({
+    where: { id: donationId },
+    select: { grossCents: true, netCents: true, refundedAt: true },
   });
-  if (!donation) return { handled: false, note: `No donation for intent ${intentId}` };
-  // A refund arriving on a disputed donation must not pull it back to
-  // REFUNDED: that status counts toward the balance, and the dispute
-  // means the platform does not hold the money.
-  if (donation.status === "DISPUTED") {
-    return { handled: true, note: `Donation ${donation.id} is disputed — refund not applied` };
-  }
-  if (donation.refundedCents === refunded) {
-    return { handled: true, note: "Refund already recorded" };
-  }
+  if (!donation) return true;
 
-  // Refunds are reported as a running total, so this is a set, not an
-  // increment — a second partial refund would otherwise double-count.
+  // Stripe reports a running total, so this is a set, not an increment
+  // — a second partial refund would otherwise double-count. A failed
+  // refund leaves that total, and setting it puts the credit back.
   //
   // The clawback is proportional: refunding half a donation should take
   // back half of what was credited, not half of what the donor paid,
   // because Stripe's fee was never credited in the first place.
+  const refunded = charge.amount_refunded ?? 0;
   const share = donation.grossCents > 0 ? refunded / donation.grossCents : 0;
-  const clawback = Math.min(donation.netCents, Math.round(donation.netCents * share));
+  const data = {
+    refundedCents: Math.min(donation.netCents, Math.round(donation.netCents * share)),
+    refundedAt: refunded > 0 ? donation.refundedAt ?? new Date() : null,
+  };
 
-  await prisma.donation.update({
-    where: { id: donation.id },
-    data: {
-      status: "REFUNDED",
-      refundedCents: clawback,
-      refundedAt: new Date(),
-    },
+  const res = await prisma.donation.updateMany({
+    where: { id: donationId, status: { in: ["SUCCEEDED", "REFUNDED"] } },
+    data: { ...data, status: refunded > 0 ? "REFUNDED" : "SUCCEEDED" },
   });
-  return { handled: true, note: `Donation ${donation.id} refunded ${clawback}` };
+  if (res.count > 0) return true;
+
+  // A disputed donation keeps its status — REFUNDED counts toward the
+  // balance and the platform does not hold this money. The amount is
+  // still written down, so winning the dispute gives back only the part
+  // that wasn't refunded.
+  const disputed = await prisma.donation.updateMany({
+    where: { id: donationId, status: "DISPUTED" },
+    data,
+  });
+  return disputed.count > 0;
+}
+
+async function handleRefund(chargeId: string | null) {
+  if (!chargeId) return { handled: false, note: "Refund with no charge" };
+  // Read fresh: two refunds can arrive in the wrong order, and the
+  // older event carries the older total.
+  const stripe = await getStripe();
+  const charge = await stripe.charges.retrieve(chargeId);
+
+  const donationId = await donationForCharge(charge);
+  if (!donationId) return { handled: false, note: `No donation for charge ${chargeId}` };
+  if (!(await applyRefund(donationId, charge))) throw new NotCreditedYet(donationId);
+  return { handled: true, note: `Donation ${donationId} refunded to ${charge.amount_refunded}` };
 }
 
 /** A delayed payment that never settled. Frees the row rather than
@@ -532,96 +574,97 @@ async function handleAsyncFailed(s: Stripe.Checkout.Session) {
 }
 
 /**
- * Find the donation a dispute or refund belongs to.
+ * A refund or dispute arrived before the payment it belongs to.
  *
- * Dispute events name a CHARGE; checkout events gave us a payment
- * intent. Both ids are stored, so try each — a donation recorded
- * before `stripeChargeId` was populated is still findable by intent.
+ * Stripe does not promise an order. Thrown so the webhook answers 500
+ * and Stripe sends the event again: answering 200 threw it away, and
+ * the payment event then credited money that had already gone back.
  */
-async function donationForCharge(
-  chargeId: string | null,
-  intentId: string | null,
-): Promise<{ id: string; grossCents: number; netCents: number; refundedCents: number; status: string } | null> {
-  const select = { id: true, grossCents: true, netCents: true, refundedCents: true, status: true };
-  if (chargeId) {
-    const byCharge = await prisma.donation.findFirst({ where: { stripeChargeId: chargeId }, select });
-    if (byCharge) return byCharge;
+class NotCreditedYet extends Error {
+  constructor(donationId: string) {
+    super(`Donation ${donationId} isn't credited yet — waiting for Stripe to resend`);
+    this.name = "NotCreditedYet";
   }
-  if (intentId) {
-    return prisma.donation.findFirst({ where: { stripePaymentIntentId: intentId }, select });
-  }
-  return null;
 }
 
 const idOf = (v: string | { id: string } | null | undefined): string | null =>
   typeof v === "string" ? v : v?.id ?? null;
 
 /**
- * A chargeback has been opened.
+ * Find the donation a charge belongs to.
  *
- * Stripe has already taken the money back out of the platform's
- * balance. Moving the donation to DISPUTED takes it out of
- * `balanceFor`'s two aggregates in the same instant, so a member
- * cannot request a withdrawal against money the platform no longer
- * holds. Nothing else about their account changes.
- *
- * Only SUCCEEDED and REFUNDED rows move: a PENDING row was never
- * credited, and one already DISPUTED must not be re-stamped, so a
- * replayed event is a no-op.
+ * The two Stripe ids are only stored once the payment is credited. Our
+ * own id is on the charge from the start (copied from the payment
+ * intent), so that one finds a donation still waiting to be credited.
  */
-async function handleDisputeOpened(d: Stripe.Dispute) {
-  const donation = await donationForCharge(idOf(d.charge), idOf(d.payment_intent));
-  if (!donation) return { handled: false, note: `No donation for dispute ${d.id}` };
+async function donationForCharge(charge: Stripe.Charge): Promise<string | null> {
+  const intentId = idOf(charge.payment_intent);
+  const ours = charge.metadata?.donationId;
+  const row = await prisma.donation.findFirst({
+    where: {
+      OR: [
+        { stripeChargeId: charge.id },
+        ...(intentId ? [{ stripePaymentIntentId: intentId }] : []),
+        ...(ours ? [{ id: ours }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  return row?.id ?? null;
+}
+
+/**
+ * A chargeback was opened, changed, or resolved.
+ *
+ * While the bank holds the money the donation is DISPUTED, which takes
+ * it out of `balanceFor` at once, so a member can't withdraw money the
+ * platform no longer has. When the money is back, so is the credit.
+ *
+ * AN INQUIRY IS NOT A DISPUTE. The `warning_*` statuses are a bank
+ * asking a question, and no money moves. They used to reverse the
+ * credit, and since an inquiry closes as `warning_closed` and never as
+ * `won`, the member never got it back.
+ */
+async function handleDispute(d: Stripe.Dispute) {
+  const chargeId = idOf(d.charge);
+  if (!chargeId) return { handled: false, note: `Dispute ${d.id} has no charge` };
+  const stripe = await getStripe();
+  const donationId = await donationForCharge(await stripe.charges.retrieve(chargeId));
+  if (!donationId) return { handled: false, note: `No donation for dispute ${d.id}` };
+
+  // Where it stands now, not when the event was written. A restricted
+  // key may not be allowed to read disputes; the event is next best.
+  const { status } = await stripe.disputes.retrieve(d.id).catch(() => d);
+
+  if (status === "warning_needs_response" || status === "warning_under_review") {
+    return { handled: true, note: `Inquiry ${d.id} on donation ${donationId} — no money taken` };
+  }
+
+  if (status === "won" || status === "warning_closed") {
+    // Two writes, so the refund figure is judged by the database at
+    // that moment rather than by one read a little earlier.
+    const back = { id: donationId, status: "DISPUTED" as const };
+    const [part, full] = await prisma.$transaction([
+      prisma.donation.updateMany({ where: { ...back, refundedCents: { gt: 0 } }, data: { status: "REFUNDED" } }),
+      prisma.donation.updateMany({ where: back, data: { status: "SUCCEEDED" } }),
+    ]);
+    return {
+      handled: true,
+      note: part.count + full.count > 0
+        ? `Dispute ${d.id} ${status} — donation ${donationId} credit restored`
+        : `Dispute ${d.id} ${status} — donation ${donationId} had nothing to restore`,
+    };
+  }
 
   const res = await prisma.donation.updateMany({
-    where: { id: donation.id, status: { in: ["SUCCEEDED", "REFUNDED"] } },
+    where: { id: donationId, status: { in: ["SUCCEEDED", "REFUNDED"] } },
     data: { status: "DISPUTED", disputedAt: new Date() },
   });
-  if (res.count === 0) {
-    return { handled: true, note: `Donation ${donation.id} already ${donation.status} — dispute ignored` };
-  }
-  return { handled: true, note: `Donation ${donation.id} DISPUTED, ${donation.netCents} credit reversed` };
-}
+  if (res.count > 0) return { handled: true, note: `Donation ${donationId} DISPUTED (${status}), credit reversed` };
 
-/**
- * A chargeback has been resolved.
- *
- * Won means the money came back, so the credit is restored. Anything
- * else — lost, or a warning that closed without becoming a dispute we
- * won — leaves the row DISPUTED, which is the honest reading: the
- * platform does not have that money.
- */
-async function handleDisputeClosed(d: Stripe.Dispute) {
-  const donation = await donationForCharge(idOf(d.charge), idOf(d.payment_intent));
-  if (!donation) return { handled: false, note: `No donation for dispute ${d.id}` };
-
-  if (d.status !== "won") {
-    return { handled: true, note: `Dispute ${d.id} closed as ${d.status} — donation ${donation.id} stays reversed` };
-  }
-  const res = await prisma.donation.updateMany({
-    where: { id: donation.id, status: "DISPUTED" },
-    data: { status: donation.refundedCents > 0 ? "REFUNDED" : "SUCCEEDED" },
-  });
-  return {
-    handled: true,
-    note: res.count > 0
-      ? `Dispute ${d.id} won — donation ${donation.id} credit restored`
-      : `Dispute ${d.id} won but donation ${donation.id} was not disputed`,
-  };
-}
-
-/**
- * A refund changed state after it was created — most importantly, it
- * failed. Re-read the charge and re-apply: `amount_refunded` is net of
- * failed refunds, and `handleRefund` sets rather than increments, so
- * the same code puts the credit back.
- */
-async function handleRefundUpdated(refund: Stripe.Refund) {
-  const chargeId = idOf(refund.charge);
-  if (!chargeId) return { handled: false, note: `Refund ${refund.id} has no charge` };
-  const stripe = await getStripe();
-  const charge = await stripe.charges.retrieve(chargeId);
-  return handleRefund(charge);
+  const already = await prisma.donation.count({ where: { id: donationId, status: "DISPUTED" } });
+  if (!already) throw new NotCreditedYet(donationId);
+  return { handled: true, note: `Donation ${donationId} already disputed` };
 }
 
 async function handleExpired(s: Stripe.Checkout.Session) {
@@ -697,6 +740,9 @@ const ROW_SELECT = {
   succeededAt: true, availableAt: true,
 } as const;
 
+/** Test gifts disappear from every list and total once real money is on. */
+const currentMoney = async () => donationMoneyFilter(isLiveMoney(await getPaymentSettings()));
+
 /** What the donor gave. PENDING rows are hidden — an abandoned checkout
  *  in someone's giving history is confusing and means nothing. */
 export async function listGiven(userId: string, take = 50): Promise<DonationRow[]> {
@@ -705,7 +751,7 @@ export async function listGiven(userId: string, take = 50): Promise<DonationRow[
     // decides what can be withdrawn, and it excludes it. Hiding the
     // row instead would make money silently disappear from a member's
     // history with no explanation.
-    where: { donorUserId: userId, status: { in: ["SUCCEEDED", "REFUNDED", "DISPUTED"] } },
+    where: { donorUserId: userId, status: { in: ["SUCCEEDED", "REFUNDED", "DISPUTED"] }, ...(await currentMoney()) },
     orderBy: { createdAt: "desc" },
     take: Math.min(200, take),
     select: ROW_SELECT,
@@ -716,7 +762,7 @@ export async function listGiven(userId: string, take = 50): Promise<DonationRow[
 /** What the member received. */
 export async function listReceived(userId: string, take = 50): Promise<DonationRow[]> {
   const rows = await prisma.donation.findMany({
-    where: { recipientUserId: userId, status: { in: ["SUCCEEDED", "REFUNDED", "DISPUTED"] } },
+    where: { recipientUserId: userId, status: { in: ["SUCCEEDED", "REFUNDED", "DISPUTED"] }, ...(await currentMoney()) },
     orderBy: { createdAt: "desc" },
     take: Math.min(200, take),
     select: ROW_SELECT,
@@ -764,8 +810,11 @@ export interface AdminDonationRow {
 export async function listAllDonations(
   opts: { status?: string; q?: string; take?: number } = {},
 ): Promise<AdminDonationRow[]> {
-  const where: Record<string, unknown> = {};
-  if (opts.status && opts.status !== "ALL") where.status = opts.status;
+  const where: Prisma.DonationWhereInput = {
+    // No session id means Stripe was never reached; still worth seeing.
+    AND: [{ OR: [await currentMoney(), { stripeSessionId: null }] }],
+  };
+  if (opts.status && opts.status !== "ALL") where.status = opts.status as DonationStatus;
 
   const q = opts.q?.trim();
   if (q) {
@@ -838,17 +887,19 @@ export interface DonationTotals {
 }
 
 export async function donationTotals(): Promise<DonationTotals> {
+  const money = await currentMoney();
   const [rows, feeUnknownCount, strandedCount] = await Promise.all([
     prisma.donation.groupBy({
       by: ["status"],
+      where: money,
       _count: { _all: true },
       _sum: { grossCents: true, netCents: true, refundedCents: true, stripeFeeCents: true },
     }),
-    prisma.donation.count({ where: { feeUnknown: true } }),
+    prisma.donation.count({ where: { feeUnknown: true, ...money } }),
     // PENDING with a session means Stripe was reached and nothing came
     // back — the shape a missing webhook makes.
     prisma.donation.count({
-      where: { status: "PENDING", stripeSessionId: { not: null } },
+      where: { status: "PENDING", ...money },
     }),
   ]);
 

@@ -160,10 +160,9 @@ Source: `src/app/api/webhooks/stripe/route.ts`, `src/lib/donations.ts#applyStrip
 |---|---|
 | `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Only acts if `payment_status === "paid"`. Reads the real Stripe fee from the balance transaction (if it can't, sets `feeUnknown=true` and fee 0). `netCents = gross − fee` when `creditRecipient="net"`, otherwise gross. Sets `availableAt = now + payoutHoldDays`. Moves the donation (`metadata.donationId`) from PENDING/FAILED to SUCCEEDED, then sends the `donation_receipt` email and the `DONATION_RECEIVED` in-app notification. A session with no metadata is recorded as an unattributed donation |
 | `checkout.session.async_payment_failed`, `checkout.session.expired` | PENDING becomes FAILED (`failedAt`) |
-| `charge.refunded` | Sets `refundedCents` to the proportional clawback of net. Status becomes REFUNDED, unless the donation is DISPUTED |
-| `charge.refund.updated` | Re-reads the charge and reapplies the refund logic, which restores the credit if a refund failed |
-| `charge.dispute.created` | SUCCEEDED/REFUNDED becomes DISPUTED (`disputedAt`). The credit leaves the recipient's balance |
-| `charge.dispute.closed` | If won, the donation returns to SUCCEEDED (or REFUNDED if it had refunds). Otherwise it stays DISPUTED |
+| `charge.refunded`, `charge.refund.updated`, `refund.updated`, `refund.failed` | Reads the charge fresh and sets `refundedCents = round(netCents × refunded/gross)`. The status becomes REFUNDED, or SUCCEEDED again if the refund failed. A DISPUTED donation keeps its status and only records the amount. |
+| `charge.dispute.created`, `.updated`, `.funds_withdrawn`, `.funds_reinstated`, `.closed` | Reads the dispute fresh. `warning_needs_response` and `warning_under_review` (a bank inquiry, no money taken): nothing. `won` and `warning_closed`: DISPUTED → REFUNDED (if `refundedCents > 0`) or SUCCEEDED. Anything else: SUCCEEDED/REFUNDED → DISPUTED, and the money leaves the recipient's balance. |
+| a refund or dispute before its payment was credited | 500, so Stripe sends it again |
 | anything else | `{ handled: false, note: "Ignored <type>" }` |
 
 Mobile: never call this endpoint. After Stripe Checkout, the "thanks" redirect credits nothing; donation history updates only when the webhook arrives.

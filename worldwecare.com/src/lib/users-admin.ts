@@ -12,6 +12,7 @@
 
 import { AdminAction, type Prisma, type User } from "@prisma/client";
 import { prisma } from "./db";
+import { formatCents, moneyOwedTo } from "./payments";
 import { hashPassword } from "./password";
 import { logAdminAction } from "./admin-action-log";
 import { logUserActivity } from "./user-activity";
@@ -293,6 +294,9 @@ export async function unbanUserAdmin(
 
 // ── Delete ────────────────────────────────────────────────────────
 
+/** Staff can't delete somebody out of money they are owed. */
+export class MoneyOwed extends Error {}
+
 export async function deleteUserAdmin(
   adminId: string,
   id: string,
@@ -303,6 +307,12 @@ export async function deleteUserAdmin(
     select: { email: true, displayName: true },
   });
   if (!before) return;
+  const owed = await moneyOwedTo(id);
+  if (owed) {
+    throw new MoneyOwed(
+      `This member is owed ${formatCents(owed.balanceCents + owed.openPayoutCents, owed.currency)} in donations. Pay it out first. To keep them off the site until then, ban the account.`,
+    );
+  }
   await prisma.user.delete({ where: { id } });
   // No FK from device tokens to User, so no cascade.
   await removeAllPushTokens(id);

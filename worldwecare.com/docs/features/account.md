@@ -662,6 +662,7 @@ Total: 51 endpoints (42 route files).
     |---|---|---|---|---|---|
     | confirm | string | yes | after trim must equal `DELETE` exactly | – | "DELETE" |
     | currentPassword | string | yes | must match | – | "••••" |
+    | giveUpBalance | boolean | no | needed after a 409 `BALANCE_OWED` | false | true |
   - Response 200:
     ```ts
     interface DeleteAccountResponse { ok: true; removed: { posts: number; comments: number; gratitude: number; messages: number; chatMessages: number } }
@@ -669,7 +670,7 @@ Total: 51 endpoints (42 route files).
     ```json
     { "ok": true, "removed": { "posts": 12, "comments": 30, "gratitude": 4, "messages": 57, "chatMessages": 210 } }
     ```
-  - Errors: 401; 400 "Type DELETE to confirm."; 400 "That's not your current password."; 500 "Couldn't finish deleting the account. Nothing was lost — try again."
+  - Errors: 401; 400 "Type DELETE to confirm."; 400 "That's not your current password."; 409 `{ error, code: "PAYOUT_OPEN" }` while a withdrawal is waiting to be sent; 409 `{ error, code: "BALANCE_OWED", balanceCents, currency }` while real donations haven't been withdrawn (send `giveUpBalance: true` to delete anyway); 500 "Couldn't finish deleting the account. Nothing was lost — try again."
 - **Form fields:** | Type DELETE | text | yes | equals "DELETE" | DELETE | ; | Current password | password | yes | – | – |
 - **Business rules:**
   - **Removed:**

@@ -659,7 +659,8 @@ Conventions in this module:
   | Give anonymously | switch | no | | |
   | Your email (guests) | email | no (recommended, it is where the receipt goes) | | |
 - **Business rules:**
-  - Target precedence: campaign sets the cause title, then live stream (overrides the recipient and title), then event (overrides the recipient and title). A client `recipientUserId` is overridden whenever an event or stream is given.
+  - One cause per donation: more than one of `campaignId`, `eventId` and `liveStreamId` is refused. Campaign money always goes to WorldWeCare; an event pays its host and a live stream its broadcaster. A client `recipientUserId` is ignored whenever a cause is given.
+  - Donating to yourself is refused (`You can't donate to yourself.`).
   - The row is created first (`status PENDING`, `netCents 0`, name snapshots, `causeTitleSnapshot`), then the Stripe session. The Stripe line item name is "Donation — <cause>", "Donation to <recipient>" or "Donation to WorldWeCare". `managed_payments` is disabled. `metadata.donationId` is set on the session and the PaymentIntent. The idempotency key is `donation_<id>`.
   - If Stripe definitely refuses, the row is marked FAILED. On a timeout or unknown error the row stays PENDING and the webhook is the authority.
   - `liveStreamId` is **not stored** on the row, only its title and recipient.
@@ -744,12 +745,11 @@ Conventions in this module:
   | `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Only if `payment_status = paid`. Reads the real Stripe fee from the balance transaction (if unreadable, fee = 0 and `feeUnknown = true`). `netCents = gross − fee` (mode "net", the default) or `gross` (mode "gross"). Sets `SUCCEEDED`, `succeededAt`, `availableAt = now + payoutHoldDays` (default 14), and the Stripe ids. Updates only rows that are PENDING or FAILED. Then sends the **donor receipt email** (template `donation_receipt`) and a **DONATION_RECEIVED** in-app notification to the recipient (`payment-notify.ts:42`, `:80`). A session without metadata is recorded as an unattributed donation. |
   | `checkout.session.async_payment_failed` | PENDING → FAILED |
   | `checkout.session.expired` | PENDING → FAILED (abandoned checkout) |
-  | `charge.refunded` | Sets `REFUNDED`, `refundedCents = round(netCents × refunded/gross)` (a set, not an increment). Ignored if the donation is DISPUTED. |
-  | `charge.refund.updated` | Re-reads the charge and re-applies the refund logic (handles failed refunds). |
-  | `charge.dispute.created` | SUCCEEDED/REFUNDED → `DISPUTED`, `disputedAt`. The money leaves the recipient's balance. |
-  | `charge.dispute.closed` | If `won`: DISPUTED → REFUNDED (if `refundedCents > 0`) or SUCCEEDED. Otherwise it stays DISPUTED. |
+  | `charge.refunded`, `charge.refund.updated`, `refund.updated`, `refund.failed` | Reads the charge fresh and sets `refundedCents = round(netCents × refunded/gross)`. The status becomes REFUNDED, or SUCCEEDED again if the refund failed. A DISPUTED donation keeps its status and only records the amount. |
+  | `charge.dispute.created`, `.updated`, `.funds_withdrawn`, `.funds_reinstated`, `.closed` | Reads the dispute fresh. `warning_needs_response` and `warning_under_review` (a bank inquiry, no money taken): nothing. `won` and `warning_closed`: DISPUTED → REFUNDED (if `refundedCents > 0`) or SUCCEEDED. Anything else: SUCCEEDED/REFUNDED → DISPUTED, and the money leaves the recipient's balance. |
+  | a refund or dispute before its payment was credited | 500, so Stripe sends it again |
   | anything else | `{ handled: false, note: "Ignored <type>" }` |
-- **Edge cases / notes for the mobile app:** The Stripe keys and webhook secret are stored encrypted in platform settings, sealed with AES-256-GCM by `secret-box.ts`. The key comes from env `PAYMENTS_SECRET`, falling back to `USER_SESSION_SECRET`. ⚠️ Unclear: the refund "already recorded" check compares the net clawback with Stripe's gross `amount_refunded`. Setting the value again is harmless, but the check rarely matches.
+- **Edge cases / notes for the mobile app:** The Stripe keys and webhook secret are stored encrypted in platform settings, sealed with AES-256-GCM by `secret-box.ts`. The key comes from env `PAYMENTS_SECRET`, falling back to `USER_SESSION_SECRET`.
 - **Status:** ✅ Complete
 
 ## Payouts → Overview & balance
@@ -789,10 +789,10 @@ Conventions in this module:
 - **Form fields:** n/a
 - **Business rules (balance calculation, `balanceFor`, worked out from the rows on every call):**
   - `maturedNet` = Σ(`netCents − refundedCents`) of the member's received donations with status SUCCEEDED or REFUNDED and `availableAt ≤ now`.
-  - `onHoldCents` = Σ(`netCents − refundedCents`) of SUCCEEDED donations with `availableAt > now` (floored at 0).
+  - `onHoldCents` = Σ(`netCents − refundedCents`) of SUCCEEDED or REFUNDED donations with `availableAt > now` (floored at 0).
   - `reservedCents` = Σ `amountCents` of payouts in REQUESTED or APPROVED. `paidOutCents` = Σ of PAID payouts.
   - `availableCents` = max(0, maturedNet − reserved − paidOut). `lifetimeCents` = maturedNet + onHold.
-  - DISPUTED, PENDING and FAILED donations never count. ⚠️ A REFUNDED donation that is still inside its hold window is counted in neither `onHold` nor `matured` until `availableAt` passes.
+  - DISPUTED, PENDING and FAILED donations never count. Test and real money never mix: only donations and payouts made in the site's current Stripe mode count, here and in every donation list and total.
   - Defaults: `payoutMinCents` 1000 ($10), `payoutFeeBasisPoints` 100 (1%), `payoutHoldDays` 14, methods `["PAYPAL","BANK"]`. The admin can change all of these.
 - **Edge cases / notes for the mobile app:** `payouts` returns the raw DB rows. Ignore `adminNote` and `reviewedByAdminId`; the server sends them, but they are admin working fields. Max 50 history rows, no pagination.
 - **Status:** ✅ Complete

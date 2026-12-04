@@ -7,9 +7,11 @@ import {
   approvePayout,
   balanceSummaryFor,
   markPaid,
+  payoutBlock,
   rejectPayout,
   reversePayout,
   revealPayoutDetails,
+  type PayoutActionResult,
 } from "@/lib/payouts";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +31,11 @@ export async function GET(
   // revealPayoutDetails. Reading it is written to the audit log,
   // because looking at someone's bank details is an event worth having
   // a record of.
-  const details = await revealPayoutDetails(id);
+  //
+  // And only when the money is still there: without the bank details,
+  // nobody can send a withdrawal that a refund has since undone.
+  const blocked = await payoutBlock(id);
+  const details = blocked ? null : await revealPayoutDetails(id);
   if (details) {
     await prisma.adminActionLog
       .create({
@@ -46,6 +52,7 @@ export async function GET(
   return NextResponse.json({
     payout,
     details,
+    blocked,
     balance: await balanceSummaryFor(payout.userId),
   });
 }
@@ -71,18 +78,22 @@ export async function PUT(
   if (!payout) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   let ok = false;
+  let refusal: PayoutActionResult | null = null;
   // What the member is told, once the action has actually landed.
   let outcome: "APPROVED" | "PAID" | "REJECTED" | "REVERSED" | null = null;
   if (action === "approve") {
-    ok = await approvePayout(id, auth.id, note);
+    refusal = await approvePayout(id, auth.id, note);
+    ok = refusal.ok;
     outcome = "APPROVED";
   } else if (action === "paid") {
-    ok = await markPaid(
+    refusal = await markPaid(
       id,
       auth.id,
       typeof b.externalRef === "string" ? b.externalRef : undefined,
       note,
+      b.alreadySent === true,
     );
+    ok = refusal.ok;
     outcome = "PAID";
   } else if (action === "reverse") {
     // For a transfer that bounced, or a row marked paid by mistake.
@@ -109,6 +120,9 @@ export async function PUT(
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   }
 
+  if (refusal && !refusal.ok) {
+    return NextResponse.json({ error: refusal.message, code: refusal.reason }, { status: 409 });
+  }
   if (!ok) {
     // The status guards in the lib mean "no rows updated" is almost
     // always someone else having actioned it first.
@@ -140,6 +154,8 @@ export async function PUT(
           feeCents: payout.feeCents,
           netCents: payout.netCents,
           externalRef: typeof b.externalRef === "string" ? b.externalRef : null,
+          // Recorded as sent although the balance no longer covered it.
+          ...(action === "paid" && b.alreadySent === true ? { alreadySent: true } : {}),
         },
         reason:
           action === "reject" && typeof b.rejectionReason === "string"

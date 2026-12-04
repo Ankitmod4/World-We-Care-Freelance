@@ -586,7 +586,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Auth required: yes — any admin role
   - Request — optional body `{ reason?: string }`
   - Response: `{ "ok": true }` (also returned for an unknown id)
-  - Errors: 401
+  - Errors: 401 · 409 — the member is still owed donation money (pay it out first, or ban the account)
 - **Form fields:**
   | Label | Type | Required | Validation | Allowed values |
   |---|---|---|---|---|
@@ -1895,7 +1895,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Auth required: yes — OWNER, ADMIN
   - Response:
     ```ts
-    interface AdminPayoutDetailResponse { payout: AdminPayout; details: { type: "PAYPAL"|"BANK"|"WISE"|"CHECK"; details: Record<string, unknown> } | null; balance: { availableCents: number; onHoldCents: number; reservedCents: number; paidOutCents: number; lifetimeCents: number; currency: string } }
+    interface AdminPayoutDetailResponse { payout: AdminPayout; details: { type: "PAYPAL"|"BANK"|"WISE"|"CHECK"; details: Record<string, unknown> } | null; blocked: { reason: "TEST_MONEY"|"BALANCE_SHORT"; message: string } | null; balance: { availableCents: number; onHoldCents: number; reservedCents: number; paidOutCents: number; lifetimeCents: number; currency: string } }
     ```
     ```json
     { "payout": { "id": "clpo1", "status": "REQUESTED", "amountCents": 5000, "feeCents": 50, "netCents": 4950, "currency": "usd", "userId": "cluser01", "userNameSnapshot": "Maria", "methodSnapshot": { "type": "BANK", "label": null, "displayHint": "Bank · ••••6789 · Example Bank" } }, "details": { "type": "BANK", "details": { "accountName": "Maria Example", "accountNumber": "000123456789", "routingNumber": "011000015", "iban": "", "swift": "", "bankName": "Example Bank", "country": "US" } }, "balance": { "availableCents": 1200, "onHoldCents": 3000, "reservedCents": 5000, "paidOutCents": 0, "lifetimeCents": 9200, "currency": "usd" } }
@@ -1905,7 +1905,9 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     - BANK: `{accountName, accountNumber, routingNumber, iban, swift, bankName, country}`
     - CHECK: `{payeeName, line1, line2, city, state, postcode, country}`
 
-    `details` is null when the payout is no longer open, the method was deleted, or decryption fails.
+    `details` is null when the payout is no longer open, the method was deleted, decryption fails, or `blocked` is set.
+
+    `blocked` is `{ reason: "BALANCE_SHORT"|"TEST_MONEY", message }` when an open payout must not be sent (refunds or disputes took the money, or it was made with test money), otherwise null. Show the message. `approve` and `paid` then answer 409 with the same `code`. If the transfer really went out already, send `paid` with `alreadySent: true` to record it (BALANCE_SHORT only).
   - Errors: 401 · 403 · 404 — `Not found`
   - `PUT /api/admin/payouts/[id]`
   - Auth required: yes — OWNER, ADMIN

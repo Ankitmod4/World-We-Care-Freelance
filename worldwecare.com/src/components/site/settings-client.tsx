@@ -44,6 +44,7 @@ import { AppearanceToggle, ThemePicker, TonePicker } from "./appearance";
 import { useT } from "./locale-context";
 import { TRich } from "./t-rich";
 import { DELETE_CONFIRM_WORD } from "@/lib/delete-confirm";
+import { formatCents } from "@/lib/money";
 import { serverText } from "@/lib/i18n-core";
 
 interface CountryOption {
@@ -967,6 +968,9 @@ function LeavingSection({
   const [confirmWord, setConfirmWord] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server says they'd be leaving money behind. The next
+  // press of the (relabelled) button gives it up.
+  const [owed, setOwed] = useState<string | null>(null);
 
   const mode = open === "deactivate" || open === "delete" ? open : null;
 
@@ -975,6 +979,7 @@ function LeavingSection({
     setError(null);
     setCurrentPassword("");
     setConfirmWord("");
+    setOwed(null);
   };
 
   const run = async (e: React.FormEvent) => {
@@ -986,12 +991,17 @@ function LeavingSection({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
-        mode === "delete" ? { currentPassword, confirm: confirmWord } : { currentPassword },
+        mode === "delete"
+          ? { currentPassword, confirm: confirmWord, giveUpBalance: owed !== null }
+          : { currentPassword },
       ),
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+      const d = (await res?.json().catch(() => ({}))) as
+        | { error?: string; code?: string; balanceCents?: number; currency?: string }
+        | undefined;
+      if (d?.code === "BALANCE_OWED") setOwed(formatCents(d.balanceCents ?? 0, d.currency ?? "usd"));
       setError(serverText(t, d?.error) || t("settings.couldNotDoThat", "Couldn't do that."));
       return;
     }
@@ -1117,7 +1127,11 @@ function LeavingSection({
                 />
               </Field>
               <FormActions
-                submitLabel={t("settings.deleteConfirm", "Delete permanently")}
+                submitLabel={
+                  owed
+                    ? t("settings.deleteGiveUp", "Delete and give up {amount}", { amount: owed })
+                    : t("settings.deleteConfirm", "Delete permanently")
+                }
                 busy={busy}
                 onCancel={close}
                 variant="danger"

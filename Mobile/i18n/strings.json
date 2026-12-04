@@ -6265,6 +6265,26 @@
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
+    "key": "mobile.admin.payouts.alreadySent",
+    "english": "Already sent?",
+    "context": "mobile:src/app/admin/payouts/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.payouts.alreadySentConfirm",
+    "english": "Yes, I sent it",
+    "context": "mobile:src/app/admin/payouts/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.payouts.alreadySentMessage",
+    "english": "Only record it if the transfer really went out. If it didn't, reject the request instead.",
+    "context": "mobile:src/app/admin/payouts/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.payouts.alreadySentTitle",
+    "english": "Did you already send this money?",
+    "context": "mobile:src/app/admin/payouts/[id].tsx"
+  },
+  {
     "key": "mobile.admin.payouts.approve",
     "english": "Approve",
     "context": "mobile:src/app/admin/payouts/[id].tsx"
@@ -6372,6 +6392,11 @@
   {
     "key": "mobile.admin.payouts.detailSwift",
     "english": "SWIFT / BIC",
+    "context": "mobile:src/app/admin/payouts/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.payouts.detailsBlocked",
+    "english": "The payment details are hidden because this shouldn't be sent.",
     "context": "mobile:src/app/admin/payouts/[id].tsx"
   },
   {
@@ -23912,6 +23937,16 @@
   {
     "key": "mobile.settings.deleteForever",
     "english": "Delete forever",
+    "context": "mobile:src/app/(app)/settings/danger.tsx"
+  },
+  {
+    "key": "mobile.settings.deleteGiveUp",
+    "english": "Delete and give up {amount}",
+    "context": "mobile:src/app/(app)/settings/danger.tsx"
+  },
+  {
+    "key": "mobile.settings.deleteGiveUpMessage",
+    "english": "You also give up the {amount} in your balance.",
     "context": "mobile:src/app/(app)/settings/danger.tsx"
   },
   {

@@ -25,6 +25,7 @@
  */
 
 import { prisma } from "./db";
+import { donationMoneyFilter, getPaymentSettings, isLiveMoney } from "./payments";
 import { daysSince } from "./streaks";
 
 export interface BadgeDef {
@@ -110,7 +111,12 @@ async function earnedSlugs(userId: string): Promise<string[]> {
     prisma.townHero.count({ where: { nominatedByUserId: userId, status: "APPROVED" } }),
     prisma.eventRsvp.count({ where: { userId } }),
     prisma.petition.count({ where: { creatorUserId: userId } }),
-    prisma.donation.count({ where: { donorUserId: userId, status: "SUCCEEDED" } }),
+    getPaymentSettings().then((ps) =>
+      // A gift made with a test card isn't a gift.
+      prisma.donation.count({
+        where: { donorUserId: userId, status: "SUCCEEDED", ...donationMoneyFilter(isLiveMoney(ps)) },
+      }),
+    ),
   ]);
 
   const out: string[] = [];

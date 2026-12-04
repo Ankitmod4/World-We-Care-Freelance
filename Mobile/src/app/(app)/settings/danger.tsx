@@ -2,11 +2,13 @@ import { useState } from "react";
 import { ActivityIndicator, Modal, Pressable, View } from "react-native";
 import { FormError } from "@/features/auth";
 import { useDeactivate, useDeleteAccount } from "@/features/settings";
-import { errorMessage } from "@/lib/api";
+import { money } from "@/features/money";
+import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { statusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, Icon, Page, SegmentedControl, TextField, toast } from "@/ui";
+import type { Account } from "@/types/api-types";
 
 type Action = "deactivate" | "delete";
 
@@ -17,6 +19,8 @@ export default function DangerZoneScreen() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [typed, setTyped] = useState("");
+  // Set when the server says they'd be leaving money behind. The next press of the (relabelled) button gives it up.
+  const [owed, setOwed] = useState<string | null>(null);
   const deactivate = useDeactivate();
   const remove = useDeleteAccount();
 
@@ -36,7 +40,12 @@ export default function DangerZoneScreen() {
           }
         : {
             title: t("mobile.settings.deleteConfirmTitle", "Delete your account forever?"),
-            message: t("mobile.settings.deleteConfirmMessage", "This permanently deletes your posts, comments, gratitude, messages and journal. It can't be undone."),
+            message: [
+              t("mobile.settings.deleteConfirmMessage", "This permanently deletes your posts, comments, gratitude, messages and journal. It can't be undone."),
+              owed ? t("mobile.settings.deleteGiveUpMessage", "You also give up the {amount} in your balance.", { amount: owed }) : null,
+            ]
+              .filter(Boolean)
+              .join(" "),
             confirmText: t("mobile.settings.deleteForever", "Delete forever"),
             destructive: true,
           },
@@ -55,7 +64,7 @@ export default function DangerZoneScreen() {
     try {
       // mutateAsync: the hook signs out locally on success, which unmounts this
       // screen; the toast (global) still shows what was removed.
-      const { removed } = await remove.mutateAsync({ currentPassword: password, confirm: "DELETE" });
+      const { removed } = await remove.mutateAsync({ currentPassword: password, confirm: "DELETE", giveUpBalance: owed !== null });
       toast(
         t(
           "mobile.settings.deletedSummary",
@@ -70,8 +79,10 @@ export default function DangerZoneScreen() {
         ),
         "success",
       );
-    } catch {
+    } catch (e) {
       // Shown inline from remove.error.
+      const body = isApiError(e) ? (e.body as Partial<Account.AccountDeleteOwedError> | null) : null;
+      if (body?.code === "BALANCE_OWED") setOwed(money(body.balanceCents ?? 0, body.currency));
     }
   };
 
@@ -156,7 +167,7 @@ export default function DangerZoneScreen() {
         </Modal>
 
         <Button
-          title={action === "deactivate" ? t("mobile.settings.deactivateAccount", "Deactivate account") : t("mobile.settings.deleteMyAccount", "Delete my account")}
+          title={action === "deactivate" ? t("mobile.settings.deactivateAccount", "Deactivate account") : owed ? t("mobile.settings.deleteGiveUp", "Delete and give up {amount}", { amount: owed }) : t("mobile.settings.deleteMyAccount", "Delete my account")}
           loadingTitle={action === "deactivate" ? t("mobile.settings.deactivating", "Deactivating…") : t("mobile.settings.deleting", "Deleting…")}
           variant="primary"
           color={statusColors.danger}

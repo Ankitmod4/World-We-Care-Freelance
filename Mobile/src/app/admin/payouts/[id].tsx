@@ -64,10 +64,17 @@ export default function PayoutDetail() {
     if (note !== null) act.mutate({ action: "approve", adminNote: note || undefined });
   };
   const paid = async () => {
+    if (d.blocked) {
+      const sent = await confirmAction({ title: t("mobile.admin.payouts.alreadySentTitle", "Did you already send this money?"), message: t("mobile.admin.payouts.alreadySentMessage", "Only record it if the transfer really went out. If it didn't, reject the request instead."), confirmText: t("mobile.admin.payouts.alreadySentConfirm", "Yes, I sent it"), destructive: true });
+      if (!sent) return;
+    }
     const ref = await promptText({ maxLength: 160, title: t("mobile.admin.payouts.markPaidTitle", "Mark as paid"), message: t("mobile.admin.payouts.markPaidMessage", "Confirm you sent {amount}. Add the transfer reference (optional, max 160).", { amount: formatMoney(p.netCents, cur) }), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid"), multiline: false });
     if (ref === null) return;
     const note = await promptText({ maxLength: 2000, title: t("mobile.admin.payouts.noteTitle", "Note for the team"), message: t("mobile.admin.payouts.noteMessage", "Optional, internal only (max 2000)."), confirmText: t("mobile.admin.payouts.markPaid", "Mark paid") });
-    if (note !== null) act.mutate({ action: "paid", externalRef: ref.trim().slice(0, 160) || undefined, adminNote: note.trim().slice(0, 2000) || undefined });
+    if (note === null) return;
+    const body = { action: "paid" as const, externalRef: ref.trim().slice(0, 160) || undefined, adminNote: note.trim().slice(0, 2000) || undefined };
+    // Either already known (the card warns and asks first), or a refund landed while this screen was open.
+    act.mutate(d.blocked ? { ...body, alreadySent: true } : body);
   };
   const reject = async () => {
     const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.payouts.rejectTitle", "Reject this payout?"), message: t("mobile.admin.payouts.rejectMessage", "The member sees this reason and the amount returns to their balance."), confirmText: t("mobile.admin.payouts.reject", "Reject"), destructive: true, required: true });
@@ -97,12 +104,13 @@ export default function PayoutDetail() {
               .join(" · ")}
           </AppText>
         </View>
+        {d.blocked ? <AppText tone="danger">{t.server(d.blocked.message)}</AppText> : null}
         {p.rejectionReason ? <AppText tone="danger">{t("mobile.admin.payouts.reason", "Reason: {reason}", { reason: p.rejectionReason })}</AppText> : null}
         {p.adminNote ? <AppText variant="caption" tone="muted">{t("mobile.admin.payouts.note", "Note: {note}", { note: p.adminNote })}</AppText> : null}
         {p.externalRef ? <AppText variant="caption" tone="muted">{t("mobile.admin.payouts.reference", "Reference: {ref}", { ref: p.externalRef })}</AppText> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          {p.status === "REQUESTED" ? <Button title={t("mobile.admin.payouts.approve", "Approve")} icon="check" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => void approve()} /> : null}
-          {p.status === "REQUESTED" || p.status === "APPROVED" ? <Button title={t("mobile.admin.payouts.markPaid", "Mark paid")} icon="paid" size="sm" color={a.strong} disabled={act.isPending} onPress={() => void paid()} /> : null}
+          {p.status === "REQUESTED" && !d.blocked ? <Button title={t("mobile.admin.payouts.approve", "Approve")} icon="check" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => void approve()} /> : null}
+          {(p.status === "REQUESTED" || p.status === "APPROVED") && d.blocked?.reason !== "TEST_MONEY" ? <Button title={d.blocked ? t("mobile.admin.payouts.alreadySent", "Already sent?") : t("mobile.admin.payouts.markPaid", "Mark paid")} icon="paid" size="sm" variant={d.blocked ? "ghost" : "primary"} color={d.blocked ? a.text : a.strong} disabled={act.isPending} onPress={() => void paid()} /> : null}
           {p.status === "REQUESTED" || p.status === "APPROVED" ? <Button title={t("mobile.admin.payouts.reject", "Reject")} icon="close" variant="danger" size="sm" disabled={act.isPending} onPress={() => void reject()} /> : null}
           {p.status === "PAID" ? <Button title={t("mobile.admin.payouts.reverse", "Reverse")} icon="undo" variant="danger" size="sm" disabled={act.isPending} onPress={() => void reverse()} /> : null}
           <Button title={t("mobile.admin.payouts.member", "Member")} icon="person" variant="ghost" size="sm" color={a.text} onPress={() => router.push({ pathname: "/admin/users/[id]", params: { id: p.userId } })} />
@@ -135,7 +143,7 @@ export default function PayoutDetail() {
             </View>
           ))
         ) : (
-          <AppText tone="muted">{t("mobile.admin.payouts.detailsUnreadable", "{hint} — the full details can't be read (method removed or key rotated).", { hint: p.methodSnapshot.displayHint })}</AppText>
+          <AppText tone="muted">{d.blocked ? t("mobile.admin.payouts.detailsBlocked", "The payment details are hidden because this shouldn't be sent.") : t("mobile.admin.payouts.detailsUnreadable", "{hint} — the full details can't be read (method removed or key rotated).", { hint: p.methodSnapshot.displayHint })}</AppText>
         )}
         <AppText variant="caption" tone="muted">
           {t("mobile.admin.payouts.auditNote", "Viewing these details is recorded in the audit log. Don't screenshot or share them.")}

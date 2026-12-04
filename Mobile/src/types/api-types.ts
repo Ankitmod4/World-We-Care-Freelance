@@ -196,8 +196,9 @@ export type PlatformSettingKey =
 export type PlatformStripeEvent =
   | "checkout.session.completed" | "checkout.session.async_payment_succeeded"
   | "checkout.session.async_payment_failed" | "checkout.session.expired"
-  | "charge.refunded" | "charge.refund.updated"
-  | "charge.dispute.created" | "charge.dispute.closed";
+  | "charge.refunded" | "charge.refund.updated" | "refund.updated" | "refund.failed"
+  | "charge.dispute.created" | "charge.dispute.updated" | "charge.dispute.closed"
+  | "charge.dispute.funds_withdrawn" | "charge.dispute.funds_reinstated";
 
 // ── Email templates ────────────────────────────────────────────────
 export type PlatformEmailTemplateSlug =
@@ -315,7 +316,19 @@ export namespace Account {
   export interface AccountDigestResponse { settings: { digestEnabled: boolean; digestHour: number; timezone: string | null } }
 
   export interface AccountDeactivateRequest { currentPassword: string }
-  export interface AccountDeleteRequest { currentPassword: string; confirm: "DELETE" }
+  export interface AccountDeleteRequest {
+    currentPassword: string;
+    confirm: "DELETE";
+    /** Leave an unwithdrawn balance behind. Needed after a 409 BALANCE_OWED. */
+    giveUpBalance?: boolean;
+  }
+  /** 409 body when the member is still owed money. */
+  export interface AccountDeleteOwedError {
+    error: string;
+    code: "BALANCE_OWED" | "PAYOUT_OPEN";
+    balanceCents?: number; // BALANCE_OWED only
+    currency?: string; // BALANCE_OWED only
+  }
   export interface AccountDeleteResponse {
     ok: true;
     removed: { posts: number; comments: number; gratitude: number; messages: number; chatMessages: number };
@@ -2826,7 +2839,12 @@ export namespace PlacesMoney {
     | "checkout.session.expired"
     | "charge.refunded"
     | "charge.refund.updated"
+    | "refund.updated"
+    | "refund.failed"
     | "charge.dispute.created"
+    | "charge.dispute.updated"
+    | "charge.dispute.funds_withdrawn"
+    | "charge.dispute.funds_reinstated"
     | "charge.dispute.closed";
 
   export interface StripeWebhookResponse { received: true; handled: boolean; note: string }
@@ -3656,6 +3674,8 @@ export namespace AdminCore {
   export interface AdminPayoutDetailResponse {
     payout: AdminPayout;
     details: { type: AdminPayoutMethodType; details: AdminPayoutDetails } | null;
+    /** Don't send this one: the money behind it is gone. `details` is null too. */
+    blocked: { reason: "TEST_MONEY" | "BALANCE_SHORT"; message: string } | null;
     balance: AdminPayoutBalance;
   }
   export interface AdminPayoutActionRequest {
@@ -3663,6 +3683,7 @@ export namespace AdminCore {
     adminNote?: string;
     externalRef?: string; // paid only, max 160
     rejectionReason?: string; // required for reject + reverse
+    alreadySent?: boolean; // paid only: record it although the balance no longer covers it
   }
   export type AdminDonationStatus = "PENDING" | "SUCCEEDED" | "REFUNDED" | "DISPUTED" | "FAILED";
   export interface AdminDonation {

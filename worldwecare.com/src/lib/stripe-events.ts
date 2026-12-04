@@ -18,7 +18,12 @@ export const REQUIRED_STRIPE_EVENTS = [
   "checkout.session.expired",
   "charge.refunded",
   "charge.refund.updated",
+  "refund.updated",
+  "refund.failed",
   "charge.dispute.created",
+  "charge.dispute.updated",
+  "charge.dispute.funds_withdrawn",
+  "charge.dispute.funds_reinstated",
   "charge.dispute.closed",
 ] as const;
 
