@@ -20,6 +20,7 @@ import { DISCOVERY_STRIPS, DiscoveryStrip, PostCard, useFeed, type DiscoveryStri
 import { CountryFilter } from "@/features/feed/components/CountryFilter";
 import { PostSkeleton } from "@/features/feed/components/PostSkeleton";
 import { ReflectionCard } from "@/features/journal";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Emoji, Avatar, Button, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
@@ -105,7 +106,7 @@ function GratitudeTile() {
       <LinearGradient colors={[g.strong, g.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }}>
         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.onHeroSoft }}>
           <Emoji size={22}>
-            🙏
+            💛
           </Emoji>
         </View>
         <View style={{ flex: 1 }}>
@@ -165,7 +166,7 @@ export default function FeedScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const feed = useFeed(countryId || undefined);
   const listRef = useRef<FlatList<FeedRow>>(null);
   const rows = useMemo(() => (feed.posts.length ? interleave(feed.posts) : []), [feed.posts]);

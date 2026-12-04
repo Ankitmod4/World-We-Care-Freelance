@@ -5,7 +5,7 @@ import { STREAK_KINDS, streakText, todayUtc, useProgress, useStartStreak, useUpd
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Emoji, Card, Checkbox, Chip, GradientButton, Icon, Page, StickyBar, TextField, toast } from "@/ui";
+import { AppText, Emoji, Card, Checkbox, Chip, DateTimeField, GradientButton, Icon, Page, StickyBar, TextField, dateToWallDay, toast, wallInputToDate } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,13 +24,16 @@ export default function StreakFormScreen() {
   const start = useStartStreak();
   const update = useUpdateStreak();
 
-  const [kind, setKind] = useState<Account.AccountStreakKind>(existing?.kind ?? "SOBER");
+  const [picked, setKind] = useState<Account.AccountStreakKind | null>(existing?.kind ?? null);
   const [startedOn, setStartedOn] = useState(existing?.startedOn ?? todayUtc());
   const [label, setLabel] = useState(existing?.label ?? "");
   const [isPublic, setIsPublic] = useState(existing?.isPublic ?? true);
 
   const editing = !!id;
   const taken = new Set(progress.data?.streaks.filter((s) => !s.archived && s.kind !== "CUSTOM").map((s) => s.kind));
+
+  // Nothing picked yet: start on the first kind they aren't tracking already.
+  const kind = picked ?? STREAK_KINDS.find((k) => !taken.has(k.kind))?.kind ?? "CUSTOM";
 
   // Validate on the device first (Design.md §10); the server has the same rules.
   const blocker = !DATE_RE.test(startedOn)
@@ -148,15 +151,15 @@ export default function StreakFormScreen() {
             <Chip key={o.key} label={o.label} color={a.color} activeColor={a.strong} textColor={a.text} active={startedOn === o.value} onPress={() => setStartedOn(o.value)} />
           ))}
         </View>
-        <TextField
+        <DateTimeField
           label={t("mobile.progress.startDate", "Start date")}
-          value={startedOn}
-          onChangeText={setStartedOn}
-          placeholder="YYYY-MM-DD"
+          mode="date"
+          timeZone="UTC"
+          value={wallInputToDate(startedOn, "UTC")}
+          onChange={(d) => d && setStartedOn(dateToWallDay(d, "UTC"))}
+          maximumDate={new Date()}
+          color={a.strong}
           hint={t("mobile.progress.startDateHint", "The first day counts as day 1.")}
-          leading={<Icon name="event" size={20} />}
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
         />
       </Card>
 

@@ -6,11 +6,12 @@
  * Expo Go ships its own key.
  */
 import { Platform } from "react-native";
-import Constants, { ExecutionEnvironment } from "expo-constants";
+import Constants from "expo-constants";
+import { isRunningInExpoGo } from "expo";
 
 export function nativeMapsAvailable(): boolean {
   if (Platform.OS !== "android") return Platform.OS === "ios";
-  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return true;
+  if (isRunningInExpoGo()) return true;
   const key = Constants.expoConfig?.android?.config?.googleMaps?.apiKey;
   return typeof key === "string" && key.trim().length > 0;
 }

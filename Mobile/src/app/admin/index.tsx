@@ -196,7 +196,6 @@ export default function AdminHome() {
             ? t("mobile.admin.home.signedInAs", "Signed in as {name}", { name: email })
             : t("mobile.admin.home.subtitle", "Content & catalog")
       }
-      back={router.canGoBack()}
       right={
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <IconButton icon="notifications-none" label={t("mobile.admin.home.alerts", "Admin alerts")} tone="glass" badge={bell.data?.unread || undefined} onPress={() => router.push("/admin/notifications")} />

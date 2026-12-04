@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { CountryPicker, useCountries } from "@/features/auth";
 import { countryLabel } from "@/features/places/format";
 import { SEARCH_KINDS, useSearch } from "@/features/search";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { appRouteFor, openWebPath } from "@/lib/utils/web-path";
 import { alpha, useArea, useTheme } from "@/theme";
@@ -52,9 +53,10 @@ export default function SearchScreen() {
   const { spacing } = useTheme();
   const a = useArea("search");
   const t = useT();
-  const [text, setText] = useState("");
+  const { q = "" } = useLocalSearchParams<{ q?: string }>();
+  const [text, setText] = useState(q);
   // Narrows places, events and campaigns only (GET /api/user/search?countryId=).
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const countries = useCountries();
   const country = countries.data?.find((c) => c.id === countryId);
   const search = useSearch(text, countryId || undefined);

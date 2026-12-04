@@ -4,13 +4,13 @@ import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GalleryField, ImageField, type GalleryImage } from "@/features/admin";
 import { CountryPicker } from "@/features/auth";
-import { contentKeys, longDate, petitionsApi, usePetitionCategories } from "@/features/content";
+import { contentKeys, petitionsApi, usePetitionCategories } from "@/features/content";
 import { GratitudeVideoField } from "@/features/feed/components/GratitudeVideoField";
 import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, toast } from "@/ui";
+import { AppText, Button, DateTimeField, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, dateToWallDay, toast } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 const TITLE = { min: 6, max: 200 };
@@ -62,12 +62,10 @@ export default function StartPetitionScreen() {
     goal.trim() && (!/^\d+$/.test(goal.trim()) || !goalNum || goalNum < 1 || goalNum > GOAL_MAX)
       ? t("mobile.petitions.goalError", "Use a whole number from 1 to {max}.", { max: t.number(GOAL_MAX) })
       : undefined;
-  const closesError = closes.trim()
-    ? !closesDate
-      ? t("mobile.petitions.closesFormatError", "Use the format YYYY-MM-DD.")
-      : closesDate.getTime() <= Date.now()
-        ? t("mobile.petitions.closesPastError", "Pick a date in the future.")
-        : undefined
+  const closesError = closesDate
+    ? closesDate.getTime() <= Date.now()
+      ? t("mobile.petitions.closesPastError", "Pick a date in the future.")
+      : undefined
     : undefined;
 
   const blocker = !categoryId
@@ -190,16 +188,17 @@ export default function StartPetitionScreen() {
             <TextField label={t("mobile.petitions.goalLabel", "Signature goal")} value={goal} onChangeText={(v) => setGoal(v.replace(/[^\d]/g, ""))} keyboardType="number-pad" placeholder="500" maxLength={7} error={goalError} />
           </View>
           <View style={{ flex: 1, minWidth: 160 }}>
-            <TextField
+            <DateTimeField
               label={t("mobile.petitions.closesLabel", "Closes on")}
-              value={closes}
-              onChangeText={setCloses}
-              placeholder="YYYY-MM-DD"
-              autoCapitalize="none"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
+              mode="date"
+              value={closesDate}
+              onChange={(d) => setCloses(d ? dateToWallDay(d) : "")}
+              minimumDate={new Date()}
+              color={a.strong}
+              clearable
+              placeholder={t("mobile.petitions.closesPlaceholder", "Pick a date")}
               error={closesError}
-              hint={closesDate && !closesError ? longDate(closesDate.toISOString()) : t("mobile.petitions.closesHint", "Leave empty to keep it open.")}
+              hint={closes ? undefined : t("mobile.petitions.closesHint", "Leave empty to keep it open.")}
             />
           </View>
         </View>

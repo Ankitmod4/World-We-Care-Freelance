@@ -70,13 +70,13 @@ export default function MyProfileScreen() {
       />
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <StatTile emoji="✍️" value={n(s?.posts)} label={t("mobile.profile.statPosts", "Posts")} color={a.color} />
-        <StatTile emoji="💬" value={n(s?.replies)} label={t("mobile.profile.statReplies", "Replies")} color={a.color} />
-        <StatTile emoji="🏠" value={n(s?.rooms)} label={t("mobile.profile.statRooms", "Rooms")} color={a.color} />
+        <StatTile emoji="✍️" value={n(s?.posts)} label={t.plural("mobile.profile.statPostsLabel", s?.posts ?? 0, { one: "Post", other: "Posts" })} color={a.color} />
+        <StatTile emoji="💬" value={n(s?.replies)} label={t.plural("mobile.profile.statRepliesLabel", s?.replies ?? 0, { one: "Reply", other: "Replies" })} color={a.color} />
+        <StatTile emoji="🏠" value={n(s?.rooms)} label={t.plural("mobile.profile.statRoomsLabel", s?.rooms ?? 0, { one: "Room", other: "Rooms" })} color={a.color} />
         <StatTile
           emoji="🤝"
           value={n(s?.followers)}
-          label={t("mobile.profile.statFollowers", "Followers")}
+          label={t.plural("mobile.profile.statFollowersLabel", s?.followers ?? 0, { one: "Follower", other: "Followers" })}
           color={areas.social.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: me.id, tab: "followers" } })}
         />

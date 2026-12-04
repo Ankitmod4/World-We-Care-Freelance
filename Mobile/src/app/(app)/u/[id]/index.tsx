@@ -114,12 +114,12 @@ export default function PublicProfileScreen() {
         </View>
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <StatTile emoji="✍️" value={t.number(p.postCount)} label={t("mobile.social.statPosts", "Posts")} color={areas.profile.color} />
-        <StatTile emoji="🏠" value={t.number(p.roomCount)} label={t("mobile.social.statRooms", "Rooms")} color={areas.profile.color} />
+        <StatTile emoji="✍️" value={t.number(p.postCount)} label={t.plural("mobile.social.statPostsLabel", p.postCount, { one: "Post", other: "Posts" })} color={areas.profile.color} />
+        <StatTile emoji="🏠" value={t.number(p.roomCount)} label={t.plural("mobile.social.statRoomsLabel", p.roomCount, { one: "Room", other: "Rooms" })} color={areas.profile.color} />
         <StatTile
           emoji="🤝"
           value={t.number(p.followerCount)}
-          label={t("mobile.social.followers", "Followers")}
+          label={t.plural("mobile.social.followersLabel", p.followerCount, { one: "Follower", other: "Followers" })}
           color={a.color}
           onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "followers" } })}
         />

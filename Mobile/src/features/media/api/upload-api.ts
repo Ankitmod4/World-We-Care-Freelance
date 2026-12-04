@@ -11,6 +11,7 @@ import { Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ApiError, request } from "@/lib/api";
 import { getT } from "@/lib/i18n";
+import { xhrUpload } from "./xhr-upload";
 
 export interface PickedImage {
   uri: string;
@@ -110,10 +111,10 @@ export async function uploadImageDetailed(image: PickedImage, opts: UploadOption
     const blob = await (await fetch(image.uri)).blob();
     form.append("file", blob, image.name);
   } else {
-    // React Native's FormData accepts { uri, name, type } for files.
+    // React Native's FormData accepts { uri, name, type } for files (sent by xhrUpload, not fetch).
     form.append("file", { uri: image.uri, name: image.name, type: image.mimeType } as unknown as Blob);
   }
-  const res = await request<UploadResponse>(opts.admin ? "/api/admin/upload" : "/api/user/upload", { method: "POST", body: form });
+  const res = await xhrUpload<UploadResponse>(opts.admin ? "/api/admin/upload" : "/api/user/upload", form);
   if (!res.ok || !res.url) {
     const t = getT();
     throw new Error(res.error ? t.server(res.error) : t("mobile.media.uploadPhotoFailed", "Couldn't upload that photo."));

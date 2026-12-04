@@ -152,7 +152,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
           />
           <AppText variant="caption" tone="muted">
             {save.count ? t("mobile.places.savedCompact", "{count} saved", { count: compact(save.count) }) : t("mobile.places.beFirstToSave", "Be the first to save it")}
-            {p.viewCount ? t("mobile.places.viewsSuffix", " · {count} views", { count: compact(p.viewCount) }) : ""}
+            {p.viewCount ? t.plural("mobile.places.viewsSuffix", p.viewCount, { one: " · {count} view", other: " · {count} views" }, { count: compact(p.viewCount) }) : ""}
           </AppText>
         </View>
       </View>
@@ -196,14 +196,14 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
       {/* Hours */}
       <View style={{ gap: spacing.sm }}>
         <SectionHeader title={t("mobile.places.hoursTitle", "Opening hours 🕘")} />
-        {p.hours.length ? (
+        {p.hours?.length ? (
           <Card padding={spacing.sm}>
             <HoursTable hours={p.hours} color={a.color} />
           </Card>
         ) : (
           <AppText tone="muted">{t("mobile.places.hoursMissing", "Hours aren't listed yet — call ahead to check.")}</AppText>
         )}
-        {p.hours.length ? (
+        {p.hours?.length ? (
           <AppText variant="caption" tone="muted">
             {t("mobile.places.hoursNote", "Shown in your phone's time. Hours can change — call ahead if you can.")}
           </AppText>

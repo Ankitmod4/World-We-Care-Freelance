@@ -34,3 +34,34 @@ export function confirmAction(opts: ConfirmOptions): Promise<boolean> {
     ], { cancelable: true, onDismiss: () => resolve(false) });
   });
 }
+
+export interface ChoiceOptions<T extends string> {
+  title: string;
+  message?: string;
+  choices: readonly { value: T; label: string }[];
+}
+
+/**
+ * Ask the user to pick one of a few actions. Cancel, Back and tapping outside
+ * all resolve null, so nothing happens unless a choice was really made. Use
+ * this instead of `confirmAction` when *both* answers do something.
+ */
+export function chooseAction<T extends string>({ title, message, choices }: ChoiceOptions<T>): Promise<T | null> {
+  const t = getT();
+  if (Platform.OS === "web") {
+    // window.confirm only has two buttons, so offer the choices one at a time.
+    const picked = typeof window === "undefined" ? undefined : choices.find((c) => window.confirm([title, message, c.label].filter(Boolean).join("\n\n")));
+    return Promise.resolve(picked?.value ?? null);
+  }
+  return new Promise((resolve) => {
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: t("mobile.common.cancel", "Cancel"), style: "cancel", onPress: () => resolve(null) },
+        ...choices.map((c) => ({ text: c.label, onPress: () => resolve(c.value) })),
+      ],
+      { cancelable: true, onDismiss: () => resolve(null) },
+    );
+  });
+}

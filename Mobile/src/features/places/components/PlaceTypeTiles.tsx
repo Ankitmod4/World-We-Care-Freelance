@@ -26,7 +26,7 @@ export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProp
               ? tr.plural("mobile.places.placeCount", t.count, { one: "{count} place", other: "{count} places" })
               : tr("mobile.places.nothingYet", "Nothing yet");
         const summary = [t.label, t.count !== null ? countText : null].filter((x): x is string => !!x).join(", ");
-        const described = t.blurb ? tr("mobile.places.tileWithBlurb", "{summary}. {blurb}", { summary, blurb: t.blurb }) : summary;
+        const described = t.blurb ? tr("mobile.places.tileWithBlurb", "{summary}. {blurb}", { summary, blurb: t.blurb.replace(/\.\s*$/, "") }) : summary;
         return (
           <Pressable
             key={t.value}

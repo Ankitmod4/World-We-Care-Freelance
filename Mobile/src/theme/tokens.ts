@@ -242,7 +242,7 @@ export const areas = {
   discover: { color: "#F97316", strong: "#C2410C", deep: "#9A3412", second: "#EC4899", emoji: "🧭" },
   // Community feed (feed.md)
   feed: { color: "#0EA5E9", strong: "#0369A1", deep: "#0C4A6E", second: "#22C55E", emoji: "💬" },
-  gratitude: { color: "#EAB308", strong: "#A16207", deep: "#713F12", second: "#F97316", emoji: "🙏" },
+  gratitude: { color: "#EAB308", strong: "#A16207", deep: "#713F12", second: "#F97316", emoji: "💛" },
   // Messaging & live (messaging-live.md)
   chat: { color: "#10B981", strong: "#047857", deep: "#064E3B", second: "#0EA5E9", emoji: "💬" },
   messages: { color: "#6366F1", strong: "#4338CA", deep: "#312E81", second: "#EC4899", emoji: "✉️" },

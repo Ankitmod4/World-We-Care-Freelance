@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, usePetitionCategories, usePetitions } from "@/features/content";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { PetitionCard } from "@/features/content/components/PetitionCard";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, GroupHeading, IconButton, LoadingView, PageList, SegmentedControl } from "@/ui";
@@ -20,7 +21,7 @@ export default function PetitionsScreen() {
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(linkedCategory ?? "");
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const cats = usePetitionCategories(countryId);
   const list = usePetitions({ category, open: scope === "open", countryId });
 

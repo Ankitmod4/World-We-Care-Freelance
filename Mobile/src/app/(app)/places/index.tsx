@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
@@ -27,6 +27,7 @@ import {
   useSaveFilterSet,
   useStates,
 } from "@/features/places";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, useTheme } from "@/theme";
@@ -48,8 +49,10 @@ export default function PlacesDirectory() {
   const linkedType = (linkedCategory ?? "").toUpperCase().replace(/-/g, "_");
   const [types, setTypes] = useState<PM.PlaceType[]>(isPlaceType(linkedType) ? [linkedType] : []);
   const [donorOnly, setDonorOnly] = useState(false);
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const [stateId, setStateId] = useState("");
+  // Regions belong to one country, which can also change from the menu.
+  useEffect(() => setStateId(""), [countryId]);
   const [city, setCity] = useState("");
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -95,10 +98,6 @@ export default function PlacesDirectory() {
   const filtered = !!(types.length || donorOnly || countryId || stateId || city.trim() || search.trim());
 
   const toggleType = (type: PM.PlaceType) => setTypes((cur) => (cur.includes(type) ? cur.filter((x) => x !== type) : [...cur, type]));
-  const changeCountry = (id: string) => {
-    setCountryId(id);
-    setStateId(""); // regions belong to one country
-  };
   const clear = () => {
     setTypes([]);
     setDonorOnly(false);
@@ -176,8 +175,8 @@ export default function PlacesDirectory() {
         label={t("mobile.places.country", "Country")}
         value={countryId}
         options={countryOptions}
-        onChange={changeCountry}
-        onClear={() => changeCountry("")}
+        onChange={setCountryId}
+        onClear={() => setCountryId("")}
         clearLabel={t("mobile.places.anyCountry", "Any country")}
         placeholder={countries.isPending ? t("mobile.places.loading", "Loading…") : t("mobile.places.anyCountry", "Any country")}
         searchable

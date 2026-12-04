@@ -2,7 +2,7 @@
  * Feed country filter: one chip ("🌍 Everywhere ▾") that opens a searchable
  * sheet. Once chosen, the chip shows the flag + name with an ✕ to clear.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { FlatList, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCountries } from "@/features/auth";
@@ -10,7 +10,16 @@ import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Emoji, Chip, ErrorView, Icon, LoadingView, SearchField } from "@/ui";
 
-export function CountryFilter({ value, onChange }: { value: string; onChange: (countryId: string) => void }) {
+export interface CountryFilterProps {
+  value: string;
+  onChange: (countryId: string) => void;
+  /** Heading of the sheet. Defaults to "Posts from…". */
+  title?: string;
+  /** Draw your own control instead of the chip; call `open` to show the sheet. */
+  renderTrigger?: (open: () => void, selected: { name: string; emojiFlag?: string | null } | undefined) => ReactNode;
+}
+
+export function CountryFilter({ value, onChange, title, renderTrigger }: CountryFilterProps) {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("feed");
   const color = a.color;
@@ -36,7 +45,9 @@ export function CountryFilter({ value, onChange }: { value: string; onChange: (c
 
   return (
     <View style={{ flexDirection: "row" }}>
-      {selected ? (
+      {renderTrigger ? (
+        renderTrigger(() => setOpen(true), selected)
+      ) : selected ? (
         <Chip label={selected.name} emoji={selected.emojiFlag ?? "📍"} color={color} activeColor={a.strong} active onPress={() => setOpen(true)} onClear={() => onChange("")} />
       ) : (
         <Chip label={t("mobile.feed.everywhereChip", "Everywhere ▾")} emoji="🌍" color={color} textColor={a.text} onPress={() => setOpen(true)} />
@@ -56,7 +67,7 @@ export function CountryFilter({ value, onChange }: { value: string; onChange: (c
         >
           <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
           <AppText variant="section" accessibilityRole="header">
-            {t("mobile.feed.countryFilterTitle", "Posts from… 🌍")}
+            {title ?? t("mobile.feed.countryFilterTitle", "Posts from… 🌍")}
           </AppText>
           <SearchField label={t("mobile.feed.searchCountries", "Search countries")} value={q} onChangeText={setQ} placeholder={t("mobile.feed.searchCountries", "Search countries")} />
           {countries.isPending ? (

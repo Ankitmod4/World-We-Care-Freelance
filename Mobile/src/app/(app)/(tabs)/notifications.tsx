@@ -30,8 +30,8 @@ const NotificationRow = memo(function NotificationRow({
       accessibilityLabel={
         n.body
           ? n.isRead
-            ? t("mobile.notifications.rowA11yBody", "{title}. {body}. {time}", { title: n.title, body: n.body, time: timeAgo(n.createdAt) })
-            : t("mobile.notifications.rowA11yUnreadBody", "Unread. {title}. {body}. {time}", { title: n.title, body: n.body, time: timeAgo(n.createdAt) })
+            ? t("mobile.notifications.rowA11yBody", "{title}. {body}. {time}", { title: n.title, body: n.body.replace(/\.$/, ""), time: timeAgo(n.createdAt) })
+            : t("mobile.notifications.rowA11yUnreadBody", "Unread. {title}. {body}. {time}", { title: n.title, body: n.body.replace(/\.$/, ""), time: timeAgo(n.createdAt) })
           : n.isRead
             ? t("mobile.notifications.rowA11y", "{title}. {time}", { title: n.title, time: timeAgo(n.createdAt) })
             : t("mobile.notifications.rowA11yUnread", "Unread. {title}. {time}", { title: n.title, time: timeAgo(n.createdAt) })

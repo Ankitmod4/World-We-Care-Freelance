@@ -431,7 +431,7 @@ export default function NewPostScreen() {
             onValueChange={setAnon}
             accessibilityLabel={t("mobile.post.anonymous", "Post anonymously")}
             trackColor={{ false: colors.borderStrong, true: a.strong }}
-            thumbColor={colors.surface}
+            thumbColor={colors.onHero}
           />
         </View>
         <CountryPicker value={countryId} onChange={setCountryId} />

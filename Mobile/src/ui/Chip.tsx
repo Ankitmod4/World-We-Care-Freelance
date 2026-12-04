@@ -42,6 +42,9 @@ export function Chip({ label, color, activeColor, textColor, active = false, emo
       accessibilityRole="button"
       accessibilityState={{ selected: active, disabled: !!disabled }}
       accessibilityLabel={count !== undefined ? `${label}, ${count}` : label}
+      // VoiceOver can't reach the ✕ nested inside this button, so offer it as an action.
+      accessibilityActions={onClear ? [{ name: "clear", label: t("mobile.ui.clearLabel", "Clear {label}", { label }) }] : undefined}
+      onAccessibilityAction={onClear ? (e) => e.nativeEvent.actionName === "clear" && onClear() : undefined}
       hitSlop={{ top: slop, bottom: slop, left: spacing.xxs, right: spacing.xxs }}
       style={({ pressed }) => ({
         flexDirection: "row",

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips, useCampaignCategories, useCampaigns } from "@/features/content";
 import { CampaignCard } from "@/features/content/components/CampaignCard";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { EmptyState, ErrorView, IconButton, LoadingView, PageList, SegmentedControl } from "@/ui";
@@ -19,7 +20,7 @@ export default function CampaignsScreen() {
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(linkedCategory ?? "");
   // Campaigns in the chosen country plus the ones with no country (shown everywhere).
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const cats = useCampaignCategories(countryId);
   const list = useCampaigns({ category, live: scope === "live", countryId });
 

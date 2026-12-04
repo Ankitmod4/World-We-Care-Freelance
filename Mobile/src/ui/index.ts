@@ -6,6 +6,7 @@ export { Divider } from "./Divider";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { StepIndicator, type StepIndicatorProps } from "./StepIndicator";
 export { Icon, type IconName, type IconProps } from "./Icon";
+export { LogoMark, NavIcon, type NavIconName, type NavIconProps } from "./NavIcon";
 export { Screen, type ScreenProps } from "./Screen";
 export { LoadingView, ErrorView, EmptyView, ComingSoon } from "./StateViews";
 export { WebGlobalStyles } from "./WebGlobalStyles";

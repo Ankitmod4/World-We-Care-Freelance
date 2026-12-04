@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { BackHandler, Pressable, View } from "react-native";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { alpha, useTheme } from "@/theme";
 import { AppText, Emoji, Icon, type IconName } from "@/ui";
@@ -36,6 +36,16 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
   const [open, setOpen] = useState(false);
   const mine = reactionOf(reaction);
 
+  // Android Back closes the picker, not the page under it.
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
+
   const pick = (type: C.ContentReactionType) => {
     setOpen(false);
     onReact(type);
@@ -53,8 +63,13 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
           accessibilityState={{ selected: !!reaction }}
           accessibilityLabel={
             mine
-              ? t("mobile.content.reactedA11y", "You reacted {reaction}. {count} reactions. Tap to remove, long-press to change.", { reaction: t.msg(mine.label), count: t.number(count) })
-              : t("mobile.content.reactA11y", "React. {count} reactions. Long-press for more reactions.", { count: t.number(count) })
+              ? t.plural(
+                  "mobile.content.reactedA11y",
+                  count,
+                  { one: "You reacted {reaction}. {count} reaction. Tap to remove, long-press to change.", other: "You reacted {reaction}. {count} reactions. Tap to remove, long-press to change." },
+                  { reaction: t.msg(mine.label) },
+                )
+              : t.plural("mobile.content.reactA11y", count, { one: "React. {count} reaction. Long-press for more reactions.", other: "React. {count} reactions. Long-press for more reactions." })
           }
           style={({ pressed }) => ({
             flexDirection: "row",

@@ -21,12 +21,12 @@ export const progressApi = {
 };
 
 /** Picker options (unit and emoji mirror the server registry). Labels: `t.msg(k.label)`. */
-export const STREAK_KINDS: readonly { kind: Account.AccountStreakKind; label: Msg; emoji: string; unit: Msg }[] = [
-  { kind: "SOBER", label: msg("mobile.progress.kindSober", "Sober"), emoji: "🌱", unit: msg("mobile.progress.unitSober", "days sober") },
-  { kind: "MEDITATION", label: msg("mobile.progress.kindMeditation", "Meditation"), emoji: "🕯️", unit: msg("mobile.progress.unitMeditation", "days meditating") },
-  { kind: "VOLUNTEERING", label: msg("mobile.progress.kindVolunteering", "Volunteering"), emoji: "🤝", unit: msg("mobile.progress.unitVolunteering", "days volunteering") },
-  { kind: "JOURNALING", label: msg("mobile.progress.kindJournaling", "Journaling"), emoji: "📓", unit: msg("mobile.progress.unitJournaling", "days journaling") },
-  { kind: "CUSTOM", label: msg("mobile.progress.kindCustom", "Something else"), emoji: "⭐", unit: msg("mobile.progress.unitDays", "days") },
+export const STREAK_KINDS: readonly { kind: Account.AccountStreakKind; label: Msg; emoji: string; unit: Msg; unitOne: Msg }[] = [
+  { kind: "SOBER", label: msg("mobile.progress.kindSober", "Sober"), emoji: "🌱", unit: msg("mobile.progress.unitSober", "days sober"), unitOne: msg("mobile.progress.unitSoberOne", "day sober") },
+  { kind: "MEDITATION", label: msg("mobile.progress.kindMeditation", "Meditation"), emoji: "🕯️", unit: msg("mobile.progress.unitMeditation", "days meditating"), unitOne: msg("mobile.progress.unitMeditationOne", "day meditating") },
+  { kind: "VOLUNTEERING", label: msg("mobile.progress.kindVolunteering", "Volunteering"), emoji: "🤝", unit: msg("mobile.progress.unitVolunteering", "days volunteering"), unitOne: msg("mobile.progress.unitVolunteeringOne", "day volunteering") },
+  { kind: "JOURNALING", label: msg("mobile.progress.kindJournaling", "Journaling"), emoji: "📓", unit: msg("mobile.progress.unitJournaling", "days journaling"), unitOne: msg("mobile.progress.unitJournalingOne", "day journaling") },
+  { kind: "CUSTOM", label: msg("mobile.progress.kindCustom", "Something else"), emoji: "⭐", unit: msg("mobile.progress.unitDays", "days"), unitOne: msg("mobile.progress.unitDaysOne", "day") },
 ];
 
 /**
@@ -34,12 +34,12 @@ export const STREAK_KINDS: readonly { kind: Account.AccountStreakKind; label: Ms
  * `name` / `unit` are English). A member's own `label` is never translated.
  */
 export function streakText(
-  streak: { kind: Account.AccountStreakKind; label: string | null; name: string; unit: string },
+  streak: { kind: Account.AccountStreakKind; label: string | null; name: string; unit: string; days: number },
   t: TFunction,
 ): { name: string; unit: string } {
   const k = STREAK_KINDS.find((x) => x.kind === streak.kind);
   if (!k) return { name: streak.label ?? streak.name, unit: streak.unit };
-  return { name: streak.label ?? t.msg(k.label), unit: t.msg(k.unit) };
+  return { name: streak.label ?? t.msg(k.label), unit: t.msg(streak.days === 1 ? k.unitOne : k.unit) };
 }
 
 export const BADGE_GROUPS: readonly { group: Account.AccountBadgeGroup; label: Msg; emoji: string }[] = [

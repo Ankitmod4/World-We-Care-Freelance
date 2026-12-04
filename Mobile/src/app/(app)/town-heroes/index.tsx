@@ -5,6 +5,7 @@ import { useCountries } from "@/features/auth";
 import { CategoryChips } from "@/features/content";
 import { HeroCard, HeroTile, useHeroCategories, useHeroes, useHeroHighlights } from "@/features/heroes";
 import { countryLabel, useDebounced } from "@/features/places";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, SelectField, usePageGutter } from "@/ui";
@@ -19,7 +20,7 @@ export default function TownHeroesScreen() {
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(linkedCategory ?? "");
   const [search, setSearch] = useState("");
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const q = useDebounced(search.trim(), 300);
 
   const countries = useCountries();

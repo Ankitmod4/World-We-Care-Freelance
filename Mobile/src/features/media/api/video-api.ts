@@ -5,10 +5,12 @@
  * FAILED (each poll also drives the server's queue). DELETE discards it.
  * Email verification is required (403 otherwise).
  */
+import { Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { ApiError, api, buildUrl, reportApiError, request } from "@/lib/api";
+import { ApiError, api, request } from "@/lib/api";
 import { getT } from "@/lib/i18n";
 import type { Feed } from "@/types/api-types";
+import { xhrUpload, type XhrUploadOptions } from "./xhr-upload";
 
 export interface PickedVideo {
   uri: string;
@@ -57,78 +59,22 @@ export function checkVideoLimits(v: PickedVideo, limits: Feed.FeedVideoLimitsRes
   return null;
 }
 
-export interface VideoUploadOptions {
-  /** Upload progress, 0–1 (only when the platform reports it). */
-  onProgress?: (fraction: number) => void;
-  /** Aborts the upload (Cancel). The promise then rejects with an ApiError of status 0. */
-  signal?: AbortSignal;
-}
+export type VideoUploadOptions = Pick<XhrUploadOptions, "onProgress" | "signal">;
 
-interface UploadReply {
-  ok?: boolean;
-  id?: string;
-  error?: string;
-}
-
-function parseUploadReply(text: string): UploadReply | null {
-  if (!text) return null;
-  try {
-    const v: unknown = JSON.parse(text);
-    return v && typeof v === "object" ? (v as UploadReply) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Thrown when the caller aborted the upload. */
-export const isUploadAborted = (e: unknown) => e instanceof ApiError && e.body?.aborted === true;
-
-/**
- * Sends the file as the raw request body and returns the video asset id.
- * Uses XMLHttpRequest (not fetch) so the bytes going up report progress and
- * the upload can be cancelled — on native and on the web.
- */
+/** Sends the file as the raw request body and returns the video asset id. */
 export async function uploadMemberVideo(v: PickedVideo, opts: VideoUploadOptions = {}): Promise<string> {
-  const blob = await (await fetch(v.uri)).blob();
-  if (opts.signal?.aborted) throw new ApiError(0, "Cancelled", { aborted: true });
-  return new Promise<string>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    const onAbort = () => xhr.abort();
-    opts.signal?.addEventListener("abort", onAbort);
-    xhr.open("POST", buildUrl("/api/user/upload/video"));
-    xhr.withCredentials = true;
-    xhr.setRequestHeader("Accept", "application/json");
-    xhr.setRequestHeader("Content-Type", v.mimeType || "application/octet-stream");
-    // Cut the plain name before encoding so a %XX escape is never split.
-    xhr.setRequestHeader("x-filename", encodeURIComponent(v.name.slice(0, 200)));
-    if (opts.onProgress && xhr.upload) {
-      const report = opts.onProgress;
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable && e.total > 0) report(Math.min(1, e.loaded / e.total));
-      };
-    }
-    const done = () => opts.signal?.removeEventListener("abort", onAbort);
-    xhr.onload = () => {
-      done();
-      const data = parseUploadReply(xhr.responseText);
-      if (xhr.status >= 200 && xhr.status < 300 && data?.id) resolve(data.id);
-      else {
-        const error = new ApiError(xhr.status, data?.error ?? `Upload failed (${xhr.status})`, data ? { ...data } : null);
-        // Raw XHR bypasses request(): let 401/needsVerification reach the session handlers too.
-        reportApiError("/api/user/upload/video", error);
-        reject(error);
-      }
-    };
-    xhr.onerror = () => {
-      done();
-      reject(new ApiError(0, "Network request failed"));
-    };
-    xhr.onabort = () => {
-      done();
-      reject(new ApiError(0, "Cancelled", { aborted: true }));
-    };
-    xhr.send(blob);
+  // Native streams the file from disk; the web needs its bytes.
+  const body = Platform.OS === "web" ? await (await fetch(v.uri)).blob() : { uri: v.uri };
+  const res = await xhrUpload<{ id?: string; error?: string }>("/api/user/upload/video", body, {
+    ...opts,
+    headers: {
+      "Content-Type": v.mimeType || "application/octet-stream",
+      // Cut the plain name before encoding so a %XX escape is never split.
+      "x-filename": encodeURIComponent(v.name.slice(0, 200)),
+    },
   });
+  if (!res.id) throw new ApiError(500, res.error ?? "Upload failed");
+  return res.id;
 }
 
 /**

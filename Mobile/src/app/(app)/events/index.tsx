@@ -5,6 +5,7 @@ import { CategoryChips, useEventCategories, useEvents } from "@/features/content
 import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { EventCard } from "@/features/content/components/EventCard";
 import { zonedMonth } from "@/features/content/components/EventZone";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, GroupHeading, LoadingView, PageList, SearchField, SegmentedControl } from "@/ui";
@@ -51,7 +52,7 @@ export default function EventsCalendar() {
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(linkedCategory ?? "");
   const [search, setSearch] = useState("");
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const q = useDebounced(search.trim());
   const cats = useEventCategories(countryId);
   const list = useEvents({ category, q, past: tab === "past", countryId });

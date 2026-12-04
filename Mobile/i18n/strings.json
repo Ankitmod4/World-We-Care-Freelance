@@ -2575,11 +2575,6 @@
     "context": "mobile:src/app/admin/email-logs.tsx"
   },
   {
-    "key": "mobile.admin.emailLogs.closeDetails",
-    "english": "Close details",
-    "context": "mobile:src/app/admin/email-logs.tsx"
-  },
-  {
     "key": "mobile.admin.emailLogs.count.one",
     "english": "{count} send attempt",
     "context": "mobile:src/app/admin/email-logs.tsx"
@@ -13415,12 +13410,22 @@
     "context": "mobile:src/features/content/components/Reactions.tsx"
   },
   {
-    "key": "mobile.content.reactA11y",
+    "key": "mobile.content.reactA11y.one",
+    "english": "React. {count} reaction. Long-press for more reactions.",
+    "context": "mobile:src/features/content/components/Reactions.tsx"
+  },
+  {
+    "key": "mobile.content.reactA11y.other",
     "english": "React. {count} reactions. Long-press for more reactions.",
     "context": "mobile:src/features/content/components/Reactions.tsx"
   },
   {
-    "key": "mobile.content.reactedA11y",
+    "key": "mobile.content.reactedA11y.one",
+    "english": "You reacted {reaction}. {count} reaction. Tap to remove, long-press to change.",
+    "context": "mobile:src/features/content/components/Reactions.tsx"
+  },
+  {
+    "key": "mobile.content.reactedA11y.other",
     "english": "You reacted {reaction}. {count} reactions. Tap to remove, long-press to change.",
     "context": "mobile:src/features/content/components/Reactions.tsx"
   },
@@ -14812,7 +14817,7 @@
   {
     "key": "mobile.feed.everywhere",
     "english": "Everywhere",
-    "context": "mobile:src/features/feed/components/CountryFilter.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.feed.everywhereChip",
@@ -15296,7 +15301,7 @@
   },
   {
     "key": "mobile.gratitude.detailTitle",
-    "english": "Gratitude 🙏",
+    "english": "Gratitude 💛",
     "context": "mobile:src/app/(app)/gratitude/[id].tsx"
   },
   {
@@ -15566,7 +15571,7 @@
   },
   {
     "key": "mobile.gratitude.title",
-    "english": "Gratitude wall 🙏",
+    "english": "Gratitude wall 💛",
     "context": "mobile:src/app/(app)/gratitude/index.tsx"
   },
   {
@@ -17900,6 +17905,211 @@
     "context": "mobile:src/features/content/components/VideoPlayer.web.tsx"
   },
   {
+    "key": "mobile.menu.articles",
+    "english": "Articles",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.articlesHint",
+    "english": "Read",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.campaigns",
+    "english": "Campaigns",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.campaignsHint",
+    "english": "Awareness",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.chatrooms",
+    "english": "Chatrooms",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.chatroomsHint",
+    "english": "Talk to people",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.close",
+    "english": "Close menu",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.countryTitle",
+    "english": "Show things from… 🌍",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.donations",
+    "english": "Donations",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.events",
+    "english": "Events",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.eventsHint",
+    "english": "What's on",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.everywhereYouCanGo",
+    "english": "Everywhere you can go",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.gettingPaid",
+    "english": "Getting paid",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.goHome",
+    "english": "World We Care, go to the feed",
+    "context": "mobile:src/features/menu/components/TopBar.tsx"
+  },
+  {
+    "key": "mobile.menu.gratitude",
+    "english": "Gratitude",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.gratitudeHint",
+    "english": "Thank someone",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.home",
+    "english": "Home",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.homeHint",
+    "english": "The feed",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.journal",
+    "english": "Journal",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.journalHint",
+    "english": "Private",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.language",
+    "english": "Language",
+    "context": "mobile:src/features/menu/components/TopBar.tsx"
+  },
+  {
+    "key": "mobile.menu.library",
+    "english": "Library",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.libraryHint",
+    "english": "Clips",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.live",
+    "english": "Live",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.liveHint",
+    "english": "On right now",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.open",
+    "english": "Open menu",
+    "context": "mobile:src/features/menu/components/TopBar.tsx"
+  },
+  {
+    "key": "mobile.menu.petitions",
+    "english": "Petitions",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.petitionsHint",
+    "english": "Ask for change",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.places",
+    "english": "Places",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.placesHint",
+    "english": "Map & directory",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.progress",
+    "english": "Progress",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.progressHint",
+    "english": "Streaks & badges",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.saved",
+    "english": "Saved",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.savedHint",
+    "english": "Bookmarks",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.search",
+    "english": "Search",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.searchPlaceholder",
+    "english": "Search places, rooms, events…",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.settings",
+    "english": "Settings",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.showing",
+    "english": "Showing",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.townHeroes",
+    "english": "Town Heroes",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.townHeroesHint",
+    "english": "Local people",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.yourProfile",
+    "english": "Your profile",
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
+  },
+  {
     "key": "mobile.messages.accept",
     "english": "Accept",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
@@ -19720,14 +19930,14 @@
     "context": "mobile:src/features/notifications/push.ts"
   },
   {
-    "key": "mobile.notifications.pushNoProjectId",
-    "english": "This build has no EAS project id, so push is off.",
-    "context": "mobile:src/features/notifications/push.ts"
-  },
-  {
     "key": "mobile.notifications.pushNotAvailable",
     "english": "Not available on this device",
     "context": "mobile:src/features/notifications/components/PushSettingRow.tsx"
+  },
+  {
+    "key": "mobile.notifications.pushNotInBuild",
+    "english": "Push notifications aren't available in this version of the app yet.",
+    "context": "mobile:src/features/notifications/push.ts"
   },
   {
     "key": "mobile.notifications.pushOff",
@@ -19930,11 +20140,6 @@
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
-    "key": "mobile.petitions.closesFormatError",
-    "english": "Use the format YYYY-MM-DD.",
-    "context": "mobile:src/app/(app)/petitions/new.tsx"
-  },
-  {
     "key": "mobile.petitions.closesHint",
     "english": "Leave empty to keep it open.",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
@@ -19952,6 +20157,11 @@
   {
     "key": "mobile.petitions.closesPastError",
     "english": "Pick a date in the future.",
+    "context": "mobile:src/app/(app)/petitions/new.tsx"
+  },
+  {
+    "key": "mobile.petitions.closesPlaceholder",
+    "english": "Pick a date",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
   },
   {
@@ -20320,6 +20530,16 @@
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
+    "key": "mobile.petitions.signatureStatLabel.one",
+    "english": "Signature",
+    "context": "mobile:src/app/(app)/petitions/mine.tsx"
+  },
+  {
+    "key": "mobile.petitions.signatureStatLabel.other",
+    "english": "Signatures",
+    "context": "mobile:src/app/(app)/petitions/mine.tsx"
+  },
+  {
     "key": "mobile.petitions.signatureWord.one",
     "english": "signature",
     "context": "mobile:src/features/content/components/PetitionCard.tsx"
@@ -20338,11 +20558,6 @@
     "key": "mobile.petitions.signaturesCount.other",
     "english": "{count} signatures",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx (+1)"
-  },
-  {
-    "key": "mobile.petitions.signaturesLabel",
-    "english": "Signatures",
-    "context": "mobile:src/app/(app)/petitions/mine.tsx"
   },
   {
     "key": "mobile.petitions.signing",
@@ -21900,7 +22115,12 @@
     "context": "mobile:src/features/places/components/NearMeControls.tsx"
   },
   {
-    "key": "mobile.places.viewsSuffix",
+    "key": "mobile.places.viewsSuffix.one",
+    "english": " · {count} view",
+    "context": "mobile:src/app/(app)/places/[slug].tsx"
+  },
+  {
+    "key": "mobile.places.viewsSuffix.other",
     "english": " · {count} views",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
@@ -22565,7 +22785,12 @@
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
-    "key": "mobile.profile.statFollowers",
+    "key": "mobile.profile.statFollowersLabel.one",
+    "english": "Follower",
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
+  },
+  {
+    "key": "mobile.profile.statFollowersLabel.other",
     "english": "Followers",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
@@ -22575,17 +22800,32 @@
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
-    "key": "mobile.profile.statPosts",
+    "key": "mobile.profile.statPostsLabel.one",
+    "english": "Post",
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
+  },
+  {
+    "key": "mobile.profile.statPostsLabel.other",
     "english": "Posts",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
-    "key": "mobile.profile.statReplies",
+    "key": "mobile.profile.statRepliesLabel.one",
+    "english": "Reply",
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
+  },
+  {
+    "key": "mobile.profile.statRepliesLabel.other",
     "english": "Replies",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
-    "key": "mobile.profile.statRooms",
+    "key": "mobile.profile.statRoomsLabel.one",
+    "english": "Room",
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
+  },
+  {
+    "key": "mobile.profile.statRoomsLabel.other",
     "english": "Rooms",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
@@ -22635,7 +22875,12 @@
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
-    "key": "mobile.progress.activeStreaks",
+    "key": "mobile.progress.activeStreakLabel.one",
+    "english": "Active streak",
+    "context": "mobile:src/app/(app)/progress/index.tsx"
+  },
+  {
+    "key": "mobile.progress.activeStreakLabel.other",
     "english": "Active streaks",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
@@ -22955,7 +23200,12 @@
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
-    "key": "mobile.progress.journalDays",
+    "key": "mobile.progress.journalDayLabel.one",
+    "english": "Journal day",
+    "context": "mobile:src/app/(app)/progress/index.tsx"
+  },
+  {
+    "key": "mobile.progress.journalDayLabel.other",
     "english": "Journal days",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
@@ -23165,8 +23415,18 @@
     "context": "mobile:src/features/progress/index.ts"
   },
   {
+    "key": "mobile.progress.unitDaysOne",
+    "english": "day",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
     "key": "mobile.progress.unitJournaling",
     "english": "days journaling",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.unitJournalingOne",
+    "english": "day journaling",
     "context": "mobile:src/features/progress/index.ts"
   },
   {
@@ -23175,13 +23435,28 @@
     "context": "mobile:src/features/progress/index.ts"
   },
   {
+    "key": "mobile.progress.unitMeditationOne",
+    "english": "day meditating",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
     "key": "mobile.progress.unitSober",
     "english": "days sober",
     "context": "mobile:src/features/progress/index.ts"
   },
   {
+    "key": "mobile.progress.unitSoberOne",
+    "english": "day sober",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
     "key": "mobile.progress.unitVolunteering",
     "english": "days volunteering",
+    "context": "mobile:src/features/progress/index.ts"
+  },
+  {
+    "key": "mobile.progress.unitVolunteeringOne",
+    "english": "day volunteering",
     "context": "mobile:src/features/progress/index.ts"
   },
   {
@@ -23427,7 +23702,7 @@
   {
     "key": "mobile.settings.appearanceModeA11y",
     "english": "Appearance mode",
-    "context": "mobile:src/app/(app)/settings/appearance.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.appearanceSaved",
@@ -23822,7 +24097,7 @@
   {
     "key": "mobile.settings.modeDarkOption",
     "english": "🌙 Dark",
-    "context": "mobile:src/app/(app)/settings/appearance.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.modeDeviceHint",
@@ -23832,7 +24107,7 @@
   {
     "key": "mobile.settings.modeDeviceOption",
     "english": "📱 Device",
-    "context": "mobile:src/app/(app)/settings/appearance.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.modeLight",
@@ -23842,7 +24117,7 @@
   {
     "key": "mobile.settings.modeLightOption",
     "english": "☀️ Light",
-    "context": "mobile:src/app/(app)/settings/appearance.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.modeSystem",
@@ -23982,7 +24257,7 @@
   {
     "key": "mobile.settings.savedDeviceOnly",
     "english": "Saved on this device only. {error}",
-    "context": "mobile:src/app/(app)/settings/appearance.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.saving",
@@ -24007,17 +24282,17 @@
   {
     "key": "mobile.settings.signOut",
     "english": "Sign out",
-    "context": "mobile:src/app/(app)/settings/index.tsx (+1)"
+    "context": "mobile:src/app/(app)/menu.tsx (+2)"
   },
   {
     "key": "mobile.settings.signOutConfirmMessage",
     "english": "You can sign back in any time.",
-    "context": "mobile:src/app/(app)/settings/index.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.signOutConfirmTitle",
     "english": "Sign out?",
-    "context": "mobile:src/app/(app)/settings/index.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.terms",
@@ -24342,7 +24617,17 @@
   {
     "key": "mobile.social.followers",
     "english": "Followers",
-    "context": "mobile:src/app/(app)/u/[id]/connections.tsx (+1)"
+    "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
+  },
+  {
+    "key": "mobile.social.followersLabel.one",
+    "english": "Follower",
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+  },
+  {
+    "key": "mobile.social.followersLabel.other",
+    "english": "Followers",
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
     "key": "mobile.social.followersOrFollowing",
@@ -24500,12 +24785,22 @@
     "context": "mobile:src/app/(app)/members.tsx"
   },
   {
-    "key": "mobile.social.statPosts",
+    "key": "mobile.social.statPostsLabel.one",
+    "english": "Post",
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+  },
+  {
+    "key": "mobile.social.statPostsLabel.other",
     "english": "Posts",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
-    "key": "mobile.social.statRooms",
+    "key": "mobile.social.statRoomsLabel.one",
+    "english": "Room",
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+  },
+  {
+    "key": "mobile.social.statRoomsLabel.other",
     "english": "Rooms",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
@@ -24642,7 +24937,7 @@
   {
     "key": "mobile.ui.close",
     "english": "Close",
-    "context": "mobile:src/app/admin/categories/[kind].tsx (+7)"
+    "context": "mobile:src/ui/DateTimeField.tsx (+1)"
   },
   {
     "key": "mobile.ui.comingSoon",

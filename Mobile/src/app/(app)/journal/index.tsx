@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { ReflectionCard, useDeleteJournalEntry, useJournal, useShareJournalEntry } from "@/features/journal";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { confirmAction } from "@/lib/utils/confirm";
+import { chooseAction, confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Button, Card, EmptyState, ErrorView, LoadingView, PageList, SectionHeader, StatusPill, toast } from "@/ui";
@@ -40,14 +40,17 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
       confirmText: t("mobile.journal.share", "Share"),
     });
     if (!ok) return;
-    const anonymous = await confirmAction({
+    const as = await chooseAction({
       title: t("mobile.journal.anonymousTitle", "Post anonymously?"),
       message: t("mobile.journal.anonymousMessage", "Anonymous posts don't show your name or photo."),
-      confirmText: t("mobile.journal.anonymously", "Anonymously"),
-      cancelText: t("mobile.journal.withMyName", "With my name"),
+      choices: [
+        { value: "named", label: t("mobile.journal.withMyName", "With my name") },
+        { value: "anonymous", label: t("mobile.journal.anonymously", "Anonymously") },
+      ],
     });
+    if (!as) return;
     share.mutate(
-      { id: entry.id, isAnonymous: anonymous },
+      { id: entry.id, isAnonymous: as === "anonymous" },
       {
         onSuccess: async ({ postId }) => {
           const view = await confirmAction({

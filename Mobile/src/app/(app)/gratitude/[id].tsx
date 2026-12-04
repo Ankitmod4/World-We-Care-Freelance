@@ -59,7 +59,7 @@ export default function GratitudeDetailScreen() {
   if (!entry.data) {
     const missing = !id || (isApiError(entry.error) && entry.error.status === 404);
     return (
-      <Page area="gratitude" title={t("mobile.gratitude.detailTitle", "Gratitude 🙏")} back>
+      <Page area="gratitude" title={t("mobile.gratitude.detailTitle", "Gratitude 💛")} back>
         {missing ? (
           <EmptyState
             emoji="🍃"

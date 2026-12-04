@@ -8,6 +8,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { CountryFilter } from "@/features/feed/components/CountryFilter";
 import { RoomCard, useChatRooms, useTierStyles } from "@/features/chat";
+import { useCountryFilter } from "@/lib/country-filter";
 import { useT, type TFunction } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { Chip, EmptyState, ErrorView, GroupHeading, LoadingView, PageList, SearchField } from "@/ui";
@@ -48,7 +49,7 @@ export default function ChatRooms() {
   const t = useT();
   const a = useArea("chat");
   const tiers = useTierStyles();
-  const [countryId, setCountryId] = useState("");
+  const [countryId, setCountryId] = useCountryFilter();
   const [search, setSearch] = useState("");
   const [tier, setTier] = useState<TierFilter>("");
   const list = useChatRooms(countryId);

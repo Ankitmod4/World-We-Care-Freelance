@@ -78,7 +78,7 @@ export default function NewGratitudeScreen() {
       disablePrevention();
       void qc.invalidateQueries({ queryKey: feedKeys.gratitude.all });
       const tt = getT();
-      toast(tt("mobile.gratitude.submitted", "Submitted for review 🙏"), "success");
+      toast(tt("mobile.gratitude.submitted", "Submitted for review 💛"), "success");
       if (router.canGoBack()) router.back();
       else router.replace("/gratitude");
     },
@@ -214,7 +214,7 @@ export default function NewGratitudeScreen() {
             accessibilityRole="switch"
             accessibilityLabel={t("mobile.gratitude.shareAnonymously", "Share anonymously")}
             trackColor={{ false: colors.border, true: a.strong }}
-            thumbColor={colors.surface}
+            thumbColor={colors.onHero}
             ios_backgroundColor={colors.border}
           />
         </View>

@@ -4,11 +4,14 @@
  * Screens draw their own Design.md header (PageHeader), so the native
  * stack header is hidden.
  *
+ * The tabs and every menu destination sit under the app's top bar (features/menu).
+ *
  * Push notifications are mounted here — signed-in area only — so the token
  * is refreshed, taps are routed, and the one-time primer card can appear.
  */
 import { View } from "react-native";
 import { Stack } from "expo-router";
+import { hasTopBar, WithTopBar } from "@/features/menu";
 import { PushPrimer, usePushNotifications } from "@/features/notifications";
 import { useTheme } from "@/theme";
 
@@ -19,8 +22,12 @@ export default function AppLayout() {
   usePushNotifications();
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}
+        screenLayout={({ route, children }) => (hasTopBar(route.name) ? <WithTopBar>{children}</WithTopBar> : children)}
+      >
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="menu" options={{ animation: "slide_from_left" }} />
         <Stack.Screen name="profile-edit" options={{ presentation: "modal" }} />
         <Stack.Screen name="journal/entry" options={{ presentation: "modal" }} />
         <Stack.Screen name="progress/streak" options={{ presentation: "modal" }} />

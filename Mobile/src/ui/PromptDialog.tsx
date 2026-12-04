@@ -66,8 +66,7 @@ export function PromptHost() {
       <Pressable
         style={{ flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.lg }}
         onPress={() => done(null)}
-        accessibilityRole="button"
-        accessibilityLabel={t("mobile.ui.close", "Close")}
+        accessible={false}
       >
         <Pressable
           onPress={() => undefined}

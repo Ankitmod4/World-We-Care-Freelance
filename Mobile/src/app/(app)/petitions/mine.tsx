@@ -35,7 +35,7 @@ export default function MyPetitionsScreen() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             <StatTile emoji="✊" value={stats.live} label={t("mobile.petitions.statusOpen", "Open")} color={a.color} />
             <StatTile emoji="⏳" value={stats.review} label={t("mobile.petitions.statusPending", "In review")} color={a.color} />
-            <StatTile emoji="✍️" value={t.number(stats.signatures)} label={t("mobile.petitions.signaturesLabel", "Signatures")} color={a.color} />
+            <StatTile emoji="✍️" value={t.number(stats.signatures)} label={t.plural("mobile.petitions.signatureStatLabel", stats.signatures, { one: "Signature", other: "Signatures" })} color={a.color} />
           </View>
         ) : null
       }

@@ -48,7 +48,7 @@ export function PushSettingRow() {
         accessibilityLabel={t("mobile.notifications.pushTitle", "Push notifications")}
         accessibilityState={{ checked: push.enabled }}
         trackColor={{ false: colors.border, true: tint.strong }}
-        thumbColor={colors.surface}
+        thumbColor={colors.onHero}
         ios_backgroundColor={colors.border}
       />
     );

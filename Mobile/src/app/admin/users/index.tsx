@@ -138,8 +138,7 @@ export default function AdminUsers() {
         <Pressable
           style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }}
           onPress={() => setCreating(null)}
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.ui.close", "Close")}
+          accessible={false}
         >
           <Pressable onPress={() => undefined} accessible={false} style={{ width: "100%", maxWidth: 520, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
             {c ? (

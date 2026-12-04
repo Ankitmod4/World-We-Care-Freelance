@@ -40,8 +40,8 @@ function DonationSheet({ d, onClose }: { d: AdminCore.AdminDonation | null; onCl
   const t = useT();
   return (
     <Modal visible={!!d} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }} onPress={onClose} accessibilityLabel={t("mobile.admin.donations.close", "Close")}>
-        <Pressable onPress={() => undefined} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
+      <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }} onPress={onClose} accessible={false}>
+        <Pressable onPress={() => undefined} accessible={false} style={{ width: "100%", maxWidth: 560, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
               {d ? formatMoney(d.grossCents, d.currency) : ""}

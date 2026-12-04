@@ -2681,7 +2681,7 @@ export namespace PlacesMoney {
     photos: Array<{ url: string; alt: string | null }> | null;
     about: string | null;
     email: string | null;
-    hours: PlaceOpeningHour[];
+    hours: PlaceOpeningHour[] | null;
     stateId: string | null;
     viewCount: number;
     chatRoomId: string | null;

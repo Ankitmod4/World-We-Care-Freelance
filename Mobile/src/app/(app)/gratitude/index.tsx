@@ -37,9 +37,9 @@ function ComposerPrompt() {
           {t("mobile.gratitude.promptTitle", "What are you grateful for today? ✨")}
         </AppText>
         <AppText style={{ color: colors.onHeroMuted }}>{t("mobile.gratitude.promptHint", "A small win, a kind person, a quiet moment — it all counts.")}</AppText>
-        <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.glass }}>
-          <Icon name="edit" size={18} color={a.deep} />
-          <AppText variant="label" style={{ color: a.deep, fontWeight: "700" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.onHeroSoft }}>
+          <Icon name="edit" size={18} color={colors.onHero} />
+          <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
             {t("mobile.gratitude.shareYours", "Share yours")}
           </AppText>
         </View>
@@ -102,7 +102,7 @@ export default function GratitudeWallScreen() {
   return (
     <PageList
       area="gratitude"
-      title={t("mobile.gratitude.title", "Gratitude wall 🙏")}
+      title={t("mobile.gratitude.title", "Gratitude wall 💛")}
       subtitle={t("mobile.gratitude.subtitle", "Little thank-yous from the community.")}
       action={{ label: t("mobile.gratitude.share", "Share"), icon: "add", onPress: openComposer }}
       controls={<CategoryChips options={options} value={category} onChange={setCategory} palette={a} />}

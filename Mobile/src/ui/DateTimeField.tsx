@@ -290,8 +290,7 @@ export function DateTimeField({
         <Pressable
           style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: wide ? "center" : "flex-end", alignItems: "center" }}
           onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.ui.close", "Close")}
+          accessible={false}
         >
           <Pressable
             onPress={() => undefined}

@@ -121,8 +121,8 @@ function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
       accessible
       accessibilityLabel={
         earned
-          ? t("mobile.progress.badgeEarnedA11y", "{name}. {description}. Earned", { name: text.name, description: text.description })
-          : t("mobile.progress.badgeNotEarnedA11y", "{name}. {description}. Not earned yet", { name: text.name, description: text.description })
+          ? t("mobile.progress.badgeEarnedA11y", "{name}. {description}. Earned", { name: text.name, description: text.description.replace(/\.$/, "") })
+          : t("mobile.progress.badgeNotEarnedA11y", "{name}. {description}. Not earned yet", { name: text.name, description: text.description.replace(/\.$/, "") })
       }
       style={{
         flexBasis: "47%",
@@ -177,9 +177,9 @@ export default function ProgressScreen() {
       ) : (
         <>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            <StatTile emoji="🔥" value={t.number(active.length)} label={t("mobile.progress.activeStreaks", "Active streaks")} color={a.color} />
+            <StatTile emoji="🔥" value={t.number(active.length)} label={t.plural("mobile.progress.activeStreakLabel", active.length, { one: "Active streak", other: "Active streaks" })} color={a.color} />
             <StatTile emoji="🏅" value={t("mobile.progress.badgesValue", "{earned}/{total}", { earned: t.number(earned), total: t.number(data.badges.length) })} label={t("mobile.progress.badges", "Badges")} color={areas.notifications.color} />
-            <StatTile emoji="📓" value={t.number(data.journalDays)} label={t("mobile.progress.journalDays", "Journal days")} color={areas.journal.color} onPress={() => router.push("/journal")} />
+            <StatTile emoji="📓" value={t.number(data.journalDays)} label={t.plural("mobile.progress.journalDayLabel", data.journalDays, { one: "Journal day", other: "Journal days" })} color={areas.journal.color} onPress={() => router.push("/journal")} />
           </View>
 
           <View style={{ gap: spacing.md }}>

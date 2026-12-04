@@ -19,7 +19,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
-import { router } from "expo-router";
+import { router, useCanGoBack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, hitSlopFor, useArea, useTheme, type AreaName } from "@/theme";
 import { AppText } from "./AppText";
@@ -64,7 +64,8 @@ export function PageHeader({ area, title, subtitle, back, onBack, action, right,
   const a = useArea(area);
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
-  const showBack = back ?? router.canGoBack();
+  const canGoBack = useCanGoBack();
+  const showBack = back ?? canGoBack;
 
   return (
     <View style={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.lg, paddingHorizontal: gutter }}>

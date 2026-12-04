@@ -108,9 +108,10 @@ export function SelectField<T extends string>({
       ) : null}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: wide ? "center" : "flex-end", alignItems: "center" }} onPress={close} accessibilityLabel={t("mobile.ui.close", "Close")}>
+        <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: wide ? "center" : "flex-end", alignItems: "center" }} onPress={close} accessible={false}>
           <Pressable
             onPress={() => undefined}
+            accessible={false}
             style={{
               width: "100%",
               maxWidth: 520,

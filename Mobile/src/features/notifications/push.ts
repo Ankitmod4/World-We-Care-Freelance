@@ -55,7 +55,7 @@ export function pushUnsupportedReason(): string | null {
   const t = getT();
   if (Platform.OS === "web") return t("mobile.notifications.pushWebOnly", "Push notifications are only available in the mobile app.");
   if (!Device.isDevice) return t("mobile.notifications.pushNeedsDevice", "Push notifications need a real device (not a simulator).");
-  if (!projectId()) return t("mobile.notifications.pushNoProjectId", "This build has no EAS project id, so push is off.");
+  if (!projectId()) return t("mobile.notifications.pushNotInBuild", "Push notifications aren't available in this version of the app yet.");
   return null;
 }
 
