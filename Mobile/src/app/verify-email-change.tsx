@@ -44,7 +44,7 @@ export default function VerifyEmailChangeScreen() {
   if (!valid || confirm.isError) {
     return (
       <AuthShell
-        title={t("mobile.auth.linkDidntWorkTitle", "That link didn't work 🔗")}
+        title={t("mobile.auth.linkDidntWorkTitle", "That link didn't work")}
         subtitle={confirm.isError ? errorMessage(confirm.error) : t("mobile.auth.emailChangeLinkIncomplete", "It looks incomplete. Email-change links last an hour and work once.")}
         onBack={goOn}
       >
@@ -65,7 +65,7 @@ export default function VerifyEmailChangeScreen() {
   }
 
   return (
-    <AuthShell title={t("mobile.auth.emailUpdatedTitle", "Email updated ✉️")} subtitle={t("mobile.auth.emailUpdatedSubtitle", "Use the new address from now on.")}>
+    <AuthShell title={t("mobile.auth.emailUpdatedTitle", "Email updated")} subtitle={t("mobile.auth.emailUpdatedSubtitle", "Use the new address from now on.")}>
       <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
         <Icon name="mark-email-read" size={24} color={colors.success} />
         <View style={{ flex: 1, gap: spacing.xxs }}>

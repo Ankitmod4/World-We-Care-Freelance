@@ -76,8 +76,7 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
         <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
           {c.category ? (
             <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
-              <AppText variant="pill" style={{ color: colors.onHero }} numberOfLines={1}>
-                {c.category.emoji ? `${c.category.emoji} ` : ""}
+              <AppText variant="pill" style={{ color: colors.onHero }}>
                 {c.category.name}
               </AppText>
             </View>
@@ -85,7 +84,7 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
           <View style={{ flex: 1 }} />
           {support.on ? (
             <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
-              <StatusPill label={t("mobile.campaigns.supportingPill", "Supporting ✓")} color={a.strong} />
+              <StatusPill emoji="✓" label={t("mobile.campaigns.supportingPill", "Supporting")} color={a.strong} />
             </View>
           ) : null}
           {c.finished || c.status !== "PUBLISHED" ? (
@@ -104,11 +103,11 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
       </Cover>
 
       <View style={{ padding: spacing.md, gap: spacing.sm }}>
-        <AppText variant="cardTitle" numberOfLines={2}>
+        <AppText variant="cardTitle">
           {c.title}
         </AppText>
         {c.summary ? (
-          <AppText variant="caption" tone="muted" numberOfLines={2}>
+          <AppText variant="caption" tone="muted">
             {c.summary}
           </AppText>
         ) : null}
@@ -139,7 +138,7 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
         </Pressable>
         <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md, alignItems: "flex-start" }}>
             <Button
-              title={support.on ? t("mobile.campaigns.supportingPill", "Supporting ✓") : t("mobile.campaigns.support", "Support")}
+              title={support.on ? t("mobile.campaigns.supportingPill", "Supporting") : t("mobile.campaigns.support", "Support")}
               icon={support.on ? "favorite" : "favorite-border"}
               size="sm"
               variant={support.on ? "tonal" : "primary"}

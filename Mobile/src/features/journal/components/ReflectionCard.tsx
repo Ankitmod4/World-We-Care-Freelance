@@ -33,7 +33,7 @@ export function ReflectionCard() {
       {
         onSuccess: () => {
           setEditing(false);
-          toast(t("mobile.journal.savedToJournal", "Saved to your journal 📓"), "success");
+          toast(t("mobile.journal.savedToJournal", "Saved to your journal"), "success");
         },
         onError: (e) => {
           toast(errorMessage(e), "error");
@@ -56,7 +56,7 @@ export function ReflectionCard() {
         style={{ padding: spacing.lg, gap: spacing.md }}
       >
         <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
-          {t("mobile.journal.reflectionHeading", "Today's reflection 🌤️")}
+          {t("mobile.journal.reflectionHeading", "Today's reflection")}
         </AppText>
 
         {data.quote ? (

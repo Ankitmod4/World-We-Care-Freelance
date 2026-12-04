@@ -40,7 +40,7 @@ export default function SettingsScreen() {
   const divider = { borderTopWidth: 1, borderTopColor: colors.borderSoft } as const;
 
   return (
-    <Page area="settings" title={t("mobile.settings.title", "Settings ⚙️")} subtitle={s?.email} refreshing={settings.isRefetching} onRefresh={() => void settings.refetch()}>
+    <Page area="settings" title={t("mobile.settings.title", "Settings")} subtitle={s?.email} refreshing={settings.isRefetching} onRefresh={() => void settings.refetch()}>
       {settings.isPending ? (
         <LoadingView />
       ) : settings.isError || !s ? (
@@ -136,7 +136,7 @@ export default function SettingsScreen() {
 
           <Card color={statusColors.danger} tinted>
             <AppText variant="cardTitle" style={{ color: colors.danger }}>
-              {t("mobile.settings.dangerZone", "Danger zone ⚠️")}
+              {t("mobile.settings.dangerZone", "Danger zone")}
             </AppText>
             <AppText variant="caption" tone="muted">
               {t("mobile.settings.dangerHint", "Pause or permanently delete your account.")}

@@ -1,10 +1,13 @@
 import { Pressable, View } from "react-native";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Emoji } from "./Emoji";
 
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** Icon before the label. */
+  emoji?: string;
   /** Small count shown after the label. */
   count?: number;
 }
@@ -18,7 +21,11 @@ export interface SegmentedControlProps<T extends string> {
   accessibilityLabel?: string;
 }
 
-/** Full-width pill track; the active option is filled with the area colour (Design.md §6). */
+/**
+ * Full-width pill track; the active option is filled with the area colour
+ * (Design.md §6). Options that don't fit on one row move to the next one, so
+ * labels are never cut.
+ */
 export function SegmentedControl<T extends string>({ options, value, onChange, color, accessibilityLabel }: SegmentedControlProps<T>) {
   const { colors, spacing, radius } = useTheme();
   return (
@@ -27,9 +34,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
       accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: "row",
+        flexWrap: "wrap",
         padding: 3,
         gap: 3,
-        borderRadius: radius.pill,
+        borderRadius: 22,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.surface,
@@ -47,7 +55,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
             // 38pt option + the track's 3pt padding on each side = a 44pt target.
             hitSlop={{ top: 3, bottom: 3 }}
             style={{
-              flex: 1,
+              flexGrow: 1,
               minHeight: 38,
               alignItems: "center",
               justifyContent: "center",
@@ -58,9 +66,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
               paddingHorizontal: spacing.sm,
             }}
           >
+            {o.emoji ? (
+              <Emoji size={15} color={active ? colors.onHero : colors.textMuted}>
+                {o.emoji}
+              </Emoji>
+            ) : null}
             <AppText
-              numberOfLines={1}
-              style={{ fontSize: 13, lineHeight: 18, fontWeight: active ? "700" : "600", color: active ? colors.onHero : colors.textMuted }}
+              style={{ flexShrink: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontWeight: active ? "700" : "600", color: active ? colors.onHero : colors.textMuted }}
             >
               {o.label}
             </AppText>

@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
+import { IconBadge } from "./IconBadge";
 
 function Centered({ children }: { children: React.ReactNode }) {
   const { spacing } = useTheme();
@@ -31,12 +32,10 @@ export function LoadingView({ color }: { color?: string } = {}) {
 /** Retry state: a plain title, the server's human message, and "Try again" (Design.md §9). */
 export function ErrorView({ error, onRetry, title, emoji = "😕" }: { error: unknown; onRetry?: () => void; title?: string; emoji?: string }) {
   const t = useT();
-  const { typography } = useTheme();
+  const { colors, typography } = useTheme();
   return (
     <Centered>
-      <AppText style={{ fontSize: 40, lineHeight: 48 }} accessibilityElementsHidden importantForAccessibility="no">
-        {emoji}
-      </AppText>
+      <IconBadge emoji={emoji} color={colors.brand} />
       <AppText style={typography.emptyTitle} align="center" accessibilityRole="header">
         {title ?? t("mobile.ui.errorTitle", "That didn't load")}
       </AppText>
@@ -49,13 +48,10 @@ export function ErrorView({ error, onRetry, title, emoji = "😕" }: { error: un
 }
 
 export function EmptyView({ title, message, emoji }: { title: string; message?: string; emoji?: string }) {
+  const { colors } = useTheme();
   return (
     <Centered>
-      {emoji ? (
-        <AppText style={{ fontSize: 40, lineHeight: 48 }} accessibilityElementsHidden importantForAccessibility="no">
-          {emoji}
-        </AppText>
-      ) : null}
+      {emoji ? <IconBadge emoji={emoji} color={colors.brand} /> : null}
       <AppText variant="heading" align="center" accessibilityRole="header">
         {title}
       </AppText>

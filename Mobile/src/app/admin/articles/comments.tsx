@@ -45,7 +45,7 @@ export default function ArticleComments() {
   // Opened without a id (e.g. a bare link): nothing to moderate here.
   if (!id)
     return (
-      <Page area="journal" title={t("mobile.admin.articlesCommentsTitle", "Article comments 💬")}>
+      <Page area="journal" title={t("mobile.admin.articlesCommentsTitle", "Article comments")}>
         <EmptyState
           emoji="💬"
           color={a.color}
@@ -59,7 +59,7 @@ export default function ArticleComments() {
   return (
     <PageList
       area="journal"
-      title={t("mobile.admin.articlesCommentsTitle", "Article comments 💬")}
+      title={t("mobile.admin.articlesCommentsTitle", "Article comments")}
       subtitle={
         title
           ? t("mobile.admin.articlesCommentsSubtitle", "On “{title}” · {visible} visible, {removed} removed", { title, visible: t.number(all.length - removedCount), removed: t.number(removedCount) })

@@ -5,7 +5,7 @@ import { STREAK_KINDS, streakText, todayUtc, useProgress, useStartStreak, useUpd
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Emoji, Card, Checkbox, Chip, DateTimeField, GradientButton, Icon, Page, StickyBar, TextField, dateToWallDay, toast, wallInputToDate } from "@/ui";
+import { AppText, Emoji, Card, Checkbox, Chip, DateTimeField, GradientButton, Icon, Page, StickyBar, TextField, dateToWallDay, toast, wallInputToDate, useTileMinWidth } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -16,6 +16,7 @@ function daysAgo(n: number): string {
 
 export default function StreakFormScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tileMin = useTileMinWidth(116);
   const a = useArea("progress");
   const t = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -61,12 +62,12 @@ export default function StreakFormScreen() {
     if (editing && id) {
       update.mutate(
         { id, body: { startedOn, label: label.trim(), isPublic } },
-        { onSuccess: () => done(t("mobile.progress.updated", "Streak updated ✨")), onError: fail },
+        { onSuccess: () => done(t("mobile.progress.updated", "Streak updated")), onError: fail },
       );
     } else {
       start.mutate(
         { kind, startedOn, label: kind === "CUSTOM" ? label.trim().slice(0, 80) : label.trim() || null, isPublic },
-        { onSuccess: () => done(t("mobile.progress.started", "Streak started 🌱")), onError: fail },
+        { onSuccess: () => done(t("mobile.progress.started", "Streak started")), onError: fail },
       );
     }
   };
@@ -76,11 +77,11 @@ export default function StreakFormScreen() {
   return (
     <Page
       area="progress"
-      title={editing ? t("mobile.progress.editTitle", "Edit streak ✏️") : t("mobile.progress.newTitle", "Start a streak 🌱")}
+      title={editing ? t("mobile.progress.editTitle", "Edit streak") : t("mobile.progress.newTitle", "Start a streak")}
       subtitle={editing ? (existing ? streakText(existing, t).name : undefined) : t("mobile.progress.newSubtitle", "Count the days. Every one of them matters.")}
       back
       footer={
-        <StickyBar status={blocker ?? (changed ? t("mobile.progress.ready", "Ready ✨") : t("mobile.progress.noChanges", "No changes yet"))} statusTone={blocker ? "danger" : changed ? "success" : "muted"}>
+        <StickyBar status={blocker ?? (changed ? t("mobile.progress.ready", "Ready") : t("mobile.progress.noChanges", "No changes yet"))} statusTone={blocker ? "danger" : changed ? "success" : "muted"}>
           <GradientButton
             title={editing ? t("mobile.progress.saveChanges", "Save changes") : t("mobile.progress.startCounting", "Start counting")}
             loadingTitle={t("mobile.progress.saving", "Saving…")}
@@ -109,6 +110,7 @@ export default function StreakFormScreen() {
                   accessibilityLabel={disabled ? t("mobile.progress.kindTakenA11y", "{label}, already tracking", { label: t.msg(k.label) }) : t.msg(k.label)}
                   style={{
                     flexBasis: "30%",
+                    minWidth: tileMin,
                     flexGrow: 1,
                     minHeight: 84,
                     padding: spacing.md,

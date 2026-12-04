@@ -8,7 +8,7 @@ import { Pressable, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { PostImageGrid } from "@/features/feed/components/PostImages";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, reactionColors, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Emoji, Icon } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { clockTime, displayName } from "../format";
@@ -143,11 +143,11 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
                 borderRadius: radius.sm,
               }}
             >
-              <AppText variant="caption" style={{ fontWeight: "700", color: solid ? colors.onHero : a.text }} numberOfLines={1}>
+              <AppText variant="caption" style={{ fontWeight: "700", color: solid ? colors.onHero : a.text }}>
                 ↩ {m.replyTo.authorName}
               </AppText>
               <AppText variant="caption" numberOfLines={2} style={{ color: solid ? colors.onHeroMuted : colors.textMuted }}>
-                {m.replyTo.body || t("mobile.chat.photoPreview", "📷 Photo")}
+                {m.replyTo.body || t("mobile.chat.photoPreview", "Photo")}
               </AppText>
             </View>
           ) : null}
@@ -189,7 +189,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
                     transform: [{ scale: pressed ? 0.94 : 1 }],
                   })}
                 >
-                  <Emoji size={14}>{re.emoji}</Emoji>
+                  <Emoji size={14} color={reactionColors[re.emoji]}>{re.emoji}</Emoji>
                   <AppText variant="caption" style={{ fontWeight: "700", color: re.mine ? a.text : colors.textMuted, fontVariant: ["tabular-nums"] }}>
                     {t.number(re.count)}
                   </AppText>
@@ -221,7 +221,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
             {m.isPinned ? <Icon name="push-pin" size={12} color={a.text} /> : null}
             {own && m.isAnonymous ? (
               <AppText variant="micro" tone="muted" style={{ letterSpacing: 0 }}>
-                {t("mobile.chat.anonymousTag", "🕶️ anonymous ·")}
+                {t("mobile.chat.anonymousTag", "anonymous ·")}
               </AppText>
             ) : null}
             <AppText variant="micro" tone="subtle" style={{ letterSpacing: 0, fontWeight: "600" }}>

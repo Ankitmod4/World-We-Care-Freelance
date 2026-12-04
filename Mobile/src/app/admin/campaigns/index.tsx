@@ -30,7 +30,7 @@ export default function AdminCampaigns() {
   return (
     <PageList
       area="campaigns"
-      title={t("mobile.admin.campaignsTitle", "Campaigns 📣")}
+      title={t("mobile.admin.campaignsTitle", "Campaigns")}
       subtitle={
         list.data
           ? t.plural("mobile.admin.campaignsCount", items.length, { one: "{count} campaign", other: "{count} campaigns" })
@@ -53,7 +53,7 @@ export default function AdminCampaigns() {
           status={item.status}
           pills={
             <>
-              {item.category ? <StatusPill label={`${item.category.emoji ?? ""} ${item.category.name}`.trim()} color={a.color} /> : <StatusPill label={t("mobile.admin.campaignsUncategorised", "Uncategorised")} color={a.second} />}
+              {item.category ? <StatusPill emoji={item.category.emoji} label={item.category.name} color={a.color} /> : <StatusPill label={t("mobile.admin.campaignsUncategorised", "Uncategorised")} color={a.second} />}
               {item.submittedByUserId ? <StatusPill
                   label={t("mobile.admin.campaignsMemberPill", "Member: {name}", { name: item.submitterNameSnapshot ?? t("mobile.admin.campaignsUnknownMember", "unknown") })}
                   color={a.second}

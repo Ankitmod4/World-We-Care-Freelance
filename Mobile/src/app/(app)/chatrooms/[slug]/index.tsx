@@ -68,7 +68,7 @@ export default function ChatRoomScreen() {
   if (room.data) return <Room room={room.data} />;
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <PageHeader area="chat" title={t("mobile.chat.roomFallbackTitle", "Chat room 💬")} />
+      <PageHeader area="chat" title={t("mobile.chat.roomFallbackTitle", "Chat room")} />
       {room.isError ? (
         <ErrorView error={room.error} onRetry={() => void room.refetch()} />
       ) : (
@@ -80,14 +80,14 @@ export default function ChatRoomScreen() {
 
 const OPENERS: Record<"calm" | "open", readonly Msg[]> = {
   calm: [
-    msg("mobile.chat.openerCalmNew", "Hi, I'm new here 👋"),
+    msg("mobile.chat.openerCalmNew", "Hi, I'm new here"),
     msg("mobile.chat.openerCalmRoughDay", "Rough day today — just wanted to say hi"),
-    msg("mobile.chat.openerCalmHolding", "How is everyone holding up? 🌿"),
+    msg("mobile.chat.openerCalmHolding", "How is everyone holding up?"),
   ],
   open: [
-    msg("mobile.chat.openerGoodMorning", "Good morning, everyone! ☀️"),
+    msg("mobile.chat.openerGoodMorning", "Good morning, everyone!"),
     msg("mobile.chat.openerGoodThing", "What's one good thing from your day?"),
-    msg("mobile.chat.openerHappy", "Hi! Happy to be here 👋"),
+    msg("mobile.chat.openerHappy", "Hi! Happy to be here"),
   ],
 };
 
@@ -150,7 +150,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     // Already alerted on this visit: just show the help again (the server has no rate limit).
     if (help.result) return setHelp((h) => ({ ...h, open: true }));
     const ok = await confirmAction({
-      title: t("mobile.chat.panicConfirmTitle", "Ask for help now? 🫶"),
+      title: t("mobile.chat.panicConfirmTitle", "Ask for help now?"),
       message: t("mobile.chat.panicConfirmMessage", "We'll quietly alert this room's moderators and show you crisis lines you can call or text right away."),
       confirmText: t("mobile.chat.getHelp", "Get help"),
       cancelText: t("mobile.chat.notNow", "Not now"),
@@ -247,7 +247,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         label: t("mobile.chat.edit", "Edit"),
         icon: "edit",
         onPress: () =>
-          void promptText({ title: t("mobile.chat.editMessageTitle", "Edit message ✏️"), initial: m.body, required: true, multiline: true, confirmText: t("mobile.chat.save", "Save") }).then((text) => {
+          void promptText({ title: t("mobile.chat.editMessageTitle", "Edit message"), initial: m.body, required: true, multiline: true, confirmText: t("mobile.chat.save", "Save") }).then((text) => {
             if (text !== null && text.trim() !== m.body) void tl.edit(m.id, text);
           }),
       });
@@ -341,7 +341,11 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: spacing.xxl, gap: spacing.lg }}>
         <View style={{ alignItems: "center", gap: spacing.sm, paddingTop: spacing.md }}>
           <RoomEmoji emoji={room.emoji} color={tint} size={72} />
-          {room.tier !== "PUBLIC" ? <StatusPill label={`${tier.emoji} ${tier.label}`} color={tier.color} /> : null}
+          {room.tier !== "PUBLIC" ? (
+            <View>
+              <StatusPill emoji={tier.emoji} label={tier.label} color={tier.color} />
+            </View>
+          ) : null}
           {room.description ? (
             <AppText align="center" tone="muted">
               {room.description}
@@ -420,7 +424,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: gutter, paddingBottom: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
         <EmptyState
           emoji="👋"
-          title={t("mobile.chat.sayHello", "Say hello 👋")}
+          title={t("mobile.chat.sayHello", "Say hello")}
           message={showComposer ? t("mobile.chat.quietHint", "It's quiet in here. Start the conversation — pick an opener or write your own.") : t("mobile.chat.noMessages", "No messages yet.")}
           color={a.color}
         >
@@ -469,7 +473,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           {room.postNeedsApproval ? (
             <View style={{ paddingHorizontal: gutter, paddingTop: spacing.sm }}>
               <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
-                {t("mobile.chat.firstMessageReviewed", "🛡️ Your first message here is reviewed by a moderator before others can see it.")}
+                {t("mobile.chat.firstMessageReviewed", "Your first message here is reviewed by a moderator before others can see it.")}
               </AppText>
             </View>
           ) : null}
@@ -506,8 +510,8 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   const memberLabel = memberCount(t, room.memberCount);
   const subtitle = [
     memberLabel,
-    room.tier !== "PUBLIC" ? `${tier.emoji} ${tier.label}` : null,
-    room.slowModeSeconds > 0 ? t("mobile.chat.slowMode", "🐢 {seconds}s slow mode", { seconds: t.number(room.slowModeSeconds) }) : null,
+    room.tier !== "PUBLIC" ? tier.label : null,
+    room.slowModeSeconds > 0 ? t("mobile.chat.slowMode", "{seconds}s slow mode", { seconds: t.number(room.slowModeSeconds) }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -603,7 +607,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           target
             ? t("mobile.chat.actionPreview", "{name}: {body}", {
                 name: target.isOwn ? t("mobile.chat.you", "You") : displayName(target),
-                body: target.body || t("mobile.chat.photoPreview", "📷 Photo"),
+                body: target.body || t("mobile.chat.photoPreview", "Photo"),
               })
             : ""
         }

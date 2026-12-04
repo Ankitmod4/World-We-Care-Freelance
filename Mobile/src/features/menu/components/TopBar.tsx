@@ -10,7 +10,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { useSession } from "@/features/auth";
 import { useT } from "@/lib/i18n";
 import { MIN_TOUCH, useTheme } from "@/theme";
-import { Avatar, Icon, LogoMark, NavIcon } from "@/ui";
+import { Avatar, Icon, LogoMark } from "@/ui";
 import { goToTab } from "../navigate";
 
 const BAR_HEIGHT = 56;
@@ -55,7 +55,7 @@ function TopBar() {
     >
       <View style={{ height: BAR_HEIGHT, flexDirection: "row", alignItems: "center" }}>
         <BarButton label={t("mobile.menu.open", "Open menu")} onPress={() => router.push({ pathname: "/menu", params: { from: pathname } })}>
-          <NavIcon name="menu" size={22} />
+          <Icon name="menu" size={22} />
         </BarButton>
         <BarButton label={t("mobile.menu.goHome", "World We Care, go to the feed")} onPress={() => goToTab("/")}>
           <LogoMark size={28} />

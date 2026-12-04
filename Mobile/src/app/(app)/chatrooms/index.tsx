@@ -77,7 +77,7 @@ export default function ChatRooms() {
 
   const controls = (
     <View style={{ gap: spacing.md }}>
-      <SearchField value={search} onChangeText={setSearch} label={t("mobile.chat.searchRooms", "Search rooms")} placeholder={t("mobile.chat.searchRoomsPlaceholder", "Search rooms by name or topic")} returnKeyType="search" />
+      <SearchField value={search} onChangeText={setSearch} label={t("mobile.chat.searchRooms", "Search rooms")} placeholder={t("mobile.chat.searchRoomsPlaceholder", "Search by name or topic")} returnKeyType="search" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         <Chip label={t("mobile.chat.filterAll", "All")} emoji="✨" color={a.color} activeColor={a.strong} textColor={a.text} active={!tier} count={rooms.length} onPress={() => setTier("")} />
         {TIERS.filter((k) => counts[k] > 0).map((k) => (
@@ -99,7 +99,7 @@ export default function ChatRooms() {
   return (
     <PageList<Row>
       area="chat"
-      title={t("mobile.chat.title", "Chat rooms 💬")}
+      title={t("mobile.chat.title", "Chat rooms")}
       subtitle={subtitle}
       controls={controls}
       data={list.isPending ? [] : rows}

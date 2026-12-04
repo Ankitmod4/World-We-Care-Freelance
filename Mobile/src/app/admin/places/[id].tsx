@@ -182,7 +182,7 @@ export default function PlaceEditor() {
 
   const invalidate = [["admin", "places"], ["admin", "place", id]];
   const create = useAdminMutation(placesAdmin.create, {
-    success: t("mobile.admin.placesAdded", "Place added ✨"),
+    success: t("mobile.admin.placesAdded", "Place added"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
@@ -190,13 +190,13 @@ export default function PlaceEditor() {
     },
   });
   const update = useAdminMutation((b: AdminContent.AdminPlaceUpdateRequest) => placesAdmin.update(id, b), {
-    success: t("mobile.admin.placesSaved", "Place saved ✨"),
+    success: t("mobile.admin.placesSaved", "Place saved"),
     invalidate,
     onSuccess: markSaved,
   });
   const review = useAdminMutation((b: AdminContent.AdminPlaceReviewRequest) => placesAdmin.review(id, b), {
     success: (r) =>
-      r.status === "APPROVED" ? t("mobile.admin.placesApprovedToast", "Approved — it's in the directory 🎉") : t("mobile.admin.placesRejectedToast", "Rejected. The member was told."),
+      r.status === "APPROVED" ? t("mobile.admin.placesApprovedToast", "Approved — it's in the directory") : t("mobile.admin.placesRejectedToast", "Rejected. The member was told."),
     invalidate,
     onSuccess: (r) => {
       // Keep the form's status in step, or the next save would undo the review.
@@ -216,7 +216,7 @@ export default function PlaceEditor() {
     },
     success: (r) =>
       r.ok && r.latitude !== null
-        ? t("mobile.admin.placesGeocodeFound", "Found it: {lat}, {lng} 📍", { lat: r.latitude.toFixed(4), lng: r.longitude?.toFixed(4) ?? "" })
+        ? t("mobile.admin.placesGeocodeFound", "Found it: {lat}, {lng}", { lat: r.latitude.toFixed(4), lng: r.longitude?.toFixed(4) ?? "" })
         : r.geocodeError
           ? t("mobile.admin.placesGeocodeFailedReason", "Couldn't place it on the map: {error}", { error: r.geocodeError })
           : t("mobile.admin.placesGeocodeFailed", "Couldn't place it on the map."),
@@ -265,7 +265,7 @@ export default function PlaceEditor() {
   return (
     <Page
       area="places"
-      title={isNew ? t("mobile.admin.placesAddTitle", "Add a place 📍") : t("mobile.admin.placesEditTitle", "Edit place ✏️")}
+      title={isNew ? t("mobile.admin.placesAddTitle", "Add a place") : t("mobile.admin.placesEditTitle", "Edit place")}
       subtitle={
         p
           ? p.submitterSnapshot
@@ -278,7 +278,7 @@ export default function PlaceEditor() {
       action={p?.status === "APPROVED" ? { label: t("mobile.admin.placesView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/places/${p.slug}`) } : undefined}
       footer={
         <StickyBar
-          status={blocker ?? (dirty ? t("mobile.admin.placesReadyToSave", "Ready to save ✨") : t("mobile.admin.placesNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+          status={blocker ?? (dirty ? t("mobile.admin.placesReadyToSave", "Ready to save") : t("mobile.admin.placesNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
             title={isNew ? t("mobile.admin.placesAddPlace", "Add place") : t("mobile.admin.placesSaveChanges", "Save changes")}
             loadingTitle={t("mobile.admin.placesSavingLookup", "Saving… (finding it on the map)")}
@@ -351,7 +351,7 @@ export default function PlaceEditor() {
             />
           </View>
         </View>
-        <Checkbox checked={f.isDonor} onChange={(c) => set("isDonor", c)} label={t("mobile.admin.placesDonorCheckbox", "🎁 This business donates (shown first, with a donor badge)")} />
+        <Checkbox checked={f.isDonor} onChange={(c) => set("isDonor", c)} label={t("mobile.admin.placesDonorCheckbox", "This business donates (shown first, with a donor badge)")} />
         <TextField
           label={t("mobile.admin.placesAbout", "About")}
           value={f.about}
@@ -476,7 +476,7 @@ export default function PlaceEditor() {
 
       {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">{t("mobile.admin.placesDangerZone", "Danger zone ⚠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.placesDangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
             {t("mobile.admin.placesDeleteOwnerOnly", "Only an owner or admin can delete places.")}
           </AppText>

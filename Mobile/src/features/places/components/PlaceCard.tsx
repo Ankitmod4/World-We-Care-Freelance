@@ -125,19 +125,19 @@ export const PlaceCard = memo(function PlaceCard({ place: p, meta, onPress, show
             <TypePill meta={meta} />
             {p.isDonor ? <DonorPill /> : null}
           </View>
-          <AppText variant="cardTitle" numberOfLines={2}>
+          <AppText variant="cardTitle">
             {p.name}
           </AppText>
           {where ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
               <Icon name="place" size={14} color={a.text} />
-              <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+              <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
                 {where}
               </AppText>
             </View>
           ) : null}
           {p.summary ? (
-            <AppText variant="caption" numberOfLines={2}>
+            <AppText variant="caption">
               {p.summary}
             </AppText>
           ) : null}
@@ -145,8 +145,8 @@ export const PlaceCard = memo(function PlaceCard({ place: p, meta, onPress, show
       </Pressable>
       {p.needs ? (
         <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.md, backgroundColor: alpha(status.fill.warning, "14") }}>
-          <AppText variant="caption" numberOfLines={2}>
-            🙏 <AppText variant="caption" style={{ fontWeight: "700" }}>{t("mobile.places.needsLabel", "Needs: ")}</AppText>
+          <AppText variant="caption">
+            <AppText variant="caption" style={{ fontWeight: "700" }}>{t("mobile.places.needsLabel", "Needs: ")}</AppText>
             {p.needs}
           </AppText>
         </View>

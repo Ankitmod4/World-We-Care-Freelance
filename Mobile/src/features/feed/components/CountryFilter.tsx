@@ -67,7 +67,7 @@ export function CountryFilter({ value, onChange, title, renderTrigger }: Country
         >
           <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
           <AppText variant="section" accessibilityRole="header">
-            {title ?? t("mobile.feed.countryFilterTitle", "Posts from… 🌍")}
+            {title ?? t("mobile.feed.countryFilterTitle", "Posts from…")}
           </AppText>
           <SearchField label={t("mobile.feed.searchCountries", "Search countries")} value={q} onChangeText={setQ} placeholder={t("mobile.feed.searchCountries", "Search countries")} />
           {countries.isPending ? (

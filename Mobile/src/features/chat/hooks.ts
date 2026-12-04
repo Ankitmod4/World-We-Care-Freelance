@@ -76,7 +76,7 @@ export function useJoinRoom(slug: string) {
     mutationFn: () => chatApi.join(slug),
     onSuccess: (r) => {
       const t = getT();
-      toast(r.pending ? t("mobile.chat.joinRequestSent", "Request sent — a moderator will review it 🙌") : t("mobile.chat.joinedToast", "You're in! 🎉"), "success");
+      toast(r.pending ? t("mobile.chat.joinRequestSent", "Request sent — a moderator will review it") : t("mobile.chat.joinedToast", "You're in!"), "success");
       invalidateRoom(qc, slug);
       void qc.invalidateQueries({ queryKey: chatKeys.messages(slug) });
     },
@@ -406,7 +406,7 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
         const r = await chatApi.send(slug, o.request);
         mergeMessages(qc, slug, [r.message]);
         setOutgoing((list) => list.filter((x) => x.localId !== o.localId));
-        if (r.pending) toast(getT()("mobile.chat.sentForReview", "Sent for review — others will see it once a moderator approves 🛡️"), "info");
+        if (r.pending) toast(getT()("mobile.chat.sentForReview", "Sent for review — others will see it once a moderator approves"), "info");
         if (autoJoins || r.pending) invalidateRoom(qc, slug);
         markRead();
         return { ok: true };
@@ -552,10 +552,10 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
         const t = getT();
         toast(
           {
-            pin: t("mobile.chat.pinnedToast", "Pinned to the top 📌"),
+            pin: t("mobile.chat.pinnedToast", "Pinned to the top"),
             unpin: t("mobile.chat.unpinnedToast", "Unpinned."),
             remove: t("mobile.chat.removedToast", "Removed from the room."),
-            approve: t("mobile.chat.approvedToast", "Approved ✅"),
+            approve: t("mobile.chat.approvedToast", "Approved"),
           }[action],
           "success",
         );
@@ -604,7 +604,7 @@ export function useDecideJoinRequest(slug: string) {
     mutationFn: ({ userId, action }: { userId: string; action: M.ChatDecideJoinRequest["action"] }) => chatApi.decideRequest(slug, userId, action),
     onSuccess: (_r, v) => {
       const t = getT();
-      toast(v.action === "approve" ? t("mobile.chat.requestApproved", "Approved — they're in ✅") : t("mobile.chat.requestDeclined", "Request declined."), v.action === "approve" ? "success" : "info");
+      toast(v.action === "approve" ? t("mobile.chat.requestApproved", "Approved — they're in") : t("mobile.chat.requestDeclined", "Request declined."), v.action === "approve" ? "success" : "info");
       void qc.invalidateQueries({ queryKey: chatKeys.requests(slug) });
       invalidateRoom(qc, slug);
     },

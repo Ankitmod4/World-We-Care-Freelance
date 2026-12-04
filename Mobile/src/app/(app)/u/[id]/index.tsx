@@ -63,7 +63,7 @@ export default function PublicProfileScreen() {
     return (
       <PageList
         area="social"
-        title={t("mobile.social.memberTitle", "Member 🙂")}
+        title={t("mobile.social.memberTitle", "Member")}
         data={[]}
         renderItem={() => null}
         ListEmptyComponent={
@@ -133,7 +133,7 @@ export default function PublicProfileScreen() {
       </View>
       {streaks.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.social.streaks", "Streaks 🔥")} />
+          <SectionHeader emoji="🔥" title={t("mobile.social.streaks", "Streaks")} />
           <Card color={areas.progress.color} tinted>
             {streaks.map((st) => {
               const text = streakText(st, t);
@@ -148,7 +148,7 @@ export default function PublicProfileScreen() {
                 <Emoji size="lg">{st.emoji}</Emoji>
                 <View style={{ flex: 1 }}>
                   <AppText variant="cardTitle">{daysLine}</AppText>
-                  <AppText variant="caption" tone="muted" numberOfLines={1}>
+                  <AppText variant="caption" tone="muted">
                     {text.name}
                     {st.bestDays > st.days ? t("mobile.social.bestStreak", " · best {days}", { days: t.number(st.bestDays) }) : ""}
                   </AppText>
@@ -161,7 +161,7 @@ export default function PublicProfileScreen() {
       ) : null}
       {badges.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.social.badges", "Badges 🏅 · {count}", { count: t.number(badges.length) })} />
+          <SectionHeader title={t("mobile.social.badges", "Badges · {count}", { count: t.number(badges.length) })} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {badges.map((b) => (
               <View
@@ -185,7 +185,7 @@ export default function PublicProfileScreen() {
           </View>
         </View>
       ) : null}
-      <SectionHeader title={t("mobile.social.theirPosts", "{name}'s posts ✍️", { name: p.displayName.split(" ")[0] ?? "" })} />
+      <SectionHeader emoji="✍️" title={t("mobile.social.theirPosts", "{name}'s posts", { name: p.displayName.split(" ")[0] ?? "" })} />
     </View>
   );
 

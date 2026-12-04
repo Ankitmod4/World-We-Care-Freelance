@@ -2,7 +2,7 @@
 import { Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, reactionColors, useArea, useTheme } from "@/theme";
 import { AppText, Emoji, Icon, type IconName } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { CHAT_REACTIONS } from "../api";
@@ -121,7 +121,7 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
                       transform: [{ scale: pressed ? 0.92 : 1 }],
                     })}
                   >
-                    <Emoji size={24}>{emoji}</Emoji>
+                    <Emoji size={24} color={reactionColors[emoji]}>{emoji}</Emoji>
                   </Pressable>
                 );
               })}
@@ -130,7 +130,7 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
           {own.map(row)}
           {mod.length ? (
             <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase", marginTop: spacing.sm, marginLeft: spacing.xs }}>
-              {t("mobile.chat.moderatorTools", "Moderator tools 🛡️")}
+              {t("mobile.chat.moderatorTools", "Moderator tools")}
             </AppText>
           ) : null}
           {mod.map(row)}

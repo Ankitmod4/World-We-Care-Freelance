@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImageField } from "@/features/admin";
@@ -8,7 +9,7 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Checkbox, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { IconBadge, AppText, Button, Card, Checkbox, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 /** Server rules (town-heroes.ts nominateHero). */
@@ -22,15 +23,15 @@ function Success({ hero, onAnother }: { hero: PM.TownHero; onAnother: () => void
   return (
     <Page
       area="heroes"
-      title={t("mobile.heroes.sentTitle", "Nomination sent 🎉")}
+      title={t("mobile.heroes.sentTitle", "Nomination sent")}
       subtitle={t("mobile.heroes.sentSubtitle", "Thank you for noticing the good in your town.")}
       back
       onBack={() => router.replace("/town-heroes")}
     >
       <Card color={a.color} tinted padding={spacing.xl}>
-        <Emoji size="xxl" style={{ textAlign: "center" }}>
-          🦸💛
-        </Emoji>
+        <View style={{ alignItems: "center" }}>
+          <IconBadge emoji="🦸" color={a.color} size={88} />
+        </View>
         <AppText variant="section" align="center">
           {t("mobile.heroes.sentInReview", "{name} is in review", { name: hero.heroName })}
         </AppText>
@@ -84,7 +85,7 @@ export default function NominateHeroScreen() {
     mutationFn: (b: PM.NominateTownHeroRequest) => heroesApi.nominate(b),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: heroesKeys.all });
-      toast(t("mobile.heroes.sentToast", "Thanks — it's in review 🎉"), "success");
+      toast(t("mobile.heroes.sentToast", "Thanks — it's in review"), "success");
       setSent(r.hero);
     },
     onError: (err) => setServerError(errorMessage(err)),
@@ -141,12 +142,12 @@ export default function NominateHeroScreen() {
   return (
     <Page
       area="heroes"
-      title={t("mobile.heroes.nominateTitle", "Nominate a hero 🦸")}
+      title={t("mobile.heroes.nominateTitle", "Nominate a hero")}
       subtitle={t("mobile.heroes.nominateSubtitle", "Someone who quietly makes your town better. A moderator reads every nomination before it goes on the wall.")}
       back
       onBack={() => void leave()}
       footer={
-        <StickyBar status={serverError ?? blocker ?? t("mobile.heroes.readyToSend", "Ready to send ✨")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
+        <StickyBar status={serverError ?? blocker ?? t("mobile.heroes.readyToSend", "Ready to send")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
           <GradientButton
             title={t("mobile.heroes.sendNomination", "Send nomination")}
             icon="send"
@@ -200,7 +201,7 @@ export default function NominateHeroScreen() {
           value={summary}
           onChangeText={setSummary}
           maxLength={MAX.summary}
-          placeholder={t("mobile.heroes.summaryPlaceholder", "e.g. Runs the Tuesday soup run")}
+          placeholder={t("mobile.heroes.summaryPlaceholder", "e.g. Runs the soup kitchen")}
           hint={t("mobile.heroes.charCount", "{used}/{max}", { used: t.number(summary.length), max: t.number(MAX.summary) })}
         />
         <TextField

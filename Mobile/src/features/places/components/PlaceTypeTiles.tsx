@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, useTheme } from "@/theme";
-import { AppText, Emoji, Icon } from "@/ui";
+import { alpha, readableText, useTheme } from "@/theme";
+import { AppText, Emoji, Icon, useTileMinWidth } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import type { PlaceTypeMeta } from "./PlaceCard";
 
@@ -13,7 +13,8 @@ export interface PlaceTypeTilesProps {
 
 /** Wrapping grid of the 10 type tiles (Design.md §6: wrap, don't scroll sideways): emoji in a coloured disc, label, count or "Nothing yet". Multi-select. */
 export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, scheme } = useTheme();
+  const tileMin = useTileMinWidth(96);
   const tr = useT();
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingVertical: spacing.xxs }}>
@@ -41,7 +42,7 @@ export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProp
             style={({ pressed }) => ({
               flexGrow: 1,
               flexBasis: "30%",
-              minWidth: 96,
+              minWidth: tileMin,
               minHeight: 112,
               padding: spacing.sm + spacing.xxs,
               gap: spacing.xs,
@@ -54,14 +55,16 @@ export function PlaceTypeTiles({ tiles, selected, onToggle }: PlaceTypeTilesProp
           >
             <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
               <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: alpha(t.color, on ? "44" : "26") }}>
-                <Emoji size="md">{t.emoji}</Emoji>
+                <Emoji size="md" color={readableText(t.color, scheme)}>
+                  {t.emoji}
+                </Emoji>
               </View>
               {on ? <Icon name="check-circle" size={18} color={t.color} /> : null}
             </View>
-            <AppText variant="chip" numberOfLines={2}>
+            <AppText variant="chip">
               {t.label}
             </AppText>
-            <AppText variant="micro" tone="muted" style={{ fontWeight: "600", letterSpacing: 0 }} numberOfLines={1}>
+            <AppText variant="micro" tone="muted" style={{ fontWeight: "600", letterSpacing: 0 }}>
               {countText}
             </AppText>
           </Pressable>

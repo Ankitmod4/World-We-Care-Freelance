@@ -18,7 +18,7 @@ export default function PlaceReports() {
   const [status, setStatus] = useState<Status>("OPEN");
   const list = useAdminQuery(adminKey("place-reports", status), () => placesAdmin.reports(status));
   const act = useAdminMutation(({ id, b }: { id: string; b: AdminContent.AdminPlaceReportActionRequest }) => placesAdmin.reportAction(id, b), {
-    success: (r) => (r.status === "RESOLVED" ? t("mobile.admin.placesReportResolvedToast", "Marked resolved ✅") : t("mobile.admin.placesReportDismissedToast", "Report dismissed.")),
+    success: (r) => (r.status === "RESOLVED" ? t("mobile.admin.placesReportResolvedToast", "Marked resolved") : t("mobile.admin.placesReportDismissedToast", "Report dismissed.")),
     invalidate: [["admin", "place-reports"]],
   });
 
@@ -35,7 +35,7 @@ export default function PlaceReports() {
   return (
     <PageList
       area="danger"
-      title={t("mobile.admin.placesReportsTitle", "Place reports 🚩")}
+      title={t("mobile.admin.placesReportsTitle", "Place reports")}
       subtitle={list.data ? t("mobile.admin.placesReportsOpenCount", "{count} open", { count: t.number(list.data.open) }) : t("mobile.admin.placesReportsSubtitle", "What members flagged")}
       controls={
         <SegmentedControl<Status>

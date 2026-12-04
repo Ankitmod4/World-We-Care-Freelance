@@ -51,6 +51,7 @@
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
     "sync-types": "node scripts/sync-api-types.js",
+    "icons:build": "node scripts/build-icons.js",
     "i18n:extract": "node scripts/extract-i18n.js",
     "i18n:push-mobile": "node scripts/extract-i18n.js && node scripts/push-i18n.js"
   },

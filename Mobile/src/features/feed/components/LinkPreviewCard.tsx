@@ -63,11 +63,11 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({ url, color }: { u
         </View>
       )}
       <View style={{ flex: 1, padding: spacing.md, gap: spacing.xxs }}>
-        <AppText variant="micro" style={{ color, textTransform: "uppercase" }} numberOfLines={1}>
+        <AppText variant="micro" style={{ color, textTransform: "uppercase" }}>
           {site}
         </AppText>
         {p.title ? (
-          <AppText variant="label" numberOfLines={2}>
+          <AppText variant="label">
             {p.title}
           </AppText>
         ) : null}

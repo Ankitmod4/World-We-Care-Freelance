@@ -22,7 +22,7 @@ export default function PetitionDetail() {
   const review = useAdminMutation((b: { action: "approve" | "reject" | "close"; reason?: string }) => petitionsAdmin.review(id, b), {
     success: (r) =>
       r.status === "APPROVED"
-        ? t("mobile.admin.petitionsApprovedToast", "Approved — it's live 🎉")
+        ? t("mobile.admin.petitionsApprovedToast", "Approved — it's live")
         : r.status === "REJECTED"
           ? t("mobile.admin.petitionsRejectedToast", "Rejected. The creator was told why.")
           : t("mobile.admin.petitionsClosedToast", "Petition closed."),
@@ -127,7 +127,7 @@ export default function PetitionDetail() {
       </Card>
 
       <Card color={statusColors.danger} tinted>
-        <AppText variant="cardTitle">{t("mobile.admin.petitionsDangerZone", "Danger zone ⚠️")}</AppText>
+        <AppText variant="cardTitle">{t("mobile.admin.petitionsDangerZone", "Danger zone")}</AppText>
         <View style={{ flexDirection: "row" }}>
           <Button title={t("mobile.admin.petitionsDeletePetition", "Delete petition")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
         </View>

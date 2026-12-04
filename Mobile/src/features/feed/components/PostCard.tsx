@@ -102,7 +102,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
     patchPost(qc, post.id, { saved: r.saved, saveCount: r.saveCount });
     void qc.invalidateQueries({ queryKey: queryKeys.saved.posts });
     const tt = getT();
-    toast(r.saved ? tt("mobile.feed.savedForLater", "Saved for later 🔖") : tt("mobile.feed.removedFromSaved", "Removed from Saved"), "success");
+    toast(r.saved ? tt("mobile.feed.savedForLater", "Saved for later") : tt("mobile.feed.removedFromSaved", "Removed from Saved"), "success");
     return { on: r.saved, count: r.saveCount };
   }, [post.id, qc]);
   const save = useOptimisticToggle(saveServer, sendSave);
@@ -204,15 +204,17 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
         >
           <Avatar uri={anonymous ? null : post.authorAvatar} name={anonymous ? null : post.authorName} anonymous={anonymous} size={42} color={a.color} />
           <View style={{ flex: 1 }}>
-            <AppText variant="label" numberOfLines={1}>
+            <AppText variant="label">
               {name}
             </AppText>
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {meta}
-            </AppText>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm, rowGap: spacing.xxs }}>
+              <AppText variant="caption" tone="muted">
+                {meta}
+              </AppText>
+              {post.isFeatured ? <StatusPill emoji="★" label={t("mobile.feed.featured", "Featured")} color={statusColors.gold} /> : null}
+            </View>
           </View>
         </Pressable>
-        {post.isFeatured ? <StatusPill label={t("mobile.feed.featured", "★ Featured")} color={statusColors.gold} /> : null}
         <Pressable
           onPress={() => setMenu(true)}
           accessibilityRole="button"

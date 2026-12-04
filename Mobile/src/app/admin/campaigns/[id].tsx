@@ -110,8 +110,8 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
   });
 
   const groups = [
-    { kind: "articles" as const, label: t("mobile.admin.campaignsAttachedArticles", "Articles 📄"), items: campaign.articles.map((x) => ({ id: x.article.id, title: x.article.title, status: x.article.status })) },
-    { kind: "events" as const, label: t("mobile.admin.campaignsAttachedEvents", "Events 📅"), items: campaign.events.map((x) => ({ id: x.event.id, title: x.event.title, status: x.event.status })) },
+    { kind: "articles" as const, label: t("mobile.admin.campaignsAttachedArticles", "Articles"), items: campaign.articles.map((x) => ({ id: x.article.id, title: x.article.title, status: x.article.status })) },
+    { kind: "events" as const, label: t("mobile.admin.campaignsAttachedEvents", "Events"), items: campaign.events.map((x) => ({ id: x.event.id, title: x.event.title, status: x.event.status })) },
   ];
 
   const move = (kind: "articles" | "events", ids: string[], from: number, to: number) => {
@@ -139,8 +139,8 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
             </AppText>
           ) : (
             g.items.map((it, i) => (
-              <View key={it.id} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }}>
-                <AppText style={{ flex: 1 }} numberOfLines={1}>
+              <View key={it.id} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceMuted }}>
+                <AppText style={{ width: "100%" }}>
                   {t("mobile.admin.campaignsAttachedItem", "{n}. {title}", { n: i + 1, title: it.title })}
                 </AppText>
                 <StatusPill label={humanize(it.status).toLowerCase()} color={it.status === "PUBLISHED" || it.status === "APPROVED" ? statusColors.success : statusColors.neutral} />
@@ -192,7 +192,7 @@ function Attachments({ campaign }: { campaign: AdminContent.AdminCampaignDetail 
             .map((x) => (
               <View key={`${x.kind}-${x.id}`} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: alpha(a.color, "40") }}>
                 <View style={{ flex: 1 }}>
-                  <AppText numberOfLines={1}>{x.title}</AppText>
+                  <AppText>{x.title}</AppText>
                   <AppText variant="caption" tone="muted">
                     {x.sub}
                   </AppText>
@@ -305,7 +305,7 @@ export default function CampaignEditor() {
 
   const invalidate = [["admin", "campaigns"], ["admin", "campaign", id]];
   const create = useAdminMutation(campaignsAdmin.create, {
-    success: t("mobile.admin.campaignsCreated", "Campaign created ✨"),
+    success: t("mobile.admin.campaignsCreated", "Campaign created"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
@@ -313,13 +313,13 @@ export default function CampaignEditor() {
     },
   });
   const update = useAdminMutation((b: AdminContent.AdminCampaignUpdateRequest) => campaignsAdmin.update(id, b), {
-    success: t("mobile.admin.campaignsSaved", "Campaign saved ✨"),
+    success: t("mobile.admin.campaignsSaved", "Campaign saved"),
     invalidate,
     onSuccess: markSaved,
   });
   const review = useAdminMutation((b: AdminContent.AdminCampaignReviewRequest) => campaignsAdmin.review(id, b), {
     success: (r) =>
-      r.status === "PUBLISHED" ? t("mobile.admin.campaignsApprovedToast", "Approved — it's live 🎉") : t("mobile.admin.campaignsRejectedToast", "Rejected. The member was told why."),
+      r.status === "PUBLISHED" ? t("mobile.admin.campaignsApprovedToast", "Approved — it's live") : t("mobile.admin.campaignsRejectedToast", "Rejected. The member was told why."),
     invalidate,
     onSuccess: () => router.back(),
   });
@@ -374,7 +374,7 @@ export default function CampaignEditor() {
   return (
     <Page
       area="campaigns"
-      title={isNew ? t("mobile.admin.campaignsNewTitle", "New campaign 📣") : t("mobile.admin.campaignsEditTitle", "Edit campaign ✏️")}
+      title={isNew ? t("mobile.admin.campaignsNewTitle", "New campaign") : t("mobile.admin.campaignsEditTitle", "Edit campaign")}
       subtitle={
         c
           ? t("mobile.admin.campaignsEditSubtitle", "/{slug} · {count} supporters", { slug: c.slug, count: t.number(c.supporterCount) })
@@ -385,7 +385,7 @@ export default function CampaignEditor() {
       action={c?.status === "PUBLISHED" ? { label: t("mobile.admin.campaignsView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/campaigns/${c.slug}`) } : undefined}
       footer={
         <StickyBar
-          status={blocker ?? (dirty ? t("mobile.admin.campaignsReadyToSave", "Ready to save ✨") : t("mobile.admin.campaignsNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+          status={blocker ?? (dirty ? t("mobile.admin.campaignsReadyToSave", "Ready to save") : t("mobile.admin.campaignsNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
             title={isNew ? t("mobile.admin.campaignsCreate", "Create campaign") : t("mobile.admin.campaignsSaveChanges", "Save changes")}
             loadingTitle={t("mobile.admin.campaignsSaving", "Saving…")}
@@ -498,7 +498,7 @@ export default function CampaignEditor() {
           onChange={(u) => set("coverUrl", u)}
           category="campaigns"
           color={a.color}
-          hint={t("mobile.admin.campaignsCoverHint", "Optional — otherwise it gets a 📣 card.")}
+          hint={t("mobile.admin.campaignsCoverHint", "Optional — otherwise it gets an illustrated card.")}
         />
         <GalleryField value={f.photos} onChange={(p) => set("photos", p)} category="campaigns" color={a.color} max={10} />
       </FormSection>
@@ -574,7 +574,7 @@ export default function CampaignEditor() {
 
       {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">{t("mobile.admin.campaignsDangerZone", "Danger zone ⚠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.campaignsDangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
             {t("mobile.admin.campaignsDeleteOwnerOnly", "Only an owner or admin can delete campaigns.")}
           </AppText>

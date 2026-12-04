@@ -27,6 +27,7 @@ import {
   TextField,
   TitleInput,
   wallInputToDate,
+  IconBadge,
 } from "@/ui";
 import type { Content } from "@/types/api-types";
 
@@ -104,7 +105,7 @@ function VerifyCard() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Icon name="mark-email-unread" size={24} color={statusColors.warning} />
         <AppText variant="cardTitle" style={{ flex: 1 }}>
-          {t("mobile.events.verifyTitle", "Verify your email first ✉️")}
+          {t("mobile.events.verifyTitle", "Verify your email first")}
         </AppText>
       </View>
       <AppText tone="muted">
@@ -128,7 +129,7 @@ function Success({ title }: { title: string }) {
   const t = useT();
   const a = useArea("events");
   return (
-    <Page area="events" title={t("mobile.events.sentTitle", "Sent for review 🎉")} subtitle={t("mobile.events.sentSubtitle", "Thanks for bringing people together.")} back onBack={() => router.back()}>
+    <Page area="events" title={t("mobile.events.sentTitle", "Sent for review")} subtitle={t("mobile.events.sentSubtitle", "Thanks for bringing people together.")} back onBack={() => router.back()}>
       <View
         style={{
           alignItems: "center",
@@ -141,9 +142,7 @@ function Success({ title }: { title: string }) {
           backgroundColor: alpha(a.color, "14"),
         }}
       >
-        <AppText style={{ fontSize: 56, lineHeight: 66 }} accessibilityElementsHidden importantForAccessibility="no">
-          🎉
-        </AppText>
+        <IconBadge emoji="🎉" color={a.color} size={88} />
         <AppText variant="heading" align="center" accessibilityRole="header">
           {t("mobile.events.sentHeading", "“{title}” is with our moderators", { title })}
         </AppText>
@@ -246,14 +245,14 @@ export default function SubmitEvent() {
     : serverError
       ? serverError
       : touched
-        ? (blocker ?? t("mobile.events.readyToSend", "Ready to send ✨"))
+        ? (blocker ?? t("mobile.events.readyToSend", "Ready to send"))
         : t("mobile.events.statusIntro", "Fill in the steps — it goes to a moderator first.");
   const tone = serverError || (showVerify && touched) ? "danger" : !blocker ? "success" : touched ? "danger" : "muted";
 
   return (
     <Page
       area="events"
-      title={t("mobile.events.newTitle", "Host an event 🎪")}
+      title={t("mobile.events.newTitle", "Host an event")}
       subtitle={t("mobile.events.newSubtitle", "A moderator reviews every event before it goes on the calendar.")}
       back
       onBack={() => void leave()}
@@ -332,8 +331,8 @@ export default function SubmitEvent() {
       <FormSection step={3} title={t("mobile.events.stepWhere", "Where")} color={a.strong}>
         <SegmentedControl<Form["mode"]>
           options={[
-            { value: "inPerson", label: t("mobile.events.modeInPerson", "📍 In person") },
-            { value: "online", label: t("mobile.events.modeOnline", "💻 Online") },
+            { value: "inPerson", emoji: "📍", label: t("mobile.events.modeInPerson", "In person") },
+            { value: "online", emoji: "💻", label: t("mobile.events.modeOnline", "Online") },
           ]}
           value={f.mode}
           onChange={(m) => set("mode", m)}
@@ -407,7 +406,7 @@ export default function SubmitEvent() {
           value={f.coverUrl}
           onChange={(u) => set("coverUrl", u)}
           color={a.color}
-          hint={t("mobile.events.coverHint", "Optional — otherwise it gets a 🎉 card.")}
+          hint={t("mobile.events.coverHint", "Optional — otherwise it gets an illustrated card.")}
         />
         <GalleryField value={f.photos} onChange={(p) => set("photos", p)} color={a.color} max={PHOTOS_MAX} />
       </FormSection>

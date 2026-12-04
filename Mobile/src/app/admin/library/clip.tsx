@@ -66,7 +66,7 @@ export default function ClipEditor() {
 
   const invalidate = [["admin", "library"], ["admin", "library-theme", themeId]];
   const create = useAdminMutation(libraryAdmin.createClip, {
-    success: t("mobile.admin.libraryClipAdded", "Clip added ✨"),
+    success: t("mobile.admin.libraryClipAdded", "Clip added"),
     invalidate,
     onSuccess: () => {
       markSaved();
@@ -74,7 +74,7 @@ export default function ClipEditor() {
     },
   });
   const update = useAdminMutation((b: AdminContent.AdminClipUpdateRequest) => libraryAdmin.updateClip(id ?? "", b), {
-    success: t("mobile.admin.libraryClipSaved", "Clip saved ✨"),
+    success: t("mobile.admin.libraryClipSaved", "Clip saved"),
     invalidate,
     onSuccess: () => {
       markSaved();
@@ -95,7 +95,7 @@ export default function ClipEditor() {
         set("videoAssetId", "");
       } else {
         set("videoAssetId", assetId);
-        toast(t("mobile.admin.libraryVideoReady", "Video ready ✨"), "success");
+        toast(t("mobile.admin.libraryVideoReady", "Video ready"), "success");
       }
     } catch (e) {
       if (assetId) void discardVideo(assetId);
@@ -136,13 +136,13 @@ export default function ClipEditor() {
   return (
     <Page
       area="saved"
-      title={isNew ? t("mobile.admin.libraryClipAddTitle", "Add a clip 🎞️") : t("mobile.admin.libraryClipEditTitle", "Edit clip ✏️")}
-      subtitle={theme.data ? t("mobile.admin.libraryClipInTheme", "In {theme}", { theme: `${theme.data.theme.emoji ?? ""} ${theme.data.theme.name}`.trim() }) : undefined}
+      title={isNew ? t("mobile.admin.libraryClipAddTitle", "Add a clip") : t("mobile.admin.libraryClipEditTitle", "Edit clip")}
+      subtitle={theme.data ? t("mobile.admin.libraryClipInTheme", "In {theme}", { theme: theme.data.theme.name }) : undefined}
       back
       onBack={() => void leave()}
       footer={
         <StickyBar
-          status={blocker ?? (dirty ? t("mobile.admin.libraryReadyToSave", "Ready to save ✨") : t("mobile.admin.libraryNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+          status={blocker ?? (dirty ? t("mobile.admin.libraryReadyToSave", "Ready to save") : t("mobile.admin.libraryNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
             title={isNew ? t("mobile.admin.libraryAddClip", "Add clip") : t("mobile.admin.librarySaveClip", "Save clip")}
             loadingTitle={t("mobile.admin.librarySaving", "Saving…")} loading={create.isPending || update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={save} />
@@ -177,8 +177,8 @@ export default function ClipEditor() {
         ) : null}
         <SegmentedControl<AdminContent.AdminClipKind>
           options={[
-            { value: "EMBED", label: t("mobile.admin.libraryKindLink", "🔗 Link") },
-            { value: "UPLOAD", label: t("mobile.admin.libraryKindUpload", "⬆️ Upload") },
+            { value: "EMBED", emoji: "🔗", label: t("mobile.admin.libraryKindLink", "Link") },
+            { value: "UPLOAD", emoji: "⬆️", label: t("mobile.admin.libraryKindUpload", "Upload") },
           ]}
           value={f.kind}
           onChange={(k) => set("kind", k)}

@@ -69,8 +69,8 @@ export default function EventsCalendar() {
     <View style={{ gap: spacing.md }}>
       <SegmentedControl<Tab>
         options={[
-          { value: "upcoming", label: t("mobile.events.tabUpcoming", "🗓️ Upcoming") },
-          { value: "past", label: t("mobile.events.tabPast", "🕰️ Past") },
+          { value: "upcoming", emoji: "🗓️", label: t("mobile.events.tabUpcoming", "Upcoming") },
+          { value: "past", emoji: "🕰️", label: t("mobile.events.tabPast", "Past") },
         ]}
         value={tab}
         onChange={setTab}
@@ -81,7 +81,7 @@ export default function EventsCalendar() {
         value={search}
         onChangeText={setSearch}
         label={t("mobile.events.searchLabel", "Search events")}
-        placeholder={t("mobile.events.searchPlaceholder", "Search by title, summary or city")}
+        placeholder={t("mobile.events.searchPlaceholder", "Search by title or city")}
         returnKeyType="search"
       />
       <CountryFilter value={countryId} onChange={setCountryId} />
@@ -90,7 +90,6 @@ export default function EventsCalendar() {
         value={category}
         onChange={setCategory}
         palette={a}
-        emptyLabel={t("mobile.events.nothingYet", "Nothing yet")}
       />
     </View>
   );
@@ -98,7 +97,7 @@ export default function EventsCalendar() {
   const intro = (
     <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
       <Button
-        title={t("mobile.events.myEventsButton", "🎟️ My events")}
+        title={t("mobile.events.myEventsButton", "My events")}
         variant="tonal"
         size="sm"
         color={a.color}
@@ -150,7 +149,7 @@ export default function EventsCalendar() {
   return (
     <PageList<Row>
       area="events"
-      title={t("mobile.events.title", "Events 📅")}
+      title={t("mobile.events.title", "Events")}
       subtitle={t("mobile.events.subtitle", "Meetups, clean-ups and gatherings near you and online.")}
       action={{ label: t("mobile.events.host", "Host"), icon: "add", onPress: () => router.push("/events/new") }}
       controls={controls}

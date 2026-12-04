@@ -35,7 +35,7 @@ function TopBar({ title, onShare }: { title: string; onShare?: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: insets.top + spacing.sm, paddingBottom: spacing.sm, paddingHorizontal: gutter }}>
       <IconButton icon="arrow-back" label={t("mobile.live.goBack", "Go back")} tone="glass" onPress={() => (router.canGoBack() ? router.back() : router.replace("/live"))} />
-      <AppText variant="label" numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">
+      <AppText variant="label" style={{ flex: 1 }} accessibilityRole="header">
         {title}
       </AppText>
       {onShare ? <IconButton icon="share" label={t("mobile.live.shareStream", "Share this stream")} onPress={onShare} /> : null}
@@ -91,7 +91,7 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
   return (
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0D") }}>
       <AppText variant="label" accessibilityRole="header">
-        {t("mobile.live.watchRecording", "🎬 Watch recording")}
+        {t("mobile.live.watchRecording", "Watch recording")}
       </AppText>
       {segs.length > 1 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -128,7 +128,7 @@ export default function WatchStreamScreen() {
   if (q.isPending) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.ground }}>
-        <TopBar title={t("mobile.live.watchTitle", "Live 🎥")} />
+        <TopBar title={t("mobile.live.watchTitle", "Live")} />
         <LoadingView />
       </View>
     );
@@ -137,7 +137,7 @@ export default function WatchStreamScreen() {
     const missing = isApiError(q.error) && q.error.status === 404;
     return (
       <View style={{ flex: 1, backgroundColor: colors.ground }}>
-        <TopBar title={t("mobile.live.watchTitle", "Live 🎥")} />
+        <TopBar title={t("mobile.live.watchTitle", "Live")} />
         <View style={{ padding: gutter }}>
           {missing ? (
             <EmptyState emoji="📡" title={t("mobile.live.notFound", "We couldn't find that stream")} message={t("mobile.live.notFoundHint", "The link may be wrong, or the stream was removed.")} color={a.color} actionLabel={t("mobile.live.seeWhosLive", "See who's live")} onAction={() => router.replace("/live")} />
@@ -182,7 +182,7 @@ export default function WatchStreamScreen() {
           </View>
         ) : null}
       </View>
-      <AppText variant="heading" numberOfLines={3}>
+      <AppText variant="heading">
         {s.title}
       </AppText>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
@@ -195,11 +195,11 @@ export default function WatchStreamScreen() {
         >
           <Avatar uri={s.ownerAvatar} name={s.ownerName} size={36} ringColor={s.status === "LIVE" ? a.strong : undefined} />
           <View style={{ flex: 1 }}>
-            <AppText variant="label" numberOfLines={1}>
+            <AppText variant="label">
               {s.ownerName}
             </AppText>
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {s.category ? `${s.category.emoji ? `${s.category.emoji} ` : ""}${s.category.name}` : t("mobile.live.live", "Live")}
+            <AppText variant="caption" tone="muted">
+              {s.category ? `${s.category.name}` : t("mobile.live.live", "Live")}
               {s.visibility === "UNLISTED" ? t("mobile.live.unlistedSuffix", " · Unlisted") : ""}
             </AppText>
           </View>
@@ -219,7 +219,7 @@ export default function WatchStreamScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <TopBar title={`${s.title} 🎥`} onShare={() => shareStream(s)} />
+      <TopBar title={s.title} onShare={() => shareStream(s)} />
       {wide ? (
         <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: gutter > 24 ? spacing.xl : gutter, paddingBottom: insets.bottom + spacing.md }}>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.md }}>

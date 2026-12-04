@@ -115,7 +115,7 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo 
       {replyingTo ? (
         <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, paddingLeft: spacing.sm, borderRadius: radius.pill, backgroundColor: alpha(color, "1A") }}>
           <Icon name="reply" size={14} color={color} />
-          <AppText variant="caption" style={{ color, fontWeight: "700" }} numberOfLines={1}>
+          <AppText variant="caption" style={{ color, fontWeight: "700" }}>
             {t("mobile.content.replyingTo", "Replying to {name}", { name: replyingTo })}
           </AppText>
           {onDone ? (

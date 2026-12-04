@@ -14,8 +14,8 @@ export interface ArtCoverProps {
   emoji: string;
   /** Light → deep category gradient (e.g. `categoryLook(id).gradient` or [area.color, area.deep]). */
   gradient: readonly [string, string];
-  /** Defaults to 16:9. Ignored when `size` is set. */
-  aspectRatio?: number;
+  /** Defaults to 16:9. `null` = no fixed shape. Ignored when `size` is set. */
+  aspectRatio?: number | null;
   /** Fixed square size (thumbnails). */
   size?: number;
   rounded?: number;
@@ -48,7 +48,7 @@ export function ArtCover({ uri, alt, emoji, gradient, aspectRatio = 16 / 9, size
   const emojiPx = size ? Math.round(size * 0.36) : cornerEmoji ? 40 : 44;
 
   return (
-    <View style={[{ overflow: "hidden", borderRadius: rounded ?? radius.card }, size ? { width: size, height: size } : { width: "100%", aspectRatio }, style]}>
+    <View style={[{ overflow: "hidden", borderRadius: rounded ?? radius.card }, size ? { width: size, height: size } : { width: "100%", aspectRatio: aspectRatio ?? undefined }, style]}>
       {src ? (
         <Image
           source={src}
@@ -81,6 +81,7 @@ export function ArtCover({ uri, alt, emoji, gradient, aspectRatio = 16 / 9, size
               ))}
           <Emoji
             size={emojiPx}
+            color={white}
             style={cornerEmoji ? { position: "absolute", top: "10%", right: "8%", transform: [{ rotate: "12deg" }] } : undefined}
           >
             {emoji}

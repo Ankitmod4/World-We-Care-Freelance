@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Emoji, Button, Card, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, toast } from "@/ui";
+import { IconBadge, AppText, Emoji, Button, Card, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, toast } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 const TITLE = { min: 6, max: 200 };
@@ -22,11 +22,9 @@ function Submitted({ slug }: { slug: string }) {
   const t = useT();
   const a = useArea("campaigns");
   return (
-    <Page area="campaigns" title={t("mobile.campaigns.sentTitle", "Sent for review 🎉")} back onBack={() => router.replace("/campaigns")}>
+    <Page area="campaigns" title={t("mobile.campaigns.sentTitle", "Sent for review")} back onBack={() => router.replace("/campaigns")}>
       <Card color={a.color} tinted padding={spacing.xl} style={{ alignItems: "center", gap: spacing.md }}>
-        <Emoji size="xxl">
-          📣
-        </Emoji>
+        <IconBadge emoji="📣" color={a.color} size={88} />
         <AppText variant="heading" align="center">
           {t("mobile.campaigns.sentHeading", "Thanks for starting something!")}
         </AppText>
@@ -77,7 +75,7 @@ export default function SubmitCampaignScreen() {
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: contentKeys.campaigns.all });
       const tt = getT();
-      toast(tt("mobile.campaigns.sentToast", "Sent for review 🎉"), "success");
+      toast(tt("mobile.campaigns.sentToast", "Sent for review"), "success");
       setDoneSlug(r.slug);
     },
     onError: (err) => setServerError(errorMessage(err)),
@@ -117,12 +115,12 @@ export default function SubmitCampaignScreen() {
   return (
     <Page
       area="campaigns"
-      title={t("mobile.campaigns.newTitle", "Start a campaign 📣")}
+      title={t("mobile.campaigns.newTitle", "Start a campaign")}
       subtitle={t("mobile.campaigns.newSubtitle", "Pitch a cause. Our team reviews it and helps it launch.")}
       back
       onBack={() => void leave()}
       footer={
-        <StickyBar status={serverError ?? blocker ?? t("mobile.campaigns.ready", "Ready to send for review ✨")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
+        <StickyBar status={serverError ?? blocker ?? t("mobile.campaigns.ready", "Ready to send for review")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
           <GradientButton title={t("mobile.campaigns.sendForReview", "Send for review")} icon="send" loading={create.isPending} loadingTitle={t("mobile.campaigns.sending", "Sending…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
         </StickyBar>
       }
@@ -181,7 +179,7 @@ export default function SubmitCampaignScreen() {
           value={coverUrl}
           onChange={setCoverUrl}
           color={a.color}
-          hint={t("mobile.campaigns.coverHint", "Optional — otherwise it gets a 📣 card.")}
+          hint={t("mobile.campaigns.coverHint", "Optional — otherwise it gets an illustrated card.")}
         />
         <GalleryField value={photos} onChange={setPhotos} color={a.color} max={PHOTOS_MAX} />
       </FormSection>

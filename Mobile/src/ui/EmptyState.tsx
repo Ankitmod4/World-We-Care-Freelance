@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { alpha, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
+import { IconBadge } from "./IconBadge";
 
 export interface EmptyStateProps {
   emoji: string;
@@ -34,9 +35,7 @@ export function EmptyState({ emoji, title, message, color, actionLabel, onAction
         backgroundColor: alpha(color, tint.empty),
       }}
     >
-      <AppText style={{ fontSize: 40, lineHeight: 48 }} accessibilityElementsHidden importantForAccessibility="no">
-        {emoji}
-      </AppText>
+      <IconBadge emoji={emoji} color={color} />
       <AppText style={typography.emptyTitle} align="center" accessibilityRole="header">
         {title}
       </AppText>

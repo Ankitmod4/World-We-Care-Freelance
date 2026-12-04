@@ -26,7 +26,7 @@ export function DonateButton({ when = true, variant = "gradient", title: titlePr
   const { config } = useDonationsConfig();
   if (!when || !config.enabled) return null;
 
-  const title = titleProp ?? t("mobile.money.donateTitle", "Donate 💚");
+  const title = titleProp ?? t("mobile.money.donateTitle", "Donate");
   const label = target.name ? t("mobile.money.donateToA11y", "Donate to {name}", { name: target.name }) : t("mobile.money.donate", "Donate");
   const go = () => router.push(donateHref(target));
 

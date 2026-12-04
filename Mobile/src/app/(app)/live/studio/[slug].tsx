@@ -40,7 +40,7 @@ function TopBar({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: insets.top + spacing.sm, paddingBottom: spacing.sm, paddingHorizontal: gutter }}>
       <IconButton icon="arrow-back" label={t("mobile.live.goBack", "Go back")} tone="glass" onPress={onBack} />
-      <AppText variant="section" numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">
+      <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
         {title}
       </AppText>
     </View>
@@ -84,7 +84,7 @@ export default function StudioScreen() {
   if (q.isPending) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.ground }}>
-        <TopBar title={t("mobile.live.studioTitle", "Studio 🎙️")} onBack={goBack} />
+        <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <LoadingView />
       </View>
     );
@@ -93,7 +93,7 @@ export default function StudioScreen() {
     const missing = isApiError(q.error) && q.error.status === 404;
     return (
       <View style={{ flex: 1, backgroundColor: colors.ground }}>
-        <TopBar title={t("mobile.live.studioTitle", "Studio 🎙️")} onBack={goBack} />
+        <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <View style={{ padding: gutter }}>
           {missing ? (
             <EmptyState emoji="📡" title={t("mobile.live.notFound", "We couldn't find that stream")} message={t("mobile.live.studioNotFoundHint", "It may have been removed.")} color={a.color} actionLabel={t("mobile.live.myStreams", "My streams")} onAction={() => router.replace("/live/mine")} />
@@ -107,7 +107,7 @@ export default function StudioScreen() {
   if (!s.isMine) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.ground }}>
-        <TopBar title={t("mobile.live.studioTitle", "Studio 🎙️")} onBack={goBack} />
+        <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <View style={{ padding: gutter }}>
           <EmptyState emoji="🔒" title={t("mobile.live.notYourStream", "This isn't your stream")} message={t("mobile.live.notYourStreamHint", "Only the person who set it up can broadcast from the studio.")} color={a.color} actionLabel={t("mobile.live.watchInstead", "Watch instead")} onAction={() => router.replace(`/live/${s.slug}`)} />
         </View>
@@ -123,7 +123,7 @@ export default function StudioScreen() {
     setTicket(tk);
     setRecording(tk.recording);
     setPublishing(true);
-    toast(t("mobile.live.youreLiveToast", "You're live 🔴"), "success");
+    toast(t("mobile.live.youreLiveToast", "You're live"), "success");
     refreshAll();
   };
 
@@ -164,7 +164,7 @@ export default function StudioScreen() {
     setPublishing(false);
     setEnding(false);
     void qc.invalidateQueries({ queryKey: liveKeys.all });
-    toast(t("mobile.live.endedThanks", "Broadcast ended. Thank you for sharing 💛"), "success");
+    toast(t("mobile.live.endedThanks", "Broadcast ended. Thank you for sharing"), "success");
     return true;
   };
 
@@ -264,7 +264,7 @@ export default function StudioScreen() {
   );
 
   const wide = width >= 960;
-  const title = `${s.title} 🎙️`;
+  const title = s.title;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>

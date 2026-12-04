@@ -76,7 +76,7 @@ export default function DangerZoneScreen() {
   };
 
   return (
-    <Page area="danger" title={t("mobile.settings.dangerZone", "Danger zone ⚠️")} subtitle={t("mobile.settings.dangerSubtitle", "Take a break, or leave for good.")}>
+    <Page area="danger" title={t("mobile.settings.dangerZone", "Danger zone")} subtitle={t("mobile.settings.dangerSubtitle", "Take a break, or leave for good.")}>
       <SegmentedControl<Action>
         options={[
           { value: "deactivate", label: t("mobile.settings.deactivate", "Deactivate") },

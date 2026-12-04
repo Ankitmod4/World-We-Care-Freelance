@@ -256,10 +256,10 @@ export function DateTimeField({
           accessibilityLabel={`${label}: ${display ?? placeholder}`}
           accessibilityHint={error ?? hint}
           accessibilityState={{ disabled: !!disabled, expanded: open }}
-          style={{ flex: 1, minHeight: 49, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md }}
+          style={{ flex: 1, minHeight: 49, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}
         >
           <Icon name={mode === "time" ? "schedule" : "event"} size={20} />
-          <AppText style={{ flex: 1 }} tone={display ? "default" : "subtle"} numberOfLines={1}>
+          <AppText style={{ flex: 1 }} tone={display ? "default" : "subtle"}>
             {display ?? placeholder}
           </AppText>
           {!(clearable && valid) ? <Icon name="expand-more" size={22} /> : null}

@@ -162,7 +162,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
           </View>
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.surface }}>
             <AppText variant="caption" style={{ color: statusText.success, fontWeight: "700" }}>
-              {t("mobile.media.ready", "✓ Ready")}
+              {t("mobile.media.ready", "Ready")}
             </AppText>
           </View>
         </View>
@@ -204,7 +204,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
     <View style={[box, { padding: spacing.md, gap: spacing.sm }]} accessibilityLiveRegion="polite">
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Icon name={phase.kind === "uploading" ? "cloud-upload" : "movie"} size={20} color={textColor} />
-        <AppText variant="label" style={{ flex: 1 }} numberOfLines={2}>
+        <AppText variant="label" style={{ flex: 1 }}>
           {label}
         </AppText>
         {phase.kind === "processing" || sent !== null ? (

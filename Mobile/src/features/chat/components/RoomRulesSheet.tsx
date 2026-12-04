@@ -41,12 +41,12 @@ export function RoomRulesSheet({ room, visible, onClose }: { room: M.ChatRoomDet
           </View>
           {room.slowModeSeconds > 0 ? (
             <AppText variant="caption" tone="muted">
-              {t("mobile.chat.slowModeEvery", "🐢 Slow mode: one message every {seconds}s", { seconds: t.number(room.slowModeSeconds) })}
+              {t("mobile.chat.slowModeEvery", "Slow mode: one message every {seconds}s", { seconds: t.number(room.slowModeSeconds) })}
             </AppText>
           ) : null}
           {room.allowAnonymous ? (
             <AppText variant="caption" tone="muted">
-              {t("mobile.chat.anonAllowedNote", "🕶️ You can post anonymously here — your name and photo are hidden from other members.")}
+              {t("mobile.chat.anonAllowedNote", "You can post anonymously here — your name and photo are hidden from other members.")}
             </AppText>
           ) : null}
           <Button title={t("mobile.chat.gotIt", "Got it")} variant="tonal" color={a.color} textColor={a.text} onPress={onClose} />

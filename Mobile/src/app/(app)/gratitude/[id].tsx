@@ -59,7 +59,7 @@ export default function GratitudeDetailScreen() {
   if (!entry.data) {
     const missing = !id || (isApiError(entry.error) && entry.error.status === 404);
     return (
-      <Page area="gratitude" title={t("mobile.gratitude.detailTitle", "Gratitude 💛")} back>
+      <Page area="gratitude" title={t("mobile.gratitude.detailTitle", "Gratitude")} back>
         {missing ? (
           <EmptyState
             emoji="🍃"
@@ -82,7 +82,7 @@ export default function GratitudeDetailScreen() {
   return (
     <Page
       area="gratitude"
-      title={t("mobile.gratitude.detailTitleEmoji", "Gratitude {emoji}", { emoji: item.category?.emoji ?? a.emoji })}
+      title={t("mobile.gratitude.detailHeading", "Gratitude")}
       subtitle={item.category?.name ?? t("mobile.gratitude.fromWall", "From the gratitude wall")}
       back
       refreshing={entry.isRefetching || comments.isRefetching}
@@ -133,7 +133,7 @@ export default function GratitudeDetailScreen() {
       ) : (
         <View style={{ padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, gap: spacing.xs }}>
           <AppText variant="label" style={{ fontWeight: "700" }}>
-            {t("mobile.gratitude.commentsAfterApproval", "💬 Comments open once it's approved")}
+            {t("mobile.gratitude.commentsAfterApproval", "Comments open once it's approved")}
           </AppText>
           <AppText variant="caption" tone="muted">
             {item.status === "REJECTED"

@@ -32,11 +32,11 @@ export const PersonRow = memo(function PersonRow({ id, name, avatarUrl, subtitle
       >
         <Avatar uri={avatarUrl} name={name} size={44} color={a.color} />
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="cardTitle" numberOfLines={1}>
+          <AppText variant="cardTitle">
             {name}
           </AppText>
           {subtitle ? (
-            <AppText variant="caption" tone="muted" numberOfLines={2}>
+            <AppText variant="caption" tone="muted">
               {subtitle}
             </AppText>
           ) : null}

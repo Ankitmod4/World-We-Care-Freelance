@@ -55,7 +55,7 @@ export function PetitionProgress({ count, goal, large }: PetitionProgressProps) 
         </AppText>
         {goal ? (
           <AppText variant="caption" style={{ fontWeight: "700", color: reached ? statusText.success : a.text }}>
-            {reached ? t("mobile.petitions.goalReached", "Goal reached 🎉") : `${Math.round(pct * 100)}%`}
+            {reached ? t("mobile.petitions.goalReached", "Goal reached") : `${Math.round(pct * 100)}%`}
           </AppText>
         ) : null}
       </View>
@@ -95,8 +95,7 @@ export function PetitionCard({ petition: p, onPress }: PetitionCardProps) {
         <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
           {p.category ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
-              <AppText variant="pill" style={{ color: colors.onHero }} numberOfLines={1}>
-                {p.category.emoji ? `${p.category.emoji} ` : ""}
+              <AppText variant="pill" style={{ color: colors.onHero }}>
                 {p.category.name}
               </AppText>
             </View>
@@ -115,32 +114,35 @@ export function PetitionCard({ petition: p, onPress }: PetitionCardProps) {
 
       <View style={{ padding: spacing.md, gap: spacing.sm }}>
         <View style={{ gap: spacing.xxs }}>
-          <AppText variant="cardTitle" numberOfLines={2}>
+          <AppText variant="cardTitle">
             {p.title}
           </AppText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <Icon name="account-balance" size={15} color={a.text} />
-            <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
               {t("mobile.petitions.toTargetLabel", "To: {target}", { target: p.target })}
             </AppText>
           </View>
         </View>
         {p.summary ? (
-          <AppText variant="caption" tone="muted" numberOfLines={2}>
+          <AppText variant="caption" tone="muted">
             {p.summary}
           </AppText>
         ) : null}
         <PetitionProgress count={p.signatureCount} goal={p.goal} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Avatar uri={p.creatorAvatar} name={p.creatorName} size={22} color={a.color} />
-          <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+          <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
             {t("mobile.petitions.byCreator", "by {name}", { name: p.creatorName })}
           </AppText>
           {p.isMine ? <StatusPill label={t("mobile.petitions.yours", "Yours")} color={a.strong} /> : null}
           {p.reactionCount > 0 ? (
-            <AppText variant="caption" tone="muted">
-              💛 {compact(p.reactionCount)}
-            </AppText>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
+              <Icon name="favorite" size={14} color={a.text} />
+              <AppText variant="caption" tone="muted">
+                {compact(p.reactionCount)}
+              </AppText>
+            </View>
           ) : null}
         </View>
       </View>

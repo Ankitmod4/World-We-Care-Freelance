@@ -11,7 +11,7 @@ export function OpenBadge({ hours }: { hours: readonly PM.PlaceOpeningHour[] | n
   const { fill } = useStatusColors();
   const s = openState(hours);
   if (s.state === "unknown") return null;
-  return <StatusPill label={s.state === "open" ? `🟢 ${s.label}` : s.label} color={s.state === "open" ? fill.success : fill.neutral} />;
+  return <StatusPill label={s.label} color={s.state === "open" ? fill.success : fill.neutral} />;
 }
 
 /** Sun–Sat table with today highlighted; days without a row say "Not listed". */

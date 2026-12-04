@@ -66,7 +66,7 @@ export default function EditProfileScreen() {
       },
       {
         onSuccess: () => {
-          toast(t("mobile.profile.saved", "Profile saved ✨"), "success");
+          toast(t("mobile.profile.saved", "Profile saved"), "success");
           router.back();
         },
         onError: (e) => toast(errorMessage(e), "error"),
@@ -79,14 +79,14 @@ export default function EditProfileScreen() {
     router.back();
   };
 
-  const status = firstError ?? (!changed ? t("mobile.profile.noChanges", "No changes yet") : t("mobile.profile.readyToSave", "Ready to save ✨"));
+  const status = firstError ?? (!changed ? t("mobile.profile.noChanges", "No changes yet") : t("mobile.profile.readyToSave", "Ready to save"));
   const statusTone = firstError ? "danger" : changed ? "success" : "muted";
   const cover = mediaUrl(coverUrl);
 
   return (
     <Page
       area="profile"
-      title={t("mobile.profile.editTitle", "Edit profile ✏️")}
+      title={t("mobile.profile.editTitle", "Edit profile")}
       subtitle={t("mobile.profile.editSubtitle", "This is how other members see you.")}
       onBack={() => void leave()}
       back
@@ -110,7 +110,9 @@ export default function EditProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel={cover ? t("mobile.profile.changeCover", "Change cover photo") : t("mobile.profile.addCover", "Add a cover photo")}
           style={{
-            aspectRatio: 16 / 7,
+            aspectRatio: cover ? 16 / 7 : undefined,
+            minHeight: 140,
+            padding: cover ? 0 : spacing.lg,
             borderRadius: radius.xl,
             overflow: "hidden",
             borderWidth: cover ? 0 : 1.5,

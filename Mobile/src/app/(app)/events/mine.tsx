@@ -12,7 +12,7 @@ type Tab = "hosting" | "going";
 
 const STATUS: Record<Content.EventStatus, { label: Msg; tone: keyof typeof statusColors; hint: Msg }> = {
   PENDING: { label: msg("mobile.events.statusPending", "In review"), tone: "warning", hint: msg("mobile.events.statusPendingHint", "A moderator will look at it soon — we'll notify you.") },
-  APPROVED: { label: msg("mobile.events.statusLive", "Live"), tone: "success", hint: msg("mobile.events.statusLiveHint", "It's on the calendar 🎉") },
+  APPROVED: { label: msg("mobile.events.statusLive", "Live"), tone: "success", hint: msg("mobile.events.statusLiveHint", "It's on the calendar") },
   REJECTED: { label: msg("mobile.events.statusRejected", "Not approved"), tone: "danger", hint: msg("mobile.events.statusRejectedHint", "It wasn't approved.") },
   CANCELLED: { label: msg("mobile.events.cancelled", "Cancelled"), tone: "neutral", hint: msg("mobile.events.statusCancelledHint", "This event was cancelled.") },
 };
@@ -80,7 +80,7 @@ export default function MyEvents() {
   return (
     <PageList<Row>
       area="events"
-      title={t("mobile.events.mineTitle", "My events 🎟️")}
+      title={t("mobile.events.mineTitle", "My events")}
       subtitle={t("mobile.events.mineSubtitle", "What you're hosting and where you're going.")}
       back
       action={{ label: t("mobile.events.host", "Host"), icon: "add", onPress: () => router.push("/events/new") }}

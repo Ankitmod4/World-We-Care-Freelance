@@ -27,7 +27,7 @@ export default function BlockedMembersScreen() {
   return (
     <PageList
       area="social"
-      title={t("mobile.settings.blockedTitle", "Blocked members 🚫")}
+      title={t("mobile.settings.blockedTitle", "Blocked members")}
       subtitle={t("mobile.settings.blockedSubtitle", "They can't see your posts or message you, and you won't see theirs.")}
       data={blocks.data ?? []}
       keyExtractor={(b) => b.userId}
@@ -37,7 +37,7 @@ export default function BlockedMembersScreen() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm }}>
             <Avatar uri={item.avatarUrl} name={name} size={44} color={a.color} />
             <View style={{ flex: 1 }}>
-              <AppText variant="cardTitle" numberOfLines={1}>
+              <AppText variant="cardTitle">
                 {name}
               </AppText>
               <AppText variant="caption" tone="muted">

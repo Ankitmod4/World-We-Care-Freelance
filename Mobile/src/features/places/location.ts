@@ -39,7 +39,7 @@ const round = (n: number) => Math.round(n * 1e5) / 1e5;
 async function explain(): Promise<boolean> {
   const t = getT();
   return confirmAction({
-    title: t("mobile.places.locationExplainTitle", "Find places near you? 📡"),
+    title: t("mobile.places.locationExplainTitle", "Find places near you?"),
     message: t(
       "mobile.places.locationExplainMessage",
       "We use your location once, only on this device, to sort help places by distance. It isn't saved to your profile or shared with anyone.",

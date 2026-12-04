@@ -23,7 +23,7 @@ export default function Translations() {
   const [openList, setOpenList] = useState<"added" | "changed" | "removed" | "collisions" | "problems" | null>(null);
   const health = useAdminQuery(adminKey("content-health"), () => translationsAdmin.contentHealth());
   const post = useAdminMutation(translationsAdmin.postLocales, { invalidate: [key] });
-  const translate = useAdminMutation(translationsAdmin.translate, { success: (r) => t("mobile.admin.translations.translatedResult", "Translated {translated}, skipped {skipped} ✨", { translated: t.number(r.translated), skipped: t.number(r.skipped) }), invalidate: [key] });
+  const translate = useAdminMutation(translationsAdmin.translate, { success: (r) => t("mobile.admin.translations.translatedResult", "Translated {translated}, skipped {skipped}", { translated: t.number(r.translated), skipped: t.number(r.skipped) }), invalidate: [key] });
   const extract = useAdminMutation(translationsAdmin.extract, { invalidate: [key] });
   // `probe` is a locale code: the server translates a short test phrase into it.
   const probeRun = useAdminMutation((locale: string) => translationsAdmin.contentHealth(locale), { invalidate: [] });
@@ -34,7 +34,7 @@ export default function Translations() {
 
   const setKey = async () => {
     const k = await promptText({ title: t("mobile.admin.translations.keyPromptTitle", "Google Translate API key"), message: t("mobile.admin.translations.keyPromptMessage", "Stored on the server. Leave empty and save to clear the saved key."), confirmText: t("mobile.admin.translations.saveKey", "Save key"), multiline: false });
-    if (k !== null) post.mutate({ action: "key", apiKey: k }, { onSuccess: () => toast(k ? t("mobile.admin.translations.keySaved", "Key saved ✨") : t("mobile.admin.translations.keyCleared", "Key cleared."), "success") });
+    if (k !== null) post.mutate({ action: "key", apiKey: k }, { onSuccess: () => toast(k ? t("mobile.admin.translations.keySaved", "Key saved") : t("mobile.admin.translations.keyCleared", "Key cleared."), "success") });
   };
   const clearKey = async () => {
     if (await confirmAction({ title: t("mobile.admin.translations.clearKeyTitle", "Clear the saved key?"), message: t("mobile.admin.translations.clearKeyMessage", "The server falls back to its environment key, if it has one."), confirmText: t("mobile.admin.translations.clearKey", "Clear key"), destructive: true }))
@@ -75,7 +75,7 @@ export default function Translations() {
   };
 
   return (
-    <Page area="search" title={t("mobile.admin.translations.title", "Translations 🌐")} subtitle={d ? t("mobile.admin.translations.subtitle", "{strings} interface strings · {languages} languages on", { strings: t.number(d.totalStrings), languages: t.number(d.locales.filter((l) => l.isEnabled).length) }) : undefined} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <Page area="search" title={t("mobile.admin.translations.title", "Translations")} subtitle={d ? t("mobile.admin.translations.subtitle", "{strings} interface strings · {languages} languages on", { strings: t.number(d.totalStrings), languages: t.number(d.locales.filter((l) => l.isEnabled).length) }) : undefined} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       {d ? (
         <>
           <Card color={d.configured ? statusColors.success : statusColors.warning} tinted>

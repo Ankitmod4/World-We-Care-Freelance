@@ -43,7 +43,7 @@ export default function VerifyLinkScreen() {
   if (!valid || verify.isError) {
     return (
       <AuthShell
-        title={t("mobile.auth.linkDidntWorkTitle", "That link didn't work 🔗")}
+        title={t("mobile.auth.linkDidntWorkTitle", "That link didn't work")}
         subtitle={verify.isError ? errorMessage(verify.error) : t("mobile.auth.verifyLinkIncomplete", "It looks incomplete. Confirmation links last 24 hours and work once.")}
         onBack={goOn}
       >
@@ -68,7 +68,7 @@ export default function VerifyLinkScreen() {
   }
 
   return (
-    <AuthShell title={t("mobile.auth.emailConfirmedTitle", "Email confirmed 🎉")} subtitle={t("mobile.auth.emailConfirmedSubtitle", "Thanks — your account is verified.")}>
+    <AuthShell title={t("mobile.auth.emailConfirmedTitle", "Email confirmed")} subtitle={t("mobile.auth.emailConfirmedSubtitle", "Thanks — your account is verified.")}>
       <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
         <Icon name="mark-email-read" size={24} color={colors.success} />
         <AppText style={{ flex: 1 }}>

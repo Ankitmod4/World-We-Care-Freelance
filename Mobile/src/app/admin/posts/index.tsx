@@ -43,7 +43,7 @@ export default function AdminPosts() {
   return (
     <PageList
       area="profile"
-      title={t("mobile.admin.posts.title", "Post moderation 🧹")}
+      title={t("mobile.admin.posts.title", "Post moderation")}
       subtitle={t("mobile.admin.posts.subtitle", "Community wall posts and their comments")}
       action={{ label: t("mobile.admin.posts.reports", "Reports"), icon: "flag", onPress: () => router.push("/admin/reports") }}
       controls={
@@ -53,7 +53,7 @@ export default function AdminPosts() {
             {FILTERS.map((f) => (
               <Chip key={f.value} label={t.msg(f.label)} color={a.color} activeColor={a.strong} textColor={a.text} active={status === f.value} onPress={() => { setStatus(f.value); setPage(1); }} />
             ))}
-            <Chip label={t("mobile.admin.posts.featured", "★ Featured")} color={a.second} activeColor={a.strong} textColor={a.text} active={featured} onPress={() => { setFeatured((v) => !v); setPage(1); }} />
+            <Chip label={t("mobile.admin.posts.featured", "Featured")} color={a.second} activeColor={a.strong} textColor={a.text} active={featured} onPress={() => { setFeatured((v) => !v); setPage(1); }} />
           </View>
         </View>
       }
@@ -72,13 +72,13 @@ export default function AdminPosts() {
       keyExtractor={(p) => p.id}
       renderItem={({ item: p }) => (
         <AdminRow
-          title={p.body.slice(0, 120) || (p.images.length ? t("mobile.admin.posts.photoPost", "📷 Photo post") : p.video ? t("mobile.admin.posts.videoPost", "🎬 Video post") : t("mobile.admin.posts.empty", "(empty)"))}
+          title={p.body.slice(0, 120) || (p.images.length ? t("mobile.admin.posts.photoPost", "Photo post") : p.video ? t("mobile.admin.posts.videoPost", "Video post") : t("mobile.admin.posts.empty", "(empty)"))}
           subtitle={`${p.isAnonymous ? t("mobile.admin.posts.authorAnonymous", "{name} (posted anonymously)", { name: p.authorName }) : p.authorName}${p.countryName ? ` · ${p.countryName}` : ""}`}
           status={p.status}
           pills={
             <>
-              {p.isFeatured ? <StatusPill label={t("mobile.admin.posts.featured", "★ Featured")} color={a.second} /> : null}
-              {p.reportCount ? <StatusPill label={t.plural("mobile.admin.posts.reportCount", p.reportCount, { one: "🚩 {count} report", other: "🚩 {count} reports" })} color={statusColors.danger} /> : null}
+              {p.isFeatured ? <StatusPill emoji="★" label={t("mobile.admin.posts.featured", "Featured")} color={a.second} /> : null}
+              {p.reportCount ? <StatusPill emoji="🚩" label={t.plural("mobile.admin.posts.reportCount", p.reportCount, { one: "{count} report", other: "{count} reports" })} color={statusColors.danger} /> : null}
             </>
           }
           meta={t("mobile.admin.posts.rowMeta", "{reactions} reactions · {comments} comments · {when}", { reactions: t.number(p.likeCount), comments: t.number(p.commentCount), when: timeAgo(p.createdAt) })}

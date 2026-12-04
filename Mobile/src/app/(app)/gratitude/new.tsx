@@ -16,7 +16,7 @@ import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, FormSection, GradientButton, Page, SegmentedControl, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { Emoji, AppText, FormSection, GradientButton, Page, SegmentedControl, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
 const BODY_MAX = 1000;
@@ -78,7 +78,7 @@ export default function NewGratitudeScreen() {
       disablePrevention();
       void qc.invalidateQueries({ queryKey: feedKeys.gratitude.all });
       const tt = getT();
-      toast(tt("mobile.gratitude.submitted", "Submitted for review 💛"), "success");
+      toast(tt("mobile.gratitude.submitted", "Submitted for review"), "success");
       if (router.canGoBack()) router.back();
       else router.replace("/gratitude");
     },
@@ -125,12 +125,12 @@ export default function NewGratitudeScreen() {
 
   const onBusy = useCallback((b: boolean) => setVideoBusy(b), []);
   const isCommitted = useCallback(() => sharedRef.current, []);
-  const status = serverError ?? blocker ?? t("mobile.post.ready", "Ready to share ✨");
+  const status = serverError ?? blocker ?? t("mobile.post.ready", "Ready to share");
 
   return (
     <Page
       area="gratitude"
-      title={t("mobile.gratitude.newTitle", "Share gratitude 🌻")}
+      title={t("mobile.gratitude.newTitle", "Share gratitude")}
       subtitle={t("mobile.gratitude.newSubtitle", "What lifted you today? Big or small, it counts.")}
       back
       onBack={leave}
@@ -141,9 +141,7 @@ export default function NewGratitudeScreen() {
       }
     >
       <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "14"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
-        <AppText accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          🛡️
-        </AppText>
+        <Emoji size={18}>🛡️</Emoji>
         <AppText variant="caption" style={{ flex: 1 }}>
           {t(
             "mobile.gratitude.reviewNotice",
@@ -178,8 +176,8 @@ export default function NewGratitudeScreen() {
       <FormSection step={2} title={t("mobile.gratitude.stepMedia", "Add a photo or video")} hint={t("mobile.gratitude.stepMediaHint", "Optional — one photo or one video.")} color={a.strong}>
         <SegmentedControl<MediaKind>
           options={[
-            { value: "photo", label: t("mobile.gratitude.mediaPhoto", "📷 Photo") },
-            { value: "video", label: t("mobile.gratitude.mediaVideo", "🎬 Video") },
+            { value: "photo", emoji: "📷", label: t("mobile.gratitude.mediaPhoto", "Photo") },
+            { value: "video", emoji: "🎬", label: t("mobile.gratitude.mediaVideo", "Video") },
           ]}
           value={media}
           onChange={(k) => void switchMedia(k)}

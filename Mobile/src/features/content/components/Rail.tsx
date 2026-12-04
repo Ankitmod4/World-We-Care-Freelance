@@ -48,10 +48,10 @@ export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, 
         ) : null}
       </Cover>
       <View style={{ padding: spacing.md, gap: spacing.xxs }}>
-        <AppText variant="label" numberOfLines={2}>
+        <AppText variant="label">
           {title}
         </AppText>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
+        <AppText variant="caption" tone="muted">
           {meta}
         </AppText>
       </View>

@@ -25,7 +25,7 @@ export default function NewMessageScreen() {
   return (
     <PageList
       area="messages"
-      title={t("mobile.messages.newTitle", "New message ✏️")}
+      title={t("mobile.messages.newTitle", "New message")}
       subtitle={t("mobile.messages.newSubtitle", "Who would you like to talk to?")}
       controls={<SearchField value={q} onChangeText={setQ} label={t("mobile.messages.searchMembers", "Search members")} placeholder={t("mobile.messages.searchPlaceholder", "Search by name")} autoFocus />}
       data={people}
@@ -53,7 +53,7 @@ export default function NewMessageScreen() {
           {members.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : null}
           {people.length > 0 ? (
             <AppText variant="caption" tone="subtle" align="center" style={{ marginTop: spacing.lg }}>
-              {t("mobile.messages.requestsHint", "If they don't follow you, your first message lands in their requests. 💌")}
+              {t("mobile.messages.requestsHint", "If they don't follow you, your first message lands in their requests.")}
             </AppText>
           ) : null}
         </View>
@@ -91,10 +91,10 @@ const PickRow = memo(function PickRow({ member: m }: { member: Account.AccountMe
     >
       <Avatar uri={m.avatarUrl} name={m.displayName} size={44} color={a.color} />
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="cardTitle" numberOfLines={1}>
+        <AppText variant="cardTitle">
           {m.displayName}
         </AppText>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
+        <AppText variant="caption" tone="muted">
           {sub}
         </AppText>
       </View>

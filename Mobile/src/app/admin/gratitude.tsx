@@ -24,7 +24,7 @@ export default function GratitudeQueue() {
 
   const moderate = useAdminMutation(({ id, b }: { id: string; b: AdminContent.AdminGratitudeModerateRequest }) => gratitudeAdmin.moderate(id, b), {
     success: (r) =>
-      r.item.status === "APPROVED" ? t("mobile.admin.gratitudeApprovedToast", "Approved — it's on the wall 💛") : t("mobile.admin.gratitudeRejectedToast", "Rejected. The author was told."),
+      r.item.status === "APPROVED" ? t("mobile.admin.gratitudeApprovedToast", "Approved — it's on the wall") : t("mobile.admin.gratitudeRejectedToast", "Rejected. The author was told."),
     invalidate: [["admin", "gratitude"]],
   });
 
@@ -42,7 +42,7 @@ export default function GratitudeQueue() {
   return (
     <PageList
       area="notifications"
-      title={t("mobile.admin.gratitudeTitle", "Gratitude 💛")}
+      title={t("mobile.admin.gratitudeTitle", "Gratitude")}
       subtitle={
         pending !== undefined
           ? t("mobile.admin.gratitudePendingCount", "{count} waiting for review", { count: t.number(pending) })

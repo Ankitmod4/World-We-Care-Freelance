@@ -127,7 +127,7 @@ export const MessageBubble = memo(function MessageBubble({
       {failed ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs }}>
           <Icon name="error-outline" size={14} color={colors.danger} />
-          <AppText variant="caption" tone="danger" numberOfLines={2} style={{ maxWidth: 200 }}>
+          <AppText variant="caption" tone="danger" style={{ maxWidth: 200 }}>
             {failed}
           </AppText>
           {onRetry ? (

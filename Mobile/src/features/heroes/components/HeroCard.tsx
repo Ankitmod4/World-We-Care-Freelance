@@ -33,7 +33,7 @@ export function CategoryTag({ category }: { category: PM.TownHeroCategoryRef }) 
 export function HeroStatusPill({ status }: { status: PM.TownHeroStatus }) {
   const t = useT();
   const { fill } = useStatusColors();
-  if (status === "PENDING") return <StatusPill label={t("mobile.heroes.pendingReview", "⏳ Pending review")} color={fill.warning} />;
+  if (status === "PENDING") return <StatusPill emoji="⏳" label={t("mobile.heroes.pendingReview", "Pending review")} color={fill.warning} />;
   if (status === "REJECTED") return <StatusPill label={t("mobile.heroes.notApproved", "Not approved")} color={fill.danger} />;
   return null;
 }
@@ -126,7 +126,7 @@ export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardPro
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
             {h.isFeatured ? (
               <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-                <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
+                <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "Featured")}</AppText>
               </View>
             ) : null}
             {h.isOwn && h.status !== "APPROVED" ? (
@@ -150,7 +150,7 @@ export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardPro
         <View style={{ padding: spacing.md, gap: spacing.xs }}>
           <CategoryTag category={h.category} />
           {h.summary ? (
-            <AppText numberOfLines={3} variant="body">
+            <AppText variant="body">
               {h.summary}
             </AppText>
           ) : null}
@@ -162,9 +162,9 @@ export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardPro
         </View>
       </Pressable>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
-        <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+        <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
           {h.isOwn
-            ? t("mobile.heroes.yourNomination", "🙌 Your nomination")
+            ? t("mobile.heroes.yourNomination", "Your nomination")
             : h.nominatorName && !h.isAnonymous
               ? t("mobile.heroes.nominatedBy", "Nominated by {name}", { name: h.nominatorName })
               : t("mobile.heroes.nominatedByNeighbour", "Nominated by a neighbour")}
@@ -197,7 +197,7 @@ export function HeroTile({ hero: h, onPress }: HeroCardProps) {
       <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={1} rounded={radius.lg} alt={h.photoAlt || h.heroName} thumb>
         {h.isFeatured ? (
           <View style={{ position: "absolute", top: spacing.xs, left: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
+            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "Featured")}</AppText>
           </View>
         ) : null}
         <View style={{ position: "absolute", bottom: spacing.xs, right: spacing.xs, flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
@@ -205,11 +205,11 @@ export function HeroTile({ hero: h, onPress }: HeroCardProps) {
           <AppText variant="pill" style={{ color: colors.onHero }}>{t.number(h.heartCount)}</AppText>
         </View>
       </Cover>
-      <AppText variant="label" numberOfLines={1}>
+      <AppText variant="label">
         {h.heroName}
       </AppText>
-      <AppText variant="caption" tone="muted" numberOfLines={1}>
-        {[h.category.emoji, h.town ?? h.category.name].filter(Boolean).join(" ")}
+      <AppText variant="caption" tone="muted">
+        {h.town ?? h.category.name}
       </AppText>
     </Pressable>
   );

@@ -156,7 +156,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       : full
         ? t("mobile.events.statusFull", "It's full — every place is taken.")
         : rsvp.on
-          ? t("mobile.events.statusGoing", "You're going! 🎉 Tap again if your plans change.")
+          ? t("mobile.events.statusGoing", "You're going! Tap again if your plans change.")
           : e.capacity
             ? t.plural("mobile.events.placesLeft", Math.max(0, e.capacity - rsvp.count), { one: "{count} place left", other: "{count} places left" })
             : t("mobile.events.statusLetHostKnow", "Let the host know you're coming.");
@@ -165,7 +165,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
     <StickyBar status={status} statusTone={rsvp.on && !blocked ? "success" : cancelled ? "danger" : "muted"}>
       {rsvp.on ? (
         <Button
-          title={t("mobile.events.imGoing", "I'm going ✓")}
+          title={t("mobile.events.imGoing", "I'm going")}
           icon="event-available"
           variant="secondary"
           color={a.color}
@@ -191,7 +191,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
   return (
     <Page
       area="events"
-      title={`${e.title} ${e.category?.emoji ?? a.emoji}`}
+      title={e.title}
       subtitle={e.hostNameSnapshot ? t("mobile.events.hostedBy", "Hosted by {name}", { name: e.hostNameSnapshot }) : undefined}
       back
       right={<IconButton icon="share" label={t("mobile.events.shareEvent", "Share this event")} tone="glass" onPress={share} />}
@@ -223,7 +223,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       </Cover>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        {e.category ? <StatusPill label={`${e.category.emoji ? `${e.category.emoji} ` : ""}${e.category.name}`} color={catColor} /> : null}
+        {e.category ? <StatusPill emoji={e.category.emoji} label={e.category.name} color={catColor} /> : null}
         {e.isOnline ? <StatusPill label={t("mobile.events.online", "Online")} color={a.text} /> : null}
         {past && !cancelled ? <StatusPill label={t("mobile.events.ended", "Ended")} color={statusColors.neutral} /> : null}
         {full && !cancelled && !past ? <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} /> : null}
@@ -310,7 +310,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
             </Emoji>
             <View style={{ flex: 1 }}>
               <AppText variant="cardTitle">{t("mobile.events.joinChat", "Join the chat")}</AppText>
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
+              <AppText variant="caption" tone="muted">
                 {t("mobile.events.chatHint", "{name} · say hi before you meet", { name: e.room.name })}
               </AppText>
             </View>
@@ -345,7 +345,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       ) : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title={t("mobile.events.whosGoing", "🙋 Who's going · {count}", { count: compact(rsvp.count) })} />
+        <SectionHeader emoji="🙋" title={t("mobile.events.whosGoing", "Who's going · {count}", { count: compact(rsvp.count) })} />
         {attendees.length ? (
           <>
             <AttendeeStack attendees={attendees} total={rsvp.count} />
@@ -359,7 +359,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
                   style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, paddingVertical: spacing.xxs, opacity: pressed ? 0.7 : 1 })}
                 >
                   <Avatar uri={p.avatar} name={p.name} size={36} color={a.text} />
-                  <AppText variant="label" style={{ flex: 1 }} numberOfLines={1}>
+                  <AppText variant="label" style={{ flex: 1 }}>
                     {p.name}
                   </AppText>
                   {p.userId === e.hostUserId ? <StatusPill label={t("mobile.events.hostPill", "Host")} color={a.text} /> : null}
@@ -373,20 +373,20 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
             ) : null}
           </>
         ) : (
-          <AppText tone="muted">{past || cancelled ? t("mobile.events.nobodyRsvpd", "Nobody RSVP'd.") : t("mobile.events.noOneYet", "No one yet — be the first to say you're going! ✨")}</AppText>
+          <AppText tone="muted">{past || cancelled ? t("mobile.events.nobodyRsvpd", "Nobody RSVP'd.") : t("mobile.events.noOneYet", "No one yet — be the first to say you're going!")}</AppText>
         )}
       </View>
 
       {e.description.trim() ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title={t("mobile.events.about", "📝 About this event")} />
+          <SectionHeader emoji="📝" title={t("mobile.events.about", "About this event")} />
           <Markdown text={e.description} color={a.text} />
         </View>
       ) : null}
 
       {e.photos?.length ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title={t("mobile.events.photosCount", "📸 Photos · {count}", { count: e.photos.length })} />
+          <SectionHeader emoji="📸" title={t("mobile.events.photosCount", "Photos · {count}", { count: e.photos.length })} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: spacing.md, paddingHorizontal: gutter }}>
             {e.photos.map((p, i) => {
               const src = mediaUrl(p.url);
@@ -419,7 +419,7 @@ export default function EventDetailScreen() {
   if (q.isError) {
     if (isApiError(q.error) && q.error.status === 404) {
       return (
-        <Page area="events" title={t("mobile.events.notFoundTitle", "Event not found 🔍")} back>
+        <Page area="events" title={t("mobile.events.notFoundTitle", "Event not found")} back>
           <EmptyState
             emoji="📅"
             title={t("mobile.events.missingTitle", "This event isn't here")}

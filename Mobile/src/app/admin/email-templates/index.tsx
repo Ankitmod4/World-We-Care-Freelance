@@ -16,7 +16,7 @@ export default function EmailTemplates() {
   return (
     <PageList
       area="notifications"
-      title={t("mobile.admin.emailTemplates.title", "Email templates ✉️")}
+      title={t("mobile.admin.emailTemplates.title", "Email templates")}
       subtitle={list.data ? t.plural("mobile.admin.emailTemplates.subtitle", items.length, { one: "{count} template · {{variables}} are filled in when sent", other: "{count} templates · {{variables}} are filled in when sent" }) : undefined}
       action={{ label: t("mobile.admin.emailTemplates.new", "New"), icon: "add", onPress: () => router.push({ pathname: "/admin/email-templates/[id]", params: { id: "new" } }) }}
       data={items}

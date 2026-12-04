@@ -62,7 +62,7 @@ export default function VerifyEmailScreen() {
         if ("alreadyVerified" in r) void afterSignIn();
         else {
           setCooldown(30);
-          toast(t("mobile.auth.resentToast", "Sent — check your inbox 📬"), "success");
+          toast(t("mobile.auth.resentToast", "Sent — check your inbox"), "success");
         }
       },
       onError: (e) => {
@@ -86,13 +86,13 @@ export default function VerifyEmailScreen() {
         setFixing(false);
         reset();
         setCooldown(30);
-        toast(t("mobile.auth.newLinkSentToast", "New link sent to {email} 📬", { email: r.pendingEmail }), "success");
+        toast(t("mobile.auth.newLinkSentToast", "New link sent to {email}", { email: r.pendingEmail }), "success");
       },
     }),
   );
 
   return (
-    <AuthShell title={t("mobile.auth.checkInboxTitle", "Check your inbox 📬")}
+    <AuthShell title={t("mobile.auth.checkInboxTitle", "Check your inbox")}
       subtitle={t("mobile.auth.checkInboxSubtitle", "We sent you a link to confirm your email. Open it on any device — we'll notice on our own.")}>
       <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.brandTint }}>
         <Icon name="mark-email-unread" size={26} color={colors.brand} />

@@ -180,7 +180,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
           >
             <Avatar uri={anonymous ? undefined : mediaUrl(item.authorAvatar)} name={name} anonymous={anonymous} size={40} ringColor={a.color} />
             <View style={{ flex: 1 }}>
-              <AppText variant="label" numberOfLines={1} style={{ fontWeight: "700" }}>
+              <AppText variant="label" style={{ fontWeight: "700" }}>
                 {name}
                 {item.isOwn ? (
                   <AppText variant="caption" tone="muted">

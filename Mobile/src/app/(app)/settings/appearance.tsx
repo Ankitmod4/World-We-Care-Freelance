@@ -4,17 +4,18 @@ import { THEMES, TONES, useAppearance, useLocalAccountPrefs, useSaveAppearance }
 import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
-import { AppText, Button, Card, Chip, Icon, Page, SegmentedControl, toast } from "@/ui";
+import { AppText, Button, Card, Chip, Icon, Page, SegmentedControl, toast, useTileMinWidth } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const MODES = [
-  { value: "dark", label: msg("mobile.settings.modeDarkOption", "🌙 Dark") },
-  { value: "light", label: msg("mobile.settings.modeLightOption", "☀️ Light") },
-  { value: "system", label: msg("mobile.settings.modeDeviceOption", "📱 Device") },
+  { value: "dark", emoji: "🌙", label: msg("mobile.settings.modeDarkOption", "Dark") },
+  { value: "light", emoji: "☀️", label: msg("mobile.settings.modeLightOption", "Light") },
+  { value: "system", emoji: "📱", label: msg("mobile.settings.modeDeviceOption", "Device") },
 ] as const;
 
 export default function AppearanceScreen() {
   const { colors, spacing, radius } = useTheme();
+  const tileMin = useTileMinWidth(108);
   const t = useT();
   const modes = MODES.map((m) => ({ value: m.value as AppearanceMode, label: t.msg(m.label) }));
   const a = useArea("journal");
@@ -43,21 +44,21 @@ export default function AppearanceScreen() {
 
   const chooseMode = (m: AppearanceMode) => {
     setMode(m);
-    persist({ appearanceMode: m }, t("mobile.settings.appearanceSaved", "Appearance saved ✨"));
+    persist({ appearanceMode: m }, t("mobile.settings.appearanceSaved", "Appearance saved"));
   };
 
   const chooseTheme = (id: Account.AccountThemeId) => {
     setPrefs({ themeId: id });
-    persist({ colorThemeId: id }, t("mobile.settings.themeSaved", "Theme saved for the website ✨"));
+    persist({ colorThemeId: id }, t("mobile.settings.themeSaved", "Theme saved for the website"));
   };
 
   const chooseTone = (tone: Account.AccountBrandTone) => {
     setPrefs({ tone });
-    persist({ brandTone: tone }, t("mobile.settings.toneSaved", "Tone saved for the website ✨"));
+    persist({ brandTone: tone }, t("mobile.settings.toneSaved", "Tone saved for the website"));
   };
 
   return (
-    <Page area="journal" title={t("mobile.settings.appearanceTitle", "Appearance 🎨")} subtitle={t("mobile.settings.appearanceSubtitle", "Make it feel like yours.")} refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
+    <Page area="journal" title={t("mobile.settings.appearanceTitle", "Appearance")} subtitle={t("mobile.settings.appearanceSubtitle", "Make it feel like yours.")} refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
       {server.isLoading ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLiveRegion="polite">
           <ActivityIndicator color={a.strong} />
@@ -99,6 +100,7 @@ export default function AppearanceScreen() {
                 accessibilityLabel={`${t.msg(th.name)}. ${t.msg(th.blurb)}`}
                 style={{
                   flexBasis: "30%",
+                  minWidth: tileMin,
                   flexGrow: 1,
                   padding: spacing.sm,
                   gap: spacing.xs,
@@ -115,7 +117,7 @@ export default function AppearanceScreen() {
                   </AppText>
                   {active ? <Icon name="check-circle" size={16} color={th.swatch} /> : null}
                 </View>
-                <AppText variant="caption" tone="muted" numberOfLines={2}>
+                <AppText variant="caption" tone="muted">
                   {t.msg(th.blurb)}
                 </AppText>
               </Pressable>

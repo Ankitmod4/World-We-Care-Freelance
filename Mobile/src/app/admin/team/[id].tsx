@@ -38,7 +38,7 @@ export default function TeamMember() {
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", role: "MODERATOR" }, loaded);
 
   const invalidate = [key, ["admin", "team"]];
-  const save = useAdminMutation((b: AdminCore.AdminTeamUpdateRequest) => teamAdmin.update(id, b), { success: t("mobile.admin.team.saved", "Saved ✨"), invalidate, onSuccess: markSaved });
+  const save = useAdminMutation((b: AdminCore.AdminTeamUpdateRequest) => teamAdmin.update(id, b), { success: t("mobile.admin.team.saved", "Saved"), invalidate, onSuccess: markSaved });
   const status = useAdminMutation((b: AdminCore.AdminTeamStatusRequest) => teamAdmin.status(id, b), {
     success: (r) => (r.item.isActive ? t("mobile.admin.team.reactivated", "Account reactivated.") : t("mobile.admin.team.deactivatedToast", "Account deactivated — they're signed out.")),
     invalidate,
@@ -99,7 +99,7 @@ export default function TeamMember() {
       onBack={() => void leave()}
       footer={
         dirty ? (
-          <StickyBar status={blocker ?? t("mobile.admin.team.readyToSave", "Ready to save ✨")} statusTone={blocker ? "danger" : "success"}>
+          <StickyBar status={blocker ?? t("mobile.admin.team.readyToSave", "Ready to save")} statusTone={blocker ? "danger" : "success"}>
             <GradientButton
               title={t("mobile.admin.team.save", "Save changes")}
               loadingTitle={t("mobile.admin.team.saving", "Saving…")}
@@ -176,7 +176,7 @@ export default function TeamMember() {
 
       {isOwner && !isSelf ? (
       <Card color={statusColors.danger} tinted>
-        <AppText variant="cardTitle">{t("mobile.admin.team.dangerZone", "Danger zone ⚠️")}</AppText>
+        <AppText variant="cardTitle">{t("mobile.admin.team.dangerZone", "Danger zone")}</AppText>
         <View style={{ flexDirection: "row" }}>
           <Button title={t("mobile.admin.team.removeFromTeam", "Remove from team")} icon="person-remove" variant="danger" loading={remove.isPending} onPress={() => void del()} />
         </View>

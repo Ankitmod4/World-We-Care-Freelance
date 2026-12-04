@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { alpha, hitSlopFor, readableText, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Emoji } from "./Emoji";
 import { Icon } from "./Icon";
 
 export interface ChipProps {
@@ -49,6 +50,7 @@ export function Chip({ label, color, activeColor, textColor, active = false, emo
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
+        maxWidth: "100%",
         gap: spacing.xs + spacing.xxs,
         paddingHorizontal: spacing.md,
         paddingVertical: 7,
@@ -62,13 +64,13 @@ export function Chip({ label, color, activeColor, textColor, active = false, emo
       })}
     >
       {emoji ? (
-        <AppText style={{ fontSize: 14, lineHeight: 18 }} accessibilityElementsHidden importantForAccessibility="no">
+        <Emoji size={15} color={fg}>
           {emoji}
-        </AppText>
+        </Emoji>
       ) : dot ? (
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: active ? colors.onHero : color }} />
       ) : null}
-      <AppText style={[typography.chip, { color: fg }]}>{label}</AppText>
+      <AppText style={[typography.chip, { color: fg, flexShrink: 1 }]}>{label}</AppText>
       {count !== undefined ? (
         <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "600", color: active ? colors.onHeroMuted : colors.textMuted }}>
           {count}

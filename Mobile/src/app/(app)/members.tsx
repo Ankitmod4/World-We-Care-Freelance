@@ -33,7 +33,7 @@ export default function MembersScreen() {
   return (
     <PageList
       area="social"
-      title={t("mobile.social.membersTitle", "Members 🤝")}
+      title={t("mobile.social.membersTitle", "Members")}
       subtitle={t("mobile.social.membersSubtitle", "Find people who get it.")}
       controls={
         <View style={{ gap: spacing.sm }}>
@@ -72,7 +72,7 @@ export default function MembersScreen() {
       intro={
         !filtered && people.length ? (
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title={t("mobile.social.whoToFollow", "Who to follow ✨")} />
+            <SectionHeader emoji="✨" title={t("mobile.social.whoToFollow", "Who to follow")} />
             <Card color={a.color} tinted>
               {people.map((p, i) => (
                 <View key={p.id} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.borderSoft } : undefined}>
@@ -80,7 +80,7 @@ export default function MembersScreen() {
                 </View>
               ))}
             </Card>
-            <SectionHeader title={t("mobile.social.everyoneHeading", "Everyone 🌍")} />
+            <SectionHeader emoji="🌍" title={t("mobile.social.everyoneHeading", "Everyone")} />
           </View>
         ) : null
       }

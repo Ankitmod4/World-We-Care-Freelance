@@ -51,7 +51,7 @@ export default function AdminUsers() {
   const [creating, setCreating] = useState<{ email: string; displayName: string; password: string; emailVerified: boolean } | null>(null);
   const list = useAdminQuery(adminKey("users", q.trim(), status, sort, page), () => usersAdmin.list({ q: q.trim() || undefined, status, sort, page, perPage: 25 }));
   const create = useAdminMutation(usersAdmin.create, {
-    success: (r) => t("mobile.admin.users.created", "{name} created ✨", { name: r.item.displayName }),
+    success: (r) => t("mobile.admin.users.created", "{name} created", { name: r.item.displayName }),
     invalidate: [["admin", "users"]],
     onSuccess: (r) => {
       setCreating(null);
@@ -75,7 +75,7 @@ export default function AdminUsers() {
     <>
       <PageList
         area="social"
-        title={t("mobile.admin.users.title", "Members 👥")}
+        title={t("mobile.admin.users.title", "Members")}
         subtitle={d ? t.plural("mobile.admin.users.count", d.total, { one: "{count} member", other: "{count} members" }) : t("mobile.admin.users.subtitle", "Community accounts")}
         action={{ label: t("mobile.admin.users.new", "New"), icon: "person-add-alt", onPress: () => setCreating({ email: "", displayName: "", password: "", emailVerified: true }) }}
         controls={
@@ -98,10 +98,10 @@ export default function AdminUsers() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                 <Avatar uri={u.avatarUrl} name={u.displayName} size={44} color={a.color} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant="cardTitle" numberOfLines={1}>
+                  <AppText variant="cardTitle">
                     {u.displayName}
                   </AppText>
-                  <AppText variant="caption" tone="muted" numberOfLines={1}>
+                  <AppText variant="caption" tone="muted">
                     {u.email}
                   </AppText>
                   <AppText variant="caption" style={{ color: colors.textSubtle }}>
@@ -109,11 +109,11 @@ export default function AdminUsers() {
                       ? t("mobile.admin.users.joinedLastSeen", "Joined {joined} · last seen {seen}", { joined: timeAgo(u.createdAt), seen: timeAgo(u.lastLoginAt) })
                       : t("mobile.admin.users.joinedNeverSignedIn", "Joined {joined} · never signed in", { joined: timeAgo(u.createdAt) })}
                   </AppText>
-                </View>
-                <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-                  <StatusPill label={st.label} color={st.color} />
-                  {/* Banned/deactivated wins the main pill; still flag an unconfirmed email. */}
-                  {!u.emailVerifiedAt && (u.bannedAt || !u.isActive) ? <StatusPill label={t("mobile.admin.userState.unverified", "Unverified")} color={statusColors.warning} /> : null}
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs }}>
+                    <StatusPill label={st.label} color={st.color} />
+                    {/* Banned/deactivated wins the main pill; still flag an unconfirmed email. */}
+                    {!u.emailVerifiedAt && (u.bannedAt || !u.isActive) ? <StatusPill label={t("mobile.admin.userState.unverified", "Unverified")} color={statusColors.warning} /> : null}
+                  </View>
                 </View>
               </View>
             </Card>

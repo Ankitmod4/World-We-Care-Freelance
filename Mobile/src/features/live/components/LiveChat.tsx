@@ -35,7 +35,7 @@ const ChatRow = memo(function ChatRow({ c, onRemove, ownerUserId }: { c: LiveCha
       <Avatar uri={c.authorAvatar} name={c.authorName} size={28} ringColor={host ? a.strong : undefined} />
       <View style={{ flex: 1, gap: 1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" }}>
-          <AppText variant="label" numberOfLines={1} style={{ color: host ? a.text : colors.text, flexShrink: 1 }}>
+          <AppText variant="label" style={{ color: host ? a.text : colors.text, flexShrink: 1 }}>
             {c.authorName}
           </AppText>
           {host ? (
@@ -112,7 +112,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
     <View style={[{ flex: 1, minHeight: 260, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" }, style]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }}>
         <AppText variant="cardTitle" accessibilityRole="header" style={{ flex: 1 }}>
-          {t("mobile.live.chatTitle", "Live chat 💬")}
+          {t("mobile.live.chatTitle", "Live chat")}
         </AppText>
         {chat.realtime ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }} accessible accessibilityLabel={t("mobile.live.updatingLive", "Updating live")}>
@@ -148,7 +148,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
                   ? t("mobile.live.chatEmptyEnded", "Nobody chatted during this one")
                   : stream.isMine
                     ? t("mobile.live.chatEmptyMine", "Your chat will appear here")
-                    : t("mobile.live.chatEmptySayHello", "Say hello 👋")}
+                    : t("mobile.live.chatEmptySayHello", "Say hello")}
               </AppText>
               <AppText variant="caption" tone="muted" align="center">
                 {ended

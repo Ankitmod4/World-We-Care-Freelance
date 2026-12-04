@@ -69,7 +69,7 @@ export default function AdminTeam() {
     <>
       <PageList
         area="admin"
-        title={t("mobile.admin.team.title", "Admin team 🛡️")}
+        title={t("mobile.admin.team.title", "Admin team")}
         subtitle={d ? t.plural("mobile.admin.team.count", d.total, { one: "{count} staff account", other: "{count} staff accounts" }) : undefined}
         action={canManage ? { label: t("mobile.admin.team.invite", "Invite"), icon: "person-add-alt", onPress: () => setInvite({ email: "", displayName: "", password: "", role: "MODERATOR" }) } : undefined}
         controls={
@@ -106,10 +106,10 @@ export default function AdminTeam() {
                 <AppText variant="caption" style={{ color: colors.textSubtle }}>
                   {m.lastLoginAt ? t("mobile.admin.team.lastSignedIn", "Last signed in {when}", { when: timeAgo(m.lastLoginAt) }) : t("mobile.admin.team.neverSignedIn", "Never signed in")}
                 </AppText>
-              </View>
-              <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-                <StatusPill label={ROLE_LABEL[m.role]} color={m.role === "OWNER" ? a.strong : m.role === "ADMIN" ? a.color : a.second} />
-                {!m.isActive ? <StatusPill label={t("mobile.admin.team.deactivated", "Deactivated")} color={statusColors.neutral} /> : null}
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs }}>
+                  <StatusPill label={ROLE_LABEL[m.role]} color={m.role === "OWNER" ? a.text : m.role === "ADMIN" ? a.color : a.second} />
+                  {!m.isActive ? <StatusPill label={t("mobile.admin.team.deactivated", "Deactivated")} color={statusColors.neutral} /> : null}
+                </View>
               </View>
             </View>
           </Card>

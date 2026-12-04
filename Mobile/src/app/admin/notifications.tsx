@@ -29,7 +29,7 @@ export default function AdminNotifications() {
   return (
     <PageList
       area="admin"
-      title={t("mobile.admin.notifications.title", "Admin alerts 🔔")}
+      title={t("mobile.admin.notifications.title", "Admin alerts")}
       subtitle={bell.data ? t("mobile.admin.notifications.subtitle", "{count} unread · latest 20", { count: t.number(bell.data.unread) }) : undefined}
       action={bell.data?.unread ? { label: t("mobile.admin.notifications.markAllRead", "Mark all read"), icon: "done-all", onPress: () => read.mutate({ all: true }) } : undefined}
       data={items}
@@ -58,7 +58,7 @@ export default function AdminNotifications() {
             <View style={{ flex: 1, gap: 2 }}>
               <AppText style={{ fontWeight: n.readAt ? "500" : "700" }}>{n.title}</AppText>
               {n.message ? (
-                <AppText variant="caption" tone="muted" numberOfLines={2}>
+                <AppText variant="caption" tone="muted">
                   {n.message}
                 </AppText>
               ) : null}

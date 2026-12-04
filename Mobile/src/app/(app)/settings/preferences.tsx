@@ -36,16 +36,16 @@ export default function PreferencesScreen() {
         ...(s && (s.countryId ?? "") !== countryId ? { countryId: countryId || null } : {}),
         ...(s && s.anonymousByDefault !== anonymous ? { anonymousByDefault: anonymous } : {}),
       },
-      { onSuccess: () => toast(t("mobile.settings.preferencesSaved", "Preferences saved ✨"), "success"), onError: (e) => toast(errorMessage(e), "error") },
+      { onSuccess: () => toast(t("mobile.settings.preferencesSaved", "Preferences saved"), "success"), onError: (e) => toast(errorMessage(e), "error") },
     );
 
   return (
     <Page
       area="social"
-      title={t("mobile.settings.preferencesTitle", "Preferences 🎛️")}
+      title={t("mobile.settings.preferencesTitle", "Preferences")}
       subtitle={t("mobile.settings.preferencesSubtitle", "How you show up in the community.")}
       footer={
-        <StickyBar status={changed ? t("mobile.settings.readyToSave", "Ready to save ✨") : t("mobile.settings.noChanges", "No changes yet")} statusTone={changed ? "success" : "muted"}>
+        <StickyBar status={changed ? t("mobile.settings.readyToSave", "Ready to save") : t("mobile.settings.noChanges", "No changes yet")} statusTone={changed ? "success" : "muted"}>
           <GradientButton title={t("mobile.settings.savePreferences", "Save preferences")} loadingTitle={t("mobile.settings.saving", "Saving…")} loading={save.isPending} disabled={!changed} gradient={[a.strong, a.deep]} onPress={submit} />
         </StickyBar>
       }

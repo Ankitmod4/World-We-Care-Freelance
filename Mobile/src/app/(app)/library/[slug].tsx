@@ -27,13 +27,13 @@ function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTot
           end={{ x: 1, y: 1 }}
           style={{ width: 64, height: 64, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" }}
         >
-          <Emoji size={32}>
+          <Emoji size={32} color={colors.onHero}>
             {emoji}
           </Emoji>
         </LinearGradient>
         <View style={{ flex: 1, gap: spacing.xxs }}>
           {theme.tagline ? (
-            <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: "600", color: a.text }} numberOfLines={3}>
+            <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: "600", color: a.text }}>
               {theme.tagline}
             </AppText>
           ) : null}
@@ -67,7 +67,7 @@ export default function LibraryThemeScreen() {
 
   if (!theme.data) {
     return (
-      <Page area="library" title={t("mobile.library.title", "Video library 🎬")} back>
+      <Page area="library" title={t("mobile.library.title", "Video library")} back>
         {theme.isPending ? (
           <LoadingView />
         ) : isApiError(theme.error) && theme.error.status === 404 ? (
@@ -90,7 +90,7 @@ export default function LibraryThemeScreen() {
   return (
     <PageList
       area="library"
-      title={`${th.name} ${th.emoji ?? a.emoji}`}
+      title={th.name}
       back
       intro={<ThemeIntro theme={th} clipTotal={clips.total} />}
       data={clips.clips}

@@ -104,7 +104,7 @@ export default function SignupScreen() {
 
   return (
     <AuthShell
-      title={t("mobile.auth.signupTitle", "Create your account 🌱")}
+      title={t("mobile.auth.signupTitle", "Create your account")}
       subtitle={t("mobile.auth.signupSubtitle", "Join a community that shows up for each other.")}
       onBack={goBack}
       compactHero

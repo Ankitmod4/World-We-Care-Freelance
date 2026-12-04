@@ -44,19 +44,19 @@ function sharePetition(p: C.PetitionDetail) {
 /** Celebratory line under the progress bar. */
 function progressCopy(t: TFunction, p: C.PetitionDetail): string {
   const n = p.signatureCount;
-  if (p.goal && n >= p.goal) return t("mobile.petitions.progressGoalReached", "Goal reached! Every extra voice still helps 🎉");
+  if (p.goal && n >= p.goal) return t("mobile.petitions.progressGoalReached", "Goal reached! Every extra voice still helps");
   if (p.hasSigned)
     return n > 1
-      ? t.plural("mobile.petitions.progressYouAndOthers", n - 1, { one: "You and {count} other have signed 💛", other: "You and {count} others have signed 💛" })
-      : t("mobile.petitions.progressFirstSigner", "You were the first to sign 💛");
-  if (n === 0) return t("mobile.petitions.progressBeFirst", "Be the first to sign ✍️");
+      ? t.plural("mobile.petitions.progressYouAndOthers", n - 1, { one: "You and {count} other have signed", other: "You and {count} others have signed" })
+      : t("mobile.petitions.progressFirstSigner", "You were the first to sign");
+  if (n === 0) return t("mobile.petitions.progressBeFirst", "Be the first to sign");
   if (p.goal) {
     const left = p.goal - n;
     return n / p.goal >= 0.75
-      ? t("mobile.petitions.progressAlmost", "Almost there — just {count} more to go! 🔥", { count: t.number(left) })
-      : t.plural("mobile.petitions.progressToGoal", left, { one: "{count} more signature to reach the goal 🌱", other: "{count} more signatures to reach the goal 🌱" });
+      ? t("mobile.petitions.progressAlmost", "Almost there — just {count} more to go!", { count: t.number(left) })
+      : t.plural("mobile.petitions.progressToGoal", left, { one: "{count} more signature to reach the goal", other: "{count} more signatures to reach the goal" });
   }
-  return t.plural("mobile.petitions.progressSoFar", n, { one: "{count} person has signed so far 🙌", other: "{count} people have signed so far 🙌" });
+  return t.plural("mobile.petitions.progressSoFar", n, { one: "{count} person has signed so far", other: "{count} people have signed so far" });
 }
 
 function Banner({ icon, color, title, message }: { icon: "hourglass-top" | "error-outline" | "lock-outline" | "event-busy"; color: string; title: string; message?: string }) {
@@ -87,7 +87,7 @@ function SignPanel({ petition: p, onSend, busy }: { petition: C.PetitionDetail; 
   }
   return (
     <Card color={a.color} tinted padding={spacing.lg}>
-      <AppText variant="cardTitle">{t("mobile.petitions.addYourName", "Add your name ✍️")}</AppText>
+      <AppText variant="cardTitle">{t("mobile.petitions.addYourName", "Add your name")}</AppText>
       <TextField
         label={t("mobile.petitions.signCommentLabel", "Why are you signing? (optional)")}
         value={comment}
@@ -137,7 +137,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         old ? { ...old, petition: { ...old.petition, hasSigned: r.signed, signatureCount: r.signatureCount } } : old,
       );
       const tt = getT();
-      toast(r.signed ? tt("mobile.petitions.signed", "Signed — thank you for adding your voice! ✍️") : tt("mobile.petitions.withdrawn", "Your signature was withdrawn."), "success");
+      toast(r.signed ? tt("mobile.petitions.signed", "Signed — thank you for adding your voice!") : tt("mobile.petitions.withdrawn", "Your signature was withdrawn."), "success");
       invalidate();
     },
     onError: (err) => {
@@ -196,8 +196,8 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
   return (
     <Page
       area="petitions"
-      title={t("mobile.petitions.detailTitle", "Petition 📜")}
-      subtitle={p.category ? `${p.category.emoji ? `${p.category.emoji} ` : ""}${p.category.name}` : undefined}
+      title={t("mobile.petitions.detailTitle", "Petition")}
+      subtitle={p.category ? `${p.category.name}` : undefined}
       back
       right={visible ? <IconButton icon="share" label={t("mobile.petitions.shareThis", "Share this petition")} tone="glass" onPress={() => sharePetition(p)} /> : undefined}
       refreshing={refreshing}
@@ -207,7 +207,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         <Banner
           icon="hourglass-top"
           color={statusColors.warning}
-          title={t("mobile.petitions.bannerPendingTitle", "In review ⏳")}
+          title={t("mobile.petitions.bannerPendingTitle", "In review")}
           message={t("mobile.petitions.bannerPendingMessage", "A moderator will look at it soon. Only you can see it until it's approved — we'll send you a notification.")}
         />
       ) : null}
@@ -297,7 +297,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         </AppText>
         {p.open && p.closesAt ? (
           <AppText variant="caption" tone="muted">
-            {t("mobile.petitions.closesOn", "⏳ {state} · closes {date}", { state: state.label, date: longDate(p.closesAt) })}
+            {t("mobile.petitions.closesOn", "{state} · closes {date}", { state: state.label, date: longDate(p.closesAt) })}
           </AppText>
         ) : null}
 
@@ -305,7 +305,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
           <View style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(statusColors.success, "1F") }}>
               <Icon name="check-circle" size={22} color={statusText.success} />
-              <AppText style={{ flex: 1, fontWeight: "700", color: statusText.success }}>{t("mobile.petitions.youSigned", "You signed ✓")}</AppText>
+              <AppText style={{ flex: 1, fontWeight: "700", color: statusText.success }}>{t("mobile.petitions.youSigned", "You signed")}</AppText>
             </View>
             <Button title={t("mobile.petitions.withdrawMine", "Withdraw my signature")} icon="undo" variant="ghost" color={colors.textMuted} loading={sign.isPending} onPress={() => void withdraw()} />
           </View>
@@ -327,7 +327,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
 
       {p.isMine && p.status === "APPROVED" ? (
         <Card color={a.color} tinted padding={spacing.lg}>
-          <AppText variant="cardTitle">{t("mobile.petitions.ownerTitle", "Your petition 🛠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.petitions.ownerTitle", "Your petition")}</AppText>
           <AppText variant="caption" tone="muted">
             {t("mobile.petitions.ownerHint", "Closing stops new signatures for good. Everything collected so far stays on the page.")}
           </AppText>
@@ -338,13 +338,13 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
       ) : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title={t("mobile.petitions.whyItMatters", "Why it matters 💬")} />
+        <SectionHeader emoji="💬" title={t("mobile.petitions.whyItMatters", "Why it matters")} />
         <Markdown text={p.body} color={a.text} />
       </View>
 
       {visible ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title={t("mobile.petitions.recentSigners", "Recent signers ✍️")} />
+          <SectionHeader emoji="✍️" title={t("mobile.petitions.recentSigners", "Recent signers")} />
           {data.signatures.length === 0 ? (
             <AppText tone="muted">
               {p.signatureCount > 0 ? t("mobile.petitions.allAnonymous", "Everyone so far signed anonymously.") : t("mobile.petitions.noSigners", "No one has signed yet — you could be first.")}
@@ -390,7 +390,7 @@ export default function PetitionDetailScreen() {
   if (q.isPending) return <LoadingView />;
   if (!q.data) {
     return (
-      <Page area="petitions" title={t("mobile.petitions.detailTitle", "Petition 📜")} back>
+      <Page area="petitions" title={t("mobile.petitions.detailTitle", "Petition")} back>
         {isApiError(q.error) && q.error.status === 404 ? (
           <EmptyState
             emoji="📜"

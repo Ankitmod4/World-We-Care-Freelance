@@ -3,7 +3,7 @@
  * narrow rail card used for "Related".
  */
 import { memo, useCallback } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/api";
@@ -89,7 +89,7 @@ export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress 
       accessibilityHint={t("mobile.content.opensArticle", "Opens the article")}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
-      <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={1} rounded={radius.xl} alt={article.coverAlt}>
+      <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={null} rounded={radius.xl} alt={article.coverAlt} style={{ minHeight: 328, justifyContent: "flex-end" }}>
         <LinearGradient
           colors={["transparent", colors.scrim]}
           locations={[0.25, 1]}
@@ -99,10 +99,11 @@ export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress 
         <View style={{ position: "absolute", top: spacing.md, left: spacing.md, paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.onHero }}>
           {/* The pill is always white, so the light-scheme gold is the readable one. */}
           <AppText variant="pill" style={{ color: statusText.light.gold }}>
-            {t("mobile.content.featured", "★ Featured")}
+            {t("mobile.content.featured", "Featured")}
           </AppText>
         </View>
-        <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm }}>
+        {/* In normal flow, so a long title makes the card taller instead of being cut off. */}
+        <View style={{ padding: spacing.lg, paddingTop: spacing.xxxl + spacing.md, gap: spacing.sm }}>
           {article.category ? (
             <View style={{ alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: a.strong }}>
               <AppText variant="pill" style={{ color: colors.onHero }}>
@@ -114,13 +115,13 @@ export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress 
             {article.title}
           </AppText>
           {article.excerpt ? (
-            <AppText style={{ color: colors.onHeroMuted }} numberOfLines={2}>
+            <AppText style={{ color: colors.onHeroMuted }}>
               {article.excerpt}
             </AppText>
           ) : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
             <Avatar uri={article.authorAvatarSnapshot} name={article.authorNameSnapshot ?? "World We Care"} size={26} color={a.color} />
-            <AppText variant="caption" style={{ color: colors.onHero, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+            <AppText variant="caption" style={{ color: colors.onHero, fontWeight: "700", flexShrink: 1 }}>
               {article.authorNameSnapshot ?? "World We Care"}
             </AppText>
             {article.readMinutes ? (
@@ -142,17 +143,18 @@ export const ArticleCard = memo(function ArticleCard({ article, onPress }: { art
   const t = useT();
   const a = useArea("articles");
   const meta = metaLine(t, article);
+  const { width, fontScale } = useWindowDimensions();
   return (
     <Card onPress={onPress} accessibilityLabel={spokenLabel(t, article)} color={a.color}>
       <View style={{ flexDirection: "row", gap: spacing.md }}>
-        <Cover uri={article.coverUrl} emoji={EMOJI} palette={{ color: a.second, deep: a.deep }} size={96} rounded={radius.md} alt={article.coverAlt} />
+        <Cover uri={article.coverUrl} emoji={EMOJI} palette={{ color: a.second, deep: a.deep }} size={width / fontScale < 320 ? 64 : 96} rounded={radius.md} alt={article.coverAlt} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           {article.category ? <StatusPill label={article.category.name} color={a.text} /> : null}
-          <AppText variant="cardTitle" numberOfLines={2}>
+          <AppText variant="cardTitle">
             {article.title}
           </AppText>
           {article.excerpt ? (
-            <AppText variant="caption" tone="muted" numberOfLines={2}>
+            <AppText variant="caption" tone="muted">
               {article.excerpt}
             </AppText>
           ) : null}
@@ -160,7 +162,7 @@ export const ArticleCard = memo(function ArticleCard({ article, onPress }: { art
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Avatar uri={article.authorAvatarSnapshot} name={article.authorNameSnapshot ?? "World We Care"} size={22} color={a.color} />
-        <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+        <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
           <AppText variant="caption" style={{ fontWeight: "700", color: colors.text }}>
             {article.authorNameSnapshot ?? "World We Care"}
           </AppText>
@@ -195,7 +197,7 @@ export const ArticleRailCard = memo(function ArticleRailCard({ article, onPress,
           </View>
         ) : null}
       </Cover>
-      <AppText variant="cardTitle" numberOfLines={2}>
+      <AppText variant="cardTitle">
         {article.title}
       </AppText>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
@@ -241,15 +243,15 @@ export const ArticleCategoryTile = memo(function ArticleCategoryTile({ tile, onP
       <Emoji size="lg">
         {tile.emoji ?? EMOJI}
       </Emoji>
-      <AppText variant="cardTitle" numberOfLines={1}>
+      <AppText variant="cardTitle">
         {tile.name}
       </AppText>
       {tile.description ? (
-        <AppText variant="caption" tone="muted" numberOfLines={2}>
+        <AppText variant="caption" tone="muted">
           {tile.description}
         </AppText>
       ) : null}
-      <AppText variant="caption" style={{ marginTop: "auto", color: colors.textMuted }} numberOfLines={1}>
+      <AppText variant="caption" style={{ marginTop: "auto", color: colors.textMuted }}>
         <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
           {count}
         </AppText>

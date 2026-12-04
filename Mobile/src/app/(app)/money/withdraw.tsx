@@ -57,11 +57,11 @@ function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: 
     >
       <Emoji size="md">{meta.emoji}</Emoji>
       <View style={{ flex: 1 }}>
-        <AppText variant="label" numberOfLines={1}>
+        <AppText variant="label">
           {m.label ?? m.typeLabel}
           {m.isDefault ? t("mobile.money.defaultSuffix", " · Default") : ""}
         </AppText>
-        <AppText variant="caption" tone={m.readable ? "muted" : "danger"} numberOfLines={1}>
+        <AppText variant="caption" tone={m.readable ? "muted" : "danger"}>
           {m.readable ? m.displayHint : t("mobile.money.methodUnreadableShort", "Can't be read — remove and add it again")}
         </AppText>
       </View>
@@ -92,7 +92,7 @@ export default function WithdrawScreen() {
   if (q.isPending) return <LoadingView />;
   if (!q.data) {
     return (
-      <Page area="money" title={t("mobile.money.withdrawTitle", "Withdraw 💸")} back>
+      <Page area="money" title={t("mobile.money.withdrawTitle", "Withdraw")} back>
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       </Page>
     );
@@ -143,7 +143,7 @@ export default function WithdrawScreen() {
       {
         onSuccess: () => {
           setAmount("");
-          toast(t("mobile.money.withdrawRequested", "Withdrawal requested 💚 We'll let you know when it's sent."), "success");
+          toast(t("mobile.money.withdrawRequested", "Withdrawal requested. We'll let you know when it's sent."), "success");
         },
         onError: (err) => setServerError(errorMessage(err)),
       },
@@ -164,7 +164,7 @@ export default function WithdrawScreen() {
   return (
     <Page
       area="money"
-      title={t("mobile.money.withdrawTitle", "Withdraw 💸")}
+      title={t("mobile.money.withdrawTitle", "Withdraw")}
       subtitle={t("mobile.money.withdrawSubtitle", "Move donations you've received to your own account.")}
       back
       refreshing={q.isRefetching}
@@ -178,7 +178,7 @@ export default function WithdrawScreen() {
       {!limits.enabled ? (
         <Card color={statusColors.warning} tinted>
           <AppText variant="cardTitle" accessibilityRole="alert">
-            {t("mobile.money.payoutsPaused", "Payouts are paused ⏸️")}
+            {t("mobile.money.payoutsPaused", "Payouts are paused")}
           </AppText>
           <AppText tone="muted">{t("mobile.money.payoutsPausedMessage", "Withdrawals aren't switched on at the moment. Your balance is safe and will be here when they are.")}</AppText>
         </Card>
@@ -213,7 +213,7 @@ export default function WithdrawScreen() {
         <>
           <FormSection
             step={1}
-            title={t("mobile.money.howMuch", "How much? 💸")}
+            title={t("mobile.money.howMuch", "How much?")}
             hint={t("mobile.money.amountRange", "Between {min} and {max}.", { min: money(limits.minCents, cur), max: money(balance.availableCents, cur) })}
             color={a.strong}
           >
@@ -244,7 +244,7 @@ export default function WithdrawScreen() {
             />
           </FormSection>
 
-          <FormSection step={2} title={t("mobile.money.payTo", "Pay to 🏦")} color={a.strong}>
+          <FormSection step={2} title={t("mobile.money.payTo", "Pay to")} color={a.strong}>
             <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
               {q.data.methods.map((m) => (
                 <MethodOption key={m.id} m={m} selected={m.id === methodId} onPress={() => setMethodId(m.id)} />
@@ -254,7 +254,7 @@ export default function WithdrawScreen() {
           </FormSection>
 
           <Card color={a.second} tinted padding={spacing.lg}>
-            <AppText variant="cardTitle">{t("mobile.money.breakdown", "Breakdown 🧾")}</AppText>
+            <AppText variant="cardTitle">{t("mobile.money.breakdown", "Breakdown")}</AppText>
             {[
               [t("mobile.money.withdrawal", "Withdrawal"), money(cents ?? 0, cur)],
               [t("mobile.money.feeWithPercent", "Fee ({percent})", { percent: percentFromBp(limits.feeBasisPoints) }), `−${money(feeCents, cur)}`],
@@ -272,8 +272,8 @@ export default function WithdrawScreen() {
             </View>
             <AppText variant="caption" tone="muted">
               {t.plural("mobile.money.holdNote", limits.holdDays, {
-                one: "⏳ New gifts are held for {count} day before they can be withdrawn. Our team reviews each request and sends it by hand.",
-                other: "⏳ New gifts are held for {count} days before they can be withdrawn. Our team reviews each request and sends it by hand.",
+                one: "New gifts are held for {count} day before they can be withdrawn. Our team reviews each request and sends it by hand.",
+                other: "New gifts are held for {count} days before they can be withdrawn. Our team reviews each request and sends it by hand.",
               })}
             </AppText>
           </Card>
@@ -297,7 +297,7 @@ export default function WithdrawScreen() {
       )}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title={t("mobile.money.yourRequests", "Your requests 📨")} />
+        <SectionHeader emoji="📨" title={t("mobile.money.yourRequests", "Your requests")} />
         {payouts.length ? (
           payouts.map((p) => <PayoutRowItem key={p.id} row={p} onCancel={(r) => void onCancel(r)} cancelling={cancel.isPending && cancel.variables === p.id} />)
         ) : (

@@ -153,11 +153,11 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
       {replyTo ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: spacing.sm, borderLeftWidth: 3, borderLeftColor: a.color, backgroundColor: alpha(a.color, "12"), borderRadius: radius.sm }}>
           <View style={{ flex: 1, paddingVertical: spacing.xs }}>
-            <AppText variant="caption" style={{ fontWeight: "700", color: a.text }} numberOfLines={1}>
+            <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
               {t("mobile.chat.replyingTo", "Replying to {name}", { name: displayName(replyTo) })}
             </AppText>
             <AppText variant="caption" tone="muted" numberOfLines={1}>
-              {replyTo.body || t("mobile.chat.photoPreview", "📷 Photo")}
+              {replyTo.body || t("mobile.chat.photoPreview", "Photo")}
             </AppText>
           </View>
           <Pressable onPress={onCancelReply} accessibilityRole="button" accessibilityLabel={t("mobile.chat.cancelReply", "Cancel reply")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
@@ -265,11 +265,11 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xs }}>
           <AppText variant="caption" tone="muted" style={{ flex: 1 }} accessibilityLiveRegion="polite">
             {[
-              anon ? t("mobile.chat.anonHidden", "🕶️ Your name and photo are hidden") : null,
+              anon ? t("mobile.chat.anonHidden", "Your name and photo are hidden") : null,
               slow
                 ? wait
-                  ? t("mobile.chat.slowModeWait", "🐢 Slow mode — wait {seconds}s", { seconds: t.number(wait) })
-                  : t("mobile.chat.slowModeEvery", "🐢 Slow mode: one message every {seconds}s", { seconds: t.number(room.slowModeSeconds) })
+                  ? t("mobile.chat.slowModeWait", "Slow mode — wait {seconds}s", { seconds: t.number(wait) })
+                  : t("mobile.chat.slowModeEvery", "Slow mode: one message every {seconds}s", { seconds: t.number(room.slowModeSeconds) })
                 : null,
             ]
               .filter(Boolean)

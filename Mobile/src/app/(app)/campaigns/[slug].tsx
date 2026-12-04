@@ -54,11 +54,11 @@ function LinkRow({ icon, color, title, sub, onPress, label }: { icon: IconName; 
         <Icon name={icon} size={20} color={color} />
       </View>
       <View style={{ flex: 1 }}>
-        <AppText variant="label" numberOfLines={2}>
+        <AppText variant="label">
           {title}
         </AppText>
         {sub ? (
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
+          <AppText variant="caption" tone="muted">
             {sub}
           </AppText>
         ) : null}
@@ -101,8 +101,8 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   return (
     <Page
       area="campaigns"
-      title={t("mobile.campaigns.detailTitle", "Campaign 📣")}
-      subtitle={c.category ? `${c.category.emoji ? `${c.category.emoji} ` : ""}${c.category.name}` : undefined}
+      title={t("mobile.campaigns.detailTitle", "Campaign")}
+      subtitle={c.category ? `${c.category.name}` : undefined}
       back
       right={published ? <IconButton icon="share" label={t("mobile.campaigns.shareThis", "Share this campaign")} tone="glass" onPress={() => shareCampaign(c)} /> : undefined}
       refreshing={refreshing}
@@ -113,7 +113,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
             <Icon name="hourglass-top" size={20} color={statusText.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              {t("mobile.campaigns.bannerPendingTitle", "In review ⏳")}
+              {t("mobile.campaigns.bannerPendingTitle", "In review")}
             </AppText>
           </View>
           <AppText tone="muted">
@@ -198,13 +198,13 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
                 {support.on
                   ? support.count > 1
                     ? t.plural("mobile.campaigns.youAndOthers", support.count - 1, { one: "You and {count} other support this", other: "You and {count} others support this" }, { count: compact(support.count - 1) })
-                    : t("mobile.campaigns.firstSupporter", "You're the first supporter 🎉")
+                    : t("mobile.campaigns.firstSupporter", "You're the first supporter")
                   : t.plural("mobile.campaigns.supporterWord", support.count, { one: "supporter", other: "supporters" })}
               </AppText>
             </View>
           </View>
           <GradientButton
-            title={support.on ? t("mobile.campaigns.supportingPill", "Supporting ✓") : t("mobile.campaigns.iSupport", "I support this")}
+            title={support.on ? t("mobile.campaigns.supportingPill", "Supporting") : t("mobile.campaigns.iSupport", "I support this")}
             icon={support.on ? "favorite" : "favorite-border"}
             gradient={support.on ? [areas.progress.strong, areas.progress.deep] : [a.strong, a.deep]}
             onPress={() => void support.toggle()}
@@ -217,14 +217,14 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
             <Button title={c.callToAction?.trim() || t("mobile.campaigns.takeAction", "Take action")} icon="open-in-new" variant="secondary" color={a.color} textColor={a.text} onPress={() => openCta(ctaUrl)} />
           ) : c.callToAction ? (
             <AppText variant="label" style={{ color: a.text }}>
-              👉 {c.callToAction}
+              {c.callToAction}
             </AppText>
           ) : null}
         </Card>
       ) : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title={t("mobile.campaigns.storyHeading", "The story 📖")} />
+        <SectionHeader emoji="📖" title={t("mobile.campaigns.storyHeading", "The story")} />
         <Markdown text={c.body} color={a.text} />
       </View>
 
@@ -232,7 +232,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       {c.petition ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.campaigns.signPetition", "Sign the petition ✍️")} />
+          <SectionHeader emoji="✍️" title={t("mobile.campaigns.signPetition", "Sign the petition")} />
           <LinkRow
             icon="draw"
             color={areas.petitions.strong}
@@ -246,7 +246,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       {c.articles.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.campaigns.readHeading", "Read 📰")} />
+          <SectionHeader emoji="📰" title={t("mobile.campaigns.readHeading", "Read")} />
           {c.articles.map((x) => (
             <LinkRow
               key={x.id}
@@ -261,7 +261,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       {c.events.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.campaigns.joinHeading", "Join 📅")} />
+          <SectionHeader emoji="📅" title={t("mobile.campaigns.joinHeading", "Join")} />
           {c.events.map((x) => (
             <LinkRow
               key={x.id}
@@ -278,7 +278,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       {c.room ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.campaigns.talkHeading", "Talk about it 💬")} />
+          <SectionHeader emoji="💬" title={t("mobile.campaigns.talkHeading", "Talk about it")} />
           <LinkRow
             icon="forum"
             color={areas.social.strong}
@@ -304,7 +304,7 @@ export default function CampaignDetailScreen() {
   if (q.isPending) return <LoadingView />;
   if (!q.data) {
     return (
-      <Page area="campaigns" title={t("mobile.campaigns.detailTitle", "Campaign 📣")} back>
+      <Page area="campaigns" title={t("mobile.campaigns.detailTitle", "Campaign")} back>
         {isApiError(q.error) && q.error.status === 404 ? (
           <EmptyState
             emoji="📣"

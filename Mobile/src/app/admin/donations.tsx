@@ -95,11 +95,11 @@ export default function Donations() {
     <>
     <PageList
       area="campaigns"
-      title={t("mobile.admin.donations.title", "Donations 💝")}
+      title={t("mobile.admin.donations.title", "Donations")}
       subtitle={t("mobile.admin.donations.subtitle", "Read-only ledger (owners & admins)")}
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.donations.searchLabel", "Search donations")} placeholder={t("mobile.admin.donations.searchPlaceholder", "Search donor, recipient or cause")} />
+          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.donations.searchLabel", "Search donations")} placeholder={t("mobile.admin.donations.searchPlaceholder", "Search name or cause")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {(["SUCCEEDED", "PENDING", "REFUNDED", "DISPUTED", "FAILED", "ALL"] as const).map((s) => (
               <Chip key={s} label={s === "ALL" ? t("mobile.admin.donations.filterAll", "All") : humanize(s)} count={s !== "ALL" ? tot?.byStatus[s]?.count : undefined} color={a.color} activeColor={a.strong} textColor={a.text} active={status === s} onPress={() => setStatus(s)} />

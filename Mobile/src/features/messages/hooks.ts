@@ -430,7 +430,7 @@ export function useAcceptDm(userId: string) {
       }
       return { lists, head };
     },
-    onSuccess: () => toast(getT()("mobile.messages.requestAccepted", "Request accepted — it's in your chats now 💬"), "success"),
+    onSuccess: () => toast(getT()("mobile.messages.requestAccepted", "Request accepted — it's in your chats now"), "success"),
     onError: (err, _vars, ctx) => {
       if (ctx) {
         restoreLists(qc, ctx.lists);

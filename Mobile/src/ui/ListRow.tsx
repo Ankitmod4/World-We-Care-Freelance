@@ -43,11 +43,11 @@ export function ListRow({ title, subtitle, icon, leading, color, trailing, onPre
           </View>
         ) : null)}
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText style={{ fontWeight: "600", color: destructive ? colors.danger : colors.text }} numberOfLines={1}>
+        <AppText style={{ fontWeight: "600", color: destructive ? colors.danger : colors.text }}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" tone="muted" numberOfLines={2}>
+          <AppText variant="caption" tone="muted">
             {subtitle}
           </AppText>
         ) : null}

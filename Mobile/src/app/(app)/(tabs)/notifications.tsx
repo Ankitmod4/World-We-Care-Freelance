@@ -62,7 +62,7 @@ const NotificationRow = memo(function NotificationRow({
       <View style={{ flex: 1, gap: 2 }}>
         <AppText style={{ fontWeight: n.isRead ? "500" : "700" }}>{n.title}</AppText>
         {n.body ? (
-          <AppText variant="caption" tone="muted" numberOfLines={2}>
+          <AppText variant="caption" tone="muted">
             {n.body}
           </AppText>
         ) : null}
@@ -115,7 +115,7 @@ export default function NotificationsScreen() {
 
   const markAll = () =>
     markRead.mutate(undefined, {
-      onSuccess: () => toast(t("mobile.notifications.allCaughtUpToast", "All caught up ✨"), "success"),
+      onSuccess: () => toast(t("mobile.notifications.allCaughtUpToast", "All caught up"), "success"),
       onError: (e) => toast(errorMessage(e), "error"),
     });
 
@@ -128,7 +128,7 @@ export default function NotificationsScreen() {
   return (
     <PageList<Row>
       area="notifications"
-      title={t("mobile.notifications.title", "Alerts 🔔")}
+      title={t("mobile.notifications.title", "Alerts")}
       subtitle={subtitle}
       back={false}
       action={inbox.unread > 0 ? { label: t("mobile.notifications.markAllRead", "Mark all read"), icon: "done-all", onPress: markAll } : undefined}

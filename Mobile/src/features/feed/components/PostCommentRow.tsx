@@ -69,7 +69,7 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
       <View style={{ flex: 1, gap: spacing.xs }}>
         <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, borderTopLeftRadius: radius.sm, padding: spacing.md, gap: spacing.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
+            <AppText variant="label" style={{ flexShrink: 1 }}>
               {name}
             </AppText>
             <AppText variant="caption" tone="muted">

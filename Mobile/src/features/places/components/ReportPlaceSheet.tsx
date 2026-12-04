@@ -44,8 +44,8 @@ export function ReportPlaceSheet({ visible, placeId, placeName, onClose }: Repor
       const r = await placesApi.report(placeId, { kind, notes: notes.trim() ? notes.trim().slice(0, NOTES_MAX) : null });
       toast(
         r.updated
-          ? t("mobile.places.reportUpdated", "Thanks — we've updated your earlier report. 🙏")
-          : t("mobile.places.reportSent", "Thanks — a moderator will check this listing. 🙏"),
+          ? t("mobile.places.reportUpdated", "Thanks — we've updated your earlier report.")
+          : t("mobile.places.reportSent", "Thanks — a moderator will check this listing."),
         "success",
       );
       close();
@@ -64,7 +64,7 @@ export function ReportPlaceSheet({ visible, placeId, placeName, onClose }: Repor
           <Emoji size={22}>🚩</Emoji>
           <View style={{ flex: 1 }}>
             <AppText variant="section">{t("mobile.places.reportTitle", "Report a problem")}</AppText>
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
+            <AppText variant="caption" tone="muted">
               {placeName}
             </AppText>
           </View>
@@ -98,9 +98,9 @@ export function ReportPlaceSheet({ visible, placeId, placeName, onClose }: Repor
                   }}
                 >
                   <Icon name={on ? "radio-button-checked" : "radio-button-unchecked"} size={20} color={on ? a.text : colors.textMuted} />
-                  <AppText accessibilityElementsHidden importantForAccessibility="no">
+                  <Emoji size={18} color={on ? a.text : colors.textMuted}>
                     {k.emoji}
-                  </AppText>
+                  </Emoji>
                   <AppText variant="label" style={{ flex: 1 }}>
                     {label}
                   </AppText>

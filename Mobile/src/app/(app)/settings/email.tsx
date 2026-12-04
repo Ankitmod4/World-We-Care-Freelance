@@ -33,7 +33,7 @@ export default function ChangeEmailScreen() {
       {
         onSuccess: (r) => {
           reset();
-          toast(t("mobile.settings.emailCheckLink", "Check {email} for a link 📬", { email: r.pendingEmail }), "success");
+          toast(t("mobile.settings.emailCheckLink", "Check {email} for a link", { email: r.pendingEmail }), "success");
         },
       },
     ),
@@ -50,7 +50,7 @@ export default function ChangeEmailScreen() {
   };
 
   return (
-    <Page area="profile" title={t("mobile.settings.emailTitle", "Email ✉️")} subtitle={t("mobile.settings.emailSubtitle", "Where we send links and receipts.")}>
+    <Page area="profile" title={t("mobile.settings.emailTitle", "Email")} subtitle={t("mobile.settings.emailSubtitle", "Where we send links and receipts.")}>
       {settings.isError && !s ? (
         <ErrorView error={settings.error} onRetry={() => settings.refetch()} />
       ) : !s ? (

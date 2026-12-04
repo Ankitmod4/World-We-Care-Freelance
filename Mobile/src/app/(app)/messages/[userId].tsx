@@ -243,7 +243,7 @@ export default function DmThreadScreen() {
             <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} />
           ) : !dm.query.hasNextPage && dm.messages.length > 0 ? (
             <AppText variant="caption" tone="subtle" align="center" style={{ marginVertical: spacing.lg }}>
-              {t("mobile.messages.beginning", "This is the beginning of your chat with {name} ✨", { name })}
+              {t("mobile.messages.beginning", "This is the beginning of your chat with {name}", { name })}
             </AppText>
           ) : undefined
         }
@@ -301,10 +301,10 @@ function ThreadHeader({ userId, name, avatar, typing }: { userId: string; name: 
         >
           <Avatar uri={avatar} name={name} size={40} color={a.color} ringColor={alpha(a.color, "88")} />
           <View style={{ flex: 1 }}>
-            <AppText style={[typography.section]} numberOfLines={1} accessibilityRole="header">
-              {name} 💬
+            <AppText style={[typography.section]} accessibilityRole="header">
+              {name}
             </AppText>
-            <AppText variant="caption" numberOfLines={1} style={{ color: typing ? a.text : colors.textMuted, fontWeight: typing ? "700" : "400" }}>
+            <AppText variant="caption" style={{ color: typing ? a.text : colors.textMuted, fontWeight: typing ? "700" : "400" }}>
               {typing ? t("mobile.messages.typingShort", "typing…") : t("mobile.messages.tapProfile", "Tap to view profile")}
             </AppText>
           </View>

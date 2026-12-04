@@ -38,7 +38,7 @@ export default function LiveHomeScreen() {
     <PageList
       key={`cols-${cols}`}
       area="live"
-      title={t("mobile.live.homeTitle", "Live now 🎥")}
+      title={t("mobile.live.homeTitle", "Live now")}
       subtitle={
         streams.length
           ? t.plural("mobile.live.homeSubtitle", streams.length, { one: "{count} live · {viewers} watching", other: "{count} live · {viewers} watching" }, { viewers: t.number(totalViewers) })
@@ -59,7 +59,7 @@ export default function LiveHomeScreen() {
                   <AppText variant="label" style={{ color: a.text }}>
                     {active.status === "LIVE" ? t("mobile.live.youreLiveNow", "You're live right now") : t("mobile.live.streamReady", "Your stream is ready")}
                   </AppText>
-                  <AppText variant="caption" tone="muted" numberOfLines={1}>
+                  <AppText variant="caption" tone="muted">
                     {t("mobile.live.openStudioLine", "{title} · Open the studio ›", { title: active.title })}
                   </AppText>
                 </View>

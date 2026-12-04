@@ -26,7 +26,7 @@ export default function MyPetitionsScreen() {
   return (
     <PageList
       area="petitions"
-      title={t("mobile.petitions.mineTitle", "My petitions 🗂️")}
+      title={t("mobile.petitions.mineTitle", "My petitions")}
       subtitle={t("mobile.petitions.mineSubtitle", "Everything you've started, in every status.")}
       back
       action={{ label: t("mobile.petitions.start", "Start"), icon: "add", onPress: () => router.push("/petitions/new") }}

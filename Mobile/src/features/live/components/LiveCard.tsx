@@ -101,12 +101,12 @@ export function LiveCard({ stream, onPress, footer, showStatus }: LiveCardProps)
           <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
             <Avatar uri={stream.ownerAvatar} name={stream.ownerName} size={36} ringColor={stream.status === "LIVE" ? a.strong : undefined} />
             <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="cardTitle" numberOfLines={2}>
+              <AppText variant="cardTitle">
                 {stream.title}
               </AppText>
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
+              <AppText variant="caption" tone="muted">
                 {stream.ownerName}
-                {stream.category ? ` · ${stream.category.emoji ? `${stream.category.emoji} ` : ""}${stream.category.name}` : ""}
+                {stream.category ? ` · ${stream.category.name}` : ""}
               </AppText>
             </View>
           </View>
@@ -121,7 +121,7 @@ export function LiveCard({ stream, onPress, footer, showStatus }: LiveCardProps)
             </View>
           ) : null}
           {stream.summary && !showStatus ? (
-            <AppText variant="caption" tone="muted" numberOfLines={2}>
+            <AppText variant="caption" tone="muted">
               {stream.summary}
             </AppText>
           ) : null}

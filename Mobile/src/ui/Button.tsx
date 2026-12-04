@@ -86,6 +86,7 @@ export function Button({
           borderWidth: variant === "secondary" || variant === "danger" ? 1.5 : 0,
           borderRadius: small ? radius.pill : radius.lg,
           paddingHorizontal: small ? spacing.md : spacing.lg,
+          paddingVertical: spacing.xs,
           opacity: isDisabled ? motion.disabledOpacity : 1,
           transform: [{ scale: state.pressed && !isDisabled ? motion.pressScale.button : 1 }],
         },
@@ -98,7 +99,7 @@ export function Button({
       ) : (
         <View style={styles.row}>
           {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
-          <AppText variant="label" style={{ color: fg, fontWeight: "700", fontSize: small ? 13 : 15 }}>
+          <AppText variant="label" style={{ color: fg, fontWeight: "700", fontSize: small ? 13 : 15, flexShrink: 1, textAlign: "center" }}>
             {loading && loadingTitle ? loadingTitle : title}
           </AppText>
         </View>
@@ -109,5 +110,5 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: { alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: 6 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: "100%" },
 });

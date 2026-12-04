@@ -85,7 +85,7 @@ export default function RoomMembers() {
     r?.isMember ? (
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-          {r.isModerator ? t("mobile.chat.youAreModerator", "You're a moderator here 🛡️") : t("mobile.chat.youAreMember", "You're a member of this room.")}
+          {r.isModerator ? t("mobile.chat.youAreModerator", "You're a moderator here") : t("mobile.chat.youAreMember", "You're a member of this room.")}
         </AppText>
         <Button
           title={t("mobile.chat.leaveRoom", "Leave room")}
@@ -102,7 +102,7 @@ export default function RoomMembers() {
   return (
     <PageList<Row>
       area="chat"
-      title={t("mobile.chat.whosHereTitle", "Who's here 👥")}
+      title={t("mobile.chat.whosHereTitle", "Who's here")}
       subtitle={r ? `${roomTitle(r)} · ${memberCount(t, r.memberCount)}` : undefined}
       intro={intro}
       data={locked ? [] : rows}
@@ -120,7 +120,7 @@ export default function RoomMembers() {
         item.kind === "request" ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingVertical: spacing.xs }}>
             <Avatar uri={item.q.userAvatar} name={item.q.userName} size={40} color={a.strong} />
-            <AppText variant="label" numberOfLines={1} style={{ flex: 1 }}>
+            <AppText variant="label" style={{ flex: 1 }}>
               {item.q.userName}
             </AppText>
             <Button
@@ -173,10 +173,10 @@ export default function RoomMembers() {
           >
             <Avatar uri={item.m.userAvatar} name={item.m.userName} size={40} color={a.strong} ringColor={item.m.role === "MODERATOR" ? a.color : undefined} />
             <View style={{ flex: 1, gap: spacing.xxs }}>
-              <AppText variant="label" numberOfLines={1}>
+              <AppText variant="label">
                 {item.m.userId === me?.id ? t("mobile.chat.nameYou", "{name} (you)", { name: item.m.userName }) : item.m.userName}
               </AppText>
-              {item.m.role === "MODERATOR" ? <StatusPill label={t("mobile.chat.moderatorPill", "🛡️ Moderator")} color={a.text} /> : null}
+              {item.m.role === "MODERATOR" ? <StatusPill emoji="🛡️" label={t("mobile.chat.moderatorPill", "Moderator")} color={a.text} /> : null}
             </View>
             <Icon name="chevron-right" size={20} color={colors.textSubtle} />
           </Pressable>

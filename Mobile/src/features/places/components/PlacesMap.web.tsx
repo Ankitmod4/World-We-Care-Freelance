@@ -110,7 +110,7 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
                 >
                   <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: meta.color }} />
                   <AppText variant="caption" numberOfLines={1} style={{ fontWeight: "700", flexShrink: 1 }}>
-                    {meta.emoji} {p.name}
+                    {p.name}
                   </AppText>
                 </Pressable>
               );

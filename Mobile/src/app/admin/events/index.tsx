@@ -24,7 +24,7 @@ export default function AdminEvents() {
   return (
     <PageList
       area="events"
-      title={t("mobile.admin.eventsTitle", "Events 📅")}
+      title={t("mobile.admin.eventsTitle", "Events")}
       subtitle={
         d
           ? t("mobile.admin.eventsSubtitleCounts", "{pending} waiting for review · {total} shown", { pending: t.number(d.pendingCount), total: t.number(d.total) })
@@ -68,7 +68,7 @@ export default function AdminEvents() {
           status={item.status}
           pills={
             <>
-              {item.category ? <StatusPill label={`${item.category.emoji ?? ""} ${item.category.name}`.trim()} color={a.color} /> : null}
+              {item.category ? <StatusPill emoji={item.category.emoji} label={item.category.name} color={a.color} /> : null}
               <StatusPill
                 label={
                   item.capacity

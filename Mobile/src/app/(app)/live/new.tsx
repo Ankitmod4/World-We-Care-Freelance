@@ -16,8 +16,8 @@ import { AppText, Button, EmptyState, ErrorView, FormSection, GradientButton, Ic
 import type { MessagingLive as L } from "@/types/api-types";
 
 const VISIBILITY = [
-  { value: "PUBLIC", label: msg("mobile.live.visibilityPublic", "🌍 Public") },
-  { value: "UNLISTED", label: msg("mobile.live.visibilityUnlisted", "🔗 Unlisted") },
+  { value: "PUBLIC", emoji: "🌍", label: msg("mobile.live.visibilityPublic", "Public") },
+  { value: "UNLISTED", emoji: "🔗", label: msg("mobile.live.visibilityUnlisted", "Unlisted") },
 ] as const;
 
 export default function GoLiveScreen() {
@@ -49,7 +49,7 @@ export default function GoLiveScreen() {
     mutationFn: (b: L.LiveCreateRequest) => liveApi.create(b),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: liveKeys.all });
-      toast(t("mobile.live.createdToast", "Your stream is ready 🎥"), "success");
+      toast(t("mobile.live.createdToast", "Your stream is ready"), "success");
       router.replace(`/live/studio/${r.stream.slug}`);
     },
     onError: (err) => {
@@ -77,7 +77,7 @@ export default function GoLiveScreen() {
     else router.replace("/live");
   };
 
-  const header = { area: "live" as const, title: t("mobile.live.newTitle", "Go live 🎥"), back: true, onBack: () => void leave() };
+  const header = { area: "live" as const, title: t("mobile.live.newTitle", "Go live"), back: true, onBack: () => void leave() };
 
   const setupSubtitle = t("mobile.live.newSubtitleShort", "Set up your broadcast.");
 
@@ -127,7 +127,7 @@ export default function GoLiveScreen() {
       refreshing={cats.isRefetching}
       onRefresh={() => void cats.refetch()}
       footer={
-        <StickyBar status={serverError ?? blocker ?? t("mobile.live.readyStatus", "Ready — next stop, your studio ✨")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
+        <StickyBar status={serverError ?? blocker ?? t("mobile.live.readyStatus", "Ready — next stop, your studio")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
           <GradientButton title={t("mobile.live.continueToStudio", "Continue to studio")} icon="arrow-forward" loading={create.isPending} loadingTitle={t("mobile.live.settingUp", "Setting up…")} disabled={!!blocker || noCategories} gradient={[a.strong, a.deep]} onPress={submit} />
         </StickyBar>
       }

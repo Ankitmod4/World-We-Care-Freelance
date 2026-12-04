@@ -45,7 +45,7 @@ export default function ResetPasswordScreen() {
 
   if (!validToken || linkDead) {
     return (
-      <AuthShell title={t("mobile.auth.linkBrokenTitle", "That link doesn't work 🔗")} subtitle={linkDead ? errorMessage(reset.error) : t("mobile.auth.resetLinkIncomplete", "It looks incomplete. Reset links expire after 10 minutes and work once.")} onBack={goLogin}>
+      <AuthShell title={t("mobile.auth.linkBrokenTitle", "That link doesn't work")} subtitle={linkDead ? errorMessage(reset.error) : t("mobile.auth.resetLinkIncomplete", "It looks incomplete. Reset links expire after 10 minutes and work once.")} onBack={goLogin}>
         <GradientButton title={t("mobile.auth.sendNewLink", "Send me a new link")} icon="mail-outline" onPress={() => router.replace("/forgot-password")} />
         <Button title={t("mobile.auth.backToSignIn", "Back to sign in")} variant="secondary" onPress={goLogin} />
       </AuthShell>
@@ -54,7 +54,7 @@ export default function ResetPasswordScreen() {
 
   if (reset.isSuccess) {
     return (
-      <AuthShell title={t("mobile.auth.passwordChangedTitle", "Password changed 🎉")} subtitle={t("mobile.auth.passwordChangedSubtitle", "You're all set. Sign in with your new password.")} onBack={goLogin}>
+      <AuthShell title={t("mobile.auth.passwordChangedTitle", "Password changed")} subtitle={t("mobile.auth.passwordChangedSubtitle", "You're all set. Sign in with your new password.")} onBack={goLogin}>
         <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
           <Icon name="verified-user" size={24} color={colors.success} />
           <AppText style={{ flex: 1 }}>{t("mobile.auth.allDevicesSignedOut", "For your safety, every device was signed out.")}</AppText>
@@ -85,7 +85,7 @@ export default function ResetPasswordScreen() {
   );
 
   return (
-    <AuthShell title={t("mobile.auth.resetTitle", "Choose a new password 🔑")} subtitle={t("mobile.auth.resetSubtitle", "Make it something you haven't used here before.")} onBack={goLogin}>
+    <AuthShell title={t("mobile.auth.resetTitle", "Choose a new password")} subtitle={t("mobile.auth.resetSubtitle", "Make it something you haven't used here before.")} onBack={goLogin}>
       <Controller
         control={control}
         name="password"

@@ -47,8 +47,8 @@ export default function AdminChat() {
   const header = (
     <SegmentedControl<Tab>
       options={[
-        { value: "rooms", label: t("mobile.admin.chat.tabRooms", "💬 Rooms"), count: tab === "rooms" ? rooms.data?.rooms.length : undefined },
-        { value: "categories", label: t("mobile.admin.chat.tabCategories", "🗂️ Categories"), count: cats.data?.categories.length },
+        { value: "rooms", emoji: "💬", label: t("mobile.admin.chat.tabRooms", "Rooms"), count: tab === "rooms" ? rooms.data?.rooms.length : undefined },
+        { value: "categories", emoji: "🗂️", label: t("mobile.admin.chat.tabCategories", "Categories"), count: cats.data?.categories.length },
       ]}
       value={tab}
       onChange={setTab}
@@ -61,7 +61,7 @@ export default function AdminChat() {
     return (
       <PageList
         area="search"
-        title={t("mobile.admin.chat.title", "Chat rooms 💬")}
+        title={t("mobile.admin.chat.title", "Chat rooms")}
         subtitle={t("mobile.admin.chat.categoriesSubtitle", "Categories group rooms in the app")}
         action={{ label: t("mobile.admin.chat.category", "Category"), icon: "add", onPress: () => void addCategory() }}
         controls={header}
@@ -103,7 +103,7 @@ export default function AdminChat() {
   return (
     <PageList
       area="search"
-      title={t("mobile.admin.chat.title", "Chat rooms 💬")}
+      title={t("mobile.admin.chat.title", "Chat rooms")}
       subtitle={t("mobile.admin.chat.roomsSubtitle", "Rooms, members and messages")}
       action={{ label: t("mobile.admin.chat.room", "Room"), icon: "add", onPress: () => router.push({ pathname: "/admin/chat/[id]", params: { id: "new" } }) }}
       controls={
@@ -148,7 +148,7 @@ export default function AdminChat() {
             <>
               <StatusPill label={t.msg(TIER_LABEL[r.tier])} color={r.tier === "CRISIS" ? statusColors.danger : a.color} />
               {r.status === "ARCHIVED" ? <StatusPill label={t("mobile.admin.chat.filterArchived", "Archived")} color={statusColors.neutral} /> : null}
-              {r.isFeatured ? <StatusPill label={t("mobile.admin.chat.featured", "★ Featured")} color={a.second} /> : null}
+              {r.isFeatured ? <StatusPill emoji="★" label={t("mobile.admin.chat.featured", "Featured")} color={a.second} /> : null}
               {r.categoryName ? <StatusPill label={r.categoryName} color={a.second} /> : null}
             </>
           }

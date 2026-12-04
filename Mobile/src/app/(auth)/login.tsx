@@ -24,7 +24,7 @@ export default function LoginScreen() {
   const onSubmit = () => void handleSubmit((form) => login.mutate(form))();
 
   return (
-    <AuthShell title={t("mobile.auth.loginTitle", "Welcome back 👋")} subtitle={t("mobile.auth.loginSubtitle", "Sign in to keep showing up for each other.")}>
+    <AuthShell title={t("mobile.auth.loginTitle", "Welcome back")} subtitle={t("mobile.auth.loginSubtitle", "Sign in to keep showing up for each other.")}>
       <Controller
         control={control}
         name="email"

@@ -63,7 +63,7 @@ export default function AdminLive() {
   return (
     <PageList
       area="live"
-      title={t("mobile.admin.liveTitle", "Live 🎥")}
+      title={t("mobile.admin.liveTitle", "Live")}
       subtitle={
         status === "LIVE"
           ? t("mobile.admin.liveOnAir", "{count} on air · refreshes every 15 s", { count: t.number(streams.length) })
@@ -73,7 +73,7 @@ export default function AdminLive() {
         <View style={{ gap: spacing.sm }}>
           <SegmentedControl<Status>
             options={[
-              { value: "LIVE", label: t("mobile.admin.liveFilterLive", "🔴 Live") },
+              { value: "LIVE", emoji: "🔴", label: t("mobile.admin.liveFilterLive", "Live") },
               { value: "IDLE", label: t("mobile.admin.liveStarting", "Starting") },
               { value: "ENDED", label: t("mobile.admin.liveEnded", "Ended") },
             ]}
@@ -89,7 +89,7 @@ export default function AdminLive() {
       renderItem={({ item: s }) => (
         <AdminRow
           title={s.title}
-          subtitle={`${s.ownerName}${s.category ? ` · ${s.category.emoji ?? ""} ${s.category.name}` : ""}`}
+          subtitle={`${s.ownerName}${s.category ? ` · ${s.category.name}` : ""}`}
           pills={
             <>
               <StatusPill

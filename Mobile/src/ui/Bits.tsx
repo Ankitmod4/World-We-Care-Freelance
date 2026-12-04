@@ -2,13 +2,14 @@
  * Small Design.md building blocks: stat tile, status pill, section header,
  * divided group heading, icon circle button.
  */
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { useT } from "@/lib/i18n";
 import { alpha, hitSlopFor, statusTextFor, useStatusColors, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Emoji } from "./Emoji";
 import { Icon, type IconName } from "./Icon";
 
-/* ── Stat tile (§7): emoji, value over label; compact, 2–3 per row ── */
+/* ── Stat tile (§7): icon + value over a full-width label; 2–3 per row ── */
 export interface StatTileProps {
   emoji: string;
   value: string | number;
@@ -23,6 +24,7 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
   const { colors, spacing, radius, typography, motion, tint } = useTheme();
   const status = useStatusColors();
   const t = useT();
+  const { fontScale } = useWindowDimensions();
   const deltaText = delta && delta > 0 ? `+${t.number(delta)}` : null;
   return (
     <Pressable
@@ -31,12 +33,13 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityLabel={deltaText ? `${value} ${label}, ${deltaText}` : `${value} ${label}`}
       style={({ pressed }) => ({
-        flex: 1,
-        minWidth: 96,
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: 0,
+        // Larger text settings get wider tiles, so the row drops to two (or one) instead of splitting words.
+        minWidth: Math.round(92 * Math.max(1, fontScale)),
         minHeight: onPress ? 44 : undefined,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.sm,
+        gap: spacing.xs,
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm + spacing.xxs,
         borderRadius: radius.lg,
@@ -46,29 +49,26 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
         transform: [{ scale: pressed ? motion.pressScale.button : 1 }],
       })}
     >
-      <AppText style={{ fontSize: 20, lineHeight: 26 }} accessibilityElementsHidden importantForAccessibility="no">
-        {emoji}
-      </AppText>
-      <View style={{ flexShrink: 1 }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: spacing.xs, flexWrap: "wrap" }}>
-          <AppText style={[typography.stat, { fontVariant: ["tabular-nums"] }]}>{value}</AppText>
-          {deltaText ? (
-            <AppText variant="pill" style={{ color: status.text.success, fontVariant: ["tabular-nums"] }}>
-              {deltaText}
-            </AppText>
-          ) : null}
-        </View>
-        {/* Two lines: three tiles share a phone row, so longer labels ("Reports closed (7d)") must wrap, not truncate. */}
-        <AppText variant="micro" tone="muted" numberOfLines={2} style={{ fontWeight: "600", letterSpacing: 0 }}>
-          {label}
-        </AppText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
+        <Emoji size={18} color={color}>
+          {emoji}
+        </Emoji>
+        <AppText style={[typography.stat, { flexShrink: 1, fontVariant: ["tabular-nums"] }]}>{value}</AppText>
+        {deltaText ? (
+          <AppText variant="pill" style={{ color: status.text.success, fontVariant: ["tabular-nums"] }}>
+            {deltaText}
+          </AppText>
+        ) : null}
       </View>
+      <AppText variant="micro" tone="muted" style={{ fontWeight: "600", letterSpacing: 0 }}>
+        {label}
+      </AppText>
     </Pressable>
   );
 }
 
-/* ── Status pill (§7): tinted background, dot, 11 bold label ── */
-export function StatusPill({ label, color }: { label: string; color: string }) {
+/* ── Status pill (§7): tinted background, dot (or a category icon), 11 bold label ── */
+export function StatusPill({ label, color, emoji }: { label: string; color: string; emoji?: string | null }) {
   const { spacing, radius, scheme, typography, tint } = useTheme();
   // statusColors.* fills are swapped for their readable text variant (AA in both schemes).
   const text = statusTextFor(color, scheme);
@@ -78,6 +78,7 @@ export function StatusPill({ label, color }: { label: string; color: string }) {
         flexDirection: "row",
         alignItems: "center",
         alignSelf: "flex-start",
+        maxWidth: "100%",
         gap: spacing.xs + spacing.xxs,
         paddingHorizontal: spacing.sm,
         paddingVertical: 3,
@@ -85,8 +86,14 @@ export function StatusPill({ label, color }: { label: string; color: string }) {
         backgroundColor: alpha(color, tint.status),
       }}
     >
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
-      <AppText style={[typography.pill, { color: text }]}>{label}</AppText>
+      {emoji ? (
+        <Emoji size={13} color={text}>
+          {emoji}
+        </Emoji>
+      ) : (
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      )}
+      <AppText style={[typography.pill, { color: text, flexShrink: 1 }]}>{label}</AppText>
     </View>
   );
 }
@@ -98,12 +105,19 @@ export interface SectionHeaderProps {
   onAction?: () => void;
   /** Readable colour for the action link. */
   color?: string;
+  /** Icon in front of the title. */
+  emoji?: string | null;
 }
 
-export function SectionHeader({ title, actionLabel, onAction, color }: SectionHeaderProps) {
+export function SectionHeader({ title, actionLabel, onAction, color, emoji }: SectionHeaderProps) {
   const { colors, spacing } = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      {emoji ? (
+        <Emoji size={20} color={color}>
+          {emoji}
+        </Emoji>
+      ) : null}
       <AppText variant="section" accessibilityRole="header" style={{ flex: 1 }}>
         {title}
       </AppText>
@@ -119,11 +133,16 @@ export function SectionHeader({ title, actionLabel, onAction, color }: SectionHe
 }
 
 /* ── Divided group heading (§8): UPPERCASE 12 label in the colour, rule, muted count ── */
-export function GroupHeading({ label, count, color }: { label: string; count?: number; color: string }) {
+export function GroupHeading({ label, count, color, emoji }: { label: string; count?: number; color: string; emoji?: string | null }) {
   const { colors, spacing } = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="header">
-      <AppText variant="group" style={{ color, textTransform: "uppercase" }}>
+      {emoji ? (
+        <Emoji size={14} color={color}>
+          {emoji}
+        </Emoji>
+      ) : null}
+      <AppText variant="group" style={{ color, textTransform: "uppercase", flexShrink: 1 }}>
         {label}
       </AppText>
       <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />

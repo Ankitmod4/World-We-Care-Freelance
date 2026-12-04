@@ -71,5 +71,6 @@ export function TextField({ label, error, hint, leading, trailing, style, ref, o
 
 const styles = StyleSheet.create({
   box: { minHeight: 52, flexDirection: "row", alignItems: "center", borderWidth: 1.5 },
-  input: { flex: 1, minHeight: 48, paddingVertical: 0 },
+  // minWidth: browsers give inputs a fixed width that would push a two-column row off the screen.
+  input: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 0 },
 });

@@ -22,7 +22,7 @@ import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { IconBadge, AppText, Button, Card, Emoji, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
 import type { AdminContent, PlacesMoney as PM } from "@/types/api-types";
 
 /** Server cut-offs (places-admin.ts normalise) — the form stops at the same lengths. */
@@ -59,15 +59,15 @@ function Success({ name, onAnother }: { name: string; onAnother: () => void }) {
   return (
     <Page
       area="places"
-      title={t("mobile.places.sentTitle", "Sent for review 🎉")}
+      title={t("mobile.places.sentTitle", "Sent for review")}
       subtitle={t("mobile.places.sentSubtitle", "Thank you for helping people find support.")}
       back
       onBack={() => router.replace("/places")}
     >
       <Card color={a.color} tinted padding={spacing.xl}>
-        <Emoji size="xxl" style={{ textAlign: "center" }}>
-          📍💚
-        </Emoji>
+        <View style={{ alignItems: "center" }}>
+          <IconBadge emoji="📍" color={a.color} size={88} />
+        </View>
         <AppText variant="section" align="center">
           {t("mobile.places.sentThanks", "Thanks for adding {name}!", { name })}
         </AppText>
@@ -150,7 +150,7 @@ export default function AddPlaceScreen() {
         }
         setPendingRegion(found.region);
       }
-      toast(t("mobile.places.addressFilled", "Address filled in from your location — please check it ✨"), "success");
+      toast(t("mobile.places.addressFilled", "Address filled in from your location — please check it"), "success");
     } finally {
       setFilling(false);
     }
@@ -178,7 +178,7 @@ export default function AddPlaceScreen() {
     mutationFn: (b: PM.SubmitPlaceRequest) => placesApi.submit(b),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: placesKeys.all });
-      toast(t("mobile.places.sentTitle", "Sent for review 🎉"), "success");
+      toast(t("mobile.places.sentTitle", "Sent for review"), "success");
       // Pending places aren't on the directory yet, so don't open its page (spec).
       setSent(r.name);
     },
@@ -251,13 +251,13 @@ export default function AddPlaceScreen() {
   return (
     <Page
       area="places"
-      title={t("mobile.places.addTitle", "Add a place 📍")}
+      title={t("mobile.places.addTitle", "Add a place")}
       subtitle={t("mobile.places.addSubtitle", "Know somewhere that helps? Share it. A moderator checks every listing before it goes on the map.")}
       back
       onBack={() => void leave()}
       footer={
         <StickyBar
-          status={serverError ?? blocker ?? t("mobile.places.readyToSend", "Ready to send for review ✨")}
+          status={serverError ?? blocker ?? t("mobile.places.readyToSend", "Ready to send for review")}
           statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}
         >
           <GradientButton
@@ -286,7 +286,7 @@ export default function AddPlaceScreen() {
           value={summary}
           onChangeText={setSummary}
           maxLength={MAX.summary}
-          placeholder={t("mobile.places.summaryPlaceholder", "e.g. Food parcels on Tuesdays and Thursdays")}
+          placeholder={t("mobile.places.summaryPlaceholder", "e.g. Food parcels on Tuesdays")}
           hint={t("mobile.places.charCount", "{used}/{max}", { used: t.number(summary.length), max: t.number(MAX.summary) })}
         />
         <TextField

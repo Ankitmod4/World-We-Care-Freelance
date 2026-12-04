@@ -248,7 +248,7 @@ export default function GeographyScreen() {
         }
       }
     },
-    { success: t("mobile.admin.geographySaved", "Saved ✨"), invalidate, onSuccess: () => setEditing(null) },
+    { success: t("mobile.admin.geographySaved", "Saved"), invalidate, onSuccess: () => setEditing(null) },
   );
   const toggle = useAdminMutation(
     (r: GeoRow) => {
@@ -300,7 +300,7 @@ export default function GeographyScreen() {
     <>
       <PageList
         area="search"
-        title={t("mobile.admin.geographyTitle", "Geography 🌍")}
+        title={t("mobile.admin.geographyTitle", "Geography")}
         subtitle={t("mobile.admin.geographySubtitle", "Region → Sub-region → Country → State")}
         action={{ label: t("mobile.admin.geographyNew", "New"), icon: "add", onPress: () => startEdit(null) }}
         controls={
@@ -379,7 +379,7 @@ export default function GeographyScreen() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               <StatTile emoji="🗺️" value={`${s.regions.active}/${s.regions.total}`} label={t("mobile.admin.geographyStatRegions", "Regions active")} color={a.color} />
               <StatTile emoji="🧭" value={`${s.subRegions.active}/${s.subRegions.total}`} label={t.msg(LEVELS[1]?.label ?? F_NAME)} color={a.color} />
-              <StatTile emoji="🏳️" value={`${s.countries.active}/${s.countries.total}`} label={t.msg(LEVELS[2]?.label ?? F_NAME)} color={a.color} />
+              <StatTile emoji="🌍" value={`${s.countries.active}/${s.countries.total}`} label={t.msg(LEVELS[2]?.label ?? F_NAME)} color={a.color} />
               <StatTile emoji="🏙️" value={`${s.states.active}/${s.states.total}`} label={t.msg(LEVELS[3]?.label ?? F_NAME)} color={a.color} />
             </View>
           ) : null

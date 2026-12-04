@@ -127,8 +127,8 @@ export default function MyProfileScreen() {
 
       {rooms.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader
-            title={t("mobile.profile.yourRooms", "Your rooms 💬")}
+          <SectionHeader emoji="💬"
+            title={t("mobile.profile.yourRooms", "Your rooms")}
             actionLabel={t("mobile.profile.allRooms", "All rooms")}
             onAction={() => router.push("/chatrooms")}
           />
@@ -172,14 +172,14 @@ export default function MyProfileScreen() {
         ))}
       </Card>
 
-      <SectionHeader title={t("mobile.profile.yourPosts", "Your posts ✍️")} />
+      <SectionHeader emoji="✍️" title={t("mobile.profile.yourPosts", "Your posts")} />
     </View>
   );
 
   return (
     <PageList
       area="profile"
-      title={t("mobile.profile.title", "Your profile 🙂")}
+      title={t("mobile.profile.title", "Your profile")}
       subtitle={s ? t("mobile.profile.memberSinceYear", "Member since {year}", { year: new Date(s.memberSince).getFullYear() }) : undefined}
       back={false}
       right={<IconButton icon="settings" label={t("mobile.profile.settings", "Settings")} tone="glass" onPress={() => router.push("/settings")} />}

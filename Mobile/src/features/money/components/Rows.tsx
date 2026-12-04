@@ -25,7 +25,7 @@ export function BalanceTiles({ balance }: { balance: PM.MoneyBalance }) {
       </View>
       {/* lifetime = matured + on hold (refunds already netted out). */}
       <AppText variant="caption" tone="muted" align="center">
-        {t("mobile.money.lifetimeReceived", "🌟 {amount} received in total, after card fees and refunds", { amount: money(balance.lifetimeCents, c) })}
+        {t("mobile.money.lifetimeReceived", "{amount} received in total, after card fees and refunds", { amount: money(balance.lifetimeCents, c) })}
       </AppText>
     </View>
   );
@@ -78,11 +78,11 @@ export function DonationRowItem({ row, side }: { row: PM.DonationRow; side: "giv
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Emoji size="md">{side === "given" ? "💝" : "🎁"}</Emoji>
         <View style={{ flex: 1 }}>
-          <AppText variant="label" numberOfLines={2}>
+          <AppText variant="label">
             {who}
           </AppText>
           {sub ? (
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
+            <AppText variant="caption" tone="muted">
               {sub}
             </AppText>
           ) : null}
@@ -103,7 +103,7 @@ export function DonationRowItem({ row, side }: { row: PM.DonationRow; side: "giv
       ) : null}
       {held && row.availableAt ? (
         <AppText variant="caption" tone="muted">
-          {t("mobile.money.withdrawableFrom", "⏳ Withdrawable from {date}", { date: shortDate(row.availableAt) })}
+          {t("mobile.money.withdrawableFrom", "Withdrawable from {date}", { date: shortDate(row.availableAt) })}
         </AppText>
       ) : null}
       {row.message ? (
@@ -136,10 +136,10 @@ export function PayoutRowItem({ row, onCancel, cancelling }: { row: PM.Payout; o
             <Emoji size={18}>{method?.emoji ?? "💸"}</Emoji>
           </View>
           <View style={{ flex: 1 }}>
-            <AppText variant="label" numberOfLines={1}>
+            <AppText variant="label">
               {row.methodSnapshot.label ?? (method ? t.msg(method.label) : row.methodSnapshot.type)}
             </AppText>
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
+            <AppText variant="caption" tone="muted">
               {row.methodSnapshot.displayHint}
             </AppText>
           </View>

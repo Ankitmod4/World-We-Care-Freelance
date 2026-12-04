@@ -69,10 +69,10 @@ export function MapPlaceSheet({ place: p, meta, showDistance, onOpen, onClose }:
           <Emoji size="md">{meta.emoji}</Emoji>
         </View>
         <View style={{ flex: 1 }}>
-          <AppText variant="cardTitle" numberOfLines={1}>
+          <AppText variant="cardTitle">
             {p.name}
           </AppText>
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
+          <AppText variant="caption" tone="muted">
             {where}
           </AppText>
         </View>
@@ -87,7 +87,7 @@ export function MapPlaceSheet({ place: p, meta, showDistance, onOpen, onClose }:
         </Pressable>
       </View>
       {p.summary ? (
-        <AppText variant="caption" numberOfLines={2}>
+        <AppText variant="caption">
           {p.summary}
         </AppText>
       ) : null}

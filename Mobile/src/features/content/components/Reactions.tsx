@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BackHandler, Pressable, View } from "react-native";
 import { msg, useT, type Msg } from "@/lib/i18n";
-import { alpha, useTheme } from "@/theme";
+import { alpha, reactionColors, useTheme } from "@/theme";
 import { AppText, Emoji, Icon, type IconName } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
@@ -83,7 +83,7 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
             transform: [{ scale: pressed ? 0.96 : 1 }],
           })}
         >
-          {mine ? <Emoji size={compact ? 14 : 17}>{mine.emoji}</Emoji> : <Icon name="thumb-up-off-alt" size={compact ? 16 : 19} color={colors.textMuted} />}
+          {mine ? <Emoji size={compact ? 14 : 17} color={reactionColors[mine.emoji]}>{mine.emoji}</Emoji> : <Icon name="thumb-up-off-alt" size={compact ? 16 : 19} color={colors.textMuted} />}
           <AppText variant={compact ? "caption" : "label"} style={{ color: reaction ? color : colors.textMuted, fontWeight: "700" }}>
             {count > 0 ? count : compact ? "" : t("mobile.content.react", "React")}
           </AppText>
@@ -128,7 +128,7 @@ export function ReactionButton({ reaction, count, onReact, color, compact }: Rea
                 transform: [{ scale: pressed ? 1.2 : 1 }],
               })}
             >
-              <Emoji size={22}>{r.emoji}</Emoji>
+              <Emoji size={24} color={reactionColors[r.emoji]}>{r.emoji}</Emoji>
             </Pressable>
           ))}
         </View>

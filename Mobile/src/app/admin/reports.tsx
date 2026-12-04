@@ -30,7 +30,7 @@ export default function PostReports() {
   const [page, setPage] = useState(1);
   const list = useAdminQuery(adminKey("reports", status, reason, page), () => postsAdmin.reports({ status, reason: reason || undefined, page, perPage: 20 }));
   const resolve = useAdminMutation(({ id, b }: { id: string; b: AdminCore.AdminReportResolveRequest }) => postsAdmin.resolveReport(id, b), {
-    success: t("mobile.admin.reports.handled", "Report handled ✅"),
+    success: t("mobile.admin.reports.handled", "Report handled"),
     invalidate: [["admin", "reports"], ["admin", "posts"], ["admin", "posts-stats"]],
   });
   const d = list.data;
@@ -56,7 +56,7 @@ export default function PostReports() {
   return (
     <PageList
       area="danger"
-      title={t("mobile.admin.reports.title", "Reports 🚩")}
+      title={t("mobile.admin.reports.title", "Reports")}
       subtitle={
         d
           ? status === "open"

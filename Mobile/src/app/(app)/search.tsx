@@ -11,7 +11,7 @@ import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Emoji, Avatar, Chip, EmptyState, ErrorView, GroupHeading, Icon, PageList, SearchField } from "@/ui";
 import type { Account } from "@/types/api-types";
 
-type Row = { kind: "heading"; label: string; count: number } | { kind: "hit"; hit: Account.AccountSearchHit };
+type Row = { kind: "heading"; label: string; emoji: string; count: number } | { kind: "hit"; hit: Account.AccountSearchHit };
 
 function HitRow({ hit }: { hit: Account.AccountSearchHit }) {
   const { colors, spacing, radius } = useTheme();
@@ -35,11 +35,11 @@ function HitRow({ hit }: { hit: Account.AccountSearchHit }) {
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <AppText variant="cardTitle" numberOfLines={1}>
+        <AppText variant="cardTitle">
           {hit.title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
+          <AppText variant="caption" tone="muted">
             {subtitle}
           </AppText>
         ) : null}
@@ -67,7 +67,7 @@ export default function SearchScreen() {
     for (const k of SEARCH_KINDS) {
       const group = hits.filter((h) => h.kind === k.kind);
       if (!group.length) continue;
-      out.push({ kind: "heading", label: `${k.emoji} ${t.msg(k.label)}`, count: search.data?.counts[k.kind] ?? group.length });
+      out.push({ kind: "heading", label: t.msg(k.label), emoji: k.emoji, count: search.data?.counts[k.kind] ?? group.length });
       group.forEach((hit) => out.push({ kind: "hit", hit }));
     }
     return out;
@@ -78,7 +78,7 @@ export default function SearchScreen() {
   return (
     <PageList<Row>
       area="search"
-      title={t("mobile.search.title", "Search 🔎")}
+      title={t("mobile.search.title", "Search")}
       subtitle={t("mobile.search.subtitle", "Members, rooms, articles, events, campaigns and places.")}
       controls={
         <View style={{ gap: spacing.sm }}>
@@ -113,7 +113,7 @@ export default function SearchScreen() {
       renderItem={({ item }) =>
         item.kind === "heading" ? (
           <View style={{ paddingTop: spacing.md }}>
-            <GroupHeading label={item.label} count={item.count} color={a.text} />
+            <GroupHeading emoji={item.emoji} label={item.label} count={item.count} color={a.text} />
           </View>
         ) : (
           <HitRow hit={item.hit} />

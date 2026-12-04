@@ -45,7 +45,7 @@ export default function TownHeroesScreen() {
 
   const controls = (
     <View style={{ gap: spacing.md }}>
-      <SearchField value={search} onChangeText={setSearch} label={t("mobile.heroes.searchLabel", "Search town heroes")} placeholder={t("mobile.heroes.searchPlaceholder", "Search by name, town or story")} returnKeyType="search" />
+      <SearchField value={search} onChangeText={setSearch} label={t("mobile.heroes.searchLabel", "Search town heroes")} placeholder={t("mobile.heroes.searchPlaceholder", "Search by name or town")} returnKeyType="search" />
       <CategoryChips
         options={(cats.data ?? []).map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: c.publicCount || undefined }))}
         value={category}
@@ -59,7 +59,7 @@ export default function TownHeroesScreen() {
     <View style={{ gap: spacing.lg }}>
       {showStrip ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.heroes.spotlight", "Spotlight ✨")} />
+          <SectionHeader emoji="✨" title={t("mobile.heroes.spotlight", "Spotlight")} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
             {(highlights.data ?? []).map((h) => (
               <HeroTile key={h.id} hero={h} onPress={() => router.push(`/town-heroes/${h.slug}`)} />
@@ -84,7 +84,7 @@ export default function TownHeroesScreen() {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
-          {filtered ? t("mobile.heroes.results", "Results 🔎") : t("mobile.heroes.wall", "The wall 🧱")}
+          {filtered ? t("mobile.heroes.results", "Results") : t("mobile.heroes.wall", "The wall")}
         </AppText>
         <Button title={t("mobile.heroes.nominate", "Nominate")} icon="volunteer-activism" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/town-heroes/new")} />
       </View>
@@ -118,7 +118,7 @@ export default function TownHeroesScreen() {
   return (
     <PageList<PM.TownHero>
       area="heroes"
-      title={t("mobile.heroes.title", "Town heroes 🦸")}
+      title={t("mobile.heroes.title", "Town heroes")}
       subtitle={t("mobile.heroes.subtitle", "The neighbours who make a difference — nominated by people who noticed.")}
       back
       action={{ label: t("mobile.heroes.nominate", "Nominate"), icon: "add", onPress: () => router.push("/town-heroes/new") }}

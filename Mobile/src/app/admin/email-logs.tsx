@@ -113,7 +113,7 @@ export default function EmailLogs() {
     <>
       <PageList
         area="notifications"
-        title={t("mobile.admin.emailLogs.title", "Email logs 📬")}
+        title={t("mobile.admin.emailLogs.title", "Email logs")}
         subtitle={d ? t.plural("mobile.admin.emailLogs.count", d.total, { one: "{count} send attempt", other: "{count} send attempts" }) : t("mobile.admin.emailLogs.subtitle", "Every email the platform tried to send")}
         back
         controls={
@@ -153,23 +153,23 @@ export default function EmailLogs() {
           <Card onPress={() => setOpenId(x.id)} accessibilityLabel={t("mobile.admin.emailLogs.rowA11y", "{status}: {subject}, to {email}. Open details", { status: humanize(x.status), subject: x.subject, email: x.toEmail })} color={STATUS_COLOR[x.status]}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }}>
               <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="cardTitle" numberOfLines={1}>
+                <AppText variant="cardTitle">
                   {x.subject}
                 </AppText>
-                <AppText variant="caption" tone="muted" numberOfLines={1}>
+                <AppText variant="caption" tone="muted">
                   {x.toEmail}
                 </AppText>
-                <AppText variant="caption" style={{ color: colors.textSubtle }} numberOfLines={1}>
+                <AppText variant="caption" style={{ color: colors.textSubtle }}>
                   {x.templateSlug ?? t("mobile.admin.emailLogs.noTemplate", "No template")} · {timeAgo(x.createdAt)}
                 </AppText>
-              </View>
-              <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-                <StatusPill label={humanize(x.status)} color={STATUS_COLOR[x.status]} />
-                {x.hasError ? (
-                  <AppText variant="caption" tone="danger">
-                    {t("mobile.admin.emailLogs.hasError", "Has error")}
-                  </AppText>
-                ) : null}
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs }}>
+                  <StatusPill label={humanize(x.status)} color={STATUS_COLOR[x.status]} />
+                  {x.hasError ? (
+                    <AppText variant="caption" tone="danger">
+                      {t("mobile.admin.emailLogs.hasError", "Has error")}
+                    </AppText>
+                  ) : null}
+                </View>
               </View>
             </View>
           </Card>

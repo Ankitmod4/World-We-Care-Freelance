@@ -59,7 +59,7 @@ export default function MessagesScreen() {
       <Tabs.Screen options={{ headerShown: false }} />
       <PageList
         area="messages"
-        title={t("mobile.messages.title", "Messages ✉️")}
+        title={t("mobile.messages.title", "Messages")}
         subtitle={subtitle}
         back={false}
         action={{ label: t("mobile.messages.new", "New"), icon: "edit", onPress: () => router.push("/messages/new") }}

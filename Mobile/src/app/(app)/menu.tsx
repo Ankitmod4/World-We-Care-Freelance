@@ -16,11 +16,11 @@ import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, useArea, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
-import { AppText, Avatar, Card, GroupHeading, Icon, IconButton, ListRow, NavIcon, SearchField, SegmentedControl, toast, usePageGutter } from "@/ui";
+import { AppText, Avatar, Card, Emoji, GroupHeading, Icon, IconButton, ListRow, SearchField, SegmentedControl, toast, usePageGutter } from "@/ui";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-function Tile({ destination: d, active, width, onPress }: { destination: Destination; active: boolean; width: number; onPress: () => void }) {
+function Tile({ destination: d, active, onPress }: { destination: Destination; active: boolean; onPress: () => void }) {
   const { colors, spacing, radius, motion } = useTheme();
   const t = useT();
   const title = t.msg(d.title);
@@ -32,7 +32,7 @@ function Tile({ destination: d, active, width, onPress }: { destination: Destina
       accessibilityLabel={`${title}. ${hint}`}
       accessibilityState={{ selected: active }}
       style={({ pressed }) => ({
-        width,
+        flex: 1,
         minHeight: 96,
         alignItems: "center",
         justifyContent: "center",
@@ -46,7 +46,9 @@ function Tile({ destination: d, active, width, onPress }: { destination: Destina
         transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
       })}
     >
-      <NavIcon name={d.icon} size={24} color={d.tint} />
+      <Emoji size={24} color={d.tint}>
+        {d.emoji}
+      </Emoji>
       <AppText variant="chip" align="center" style={{ color: active ? colors.brand : colors.text }}>
         {title}
       </AppText>
@@ -63,7 +65,7 @@ export default function MenuScreen() {
   const a = useArea("settings");
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const { from = "" } = useLocalSearchParams<{ from?: string }>();
   const user = useSession((s) => s.user);
   const signOut = useSession((s) => s.signOut);
@@ -75,7 +77,8 @@ export default function MenuScreen() {
   const saveAppearance = useSaveAppearance();
 
   const gap = spacing.sm;
-  const tileWidth = Math.floor((width - gutter * 2 - gap * 2) / 3);
+  // 3 across on phones, 5 on tablets; fewer when the screen is tiny or the text is large.
+  const columns = Math.max(1, Math.min(width >= 600 ? 5 : 3, Math.floor((width - gutter * 2 + gap) / (84 * fontScale + gap))));
   const isActive = (href: string) => (href === "/" ? from === "/" : from === href || from.startsWith(`${href}/`));
 
   const search = () => router.replace({ pathname: "/search", params: term.trim() ? { q: term.trim() } : {} });
@@ -123,11 +126,11 @@ export default function MenuScreen() {
         >
           <Avatar uri={user?.avatarUrl} name={user?.displayName} size={40} />
           <View style={{ flex: 1 }}>
-            <AppText variant="cardTitle" numberOfLines={1}>
+            <AppText variant="cardTitle">
               {user?.displayName}
             </AppText>
             {email ? (
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
+              <AppText variant="caption" tone="muted">
                 {email}
               </AppText>
             ) : null}
@@ -142,13 +145,13 @@ export default function MenuScreen() {
           onChangeText={setTerm}
           onSubmitEditing={search}
           label={t("mobile.menu.search", "Search")}
-          placeholder={t("mobile.menu.searchPlaceholder", "Search places, rooms, events…")}
+          placeholder={t("mobile.menu.searchPlaceholder", "Search places, rooms…")}
         />
 
         <CountryFilter
           value={countryId}
           onChange={setCountryId}
-          title={t("mobile.menu.countryTitle", "Show things from… 🌍")}
+          title={t("mobile.menu.countryTitle", "Show things from…")}
           renderTrigger={(open, country) => {
             const place = country ? `${country.emojiFlag ?? ""} ${country.name}`.trim() : t("mobile.feed.everywhere", "Everywhere");
             const label = t("mobile.menu.showing", "Showing");
@@ -173,7 +176,7 @@ export default function MenuScreen() {
                 <AppText variant="label" tone="muted">
                   {label}
                 </AppText>
-                <AppText variant="label" style={{ flex: 1 }} numberOfLines={1}>
+                <AppText variant="label" style={{ flex: 1 }}>
                   {place}
                 </AppText>
                 <Icon name="expand-more" size={20} />
@@ -184,10 +187,14 @@ export default function MenuScreen() {
 
         <View style={{ gap: spacing.sm }}>
           <GroupHeading label={t("mobile.menu.everywhereYouCanGo", "Everywhere you can go")} color={colors.textMuted} />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", margin: -gap / 2 }}>
             {DESTINATIONS.map((d) => {
               const active = isActive(d.href);
-              return <Tile key={d.href} destination={d} active={active} width={tileWidth} onPress={() => (from === d.href ? close() : goFromMenu(d.href))} />;
+              return (
+                <View key={d.href} style={{ width: `${100 / columns}%`, padding: gap / 2 }}>
+                  <Tile destination={d} active={active} onPress={() => (from === d.href ? close() : goFromMenu(d.href))} />
+                </View>
+              );
             })}
           </View>
         </View>
@@ -206,9 +213,9 @@ export default function MenuScreen() {
           <View style={[divider, { paddingVertical: spacing.md }]}>
             <SegmentedControl
               options={[
-                { value: "dark", label: t("mobile.settings.modeDarkOption", "🌙 Dark") },
-                { value: "light", label: t("mobile.settings.modeLightOption", "☀️ Light") },
-                { value: "system", label: t("mobile.settings.modeDeviceOption", "📱 Device") },
+                { value: "dark", emoji: "🌙", label: t("mobile.settings.modeDarkOption", "Dark") },
+                { value: "light", emoji: "☀️", label: t("mobile.settings.modeLightOption", "Light") },
+                { value: "system", emoji: "📱", label: t("mobile.settings.modeDeviceOption", "Device") },
               ]}
               value={mode}
               onChange={chooseMode}

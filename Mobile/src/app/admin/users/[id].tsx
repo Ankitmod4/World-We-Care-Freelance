@@ -96,13 +96,13 @@ export default function AdminUserDetail() {
   const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", anonymousByDefault: false, avatarUrl: null }, loaded);
 
   const invalidate = [key, ["admin", "users"], ["admin", "user-activity", id]];
-  const save = useAdminMutation((b: AdminCore.AdminUserUpdateRequest) => usersAdmin.update(id, b), { success: t("mobile.admin.users.saved", "Member saved ✨"), invalidate, onSuccess: markSaved });
+  const save = useAdminMutation((b: AdminCore.AdminUserUpdateRequest) => usersAdmin.update(id, b), { success: t("mobile.admin.users.saved", "Member saved"), invalidate, onSuccess: markSaved });
   const status = useAdminMutation((b: AdminCore.AdminUserStatusRequest) => usersAdmin.status(id, b), {
     success: (r) => t("mobile.admin.users.statusChanged", "{name}: {state}.", { name: r.item.displayName, state: userState(r.item).label.toLowerCase() }),
     invalidate,
   });
-  const reset = useAdminMutation(() => usersAdmin.resetPassword(id), { success: t("mobile.admin.users.resetSent", "Password-reset email sent 📬"), invalidate });
-  const send = useAdminMutation((b: AdminCore.AdminUserSendEmailRequest) => usersAdmin.sendEmail(id, b), { success: t("mobile.admin.users.emailSent", "Email sent 📬"), invalidate, onSuccess: () => setVars({}) });
+  const reset = useAdminMutation(() => usersAdmin.resetPassword(id), { success: t("mobile.admin.users.resetSent", "Password-reset email sent"), invalidate });
+  const send = useAdminMutation((b: AdminCore.AdminUserSendEmailRequest) => usersAdmin.sendEmail(id, b), { success: t("mobile.admin.users.emailSent", "Email sent"), invalidate, onSuccess: () => setVars({}) });
   const streaming = useAdminMutation((allowed: boolean) => liveAdmin.setOwner(id, { allowed }), {
     success: (r) =>
       r.ended
@@ -191,7 +191,7 @@ export default function AdminUserDetail() {
       onBack={() => void leave()}
       footer={
         dirty ? (
-          <StickyBar status={blocker ?? (f.email.trim().toLowerCase() !== u.email ? t("mobile.admin.users.emailChangeWarning", "Changing the email un-confirms it ⚠️") : t("mobile.admin.users.readyToSave", "Ready to save ✨"))} statusTone={blocker ? "danger" : "success"}>
+          <StickyBar status={blocker ?? (f.email.trim().toLowerCase() !== u.email ? t("mobile.admin.users.emailChangeWarning", "Changing the email un-confirms it") : t("mobile.admin.users.readyToSave", "Ready to save"))} statusTone={blocker ? "danger" : "success"}>
             <GradientButton title={t("mobile.admin.users.save", "Save member")} loadingTitle={t("mobile.admin.users.saving", "Saving…")} loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => save.mutate(body)} />
           </StickyBar>
         ) : undefined
@@ -308,7 +308,7 @@ export default function AdminUserDetail() {
                   <AppText>{x.message}</AppText>
                 )}
                 {metaPairs(x.meta).map(([k, v]) => (
-                  <AppText key={k} variant="caption" tone="muted" selectable numberOfLines={2}>
+                  <AppText key={k} variant="caption" tone="muted" selectable>
                     {k}: {v}
                   </AppText>
                 ))}
@@ -324,7 +324,7 @@ export default function AdminUserDetail() {
       </View>
 
       <Card color={statusColors.danger} tinted>
-        <AppText variant="cardTitle">{t("mobile.admin.users.dangerZone", "Danger zone ⚠️")}</AppText>
+        <AppText variant="cardTitle">{t("mobile.admin.users.dangerZone", "Danger zone")}</AppText>
         <AppText variant="caption" tone="muted">
           {t("mobile.admin.users.dangerHint", "Deleting is permanent. Deactivating or banning is usually enough.")}
         </AppText>

@@ -31,7 +31,7 @@ export default function MediaTools() {
   const mono = { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace", fontSize: 12 } as const;
 
   return (
-    <Page area="saved" title={t("mobile.admin.media.title", "Media tools 🎞️")} subtitle={t("mobile.admin.media.subtitle", "ffmpeg converts uploaded videos so they play everywhere")} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <Page area="saved" title={t("mobile.admin.media.title", "Media tools")} subtitle={t("mobile.admin.media.subtitle", "ffmpeg converts uploaded videos so they play everywhere")} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <Card color={s.ready ? statusColors.success : statusColors.danger} tinted>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Icon name={s.ready ? "check-circle" : "error-outline"} size={22} color={s.ready ? stText.success : stText.danger} />

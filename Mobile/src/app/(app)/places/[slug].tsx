@@ -30,7 +30,7 @@ import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, type IconName } from "@/ui";
+import { AppText, Button, Card, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, type IconName, useTileMinWidth } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 function sharePlace(p: PM.PlaceDetail) {
@@ -41,6 +41,7 @@ function sharePlace(p: PM.PlaceDetail) {
 /** Big contact tile: icon disc, label, detail line. */
 function ContactTile({ icon, label, detail, onPress, color }: { icon: IconName; label: string; detail?: string; onPress: () => void; color: string }) {
   const { colors, spacing, radius } = useTheme();
+  const tileMin = useTileMinWidth(140);
   const t = useT();
   return (
     <Pressable
@@ -49,6 +50,7 @@ function ContactTile({ icon, label, detail, onPress, color }: { icon: IconName; 
       accessibilityLabel={detail ? t("mobile.places.contactA11y", "{label}: {detail}", { label, detail }) : label}
       style={({ pressed }) => ({
         flexBasis: "47%",
+        minWidth: tileMin,
         flexGrow: 1,
         flexDirection: "row",
         alignItems: "center",
@@ -68,7 +70,7 @@ function ContactTile({ icon, label, detail, onPress, color }: { icon: IconName; 
       <View style={{ flex: 1 }}>
         <AppText variant="label">{label}</AppText>
         {detail ? (
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
+          <AppText variant="caption" tone="muted">
             {detail}
           </AppText>
         ) : null}
@@ -100,7 +102,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
   return (
     <Page
       area="places"
-      title={`${meta.label} ${meta.emoji}`}
+      title={meta.label}
       subtitle={p.country ? `${p.country.emojiFlag ? `${p.country.emojiFlag} ` : ""}${[p.city, countryName].filter(Boolean).join(", ")}` : (p.city ?? undefined)}
       back
       right={<IconButton icon="share" label={t("mobile.places.share", "Share this place")} tone="glass" onPress={() => sharePlace(p)} />}
@@ -152,7 +154,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
           />
           <AppText variant="caption" tone="muted">
             {save.count ? t("mobile.places.savedCompact", "{count} saved", { count: compact(save.count) }) : t("mobile.places.beFirstToSave", "Be the first to save it")}
-            {p.viewCount ? t.plural("mobile.places.viewsSuffix", p.viewCount, { one: " · {count} view", other: " · {count} views" }, { count: compact(p.viewCount) }) : ""}
+            {p.viewCount ? t.plural("mobile.places.viewsSuffix", p.viewCount, { one: "· {count} view", other: "· {count} views" }, { count: compact(p.viewCount) }) : ""}
           </AppText>
         </View>
       </View>
@@ -180,7 +182,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
       {/* Needs */}
       {p.needs ? (
         <Card color={statusColors.warning} tinted padding={spacing.lg}>
-          <AppText variant="cardTitle">{t("mobile.places.needsTitle", "What they need 🙏")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.places.needsTitle", "What they need")}</AppText>
           <AppText>{p.needs}</AppText>
         </Card>
       ) : null}
@@ -188,14 +190,14 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
       {/* About */}
       {p.about ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.places.aboutTitle", "About 💬")} />
+          <SectionHeader emoji="💬" title={t("mobile.places.aboutTitle", "About")} />
           <Markdown text={p.about} color={a.text} />
         </View>
       ) : null}
 
       {/* Hours */}
       <View style={{ gap: spacing.sm }}>
-        <SectionHeader title={t("mobile.places.hoursTitle", "Opening hours 🕘")} />
+        <SectionHeader emoji="🕘" title={t("mobile.places.hoursTitle", "Opening hours")} />
         {p.hours?.length ? (
           <Card padding={spacing.sm}>
             <HoursTable hours={p.hours} color={a.color} />
@@ -213,7 +215,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
       {/* Address */}
       {address || located || regionName ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t("mobile.places.whereTitle", "Where to find it 🗺️")} />
+          <SectionHeader emoji="🗺️" title={t("mobile.places.whereTitle", "Where to find it")} />
           <Card padding={spacing.lg}>
             {isMappable(p) ? <PlaceMiniMap latitude={p.latitude} longitude={p.longitude} name={p.name} color={meta.color} onPress={() => void openInMaps(p)} /> : null}
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -295,7 +297,7 @@ export default function PlaceDetailScreen() {
 
   const notFound = isApiError(place.error) && place.error.status === 404;
   return (
-    <Page area="places" title={t("mobile.places.placeTitle", "Place 📍")} back>
+    <Page area="places" title={t("mobile.places.placeTitle", "Place")} back>
       {place.isPending ? (
         <LoadingView />
       ) : notFound ? (

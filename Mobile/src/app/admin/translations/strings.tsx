@@ -28,14 +28,14 @@ function StringRow({ row, locale }: { row: AdminCore.AdminTranslationString; loc
   const t = useT();
   const a = useArea("search");
   const [value, setValue] = useState(row.value ?? "");
-  const save = useAdminMutation((b: AdminCore.AdminStringSaveRequest) => translationsAdmin.saveString(b), { success: t("mobile.admin.translations.saved", "Saved ✨"), invalidate: [["admin", "strings", locale], ["admin", "locales"]] });
+  const save = useAdminMutation((b: AdminCore.AdminStringSaveRequest) => translationsAdmin.saveString(b), { success: t("mobile.admin.translations.saved", "Saved"), invalidate: [["admin", "strings", locale], ["admin", "locales"]] });
   const changed = value !== (row.value ?? "");
   const missing = value.trim() ? placeholders(row.english).filter((ph) => !value.includes(ph)) : [];
 
   return (
     <Card>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, alignItems: "center" }}>
-        <AppText variant="caption" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
+        <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
           {row.key}
         </AppText>
         {row.stale ? <StatusPill label={t("mobile.admin.translations.stale", "Out of date")} color={statusColors.warning} /> : null}
@@ -77,7 +77,7 @@ export default function TranslationStrings() {
   return (
     <PageList
       area="search"
-      title={t("mobile.admin.translations.stringsTitle", "{language} strings 🌐", { language: name ?? locale })}
+      title={t("mobile.admin.translations.stringsTitle", "{language} strings", { language: name ?? locale })}
       subtitle={
         list.data
           ? filter === "missing"
@@ -93,7 +93,7 @@ export default function TranslationStrings() {
       }
       controls={
         <View style={{ gap: spacing.sm }}>
-          <SearchField value={q} onChangeText={(v) => { setQ(v); setPage(1); }} label={t("mobile.admin.translations.searchLabel", "Search strings")} placeholder={t("mobile.admin.translations.searchPlaceholder", "Search English, key or translation")} />
+          <SearchField value={q} onChangeText={(v) => { setQ(v); setPage(1); }} label={t("mobile.admin.translations.searchLabel", "Search strings")} placeholder={t("mobile.admin.translations.searchPlaceholder", "Search text or key")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {(["missing", "machine", "stale", "reviewed", "all"] as const).map((f) => (
               <Chip key={f} label={t.msg(FILTER_LABEL[f])} color={a.color} activeColor={a.strong} textColor={a.text} active={filter === f} onPress={() => { setFilter(f); setPage(1); }} />

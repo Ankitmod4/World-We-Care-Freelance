@@ -122,15 +122,17 @@ export const AdminRow = memo(function AdminRow({ title, subtitle, meta, status, 
             />
           ) : (
             <LinearGradient colors={[gradient[0], gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, { alignItems: "center", justifyContent: "center" }]}>
-              <Emoji size={28}>{emoji ?? "✨"}</Emoji>
+              <Emoji size={28} color={colors.onHero}>
+                {emoji ?? "✨"}
+              </Emoji>
             </LinearGradient>
           )}
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <AppText variant="cardTitle" numberOfLines={2}>
+            <AppText variant="cardTitle">
               {title}
             </AppText>
             {subtitle ? (
-              <AppText variant="caption" tone="muted" numberOfLines={2}>
+              <AppText variant="caption" tone="muted">
                 {subtitle}
               </AppText>
             ) : null}
@@ -141,7 +143,7 @@ export const AdminRow = memo(function AdminRow({ title, subtitle, meta, status, 
               </View>
             ) : null}
             {meta ? (
-              <AppText variant="caption" style={{ color: colors.textSubtle }} numberOfLines={1}>
+              <AppText variant="caption" style={{ color: colors.textSubtle }}>
                 {meta}
               </AppText>
             ) : null}

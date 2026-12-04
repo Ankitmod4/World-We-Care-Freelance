@@ -11,7 +11,8 @@ export interface CoverProps {
   /** Shown on gradient art when there is no photo (Design.md §7 "missing photo"). */
   emoji: string;
   palette: Pick<AreaPalette, "color" | "deep">;
-  aspectRatio?: number;
+  /** `null` = no fixed shape: the children decide the height. */
+  aspectRatio?: number | null;
   /** Fixed size thumbnail instead of full width. */
   size?: number;
   rounded?: number;
@@ -22,11 +23,13 @@ export interface CoverProps {
    * detail heroes keep the full image.
    */
   thumb?: boolean;
+  /** Art only: icon in the corner, clear of an overlay in the middle (e.g. a play button). */
+  cornerEmoji?: boolean;
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded, alt, thumb, children, style }: CoverProps) {
+export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded, alt, thumb, cornerEmoji, children, style }: CoverProps) {
   const { radius } = useTheme();
   const useThumb = thumb ?? size !== undefined;
   // Remember which URL failed so a new `uri` gets a fresh try at its thumbnail.
@@ -37,7 +40,7 @@ export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded
 
   if (!src) {
     return (
-      <ArtCover emoji={emoji} gradient={[palette.color, palette.deep]} aspectRatio={aspectRatio} size={size} rounded={rounded ?? radius.lg} style={style}>
+      <ArtCover emoji={emoji} gradient={[palette.color, palette.deep]} aspectRatio={aspectRatio} size={size} rounded={rounded ?? radius.lg} cornerEmoji={cornerEmoji} style={style}>
         {children}
       </ArtCover>
     );
@@ -45,7 +48,7 @@ export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded
 
   const box: StyleProp<ViewStyle> = [
     { overflow: "hidden", borderRadius: rounded ?? radius.lg },
-    size ? { width: size, height: size } : { width: "100%", aspectRatio },
+    size ? { width: size, height: size } : { width: "100%", aspectRatio: aspectRatio ?? undefined },
     style,
   ];
   return (
@@ -71,12 +74,8 @@ export interface CategoryOption {
   count?: number;
 }
 
-/**
- * "All + categories" chip row, wrapping onto new lines (Design.md §6). `value`
- * is the category slug ("" = all). `emptyLabel` is shown instead of a zero
- * count (e.g. "Nothing yet") when given.
- */
-export function CategoryChips({ options, value, onChange, palette, emptyLabel }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; palette: { color: string; strong: string; text: string }; emptyLabel?: string }) {
+/** "All + categories" chip row, wrapping onto new lines (Design.md §6). `value` is the category slug ("" = all). */
+export function CategoryChips({ options, value, onChange, palette }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; palette: { color: string; strong: string; text: string } }) {
   const { spacing } = useTheme();
   const t = useT();
   if (!options.length) return null;
@@ -86,7 +85,7 @@ export function CategoryChips({ options, value, onChange, palette, emptyLabel }:
       {options.map((c) => (
         <Chip
           key={c.slug}
-          label={c.count === 0 && emptyLabel ? t("mobile.content.chipEmpty", "{name} · {empty}", { name: c.name, empty: emptyLabel }) : c.name}
+          label={c.name}
           emoji={c.emoji ?? undefined}
           count={c.count ? c.count : undefined}
           active={value === c.slug}

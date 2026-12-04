@@ -250,7 +250,7 @@ export default function NewPostScreen() {
       disablePrevention();
       void qc.invalidateQueries({ queryKey: queryKeys.feed.all });
       void qc.invalidateQueries({ queryKey: queryKeys.profile.myPosts });
-      toast(anon ? t("mobile.post.sharedAnonymously", "Shared anonymously 🎉") : t("mobile.post.posted", "Posted to the community 🎉"), "success");
+      toast(anon ? t("mobile.post.sharedAnonymously", "Shared anonymously") : t("mobile.post.posted", "Posted to the community"), "success");
       router.back();
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -259,15 +259,15 @@ export default function NewPostScreen() {
     }
   };
 
-  const status = blocker ?? (anon ? t("mobile.post.readyAnonymous", "Ready to share anonymously ✨") : t("mobile.post.ready", "Ready to share ✨"));
+  const status = blocker ?? (anon ? t("mobile.post.readyAnonymous", "Ready to share anonymously") : t("mobile.post.ready", "Ready to share"));
   const tone = blocker ? (trimmed.length > BODY_MAX || video.phase === "failed" ? "danger" : "muted") : "success";
   const over = trimmed.length > BODY_MAX;
 
   return (
     <Page
       area="feed"
-      title={t("mobile.post.title", "Share a post ✍️")}
-      subtitle={t("mobile.post.subtitle", "Posts go live right away. Be kind 💛")}
+      title={t("mobile.post.title", "Share a post")}
+      subtitle={t("mobile.post.subtitle", "Posts go live right away. Be kind")}
       back
       onBack={() => router.back()}
       footer={
@@ -400,7 +400,7 @@ export default function NewPostScreen() {
               <Icon name="videocam" size={22} color={live.text} />
             </View>
             <View style={{ flex: 1 }}>
-              <AppText variant="label">{t("mobile.post.addVideoEmoji", "Add a video 🎬")}</AppText>
+              <AppText variant="label">{t("mobile.post.addVideoEmoji", "Add a video")}</AppText>
               <AppText variant="caption" tone="muted">
                 {limits.data
                   ? limits.data.maxSeconds
@@ -460,7 +460,7 @@ function VideoPanel({ video, onRemove }: { video: Exclude<VideoState, { phase: "
   const title = failed
     ? t("mobile.media.videoFailedTitle", "That video didn't work")
     : ready
-      ? t("mobile.post.videoReady", "Video ready ✓")
+      ? t("mobile.post.videoReady", "Video ready")
       : video.phase === "uploading"
         ? t("mobile.media.uploadingVideo", "Uploading your video…")
         : s?.message

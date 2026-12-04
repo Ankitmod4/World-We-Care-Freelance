@@ -38,7 +38,7 @@ import {
  */
 const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: Msg; area: AreaName; emoji: string; nameMax?: number; descMax?: number; blocksDelete: boolean }> = {
   article: {
-    title: msg("mobile.admin.categoriesArticleTitle", "Article categories 🗂️"),
+    title: msg("mobile.admin.categoriesArticleTitle", "Article categories"),
     count: msg("mobile.admin.categoriesArticleCount", "{count} articles"),
     inUse: msg("mobile.admin.categoriesArticleInUse", "{count} articles use it. They are kept but lose this category."),
     empty: msg("mobile.admin.categoriesArticleEmpty", "Create one so members can file their articles."),
@@ -47,7 +47,7 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     blocksDelete: false,
   },
   event: {
-    title: msg("mobile.admin.categoriesEventTitle", "Event categories 🏷️"),
+    title: msg("mobile.admin.categoriesEventTitle", "Event categories"),
     count: msg("mobile.admin.categoriesEventCount", "{count} events"),
     inUse: msg("mobile.admin.categoriesEventInUseBlocked", "{count} events use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesEventEmpty", "Create one so members can file their events."),
@@ -58,7 +58,7 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     blocksDelete: true,
   },
   gratitude: {
-    title: msg("mobile.admin.categoriesGratitudeTitle", "Gratitude categories 💛"),
+    title: msg("mobile.admin.categoriesGratitudeTitle", "Gratitude categories"),
     count: msg("mobile.admin.categoriesGratitudeCount", "{count} entries"),
     inUse: msg("mobile.admin.categoriesGratitudeInUse", "{count} entries use it. They are kept but lose this category."),
     empty: msg("mobile.admin.categoriesGratitudeEmpty", "Create one so members can file their entries."),
@@ -69,7 +69,7 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     blocksDelete: false,
   },
   hero: {
-    title: msg("mobile.admin.categoriesHeroTitle", "Hero categories ⭐"),
+    title: msg("mobile.admin.categoriesHeroTitle", "Hero categories"),
     count: msg("mobile.admin.categoriesHeroCount", "{count} heroes"),
     inUse: msg("mobile.admin.categoriesHeroInUseBlocked", "{count} heroes are filed under it, so it can’t be deleted. Hide it instead."),
     empty: msg("mobile.admin.categoriesHeroEmpty", "Create one so members can file their heroes."),
@@ -80,7 +80,7 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     blocksDelete: true,
   },
   live: {
-    title: msg("mobile.admin.categoriesLiveTitle", "Live categories 🎥"),
+    title: msg("mobile.admin.categoriesLiveTitle", "Live categories"),
     count: msg("mobile.admin.categoriesLiveCount", "{count} streams"),
     inUse: msg("mobile.admin.categoriesLiveInUseBlocked", "{count} streams use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesLiveEmpty", "Create one so members can file their streams."),
@@ -91,7 +91,7 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     blocksDelete: true,
   },
   campaign: {
-    title: msg("mobile.admin.categoriesCampaignTitle", "Campaign categories 📣"),
+    title: msg("mobile.admin.categoriesCampaignTitle", "Campaign categories"),
     count: msg("mobile.admin.categoriesCampaignCount", "{count} campaigns"),
     inUse: msg("mobile.admin.categoriesCampaignInUseBlocked", "{count} campaigns use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesCampaignEmpty", "Create one so members can file their campaigns."),
@@ -102,7 +102,7 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     blocksDelete: true,
   },
   petition: {
-    title: msg("mobile.admin.categoriesPetitionTitle", "Petition categories 📜"),
+    title: msg("mobile.admin.categoriesPetitionTitle", "Petition categories"),
     count: msg("mobile.admin.categoriesPetitionCount", "{count} petitions"),
     inUse: msg("mobile.admin.categoriesPetitionInUseBlocked", "{count} petitions use it, so it can’t be deleted. Hide it instead, or move them first."),
     empty: msg("mobile.admin.categoriesPetitionEmpty", "Create one so members can file their petitions."),
@@ -137,7 +137,7 @@ export default function CategoriesScreen() {
 
   const save = useAdminMutation(
     ({ id, v }: { id: string | null; v: AdminCategoryInput }) => (id ? categoriesAdmin.update(kind, id, v) : categoriesAdmin.create(kind, v)),
-    { success: t("mobile.admin.categoriesSaved", "Category saved ✨"), invalidate: [key], onSuccess: () => setEditing(null) },
+    { success: t("mobile.admin.categoriesSaved", "Category saved"), invalidate: [key], onSuccess: () => setEditing(null) },
   );
   const toggle = useAdminMutation((c: AdminCategoryRow) => categoriesAdmin.update(kind, c.id, { ...toInput(c), isActive: !c.isActive }), {
     success: t("mobile.admin.categoriesUpdated", "Updated."),
@@ -214,7 +214,7 @@ export default function CategoriesScreen() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <AppText variant="cardTitle">{c.name}</AppText>
                   {c.description ? (
-                    <AppText variant="caption" tone="muted" numberOfLines={2}>
+                    <AppText variant="caption" tone="muted">
                       {c.description}
                     </AppText>
                   ) : null}

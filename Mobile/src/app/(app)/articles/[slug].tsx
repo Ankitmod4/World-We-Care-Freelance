@@ -32,7 +32,7 @@ function ReaderScroll({ children, scrollRef, contentY, refreshing, onRefresh }: 
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
       >
-        <PageHeader area="articles" title={t("mobile.articles.title", "Magazine 📰")} back />
+        <PageHeader area="articles" title={t("mobile.articles.title", "Magazine")} back />
         <View
           style={{ paddingHorizontal: gutter, gap: spacing.xl }}
           onLayout={(e) => {
@@ -56,7 +56,7 @@ function Gallery({ photos, title }: { photos: { url: string; alt?: string | null
   const t = useT();
   return (
     <View style={{ gap: spacing.md }}>
-      <SectionHeader title={t("mobile.articles.photos", "📸 Photos")} />
+      <SectionHeader emoji="📸" title={t("mobile.articles.photos", "Photos")} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
         {photos.map((p, i) => {
           const src = mediaUrl(p.url);
@@ -116,7 +116,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
     async () => {
       const r = await articlesApi.save(article.id);
       patchDetail({ saved: r.saved, saveCount: r.saveCount });
-      toast(r.saved ? t("mobile.content.savedForLater", "Saved for later 🔖") : t("mobile.content.removedFromSaved", "Removed from Saved."), "success");
+      toast(r.saved ? t("mobile.content.savedForLater", "Saved for later") : t("mobile.content.removedFromSaved", "Removed from Saved."), "success");
       return { on: r.saved, count: r.saveCount };
     },
     () => {
@@ -221,7 +221,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
 
       {related.length ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title={t("mobile.articles.related", "✨ Related reads")} actionLabel={t("mobile.articles.allStories", "All stories")} onAction={() => router.push("/articles")} color={a.text} />
+          <SectionHeader emoji="✨" title={t("mobile.articles.related", "Related reads")} actionLabel={t("mobile.articles.allStories", "All stories")} onAction={() => router.push("/articles")} color={a.text} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
             {related.map((r) => (
               <ArticleRailCard key={r.id} article={r} onPress={() => router.push({ pathname: "/articles/[slug]", params: { slug: r.slug } })} />

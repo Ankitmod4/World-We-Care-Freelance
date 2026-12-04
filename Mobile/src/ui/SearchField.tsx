@@ -37,7 +37,7 @@ export function SearchField({ value, onChangeText, label, ...rest }: SearchField
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
-        style={[typography.body, { flex: 1, color: colors.text, paddingVertical: spacing.sm }]}
+        style={[typography.body, { flex: 1, minWidth: 0, color: colors.text, paddingVertical: spacing.sm }]}
         {...rest}
       />
       {value ? (

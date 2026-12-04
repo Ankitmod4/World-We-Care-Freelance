@@ -57,7 +57,7 @@ function RecipientCard({ target }: { target: DonateTarget }) {
           <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
             {target.kind === "charity" ? t("mobile.money.donatingTo", "Donating to") : t("mobile.money.kindDonatingTo", "{kind} · donating to", { kind: kindLabel })}
           </AppText>
-          <AppText variant="cardTitle" numberOfLines={2}>
+          <AppText variant="cardTitle">
             {name}
           </AppText>
           <AppText variant="caption" tone="muted">
@@ -321,7 +321,7 @@ export default function DonateScreen() {
 
   if (cfg.isError) {
     return (
-      <Page area="money" title={t("mobile.money.donateTitle", "Donate 💚")} back>
+      <Page area="money" title={t("mobile.money.donateTitle", "Donate")} back>
         <ErrorView error={cfg.error} onRetry={() => void cfg.refetch()} />
       </Page>
     );
@@ -329,7 +329,7 @@ export default function DonateScreen() {
 
   if (!config.enabled) {
     return (
-      <Page area="money" title={t("mobile.money.donateTitle", "Donate 💚")} back refreshing={cfg.isRefetching} onRefresh={() => void cfg.refetch()}>
+      <Page area="money" title={t("mobile.money.donateTitle", "Donate")} back refreshing={cfg.isRefetching} onRefresh={() => void cfg.refetch()}>
         <RecipientCard target={target} />
         <EmptyState
           emoji="🌱"
@@ -348,7 +348,7 @@ export default function DonateScreen() {
 
   if (outcome) {
     return (
-      <Page area="money" title={outcome.kind === "thanks" ? t("mobile.money.thankYouTitle", "Thank you 💚") : t("mobile.money.yourDonationTitle", "Your donation 💚")} back={false}>
+      <Page area="money" title={outcome.kind === "thanks" ? t("mobile.money.thankYouTitle", "Thank you") : t("mobile.money.yourDonationTitle", "Your donation")} back={false}>
         <ResultView
           outcome={outcome}
           target={target}
@@ -371,12 +371,12 @@ export default function DonateScreen() {
         ? t.plural("mobile.money.tryAgainInMinutes", Math.ceil(waitSecs / 60), { one: "You can try again in {count} minute.", other: "You can try again in {count} minutes." })
         : t.plural("mobile.money.tryAgainInSeconds", waitSecs, { one: "You can try again in {count} second.", other: "You can try again in {count} seconds." })
       : null;
-  const status = (serverError && cooldownText ? `${serverError} ${cooldownText}` : serverError) ?? (blocker || (amountCents !== null ? t("mobile.money.youreGiving", "You're giving {amount} 💚", { amount: money(amountCents, config.currency) }) : undefined));
+  const status = (serverError && cooldownText ? `${serverError} ${cooldownText}` : serverError) ?? (blocker || (amountCents !== null ? t("mobile.money.youreGiving", "You're giving {amount}", { amount: money(amountCents, config.currency) }) : undefined));
 
   return (
     <Page
       area="money"
-      title={t("mobile.money.donateTitle", "Donate 💚")}
+      title={t("mobile.money.donateTitle", "Donate")}
       subtitle={t("mobile.money.donateSubtitle", "Every gift helps someone feel cared for.")}
       back
       footer={
@@ -398,7 +398,7 @@ export default function DonateScreen() {
 
       <FormSection
         step={1}
-        title={t("mobile.money.howMuch", "How much? 💸")}
+        title={t("mobile.money.howMuch", "How much?")}
         hint={t("mobile.money.amountRange", "Between {min} and {max}.", { min: money(config.minCents, config.currency), max: money(config.maxCents, config.currency) })}
         color={a.strong}
       >
@@ -442,7 +442,7 @@ export default function DonateScreen() {
         ) : null}
       </FormSection>
 
-      <FormSection step={2} title={t("mobile.money.addNote", "Add a note 💌")} hint={t("mobile.money.addNoteHint", "Optional — the recipient sees it with your gift.")} color={a.strong}>
+      <FormSection step={2} title={t("mobile.money.addNote", "Add a note")} hint={t("mobile.money.addNoteHint", "Optional — the recipient sees it with your gift.")} color={a.strong}>
         <TextField
           label={t("mobile.money.message", "Message")}
           value={message}
@@ -483,10 +483,10 @@ export default function DonateScreen() {
       </FormSection>
 
       <Card color={a.second} tinted padding={spacing.lg}>
-        <AppText variant="cardTitle">{t("mobile.money.summary", "Summary 🧾")}</AppText>
+        <AppText variant="cardTitle">{t("mobile.money.summary", "Summary")}</AppText>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
           <AppText tone="muted">{t("mobile.money.summaryTo", "To")}</AppText>
-          <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1, textAlign: "right" }}>
+          <AppText variant="label" style={{ flexShrink: 1, textAlign: "right" }}>
             {recipientName}
           </AppText>
         </View>
@@ -498,7 +498,7 @@ export default function DonateScreen() {
         </View>
         {anonymous ? (
           <AppText variant="caption" tone="muted">
-            {t("mobile.money.givenAnonymously", "🙈 Given anonymously")}
+            {t("mobile.money.givenAnonymously", "Given anonymously")}
           </AppText>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs }}>

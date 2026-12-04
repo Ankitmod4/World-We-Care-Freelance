@@ -47,10 +47,10 @@ export default function CommentReports() {
   const act = useAdminMutation(({ id, b }: { id: string; b: AdminCore.AdminCommentReportActionRequest }) => commentReportsAdmin.act(id, b), {
     success: (r) =>
       r.commentRemoved
-        ? t("mobile.admin.commentReports.removedToast", "Comment removed and report resolved ✅")
+        ? t("mobile.admin.commentReports.removedToast", "Comment removed and report resolved")
         : r.status === "DISMISSED"
           ? t("mobile.admin.commentReports.dismissedToast", "Report dismissed")
-          : t("mobile.admin.commentReports.resolvedToast", "Report resolved ✅"),
+          : t("mobile.admin.commentReports.resolvedToast", "Report resolved"),
     invalidate: [["admin", "comment-reports"], ["admin", "dashboard"], ["admin", "article-comments"], ["admin", "clip-comments"]],
   });
   const d = list.data;
@@ -99,7 +99,7 @@ export default function CommentReports() {
   return (
     <PageList
       area="danger"
-      title={t("mobile.admin.commentReports.title", "Comment reports 🚩")}
+      title={t("mobile.admin.commentReports.title", "Comment reports")}
       subtitle={
         d
           ? status === "OPEN"
@@ -178,7 +178,7 @@ export default function CommentReports() {
               </AppText>
             </View>
             {r.target?.title ? (
-              <AppText variant="caption" tone="muted" numberOfLines={1}>
+              <AppText variant="caption" tone="muted">
                 {t("mobile.admin.commentReports.onTarget", "On: {title}", { title: r.target.title })}
               </AppText>
             ) : null}

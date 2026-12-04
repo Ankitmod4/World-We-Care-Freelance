@@ -106,7 +106,7 @@ export default function ArticleEditor() {
   };
 
   const create = useAdminMutation(articlesAdmin.create, {
-    success: t("mobile.admin.articlesCreated", "Article created ✨"),
+    success: t("mobile.admin.articlesCreated", "Article created"),
     invalidate: [["admin", "articles"]],
     onSuccess: (r) => {
       markSaved();
@@ -114,7 +114,7 @@ export default function ArticleEditor() {
     },
   });
   const update = useAdminMutation((b: AdminContent.AdminUpdateArticleRequest) => articlesAdmin.update(id, b), {
-    success: t("mobile.admin.articlesSaved", "Article saved ✨"),
+    success: t("mobile.admin.articlesSaved", "Article saved"),
     invalidate: [["admin", "articles"], ["admin", "article", id]],
     onSuccess: markSaved,
   });
@@ -149,7 +149,7 @@ export default function ArticleEditor() {
   return (
     <Page
       area="journal"
-      title={isNew ? t("mobile.admin.articlesWriteTitle", "Write an article ✍️") : t("mobile.admin.articlesEditTitle", "Edit article ✏️")}
+      title={isNew ? t("mobile.admin.articlesWriteTitle", "Write an article") : t("mobile.admin.articlesEditTitle", "Edit article")}
       subtitle={
         art
           ? t("mobile.admin.articlesEditSubtitle", "/{slug} · {minutes} min read · {views} views", { slug: art.slug, minutes: art.readMinutes, views: t.number(art.viewCount) })
@@ -175,8 +175,8 @@ export default function ArticleEditor() {
             blocker ??
             (dirty
               ? f.status === "PUBLISHED"
-                ? t("mobile.admin.articlesReadyToPublish", "Ready to publish ✨")
-                : t("mobile.admin.articlesReadyToSave", "Ready to save ✨")
+                ? t("mobile.admin.articlesReadyToPublish", "Ready to publish")
+                : t("mobile.admin.articlesReadyToSave", "Ready to save")
               : t("mobile.admin.articlesNoChanges", "No changes yet"))
           } statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
@@ -264,7 +264,7 @@ export default function ArticleEditor() {
           onChange={(s) => set("status", s)}
           color={a.strong}
         />
-        <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.articlesFeatureCheckbox", "★ Feature this article at the top of the magazine")} />
+        <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.articlesFeatureCheckbox", "Feature this article at the top of the magazine")} />
         {art?.publishedAt ? (
           <AppText variant="caption" tone="muted">
             {t("mobile.admin.articlesPublishedAt", "Published {date}", {
@@ -276,7 +276,7 @@ export default function ArticleEditor() {
 
       {!isNew ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">{t("mobile.admin.articlesDangerZone", "Danger zone ⚠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.articlesDangerZone", "Danger zone")}</AppText>
           <View style={{ flexDirection: "row" }}>
             <Button title={t("mobile.admin.articlesDeleteArticle", "Delete article")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
           </View>

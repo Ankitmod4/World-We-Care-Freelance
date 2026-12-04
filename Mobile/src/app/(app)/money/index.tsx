@@ -32,7 +32,7 @@ export default function MoneyScreen() {
   if (history.isPending) return <LoadingView />;
   if (!history.data) {
     return (
-      <Page area="money" title={t("mobile.money.title", "Giving & payouts 💚")} back>
+      <Page area="money" title={t("mobile.money.title", "Giving & payouts")} back>
         <ErrorView error={history.error} onRetry={refresh} />
       </Page>
     );
@@ -75,7 +75,7 @@ export default function MoneyScreen() {
         </View>
       ) : null}
 
-      <Card padding={0} style={{ gap: 0, overflow: "hidden" }}>
+      <Card padding={spacing.sm} style={{ gap: 0 }}>
         <ListRow
           title={t("mobile.money.withdrawalRequests", "Withdrawal requests")}
           subtitle={t("mobile.money.withdrawalRequestsHint", "Request a payout and track it")}
@@ -106,14 +106,14 @@ export default function MoneyScreen() {
           {t("mobile.money.showingRecent", "Showing your {count} most recent.", { count: t.number(50) })}
         </AppText>
       ) : null}
-      <DonateButton kind="charity" name="World We Care" title={t("mobile.money.donateToCharity", "Donate to World We Care 💚")} />
+      <DonateButton kind="charity" name="World We Care" title={t("mobile.money.donateToCharity", "Donate to World We Care")} />
     </View>
   );
 
   return (
     <PageList<PM.DonationRow>
       area="money"
-      title={t("mobile.money.title", "Giving & payouts 💚")}
+      title={t("mobile.money.title", "Giving & payouts")}
       subtitle={t("mobile.money.subtitle", "Your donations, and what others have given you.")}
       back
       refreshing={history.isRefetching || payouts.isRefetching}

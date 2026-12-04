@@ -35,12 +35,13 @@ function QuickButton({ icon, label, color, onPress }: { icon: IconName; label: s
       accessibilityRole="button"
       accessibilityLabel={t("mobile.feed.quickOpenComposerA11y", "{label}: open the composer", { label })}
       style={({ pressed }) => ({
-        flex: 1,
+        flexGrow: 1,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: spacing.xs,
         minHeight: 44,
+        paddingHorizontal: spacing.sm,
         borderRadius: radius.pill,
         backgroundColor: alpha(color, "1A"),
         transform: [{ scale: pressed ? 0.97 : 1 }],
@@ -83,7 +84,7 @@ function ComposerPrompt() {
           <AppText tone="subtle">{t("mobile.feed.postPlaceholder", "What's on your mind?")}</AppText>
         </Pressable>
       </View>
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         <QuickButton icon="photo-library" label={t("mobile.feed.quickPhoto", "Photo")} color={a.text} onPress={() => router.push({ pathname: "/post/new", params: { attach: "photo" } })} />
         <QuickButton icon="videocam" label={t("mobile.feed.quickVideo", "Video")} color={live.text} onPress={() => router.push({ pathname: "/post/new", params: { attach: "video" } })} />
         <QuickButton icon="emoji-emotions" label={t("mobile.feed.quickFeeling", "Feeling")} color={g.text} onPress={() => router.push("/post/new")} />
@@ -105,7 +106,7 @@ function GratitudeTile() {
     >
       <LinearGradient colors={[g.strong, g.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }}>
         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.onHeroSoft }}>
-          <Emoji size={22}>
+          <Emoji size={22} color={colors.onHero}>
             💛
           </Emoji>
         </View>
@@ -113,8 +114,8 @@ function GratitudeTile() {
           <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
             {t("mobile.feed.gratitudeTileTitle", "Gratitude wall")}
           </AppText>
-          <AppText variant="caption" style={{ color: colors.onHeroMuted }} numberOfLines={1}>
-            {t("mobile.feed.gratitudeTileHint", "Notice something good? Say thank you ✨")}
+          <AppText variant="caption" style={{ color: colors.onHeroMuted }}>
+            {t("mobile.feed.gratitudeTileHint", "Notice something good? Say thank you")}
           </AppText>
         </View>
         <Icon name="chevron-right" size={24} color={colors.onHero} />
@@ -252,7 +253,7 @@ export default function FeedScreen() {
           <View style={{ marginHorizontal: -gutter, gap: spacing.lg, paddingBottom: spacing.lg }}>
             <PageHeader
               area="feed"
-              title={t("mobile.feed.title", "Community 💬")}
+              title={t("mobile.feed.title", "Community")}
               subtitle={t("mobile.feed.subtitle", "Share how you're doing. Kindness only, always.")}
               back={false}
               action={{ label: t("mobile.feed.postAction", "Post"), icon: "add", onPress: () => router.push("/post/new") }}>
@@ -285,7 +286,7 @@ export default function FeedScreen() {
             </View>
           ) : feed.posts.length > 0 && !feed.hasNextPage ? (
             <AppText variant="caption" tone="muted" align="center" style={{ paddingVertical: spacing.xl }}>
-              {t("mobile.feed.caughtUp", "You're all caught up 🌿")}
+              {t("mobile.feed.caughtUp", "You're all caught up")}
             </AppText>
           ) : undefined
         }
@@ -308,7 +309,7 @@ export default function FeedScreen() {
           <LinearGradient colors={[a.strong, a.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg, minHeight: 44 }}>
             <Icon name="arrow-upward" size={18} color={colors.onHero} />
             <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
-              {t("mobile.feed.newPosts", "New posts ✨")}
+              {t("mobile.feed.newPosts", "New posts")}
             </AppText>
           </LinearGradient>
         </Pressable>

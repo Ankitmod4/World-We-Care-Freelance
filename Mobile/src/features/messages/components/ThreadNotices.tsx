@@ -22,7 +22,7 @@ export function RequestBanner({ name, onAccept, onDecline, busy }: { name: strin
         }}
         accessibilityLiveRegion="polite"
       >
-        <AppText variant="cardTitle">{t("mobile.messages.requestBannerTitle", "{name} wants to message you 💌", { name })}</AppText>
+        <AppText variant="cardTitle">{t("mobile.messages.requestBannerTitle", "{name} wants to message you", { name })}</AppText>
         <AppText variant="caption" tone="muted">
           {t(
             "mobile.messages.requestBannerBody",
@@ -84,7 +84,7 @@ export function BlockedNotice() {
     <View style={{ paddingHorizontal: gutter, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
       <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border }}>
         <AppText variant="label" align="center">
-          {t("mobile.messages.blockedTitle", "You can't message this member. 🚫")}
+          {t("mobile.messages.blockedTitle", "You can't message this member.")}
         </AppText>
         <AppText variant="caption" tone="muted" align="center">
           {t("mobile.messages.blockedBody", "One of you has blocked the other. Earlier messages stay here.")}
@@ -96,9 +96,9 @@ export function BlockedNotice() {
 
 /** One-tap openers; the translated text is what goes into the composer. */
 const OPENERS = [
-  msg("mobile.messages.openerHi", "Hi! 👋"),
-  msg("mobile.messages.openerHowAreYou", "How are you doing today? 🌤️"),
-  msg("mobile.messages.openerThanks", "Thanks for sharing your story 💛"),
+  msg("mobile.messages.openerHi", "Hi!"),
+  msg("mobile.messages.openerHowAreYou", "How are you doing today?"),
+  msg("mobile.messages.openerThanks", "Thanks for sharing your story"),
 ] as const;
 
 /** Empty thread: a warm hello and three one-tap openers (Design.md §9). */

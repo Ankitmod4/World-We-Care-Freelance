@@ -81,7 +81,7 @@ export default function CampaignsScreen() {
   return (
     <PageList
       area="campaigns"
-      title={t("mobile.campaigns.title", "Campaigns 📣")}
+      title={t("mobile.campaigns.title", "Campaigns")}
       subtitle={t("mobile.campaigns.subtitle", "Causes the community is rallying around.")}
       action={{ label: t("mobile.campaigns.start", "Start"), icon: "add", onPress: () => router.push("/campaigns/new") }}
       right={<IconButton icon="person-outline" label={t("mobile.campaigns.myCampaigns", "My campaigns")} tone="glass" onPress={() => router.push("/campaigns/mine")} />}

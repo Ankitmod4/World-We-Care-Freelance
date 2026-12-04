@@ -31,7 +31,7 @@ export default function Payouts() {
   return (
     <PageList
       area="progress"
-      title={t("mobile.admin.payouts.title", "Payouts 💸")}
+      title={t("mobile.admin.payouts.title", "Payouts")}
       subtitle={t("mobile.admin.payouts.subtitle", "Members' withdrawal requests (owners & admins)")}
       controls={
         <View style={{ gap: spacing.sm }}>

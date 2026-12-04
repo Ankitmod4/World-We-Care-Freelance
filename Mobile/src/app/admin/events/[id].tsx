@@ -204,7 +204,7 @@ export default function EventEditor() {
 
   const invalidate = [["admin", "events"], ["admin", "event", id]];
   const create = useAdminMutation(eventsAdmin.create, {
-    success: t("mobile.admin.eventsCreated", "Event created ✨"),
+    success: t("mobile.admin.eventsCreated", "Event created"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
@@ -212,7 +212,7 @@ export default function EventEditor() {
     },
   });
   const update = useAdminMutation((b: AdminContent.AdminEventUpdateRequest) => eventsAdmin.update(id, b), {
-    success: t("mobile.admin.eventsSaved", "Event saved ✨"),
+    success: t("mobile.admin.eventsSaved", "Event saved"),
     invalidate,
     onSuccess: markSaved,
   });
@@ -221,7 +221,7 @@ export default function EventEditor() {
       "cancelled" in r
         ? t.plural("mobile.admin.eventsCancelledToast", r.cancelled, { one: "Cancelled. {count} member who RSVP'd were told.", other: "Cancelled. {count} members who RSVP'd were told." })
         : r.status === "APPROVED"
-          ? t("mobile.admin.eventsApprovedToast", "Approved — it's on the calendar 🎉")
+          ? t("mobile.admin.eventsApprovedToast", "Approved — it's on the calendar")
           : t("mobile.admin.eventsRejectedToast", "Rejected. The host was told why."),
     invalidate,
   });
@@ -284,7 +284,7 @@ export default function EventEditor() {
   return (
     <Page
       area="events"
-      title={isNew ? t("mobile.admin.eventsNewTitle", "New event 📅") : t("mobile.admin.eventsEditTitle", "Edit event ✏️")}
+      title={isNew ? t("mobile.admin.eventsNewTitle", "New event") : t("mobile.admin.eventsEditTitle", "Edit event")}
       subtitle={
         e
           ? e.capacity
@@ -297,7 +297,7 @@ export default function EventEditor() {
       action={e?.status === "APPROVED" ? { label: t("mobile.admin.eventsView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/events/${e.slug}`) } : undefined}
       footer={
         <StickyBar
-          status={blocker ?? (dirty ? t("mobile.admin.eventsReadyToSave", "Ready to save ✨") : t("mobile.admin.eventsNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+          status={blocker ?? (dirty ? t("mobile.admin.eventsReadyToSave", "Ready to save") : t("mobile.admin.eventsNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
             title={isNew ? t("mobile.admin.eventsCreate", "Create event") : t("mobile.admin.eventsSaveChanges", "Save changes")}
             loadingTitle={t("mobile.admin.eventsSaving", "Saving…")}
@@ -416,8 +416,8 @@ export default function EventEditor() {
       <FormSection step={3} title={t("mobile.admin.eventsSectionWhere", "Where")} color={a.strong}>
         <SegmentedControl<Form["mode"]>
           options={[
-            { value: "inPerson", label: t("mobile.admin.eventsModeInPerson", "📍 In person") },
-            { value: "online", label: t("mobile.admin.eventsModeOnline", "💻 Online") },
+            { value: "inPerson", emoji: "📍", label: t("mobile.admin.eventsModeInPerson", "In person") },
+            { value: "online", emoji: "💻", label: t("mobile.admin.eventsModeOnline", "Online") },
           ]}
           value={f.mode}
           onChange={(m) => set("mode", m)}
@@ -474,14 +474,14 @@ export default function EventEditor() {
           onChange={(u) => set("coverUrl", u)}
           category="events"
           color={a.color}
-          hint={t("mobile.admin.eventsCoverHint", "Optional — otherwise it gets a 🎉 card.")}
+          hint={t("mobile.admin.eventsCoverHint", "Optional — otherwise it gets an illustrated card.")}
         />
         <GalleryField value={f.photos} onChange={(p) => set("photos", p)} category="events" color={a.color} max={12} />
       </FormSection>
 
       {!isNew ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">{t("mobile.admin.eventsDangerZone", "Danger zone ⚠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.eventsDangerZone", "Danger zone")}</AppText>
           <View style={{ flexDirection: "row" }}>
             <Button title={t("mobile.admin.eventsDeleteEvent", "Delete event")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
           </View>

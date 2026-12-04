@@ -76,11 +76,11 @@ export const LibraryThemeCard = memo(function LibraryThemeCard({ theme, palette,
           ) : null}
         </Cover>
         <View style={{ padding: spacing.md, paddingBottom: spacing.xs, gap: spacing.xxs }}>
-          <AppText variant="cardTitle" numberOfLines={1}>
+          <AppText variant="cardTitle">
             {theme.name}
           </AppText>
           {theme.tagline ? (
-            <AppText variant="caption" tone="muted" numberOfLines={2}>
+            <AppText variant="caption" tone="muted">
               {theme.tagline}
             </AppText>
           ) : null}

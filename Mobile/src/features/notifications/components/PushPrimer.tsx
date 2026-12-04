@@ -26,7 +26,7 @@ export function PushPrimer() {
       <View style={{ width: "100%", maxWidth: 520 }} accessibilityViewIsModal={false} accessibilityLiveRegion="polite">
         <Card color={tint.color} style={{ gap: spacing.sm }}>
           <AppText variant="cardTitle" accessibilityRole="header">
-            {tint.emoji} {t("mobile.notifications.primerTitle", "Stay in the loop?")}
+            {t("mobile.notifications.primerTitle", "Stay in the loop?")}
           </AppText>
           <AppText variant="caption" tone="muted">
             {t(

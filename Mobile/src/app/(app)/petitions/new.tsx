@@ -90,7 +90,7 @@ export default function StartPetitionScreen() {
       committed.current = true;
       void qc.invalidateQueries({ queryKey: contentKeys.petitions.all });
       const tt = getT();
-      toast(tt("mobile.petitions.sentForReview", "Sent for review 🎉"), "success");
+      toast(tt("mobile.petitions.sentForReview", "Sent for review"), "success");
       // New petitions are PENDING; the creator can open their own (spec: Petitions → Detail).
       router.replace(`/petitions/${r.slug}`);
     },
@@ -135,12 +135,12 @@ export default function StartPetitionScreen() {
   return (
     <Page
       area="petitions"
-      title={t("mobile.petitions.newTitle", "Start a petition ✊")}
+      title={t("mobile.petitions.newTitle", "Start a petition")}
       subtitle={t("mobile.petitions.newSubtitle", "Ask for a change and gather support. A moderator reviews it before it goes live.")}
       back
       onBack={() => void leave()}
       footer={
-        <StickyBar status={serverError ?? blocker ?? t("mobile.petitions.ready", "Ready to send for review ✨")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
+        <StickyBar status={serverError ?? blocker ?? t("mobile.petitions.ready", "Ready to send for review")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
           <GradientButton title={t("mobile.petitions.sendForReview", "Send for review")} icon="send" loading={create.isPending} loadingTitle={t("mobile.petitions.sending", "Sending…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
         </StickyBar>
       }
@@ -159,7 +159,7 @@ export default function StartPetitionScreen() {
           value={target}
           onChangeText={setTarget}
           maxLength={TARGET.max}
-          placeholder={t("mobile.petitions.targetPlaceholder", "e.g. Municipal Roads Department")}
+          placeholder={t("mobile.petitions.targetPlaceholder", "e.g. City Roads Department")}
           hint={t("mobile.petitions.targetHint", "The person or body who can make the change.")}
         />
       </FormSection>
@@ -220,7 +220,7 @@ export default function StartPetitionScreen() {
           value={coverUrl}
           onChange={setCoverUrl}
           color={a.color}
-          hint={t("mobile.petitions.coverHint", "Optional — otherwise it gets a 📜 card.")}
+          hint={t("mobile.petitions.coverHint", "Optional — otherwise it gets an illustrated card.")}
         />
         <GalleryField value={photos} onChange={setPhotos} color={a.color} max={PHOTOS_MAX} />
         <AppText variant="label">{t("mobile.petitions.videoLabel", "Video (optional)")}</AppText>

@@ -174,7 +174,7 @@ export const tint = {
 
 export const typography = {
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
-  /** Page title (Design.md §3): 24/30 bold, ends with an emoji. */
+  /** Page title (Design.md §3): 24/30 bold. */
   page: { fontSize: 24, lineHeight: 30, fontWeight: "700" },
   heading: { fontSize: 20, lineHeight: 26, fontWeight: "600" },
   /** Section title: 18/23 bold. */
@@ -271,6 +271,20 @@ export const themeSwatches = {
   lagoon: "#1d97a3",
   mulberry: "#af6d97",
 } as const;
+
+/** Reaction colours, readable on both schemes. Keyed by the stored emoji. */
+export const reactionColors: Readonly<Record<string, string>> = {
+  "👍": "#0EA5E9",
+  "❤️": "#F43F5E",
+  "🤗": "#EC4899",
+  "🫂": "#EC4899",
+  "💪": "#F97316",
+  "🌟": "#EAB308",
+  "🎉": "#EAB308",
+  "🙋": "#22C55E",
+  "🙏": "#8B5CF6",
+  "😢": "#6366F1",
+};
 
 export type ThemeSwatchId = keyof typeof themeSwatches;
 

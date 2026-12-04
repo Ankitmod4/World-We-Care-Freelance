@@ -84,6 +84,7 @@ export function SelectField<T extends string>({
           alignItems: "center",
           gap: spacing.sm,
           paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm,
           borderWidth: 1.5,
           borderRadius: radius.lg,
           borderColor: error ? colors.danger : colors.border,
@@ -92,7 +93,7 @@ export function SelectField<T extends string>({
         }}
       >
         {selected?.emoji ? <Emoji size="md">{selected.emoji}</Emoji> : null}
-        <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"} numberOfLines={1}>
+        <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"}>
           {selected?.label ?? placeholder}
         </AppText>
         <Icon name="expand-more" size={22} />
@@ -177,7 +178,7 @@ export function SelectField<T extends string>({
                     <View style={{ flex: 1 }}>
                       <AppText style={{ fontWeight: active ? "700" : "400" }}>{item.label}</AppText>
                       {item.hint ? (
-                        <AppText variant="caption" tone="muted" numberOfLines={1}>
+                        <AppText variant="caption" tone="muted">
                           {item.hint}
                         </AppText>
                       ) : null}

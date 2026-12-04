@@ -23,7 +23,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation: c, 
     ? mine
       ? t("mobile.messages.previewYou", "You: {text}", { text: c.lastMessageText })
       : c.lastMessageText
-    : t("mobile.messages.previewEmpty", "Say hello 👋");
+    : t("mobile.messages.previewEmpty", "Say hello");
   const when = timeAgo(c.lastMessageAt);
 
   const label = [
@@ -76,7 +76,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation: c, 
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <AppText variant="cardTitle" numberOfLines={1} style={{ flexShrink: 1, fontWeight: unread ? "800" : "700" }}>
+          <AppText variant="cardTitle" style={{ flexShrink: 1, fontWeight: unread ? "800" : "700" }}>
             {c.otherName}
           </AppText>
           {!c.isAccepted ? <StatusPill label={t("mobile.messages.requestPill", "Request")} color={statusColors.warning} /> : null}

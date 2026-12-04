@@ -34,7 +34,7 @@ export default function AdminArticles() {
   return (
     <PageList
       area="journal"
-      title={t("mobile.admin.articlesTitle", "Articles 📄")}
+      title={t("mobile.admin.articlesTitle", "Articles")}
       subtitle={d ? t.plural("mobile.admin.articlesCount", d.total, { one: "{count} article", other: "{count} articles" }) : t("mobile.admin.articlesSubtitle", "Magazine stories")}
       action={{ label: t("mobile.admin.articlesNew", "New"), icon: "add", onPress: () => router.push("/admin/articles/new") }}
       controls={
@@ -82,7 +82,7 @@ export default function AdminArticles() {
           status={item.status}
           pills={
             <>
-              {item.isFeatured ? <StatusPill label={t("mobile.admin.articlesFeaturedPill", "★ Featured")} color={a.strong} /> : null}
+              {item.isFeatured ? <StatusPill emoji="★" label={t("mobile.admin.articlesFeaturedPill", "Featured")} color={a.strong} /> : null}
               {item.category ? <StatusPill label={item.category.name} color={a.color} /> : null}
             </>
           }

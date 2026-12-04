@@ -105,8 +105,8 @@ function RecentRow({ title, meta, onPress }: { title: string; meta: string; onPr
       accessibilityLabel={`${title}. ${meta}`}
       style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", paddingVertical: spacing.xs, opacity: pressed ? 0.7 : 1, borderTopWidth: 1, borderTopColor: colors.borderSoft })}
     >
-      <AppText numberOfLines={1}>{title}</AppText>
-      <AppText variant="caption" tone="muted" numberOfLines={1}>
+      <AppText>{title}</AppText>
+      <AppText variant="caption" tone="muted">
         {meta}
       </AppText>
     </Pressable>
@@ -139,7 +139,7 @@ function QueueCard({ label, emoji, count, href, color }: { label: string; emoji:
       <Emoji size={22}>{emoji}</Emoji>
       <View style={{ flex: 1 }}>
         <AppText variant="stat" style={{ fontVariant: ["tabular-nums"], color: busy ? statusTextFor(color, scheme) : colors.text }}>{count === undefined ? "–" : t.number(count)}</AppText>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
+        <AppText variant="caption" tone="muted">
           {label}
         </AppText>
       </View>
@@ -156,7 +156,7 @@ export default function AdminHome() {
   const admin = useAdminSession((s) => s.admin);
   const email = useAdminSession((s) => s.email);
   const role = admin?.role ?? null;
-  const cols = width >= 1000 ? 4 : width >= 640 ? 3 : 2;
+  const cols = width >= 1000 ? 4 : width >= 640 ? 3 : width >= 320 ? 2 : 1;
 
   // One call for every counter and review queue (GET /api/admin/dashboard).
   const dash = useAdminQuery(adminKey("dashboard"), dashboardAdmin.get, true, 30_000);
@@ -188,7 +188,7 @@ export default function AdminHome() {
   return (
     <Page
       area="admin"
-      title={t("mobile.admin.home.title", "Admin console 🛠️")}
+      title={t("mobile.admin.home.title", "Admin console")}
       subtitle={
         admin
           ? t("mobile.admin.home.signedInAs", "Signed in as {name}", { name: admin.name })
@@ -205,8 +205,8 @@ export default function AdminHome() {
       controls={
         admin ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessible accessibilityLabel={`${admin.name}, ${ROLE_LABEL[admin.role]}`}>
-            <StatusPill label={ROLE_LABEL[admin.role]} color={admin.role === "OWNER" ? a.strong : admin.role === "ADMIN" ? a.color : statusColors.neutral} />
-            <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            <StatusPill label={ROLE_LABEL[admin.role]} color={admin.role === "OWNER" ? a.text : admin.role === "ADMIN" ? a.color : statusColors.neutral} />
+            <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
               {admin.email}
             </AppText>
           </View>
@@ -218,7 +218,7 @@ export default function AdminHome() {
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title={t("mobile.admin.home.needsReview", "Needs review ⏳")} />
+        <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           <QueueCard label={t("mobile.admin.home.queueReportedPosts", "Reported posts")} emoji="🚩" count={qs?.postReports} href="/admin/reports" color={statusColors.danger} />
           <QueueCard label={t("mobile.admin.home.queueCommentReports", "Reported comments")} emoji="💬" count={qs?.commentReports} href="/admin/comment-reports" color={statusColors.danger} />
@@ -234,7 +234,7 @@ export default function AdminHome() {
 
       {d ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title={t("mobile.admin.home.overview", "Overview 📊")} />
+          <SectionHeader emoji="📊" title={t("mobile.admin.home.overview", "Overview")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             <StatTile emoji="👥" value={d.users.total} label={t("mobile.admin.home.statMembers", "Members")} color={areas.social.color} onPress={() => router.push("/admin/users")} />
             <StatTile emoji="🌱" value={`${t.number(d.users.last7Days)}${growth > 0 ? " ↑" : growth < 0 ? " ↓" : ""}`} label={t("mobile.admin.home.statNewThisWeek", "New this week")} color={areas.social.color} />
@@ -256,7 +256,7 @@ export default function AdminHome() {
 
       {d && (d.recent.signups.length || d.recent.posts.length || d.recent.reports.length) ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader title={t("mobile.admin.home.recent", "Recent 🕒")} />
+          <SectionHeader emoji="🕒" title={t("mobile.admin.home.recent", "Recent")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {d.recent.signups.length ? (
               <Card style={{ flexGrow: 1, flexBasis: 280 }}>
@@ -316,10 +316,10 @@ export default function AdminHome() {
                     <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: alpha(area.color, "22") }}>
                       <Emoji size="md">{tile.emoji}</Emoji>
                     </View>
-                    <AppText variant="cardTitle" numberOfLines={1}>
+                    <AppText variant="cardTitle">
                       {title}
                     </AppText>
-                    <AppText variant="caption" tone="muted" numberOfLines={1}>
+                    <AppText variant="caption" tone="muted">
                       {hint}
                     </AppText>
                   </Card>

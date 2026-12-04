@@ -41,7 +41,7 @@ export function GradientButton({ title, loading, loadingTitle, icon, gradient, d
         colors={[stops[0], stops[1]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.fill, { paddingHorizontal: spacing.lg }]}
+        style={[styles.fill, { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }]}
       >
         <View style={styles.content}>
           {loading && !loadingTitle ? (
@@ -49,7 +49,7 @@ export function GradientButton({ title, loading, loadingTitle, icon, gradient, d
           ) : (
             <>
               {icon ? <Icon name={icon} size={18} color={colors.onHero} /> : null}
-              <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700", fontSize: 15 }}>
+              <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700", fontSize: 15, flexShrink: 1, textAlign: "center" }}>
                 {loading && loadingTitle ? loadingTitle : title}
               </AppText>
             </>

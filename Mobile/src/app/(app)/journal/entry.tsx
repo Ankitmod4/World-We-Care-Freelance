@@ -33,7 +33,7 @@ export default function JournalEntryScreen() {
       { id, body: trimmed },
       {
         onSuccess: () => {
-          toast(id ? t("mobile.journal.entryUpdated", "Entry updated ✨") : t("mobile.journal.savedToJournal", "Saved to your journal 📓"), "success");
+          toast(id ? t("mobile.journal.entryUpdated", "Entry updated") : t("mobile.journal.savedToJournal", "Saved to your journal"), "success");
           router.back();
         },
         onError: (e) => toast(errorMessage(e), "error"),
@@ -48,7 +48,7 @@ export default function JournalEntryScreen() {
   return (
     <Page
       area="journal"
-      title={id ? t("mobile.journal.editTitle", "Edit entry ✏️") : t("mobile.journal.newTitle", "New entry ✍️")}
+      title={id ? t("mobile.journal.editTitle", "Edit entry") : t("mobile.journal.newTitle", "New entry")}
       subtitle={t("mobile.journal.entrySubtitle", "Private. Only you can see this.")}
       back
       onBack={() => void leave()}
@@ -58,8 +58,8 @@ export default function JournalEntryScreen() {
             blocker ??
             (changed
               ? t.plural("mobile.journal.readyToSave", trimmed.length, {
-                  one: "{count} character · ready to save ✨",
-                  other: "{count} characters · ready to save ✨",
+                  one: "{count} character · ready to save",
+                  other: "{count} characters · ready to save",
                 })
               : t("mobile.journal.noChanges", "No changes yet"))
           }

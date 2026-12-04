@@ -26,7 +26,7 @@ export default function SettingsHub() {
   // Moderators can't open the payment settings (403), so that row is hidden for them.
   const items = ITEMS.filter((it) => it.needs !== "money" || canMoney);
   return (
-    <Page area="settings" title={t("mobile.admin.settings.hub.title", "Settings ⚙️")} subtitle={t("mobile.admin.settings.hub.subtitle", "How the platform runs")}>
+    <Page area="settings" title={t("mobile.admin.settings.hub.title", "Settings")} subtitle={t("mobile.admin.settings.hub.subtitle", "How the platform runs")}>
       <View style={{ gap: spacing.sm }}>
         <GroupHeading label={t("mobile.admin.settings.hub.groupPlatform", "Platform")} count={items.length} color={a.text} />
         <Card padding={spacing.sm}>

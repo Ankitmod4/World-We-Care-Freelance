@@ -37,10 +37,10 @@ function MethodCard({ m, onDefault, onRemove, removing }: { m: PM.PayoutMethod; 
           <Emoji size={22}>{meta.emoji}</Emoji>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="cardTitle" numberOfLines={1}>
+          <AppText variant="cardTitle">
             {m.label ?? m.typeLabel}
           </AppText>
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
+          <AppText variant="caption" tone="muted">
             {m.displayHint}
           </AppText>
         </View>
@@ -48,7 +48,7 @@ function MethodCard({ m, onDefault, onRemove, removing }: { m: PM.PayoutMethod; 
       </View>
       {!m.readable ? (
         <AppText variant="caption" tone="danger" accessibilityRole="alert">
-          {t("mobile.money.methodUnreadable", "⚠️ We can't read these details any more. Remove this method and add it again before using it.")}
+          {t("mobile.money.methodUnreadable", "We can't read these details any more. Remove this method and add it again before using it.")}
         </AppText>
       ) : null}
       <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, flexWrap: "wrap" }}>
@@ -96,7 +96,7 @@ export default function PayoutMethodsScreen() {
   if (list.isPending) return <LoadingView />;
   if (!list.data) {
     return (
-      <Page area="money" title={t("mobile.money.methodsTitle", "Payout methods 🏦")} back>
+      <Page area="money" title={t("mobile.money.methodsTitle", "Payout methods")} back>
         <ErrorView error={list.error} onRetry={refresh} />
       </Page>
     );
@@ -122,7 +122,7 @@ export default function PayoutMethodsScreen() {
   return (
     <Page
       area="money"
-      title={t("mobile.money.methodsTitle", "Payout methods 🏦")}
+      title={t("mobile.money.methodsTitle", "Payout methods")}
       subtitle={t("mobile.money.methodsSubtitle", "Where we send your withdrawals.")}
       back
       refreshing={list.isRefetching || overview.isRefetching}
@@ -163,7 +163,7 @@ export default function PayoutMethodsScreen() {
           </AppText>
         ) : null}
         <AppText variant="caption" tone="muted" align="center">
-          {t("mobile.money.methodsSecurityNote", "🔒 Details are encrypted and never shown in full. To change them, remove the method and add it again.")}
+          {t("mobile.money.methodsSecurityNote", "Details are encrypted and never shown in full. To change them, remove the method and add it again.")}
         </AppText>
       </View>
     </Page>

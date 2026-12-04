@@ -77,21 +77,21 @@ export default function EmailTemplateEditor() {
 
   const invalidate = [key, ["admin", "email-templates"]];
   const create = useAdminMutation(emailTemplatesAdmin.create, {
-    success: t("mobile.admin.emailTemplates.created", "Template created ✨"),
+    success: t("mobile.admin.emailTemplates.created", "Template created"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
       router.replace({ pathname: "/admin/email-templates/[id]", params: { id: r.item.id } });
     },
   });
-  const update = useAdminMutation((b: Parameters<typeof emailTemplatesAdmin.update>[1]) => emailTemplatesAdmin.update(id, b), { success: t("mobile.admin.emailTemplates.saved", "Template saved ✨"), invalidate, onSuccess: markSaved });
+  const update = useAdminMutation((b: Parameters<typeof emailTemplatesAdmin.update>[1]) => emailTemplatesAdmin.update(id, b), { success: t("mobile.admin.emailTemplates.saved", "Template saved"), invalidate, onSuccess: markSaved });
   const remove = useAdminMutation(() => emailTemplatesAdmin.remove(id), { success: t("mobile.admin.emailTemplates.deleted", "Template deleted."), invalidate: [["admin", "email-templates"]], onSuccess: () => router.replace("/admin/email-templates") });
   const test = useAdminMutation((to: string) => {
     const variables = Object.fromEntries(Object.entries(testVars).filter(([k, v]) => vars.includes(k) && v.trim()));
     return emailTemplatesAdmin.test(id, { to, ...(Object.keys(variables).length ? { variables } : {}) });
   }, {
     invalidate: [],
-    onSuccess: (r) => toast(r.ok ? t("mobile.admin.emailTemplates.testSent", "Test sent to {email} 📬", { email: testTo }) : r.status === "skipped" ? t("mobile.admin.emailTemplates.testSkipped", "Skipped — email sending is turned off in Email delivery.") : t("mobile.admin.emailTemplates.testFailed", "Failed: {error}", { error: r.error ? t.server(r.error) : t("mobile.admin.emailTemplates.unknownError", "unknown error") }), r.ok ? "success" : "error"),
+    onSuccess: (r) => toast(r.ok ? t("mobile.admin.emailTemplates.testSent", "Test sent to {email}", { email: testTo }) : r.status === "skipped" ? t("mobile.admin.emailTemplates.testSkipped", "Skipped — email sending is turned off in Email delivery.") : t("mobile.admin.emailTemplates.testFailed", "Failed: {error}", { error: r.error ? t.server(r.error) : t("mobile.admin.emailTemplates.unknownError", "unknown error") }), r.ok ? "success" : "error"),
   });
 
   if (!isNew && q.isPending) return <LoadingView />;
@@ -140,12 +140,12 @@ export default function EmailTemplateEditor() {
   return (
     <Page
       area="notifications"
-      title={isNew ? t("mobile.admin.emailTemplates.newTitle", "New template ✉️") : f.name || t("mobile.admin.emailTemplates.templateFallback", "Template")}
+      title={isNew ? t("mobile.admin.emailTemplates.newTitle", "New template") : f.name || t("mobile.admin.emailTemplates.templateFallback", "Template")}
       subtitle={tpl ? t("mobile.admin.emailTemplates.slugSubtitle", "slug: {slug}", { slug: tpl.slug }) : t("mobile.admin.emailTemplates.editorSubtitle", "Emails the platform can send")}
       back
       onBack={() => void leave()}
       footer={
-        <StickyBar status={blocker ?? (dirty ? t("mobile.admin.emailTemplates.readyToSave", "Ready to save ✨") : t("mobile.admin.emailTemplates.noChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty ? "success" : "muted"}>
+        <StickyBar status={blocker ?? (dirty ? t("mobile.admin.emailTemplates.readyToSave", "Ready to save") : t("mobile.admin.emailTemplates.noChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty ? "success" : "muted"}>
           <GradientButton title={isNew ? t("mobile.admin.emailTemplates.create", "Create template") : t("mobile.admin.emailTemplates.save", "Save template")} loadingTitle={t("mobile.admin.emailTemplates.saving", "Saving…")} loading={create.isPending || update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={save} />
         </StickyBar>
       }
@@ -232,7 +232,7 @@ export default function EmailTemplateEditor() {
         </AppText>
       ) : !isNew ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">{t("mobile.admin.emailTemplates.dangerZone", "Danger zone ⚠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.emailTemplates.dangerZone", "Danger zone")}</AppText>
           <View style={{ flexDirection: "row" }}>
             <Button title={t("mobile.admin.emailTemplates.deleteTemplate", "Delete template")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
           </View>

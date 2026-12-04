@@ -96,30 +96,30 @@ export function EventRow({ event, onPress, pills, footer }: EventRowProps) {
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <EventDateBadge iso={event.startsAt} timezone={event.timezone} />
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <AppText variant="cardTitle" numberOfLines={2} style={event.status === "CANCELLED" ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>
+          <AppText variant="cardTitle" style={event.status === "CANCELLED" ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>
             {event.title}
           </AppText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <Icon name="schedule" size={14} color={a.text} />
-            <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
               {when}
             </AppText>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <Icon name={event.isOnline ? "videocam" : "place"} size={14} color={a.text} />
-            <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
               {place}
             </AppText>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <Icon name="groups" size={14} color={a.text} />
-            <AppText variant="caption" tone="muted" numberOfLines={1}>
+            <AppText variant="caption" tone="muted">
               {going}
             </AppText>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs }}>
             {pills}
-            {event.category ? <StatusPill label={`${event.category.emoji ? `${event.category.emoji} ` : ""}${event.category.name}`} color={catColor} /> : null}
+            {event.category ? <StatusPill emoji={event.category.emoji} label={event.category.name} color={catColor} /> : null}
             {event.status === "CANCELLED" ? <StatusPill label={t("mobile.events.cancelled", "Cancelled")} color={statusColors.danger} /> : null}
             {full && event.status !== "CANCELLED" && !past ? <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} /> : null}
           </View>

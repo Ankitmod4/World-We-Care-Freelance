@@ -85,14 +85,14 @@ export default function HeroEditor() {
   const invalidate = [["admin", "heroes"], ["admin", "hero", id]];
 
   const update = useAdminMutation((b: AdminContent.AdminTownHeroUpdateRequest) => heroesAdmin.update(id, b), {
-    success: t("mobile.admin.heroesSaved", "Hero saved ✨"),
+    success: t("mobile.admin.heroesSaved", "Hero saved"),
     invalidate,
     onSuccess: markSaved,
   });
   const review = useAdminMutation((b: AdminContent.AdminTownHeroReviewRequest) => heroesAdmin.review(id, b), {
     success: (r) =>
       r.status === "APPROVED"
-        ? t("mobile.admin.heroesPublishedToast", "Published — the nominator was told 🎉")
+        ? t("mobile.admin.heroesPublishedToast", "Published — the nominator was told")
         : t("mobile.admin.heroesRejectedToast", "Rejected. The nominator was told why."),
     invalidate,
     onSuccess: () => (router.canGoBack() ? router.back() : router.replace("/admin/heroes")),
@@ -108,7 +108,7 @@ export default function HeroEditor() {
     // Never a blank form: a missing / deleted nomination says so; other failures can be retried.
     const notFound = !id || detail.isSuccess || (isApiError(detail.error) && detail.error.status === 404);
     return (
-      <Page area="social" title={t("mobile.admin.heroesEditTitle", "Edit hero ✏️")} back>
+      <Page area="social" title={t("mobile.admin.heroesEditTitle", "Edit hero")} back>
         {notFound ? (
           <EmptyState
             emoji="🦸"
@@ -165,7 +165,7 @@ export default function HeroEditor() {
   return (
     <Page
       area="social"
-      title={t("mobile.admin.heroesEditTitle", "Edit hero ✏️")}
+      title={t("mobile.admin.heroesEditTitle", "Edit hero")}
       subtitle={
         hero.isAnonymous
           ? t("mobile.admin.heroesEditSubtitleAnon", "Nominated by {name} (shown as anonymous)", { name: hero.nominatorRealName ?? hero.nominatorName ?? t("mobile.admin.heroesAMember", "a member") })
@@ -176,7 +176,7 @@ export default function HeroEditor() {
       action={hero.status === "APPROVED" ? { label: t("mobile.admin.heroesView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/town-heroes/${hero.slug}`) } : undefined}
       footer={
         <StickyBar
-          status={blocker ?? (dirty ? t("mobile.admin.heroesReadyToSave", "Ready to save ✨") : t("mobile.admin.heroesNoChanges", "No changes yet"))} statusTone={blocker ? "danger" : dirty ? "success" : "muted"}>
+          status={blocker ?? (dirty ? t("mobile.admin.heroesReadyToSave", "Ready to save") : t("mobile.admin.heroesNoChanges", "No changes yet"))} statusTone={blocker ? "danger" : dirty ? "success" : "muted"}>
           <GradientButton
             title={t("mobile.admin.heroesSaveChanges", "Save changes")}
             loadingTitle={t("mobile.admin.heroesSaving", "Saving…")} loading={update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={() => update.mutate(body)} />
@@ -186,7 +186,7 @@ export default function HeroEditor() {
       <Card color={statusColor(hero.status)} tinted>
         <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center", flexWrap: "wrap" }}>
           <StatusPill label={humanize(hero.status)} color={statusColor(hero.status)} />
-          <StatusPill label={`${hero.category.emoji ?? ""} ${hero.category.name}`.trim()} color={a.color} />
+          <StatusPill emoji={hero.category.emoji} label={hero.category.name} color={a.color} />
           <AppText variant="caption" tone="muted">
             {t("mobile.admin.heroesHearts", "{count} hearts", { count: t.number(hero.heartCount) })}
           </AppText>
@@ -228,7 +228,7 @@ export default function HeroEditor() {
           placeholder={cats.isPending ? t("mobile.admin.heroesLoadingCategories", "Loading categories…") : t("mobile.admin.heroesPickCategory", "Pick a category")}
           hint={t("mobile.admin.heroesCategoryHint", "Every hero is filed under one category.")}
         />
-        <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.heroesFeatureCheckbox", "★ Feature on the home page")} />
+        <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.heroesFeatureCheckbox", "Feature on the home page")} />
       </FormSection>
 
       <FormSection
@@ -246,7 +246,7 @@ export default function HeroEditor() {
       </FormSection>
 
       <Card color={statusColors.danger} tinted>
-        <AppText variant="cardTitle">{t("mobile.admin.heroesDangerZone", "Danger zone ⚠️")}</AppText>
+        <AppText variant="cardTitle">{t("mobile.admin.heroesDangerZone", "Danger zone")}</AppText>
         <View style={{ flexDirection: "row" }}>
           <Button title={t("mobile.admin.heroesDeleteHero", "Delete hero")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
         </View>

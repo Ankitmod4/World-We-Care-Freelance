@@ -28,7 +28,7 @@ export default function AdminPlaces() {
   return (
     <PageList
       area="places"
-      title={t("mobile.admin.placesTitle", "Places 📍")}
+      title={t("mobile.admin.placesTitle", "Places")}
       subtitle={
         d
           ? t("mobile.admin.placesSubtitleCounts", "{pending} waiting for review · {total} shown", { pending: t.number(d.pending), total: t.number(d.total) })
@@ -85,8 +85,8 @@ export default function AdminPlaces() {
             status={item.status}
             pills={
               <>
-                <StatusPill label={`${pt.emoji} ${t.msg(pt.label)}`} color={a.color} />
-                {item.isDonor ? <StatusPill label={t("mobile.admin.placesDonorPill", "🎁 Donor")} color={a.second} /> : null}
+                <StatusPill emoji={pt.emoji} label={t.msg(pt.label)} color={a.color} />
+                {item.isDonor ? <StatusPill emoji="🎁" label={t("mobile.admin.placesDonorPill", "Donor")} color={a.second} /> : null}
                 {item.geocodeError || item.latitude === null ? <StatusPill label={t("mobile.admin.placesNotOnMap", "Not on map")} color={statusColors.warning} /> : null}
               </>
             }

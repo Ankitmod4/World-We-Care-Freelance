@@ -135,7 +135,7 @@ export function GalleryField({ value, onChange, category, color, max = 10 }: { v
           <View style={{ flex: 1 }}>
             <TextField
               label={t("mobile.admin.fieldsPhotoDescription", "Photo {n} description", { n: i + 1 })}
-              placeholder={t("mobile.admin.fieldsPhotoAltPlaceholder", "Describe the photo (alt text)")}
+              placeholder={t("mobile.admin.fieldsPhotoAltPlaceholder", "Describe the photo")}
               value={p.alt ?? ""}
               onChangeText={(text) => onChange(value.map((x, j) => (j === i ? { ...x, alt: text } : x)))}
             />

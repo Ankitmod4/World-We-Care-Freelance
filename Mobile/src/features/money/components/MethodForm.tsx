@@ -9,7 +9,7 @@ import { View } from "react-native";
 import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, FormSection, GradientButton, SegmentedControl, TextField, toast, type TextFieldProps } from "@/ui";
+import { Emoji, AppText, FormSection, GradientButton, SegmentedControl, TextField, toast, type TextFieldProps } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { METHOD_META } from "../format";
 import { useAddPayoutMethod } from "../hooks";
@@ -130,7 +130,7 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
       onSuccess: () => {
         setF(EMPTY); // never keep raw details on the device
         setTried(false);
-        toast(t("mobile.money.methodSaved", "{method} saved 💚", { method: methodLabel }), "success");
+        toast(t("mobile.money.methodSaved", "{method} saved", { method: methodLabel }), "success");
         onDone();
       },
       onError: (err) => setServerError(errorMessage(err)),
@@ -143,7 +143,7 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
 
   return (
     <FormSection
-      title={t("mobile.money.addMethodTitle", "Add a payout method ➕")}
+      title={t("mobile.money.addMethodTitle", "Add a payout method")}
       hint={t("mobile.money.addMethodHint", "Details are encrypted and never shown again — only a masked hint.")}
       color={a.strong}
     >
@@ -160,9 +160,10 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
           accessibilityLabel={t("mobile.money.methodTypeA11y", "Payout method type")}
         />
       ) : (
-        <AppText variant="label">
-          {METHOD_META[type].emoji} {methodLabel}
-        </AppText>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <Emoji size={18}>{METHOD_META[type].emoji}</Emoji>
+          <AppText variant="label">{methodLabel}</AppText>
+        </View>
       )}
 
       {field("label", t("mobile.money.nicknameOptional", "Nickname (optional)"), {

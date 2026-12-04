@@ -237,8 +237,8 @@ function Messages({ roomId, header, intro }: { roomId: string; header: PageHeade
                 {timeAgo(m.createdAt)}
               </AppText>
               <StatusPill label={humanize(m.status)} color={statusColor(m.status)} />
-              {m.isPinned ? <StatusPill label={t("mobile.admin.chat.pinned", "📌 Pinned")} color={a.second} /> : null}
-              {m.reportCount ? <StatusPill label={`🚩 ${m.reportCount}`} color={statusColors.danger} /> : null}
+              {m.isPinned ? <StatusPill emoji="📌" label={t("mobile.admin.chat.pinned", "Pinned")} color={a.second} /> : null}
+              {m.reportCount ? <StatusPill emoji="🚩" label={String(m.reportCount)} color={statusColors.danger} /> : null}
             </View>
             <AppText style={m.status === "REMOVED" ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>{m.body}</AppText>
             {m.removedReason ? <AppText variant="caption" tone="muted">{t("mobile.admin.chat.removedReason", "Removed: {reason}", { reason: m.removedReason })}</AppText> : null}
@@ -307,14 +307,14 @@ export default function ChatRoomAdmin() {
 
   const invalidate = [key, ["admin", "chat-rooms"]];
   const create = useAdminMutation(chatAdmin.createRoom, {
-    success: t("mobile.admin.chat.roomCreated", "Room created ✨"),
+    success: t("mobile.admin.chat.roomCreated", "Room created"),
     invalidate,
     onSuccess: (res) => {
       markSaved();
       router.replace({ pathname: "/admin/chat/[id]", params: { id: res.id } });
     },
   });
-  const update = useAdminMutation((b: AdminCore.AdminChatRoomInput) => chatAdmin.updateRoom(id, b), { success: t("mobile.admin.chat.roomSaved", "Room saved ✨"), invalidate, onSuccess: markSaved });
+  const update = useAdminMutation((b: AdminCore.AdminChatRoomInput) => chatAdmin.updateRoom(id, b), { success: t("mobile.admin.chat.roomSaved", "Room saved"), invalidate, onSuccess: markSaved });
   const remove = useAdminMutation(() => chatAdmin.removeRoom(id), { success: t("mobile.admin.chat.roomDeleted", "Room deleted."), invalidate: [["admin", "chat-rooms"]], onSuccess: () => router.replace("/admin/chat") });
 
   if (!isNew && q.isPending) return <LoadingView />;
@@ -354,7 +354,7 @@ export default function ChatRoomAdmin() {
 
   const header: PageHeaderProps = {
     area: "search",
-    title: isNew ? t("mobile.admin.chat.newRoom", "New room 💬") : f.name || t("mobile.admin.chat.room", "Room"),
+    title: isNew ? t("mobile.admin.chat.newRoom", "New room") : f.name || t("mobile.admin.chat.room", "Room"),
     subtitle: r ? t("mobile.admin.chat.roomSubtitle", "/{slug} · {members} members · {messages} messages", { slug: r.slug, members: t.number(r.memberCount), messages: t.number(r.messageCount) }) : t("mobile.admin.chat.newRoomSubtitle", "Rooms are where members talk."),
     back: true,
     onBack: () => void leave(),
@@ -387,7 +387,7 @@ export default function ChatRoomAdmin() {
       {...header}
       footer={
         tab === "settings" && (dirty || isNew) ? (
-          <StickyBar status={blocker ?? (dirty ? t("mobile.admin.chat.readyToSave", "Ready to save ✨") : t("mobile.admin.chat.noChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty ? "success" : "muted"}>
+          <StickyBar status={blocker ?? (dirty ? t("mobile.admin.chat.readyToSave", "Ready to save") : t("mobile.admin.chat.noChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty ? "success" : "muted"}>
             <GradientButton title={isNew ? t("mobile.admin.chat.createRoom", "Create room") : t("mobile.admin.chat.saveRoom", "Save room")} loadingTitle={t("mobile.admin.chat.saving", "Saving…")} loading={create.isPending || update.isPending} disabled={!!blocker || !dirty} gradient={[a.strong, a.deep]} onPress={() => (isNew ? create.mutate(body) : update.mutate(body))} />
           </StickyBar>
         ) : undefined
@@ -472,7 +472,7 @@ export default function ChatRoomAdmin() {
                 <TextField label={t("mobile.admin.chat.order", "Order")} value={f.sortOrder} onChangeText={(v) => set("sortOrder", v.replace(/[^\d-]/g, ""))} keyboardType="number-pad" />
               </View>
             </View>
-            <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.chat.featureRoom", "★ Feature at the top of the room list")} />
+            <Checkbox checked={f.isFeatured} onChange={(c) => set("isFeatured", c)} label={t("mobile.admin.chat.featureRoom", "Feature at the top of the room list")} />
             <SegmentedControl<AdminCore.AdminChatRoomStatus>
               options={[
                 { value: "ACTIVE", label: t("mobile.admin.chat.filterActive", "Active") },
@@ -486,7 +486,7 @@ export default function ChatRoomAdmin() {
 
           {!isNew ? (
             <Card color={statusColors.danger} tinted>
-              <AppText variant="cardTitle">{t("mobile.admin.chat.dangerZone", "Danger zone ⚠️")}</AppText>
+              <AppText variant="cardTitle">{t("mobile.admin.chat.dangerZone", "Danger zone")}</AppText>
               <View style={{ flexDirection: "row" }}>
                 <Button title={t("mobile.admin.chat.deleteRoom", "Delete room")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />
               </View>

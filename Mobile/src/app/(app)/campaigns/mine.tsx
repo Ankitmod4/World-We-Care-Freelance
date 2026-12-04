@@ -36,9 +36,9 @@ function SubmissionCard({ campaign: c }: { campaign: C.MySubmittedCampaign }) {
         <View style={{ flex: 1, gap: spacing.xs }}>
           <View style={{ flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
             <StatusPill label={status.label} color={status.color} />
-            {c.category ? <StatusPill label={`${c.category.emoji ? `${c.category.emoji} ` : ""}${c.category.name}`} color={a.strong} /> : null}
+            {c.category ? <StatusPill emoji={c.category.emoji} label={c.category.name} color={a.strong} /> : null}
           </View>
-          <AppText variant="cardTitle" numberOfLines={2}>
+          <AppText variant="cardTitle">
             {c.title}
           </AppText>
           <AppText variant="caption" tone="muted">
@@ -103,7 +103,7 @@ export default function MyCampaignsScreen() {
 
   const common = {
     area: "campaigns" as const,
-    title: t("mobile.campaigns.mineTitle", "My campaigns 🗂️"),
+    title: t("mobile.campaigns.mineTitle", "My campaigns"),
     subtitle: t("mobile.campaigns.mineSubtitle", "What you've pitched and what you're backing."),
     back: true,
     action: { label: t("mobile.campaigns.start", "Start"), icon: "add" as const, onPress: () => router.push("/campaigns/new") },

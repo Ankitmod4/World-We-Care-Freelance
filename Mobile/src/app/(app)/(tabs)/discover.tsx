@@ -51,11 +51,12 @@ const AreaTile = memo(function AreaTile({ tile }: { tile: Tile }) {
       style={({ pressed }) => ({ flexGrow: 1, flexBasis: "46%", minWidth: 150, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <LinearGradient colors={[a.color, a.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: spacing.md, minHeight: 112, gap: spacing.xs, overflow: "hidden" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.glass }}>
-            <Icon name={tile.icon} size={22} color={colors.onHero} />
-          </View>
-          <Emoji size="lg">{a.emoji}</Emoji>
+        {/* The same icon again, large and faint, as decoration. */}
+        <View style={{ position: "absolute", right: -14, top: -10, opacity: 0.16 }} pointerEvents="none">
+          <Icon name={tile.icon} size={92} color={colors.onHero} />
+        </View>
+        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.onHeroSoft }}>
+          <Icon name={tile.icon} size={22} color={colors.onHero} />
         </View>
         <AppText variant="cardTitle" style={{ color: colors.onHero }}>
           {title}
@@ -90,7 +91,7 @@ export default function DiscoverScreen() {
   };
 
   return (
-    <Page area="discover" title={t("mobile.discover.title", "Discover 🧭")} subtitle={t("mobile.discover.subtitle", "Stories, clips, meetups and causes from the community.")} refreshing={refreshing} onRefresh={refresh}>
+    <Page area="discover" title={t("mobile.discover.title", "Discover")} subtitle={t("mobile.discover.subtitle", "Stories, clips, meetups and causes from the community.")} refreshing={refreshing} onRefresh={refresh}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
         {TILES.map((tile) => (
           <AreaTile key={tile.area} tile={tile} />
@@ -99,7 +100,7 @@ export default function DiscoverScreen() {
 
       <EventsRail showLoading empty={t("mobile.discover.eventsEmpty", "No upcoming events yet — host the first one!")} />
 
-      <Rail title={t("mobile.discover.freshReads", "📰 Fresh reads")} area="articles" href="/articles" loading={articles.isPending} error={articles.isError} onRetry={() => void articles.refetch()} empty={t("mobile.discover.articlesEmpty", "New articles land here soon.")}>
+      <Rail title={t("mobile.discover.freshReads", "Fresh reads")} area="articles" href="/articles" loading={articles.isPending} error={articles.isError} onRetry={() => void articles.refetch()} empty={t("mobile.discover.articlesEmpty", "New articles land here soon.")}>
         {articles.articles.slice(0, 8).map((x) => (
           <MiniCard
             key={x.id}
@@ -113,11 +114,11 @@ export default function DiscoverScreen() {
         ))}
       </Rail>
 
-      <Rail title={t("mobile.discover.videoThemes", "🎬 Video themes")} area="library" href="/library" loading={themes.isPending} error={themes.isError} onRetry={() => void themes.refetch()} empty={t("mobile.discover.libraryEmpty", "The library is being filled with clips.")}>
+      <Rail title={t("mobile.discover.videoThemes", "Video themes")} area="library" href="/library" loading={themes.isPending} error={themes.isError} onRetry={() => void themes.refetch()} empty={t("mobile.discover.libraryEmpty", "The library is being filled with clips.")}>
         {(themes.data ?? []).slice(0, 8).map((th) => (
           <MiniCard
             key={th.id}
-            title={`${th.emoji ?? "🎬"} ${th.name}`}
+            title={th.name}
             meta={`${t.plural("mobile.library.clipsCount", th.clipCount, { one: "{count} clip", other: "{count} clips" })} · ${t.plural("mobile.library.followersCount", th.followerCount, { one: "{count} follower", other: "{count} followers" }, { count: compact(th.followerCount) })}`}
             uri={th.coverUrl}
             emoji={th.emoji ?? "🎬"}
@@ -133,11 +134,11 @@ export default function DiscoverScreen() {
 
       <PetitionsRail showLoading empty={t("mobile.discover.petitionsEmpty", "No open petitions — start one for a cause you care about.")} />
 
-      <Rail title={t("mobile.discover.liveCampaigns", "📣 Live campaigns")} area="campaigns" href="/campaigns" loading={campaigns.isPending} error={campaigns.isError} onRetry={() => void campaigns.refetch()} empty={t("mobile.discover.campaignsEmpty", "No live campaigns right now.")}>
+      <Rail title={t("mobile.discover.liveCampaigns", "Live campaigns")} area="campaigns" href="/campaigns" loading={campaigns.isPending} error={campaigns.isError} onRetry={() => void campaigns.refetch()} empty={t("mobile.discover.campaignsEmpty", "No live campaigns right now.")}>
         {campaigns.campaigns.slice(0, 8).map((c) => (
           <MiniCard
             key={c.id}
-            title={`${c.emoji ? `${c.emoji} ` : ""}${c.title}`}
+            title={`${c.title}`}
             meta={[t.plural("mobile.campaigns.supportersCount", c.supporterCount, { one: "{count} supporter", other: "{count} supporters" }, { count: compact(c.supporterCount) }), c.category?.name].filter(Boolean).join(" · ")}
             uri={c.coverUrl}
             emoji={c.emoji ?? c.category?.emoji ?? "📣"}

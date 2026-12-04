@@ -52,7 +52,7 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
           <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
           <View style={{ gap: spacing.xs }}>
             <AppText variant="page" accessibilityRole="header">
-              {t("mobile.chat.notAlone", "You're not alone 🫶")}
+              {t("mobile.chat.notAlone", "You're not alone")}
             </AppText>
             {result ? (
               <AppText tone="muted" accessibilityLiveRegion="polite">

@@ -27,7 +27,7 @@ interface GroupDef {
 
 const GROUPS: Record<SettingsGroup, GroupDef> = {
   general: {
-    title: msg("mobile.admin.settings.general.title", "General ⚙️"),
+    title: msg("mobile.admin.settings.general.title", "General"),
     subtitle: msg("mobile.admin.settings.general.subtitle", "How the site introduces itself"),
     area: "admin",
     sections: [
@@ -52,7 +52,7 @@ const GROUPS: Record<SettingsGroup, GroupDef> = {
     ],
   },
   email: {
-    title: msg("mobile.admin.settings.email.title", "Email delivery ✉️"),
+    title: msg("mobile.admin.settings.email.title", "Email delivery"),
     subtitle: msg("mobile.admin.settings.email.subtitle", "Verification, reset and receipts depend on this"),
     area: "notifications",
     sections: [
@@ -75,7 +75,7 @@ const GROUPS: Record<SettingsGroup, GroupDef> = {
     ],
   },
   storage: {
-    title: msg("mobile.admin.settings.storage.title", "Storage & uploads ☁️"),
+    title: msg("mobile.admin.settings.storage.title", "Storage & uploads"),
     subtitle: msg("mobile.admin.settings.storage.subtitle", "Where files go and how big they can be"),
     area: "search",
     sections: [
@@ -98,7 +98,7 @@ const GROUPS: Record<SettingsGroup, GroupDef> = {
     ],
   },
   cache: {
-    title: msg("mobile.admin.settings.cache.title", "Cache ⚡"),
+    title: msg("mobile.admin.settings.cache.title", "Cache"),
     subtitle: msg("mobile.admin.settings.cache.subtitle", "Keeps settings fast to read"),
     area: "search",
     sections: [
@@ -112,7 +112,7 @@ const GROUPS: Record<SettingsGroup, GroupDef> = {
     ],
   },
   stream: {
-    title: msg("mobile.admin.settings.stream.title", "Streaming server 📡"),
+    title: msg("mobile.admin.settings.stream.title", "Streaming server"),
     subtitle: msg("mobile.admin.settings.stream.subtitle", "MediaMTX connection and broadcast rules"),
     area: "live",
     sections: [
@@ -300,7 +300,7 @@ export default function SettingsGroupScreen() {
   const blocker = Object.values(errors)[0] ?? null;
 
   const save = useAdminMutation((body: Record<string, Value>) => settingsAdmin.saveGroup(group, body), {
-    success: (r) => t.plural("mobile.admin.settings.form.saved", r.updated, { one: "Saved {count} setting ✨", other: "Saved {count} settings ✨" }),
+    success: (r) => t.plural("mobile.admin.settings.form.saved", r.updated, { one: "Saved {count} setting", other: "Saved {count} settings" }),
     invalidate: [key, ["admin", "video-limits"]],
     onSuccess: () => setBase(values),
   });
@@ -385,7 +385,7 @@ export default function SettingsGroupScreen() {
       subtitle={t.msg(def.subtitle)}
       footer={
         changed.length && !readOnly ? (
-          <StickyBar status={blocker ?? t.plural("mobile.admin.settings.form.changesReady", changed.length, { one: "{count} change · ready to save ✨", other: "{count} changes · ready to save ✨" })} statusTone={blocker ? "danger" : "success"}>
+          <StickyBar status={blocker ?? t.plural("mobile.admin.settings.form.changesReady", changed.length, { one: "{count} change · ready to save", other: "{count} changes · ready to save" })} statusTone={blocker ? "danger" : "success"}>
             <GradientButton title={t("mobile.admin.settings.form.save", "Save settings")} loadingTitle={t("mobile.admin.settings.form.saving", "Saving…")} loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
           </StickyBar>
         ) : undefined

@@ -56,7 +56,7 @@ export default function MyStreamsScreen() {
   return (
     <PageList
       area="live"
-      title={t("mobile.live.myStreamsTitle", "My streams 🎬")}
+      title={t("mobile.live.myStreamsTitle", "My streams")}
       subtitle={t("mobile.live.myStreamsSubtitle", "Everything you've set up, newest first.")}
       back
       action={q.data && !blocked ? { label: t("mobile.live.goLive", "Go live"), icon: "sensors", onPress: () => router.push("/live/new") } : undefined}

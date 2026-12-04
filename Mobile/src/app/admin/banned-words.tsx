@@ -27,7 +27,7 @@ export default function BannedWords() {
   }, [list.data, q]);
 
   return (
-    <Page area="settings" title={t("mobile.admin.bannedWords.title", "Banned words 🤐")} subtitle={list.data ? t.plural("mobile.admin.bannedWords.subtitle", list.data.words.length, { one: "{count} word · masked with *** when shown", other: "{count} words · masked with *** when shown" }) : undefined} refreshing={list.isRefetching} onRefresh={() => void list.refetch()}>
+    <Page area="settings" title={t("mobile.admin.bannedWords.title", "Banned words")} subtitle={list.data ? t.plural("mobile.admin.bannedWords.subtitle", list.data.words.length, { one: "{count} word · masked with *** when shown", other: "{count} words · masked with *** when shown" }) : undefined} refreshing={list.isRefetching} onRefresh={() => void list.refetch()}>
       <Card padding={spacing.lg}>
         <AppText variant="cardTitle">{t("mobile.admin.bannedWords.addTitle", "Add words")}</AppText>
         <AppText variant="caption" tone="muted">

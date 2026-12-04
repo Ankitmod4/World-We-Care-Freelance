@@ -27,7 +27,7 @@ export default function ChangePasswordScreen() {
   const submit = handleSubmit((f) =>
     change.mutate(f, {
       onSuccess: () => {
-        toast(t("mobile.settings.passwordChanged", "Password changed. Other devices were signed out 🔒"), "success");
+        toast(t("mobile.settings.passwordChanged", "Password changed. Other devices were signed out"), "success");
         router.back();
       },
     }),
@@ -46,7 +46,7 @@ export default function ChangePasswordScreen() {
   ];
 
   return (
-    <Page area="profile" title={t("mobile.settings.passwordTitle", "Password 🔒")} subtitle={t("mobile.settings.passwordSubtitle", "Changing it signs you out everywhere else.")}>
+    <Page area="profile" title={t("mobile.settings.passwordTitle", "Password")} subtitle={t("mobile.settings.passwordSubtitle", "Changing it signs you out everywhere else.")}>
       <Card padding={spacing.lg}>
         {fields.map((f, i) => (
           <Controller

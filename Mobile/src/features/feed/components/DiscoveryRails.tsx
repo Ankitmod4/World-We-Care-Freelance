@@ -48,7 +48,7 @@ export const EventsRail = memo(function EventsRail({ countryId = "", empty, show
     );
   });
   return (
-    <Rail title={widened ? t("mobile.discover.eventsWorldwide", "📅 Happening soon, worldwide") : t("mobile.discover.eventsComingUp", "📅 Coming up")} area="events" href="/events" style={style} empty={empty} loading={showLoading && source.isPending} error={source.isError} onRetry={() => void source.refetch()}>
+    <Rail title={widened ? t("mobile.discover.eventsWorldwide", "Happening soon, worldwide") : t("mobile.discover.eventsComingUp", "Coming up")} area="events" href="/events" style={style} empty={empty} loading={showLoading && source.isPending} error={source.isError} onRetry={() => void source.refetch()}>
       {cards}
     </Rail>
   );
@@ -73,7 +73,7 @@ export const ChatRoomsRail = memo(function ChatRoomsRail({ countryId = "", empty
     return (
       <MiniCard
         key={r.id}
-        title={`${r.emoji ? `${r.emoji} ` : ""}${r.name}`}
+        title={`${r.name}`}
         meta={[t.plural("mobile.discover.roomMembers", r.memberCount, { one: "{count} member", other: "{count} members" }, { count: compact(r.memberCount) }), status].filter(Boolean).join(" · ")}
         uri={null}
         emoji={r.emoji ?? "💬"}
@@ -83,7 +83,7 @@ export const ChatRoomsRail = memo(function ChatRoomsRail({ countryId = "", empty
     );
   });
   return (
-    <Rail title={t("mobile.discover.chatRooms", "💬 Chat rooms")} area="chat" href="/chatrooms" actionLabel={t("mobile.discover.browseAll", "Browse all")} style={style} empty={empty} loading={showLoading && rooms.isPending} error={rooms.isError} onRetry={() => void rooms.refetch()}>
+    <Rail title={t("mobile.discover.chatRooms", "Chat rooms")} area="chat" href="/chatrooms" actionLabel={t("mobile.discover.browseAll", "Browse all")} style={style} empty={empty} loading={showLoading && rooms.isPending} error={rooms.isError} onRetry={() => void rooms.refetch()}>
       {cards}
     </Rail>
   );
@@ -96,7 +96,7 @@ export const HeroesRail = memo(function HeroesRail({ countryId = "", empty, show
     <MiniCard
       key={h.id}
       title={h.heroName}
-      meta={[h.town, `${h.category.emoji ? `${h.category.emoji} ` : ""}${h.category.name}`].filter(Boolean).join(" · ")}
+      meta={[h.town, `${h.category.name}`].filter(Boolean).join(" · ")}
       uri={h.photoUrl}
       emoji={h.category.emoji ?? "🦸"}
       area="heroes"
@@ -104,7 +104,7 @@ export const HeroesRail = memo(function HeroesRail({ countryId = "", empty, show
     />
   ));
   return (
-    <Rail title={t("mobile.discover.townHeroes", "🦸 Town heroes")} area="heroes" href="/town-heroes" style={style} empty={empty} loading={showLoading && heroes.isPending} error={heroes.isError} onRetry={() => void heroes.refetch()}>
+    <Rail title={t("mobile.discover.townHeroes", "Town heroes")} area="heroes" href="/town-heroes" style={style} empty={empty} loading={showLoading && heroes.isPending} error={heroes.isError} onRetry={() => void heroes.refetch()}>
       {cards}
     </Rail>
   );
@@ -129,7 +129,7 @@ export const PetitionsRail = memo(function PetitionsRail({ countryId = "", empty
     />
   ));
   return (
-    <Rail title={t("mobile.discover.openPetitions", "📜 Open petitions")} area="petitions" href="/petitions" style={style} empty={empty} loading={showLoading && petitions.isPending} error={petitions.isError} onRetry={() => void petitions.refetch()}>
+    <Rail title={t("mobile.discover.openPetitions", "Open petitions")} area="petitions" href="/petitions" style={style} empty={empty} loading={showLoading && petitions.isPending} error={petitions.isError} onRetry={() => void petitions.refetch()}>
       {cards}
     </Rail>
   );

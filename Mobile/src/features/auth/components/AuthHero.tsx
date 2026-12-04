@@ -56,6 +56,7 @@ export function AuthHero({ compact = false, underStatusBar = true, minHeight, on
           <Emoji
             key={d.glyph}
             size={d.size}
+            color={colors.onHero}
             style={{ position: "absolute", top: d.top, left: d.left, opacity: 0.7, transform: [{ rotate: d.rotate }] }}
           >
             {d.glyph}
@@ -98,7 +99,9 @@ export function AuthHero({ compact = false, underStatusBar = true, minHeight, on
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Emoji size={32}>🌍</Emoji>
+        <Emoji size={34} color={colors.heroStart}>
+          🌍
+        </Emoji>
       </View>
 
       <AppText

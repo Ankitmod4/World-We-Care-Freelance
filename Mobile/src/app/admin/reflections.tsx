@@ -90,7 +90,7 @@ export default function ReflectionsCalendar() {
       const body = { kind: e.kind, body: e.body.trim(), displayDate: e.date, isActive: e.isActive, ...(e.kind === "quote" && e.attribution.trim() ? { attribution: e.attribution.trim() } : {}) };
       return e.id ? reflectionsAdmin.update({ ...body, id: e.id }) : reflectionsAdmin.create(body);
     },
-    { success: t("mobile.admin.reflections.saved", "Saved to the calendar ✨"), invalidate: [key], onSuccess: () => setEditing(null) },
+    { success: t("mobile.admin.reflections.saved", "Saved to the calendar"), invalidate: [key], onSuccess: () => setEditing(null) },
   );
   const toggle = useAdminMutation(
     (r: Row) => reflectionsAdmin.update({ kind: r.kind, id: r.id, body: r.body, displayDate: r.date, isActive: !r.isActive, ...(r.attribution ? { attribution: r.attribution } : {}) }),
@@ -136,14 +136,14 @@ export default function ReflectionsCalendar() {
     <>
       <PageList<ListItem>
         area="journal"
-        title={t("mobile.admin.reflections.title", "Daily reflections 🌤️")}
+        title={t("mobile.admin.reflections.title", "Daily reflections")}
         subtitle={t("mobile.admin.reflections.subtitle", "One quote and one question per day (UTC). Latest 60 of each.")}
         action={{ label: t("mobile.admin.reflections.add", "Add"), icon: "add", onPress: () => setEditing({ kind, id: null, body: "", attribution: "", date: today, isActive: true }) }}
         controls={
           <SegmentedControl<Kind>
             options={[
-              { value: "question", label: t("mobile.admin.reflections.tabQuestions", "❓ Questions"), count: list.data?.questions.length },
-              { value: "quote", label: t("mobile.admin.reflections.tabQuotes", "💬 Quotes"), count: list.data?.quotes.length },
+              { value: "question", emoji: "❓", label: t("mobile.admin.reflections.tabQuestions", "Questions"), count: list.data?.questions.length },
+              { value: "quote", emoji: "💬", label: t("mobile.admin.reflections.tabQuotes", "Quotes"), count: list.data?.quotes.length },
             ]}
             value={kind}
             onChange={setKind}
@@ -248,8 +248,8 @@ export default function ReflectionsCalendar() {
                 {!editing.id ? (
                   <SegmentedControl<Kind>
                     options={[
-                      { value: "question", label: t("mobile.admin.reflections.kindQuestion", "❓ Question") },
-                      { value: "quote", label: t("mobile.admin.reflections.kindQuote", "💬 Quote") },
+                      { value: "question", emoji: "❓", label: t("mobile.admin.reflections.kindQuestion", "Question") },
+                      { value: "quote", emoji: "💬", label: t("mobile.admin.reflections.kindQuote", "Quote") },
                     ]}
                     value={editing.kind}
                     onChange={(k) => {

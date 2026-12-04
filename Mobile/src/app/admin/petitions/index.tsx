@@ -24,7 +24,7 @@ export default function AdminPetitions() {
   return (
     <PageList
       area="petitions"
-      title={t("mobile.admin.petitionsTitle", "Petitions 📜")}
+      title={t("mobile.admin.petitionsTitle", "Petitions")}
       subtitle={
         list.data
           ? items.length >= 200

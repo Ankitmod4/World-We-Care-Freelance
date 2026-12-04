@@ -25,7 +25,7 @@ export default function AdminLibrary() {
   return (
     <PageList
       area="saved"
-      title={t("mobile.admin.libraryTitle", "Library 🎬")}
+      title={t("mobile.admin.libraryTitle", "Library")}
       subtitle={
         list.data
           ? t("mobile.admin.libraryThemesCount", "{count} themes · shown to members in this order", { count: t.number(themes.length) })

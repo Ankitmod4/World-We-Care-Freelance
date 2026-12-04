@@ -35,7 +35,7 @@ export default function ForgotPasswordScreen() {
 
   if (forgot.isSuccess) {
     return (
-      <AuthShell title={t("mobile.auth.checkEmailTitle", "Check your email 📬")} onBack={goBack}>
+      <AuthShell title={t("mobile.auth.checkEmailTitle", "Check your email")} onBack={goBack}>
         <View
           style={{
             flexDirection: "row",
@@ -67,7 +67,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthShell
-      title={t("mobile.auth.forgotTitle", "Forgot your password? 🔑")}
+      title={t("mobile.auth.forgotTitle", "Forgot your password?")}
       subtitle={t("mobile.auth.forgotSubtitle", "No worries. Enter the email you signed up with and we'll send you a reset link.")}
       onBack={goBack}
     >

@@ -28,15 +28,15 @@ function ArticleRow({ article }: { article: Account.AccountSavedArticle }) {
         <Thumb uri={article.coverUrl} emoji="📄" colors={[areas.journal.color, areas.journal.deep]} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           {article.category ? <StatusPill label={article.category.name} color={areas.journal.color} /> : null}
-          <AppText variant="cardTitle" numberOfLines={2}>
+          <AppText variant="cardTitle">
             {article.title}
           </AppText>
           {article.excerpt ? (
-            <AppText variant="caption" tone="muted" numberOfLines={2}>
+            <AppText variant="caption" tone="muted">
               {article.excerpt}
             </AppText>
           ) : null}
-          <AppText variant="caption" tone="muted" numberOfLines={1}>
+          <AppText variant="caption" tone="muted">
             {[
               article.readMinutes ? t("mobile.saved.readMinutes", "{minutes} min read", { minutes: t.number(article.readMinutes) }) : null,
               t("mobile.saved.savedAgo", "Saved {time}", { time: timeAgo(article.savedAt) }),
@@ -59,8 +59,8 @@ function ClipRow({ clip }: { clip: Account.AccountSavedClip }) {
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <Thumb uri={clip.posterUrl} emoji={clip.theme.emoji ?? "🎬"} colors={[areas.saved.color, areas.saved.deep]} />
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <StatusPill label={`${clip.theme.emoji ?? "🎬"} ${clip.theme.name}`} color={areas.saved.color} />
-          <AppText variant="cardTitle" numberOfLines={2}>
+          <StatusPill emoji={clip.theme.emoji ?? "🎬"} label={clip.theme.name} color={areas.saved.color} />
+          <AppText variant="cardTitle">
             {clip.title}
           </AppText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
@@ -138,7 +138,7 @@ export default function SavedScreen() {
 
   const common = {
     area: "saved" as const,
-    title: t("mobile.saved.title", "Saved 🔖"),
+    title: t("mobile.saved.title", "Saved"),
     subtitle: t("mobile.saved.subtitle", "Things you wanted to come back to."),
     controls: segmented,
     ItemSeparatorComponent: () => <View style={{ height: spacing.md }} />,

@@ -35,15 +35,15 @@ function StreakCard({ streak }: { streak: Account.AccountStreak }) {
     const ok = await confirmAction({
       title: t("mobile.progress.resetConfirmTitle", "Start again today?"),
       message: t.plural("mobile.progress.resetConfirmMessage", Math.max(streak.bestDays, streak.days), {
-        one: "Your best of {count} day is kept. Starting again takes courage. 💚",
-        other: "Your best of {count} days is kept. Starting again takes courage. 💚",
+        one: "Your best of {count} day is kept. Starting again takes courage.",
+        other: "Your best of {count} days is kept. Starting again takes courage.",
       }),
       confirmText: t("mobile.progress.startAgain", "Start again"),
     });
     if (!ok) return;
     update.mutate(
       { id: streak.id, body: { reset: true, startedOn: todayUtc() } },
-      { onSuccess: () => toast(t("mobile.progress.resetDone", "Day 1 again — you've got this 🌱"), "success"), onError: (e) => toast(errorMessage(e), "error") },
+      { onSuccess: () => toast(t("mobile.progress.resetDone", "Day 1 again — you've got this"), "success"), onError: (e) => toast(errorMessage(e), "error") },
     );
   };
 
@@ -138,7 +138,7 @@ function BadgeTile({ badge }: { badge: Account.AccountBadgeProgress }) {
     >
       <Emoji size="lg">{earned ? badge.emoji : "🔒"}</Emoji>
       <AppText variant="label">{text.name}</AppText>
-      <AppText variant="caption" tone="muted" numberOfLines={2}>
+      <AppText variant="caption" tone="muted">
         {text.description}
       </AppText>
       {earned && badge.earnedAt ? (
@@ -164,7 +164,7 @@ export default function ProgressScreen() {
   return (
     <Page
       area="progress"
-      title={t("mobile.progress.title", "Your progress 🌱")}
+      title={t("mobile.progress.title", "Your progress")}
       subtitle={t("mobile.progress.subtitle", "Every day counts. Starting again counts too.")}
       action={{ label: t("mobile.progress.addStreak", "Streak"), icon: "add", onPress: () => router.push("/progress/streak") }}
       refreshing={progress.isRefetching}
@@ -183,7 +183,7 @@ export default function ProgressScreen() {
           </View>
 
           <View style={{ gap: spacing.md }}>
-            <SectionHeader title={t("mobile.progress.streaksHeading", "Streaks 🔥")} actionLabel={t("mobile.progress.startOne", "Start one")} onAction={() => router.push("/progress/streak")} color={a.text} />
+            <SectionHeader emoji="🔥" title={t("mobile.progress.streaksHeading", "Streaks")} actionLabel={t("mobile.progress.startOne", "Start one")} onAction={() => router.push("/progress/streak")} color={a.text} />
             {active.length === 0 ? (
               <EmptyState
                 emoji="🌱"
@@ -207,13 +207,13 @@ export default function ProgressScreen() {
           </View>
 
           <View style={{ gap: spacing.md }}>
-            <SectionHeader title={t("mobile.progress.badgesHeading", "Badges 🏅")} />
+            <SectionHeader emoji="🏅" title={t("mobile.progress.badgesHeading", "Badges")} />
             {BADGE_GROUPS.map((g) => {
               const badges = data.badges.filter((b) => b.group === g.group);
               if (!badges.length) return null;
               return (
                 <View key={g.group} style={{ gap: spacing.sm }}>
-                  <GroupHeading label={`${g.emoji} ${t.msg(g.label)}`} count={badges.filter((b) => b.earnedAt).length} color={a.text} />
+                  <GroupHeading emoji={g.emoji} label={t.msg(g.label)} count={badges.filter((b) => b.earnedAt).length} color={a.text} />
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
                     {badges.map((b) => (
                       <BadgeTile key={b.slug} badge={b} />

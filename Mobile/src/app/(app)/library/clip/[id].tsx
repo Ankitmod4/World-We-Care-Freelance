@@ -47,7 +47,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
     async () => {
       const r = await libraryApi.save(clip.id);
       patchClip({ saved: r.saved, saveCount: r.saveCount });
-      toast(r.saved ? t("mobile.content.savedForLater", "Saved for later 🔖") : t("mobile.content.removedFromSaved", "Removed from Saved."), "success");
+      toast(r.saved ? t("mobile.content.savedForLater", "Saved for later") : t("mobile.content.removedFromSaved", "Removed from Saved."), "success");
       return { on: r.saved, count: r.saveCount };
     },
     () => void qc.invalidateQueries({ queryKey: queryKeys.saved.clips }),
@@ -78,7 +78,7 @@ function Player({ data, themeSlug, refreshing, onRefresh }: { data: C.ClipPageRe
   return (
     <Page
       area="library"
-      title={`${theme.name} ${emoji}`}
+      title={theme.name}
       subtitle={t("mobile.library.clipOf", "Clip {n} of {total}", { n: position, total })}
       back
       refreshing={refreshing}
@@ -201,7 +201,7 @@ export default function ClipScreen() {
 
   const missing = !theme || (isApiError(q.error) && q.error.status === 404);
   return (
-    <Page area="library" title={t("mobile.library.title", "Video library 🎬")} back>
+    <Page area="library" title={t("mobile.library.title", "Video library")} back>
       {missing ? (
         <EmptyState
           emoji="🎞️"

@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
+import { alpha, readableText, useArea, useTheme } from "@/theme";
 import { AppText, Emoji, Icon, StatusPill } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { memberCount, roomColor, useTierStyles } from "../format";
@@ -26,7 +26,7 @@ export function RoomUnreadBadge({ count, label }: { count: number; label?: strin
 
 /** Emoji disc on the room's colour (a soft two-stop gradient). */
 export function RoomEmoji({ emoji, color, size = 48 }: { emoji: string | null; color: string; size?: number }) {
-  const { radius } = useTheme();
+  const { radius, scheme } = useTheme();
   return (
     <LinearGradient
       colors={[alpha(color, "40"), alpha(color, "1A")]}
@@ -34,7 +34,9 @@ export function RoomEmoji({ emoji, color, size = 48 }: { emoji: string | null; c
       end={{ x: 1, y: 1 }}
       style={{ width: size, height: size, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: alpha(color, "40") }}
     >
-      <Emoji size={size * 0.5}>{emoji ?? "💬"}</Emoji>
+      <Emoji size={size * 0.5} color={readableText(color, scheme)}>
+        {emoji ?? "💬"}
+      </Emoji>
     </LinearGradient>
   );
 }
@@ -79,20 +81,20 @@ export function RoomCard({ room, onPress }: { room: M.ChatRoomSummary; onPress: 
       <RoomEmoji emoji={room.emoji} color={tint} />
       <View style={{ flex: 1, gap: spacing.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <AppText variant="cardTitle" numberOfLines={2} style={{ flex: 1 }}>
+          <AppText variant="cardTitle" style={{ flex: 1 }}>
             {room.name}
           </AppText>
           <RoomUnreadBadge count={room.isMember ? room.unread : 0} />
         </View>
         {room.description ? (
-          <AppText variant="caption" tone="muted" numberOfLines={2}>
+          <AppText variant="caption" tone="muted">
             {room.description}
           </AppText>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xxs }}>
-          {room.tier !== "PUBLIC" ? <StatusPill label={`${tier.emoji} ${tier.label}`} color={tier.color} /> : null}
+          {room.tier !== "PUBLIC" ? <StatusPill emoji={tier.emoji} label={tier.label} color={tier.color} /> : null}
           {room.isMember ? <StatusPill label={t("mobile.chat.joinedPill", "Joined")} color={tiers.PUBLIC.color} /> : null}
-          {requested ? <StatusPill label={t("mobile.chat.requestSentPill", "⏳ Request sent")} color={tier.color} /> : null}
+          {requested ? <StatusPill emoji="⏳" label={t("mobile.chat.requestSentPill", "Request sent")} color={tier.color} /> : null}
           {banned ? <StatusPill label={t("mobile.chat.cantPostPill", "Can't post")} color={colors.danger} /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
             <Icon name="people-outline" size={14} color={colors.textMuted} />

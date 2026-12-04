@@ -25,7 +25,7 @@ export default function AdminHeroes() {
   return (
     <PageList
       area="social"
-      title={t("mobile.admin.heroesTitle", "Town heroes ⭐")}
+      title={t("mobile.admin.heroesTitle", "Town heroes")}
       subtitle={
         first
           ? t("mobile.admin.heroesSubtitleCounts", "{pending} nominations waiting · {total} shown here", { pending: t.number(first.pendingCount), total: t.number(first.total) })
@@ -56,8 +56,8 @@ export default function AdminHeroes() {
           status={item.status}
           pills={
             <>
-              <StatusPill label={`${item.category.emoji ?? ""} ${item.category.name}`.trim()} color={a.color} />
-              {item.isFeatured ? <StatusPill label={t("mobile.admin.heroesFeaturedPill", "★ Featured")} color={a.second} /> : null}
+              <StatusPill emoji={item.category.emoji} label={item.category.name} color={a.color} />
+              {item.isFeatured ? <StatusPill emoji="★" label={t("mobile.admin.heroesFeaturedPill", "Featured")} color={a.second} /> : null}
             </>
           }
           meta={[

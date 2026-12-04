@@ -132,7 +132,7 @@ export default function PostDetailScreen() {
     try {
       const r = await feedApi.comment(id, { body: trimmed, ...(wasAnon ? { isAnonymous: true } : {}) });
       editComments((items) => items.map((c) => (c.id === temp.id ? r.comment : c)));
-      toast(t("mobile.post.commentPosted", "Comment posted 💬"), "success");
+      toast(t("mobile.post.commentPosted", "Comment posted"), "success");
     } catch (e) {
       editComments((items) => items.filter((c) => c.id !== temp.id));
       bumpCount(-1);
@@ -151,7 +151,7 @@ export default function PostDetailScreen() {
 
   if (post.isPending) {
     return (
-      <Page area="feed" title={t("mobile.post.detailTitle", "Post 💬")} back>
+      <Page area="feed" title={t("mobile.post.detailTitle", "Post")} back>
         <LoadingView />
       </Page>
     );
@@ -159,7 +159,7 @@ export default function PostDetailScreen() {
   if (post.isError || !post.data) {
     const gone = isApiError(post.error) && post.error.status === 404;
     return (
-      <Page area="feed" title={t("mobile.post.detailTitle", "Post 💬")} back>
+      <Page area="feed" title={t("mobile.post.detailTitle", "Post")} back>
         {gone || !post.isError ? (
           <EmptyState
             emoji="🫥"
@@ -183,7 +183,7 @@ export default function PostDetailScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <PageList
         area="feed"
-        title={t("mobile.post.detailTitle", "Post 💬")}
+        title={t("mobile.post.detailTitle", "Post")}
         subtitle={t.plural("mobile.post.commentsCount", count, { one: "{count} comment", other: "{count} comments" })}
         back
         data={thread.comments}

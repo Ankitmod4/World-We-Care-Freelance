@@ -34,7 +34,7 @@ export default function ClipComments() {
   // Opened without a clipId (e.g. a bare link): nothing to moderate here.
   if (!clipId)
     return (
-      <Page area="saved" title={t("mobile.admin.libraryCommentsTitle", "Clip comments 💬")}>
+      <Page area="saved" title={t("mobile.admin.libraryCommentsTitle", "Clip comments")}>
         <EmptyState
           emoji="💬"
           color={a.color}
@@ -48,7 +48,7 @@ export default function ClipComments() {
   return (
     <PageList
       area="saved"
-      title={t("mobile.admin.libraryCommentsTitle", "Clip comments 💬")}
+      title={t("mobile.admin.libraryCommentsTitle", "Clip comments")}
       subtitle={
         title
           ? t("mobile.admin.libraryCommentsOn", "On “{title}” · {count} comments", { title, count: t.number(comments.length) })

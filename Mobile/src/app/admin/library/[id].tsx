@@ -79,14 +79,14 @@ export default function ThemeEditor() {
   };
   const invalidate = [["admin", "library"], ["admin", "library-theme", id]];
   const create = useAdminMutation(libraryAdmin.createTheme, {
-    success: t("mobile.admin.libraryThemeCreated", "Theme created ✨"),
+    success: t("mobile.admin.libraryThemeCreated", "Theme created"),
     invalidate,
     onSuccess: (r) => {
       markSaved();
       router.replace({ pathname: "/admin/library/[id]", params: { id: r.id } });
     },
   });
-  const update = useAdminMutation((b: AdminContent.AdminLibraryThemeUpdateRequest) => libraryAdmin.updateTheme(id, b), { success: t("mobile.admin.libraryThemeSaved", "Theme saved ✨"), invalidate, onSuccess: markSaved });
+  const update = useAdminMutation((b: AdminContent.AdminLibraryThemeUpdateRequest) => libraryAdmin.updateTheme(id, b), { success: t("mobile.admin.libraryThemeSaved", "Theme saved"), invalidate, onSuccess: markSaved });
   const remove = useAdminMutation(() => libraryAdmin.removeTheme(id), {
     success: t("mobile.admin.libraryThemeDeleted", "Theme deleted."),
     invalidate,
@@ -130,7 +130,7 @@ export default function ThemeEditor() {
   return (
     <Page
       area="saved"
-      title={isNew ? t("mobile.admin.libraryNewThemeTitle", "New theme 🎬") : t("mobile.admin.libraryEditThemeTitle", "Edit theme ✏️")}
+      title={isNew ? t("mobile.admin.libraryNewThemeTitle", "New theme") : t("mobile.admin.libraryEditThemeTitle", "Edit theme")}
       subtitle={
         th
           ? t("mobile.admin.libraryThemeSubtitle", "/{slug} · {followers} followers · {clips} clips", { slug: th.slug, followers: t.number(th.followerCount), clips: t.number(th.clipCount) })
@@ -141,7 +141,7 @@ export default function ThemeEditor() {
       action={th?.isActive ? { label: t("mobile.admin.libraryView", "View"), icon: "open-in-new", onPress: () => openOnWeb(`/library/${th.slug}`) } : undefined}
       footer={
         <StickyBar
-          status={blocker ?? (dirty ? t("mobile.admin.libraryReadyToSave", "Ready to save ✨") : t("mobile.admin.libraryNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
+          status={blocker ?? (dirty ? t("mobile.admin.libraryReadyToSave", "Ready to save") : t("mobile.admin.libraryNoChanges", "No changes yet"))} statusTone={blocker && dirty ? "danger" : dirty && !blocker ? "success" : "muted"}>
           <GradientButton
             title={isNew ? t("mobile.admin.libraryCreateTheme", "Create theme") : t("mobile.admin.librarySaveTheme", "Save theme")}
             loadingTitle={t("mobile.admin.librarySaving", "Saving…")}
@@ -181,7 +181,7 @@ export default function ThemeEditor() {
       {th ? (
         <View style={{ gap: spacing.md }}>
           <SectionHeader
-            title={t("mobile.admin.libraryClipsHeader", "Clips 🎞️ ({count})", { count: clips.length })}
+            title={t("mobile.admin.libraryClipsHeader", "Clips ({count})", { count: clips.length })}
             actionLabel={t("mobile.admin.libraryAddClip", "Add clip")} onAction={() => router.push({ pathname: "/admin/library/clip", params: { themeId: th.id } })} color={a.text} />
           {clips.length === 0 ? (
             <EmptyState
@@ -199,7 +199,7 @@ export default function ThemeEditor() {
                 pills={
                   <>
                     <StatusPill label={c.isPublished ? t("mobile.admin.libraryPublished", "Published") : t("mobile.admin.libraryHidden", "Hidden")} color={c.isPublished ? statusColors.success : statusColors.neutral} />
-                    <StatusPill label={c.kind === "EMBED" ? t("mobile.admin.libraryEmbedPill", "🔗 Embed") : t("mobile.admin.libraryKindUpload", "⬆️ Upload")} color={a.color} />
+                    <StatusPill label={c.kind === "EMBED" ? t("mobile.admin.libraryEmbedPill", "Embed") : t("mobile.admin.libraryKindUpload", "Upload")} color={a.color} />
                   </>
                 }
                 meta={[
@@ -256,7 +256,7 @@ export default function ThemeEditor() {
 
       {!isNew && canDelete ? (
         <Card color={statusColors.danger} tinted>
-          <AppText variant="cardTitle">{t("mobile.admin.libraryDangerZone", "Danger zone ⚠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.libraryDangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
             {t("mobile.admin.libraryDeleteOwnerOnly", "Only an owner or admin can delete themes.")}
           </AppText>

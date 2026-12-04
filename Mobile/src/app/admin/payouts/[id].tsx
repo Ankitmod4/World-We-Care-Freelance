@@ -48,7 +48,7 @@ export default function PayoutDetail() {
         throw e;
       }),
     {
-      success: t("mobile.admin.payouts.updated", "Payout updated ✅"),
+      success: t("mobile.admin.payouts.updated", "Payout updated"),
       invalidate: [key, ["admin", "payouts"]],
     },
   );

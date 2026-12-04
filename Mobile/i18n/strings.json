@@ -106,7 +106,7 @@
   },
   {
     "key": "mobile.admin.articlesCommentsTitle",
-    "english": "Article comments 💬",
+    "english": "Article comments",
     "context": "mobile:src/app/admin/articles/comments.tsx"
   },
   {
@@ -136,12 +136,12 @@
   },
   {
     "key": "mobile.admin.articlesCreated",
-    "english": "Article created ✨",
+    "english": "Article created",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
     "key": "mobile.admin.articlesDangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
@@ -181,7 +181,7 @@
   },
   {
     "key": "mobile.admin.articlesEditTitle",
-    "english": "Edit article ✏️",
+    "english": "Edit article",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
@@ -201,12 +201,12 @@
   },
   {
     "key": "mobile.admin.articlesFeatureCheckbox",
-    "english": "★ Feature this article at the top of the magazine",
+    "english": "Feature this article at the top of the magazine",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
     "key": "mobile.admin.articlesFeaturedPill",
-    "english": "★ Featured",
+    "english": "Featured",
     "context": "mobile:src/app/admin/articles/index.tsx"
   },
   {
@@ -311,12 +311,12 @@
   },
   {
     "key": "mobile.admin.articlesReadyToPublish",
-    "english": "Ready to publish ✨",
+    "english": "Ready to publish",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
     "key": "mobile.admin.articlesReadyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
@@ -336,7 +336,7 @@
   },
   {
     "key": "mobile.admin.articlesSaved",
-    "english": "Article saved ✨",
+    "english": "Article saved",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
@@ -396,7 +396,7 @@
   },
   {
     "key": "mobile.admin.articlesTitle",
-    "english": "Articles 📄",
+    "english": "Articles",
     "context": "mobile:src/app/admin/articles/index.tsx"
   },
   {
@@ -431,7 +431,7 @@
   },
   {
     "key": "mobile.admin.articlesWriteTitle",
-    "english": "Write an article ✍️",
+    "english": "Write an article",
     "context": "mobile:src/app/admin/articles/[id].tsx"
   },
   {
@@ -526,7 +526,7 @@
   },
   {
     "key": "mobile.admin.bannedWords.title",
-    "english": "Banned words 🤐",
+    "english": "Banned words",
     "context": "mobile:src/app/admin/banned-words.tsx"
   },
   {
@@ -566,7 +566,7 @@
   },
   {
     "key": "mobile.admin.campaignsApprovedToast",
-    "english": "Approved — it's live 🎉",
+    "english": "Approved — it's live",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -601,7 +601,7 @@
   },
   {
     "key": "mobile.admin.campaignsAttachedArticles",
-    "english": "Articles 📄",
+    "english": "Articles",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -611,7 +611,7 @@
   },
   {
     "key": "mobile.admin.campaignsAttachedEvents",
-    "english": "Events 📅",
+    "english": "Events",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -706,7 +706,7 @@
   },
   {
     "key": "mobile.admin.campaignsCoverHint",
-    "english": "Optional — otherwise it gets a 📣 card.",
+    "english": "Optional — otherwise it gets an illustrated card.",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -721,7 +721,7 @@
   },
   {
     "key": "mobile.admin.campaignsCreated",
-    "english": "Campaign created ✨",
+    "english": "Campaign created",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -731,7 +731,7 @@
   },
   {
     "key": "mobile.admin.campaignsDangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -776,7 +776,7 @@
   },
   {
     "key": "mobile.admin.campaignsEditTitle",
-    "english": "Edit campaign ✏️",
+    "english": "Edit campaign",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -946,7 +946,7 @@
   },
   {
     "key": "mobile.admin.campaignsNewTitle",
-    "english": "New campaign 📣",
+    "english": "New campaign",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -996,7 +996,7 @@
   },
   {
     "key": "mobile.admin.campaignsReadyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -1046,7 +1046,7 @@
   },
   {
     "key": "mobile.admin.campaignsSaved",
-    "english": "Campaign saved ✨",
+    "english": "Campaign saved",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -1121,7 +1121,7 @@
   },
   {
     "key": "mobile.admin.campaignsTitle",
-    "english": "Campaigns 📣",
+    "english": "Campaigns",
     "context": "mobile:src/app/admin/campaigns/index.tsx"
   },
   {
@@ -1161,7 +1161,7 @@
   },
   {
     "key": "mobile.admin.categoriesArticleTitle",
-    "english": "Article categories 🗂️",
+    "english": "Article categories",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1181,7 +1181,7 @@
   },
   {
     "key": "mobile.admin.categoriesCampaignTitle",
-    "english": "Campaign categories 📣",
+    "english": "Campaign categories",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1281,7 +1281,7 @@
   },
   {
     "key": "mobile.admin.categoriesEventTitle",
-    "english": "Event categories 🏷️",
+    "english": "Event categories",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1301,7 +1301,7 @@
   },
   {
     "key": "mobile.admin.categoriesGratitudeTitle",
-    "english": "Gratitude categories 💛",
+    "english": "Gratitude categories",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1321,7 +1321,7 @@
   },
   {
     "key": "mobile.admin.categoriesHeroTitle",
-    "english": "Hero categories ⭐",
+    "english": "Hero categories",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1356,7 +1356,7 @@
   },
   {
     "key": "mobile.admin.categoriesLiveTitle",
-    "english": "Live categories 🎥",
+    "english": "Live categories",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1416,7 +1416,7 @@
   },
   {
     "key": "mobile.admin.categoriesPetitionTitle",
-    "english": "Petition categories 📜",
+    "english": "Petition categories",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1436,7 +1436,7 @@
   },
   {
     "key": "mobile.admin.categoriesSaved",
-    "english": "Category saved ✨",
+    "english": "Category saved",
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
@@ -1596,7 +1596,7 @@
   },
   {
     "key": "mobile.admin.chat.dangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/chat/[id].tsx"
   },
   {
@@ -1656,12 +1656,12 @@
   },
   {
     "key": "mobile.admin.chat.featureRoom",
-    "english": "★ Feature at the top of the room list",
+    "english": "Feature at the top of the room list",
     "context": "mobile:src/app/admin/chat/[id].tsx"
   },
   {
     "key": "mobile.admin.chat.featured",
-    "english": "★ Featured",
+    "english": "Featured",
     "context": "mobile:src/app/admin/chat/index.tsx"
   },
   {
@@ -1776,7 +1776,7 @@
   },
   {
     "key": "mobile.admin.chat.newRoom",
-    "english": "New room 💬",
+    "english": "New room",
     "context": "mobile:src/app/admin/chat/[id].tsx"
   },
   {
@@ -1861,12 +1861,12 @@
   },
   {
     "key": "mobile.admin.chat.pinned",
-    "english": "📌 Pinned",
+    "english": "Pinned",
     "context": "mobile:src/app/admin/chat/[id].tsx"
   },
   {
     "key": "mobile.admin.chat.readyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/chat/[id].tsx"
   },
   {
@@ -1921,7 +1921,7 @@
   },
   {
     "key": "mobile.admin.chat.roomCreated",
-    "english": "Room created ✨",
+    "english": "Room created",
     "context": "mobile:src/app/admin/chat/[id].tsx"
   },
   {
@@ -1941,7 +1941,7 @@
   },
   {
     "key": "mobile.admin.chat.roomSaved",
-    "english": "Room saved ✨",
+    "english": "Room saved",
     "context": "mobile:src/app/admin/chat/[id].tsx"
   },
   {
@@ -2056,7 +2056,7 @@
   },
   {
     "key": "mobile.admin.chat.tabCategories",
-    "english": "🗂️ Categories",
+    "english": "Categories",
     "context": "mobile:src/app/admin/chat/index.tsx"
   },
   {
@@ -2071,7 +2071,7 @@
   },
   {
     "key": "mobile.admin.chat.tabRooms",
-    "english": "💬 Rooms",
+    "english": "Rooms",
     "context": "mobile:src/app/admin/chat/index.tsx"
   },
   {
@@ -2121,7 +2121,7 @@
   },
   {
     "key": "mobile.admin.chat.title",
-    "english": "Chat rooms 💬",
+    "english": "Chat rooms",
     "context": "mobile:src/app/admin/chat/index.tsx"
   },
   {
@@ -2306,7 +2306,7 @@
   },
   {
     "key": "mobile.admin.commentReports.removedToast",
-    "english": "Comment removed and report resolved ✅",
+    "english": "Comment removed and report resolved",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2351,7 +2351,7 @@
   },
   {
     "key": "mobile.admin.commentReports.resolvedToast",
-    "english": "Report resolved ✅",
+    "english": "Report resolved",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2366,7 +2366,7 @@
   },
   {
     "key": "mobile.admin.commentReports.title",
-    "english": "Comment reports 🚩",
+    "english": "Comment reports",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2516,7 +2516,7 @@
   },
   {
     "key": "mobile.admin.donations.searchPlaceholder",
-    "english": "Search donor, recipient or cause",
+    "english": "Search name or cause",
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
@@ -2556,7 +2556,7 @@
   },
   {
     "key": "mobile.admin.donations.title",
-    "english": "Donations 💝",
+    "english": "Donations",
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
@@ -2701,7 +2701,7 @@
   },
   {
     "key": "mobile.admin.emailLogs.title",
-    "english": "Email logs 📬",
+    "english": "Email logs",
     "context": "mobile:src/app/admin/email-logs.tsx"
   },
   {
@@ -2716,12 +2716,12 @@
   },
   {
     "key": "mobile.admin.emailTemplates.created",
-    "english": "Template created ✨",
+    "english": "Template created",
     "context": "mobile:src/app/admin/email-templates/[id].tsx"
   },
   {
     "key": "mobile.admin.emailTemplates.dangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/email-templates/[id].tsx"
   },
   {
@@ -2821,7 +2821,7 @@
   },
   {
     "key": "mobile.admin.emailTemplates.newTitle",
-    "english": "New template ✉️",
+    "english": "New template",
     "context": "mobile:src/app/admin/email-templates/[id].tsx"
   },
   {
@@ -2881,7 +2881,7 @@
   },
   {
     "key": "mobile.admin.emailTemplates.readyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/email-templates/[id].tsx"
   },
   {
@@ -2896,7 +2896,7 @@
   },
   {
     "key": "mobile.admin.emailTemplates.saved",
-    "english": "Template saved ✨",
+    "english": "Template saved",
     "context": "mobile:src/app/admin/email-templates/[id].tsx"
   },
   {
@@ -3006,7 +3006,7 @@
   },
   {
     "key": "mobile.admin.emailTemplates.testSent",
-    "english": "Test sent to {email} 📬",
+    "english": "Test sent to {email}",
     "context": "mobile:src/app/admin/email-templates/[id].tsx"
   },
   {
@@ -3016,7 +3016,7 @@
   },
   {
     "key": "mobile.admin.emailTemplates.title",
-    "english": "Email templates ✉️",
+    "english": "Email templates",
     "context": "mobile:src/app/admin/email-templates/index.tsx"
   },
   {
@@ -3051,7 +3051,7 @@
   },
   {
     "key": "mobile.admin.eventsApprovedToast",
-    "english": "Approved — it's on the calendar 🎉",
+    "english": "Approved — it's on the calendar",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3116,7 +3116,7 @@
   },
   {
     "key": "mobile.admin.eventsCoverHint",
-    "english": "Optional — otherwise it gets a 🎉 card.",
+    "english": "Optional — otherwise it gets an illustrated card.",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3131,12 +3131,12 @@
   },
   {
     "key": "mobile.admin.eventsCreated",
-    "english": "Event created ✨",
+    "english": "Event created",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
     "key": "mobile.admin.eventsDangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3186,7 +3186,7 @@
   },
   {
     "key": "mobile.admin.eventsEditTitle",
-    "english": "Edit event ✏️",
+    "english": "Edit event",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3286,12 +3286,12 @@
   },
   {
     "key": "mobile.admin.eventsModeInPerson",
-    "english": "📍 In person",
+    "english": "In person",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
     "key": "mobile.admin.eventsModeOnline",
-    "english": "💻 Online",
+    "english": "Online",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3336,7 +3336,7 @@
   },
   {
     "key": "mobile.admin.eventsNewTitle",
-    "english": "New event 📅",
+    "english": "New event",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3366,7 +3366,7 @@
   },
   {
     "key": "mobile.admin.eventsReadyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3431,7 +3431,7 @@
   },
   {
     "key": "mobile.admin.eventsSaved",
-    "english": "Event saved ✨",
+    "english": "Event saved",
     "context": "mobile:src/app/admin/events/[id].tsx"
   },
   {
@@ -3521,7 +3521,7 @@
   },
   {
     "key": "mobile.admin.eventsTitle",
-    "english": "Events 📅",
+    "english": "Events",
     "context": "mobile:src/app/admin/events/index.tsx"
   },
   {
@@ -3616,7 +3616,7 @@
   },
   {
     "key": "mobile.admin.fieldsPhotoAltPlaceholder",
-    "english": "Describe the photo (alt text)",
+    "english": "Describe the photo",
     "context": "mobile:src/features/admin/components/AdminFields.tsx"
   },
   {
@@ -3936,7 +3936,7 @@
   },
   {
     "key": "mobile.admin.geographySaved",
-    "english": "Saved ✨",
+    "english": "Saved",
     "context": "mobile:src/app/admin/geography.tsx"
   },
   {
@@ -4001,7 +4001,7 @@
   },
   {
     "key": "mobile.admin.geographyTitle",
-    "english": "Geography 🌍",
+    "english": "Geography",
     "context": "mobile:src/app/admin/geography.tsx"
   },
   {
@@ -4031,7 +4031,7 @@
   },
   {
     "key": "mobile.admin.gratitudeApprovedToast",
-    "english": "Approved — it's on the wall 💛",
+    "english": "Approved — it's on the wall",
     "context": "mobile:src/app/admin/gratitude.tsx"
   },
   {
@@ -4106,7 +4106,7 @@
   },
   {
     "key": "mobile.admin.gratitudeTitle",
-    "english": "Gratitude 💛",
+    "english": "Gratitude",
     "context": "mobile:src/app/admin/gratitude.tsx"
   },
   {
@@ -4141,7 +4141,7 @@
   },
   {
     "key": "mobile.admin.heroesDangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
   },
   {
@@ -4181,7 +4181,7 @@
   },
   {
     "key": "mobile.admin.heroesEditTitle",
-    "english": "Edit hero ✏️",
+    "english": "Edit hero",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
   },
   {
@@ -4196,12 +4196,12 @@
   },
   {
     "key": "mobile.admin.heroesFeatureCheckbox",
-    "english": "★ Feature on the home page",
+    "english": "Feature on the home page",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
   },
   {
     "key": "mobile.admin.heroesFeaturedPill",
-    "english": "★ Featured",
+    "english": "Featured",
     "context": "mobile:src/app/admin/heroes/index.tsx"
   },
   {
@@ -4306,12 +4306,12 @@
   },
   {
     "key": "mobile.admin.heroesPublishedToast",
-    "english": "Published — the nominator was told 🎉",
+    "english": "Published — the nominator was told",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
   },
   {
     "key": "mobile.admin.heroesReadyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
   },
   {
@@ -4346,7 +4346,7 @@
   },
   {
     "key": "mobile.admin.heroesSaved",
-    "english": "Hero saved ✨",
+    "english": "Hero saved",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
   },
   {
@@ -4416,7 +4416,7 @@
   },
   {
     "key": "mobile.admin.heroesTitle",
-    "english": "Town heroes ⭐",
+    "english": "Town heroes",
     "context": "mobile:src/app/admin/heroes/index.tsx"
   },
   {
@@ -4491,12 +4491,12 @@
   },
   {
     "key": "mobile.admin.home.needsReview",
-    "english": "Needs review ⏳",
+    "english": "Needs review",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
     "key": "mobile.admin.home.overview",
-    "english": "Overview 📊",
+    "english": "Overview",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -4561,7 +4561,7 @@
   },
   {
     "key": "mobile.admin.home.recent",
-    "english": "Recent 🕒",
+    "english": "Recent",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -4986,7 +4986,7 @@
   },
   {
     "key": "mobile.admin.home.title",
-    "english": "Admin console 🛠️",
+    "english": "Admin console",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -5026,12 +5026,12 @@
   },
   {
     "key": "mobile.admin.libraryClipAddTitle",
-    "english": "Add a clip 🎞️",
+    "english": "Add a clip",
     "context": "mobile:src/app/admin/library/clip.tsx"
   },
   {
     "key": "mobile.admin.libraryClipAdded",
-    "english": "Clip added ✨",
+    "english": "Clip added",
     "context": "mobile:src/app/admin/library/clip.tsx"
   },
   {
@@ -5046,7 +5046,7 @@
   },
   {
     "key": "mobile.admin.libraryClipEditTitle",
-    "english": "Edit clip ✏️",
+    "english": "Edit clip",
     "context": "mobile:src/app/admin/library/clip.tsx"
   },
   {
@@ -5076,7 +5076,7 @@
   },
   {
     "key": "mobile.admin.libraryClipSaved",
-    "english": "Clip saved ✨",
+    "english": "Clip saved",
     "context": "mobile:src/app/admin/library/clip.tsx"
   },
   {
@@ -5101,7 +5101,7 @@
   },
   {
     "key": "mobile.admin.libraryClipsHeader",
-    "english": "Clips 🎞️ ({count})",
+    "english": "Clips ({count})",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
@@ -5196,7 +5196,7 @@
   },
   {
     "key": "mobile.admin.libraryCommentsTitle",
-    "english": "Clip comments 💬",
+    "english": "Clip comments",
     "context": "mobile:src/app/admin/library/comments.tsx"
   },
   {
@@ -5221,7 +5221,7 @@
   },
   {
     "key": "mobile.admin.libraryDangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
@@ -5256,12 +5256,12 @@
   },
   {
     "key": "mobile.admin.libraryEditThemeTitle",
-    "english": "Edit theme ✏️",
+    "english": "Edit theme",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
     "key": "mobile.admin.libraryEmbedPill",
-    "english": "🔗 Embed",
+    "english": "Embed",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
@@ -5301,12 +5301,12 @@
   },
   {
     "key": "mobile.admin.libraryKindLink",
-    "english": "🔗 Link",
+    "english": "Link",
     "context": "mobile:src/app/admin/library/clip.tsx"
   },
   {
     "key": "mobile.admin.libraryKindUpload",
-    "english": "⬆️ Upload",
+    "english": "Upload",
     "context": "mobile:src/app/admin/library/[id].tsx (+1)"
   },
   {
@@ -5366,7 +5366,7 @@
   },
   {
     "key": "mobile.admin.libraryNewThemeTitle",
-    "english": "New theme 🎬",
+    "english": "New theme",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
@@ -5416,7 +5416,7 @@
   },
   {
     "key": "mobile.admin.libraryReadyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/library/[id].tsx (+1)"
   },
   {
@@ -5471,7 +5471,7 @@
   },
   {
     "key": "mobile.admin.libraryThemeCreated",
-    "english": "Theme created ✨",
+    "english": "Theme created",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
@@ -5481,7 +5481,7 @@
   },
   {
     "key": "mobile.admin.libraryThemeSaved",
-    "english": "Theme saved ✨",
+    "english": "Theme saved",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
@@ -5496,7 +5496,7 @@
   },
   {
     "key": "mobile.admin.libraryTitle",
-    "english": "Library 🎬",
+    "english": "Library",
     "context": "mobile:src/app/admin/library/index.tsx"
   },
   {
@@ -5526,7 +5526,7 @@
   },
   {
     "key": "mobile.admin.libraryVideoReady",
-    "english": "Video ready ✨",
+    "english": "Video ready",
     "context": "mobile:src/app/admin/library/clip.tsx"
   },
   {
@@ -5661,7 +5661,7 @@
   },
   {
     "key": "mobile.admin.liveFilterLive",
-    "english": "🔴 Live",
+    "english": "Live",
     "context": "mobile:src/app/admin/live.tsx"
   },
   {
@@ -5721,7 +5721,7 @@
   },
   {
     "key": "mobile.admin.liveTitle",
-    "english": "Live 🎥",
+    "english": "Live",
     "context": "mobile:src/app/admin/live.tsx"
   },
   {
@@ -5791,7 +5791,7 @@
   },
   {
     "key": "mobile.admin.login.title",
-    "english": "Staff sign in 🛠️",
+    "english": "Staff sign in",
     "context": "mobile:src/features/admin/components/AdminLogin.tsx"
   },
   {
@@ -5956,7 +5956,7 @@
   },
   {
     "key": "mobile.admin.media.title",
-    "english": "Media tools 🎞️",
+    "english": "Media tools",
     "context": "mobile:src/app/admin/media.tsx"
   },
   {
@@ -5986,7 +5986,7 @@
   },
   {
     "key": "mobile.admin.notifications.title",
-    "english": "Admin alerts 🔔",
+    "english": "Admin alerts",
     "context": "mobile:src/app/admin/notifications.tsx"
   },
   {
@@ -6131,7 +6131,7 @@
   },
   {
     "key": "mobile.admin.payments.modeLive",
-    "english": "💳 Live",
+    "english": "Live",
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
@@ -6141,7 +6141,7 @@
   },
   {
     "key": "mobile.admin.payments.modeTest",
-    "english": "🧪 Test",
+    "english": "Test",
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
@@ -6191,7 +6191,7 @@
   },
   {
     "key": "mobile.admin.payments.readyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
@@ -6201,7 +6201,7 @@
   },
   {
     "key": "mobile.admin.payments.saved",
-    "english": "Payment settings saved ✨",
+    "english": "Payment settings saved",
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
@@ -6261,7 +6261,7 @@
   },
   {
     "key": "mobile.admin.payments.title",
-    "english": "Payments 💳",
+    "english": "Payments",
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
@@ -6586,12 +6586,12 @@
   },
   {
     "key": "mobile.admin.payouts.title",
-    "english": "Payouts 💸",
+    "english": "Payouts",
     "context": "mobile:src/app/admin/payouts/index.tsx"
   },
   {
     "key": "mobile.admin.payouts.updated",
-    "english": "Payout updated ✅",
+    "english": "Payout updated",
     "context": "mobile:src/app/admin/payouts/[id].tsx"
   },
   {
@@ -6601,7 +6601,7 @@
   },
   {
     "key": "mobile.admin.petitionsApprovedToast",
-    "english": "Approved — it's live 🎉",
+    "english": "Approved — it's live",
     "context": "mobile:src/app/admin/petitions/[id].tsx"
   },
   {
@@ -6641,7 +6641,7 @@
   },
   {
     "key": "mobile.admin.petitionsDangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/petitions/[id].tsx"
   },
   {
@@ -6786,7 +6786,7 @@
   },
   {
     "key": "mobile.admin.petitionsTitle",
-    "english": "Petitions 📜",
+    "english": "Petitions",
     "context": "mobile:src/app/admin/petitions/index.tsx"
   },
   {
@@ -6906,12 +6906,12 @@
   },
   {
     "key": "mobile.admin.placesAddTitle",
-    "english": "Add a place 📍",
+    "english": "Add a place",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
     "key": "mobile.admin.placesAdded",
-    "english": "Place added ✨",
+    "english": "Place added",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -6931,7 +6931,7 @@
   },
   {
     "key": "mobile.admin.placesApprovedToast",
-    "english": "Approved — it's in the directory 🎉",
+    "english": "Approved — it's in the directory",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -6976,7 +6976,7 @@
   },
   {
     "key": "mobile.admin.placesDangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -7011,12 +7011,12 @@
   },
   {
     "key": "mobile.admin.placesDonorCheckbox",
-    "english": "🎁 This business donates (shown first, with a donor badge)",
+    "english": "This business donates (shown first, with a donor badge)",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
     "key": "mobile.admin.placesDonorPill",
-    "english": "🎁 Donor",
+    "english": "Donor",
     "context": "mobile:src/app/admin/places/index.tsx"
   },
   {
@@ -7031,7 +7031,7 @@
   },
   {
     "key": "mobile.admin.placesEditTitle",
-    "english": "Edit place ✏️",
+    "english": "Edit place",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -7101,7 +7101,7 @@
   },
   {
     "key": "mobile.admin.placesGeocodeFound",
-    "english": "Found it: {lat}, {lng} 📍",
+    "english": "Found it: {lat}, {lng}",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -7201,7 +7201,7 @@
   },
   {
     "key": "mobile.admin.placesReadyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -7296,7 +7296,7 @@
   },
   {
     "key": "mobile.admin.placesReportResolvedToast",
-    "english": "Marked resolved ✅",
+    "english": "Marked resolved",
     "context": "mobile:src/app/admin/places/reports.tsx"
   },
   {
@@ -7351,7 +7351,7 @@
   },
   {
     "key": "mobile.admin.placesReportsTitle",
-    "english": "Place reports 🚩",
+    "english": "Place reports",
     "context": "mobile:src/app/admin/places/reports.tsx"
   },
   {
@@ -7366,7 +7366,7 @@
   },
   {
     "key": "mobile.admin.placesSaved",
-    "english": "Place saved ✨",
+    "english": "Place saved",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -7466,7 +7466,7 @@
   },
   {
     "key": "mobile.admin.placesTitle",
-    "english": "Places 📍",
+    "english": "Places",
     "context": "mobile:src/app/admin/places/index.tsx"
   },
   {
@@ -7541,7 +7541,7 @@
   },
   {
     "key": "mobile.admin.posts.dangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/posts/[id].tsx"
   },
   {
@@ -7561,7 +7561,7 @@
   },
   {
     "key": "mobile.admin.posts.detailTitle",
-    "english": "Post 🧹",
+    "english": "Post",
     "context": "mobile:src/app/admin/posts/[id].tsx"
   },
   {
@@ -7586,7 +7586,7 @@
   },
   {
     "key": "mobile.admin.posts.featured",
-    "english": "★ Featured",
+    "english": "Featured",
     "context": "mobile:src/app/admin/posts/[id].tsx (+1)"
   },
   {
@@ -7626,7 +7626,7 @@
   },
   {
     "key": "mobile.admin.posts.photoPost",
-    "english": "📷 Photo post",
+    "english": "Photo post",
     "context": "mobile:src/app/admin/posts/index.tsx"
   },
   {
@@ -7681,12 +7681,12 @@
   },
   {
     "key": "mobile.admin.posts.reportCount.one",
-    "english": "🚩 {count} report",
+    "english": "{count} report",
     "context": "mobile:src/app/admin/posts/index.tsx"
   },
   {
     "key": "mobile.admin.posts.reportCount.other",
-    "english": "🚩 {count} reports",
+    "english": "{count} reports",
     "context": "mobile:src/app/admin/posts/index.tsx"
   },
   {
@@ -7756,7 +7756,7 @@
   },
   {
     "key": "mobile.admin.posts.title",
-    "english": "Post moderation 🧹",
+    "english": "Post moderation",
     "context": "mobile:src/app/admin/posts/index.tsx"
   },
   {
@@ -7771,7 +7771,7 @@
   },
   {
     "key": "mobile.admin.posts.videoPost",
-    "english": "🎬 Video post",
+    "english": "Video post",
     "context": "mobile:src/app/admin/posts/index.tsx"
   },
   {
@@ -7896,12 +7896,12 @@
   },
   {
     "key": "mobile.admin.reflections.kindQuestion",
-    "english": "❓ Question",
+    "english": "Question",
     "context": "mobile:src/app/admin/reflections.tsx"
   },
   {
     "key": "mobile.admin.reflections.kindQuote",
-    "english": "💬 Quote",
+    "english": "Quote",
     "context": "mobile:src/app/admin/reflections.tsx"
   },
   {
@@ -7936,7 +7936,7 @@
   },
   {
     "key": "mobile.admin.reflections.saved",
-    "english": "Saved to the calendar ✨",
+    "english": "Saved to the calendar",
     "context": "mobile:src/app/admin/reflections.tsx"
   },
   {
@@ -7956,12 +7956,12 @@
   },
   {
     "key": "mobile.admin.reflections.tabQuestions",
-    "english": "❓ Questions",
+    "english": "Questions",
     "context": "mobile:src/app/admin/reflections.tsx"
   },
   {
     "key": "mobile.admin.reflections.tabQuotes",
-    "english": "💬 Quotes",
+    "english": "Quotes",
     "context": "mobile:src/app/admin/reflections.tsx"
   },
   {
@@ -7971,7 +7971,7 @@
   },
   {
     "key": "mobile.admin.reflections.title",
-    "english": "Daily reflections 🌤️",
+    "english": "Daily reflections",
     "context": "mobile:src/app/admin/reflections.tsx"
   },
   {
@@ -8101,7 +8101,7 @@
   },
   {
     "key": "mobile.admin.reports.handled",
-    "english": "Report handled ✅",
+    "english": "Report handled",
     "context": "mobile:src/app/admin/reports.tsx"
   },
   {
@@ -8231,7 +8231,7 @@
   },
   {
     "key": "mobile.admin.reports.title",
-    "english": "Reports 🚩",
+    "english": "Reports",
     "context": "mobile:src/app/admin/reports.tsx"
   },
   {
@@ -8291,7 +8291,7 @@
   },
   {
     "key": "mobile.admin.settings.cache.title",
-    "english": "Cache ⚡",
+    "english": "Cache",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -8351,7 +8351,7 @@
   },
   {
     "key": "mobile.admin.settings.email.title",
-    "english": "Email delivery ✉️",
+    "english": "Email delivery",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -8386,12 +8386,12 @@
   },
   {
     "key": "mobile.admin.settings.form.changesReady.one",
-    "english": "{count} change · ready to save ✨",
+    "english": "{count} change · ready to save",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
     "key": "mobile.admin.settings.form.changesReady.other",
-    "english": "{count} changes · ready to save ✨",
+    "english": "{count} changes · ready to save",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -8476,12 +8476,12 @@
   },
   {
     "key": "mobile.admin.settings.form.saved.one",
-    "english": "Saved {count} setting ✨",
+    "english": "Saved {count} setting",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
     "key": "mobile.admin.settings.form.saved.other",
-    "english": "Saved {count} settings ✨",
+    "english": "Saved {count} settings",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -8596,7 +8596,7 @@
   },
   {
     "key": "mobile.admin.settings.general.title",
-    "english": "General ⚙️",
+    "english": "General",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -8706,7 +8706,7 @@
   },
   {
     "key": "mobile.admin.settings.hub.title",
-    "english": "Settings ⚙️",
+    "english": "Settings",
     "context": "mobile:src/app/admin/settings/index.tsx"
   },
   {
@@ -8781,7 +8781,7 @@
   },
   {
     "key": "mobile.admin.settings.storage.title",
-    "english": "Storage & uploads ☁️",
+    "english": "Storage & uploads",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -8901,7 +8901,7 @@
   },
   {
     "key": "mobile.admin.settings.stream.title",
-    "english": "Streaming server 📡",
+    "english": "Streaming server",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -9166,7 +9166,7 @@
   },
   {
     "key": "mobile.admin.team.dangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
@@ -9311,7 +9311,7 @@
   },
   {
     "key": "mobile.admin.team.readyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
@@ -9401,7 +9401,7 @@
   },
   {
     "key": "mobile.admin.team.saved",
-    "english": "Saved ✨",
+    "english": "Saved",
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
@@ -9436,7 +9436,7 @@
   },
   {
     "key": "mobile.admin.team.title",
-    "english": "Admin team 🛡️",
+    "english": "Admin team",
     "context": "mobile:src/app/admin/team/index.tsx"
   },
   {
@@ -9656,7 +9656,7 @@
   },
   {
     "key": "mobile.admin.translations.keySaved",
-    "english": "Key saved ✨",
+    "english": "Key saved",
     "context": "mobile:src/app/admin/translations/index.tsx"
   },
   {
@@ -9836,7 +9836,7 @@
   },
   {
     "key": "mobile.admin.translations.saved",
-    "english": "Saved ✨",
+    "english": "Saved",
     "context": "mobile:src/app/admin/translations/strings.tsx"
   },
   {
@@ -9846,7 +9846,7 @@
   },
   {
     "key": "mobile.admin.translations.searchPlaceholder",
-    "english": "Search English, key or translation",
+    "english": "Search text or key",
     "context": "mobile:src/app/admin/translations/strings.tsx"
   },
   {
@@ -9866,7 +9866,7 @@
   },
   {
     "key": "mobile.admin.translations.stringsTitle",
-    "english": "{language} strings 🌐",
+    "english": "{language} strings",
     "context": "mobile:src/app/admin/translations/strings.tsx"
   },
   {
@@ -9906,7 +9906,7 @@
   },
   {
     "key": "mobile.admin.translations.title",
-    "english": "Translations 🌐",
+    "english": "Translations",
     "context": "mobile:src/app/admin/translations/index.tsx"
   },
   {
@@ -9916,7 +9916,7 @@
   },
   {
     "key": "mobile.admin.translations.translatedResult",
-    "english": "Translated {translated}, skipped {skipped} ✨",
+    "english": "Translated {translated}, skipped {skipped}",
     "context": "mobile:src/app/admin/translations/index.tsx"
   },
   {
@@ -10116,7 +10116,7 @@
   },
   {
     "key": "mobile.admin.users.created",
-    "english": "{name} created ✨",
+    "english": "{name} created",
     "context": "mobile:src/app/admin/users/index.tsx"
   },
   {
@@ -10131,7 +10131,7 @@
   },
   {
     "key": "mobile.admin.users.dangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -10201,7 +10201,7 @@
   },
   {
     "key": "mobile.admin.users.emailChangeWarning",
-    "english": "Changing the email un-confirms it ⚠️",
+    "english": "Changing the email un-confirms it",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -10221,7 +10221,7 @@
   },
   {
     "key": "mobile.admin.users.emailSent",
-    "english": "Email sent 📬",
+    "english": "Email sent",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -10346,7 +10346,7 @@
   },
   {
     "key": "mobile.admin.users.readyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -10361,7 +10361,7 @@
   },
   {
     "key": "mobile.admin.users.resetSent",
-    "english": "Password-reset email sent 📬",
+    "english": "Password-reset email sent",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -10371,7 +10371,7 @@
   },
   {
     "key": "mobile.admin.users.saved",
-    "english": "Member saved ✨",
+    "english": "Member saved",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -10501,7 +10501,7 @@
   },
   {
     "key": "mobile.admin.users.title",
-    "english": "Members 👥",
+    "english": "Members",
     "context": "mobile:src/app/admin/users/index.tsx"
   },
   {
@@ -10531,7 +10531,7 @@
   },
   {
     "key": "mobile.articles.browseCategories",
-    "english": "🗂️ Browse by category",
+    "english": "Browse by category",
     "context": "mobile:src/app/(app)/articles/index.tsx"
   },
   {
@@ -10626,12 +10626,12 @@
   },
   {
     "key": "mobile.articles.photos",
-    "english": "📸 Photos",
+    "english": "Photos",
     "context": "mobile:src/app/(app)/articles/[slug].tsx"
   },
   {
     "key": "mobile.articles.related",
-    "english": "✨ Related reads",
+    "english": "Related reads",
     "context": "mobile:src/app/(app)/articles/[slug].tsx"
   },
   {
@@ -10681,7 +10681,7 @@
   },
   {
     "key": "mobile.articles.title",
-    "english": "Magazine 📰",
+    "english": "Magazine",
     "context": "mobile:src/app/(app)/articles/[slug].tsx (+1)"
   },
   {
@@ -10786,7 +10786,7 @@
   },
   {
     "key": "mobile.auth.checkEmailTitle",
-    "english": "Check your email 📬",
+    "english": "Check your email",
     "context": "mobile:src/app/(auth)/forgot-password.tsx"
   },
   {
@@ -10796,7 +10796,7 @@
   },
   {
     "key": "mobile.auth.checkInboxTitle",
-    "english": "Check your inbox 📬",
+    "english": "Check your inbox",
     "context": "mobile:src/app/verify-email.tsx"
   },
   {
@@ -10941,7 +10941,7 @@
   },
   {
     "key": "mobile.auth.emailConfirmedTitle",
-    "english": "Email confirmed 🎉",
+    "english": "Email confirmed",
     "context": "mobile:src/app/verify.tsx"
   },
   {
@@ -10971,7 +10971,7 @@
   },
   {
     "key": "mobile.auth.emailUpdatedTitle",
-    "english": "Email updated ✉️",
+    "english": "Email updated",
     "context": "mobile:src/app/verify-email-change.tsx"
   },
   {
@@ -10996,7 +10996,7 @@
   },
   {
     "key": "mobile.auth.forgotTitle",
-    "english": "Forgot your password? 🔑",
+    "english": "Forgot your password?",
     "context": "mobile:src/app/(auth)/forgot-password.tsx"
   },
   {
@@ -11041,12 +11041,12 @@
   },
   {
     "key": "mobile.auth.linkBrokenTitle",
-    "english": "That link doesn't work 🔗",
+    "english": "That link doesn't work",
     "context": "mobile:src/app/reset-password.tsx"
   },
   {
     "key": "mobile.auth.linkDidntWorkTitle",
-    "english": "That link didn't work 🔗",
+    "english": "That link didn't work",
     "context": "mobile:src/app/verify-email-change.tsx (+1)"
   },
   {
@@ -11066,7 +11066,7 @@
   },
   {
     "key": "mobile.auth.loginTitle",
-    "english": "Welcome back 👋",
+    "english": "Welcome back",
     "context": "mobile:src/app/(auth)/login.tsx"
   },
   {
@@ -11096,7 +11096,7 @@
   },
   {
     "key": "mobile.auth.newLinkSentToast",
-    "english": "New link sent to {email} 📬",
+    "english": "New link sent to {email}",
     "context": "mobile:src/app/verify-email.tsx"
   },
   {
@@ -11136,7 +11136,7 @@
   },
   {
     "key": "mobile.auth.passwordChangedTitle",
-    "english": "Password changed 🎉",
+    "english": "Password changed",
     "context": "mobile:src/app/reset-password.tsx"
   },
   {
@@ -11191,7 +11191,7 @@
   },
   {
     "key": "mobile.auth.resentToast",
-    "english": "Sent — check your inbox 📬",
+    "english": "Sent — check your inbox",
     "context": "mobile:src/app/verify-email.tsx"
   },
   {
@@ -11211,7 +11211,7 @@
   },
   {
     "key": "mobile.auth.resetTitle",
-    "english": "Choose a new password 🔑",
+    "english": "Choose a new password",
     "context": "mobile:src/app/reset-password.tsx"
   },
   {
@@ -11296,7 +11296,7 @@
   },
   {
     "key": "mobile.auth.signupTitle",
-    "english": "Create your account 🌱",
+    "english": "Create your account",
     "context": "mobile:src/app/(auth)/signup.tsx"
   },
   {
@@ -11461,7 +11461,7 @@
   },
   {
     "key": "mobile.campaigns.bannerPendingTitle",
-    "english": "In review ⏳",
+    "english": "In review",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -11511,7 +11511,7 @@
   },
   {
     "key": "mobile.campaigns.coverHint",
-    "english": "Optional — otherwise it gets a 📣 card.",
+    "english": "Optional — otherwise it gets an illustrated card.",
     "context": "mobile:src/app/(app)/campaigns/new.tsx"
   },
   {
@@ -11521,7 +11521,7 @@
   },
   {
     "key": "mobile.campaigns.detailTitle",
-    "english": "Campaign 📣",
+    "english": "Campaign",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -11641,7 +11641,7 @@
   },
   {
     "key": "mobile.campaigns.firstSupporter",
-    "english": "You're the first supporter 🎉",
+    "english": "You're the first supporter",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -11671,7 +11671,7 @@
   },
   {
     "key": "mobile.campaigns.joinHeading",
-    "english": "Join 📅",
+    "english": "Join",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -11691,7 +11691,7 @@
   },
   {
     "key": "mobile.campaigns.mineTitle",
-    "english": "My campaigns 🗂️",
+    "english": "My campaigns",
     "context": "mobile:src/app/(app)/campaigns/mine.tsx"
   },
   {
@@ -11716,7 +11716,7 @@
   },
   {
     "key": "mobile.campaigns.newTitle",
-    "english": "Start a campaign 📣",
+    "english": "Start a campaign",
     "context": "mobile:src/app/(app)/campaigns/new.tsx"
   },
   {
@@ -11731,12 +11731,12 @@
   },
   {
     "key": "mobile.campaigns.readHeading",
-    "english": "Read 📰",
+    "english": "Read",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
     "key": "mobile.campaigns.ready",
-    "english": "Ready to send for review ✨",
+    "english": "Ready to send for review",
     "context": "mobile:src/app/(app)/campaigns/new.tsx"
   },
   {
@@ -11791,7 +11791,7 @@
   },
   {
     "key": "mobile.campaigns.sentTitle",
-    "english": "Sent for review 🎉",
+    "english": "Sent for review",
     "context": "mobile:src/app/(app)/campaigns/new.tsx"
   },
   {
@@ -11806,7 +11806,7 @@
   },
   {
     "key": "mobile.campaigns.signPetition",
-    "english": "Sign the petition ✍️",
+    "english": "Sign the petition",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -11876,7 +11876,7 @@
   },
   {
     "key": "mobile.campaigns.storyHeading",
-    "english": "The story 📖",
+    "english": "The story",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -11966,7 +11966,7 @@
   },
   {
     "key": "mobile.campaigns.supportingPill",
-    "english": "Supporting ✓",
+    "english": "Supporting",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx (+1)"
   },
   {
@@ -11991,7 +11991,7 @@
   },
   {
     "key": "mobile.campaigns.talkHeading",
-    "english": "Talk about it 💬",
+    "english": "Talk about it",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -12001,7 +12001,7 @@
   },
   {
     "key": "mobile.campaigns.title",
-    "english": "Campaigns 📣",
+    "english": "Campaigns",
     "context": "mobile:src/app/(app)/campaigns/index.tsx"
   },
   {
@@ -12066,12 +12066,12 @@
   },
   {
     "key": "mobile.chat.anonAllowedNote",
-    "english": "🕶️ You can post anonymously here — your name and photo are hidden from other members.",
+    "english": "You can post anonymously here — your name and photo are hidden from other members.",
     "context": "mobile:src/features/chat/components/RoomRulesSheet.tsx"
   },
   {
     "key": "mobile.chat.anonHidden",
-    "english": "🕶️ Your name and photo are hidden",
+    "english": "Your name and photo are hidden",
     "context": "mobile:src/features/chat/components/Composer.tsx"
   },
   {
@@ -12081,7 +12081,7 @@
   },
   {
     "key": "mobile.chat.anonymousTag",
-    "english": "🕶️ anonymous ·",
+    "english": "anonymous ·",
     "context": "mobile:src/features/chat/components/MessageBubble.tsx"
   },
   {
@@ -12096,7 +12096,7 @@
   },
   {
     "key": "mobile.chat.approvedToast",
-    "english": "Approved ✅",
+    "english": "Approved",
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
@@ -12301,7 +12301,7 @@
   },
   {
     "key": "mobile.chat.editMessageTitle",
-    "english": "Edit message ✏️",
+    "english": "Edit message",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12331,7 +12331,7 @@
   },
   {
     "key": "mobile.chat.firstMessageReviewed",
-    "english": "🛡️ Your first message here is reviewed by a moderator before others can see it.",
+    "english": "Your first message here is reviewed by a moderator before others can see it.",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12386,7 +12386,7 @@
   },
   {
     "key": "mobile.chat.joinRequestSent",
-    "english": "Request sent — a moderator will review it 🙌",
+    "english": "Request sent — a moderator will review it",
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
@@ -12421,7 +12421,7 @@
   },
   {
     "key": "mobile.chat.joinedToast",
-    "english": "You're in! 🎉",
+    "english": "You're in!",
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
@@ -12546,12 +12546,12 @@
   },
   {
     "key": "mobile.chat.moderatorPill",
-    "english": "🛡️ Moderator",
+    "english": "Moderator",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/members.tsx"
   },
   {
     "key": "mobile.chat.moderatorTools",
-    "english": "Moderator tools 🛡️",
+    "english": "Moderator tools",
     "context": "mobile:src/features/chat/components/MessageActionSheet.tsx"
   },
   {
@@ -12636,7 +12636,7 @@
   },
   {
     "key": "mobile.chat.notAlone",
-    "english": "You're not alone 🫶",
+    "english": "You're not alone",
     "context": "mobile:src/features/chat/components/CrisisHelpSheet.tsx"
   },
   {
@@ -12666,12 +12666,12 @@
   },
   {
     "key": "mobile.chat.openerCalmHolding",
-    "english": "How is everyone holding up? 🌿",
+    "english": "How is everyone holding up?",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
     "key": "mobile.chat.openerCalmNew",
-    "english": "Hi, I'm new here 👋",
+    "english": "Hi, I'm new here",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12681,7 +12681,7 @@
   },
   {
     "key": "mobile.chat.openerGoodMorning",
-    "english": "Good morning, everyone! ☀️",
+    "english": "Good morning, everyone!",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12691,7 +12691,7 @@
   },
   {
     "key": "mobile.chat.openerHappy",
-    "english": "Hi! Happy to be here 👋",
+    "english": "Hi! Happy to be here",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12706,7 +12706,7 @@
   },
   {
     "key": "mobile.chat.panicConfirmTitle",
-    "english": "Ask for help now? 🫶",
+    "english": "Ask for help now?",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12726,7 +12726,7 @@
   },
   {
     "key": "mobile.chat.photoPreview",
-    "english": "📷 Photo",
+    "english": "Photo",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+2)"
   },
   {
@@ -12756,7 +12756,7 @@
   },
   {
     "key": "mobile.chat.pinnedToast",
-    "english": "Pinned to the top 📌",
+    "english": "Pinned to the top",
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
@@ -12886,7 +12886,7 @@
   },
   {
     "key": "mobile.chat.requestApproved",
-    "english": "Approved — they're in ✅",
+    "english": "Approved — they're in",
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
@@ -12916,7 +12916,7 @@
   },
   {
     "key": "mobile.chat.requestSentPill",
-    "english": "⏳ Request sent",
+    "english": "Request sent",
     "context": "mobile:src/features/chat/components/RoomCard.tsx"
   },
   {
@@ -12941,7 +12941,7 @@
   },
   {
     "key": "mobile.chat.roomFallbackTitle",
-    "english": "Chat room 💬",
+    "english": "Chat room",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12966,7 +12966,7 @@
   },
   {
     "key": "mobile.chat.sayHello",
-    "english": "Say hello 👋",
+    "english": "Say hello",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
@@ -12976,7 +12976,7 @@
   },
   {
     "key": "mobile.chat.searchRoomsPlaceholder",
-    "english": "Search rooms by name or topic",
+    "english": "Search by name or topic",
     "context": "mobile:src/app/(app)/chatrooms/index.tsx"
   },
   {
@@ -13001,22 +13001,22 @@
   },
   {
     "key": "mobile.chat.sentForReview",
-    "english": "Sent for review — others will see it once a moderator approves 🛡️",
+    "english": "Sent for review — others will see it once a moderator approves",
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
     "key": "mobile.chat.slowMode",
-    "english": "🐢 {seconds}s slow mode",
+    "english": "{seconds}s slow mode",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
     "key": "mobile.chat.slowModeEvery",
-    "english": "🐢 Slow mode: one message every {seconds}s",
+    "english": "Slow mode: one message every {seconds}s",
     "context": "mobile:src/features/chat/components/Composer.tsx (+1)"
   },
   {
     "key": "mobile.chat.slowModeWait",
-    "english": "🐢 Slow mode — wait {seconds}s",
+    "english": "Slow mode — wait {seconds}s",
     "context": "mobile:src/features/chat/components/Composer.tsx"
   },
   {
@@ -13101,7 +13101,7 @@
   },
   {
     "key": "mobile.chat.title",
-    "english": "Chat rooms 💬",
+    "english": "Chat rooms",
     "context": "mobile:src/app/(app)/chatrooms/index.tsx"
   },
   {
@@ -13166,7 +13166,7 @@
   },
   {
     "key": "mobile.chat.whosHereTitle",
-    "english": "Who's here 👥",
+    "english": "Who's here",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/members.tsx"
   },
   {
@@ -13191,7 +13191,7 @@
   },
   {
     "key": "mobile.chat.youAreModerator",
-    "english": "You're a moderator here 🛡️",
+    "english": "You're a moderator here",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/members.tsx"
   },
   {
@@ -13265,11 +13265,6 @@
     "context": "mobile:src/features/content/components/CommentThread.tsx"
   },
   {
-    "key": "mobile.content.chipEmpty",
-    "english": "{name} · {empty}",
-    "context": "mobile:src/features/content/components/Cover.tsx"
-  },
-  {
     "key": "mobile.content.chooseReaction",
     "english": "Choose a reaction",
     "context": "mobile:src/features/content/components/Reactions.tsx"
@@ -13331,7 +13326,7 @@
   },
   {
     "key": "mobile.content.featured",
-    "english": "★ Featured",
+    "english": "Featured",
     "context": "mobile:src/features/content/components/ArticleCard.tsx"
   },
   {
@@ -13531,7 +13526,7 @@
   },
   {
     "key": "mobile.content.savedForLater",
-    "english": "Saved for later 🔖",
+    "english": "Saved for later",
     "context": "mobile:src/app/(app)/articles/[slug].tsx (+1)"
   },
   {
@@ -13601,12 +13596,12 @@
   },
   {
     "key": "mobile.discover.chatRooms",
-    "english": "💬 Chat rooms",
+    "english": "Chat rooms",
     "context": "mobile:src/features/feed/components/DiscoveryRails.tsx"
   },
   {
     "key": "mobile.discover.eventsComingUp",
-    "english": "📅 Coming up",
+    "english": "Coming up",
     "context": "mobile:src/features/feed/components/DiscoveryRails.tsx"
   },
   {
@@ -13616,12 +13611,12 @@
   },
   {
     "key": "mobile.discover.eventsWorldwide",
-    "english": "📅 Happening soon, worldwide",
+    "english": "Happening soon, worldwide",
     "context": "mobile:src/features/feed/components/DiscoveryRails.tsx"
   },
   {
     "key": "mobile.discover.freshReads",
-    "english": "📰 Fresh reads",
+    "english": "Fresh reads",
     "context": "mobile:src/app/(app)/(tabs)/discover.tsx"
   },
   {
@@ -13641,7 +13636,7 @@
   },
   {
     "key": "mobile.discover.liveCampaigns",
-    "english": "📣 Live campaigns",
+    "english": "Live campaigns",
     "context": "mobile:src/app/(app)/(tabs)/discover.tsx"
   },
   {
@@ -13651,7 +13646,7 @@
   },
   {
     "key": "mobile.discover.openPetitions",
-    "english": "📜 Open petitions",
+    "english": "Open petitions",
     "context": "mobile:src/features/feed/components/DiscoveryRails.tsx"
   },
   {
@@ -13801,22 +13796,22 @@
   },
   {
     "key": "mobile.discover.title",
-    "english": "Discover 🧭",
+    "english": "Discover",
     "context": "mobile:src/app/(app)/(tabs)/discover.tsx"
   },
   {
     "key": "mobile.discover.townHeroes",
-    "english": "🦸 Town heroes",
+    "english": "Town heroes",
     "context": "mobile:src/features/feed/components/DiscoveryRails.tsx"
   },
   {
     "key": "mobile.discover.videoThemes",
-    "english": "🎬 Video themes",
+    "english": "Video themes",
     "context": "mobile:src/app/(app)/(tabs)/discover.tsx"
   },
   {
     "key": "mobile.events.about",
-    "english": "📝 About this event",
+    "english": "About this event",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
@@ -13931,7 +13926,7 @@
   },
   {
     "key": "mobile.events.coverHint",
-    "english": "Optional — otherwise it gets a 🎉 card.",
+    "english": "Optional — otherwise it gets an illustrated card.",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
@@ -14161,7 +14156,7 @@
   },
   {
     "key": "mobile.events.imGoing",
-    "english": "I'm going ✓",
+    "english": "I'm going",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
@@ -14221,7 +14216,7 @@
   },
   {
     "key": "mobile.events.mineTitle",
-    "english": "My events 🎟️",
+    "english": "My events",
     "context": "mobile:src/app/(app)/events/mine.tsx"
   },
   {
@@ -14241,12 +14236,12 @@
   },
   {
     "key": "mobile.events.modeInPerson",
-    "english": "📍 In person",
+    "english": "In person",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
     "key": "mobile.events.modeOnline",
-    "english": "💻 Online",
+    "english": "Online",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
@@ -14256,7 +14251,7 @@
   },
   {
     "key": "mobile.events.myEventsButton",
-    "english": "🎟️ My events",
+    "english": "My events",
     "context": "mobile:src/app/(app)/events/index.tsx"
   },
   {
@@ -14276,7 +14271,7 @@
   },
   {
     "key": "mobile.events.newTitle",
-    "english": "Host an event 🎪",
+    "english": "Host an event",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
@@ -14286,7 +14281,7 @@
   },
   {
     "key": "mobile.events.noOneYet",
-    "english": "No one yet — be the first to say you're going! ✨",
+    "english": "No one yet — be the first to say you're going!",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
@@ -14296,17 +14291,12 @@
   },
   {
     "key": "mobile.events.notFoundTitle",
-    "english": "Event not found 🔍",
+    "english": "Event not found",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
     "key": "mobile.events.nothingFor",
     "english": "Nothing for “{q}”",
-    "context": "mobile:src/app/(app)/events/index.tsx"
-  },
-  {
-    "key": "mobile.events.nothingYet",
-    "english": "Nothing yet",
     "context": "mobile:src/app/(app)/events/index.tsx"
   },
   {
@@ -14346,7 +14336,7 @@
   },
   {
     "key": "mobile.events.photosCount",
-    "english": "📸 Photos · {count}",
+    "english": "Photos · {count}",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
@@ -14366,7 +14356,7 @@
   },
   {
     "key": "mobile.events.readyToSend",
-    "english": "Ready to send ✨",
+    "english": "Ready to send",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
@@ -14396,7 +14386,7 @@
   },
   {
     "key": "mobile.events.searchPlaceholder",
-    "english": "Search by title, summary or city",
+    "english": "Search by title or city",
     "context": "mobile:src/app/(app)/events/index.tsx"
   },
   {
@@ -14431,7 +14421,7 @@
   },
   {
     "key": "mobile.events.sentTitle",
-    "english": "Sent for review 🎉",
+    "english": "Sent for review",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
@@ -14466,7 +14456,7 @@
   },
   {
     "key": "mobile.events.statusGoing",
-    "english": "You're going! 🎉 Tap again if your plans change.",
+    "english": "You're going! Tap again if your plans change.",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
@@ -14486,7 +14476,7 @@
   },
   {
     "key": "mobile.events.statusLiveHint",
-    "english": "It's on the calendar 🎉",
+    "english": "It's on the calendar",
     "context": "mobile:src/app/(app)/events/mine.tsx"
   },
   {
@@ -14566,12 +14556,12 @@
   },
   {
     "key": "mobile.events.tabPast",
-    "english": "🕰️ Past",
+    "english": "Past",
     "context": "mobile:src/app/(app)/events/index.tsx"
   },
   {
     "key": "mobile.events.tabUpcoming",
-    "english": "🗓️ Upcoming",
+    "english": "Upcoming",
     "context": "mobile:src/app/(app)/events/index.tsx"
   },
   {
@@ -14601,7 +14591,7 @@
   },
   {
     "key": "mobile.events.title",
-    "english": "Events 📅",
+    "english": "Events",
     "context": "mobile:src/app/(app)/events/index.tsx"
   },
   {
@@ -14651,12 +14641,12 @@
   },
   {
     "key": "mobile.events.verifyTitle",
-    "english": "Verify your email first ✉️",
+    "english": "Verify your email first",
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
     "key": "mobile.events.whosGoing",
-    "english": "🙋 Who's going · {count}",
+    "english": "Who's going · {count}",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
@@ -14681,7 +14671,7 @@
   },
   {
     "key": "mobile.feed.caughtUp",
-    "english": "You're all caught up 🌿",
+    "english": "You're all caught up",
     "context": "mobile:src/app/(app)/(tabs)/index.tsx"
   },
   {
@@ -14726,7 +14716,7 @@
   },
   {
     "key": "mobile.feed.commentUpdated",
-    "english": "Comment updated ✏️",
+    "english": "Comment updated",
     "context": "mobile:src/features/feed/components/EditTextSheet.tsx"
   },
   {
@@ -14741,7 +14731,7 @@
   },
   {
     "key": "mobile.feed.countryFilterTitle",
-    "english": "Posts from… 🌍",
+    "english": "Posts from…",
     "context": "mobile:src/features/feed/components/CountryFilter.tsx"
   },
   {
@@ -14826,7 +14816,7 @@
   },
   {
     "key": "mobile.feed.featured",
-    "english": "★ Featured",
+    "english": "Featured",
     "context": "mobile:src/features/feed/components/PostCard.tsx"
   },
   {
@@ -14836,7 +14826,7 @@
   },
   {
     "key": "mobile.feed.gratitudeTileHint",
-    "english": "Notice something good? Say thank you ✨",
+    "english": "Notice something good? Say thank you",
     "context": "mobile:src/app/(app)/(tabs)/index.tsx"
   },
   {
@@ -14861,7 +14851,7 @@
   },
   {
     "key": "mobile.feed.newPosts",
-    "english": "New posts ✨",
+    "english": "New posts",
     "context": "mobile:src/app/(app)/(tabs)/index.tsx"
   },
   {
@@ -14936,7 +14926,7 @@
   },
   {
     "key": "mobile.feed.postUpdated",
-    "english": "Post updated ✏️",
+    "english": "Post updated",
     "context": "mobile:src/features/feed/components/EditTextSheet.tsx"
   },
   {
@@ -15081,7 +15071,7 @@
   },
   {
     "key": "mobile.feed.reportThanks",
-    "english": "Thanks — our moderators will take a look. 🛡️",
+    "english": "Thanks — our moderators will take a look.",
     "context": "mobile:src/features/feed/components/ReportSheet.tsx"
   },
   {
@@ -15166,7 +15156,7 @@
   },
   {
     "key": "mobile.feed.title",
-    "english": "Community 💬",
+    "english": "Community",
     "context": "mobile:src/app/(app)/(tabs)/index.tsx"
   },
   {
@@ -15271,7 +15261,7 @@
   },
   {
     "key": "mobile.gratitude.commentsAfterApproval",
-    "english": "💬 Comments open once it's approved",
+    "english": "Comments open once it's approved",
     "context": "mobile:src/app/(app)/gratitude/[id].tsx"
   },
   {
@@ -15300,13 +15290,13 @@
     "context": "mobile:src/features/feed/components/GratitudeCard.tsx"
   },
   {
-    "key": "mobile.gratitude.detailTitle",
-    "english": "Gratitude 💛",
+    "key": "mobile.gratitude.detailHeading",
+    "english": "Gratitude",
     "context": "mobile:src/app/(app)/gratitude/[id].tsx"
   },
   {
-    "key": "mobile.gratitude.detailTitleEmoji",
-    "english": "Gratitude {emoji}",
+    "key": "mobile.gratitude.detailTitle",
+    "english": "Gratitude",
     "context": "mobile:src/app/(app)/gratitude/[id].tsx"
   },
   {
@@ -15376,12 +15366,12 @@
   },
   {
     "key": "mobile.gratitude.mediaPhoto",
-    "english": "📷 Photo",
+    "english": "Photo",
     "context": "mobile:src/app/(app)/gratitude/new.tsx"
   },
   {
     "key": "mobile.gratitude.mediaVideo",
-    "english": "🎬 Video",
+    "english": "Video",
     "context": "mobile:src/app/(app)/gratitude/new.tsx"
   },
   {
@@ -15411,7 +15401,7 @@
   },
   {
     "key": "mobile.gratitude.newTitle",
-    "english": "Share gratitude 🌻",
+    "english": "Share gratitude",
     "context": "mobile:src/app/(app)/gratitude/new.tsx"
   },
   {
@@ -15461,7 +15451,7 @@
   },
   {
     "key": "mobile.gratitude.promptTitle",
-    "english": "What are you grateful for today? ✨",
+    "english": "What are you grateful for today?",
     "context": "mobile:src/app/(app)/gratitude/index.tsx"
   },
   {
@@ -15571,7 +15561,7 @@
   },
   {
     "key": "mobile.gratitude.title",
-    "english": "Gratitude wall 💛",
+    "english": "Gratitude wall",
     "context": "mobile:src/app/(app)/gratitude/index.tsx"
   },
   {
@@ -15656,7 +15646,7 @@
   },
   {
     "key": "mobile.heroes.detailTitle",
-    "english": "Town hero 🦸",
+    "english": "Town hero",
     "context": "mobile:src/app/(app)/town-heroes/[slug].tsx"
   },
   {
@@ -15691,7 +15681,7 @@
   },
   {
     "key": "mobile.heroes.featured",
-    "english": "★ Featured",
+    "english": "Featured",
     "context": "mobile:src/app/(app)/town-heroes/[slug].tsx (+1)"
   },
   {
@@ -15726,7 +15716,7 @@
   },
   {
     "key": "mobile.heroes.inReview",
-    "english": "In review ⏳",
+    "english": "In review",
     "context": "mobile:src/app/(app)/town-heroes/[slug].tsx"
   },
   {
@@ -15746,7 +15736,7 @@
   },
   {
     "key": "mobile.heroes.madeYourDay",
-    "english": "Did {name} make your day? 💛",
+    "english": "Did {name} make your day?",
     "context": "mobile:src/app/(app)/town-heroes/[slug].tsx"
   },
   {
@@ -15831,7 +15821,7 @@
   },
   {
     "key": "mobile.heroes.nominateTitle",
-    "english": "Nominate a hero 🦸",
+    "english": "Nominate a hero",
     "context": "mobile:src/app/(app)/town-heroes/new.tsx"
   },
   {
@@ -15891,7 +15881,7 @@
   },
   {
     "key": "mobile.heroes.pendingReview",
-    "english": "⏳ Pending review",
+    "english": "Pending review",
     "context": "mobile:src/features/heroes/components/HeroCard.tsx"
   },
   {
@@ -15931,7 +15921,7 @@
   },
   {
     "key": "mobile.heroes.readyToSend",
-    "english": "Ready to send ✨",
+    "english": "Ready to send",
     "context": "mobile:src/app/(app)/town-heroes/new.tsx"
   },
   {
@@ -15941,7 +15931,7 @@
   },
   {
     "key": "mobile.heroes.results",
-    "english": "Results 🔎",
+    "english": "Results",
     "context": "mobile:src/app/(app)/town-heroes/index.tsx"
   },
   {
@@ -15961,7 +15951,7 @@
   },
   {
     "key": "mobile.heroes.searchPlaceholder",
-    "english": "Search by name, town or story",
+    "english": "Search by name or town",
     "context": "mobile:src/app/(app)/town-heroes/index.tsx"
   },
   {
@@ -16001,12 +15991,12 @@
   },
   {
     "key": "mobile.heroes.sentTitle",
-    "english": "Nomination sent 🎉",
+    "english": "Nomination sent",
     "context": "mobile:src/app/(app)/town-heroes/new.tsx"
   },
   {
     "key": "mobile.heroes.sentToast",
-    "english": "Thanks — it's in review 🎉",
+    "english": "Thanks — it's in review",
     "context": "mobile:src/app/(app)/town-heroes/new.tsx"
   },
   {
@@ -16016,17 +16006,17 @@
   },
   {
     "key": "mobile.heroes.shareMessage",
-    "english": "Meet {name}, a town hero 🦸 — {url}",
+    "english": "Meet {name}, a town hero — {url}",
     "context": "mobile:src/app/(app)/town-heroes/[slug].tsx"
   },
   {
     "key": "mobile.heroes.shareMessageTown",
-    "english": "Meet {name} of {town}, a town hero 🦸 — {url}",
+    "english": "Meet {name} of {town}, a town hero — {url}",
     "context": "mobile:src/app/(app)/town-heroes/[slug].tsx"
   },
   {
     "key": "mobile.heroes.spotlight",
-    "english": "Spotlight ✨",
+    "english": "Spotlight",
     "context": "mobile:src/app/(app)/town-heroes/index.tsx"
   },
   {
@@ -16061,7 +16051,7 @@
   },
   {
     "key": "mobile.heroes.summaryPlaceholder",
-    "english": "e.g. Runs the Tuesday soup run",
+    "english": "e.g. Runs the soup kitchen",
     "context": "mobile:src/app/(app)/town-heroes/new.tsx"
   },
   {
@@ -16086,7 +16076,7 @@
   },
   {
     "key": "mobile.heroes.title",
-    "english": "Town heroes 🦸",
+    "english": "Town heroes",
     "context": "mobile:src/app/(app)/town-heroes/index.tsx"
   },
   {
@@ -16101,7 +16091,7 @@
   },
   {
     "key": "mobile.heroes.wall",
-    "english": "The wall 🧱",
+    "english": "The wall",
     "context": "mobile:src/app/(app)/town-heroes/index.tsx"
   },
   {
@@ -16111,7 +16101,7 @@
   },
   {
     "key": "mobile.heroes.yourNomination",
-    "english": "🙌 Your nomination",
+    "english": "Your nomination",
     "context": "mobile:src/features/heroes/components/HeroCard.tsx"
   },
   {
@@ -16181,7 +16171,7 @@
   },
   {
     "key": "mobile.journal.editTitle",
-    "english": "Edit entry ✏️",
+    "english": "Edit entry",
     "context": "mobile:src/app/(app)/journal/entry.tsx"
   },
   {
@@ -16201,7 +16191,7 @@
   },
   {
     "key": "mobile.journal.entriesHeading",
-    "english": "Entries ✍️",
+    "english": "Entries",
     "context": "mobile:src/app/(app)/journal/index.tsx"
   },
   {
@@ -16221,12 +16211,12 @@
   },
   {
     "key": "mobile.journal.entryUpdated",
-    "english": "Entry updated ✨",
+    "english": "Entry updated",
     "context": "mobile:src/app/(app)/journal/entry.tsx"
   },
   {
     "key": "mobile.journal.newTitle",
-    "english": "New entry ✍️",
+    "english": "New entry",
     "context": "mobile:src/app/(app)/journal/entry.tsx"
   },
   {
@@ -16241,12 +16231,12 @@
   },
   {
     "key": "mobile.journal.readyToSave.one",
-    "english": "{count} character · ready to save ✨",
+    "english": "{count} character · ready to save",
     "context": "mobile:src/app/(app)/journal/entry.tsx"
   },
   {
     "key": "mobile.journal.readyToSave.other",
-    "english": "{count} characters · ready to save ✨",
+    "english": "{count} characters · ready to save",
     "context": "mobile:src/app/(app)/journal/entry.tsx"
   },
   {
@@ -16256,7 +16246,7 @@
   },
   {
     "key": "mobile.journal.reflectionHeading",
-    "english": "Today's reflection 🌤️",
+    "english": "Today's reflection",
     "context": "mobile:src/features/journal/components/ReflectionCard.tsx"
   },
   {
@@ -16286,7 +16276,7 @@
   },
   {
     "key": "mobile.journal.savedToJournal",
-    "english": "Saved to your journal 📓",
+    "english": "Saved to your journal",
     "context": "mobile:src/app/(app)/journal/entry.tsx (+1)"
   },
   {
@@ -16311,7 +16301,7 @@
   },
   {
     "key": "mobile.journal.shared",
-    "english": "Shared on the feed 💛",
+    "english": "Shared on the feed",
     "context": "mobile:src/app/(app)/journal/index.tsx"
   },
   {
@@ -16331,7 +16321,7 @@
   },
   {
     "key": "mobile.journal.title",
-    "english": "Your journal 📓",
+    "english": "Your journal",
     "context": "mobile:src/app/(app)/journal/index.tsx"
   },
   {
@@ -16431,12 +16421,12 @@
   },
   {
     "key": "mobile.language.title",
-    "english": "Language 🌐",
+    "english": "Language",
     "context": "mobile:src/app/(app)/settings/language.tsx"
   },
   {
     "key": "mobile.language.translateChanged",
-    "english": "Translations will be in {name} ✨",
+    "english": "Translations will be in {name}",
     "context": "mobile:src/app/(app)/settings/language.tsx"
   },
   {
@@ -16646,7 +16636,7 @@
   },
   {
     "key": "mobile.library.title",
-    "english": "Video library 🎬",
+    "english": "Video library",
     "context": "mobile:src/app/(app)/library/[slug].tsx (+2)"
   },
   {
@@ -16841,7 +16831,7 @@
   },
   {
     "key": "mobile.live.chatEmptySayHello",
-    "english": "Say hello 👋",
+    "english": "Say hello",
     "context": "mobile:src/features/live/components/LiveChat.tsx"
   },
   {
@@ -16866,7 +16856,7 @@
   },
   {
     "key": "mobile.live.chatTitle",
-    "english": "Live chat 💬",
+    "english": "Live chat",
     "context": "mobile:src/features/live/components/LiveChat.tsx"
   },
   {
@@ -16921,7 +16911,7 @@
   },
   {
     "key": "mobile.live.createdToast",
-    "english": "Your stream is ready 🎥",
+    "english": "Your stream is ready",
     "context": "mobile:src/app/(app)/live/new.tsx"
   },
   {
@@ -17016,7 +17006,7 @@
   },
   {
     "key": "mobile.live.endedThanks",
-    "english": "Broadcast ended. Thank you for sharing 💛",
+    "english": "Broadcast ended. Thank you for sharing",
     "context": "mobile:src/app/(app)/live/studio/[slug].tsx"
   },
   {
@@ -17091,7 +17081,7 @@
   },
   {
     "key": "mobile.live.homeTitle",
-    "english": "Live now 🎥",
+    "english": "Live now",
     "context": "mobile:src/app/(app)/live/index.tsx"
   },
   {
@@ -17186,7 +17176,7 @@
   },
   {
     "key": "mobile.live.myStreamsTitle",
-    "english": "My streams 🎬",
+    "english": "My streams",
     "context": "mobile:src/app/(app)/live/mine.tsx"
   },
   {
@@ -17226,7 +17216,7 @@
   },
   {
     "key": "mobile.live.newTitle",
-    "english": "Go live 🎥",
+    "english": "Go live",
     "context": "mobile:src/app/(app)/live/new.tsx"
   },
   {
@@ -17376,7 +17366,7 @@
   },
   {
     "key": "mobile.live.readyStatus",
-    "english": "Ready — next stop, your studio ✨",
+    "english": "Ready — next stop, your studio",
     "context": "mobile:src/app/(app)/live/new.tsx"
   },
   {
@@ -17606,7 +17596,7 @@
   },
   {
     "key": "mobile.live.studioTitle",
-    "english": "Studio 🎙️",
+    "english": "Studio",
     "context": "mobile:src/app/(app)/live/studio/[slug].tsx"
   },
   {
@@ -17681,7 +17671,7 @@
   },
   {
     "key": "mobile.live.visibilityPublic",
-    "english": "🌍 Public",
+    "english": "Public",
     "context": "mobile:src/app/(app)/live/new.tsx"
   },
   {
@@ -17691,7 +17681,7 @@
   },
   {
     "key": "mobile.live.visibilityUnlisted",
-    "english": "🔗 Unlisted",
+    "english": "Unlisted",
     "context": "mobile:src/app/(app)/live/new.tsx"
   },
   {
@@ -17711,12 +17701,12 @@
   },
   {
     "key": "mobile.live.watchRecording",
-    "english": "🎬 Watch recording",
+    "english": "Watch recording",
     "context": "mobile:src/app/(app)/live/[slug].tsx"
   },
   {
     "key": "mobile.live.watchTitle",
-    "english": "Live 🎥",
+    "english": "Live",
     "context": "mobile:src/app/(app)/live/[slug].tsx"
   },
   {
@@ -17741,7 +17731,7 @@
   },
   {
     "key": "mobile.live.youreLiveToast",
-    "english": "You're live 🔴",
+    "english": "You're live",
     "context": "mobile:src/app/(app)/live/studio/[slug].tsx"
   },
   {
@@ -17821,7 +17811,7 @@
   },
   {
     "key": "mobile.media.ready",
-    "english": "✓ Ready",
+    "english": "Ready",
     "context": "mobile:src/features/feed/components/GratitudeVideoField.tsx"
   },
   {
@@ -17941,7 +17931,7 @@
   },
   {
     "key": "mobile.menu.countryTitle",
-    "english": "Show things from… 🌍",
+    "english": "Show things from…",
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
@@ -18081,7 +18071,7 @@
   },
   {
     "key": "mobile.menu.searchPlaceholder",
-    "english": "Search places, rooms, events…",
+    "english": "Search places, rooms…",
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
@@ -18121,7 +18111,7 @@
   },
   {
     "key": "mobile.messages.beginning",
-    "english": "This is the beginning of your chat with {name} ✨",
+    "english": "This is the beginning of your chat with {name}",
     "context": "mobile:src/app/(app)/messages/[userId].tsx"
   },
   {
@@ -18141,7 +18131,7 @@
   },
   {
     "key": "mobile.messages.blockedTitle",
-    "english": "You can't message this member. 🚫",
+    "english": "You can't message this member.",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
@@ -18351,7 +18341,7 @@
   },
   {
     "key": "mobile.messages.newTitle",
-    "english": "New message ✏️",
+    "english": "New message",
     "context": "mobile:src/app/(app)/messages/new.tsx"
   },
   {
@@ -18386,17 +18376,17 @@
   },
   {
     "key": "mobile.messages.openerHi",
-    "english": "Hi! 👋",
+    "english": "Hi!",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
     "key": "mobile.messages.openerHowAreYou",
-    "english": "How are you doing today? 🌤️",
+    "english": "How are you doing today?",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
     "key": "mobile.messages.openerThanks",
-    "english": "Thanks for sharing your story 💛",
+    "english": "Thanks for sharing your story",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
@@ -18431,7 +18421,7 @@
   },
   {
     "key": "mobile.messages.previewEmpty",
-    "english": "Say hello 👋",
+    "english": "Say hello",
     "context": "mobile:src/features/messages/components/ConversationRow.tsx"
   },
   {
@@ -18481,7 +18471,7 @@
   },
   {
     "key": "mobile.messages.requestAccepted",
-    "english": "Request accepted — it's in your chats now 💬",
+    "english": "Request accepted — it's in your chats now",
     "context": "mobile:src/features/messages/hooks.ts"
   },
   {
@@ -18491,7 +18481,7 @@
   },
   {
     "key": "mobile.messages.requestBannerTitle",
-    "english": "{name} wants to message you 💌",
+    "english": "{name} wants to message you",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
@@ -18516,7 +18506,7 @@
   },
   {
     "key": "mobile.messages.requestsHint",
-    "english": "If they don't follow you, your first message lands in their requests. 💌",
+    "english": "If they don't follow you, your first message lands in their requests.",
     "context": "mobile:src/app/(app)/messages/new.tsx"
   },
   {
@@ -18591,7 +18581,7 @@
   },
   {
     "key": "mobile.messages.title",
-    "english": "Messages ✉️",
+    "english": "Messages",
     "context": "mobile:src/app/(app)/(tabs)/messages.tsx"
   },
   {
@@ -18701,12 +18691,12 @@
   },
   {
     "key": "mobile.money.addMethodTitle",
-    "english": "Add a payout method ➕",
+    "english": "Add a payout method",
     "context": "mobile:src/features/money/components/MethodForm.tsx"
   },
   {
     "key": "mobile.money.addNote",
-    "english": "Add a note 💌",
+    "english": "Add a note",
     "context": "mobile:src/app/(app)/donate.tsx"
   },
   {
@@ -18786,7 +18776,7 @@
   },
   {
     "key": "mobile.money.breakdown",
-    "english": "Breakdown 🧾",
+    "english": "Breakdown",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
@@ -18931,7 +18921,7 @@
   },
   {
     "key": "mobile.money.donateTitle",
-    "english": "Donate 💚",
+    "english": "Donate",
     "context": "mobile:src/app/(app)/donate.tsx (+1)"
   },
   {
@@ -18941,7 +18931,7 @@
   },
   {
     "key": "mobile.money.donateToCharity",
-    "english": "Donate to World We Care 💚",
+    "english": "Donate to World We Care",
     "context": "mobile:src/app/(app)/money/index.tsx"
   },
   {
@@ -19016,7 +19006,7 @@
   },
   {
     "key": "mobile.money.givenAnonymously",
-    "english": "🙈 Given anonymously",
+    "english": "Given anonymously",
     "context": "mobile:src/app/(app)/donate.tsx"
   },
   {
@@ -19031,17 +19021,17 @@
   },
   {
     "key": "mobile.money.holdNote.one",
-    "english": "⏳ New gifts are held for {count} day before they can be withdrawn. Our team reviews each request and sends it by hand.",
+    "english": "New gifts are held for {count} day before they can be withdrawn. Our team reviews each request and sends it by hand.",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
     "key": "mobile.money.holdNote.other",
-    "english": "⏳ New gifts are held for {count} days before they can be withdrawn. Our team reviews each request and sends it by hand.",
+    "english": "New gifts are held for {count} days before they can be withdrawn. Our team reviews each request and sends it by hand.",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
     "key": "mobile.money.howMuch",
-    "english": "How much? 💸",
+    "english": "How much?",
     "context": "mobile:src/app/(app)/donate.tsx (+1)"
   },
   {
@@ -19106,7 +19096,7 @@
   },
   {
     "key": "mobile.money.lifetimeReceived",
-    "english": "🌟 {amount} received in total, after card fees and refunds",
+    "english": "{amount} received in total, after card fees and refunds",
     "context": "mobile:src/features/money/components/Rows.tsx"
   },
   {
@@ -19196,7 +19186,7 @@
   },
   {
     "key": "mobile.money.methodSaved",
-    "english": "{method} saved 💚",
+    "english": "{method} saved",
     "context": "mobile:src/features/money/components/MethodForm.tsx"
   },
   {
@@ -19206,7 +19196,7 @@
   },
   {
     "key": "mobile.money.methodUnreadable",
-    "english": "⚠️ We can't read these details any more. Remove this method and add it again before using it.",
+    "english": "We can't read these details any more. Remove this method and add it again before using it.",
     "context": "mobile:src/app/(app)/money/methods.tsx"
   },
   {
@@ -19226,7 +19216,7 @@
   },
   {
     "key": "mobile.money.methodsSecurityNote",
-    "english": "🔒 Details are encrypted and never shown in full. To change them, remove the method and add it again.",
+    "english": "Details are encrypted and never shown in full. To change them, remove the method and add it again.",
     "context": "mobile:src/app/(app)/money/methods.tsx"
   },
   {
@@ -19236,7 +19226,7 @@
   },
   {
     "key": "mobile.money.methodsTitle",
-    "english": "Payout methods 🏦",
+    "english": "Payout methods",
     "context": "mobile:src/app/(app)/money/methods.tsx"
   },
   {
@@ -19336,7 +19326,7 @@
   },
   {
     "key": "mobile.money.payTo",
-    "english": "Pay to 🏦",
+    "english": "Pay to",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
@@ -19376,7 +19366,7 @@
   },
   {
     "key": "mobile.money.payoutsPaused",
-    "english": "Payouts are paused ⏸️",
+    "english": "Payouts are paused",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
@@ -19591,7 +19581,7 @@
   },
   {
     "key": "mobile.money.summary",
-    "english": "Summary 🧾",
+    "english": "Summary",
     "context": "mobile:src/app/(app)/donate.tsx"
   },
   {
@@ -19626,7 +19616,7 @@
   },
   {
     "key": "mobile.money.thankYouTitle",
-    "english": "Thank you 💚",
+    "english": "Thank you",
     "context": "mobile:src/app/(app)/donate.tsx"
   },
   {
@@ -19646,7 +19636,7 @@
   },
   {
     "key": "mobile.money.title",
-    "english": "Giving & payouts 💚",
+    "english": "Giving & payouts",
     "context": "mobile:src/app/(app)/money/index.tsx"
   },
   {
@@ -19736,7 +19726,7 @@
   },
   {
     "key": "mobile.money.withdrawRequested",
-    "english": "Withdrawal requested 💚 We'll let you know when it's sent.",
+    "english": "Withdrawal requested. We'll let you know when it's sent.",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
@@ -19746,12 +19736,12 @@
   },
   {
     "key": "mobile.money.withdrawTitle",
-    "english": "Withdraw 💸",
+    "english": "Withdraw",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
     "key": "mobile.money.withdrawableFrom",
-    "english": "⏳ Withdrawable from {date}",
+    "english": "Withdrawable from {date}",
     "context": "mobile:src/features/money/components/Rows.tsx"
   },
   {
@@ -19796,7 +19786,7 @@
   },
   {
     "key": "mobile.money.yourDonationTitle",
-    "english": "Your donation 💚",
+    "english": "Your donation",
     "context": "mobile:src/app/(app)/donate.tsx"
   },
   {
@@ -19816,12 +19806,12 @@
   },
   {
     "key": "mobile.money.yourRequests",
-    "english": "Your requests 📨",
+    "english": "Your requests",
     "context": "mobile:src/app/(app)/money/withdraw.tsx"
   },
   {
     "key": "mobile.money.youreGiving",
-    "english": "You're giving {amount} 💚",
+    "english": "You're giving {amount}",
     "context": "mobile:src/app/(app)/donate.tsx"
   },
   {
@@ -19831,7 +19821,7 @@
   },
   {
     "key": "mobile.notifications.allCaughtUpToast",
-    "english": "All caught up ✨",
+    "english": "All caught up",
     "context": "mobile:src/app/(app)/(tabs)/notifications.tsx"
   },
   {
@@ -20001,7 +19991,7 @@
   },
   {
     "key": "mobile.notifications.title",
-    "english": "Alerts 🔔",
+    "english": "Alerts",
     "context": "mobile:src/app/(app)/(tabs)/notifications.tsx"
   },
   {
@@ -20016,7 +20006,7 @@
   },
   {
     "key": "mobile.petitions.addYourName",
-    "english": "Add your name ✍️",
+    "english": "Add your name",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20061,7 +20051,7 @@
   },
   {
     "key": "mobile.petitions.bannerPendingTitle",
-    "english": "In review ⏳",
+    "english": "In review",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20151,7 +20141,7 @@
   },
   {
     "key": "mobile.petitions.closesOn",
-    "english": "⏳ {state} · closes {date}",
+    "english": "{state} · closes {date}",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20171,7 +20161,7 @@
   },
   {
     "key": "mobile.petitions.coverHint",
-    "english": "Optional — otherwise it gets a 📜 card.",
+    "english": "Optional — otherwise it gets an illustrated card.",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
   },
   {
@@ -20191,7 +20181,7 @@
   },
   {
     "key": "mobile.petitions.detailTitle",
-    "english": "Petition 📜",
+    "english": "Petition",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20306,7 +20296,7 @@
   },
   {
     "key": "mobile.petitions.goalReached",
-    "english": "Goal reached 🎉",
+    "english": "Goal reached",
     "context": "mobile:src/features/content/components/PetitionCard.tsx"
   },
   {
@@ -20341,7 +20331,7 @@
   },
   {
     "key": "mobile.petitions.mineTitle",
-    "english": "My petitions 🗂️",
+    "english": "My petitions",
     "context": "mobile:src/app/(app)/petitions/mine.tsx"
   },
   {
@@ -20366,7 +20356,7 @@
   },
   {
     "key": "mobile.petitions.newTitle",
-    "english": "Start a petition ✊",
+    "english": "Start a petition",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
   },
   {
@@ -20391,27 +20381,27 @@
   },
   {
     "key": "mobile.petitions.ownerTitle",
-    "english": "Your petition 🛠️",
+    "english": "Your petition",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressAlmost",
-    "english": "Almost there — just {count} more to go! 🔥",
+    "english": "Almost there — just {count} more to go!",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressBeFirst",
-    "english": "Be the first to sign ✍️",
+    "english": "Be the first to sign",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressFirstSigner",
-    "english": "You were the first to sign 💛",
+    "english": "You were the first to sign",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressGoalReached",
-    "english": "Goal reached! Every extra voice still helps 🎉",
+    "english": "Goal reached! Every extra voice still helps",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20421,37 +20411,37 @@
   },
   {
     "key": "mobile.petitions.progressSoFar.one",
-    "english": "{count} person has signed so far 🙌",
+    "english": "{count} person has signed so far",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressSoFar.other",
-    "english": "{count} people have signed so far 🙌",
+    "english": "{count} people have signed so far",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressToGoal.one",
-    "english": "{count} more signature to reach the goal 🌱",
+    "english": "{count} more signature to reach the goal",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressToGoal.other",
-    "english": "{count} more signatures to reach the goal 🌱",
+    "english": "{count} more signatures to reach the goal",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressYouAndOthers.one",
-    "english": "You and {count} other have signed 💛",
+    "english": "You and {count} other have signed",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.progressYouAndOthers.other",
-    "english": "You and {count} others have signed 💛",
+    "english": "You and {count} others have signed",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.ready",
-    "english": "Ready to send for review ✨",
+    "english": "Ready to send for review",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
   },
   {
@@ -20461,7 +20451,7 @@
   },
   {
     "key": "mobile.petitions.recentSigners",
-    "english": "Recent signers ✍️",
+    "english": "Recent signers",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20666,12 +20656,12 @@
   },
   {
     "key": "mobile.petitions.targetPlaceholder",
-    "english": "e.g. Municipal Roads Department",
+    "english": "e.g. City Roads Department",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
   },
   {
     "key": "mobile.petitions.title",
-    "english": "Petitions 📜",
+    "english": "Petitions",
     "context": "mobile:src/app/(app)/petitions/index.tsx"
   },
   {
@@ -20701,7 +20691,7 @@
   },
   {
     "key": "mobile.petitions.whyItMatters",
-    "english": "Why it matters 💬",
+    "english": "Why it matters",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20731,7 +20721,7 @@
   },
   {
     "key": "mobile.petitions.youSigned",
-    "english": "You signed ✓",
+    "english": "You signed",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
@@ -20761,7 +20751,7 @@
   },
   {
     "key": "mobile.places.aboutTitle",
-    "english": "About 💬",
+    "english": "About",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
   {
@@ -20781,12 +20771,12 @@
   },
   {
     "key": "mobile.places.addTitle",
-    "english": "Add a place 📍",
+    "english": "Add a place",
     "context": "mobile:src/app/(app)/places/new.tsx"
   },
   {
     "key": "mobile.places.addressFilled",
-    "english": "Address filled in from your location — please check it ✨",
+    "english": "Address filled in from your location — please check it",
     "context": "mobile:src/app/(app)/places/new.tsx"
   },
   {
@@ -21086,7 +21076,7 @@
   },
   {
     "key": "mobile.places.donorOnly",
-    "english": "💝 Only businesses that donate",
+    "english": "Only businesses that donate",
     "context": "mobile:src/app/(app)/places/index.tsx"
   },
   {
@@ -21141,7 +21131,7 @@
   },
   {
     "key": "mobile.places.filterSetSaved",
-    "english": "Saved “{name}” ✨",
+    "english": "Saved “{name}”",
     "context": "mobile:src/features/places/hooks.ts"
   },
   {
@@ -21226,7 +21216,7 @@
   },
   {
     "key": "mobile.places.hoursTitle",
-    "english": "Opening hours 🕘",
+    "english": "Opening hours",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
   {
@@ -21271,7 +21261,7 @@
   },
   {
     "key": "mobile.places.locationExplainTitle",
-    "english": "Find places near you? 📡",
+    "english": "Find places near you?",
     "context": "mobile:src/features/places/location.ts"
   },
   {
@@ -21396,7 +21386,7 @@
   },
   {
     "key": "mobile.places.needsTitle",
-    "english": "What they need 🙏",
+    "english": "What they need",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
   {
@@ -21561,7 +21551,7 @@
   },
   {
     "key": "mobile.places.placeTitle",
-    "english": "Place 📍",
+    "english": "Place",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
   {
@@ -21576,7 +21566,7 @@
   },
   {
     "key": "mobile.places.readyToSend",
-    "english": "Ready to send for review ✨",
+    "english": "Ready to send for review",
     "context": "mobile:src/app/(app)/places/new.tsx"
   },
   {
@@ -21641,7 +21631,7 @@
   },
   {
     "key": "mobile.places.reportSent",
-    "english": "Thanks — a moderator will check this listing. 🙏",
+    "english": "Thanks — a moderator will check this listing.",
     "context": "mobile:src/features/places/components/ReportPlaceSheet.tsx"
   },
   {
@@ -21651,7 +21641,7 @@
   },
   {
     "key": "mobile.places.reportUpdated",
-    "english": "Thanks — we've updated your earlier report. 🙏",
+    "english": "Thanks — we've updated your earlier report.",
     "context": "mobile:src/features/places/components/ReportPlaceSheet.tsx"
   },
   {
@@ -21706,7 +21696,7 @@
   },
   {
     "key": "mobile.places.saveSearchTitle",
-    "english": "Save this search 🔖",
+    "english": "Save this search",
     "context": "mobile:src/app/(app)/places/index.tsx"
   },
   {
@@ -21746,7 +21736,7 @@
   },
   {
     "key": "mobile.places.searchPlaceholder",
-    "english": "Search by name, town or what they need",
+    "english": "Search by name, town or need",
     "context": "mobile:src/app/(app)/places/index.tsx"
   },
   {
@@ -21786,7 +21776,7 @@
   },
   {
     "key": "mobile.places.sentTitle",
-    "english": "Sent for review 🎉",
+    "english": "Sent for review",
     "context": "mobile:src/app/(app)/places/new.tsx"
   },
   {
@@ -21891,17 +21881,17 @@
   },
   {
     "key": "mobile.places.summaryPlaceholder",
-    "english": "e.g. Food parcels on Tuesdays and Thursdays",
+    "english": "e.g. Food parcels on Tuesdays",
     "context": "mobile:src/app/(app)/places/new.tsx"
   },
   {
     "key": "mobile.places.tabDirectory",
-    "english": "📍 Directory",
+    "english": "Directory",
     "context": "mobile:src/app/(app)/places/index.tsx"
   },
   {
     "key": "mobile.places.tabSaved",
-    "english": "🔖 Saved",
+    "english": "Saved",
     "context": "mobile:src/app/(app)/places/index.tsx"
   },
   {
@@ -21921,7 +21911,7 @@
   },
   {
     "key": "mobile.places.title",
-    "english": "Places 📍",
+    "english": "Places",
     "context": "mobile:src/app/(app)/places/index.tsx"
   },
   {
@@ -22116,12 +22106,12 @@
   },
   {
     "key": "mobile.places.viewsSuffix.one",
-    "english": " · {count} view",
+    "english": "· {count} view",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
   {
     "key": "mobile.places.viewsSuffix.other",
-    "english": " · {count} views",
+    "english": "· {count} views",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
   {
@@ -22131,7 +22121,7 @@
   },
   {
     "key": "mobile.places.whereTitle",
-    "english": "Where to find it 🗺️",
+    "english": "Where to find it",
     "context": "mobile:src/app/(app)/places/[slug].tsx"
   },
   {
@@ -22166,7 +22156,7 @@
   },
   {
     "key": "mobile.post.addVideoEmoji",
-    "english": "Add a video 🎬",
+    "english": "Add a video",
     "context": "mobile:src/app/(app)/post/new.tsx"
   },
   {
@@ -22221,7 +22211,7 @@
   },
   {
     "key": "mobile.post.commentPosted",
-    "english": "Comment posted 💬",
+    "english": "Comment posted",
     "context": "mobile:src/app/(app)/post/[id].tsx"
   },
   {
@@ -22261,7 +22251,7 @@
   },
   {
     "key": "mobile.post.detailTitle",
-    "english": "Post 💬",
+    "english": "Post",
     "context": "mobile:src/app/(app)/post/[id].tsx"
   },
   {
@@ -22371,7 +22361,7 @@
   },
   {
     "key": "mobile.post.posted",
-    "english": "Posted to the community 🎉",
+    "english": "Posted to the community",
     "context": "mobile:src/app/(app)/post/new.tsx"
   },
   {
@@ -22381,12 +22371,12 @@
   },
   {
     "key": "mobile.post.ready",
-    "english": "Ready to share ✨",
+    "english": "Ready to share",
     "context": "mobile:src/app/(app)/gratitude/new.tsx (+1)"
   },
   {
     "key": "mobile.post.readyAnonymous",
-    "english": "Ready to share anonymously ✨",
+    "english": "Ready to share anonymously",
     "context": "mobile:src/app/(app)/post/new.tsx"
   },
   {
@@ -22411,7 +22401,7 @@
   },
   {
     "key": "mobile.post.sharedAnonymously",
-    "english": "Shared anonymously 🎉",
+    "english": "Shared anonymously",
     "context": "mobile:src/app/(app)/post/new.tsx"
   },
   {
@@ -22426,12 +22416,12 @@
   },
   {
     "key": "mobile.post.subtitle",
-    "english": "Posts go live right away. Be kind 💛",
+    "english": "Posts go live right away. Be kind",
     "context": "mobile:src/app/(app)/post/new.tsx"
   },
   {
     "key": "mobile.post.title",
-    "english": "Share a post ✍️",
+    "english": "Share a post",
     "context": "mobile:src/app/(app)/post/new.tsx"
   },
   {
@@ -22491,7 +22481,7 @@
   },
   {
     "key": "mobile.post.videoReady",
-    "english": "Video ready ✓",
+    "english": "Video ready",
     "context": "mobile:src/app/(app)/post/new.tsx"
   },
   {
@@ -22591,7 +22581,7 @@
   },
   {
     "key": "mobile.profile.editTitle",
-    "english": "Edit profile ✏️",
+    "english": "Edit profile",
     "context": "mobile:src/app/(app)/profile-edit.tsx"
   },
   {
@@ -22716,7 +22706,7 @@
   },
   {
     "key": "mobile.profile.readyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/(app)/profile-edit.tsx"
   },
   {
@@ -22746,7 +22736,7 @@
   },
   {
     "key": "mobile.profile.saved",
-    "english": "Profile saved ✨",
+    "english": "Profile saved",
     "context": "mobile:src/app/(app)/profile-edit.tsx"
   },
   {
@@ -22841,7 +22831,7 @@
   },
   {
     "key": "mobile.profile.title",
-    "english": "Your profile 🙂",
+    "english": "Your profile",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
@@ -22861,7 +22851,7 @@
   },
   {
     "key": "mobile.profile.yourPosts",
-    "english": "Your posts ✍️",
+    "english": "Your posts",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
@@ -22871,7 +22861,7 @@
   },
   {
     "key": "mobile.profile.yourRooms",
-    "english": "Your rooms 💬",
+    "english": "Your rooms",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
@@ -23116,7 +23106,7 @@
   },
   {
     "key": "mobile.progress.badgesHeading",
-    "english": "Badges 🏅",
+    "english": "Badges",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
@@ -23186,7 +23176,7 @@
   },
   {
     "key": "mobile.progress.editTitle",
-    "english": "Edit streak ✏️",
+    "english": "Edit streak",
     "context": "mobile:src/app/(app)/progress/streak.tsx"
   },
   {
@@ -23266,7 +23256,7 @@
   },
   {
     "key": "mobile.progress.newTitle",
-    "english": "Start a streak 🌱",
+    "english": "Start a streak",
     "context": "mobile:src/app/(app)/progress/streak.tsx"
   },
   {
@@ -23286,17 +23276,17 @@
   },
   {
     "key": "mobile.progress.ready",
-    "english": "Ready ✨",
+    "english": "Ready",
     "context": "mobile:src/app/(app)/progress/streak.tsx"
   },
   {
     "key": "mobile.progress.resetConfirmMessage.one",
-    "english": "Your best of {count} day is kept. Starting again takes courage. 💚",
+    "english": "Your best of {count} day is kept. Starting again takes courage.",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
     "key": "mobile.progress.resetConfirmMessage.other",
-    "english": "Your best of {count} days is kept. Starting again takes courage. 💚",
+    "english": "Your best of {count} days is kept. Starting again takes courage.",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
@@ -23306,7 +23296,7 @@
   },
   {
     "key": "mobile.progress.resetDone",
-    "english": "Day 1 again — you've got this 🌱",
+    "english": "Day 1 again — you've got this",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
@@ -23361,7 +23351,7 @@
   },
   {
     "key": "mobile.progress.started",
-    "english": "Streak started 🌱",
+    "english": "Streak started",
     "context": "mobile:src/app/(app)/progress/streak.tsx"
   },
   {
@@ -23386,7 +23376,7 @@
   },
   {
     "key": "mobile.progress.streaksHeading",
-    "english": "Streaks 🔥",
+    "english": "Streaks",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
@@ -23401,7 +23391,7 @@
   },
   {
     "key": "mobile.progress.title",
-    "english": "Your progress 🌱",
+    "english": "Your progress",
     "context": "mobile:src/app/(app)/progress/index.tsx"
   },
   {
@@ -23461,7 +23451,7 @@
   },
   {
     "key": "mobile.progress.updated",
-    "english": "Streak updated ✨",
+    "english": "Streak updated",
     "context": "mobile:src/app/(app)/progress/streak.tsx"
   },
   {
@@ -23566,7 +23556,7 @@
   },
   {
     "key": "mobile.saved.title",
-    "english": "Saved 🔖",
+    "english": "Saved",
     "context": "mobile:src/app/(app)/saved.tsx"
   },
   {
@@ -23666,7 +23656,7 @@
   },
   {
     "key": "mobile.search.title",
-    "english": "Search 🔎",
+    "english": "Search",
     "context": "mobile:src/app/(app)/search.tsx"
   },
   {
@@ -23706,7 +23696,7 @@
   },
   {
     "key": "mobile.settings.appearanceSaved",
-    "english": "Appearance saved ✨",
+    "english": "Appearance saved",
     "context": "mobile:src/app/(app)/settings/appearance.tsx"
   },
   {
@@ -23716,7 +23706,7 @@
   },
   {
     "key": "mobile.settings.appearanceTitle",
-    "english": "Appearance 🎨",
+    "english": "Appearance",
     "context": "mobile:src/app/(app)/settings/appearance.tsx"
   },
   {
@@ -23761,7 +23751,7 @@
   },
   {
     "key": "mobile.settings.blockedTitle",
-    "english": "Blocked members 🚫",
+    "english": "Blocked members",
     "context": "mobile:src/app/(app)/settings/blocked.tsx"
   },
   {
@@ -23811,7 +23801,7 @@
   },
   {
     "key": "mobile.settings.dangerZone",
-    "english": "Danger zone ⚠️",
+    "english": "Danger zone",
     "context": "mobile:src/app/(app)/settings/danger.tsx (+1)"
   },
   {
@@ -23956,7 +23946,7 @@
   },
   {
     "key": "mobile.settings.digestOnToast",
-    "english": "Digest on — every day at {time} ☀️",
+    "english": "Digest on — every day at {time}",
     "context": "mobile:src/app/(app)/settings/digest.tsx"
   },
   {
@@ -23971,7 +23961,7 @@
   },
   {
     "key": "mobile.settings.digestTitle",
-    "english": "Daily digest ☀️",
+    "english": "Daily digest",
     "context": "mobile:src/app/(app)/settings/digest.tsx"
   },
   {
@@ -24011,7 +24001,7 @@
   },
   {
     "key": "mobile.settings.emailCheckLink",
-    "english": "Check {email} for a link 📬",
+    "english": "Check {email} for a link",
     "context": "mobile:src/app/(app)/settings/email.tsx"
   },
   {
@@ -24031,7 +24021,7 @@
   },
   {
     "key": "mobile.settings.emailTitle",
-    "english": "Email ✉️",
+    "english": "Email",
     "context": "mobile:src/app/(app)/settings/email.tsx"
   },
   {
@@ -24096,7 +24086,7 @@
   },
   {
     "key": "mobile.settings.modeDarkOption",
-    "english": "🌙 Dark",
+    "english": "Dark",
     "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
@@ -24106,7 +24096,7 @@
   },
   {
     "key": "mobile.settings.modeDeviceOption",
-    "english": "📱 Device",
+    "english": "Device",
     "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
@@ -24116,7 +24106,7 @@
   },
   {
     "key": "mobile.settings.modeLightOption",
-    "english": "☀️ Light",
+    "english": "Light",
     "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
@@ -24151,7 +24141,7 @@
   },
   {
     "key": "mobile.settings.passwordChanged",
-    "english": "Password changed. Other devices were signed out 🔒",
+    "english": "Password changed. Other devices were signed out",
     "context": "mobile:src/app/(app)/settings/password.tsx"
   },
   {
@@ -24171,7 +24161,7 @@
   },
   {
     "key": "mobile.settings.passwordTitle",
-    "english": "Password 🔒",
+    "english": "Password",
     "context": "mobile:src/app/(app)/settings/password.tsx"
   },
   {
@@ -24211,7 +24201,7 @@
   },
   {
     "key": "mobile.settings.preferencesSaved",
-    "english": "Preferences saved ✨",
+    "english": "Preferences saved",
     "context": "mobile:src/app/(app)/settings/preferences.tsx"
   },
   {
@@ -24221,7 +24211,7 @@
   },
   {
     "key": "mobile.settings.preferencesTitle",
-    "english": "Preferences 🎛️",
+    "english": "Preferences",
     "context": "mobile:src/app/(app)/settings/preferences.tsx"
   },
   {
@@ -24241,7 +24231,7 @@
   },
   {
     "key": "mobile.settings.readyToSave",
-    "english": "Ready to save ✨",
+    "english": "Ready to save",
     "context": "mobile:src/app/(app)/settings/digest.tsx (+1)"
   },
   {
@@ -24401,7 +24391,7 @@
   },
   {
     "key": "mobile.settings.themeSaved",
-    "english": "Theme saved for the website ✨",
+    "english": "Theme saved for the website",
     "context": "mobile:src/app/(app)/settings/appearance.tsx"
   },
   {
@@ -24431,7 +24421,7 @@
   },
   {
     "key": "mobile.settings.title",
-    "english": "Settings ⚙️",
+    "english": "Settings",
     "context": "mobile:src/app/(app)/settings/index.tsx"
   },
   {
@@ -24461,7 +24451,7 @@
   },
   {
     "key": "mobile.settings.toneSaved",
-    "english": "Tone saved for the website ✨",
+    "english": "Tone saved for the website",
     "context": "mobile:src/app/(app)/settings/appearance.tsx"
   },
   {
@@ -24536,7 +24526,7 @@
   },
   {
     "key": "mobile.social.badges",
-    "english": "Badges 🏅 · {count}",
+    "english": "Badges · {count}",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
@@ -24591,7 +24581,7 @@
   },
   {
     "key": "mobile.social.everyoneHeading",
-    "english": "Everyone 🌍",
+    "english": "Everyone",
     "context": "mobile:src/app/(app)/members.tsx"
   },
   {
@@ -24656,7 +24646,7 @@
   },
   {
     "key": "mobile.social.memberTitle",
-    "english": "Member 🙂",
+    "english": "Member",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
@@ -24666,7 +24656,7 @@
   },
   {
     "key": "mobile.social.membersTitle",
-    "english": "Members 🤝",
+    "english": "Members",
     "context": "mobile:src/app/(app)/members.tsx"
   },
   {
@@ -24736,7 +24726,7 @@
   },
   {
     "key": "mobile.social.people",
-    "english": "People 🤝",
+    "english": "People",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
@@ -24806,17 +24796,17 @@
   },
   {
     "key": "mobile.social.streaks",
-    "english": "Streaks 🔥",
+    "english": "Streaks",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
     "key": "mobile.social.theirPeople",
-    "english": "{name}'s people 🤝",
+    "english": "{name}'s people",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.theirPosts",
-    "english": "{name}'s posts ✍️",
+    "english": "{name}'s posts",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
@@ -24856,12 +24846,12 @@
   },
   {
     "key": "mobile.social.whoToFollow",
-    "english": "Who to follow ✨",
+    "english": "Who to follow",
     "context": "mobile:src/app/(app)/members.tsx"
   },
   {
     "key": "mobile.social.yourPeople",
-    "english": "Your people 🤝",
+    "english": "Your people",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {

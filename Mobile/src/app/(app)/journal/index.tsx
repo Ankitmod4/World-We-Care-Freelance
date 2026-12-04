@@ -54,7 +54,7 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
       {
         onSuccess: async ({ postId }) => {
           const view = await confirmAction({
-            title: t("mobile.journal.shared", "Shared on the feed 💛"),
+            title: t("mobile.journal.shared", "Shared on the feed"),
             message: t("mobile.journal.sharedMessage", "A copy of this entry is now a post. Your journal entry stays private."),
             confirmText: t("mobile.journal.viewPost", "View post"),
             cancelText: t("mobile.journal.notNow", "Not now"),
@@ -121,7 +121,7 @@ export default function JournalScreen() {
   return (
     <PageList
       area="journal"
-      title={t("mobile.journal.title", "Your journal 📓")}
+      title={t("mobile.journal.title", "Your journal")}
       subtitle={
         journal.total
           ? t.plural("mobile.journal.totalEntries", journal.total, {
@@ -134,7 +134,7 @@ export default function JournalScreen() {
       intro={
         <View style={{ gap: spacing.lg }}>
           <ReflectionCard />
-          <SectionHeader title={t("mobile.journal.entriesHeading", "Entries ✍️")} />
+          <SectionHeader emoji="✍️" title={t("mobile.journal.entriesHeading", "Entries")} />
         </View>
       }
       data={journal.entries}

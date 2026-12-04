@@ -27,11 +27,13 @@ export function ChatRoomsCard() {
         <View
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onHeroSoft, alignItems: "center", justifyContent: "center" }}
         >
-          <Emoji size={22}>🏠</Emoji>
+          <Emoji size={22} color={colors.onHero}>
+            💬
+          </Emoji>
         </View>
         <View style={{ flex: 1 }}>
           <AppText variant="cardTitle" style={{ color: colors.onHero }}>{t("mobile.messages.chatRooms", "Chat rooms")}</AppText>
-          <AppText variant="caption" numberOfLines={1} style={{ color: colors.onHeroMuted }}>
+          <AppText variant="caption" style={{ color: colors.onHeroMuted }}>
             {t("mobile.messages.chatRoomsBlurb", "Join a themed room and talk with the community")}
           </AppText>
         </View>

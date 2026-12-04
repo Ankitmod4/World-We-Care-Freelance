@@ -52,7 +52,7 @@ export function AdminLogin() {
 
   return (
     <AuthShell
-      title={t("mobile.admin.login.title", "Staff sign in 🛠️")}
+      title={t("mobile.admin.login.title", "Staff sign in")}
       subtitle={t("mobile.admin.login.subtitle", "The admin console is for the World We Care team. Your member account isn't affected.")}
       onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       compactHero

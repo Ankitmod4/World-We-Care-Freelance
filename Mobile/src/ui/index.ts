@@ -6,7 +6,7 @@ export { Divider } from "./Divider";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { StepIndicator, type StepIndicatorProps } from "./StepIndicator";
 export { Icon, type IconName, type IconProps } from "./Icon";
-export { LogoMark, NavIcon, type NavIconName, type NavIconProps } from "./NavIcon";
+export { LogoMark } from "./LogoMark";
 export { Screen, type ScreenProps } from "./Screen";
 export { LoadingView, ErrorView, EmptyView, ComingSoon } from "./StateViews";
 export { WebGlobalStyles } from "./WebGlobalStyles";
@@ -17,7 +17,7 @@ export { StatTile, StatusPill, SectionHeader, GroupHeading, IconButton, type Sta
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Avatar, type AvatarProps } from "./Avatar";
 export { ListRow, type ListRowProps } from "./ListRow";
-export { Page, PageHeader, PageList, StickyBar, usePageGutter, CONTENT_MAX_WIDTH, type PageProps, type PageHeaderProps, type PageListProps, type HeaderAction } from "./Page";
+export { Page, PageHeader, PageList, StickyBar, usePageGutter, useTileMinWidth, CONTENT_MAX_WIDTH, type PageProps, type PageHeaderProps, type PageListProps, type HeaderAction } from "./Page";
 export { toast, ToastHost } from "./Toast";
 export { SearchField, type SearchFieldProps } from "./SearchField";
 export { SelectField, type SelectFieldProps, type SelectOption } from "./SelectField";
@@ -27,7 +27,8 @@ export { Pager } from "./Pager";
 export { TitleInput, LedeInput } from "./TitleInput";
 export { Markdown, RichText, readMinutes, type MarkdownProps, type RichTextProps } from "./Markdown";
 export { AvatarStack, type AvatarStackProps } from "./Avatar";
-export { Emoji, type EmojiProps } from "./Emoji";
+export { Emoji, IconTint, emojiIcon, type EmojiProps } from "./Emoji";
+export { IconBadge } from "./IconBadge";
 export { FadeIn, Skeleton, SkeletonCard, type FadeInProps, type SkeletonProps } from "./Motion";
 export { ArtCover, type ArtCoverProps } from "./ArtCover";
 export {

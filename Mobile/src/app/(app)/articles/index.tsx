@@ -56,7 +56,7 @@ export default function ArticlesScreen() {
   return (
     <PageList
       area="articles"
-      title={t("mobile.articles.title", "Magazine 📰")}
+      title={t("mobile.articles.title", "Magazine")}
       subtitle={subtitle}
       controls={
         <View style={{ gap: spacing.md }}>
@@ -69,7 +69,7 @@ export default function ArticlesScreen() {
           <View style={{ gap: spacing.lg }}>
             {!filtered && tiles.data?.length ? (
               <View style={{ gap: spacing.sm }}>
-                <SectionHeader title={t("mobile.articles.browseCategories", "🗂️ Browse by category")} />
+                <SectionHeader emoji="🗂️" title={t("mobile.articles.browseCategories", "Browse by category")} />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
                   {tiles.data.map((c) => (
                     <ArticleCategoryTile key={c.id} tile={c} onPress={() => setCategory(c.slug)} />

@@ -108,7 +108,7 @@ export function ReadOnlyField({ label, value, reason, icon = "lock-outline" }: R
           backgroundColor: colors.surfaceAlt,
         }}
       >
-        <AppText style={{ flex: 1 }} numberOfLines={2}>
+        <AppText style={{ flex: 1 }}>
           {value}
         </AppText>
         <Icon name={icon} size={18} color={colors.textSubtle} />
@@ -165,7 +165,9 @@ export function PictureChoice<T extends string>({ options, value, onChange, colo
               transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
             })}
           >
-            <Emoji size="lg">{o.emoji}</Emoji>
+            <Emoji size="lg" color={on ? readableText(color, scheme) : colors.textMuted}>
+              {o.emoji}
+            </Emoji>
             <AppText variant="cardTitle" style={on ? { color: readableText(color, scheme) } : undefined}>
               {o.title}
             </AppText>

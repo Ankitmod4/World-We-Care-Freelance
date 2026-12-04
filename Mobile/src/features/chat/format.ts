@@ -37,7 +37,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 /** The room's own colour when it's a usable #RRGGBB, else the fallback. */
 export const roomColor = (c: string | null | undefined, fallback: string) => (c && HEX.test(c) ? c : fallback);
 
-export const roomTitle = (r: { name: string; emoji: string | null }) => `${r.name} ${r.emoji ?? "💬"}`;
+export const roomTitle = (r: { name: string; emoji: string | null }) => r.name;
 
 /** The room's rules text as a list: one rule per line, or per sentence when it's a single paragraph. */
 export function roomRules(text: string | null): string[] {

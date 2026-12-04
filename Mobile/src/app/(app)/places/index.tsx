@@ -125,7 +125,7 @@ export default function PlacesDirectory() {
       return;
     }
     const name = await promptText({
-      title: t("mobile.places.saveSearchTitle", "Save this search 🔖"),
+      title: t("mobile.places.saveSearchTitle", "Save this search"),
       message: city.trim()
         ? t("mobile.places.saveSearchHintTown", "Saved searches keep the types, donor toggle, region and search text (not the country or town).")
         : t("mobile.places.saveSearchHint", "Saved searches keep the types, donor toggle, region and search text (not the country)."),
@@ -151,8 +151,8 @@ export default function PlacesDirectory() {
     <View style={{ gap: spacing.md }}>
       <SegmentedControl<Tab>
         options={[
-          { value: "all", label: t("mobile.places.tabDirectory", "📍 Directory") },
-          { value: "saved", label: t("mobile.places.tabSaved", "🔖 Saved") },
+          { value: "all", emoji: "📍", label: t("mobile.places.tabDirectory", "Directory") },
+          { value: "saved", emoji: "🔖", label: t("mobile.places.tabSaved", "Saved") },
         ]}
         value={tab}
         onChange={setTab}
@@ -163,7 +163,7 @@ export default function PlacesDirectory() {
         value={search}
         onChangeText={setSearch}
         label={t("mobile.places.searchLabel", "Search places")}
-        placeholder={t("mobile.places.searchPlaceholder", "Search by name, town or what they need")}
+        placeholder={t("mobile.places.searchPlaceholder", "Search by name, town or need")}
         returnKeyType="search"
       />
     </View>
@@ -203,7 +203,7 @@ export default function PlacesDirectory() {
         autoCapitalize="words"
         hint={t("mobile.places.townHint", "Shows places in that town.")}
       />
-      <Checkbox checked={donorOnly} onChange={setDonorOnly} label={t("mobile.places.donorOnly", "💝 Only businesses that donate")} />
+      <Checkbox checked={donorOnly} onChange={setDonorOnly} label={t("mobile.places.donorOnly", "Only businesses that donate")} />
     </View>
   ) : null;
 
@@ -417,7 +417,7 @@ export default function PlacesDirectory() {
   return (
     <PageList<PM.PlaceCard>
       area="places"
-      title={t("mobile.places.title", "Places 📍")}
+      title={t("mobile.places.title", "Places")}
       subtitle={t("mobile.places.subtitle", "Clinics, food banks, shelters and kind businesses near you.")}
       back
       action={{ label: t("mobile.places.addPlace", "Add a place"), icon: "add-location-alt", onPress: () => router.push("/places/new") }}

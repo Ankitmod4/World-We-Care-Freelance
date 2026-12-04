@@ -23,10 +23,10 @@ export default function ConnectionsScreen() {
 
   const p = profile.data?.profile;
   const title = profile.data?.isSelf
-    ? t("mobile.social.yourPeople", "Your people 🤝")
+    ? t("mobile.social.yourPeople", "Your people")
     : p
-      ? t("mobile.social.theirPeople", "{name}'s people 🤝", { name: p.displayName.split(" ")[0] ?? "" })
-      : t("mobile.social.people", "People 🤝");
+      ? t("mobile.social.theirPeople", "{name}'s people", { name: p.displayName.split(" ")[0] ?? "" })
+      : t("mobile.social.people", "People");
 
   return (
     <PageList

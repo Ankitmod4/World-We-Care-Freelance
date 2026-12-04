@@ -48,7 +48,7 @@ export function ReportSheet({ visible, what, onClose, onSubmit }: ReportSheetPro
     setBusy(true);
     try {
       const r = await onSubmit({ reason, ...(notes.trim() ? { notes: notes.trim().slice(0, 2000) } : {}) });
-      toast(r.duplicate ? t("mobile.feed.reportDuplicate", "You've already reported this — thanks, the team has it.") : t("mobile.feed.reportThanks", "Thanks — our moderators will take a look. 🛡️"), "success");
+      toast(r.duplicate ? t("mobile.feed.reportDuplicate", "You've already reported this — thanks, the team has it.") : t("mobile.feed.reportThanks", "Thanks — our moderators will take a look."), "success");
       close();
     } catch (e) {
       toast(errorMessage(e), "error");

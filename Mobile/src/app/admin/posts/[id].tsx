@@ -56,7 +56,7 @@ export default function AdminPostDetail() {
   return (
     <PageList<AdminCore.AdminPostComment>
       area="profile"
-      title={t("mobile.admin.posts.detailTitle", "Post 🧹")}
+      title={t("mobile.admin.posts.detailTitle", "Post")}
       subtitle={`${p.isAnonymous ? t("mobile.admin.posts.authorAnonymous", "{name} (posted anonymously)", { name: p.authorName }) : p.authorName} · ${timeAgo(p.createdAt)}`}
       back
       refreshing={q.isRefetching}
@@ -76,7 +76,7 @@ export default function AdminPostDetail() {
               </View>
               <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
                 <StatusPill label={humanize(p.status)} color={statusColor(p.status)} />
-                {p.isFeatured ? <StatusPill label={t("mobile.admin.posts.featured", "★ Featured")} color={a.second} /> : null}
+                {p.isFeatured ? <StatusPill emoji="★" label={t("mobile.admin.posts.featured", "Featured")} color={a.second} /> : null}
               </View>
             </View>
             {p.removedReason ? <AppText variant="caption" tone="danger">{t("mobile.admin.posts.removedReason", "Removed: {reason}", { reason: p.removedReason })}</AppText> : null}
@@ -145,7 +145,7 @@ export default function AdminPostDetail() {
                 {t("mobile.admin.posts.commentMeta", "{when} · {reactions} reactions", { when: timeAgo(c.createdAt), reactions: t.number(c.likeCount) })}
               </AppText>
               <StatusPill label={humanize(c.status)} color={statusColor(c.status)} />
-              {c.reportCount ? <StatusPill label={`🚩 ${c.reportCount}`} color={statusColors.danger} /> : null}
+              {c.reportCount ? <StatusPill emoji="🚩" label={String(c.reportCount)} color={statusColors.danger} /> : null}
             </View>
             <AppText style={c.status === "REMOVED" ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>{c.body}</AppText>
             {c.removedReason ? <AppText variant="caption" tone="muted">{t("mobile.admin.posts.removedReason", "Removed: {reason}", { reason: c.removedReason })}</AppText> : null}
@@ -160,7 +160,7 @@ export default function AdminPostDetail() {
       )}
       ListFooterComponent={
         <Card color={statusColors.danger} tinted style={{ marginTop: spacing.xl }}>
-          <AppText variant="cardTitle">{t("mobile.admin.posts.dangerZone", "Danger zone ⚠️")}</AppText>
+          <AppText variant="cardTitle">{t("mobile.admin.posts.dangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
             {t("mobile.admin.posts.dangerHint", "Removing hides it and can be undone. Permanent delete is for owners only.")}
           </AppText>

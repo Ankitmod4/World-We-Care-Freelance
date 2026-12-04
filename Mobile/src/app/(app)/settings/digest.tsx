@@ -56,7 +56,7 @@ export default function DigestScreen() {
           setHour(null);
           toast(
             r.settings.digestEnabled
-              ? t("mobile.settings.digestOnToast", "Digest on — every day at {time} ☀️", { time: hourLabel(r.settings.digestHour, t.locale) })
+              ? t("mobile.settings.digestOnToast", "Digest on — every day at {time}", { time: hourLabel(r.settings.digestHour, t.locale) })
               : t("mobile.settings.digestOffToast", "Digest turned off."),
             "success",
           );
@@ -70,13 +70,13 @@ export default function DigestScreen() {
   return (
     <Page
       area="notifications"
-      title={t("mobile.settings.digestTitle", "Daily digest ☀️")}
+      title={t("mobile.settings.digestTitle", "Daily digest")}
       subtitle={t("mobile.settings.digestSubtitle", "One gentle email a day.")}
       refreshing={server.isRefetching}
       onRefresh={() => void server.refetch()}
       footer={
         ready ? (
-          <StickyBar status={changed ? t("mobile.settings.readyToSave", "Ready to save ✨") : t("mobile.settings.noChanges", "No changes yet")} statusTone={changed ? "success" : "muted"}>
+          <StickyBar status={changed ? t("mobile.settings.readyToSave", "Ready to save") : t("mobile.settings.noChanges", "No changes yet")} statusTone={changed ? "success" : "muted"}>
             <GradientButton title={t("mobile.settings.saveDigest", "Save digest")} loadingTitle={t("mobile.settings.saving", "Saving…")} loading={save.isPending} disabled={!changed} gradient={[a.strong, a.deep]} onPress={submit} />
           </StickyBar>
         ) : undefined

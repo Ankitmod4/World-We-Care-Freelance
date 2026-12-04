@@ -50,7 +50,7 @@ export function EditTextSheet({ visible, what, initial, max, allowEmpty = false,
     setBusy(true);
     try {
       await onSave(trimmed);
-      toast(what === "post" ? t("mobile.feed.postUpdated", "Post updated ✏️") : t("mobile.feed.commentUpdated", "Comment updated ✏️"), "success");
+      toast(what === "post" ? t("mobile.feed.postUpdated", "Post updated") : t("mobile.feed.commentUpdated", "Comment updated"), "success");
       onClose();
     } catch (e) {
       toast(errorMessage(e), "error");

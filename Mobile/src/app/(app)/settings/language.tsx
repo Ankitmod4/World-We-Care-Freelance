@@ -90,7 +90,7 @@ export default function LanguageScreen() {
     on: l.code === current,
     onPress: () => {
       setLocale(l.code);
-      toast(t("mobile.language.translateChanged", "Translations will be in {name} ✨", { name: l.name }), "success");
+      toast(t("mobile.language.translateChanged", "Translations will be in {name}", { name: l.name }), "success");
     },
   }));
 
@@ -98,7 +98,7 @@ export default function LanguageScreen() {
     <Page
       area="search"
       back
-      title={t("mobile.language.title", "Language 🌐")}
+      title={t("mobile.language.title", "Language")}
       subtitle={t("mobile.language.subtitle", "The app's language, and the language posts are translated into.")}
       refreshing={locales.isRefetching || appLocales.isRefetching}
       onRefresh={() => {

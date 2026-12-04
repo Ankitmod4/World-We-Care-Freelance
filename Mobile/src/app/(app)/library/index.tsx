@@ -41,7 +41,7 @@ export default function LibraryScreen() {
 
   const common = {
     area: "library" as const,
-    title: t("mobile.library.title", "Video library 🎬"),
+    title: t("mobile.library.title", "Video library"),
     subtitle: t("mobile.library.subtitle", "Short, kind clips to lift your day."),
     controls: segmented,
   };

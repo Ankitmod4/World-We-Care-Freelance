@@ -16,8 +16,8 @@ function shareHero(h: HeroDetail) {
   const url = `${env.apiUrl}/town-heroes/${h.slug}`;
   const t = getT();
   const message = h.town
-    ? t("mobile.heroes.shareMessageTown", "Meet {name} of {town}, a town hero 🦸 — {url}", { name: h.heroName, town: h.town, url })
-    : t("mobile.heroes.shareMessage", "Meet {name}, a town hero 🦸 — {url}", { name: h.heroName, url });
+    ? t("mobile.heroes.shareMessageTown", "Meet {name} of {town}, a town hero — {url}", { name: h.heroName, town: h.town, url })
+    : t("mobile.heroes.shareMessage", "Meet {name}, a town hero — {url}", { name: h.heroName, url });
   void Share.share({ title: h.heroName, message, url }).catch(() => undefined);
 }
 
@@ -32,8 +32,8 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
   return (
     <Page
       area="heroes"
-      title={t("mobile.heroes.detailTitle", "Town hero 🦸")}
-      subtitle={`${h.category.emoji ? `${h.category.emoji} ` : ""}${h.category.name}`}
+      title={t("mobile.heroes.detailTitle", "Town hero")}
+      subtitle={`${h.category.name}`}
       back
       right={approved ? <IconButton icon="share" label={t("mobile.heroes.share", "Share this hero")} tone="glass" onPress={() => shareHero(h)} /> : undefined}
       refreshing={refreshing}
@@ -44,7 +44,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
             <Icon name="hourglass-top" size={20} color={status.text.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
-              {t("mobile.heroes.inReview", "In review ⏳")}
+              {t("mobile.heroes.inReview", "In review")}
             </AppText>
           </View>
           <AppText tone="muted">{t("mobile.heroes.inReviewMessage", "Only you can see this for now. A moderator will read it soon — we'll let you know when it's on the wall.")}</AppText>
@@ -71,7 +71,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
         <LinearGradient colors={[alpha(colors.text, "00"), colors.scrim]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "50%" }} pointerEvents="none" />
         {h.isFeatured ? (
           <View style={{ position: "absolute", top: spacing.md, left: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "★ Featured")}</AppText>
+            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "Featured")}</AppText>
           </View>
         ) : null}
         <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.xxs }}>
@@ -113,7 +113,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
       {approved ? (
         <Card color={a.color} tinted padding={spacing.lg} style={{ alignItems: "center", gap: spacing.md }}>
           <AppText variant="cardTitle" align="center">
-            {t("mobile.heroes.madeYourDay", "Did {name} make your day? 💛", { name: h.heroName.split(" ")[0] ?? h.heroName })}
+            {t("mobile.heroes.madeYourDay", "Did {name} make your day?", { name: h.heroName.split(" ")[0] ?? h.heroName })}
           </AppText>
           <HeartButton hero={h} large />
         </Card>
@@ -132,7 +132,7 @@ export default function TownHeroDetailScreen() {
 
   const notFound = isApiError(hero.error) && hero.error.status === 404;
   return (
-    <Page area="heroes" title={t("mobile.heroes.detailTitle", "Town hero 🦸")} back>
+    <Page area="heroes" title={t("mobile.heroes.detailTitle", "Town hero")} back>
       {hero.isPending ? (
         <LoadingView />
       ) : notFound ? (

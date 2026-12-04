@@ -62,7 +62,7 @@ export function CountryPicker({ value, onChange, error, renderTrigger }: Props) 
             }}
           >
             {selected?.emojiFlag ? <AppText>{selected.emojiFlag}</AppText> : <Icon name="public" size={20} />}
-            <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"} numberOfLines={1}>
+            <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"}>
               {selected ? selected.label : t("mobile.auth.countryChoose", "Choose your country")}
             </AppText>
             <Icon name="expand-more" size={22} />

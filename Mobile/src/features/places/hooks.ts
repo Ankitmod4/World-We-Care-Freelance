@@ -139,7 +139,7 @@ export function useSaveFilterSet() {
     mutationFn: (b: PM.SavePlaceFilterSetRequest) => placesApi.saveFilterSet(b),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: placesKeys.filterSets });
-      toast(getT()("mobile.places.filterSetSaved", "Saved “{name}” ✨", { name: r.set.name }), "success");
+      toast(getT()("mobile.places.filterSetSaved", "Saved “{name}”", { name: r.set.name }), "success");
     },
     onError: (err) => toast(errorMessage(err), "error"),
   });

@@ -67,12 +67,12 @@ export default function PaymentSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.dataUpdatedAt]);
 
-  const save = useAdminMutation(moneyAdmin.savePaymentSettings, { success: t("mobile.admin.payments.saved", "Payment settings saved ✨"), invalidate: [key] });
+  const save = useAdminMutation(moneyAdmin.savePaymentSettings, { success: t("mobile.admin.payments.saved", "Payment settings saved"), invalidate: [key] });
   const test = useAdminMutation(moneyAdmin.testStripe, { invalidate: [] });
 
   if (!canView) {
     return (
-      <Page area="progress" title={t("mobile.admin.payments.title", "Payments 💳")} back>
+      <Page area="progress" title={t("mobile.admin.payments.title", "Payments")} back>
         <EmptyState emoji="🔒" title={t("mobile.admin.payments.ownersOnlyTitle", "Owners and admins only")} message={t("mobile.admin.payments.ownersOnlyMessage", "Moderators can't work with payments or payouts.")} color={a.color} />
       </Page>
     );
@@ -122,11 +122,11 @@ export default function PaymentSettings() {
   return (
     <Page
       area="progress"
-      title={t("mobile.admin.payments.title", "Payments 💳")}
+      title={t("mobile.admin.payments.title", "Payments")}
       subtitle={`${s.enabled ? t("mobile.admin.payments.donationsOn", "Donations on") : t("mobile.admin.payments.donationsOff", "Donations off")} · ${s.mode === "live" ? t("mobile.admin.payments.liveMode", "Live mode") : t("mobile.admin.payments.testMode", "Test mode")} · ${s.currency.toUpperCase()}`}
       footer={
         dirty && canEdit ? (
-          <StickyBar status={blocker ?? t("mobile.admin.payments.readyToSave", "Ready to save ✨")} statusTone={blocker ? "danger" : "success"}>
+          <StickyBar status={blocker ?? t("mobile.admin.payments.readyToSave", "Ready to save")} statusTone={blocker ? "danger" : "success"}>
             <GradientButton title={t("mobile.admin.payments.save", "Save payment settings")} loadingTitle={t("mobile.admin.payments.saving", "Saving…")} loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
           </StickyBar>
         ) : undefined
@@ -146,7 +146,7 @@ export default function PaymentSettings() {
 
       <FormSection step={1} title={t("mobile.admin.payments.sectionStripe", "Stripe")} color={a.strong}>
         <Checkbox checked={f.enabled} onChange={(c) => set("enabled", c)} label={t("mobile.admin.payments.acceptDonations", "Accept donations (also turns payouts on)")} />
-        <SegmentedControl options={[{ value: "test", label: t("mobile.admin.payments.modeTest", "🧪 Test") }, { value: "live", label: t("mobile.admin.payments.modeLive", "💳 Live") }]} value={f.mode} onChange={(v) => set("mode", v)} color={a.strong} />
+        <SegmentedControl options={[{ value: "test", emoji: "🧪", label: t("mobile.admin.payments.modeTest", "Test") }, { value: "live", emoji: "💳", label: t("mobile.admin.payments.modeLive", "Live") }]} value={f.mode} onChange={(v) => set("mode", v)} color={a.strong} />
         <TextField label={t("mobile.admin.payments.publishableKey", "Publishable key")} value={f.publishableKey} onChangeText={(v) => set("publishableKey", v)} autoCapitalize="none" placeholder="pk_…" />
         <TextField label={t("mobile.admin.payments.secretKey", "Secret key")} value={f.secretKey} onChangeText={(v) => set("secretKey", v)} autoCapitalize="none" secureTextEntry placeholder={s.hasSecretKey ? (s.secretKeyMasked ?? t("mobile.admin.payments.savedPlaceholder", "Saved")) : "sk_…"} hint={s.hasSecretKey ? t("mobile.admin.payments.savedKeepHint", "Saved. Leave blank to keep it.") : t("mobile.admin.payments.notSet", "Not set yet.")} leading={<Icon name="key" size={18} />} />
         <TextField label={t("mobile.admin.payments.webhookSecret", "Webhook signing secret")} value={f.webhookSecret} onChangeText={(v) => set("webhookSecret", v)} autoCapitalize="none" secureTextEntry placeholder={s.hasWebhookSecret ? (s.webhookSecretMasked ?? t("mobile.admin.payments.savedPlaceholder", "Saved")) : "whsec_…"} hint={s.hasWebhookSecret ? t("mobile.admin.payments.savedKeepHint", "Saved. Leave blank to keep it.") : t("mobile.admin.payments.webhookHint", "Needed so donations are credited.")} leading={<Icon name="key" size={18} />} />
