@@ -11,19 +11,18 @@
  * while loading or when they have nothing.
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { FlatList, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/features/auth";
 import { DISCOVERY_STRIPS, DiscoveryStrip, PostCard, useFeed, type DiscoveryStripKind } from "@/features/feed";
 import { CountryFilter } from "@/features/feed/components/CountryFilter";
-import { PostSkeleton } from "@/features/feed/components/PostSkeleton";
 import { ReflectionCard } from "@/features/journal";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, usePageGround, useTheme, useTileLook } from "@/theme";
-import { AppText, Emoji, Avatar, Button, EmptyState, ErrorView, Icon, PageHeader, usePageGutter, type IconName } from "@/ui";
+import { AppText, Avatar, Button, Emoji, EmptyState, ErrorView, Icon, LoadingMore, PageHeader, PullRefresh, SkeletonPost, usePageGutter, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
 function QuickButton({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
@@ -213,9 +212,9 @@ export default function FeedScreen() {
 
   const empty = feed.isPending ? (
     <View style={{ gap: spacing.md }}>
-      <PostSkeleton />
-      <PostSkeleton photo />
-      <PostSkeleton />
+      <SkeletonPost />
+      <SkeletonPost photo />
+      <SkeletonPost />
     </View>
   ) : feed.isError ? (
     <ErrorView error={feed.error} onRetry={() => void feed.refetch()} />
@@ -276,9 +275,7 @@ export default function FeedScreen() {
         }}
         ListFooterComponent={
           feed.isFetchingNextPage ? (
-            <View style={{ paddingVertical: spacing.xl }}>
-              <ActivityIndicator color={a.color} />
-            </View>
+            <LoadingMore />
           ) : feed.isFetchNextPageError ? (
             <View style={{ paddingVertical: spacing.lg, alignItems: "center", gap: spacing.xs }}>
               <AppText variant="caption" tone="muted" align="center">
@@ -292,7 +289,7 @@ export default function FeedScreen() {
             </AppText>
           ) : undefined
         }
-        refreshControl={<RefreshControl refreshing={feed.isRefetching && !feed.isFetchingNextPage} onRefresh={() => void feed.refetch()} tintColor={a.color} colors={[a.strong]} />}
+        refreshControl={<PullRefresh refreshing={feed.isRefetching && !feed.isFetchingNextPage} onRefresh={() => void feed.refetch()} tintColor={a.color} colors={[a.strong]} />}
       />
       {fresh ? (
         <Pressable

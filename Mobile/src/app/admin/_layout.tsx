@@ -7,7 +7,7 @@ import { Stack } from "expo-router";
 import { AdminLogin } from "@/features/admin/components/AdminLogin";
 import { useAdminSession } from "@/features/admin";
 import { pageArea, useTheme } from "@/theme";
-import { ColoredPage, LoadingView } from "@/ui";
+import { ColoredPage, pageLayout, PageLoader, PageSkeleton, pageTransition, StackPage } from "@/ui";
 
 export default function AdminLayout() {
   const { colors } = useTheme();
@@ -18,13 +18,25 @@ export default function AdminLayout() {
     if (status === "unknown") void check();
   }, [status, check]);
 
-  if (status === "unknown" || status === "checking") return <LoadingView />;
+  if (status === "unknown" || status === "checking") {
+    return (
+      <ColoredPage area={pageArea("admin/index")}>
+        <PageSkeleton layout="tiles" />
+      </ColoredPage>
+    );
+  }
   if (status !== "signedIn") return <AdminLogin />;
 
   return (
     <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}
-      screenLayout={({ route, children }) => <ColoredPage area={pageArea(`admin/${route.name}`)}>{children}</ColoredPage>}
+      screenOptions={{ headerShown: false, ...pageTransition, contentStyle: { backgroundColor: colors.ground } }}
+      screenLayout={({ route, navigation, children }) => (
+        <StackPage navigation={navigation} routeKey={route.key}>
+          <ColoredPage area={pageArea(`admin/${route.name}`)}>
+            <PageLoader layout={pageLayout(`admin/${route.name}`)}>{children}</PageLoader>
+          </ColoredPage>
+        </StackPage>
+      )}
     />
   );
 }

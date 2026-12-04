@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryFilter, useCampaignCategories, useCampaigns } from "@/features/content";
 import { CampaignCard } from "@/features/content/components/CampaignCard";
@@ -7,7 +7,7 @@ import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, IconButton, LoadingView, PageList, SegmentedControl } from "@/ui";
+import { EmptyState, ErrorView, IconButton, LoadingMore, LoadingView, PageList, SegmentedControl } from "@/ui";
 
 type Scope = "live" | "all";
 
@@ -95,7 +95,7 @@ export default function CampaignsScreen() {
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => {
         void list.refetch();

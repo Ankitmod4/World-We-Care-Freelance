@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import { CategoryFilter } from "@/features/content";
@@ -8,7 +8,7 @@ import { countryLabel, useDebounced } from "@/features/places";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, SelectField, usePageGutter } from "@/ui";
+import { AppText, Button, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SearchField, SectionHeader, SelectField, usePageGutter } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 export default function TownHeroesScreen() {
@@ -132,7 +132,7 @@ export default function TownHeroesScreen() {
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => {
         void list.refetch();

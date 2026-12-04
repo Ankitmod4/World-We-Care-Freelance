@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
 import { ReflectionCard, useDeleteJournalEntry, useJournal, useShareJournalEntry } from "@/features/journal";
 import { errorMessage } from "@/lib/api";
@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 import { chooseAction, confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, LoadingView, PageList, SectionHeader, StatusPill, toast } from "@/ui";
+import { AppText, Button, Card, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SectionHeader, StatusPill, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJournalEntry }) {
@@ -161,7 +161,7 @@ export default function JournalScreen() {
       onEndReached={() => {
         if (journal.hasNextPage && !journal.isFetchingNextPage) void journal.fetchNextPage();
       }}
-      ListFooterComponent={journal.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={journal.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={journal.isRefetching && !journal.isFetchingNextPage}
       onRefresh={() => void journal.refetch()}
     />

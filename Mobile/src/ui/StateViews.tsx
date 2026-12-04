@@ -1,10 +1,12 @@
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { IconBadge } from "./IconBadge";
+import { useHoldPage } from "./PageLoader";
+import { SkeletonRow } from "./PageSkeleton";
 
 function Centered({ children }: { children: React.ReactNode }) {
   const { spacing } = useTheme();
@@ -16,16 +18,30 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * First-load spinner (Design.md §9). On filter / range changes keep the old
- * data on screen instead (React Query `placeholderData: keepPreviousData`).
+ * First load of a list or section: the shape of what's coming. On filter / range
+ * changes keep the old data on screen instead (`placeholderData: keepPreviousData`).
  */
-export function LoadingView({ color }: { color?: string } = {}) {
-  const { colors } = useTheme();
+export function LoadingView() {
+  const { spacing } = useTheme();
+  const t = useT();
+  useHoldPage();
+  return (
+    <View style={{ gap: spacing.md }} accessible accessibilityRole="progressbar" accessibilityLabel={t("mobile.ui.loading", "Loading…")}>
+      <SkeletonRow />
+      <SkeletonRow />
+      <SkeletonRow />
+    </View>
+  );
+}
+
+/** Under a list while its next items load. */
+export function LoadingMore() {
+  const { spacing } = useTheme();
   const t = useT();
   return (
-    <Centered>
-      <ActivityIndicator color={color ?? colors.brand} accessibilityLabel={t("mobile.ui.loading", "Loading…")} />
-    </Centered>
+    <View style={{ paddingVertical: spacing.md }} accessible accessibilityRole="progressbar" accessibilityLabel={t("mobile.ui.loading", "Loading…")}>
+      <SkeletonRow />
+    </View>
   );
 }
 

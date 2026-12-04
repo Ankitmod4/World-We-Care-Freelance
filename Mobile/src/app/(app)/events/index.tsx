@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryFilter, useEventCategories, useEvents } from "@/features/content";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
@@ -8,7 +8,7 @@ import { zonedMonth } from "@/features/content/components/EventZone";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, EmptyState, ErrorView, GroupHeading, LoadingView, PageList, SearchField, SegmentedControl } from "@/ui";
+import { AppText, Button, EmptyState, ErrorView, GroupHeading, LoadingMore, LoadingView, PageList, SearchField, SegmentedControl } from "@/ui";
 import type { Content } from "@/types/api-types";
 
 type Tab = "upcoming" | "past";
@@ -170,7 +170,7 @@ export default function EventsCalendar() {
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => {
         void list.refetch();

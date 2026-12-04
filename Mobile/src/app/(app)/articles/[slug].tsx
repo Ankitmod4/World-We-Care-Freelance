@@ -1,6 +1,6 @@
 /** Article reader: cover, byline, video, markdown body, gallery, reactions, related and comments. */
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Share, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, View, type ScrollViewInstance } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -14,7 +14,7 @@ import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useArea, usePageGround, useTheme } from "@/theme";
-import { AppText, Avatar, Emoji, EmptyState, ErrorView, LoadingView, Markdown, PageHeader, SectionHeader, StatusPill, toast, usePageGutter } from "@/ui";
+import { AppText, Avatar, Emoji, EmptyState, ErrorView, LoadingView, Markdown, PageHeader, PullRefresh, SectionHeader, StatusPill, toast, usePageGutter } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 /** Page-like scroll (wash header + centred content) that exposes its ScrollView for "jump to comments". */
@@ -31,7 +31,7 @@ function ReaderScroll({ children, scrollRef, contentY, refreshing, onRefresh }: 
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
+        refreshControl={onRefresh ? <PullRefresh refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
       >
         <PageHeader area="articles" title={t("mobile.articles.title", "Magazine")} back />
         <View

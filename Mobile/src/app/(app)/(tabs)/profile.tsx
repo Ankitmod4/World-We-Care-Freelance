@@ -1,4 +1,4 @@
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router, type Href } from "expo-router";
 import { PostCard } from "@/features/feed";
 import { ReflectionCard } from "@/features/journal";
@@ -15,6 +15,8 @@ import {
   ErrorView,
   IconButton,
   ListRow,
+  LoadingMore,
+  LoadingView,
   PageList,
   SectionHeader,
   StatTile,
@@ -190,7 +192,7 @@ export default function MyProfileScreen() {
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
       ListEmptyComponent={
         posts.isPending ? (
-          <ActivityIndicator color={a.color} style={{ margin: spacing.xl }} />
+          <LoadingView />
         ) : posts.isError ? (
           <ErrorView error={posts.error} onRetry={() => posts.refetch()} />
         ) : (
@@ -208,7 +210,7 @@ export default function MyProfileScreen() {
       onEndReached={() => {
         if (posts.hasNextPage && !posts.isFetchingNextPage) void posts.fetchNextPage();
       }}
-      ListFooterComponent={posts.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={posts.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={posts.isRefetching && !posts.isFetchingNextPage}
       onRefresh={() => {
         void posts.refetch();

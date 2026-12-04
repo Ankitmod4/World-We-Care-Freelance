@@ -1,13 +1,13 @@
 /** Video library: Themes (follow optimistic) | Following (2-column clip grid, infinite). */
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
 import { useFollowingClips, useLibraryThemes } from "@/features/content";
 import { ClipTile, useClipGridWidth } from "@/features/content/components/ClipTile";
 import { LibraryThemeCard } from "@/features/content/components/LibraryThemeCard";
 import { useT } from "@/lib/i18n";
 import { areas, useArea, useTheme, type AreaName } from "@/theme";
-import { EmptyState, ErrorView, LoadingView, PageList, SegmentedControl } from "@/ui";
+import { EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SegmentedControl } from "@/ui";
 
 type Tab = "themes" | "following";
 
@@ -78,7 +78,7 @@ export default function LibraryScreen() {
         onEndReached={() => {
           if (following.hasNextPage && !following.isFetchingNextPage) void following.fetchNextPage();
         }}
-        ListFooterComponent={following.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+        ListFooterComponent={following.isFetchingNextPage ? <LoadingMore /> : undefined}
         refreshing={following.isRefetching && !following.isFetchingNextPage}
         onRefresh={() => void following.refetch()}
       />

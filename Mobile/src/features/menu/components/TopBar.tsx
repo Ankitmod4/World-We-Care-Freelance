@@ -10,7 +10,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { useSession } from "@/features/auth";
 import { useT } from "@/lib/i18n";
 import { alpha, MIN_TOUCH, pageArea, PageColorContext, usePageColor, useTheme } from "@/theme";
-import { Avatar, Icon, LogoMark, PageBackground } from "@/ui";
+import { Avatar, FadingBackground, Icon, LogoMark } from "@/ui";
 import { goToTab } from "../navigate";
 
 const BAR_HEIGHT = 56;
@@ -93,7 +93,7 @@ export function WithTopBar({ route, children }: { route: string; children: React
   const area = pageArea(isTabs ? activeTab : route);
   return (
     <View style={{ flex: 1 }}>
-      {area ? <PageBackground area={area} /> : null}
+      {area ? <FadingBackground area={area} /> : null}
       <PageColorContext.Provider value={area}>
         <TopBar />
       </PageColorContext.Provider>

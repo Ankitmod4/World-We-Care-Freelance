@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
 import {
@@ -31,7 +31,7 @@ import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
-import { AppText, Button, Checkbox, Chip, EmptyState, ErrorView, Icon, LoadingView, PageList, promptText, SearchField, SegmentedControl, SelectField, TextField, toast } from "@/ui";
+import { AppText, Button, Checkbox, Chip, EmptyState, ErrorView, Icon, LoadingMore, LoadingView, PageList, promptText, SearchField, SegmentedControl, SelectField, TextField, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 type Tab = "all" | "saved";
@@ -433,7 +433,7 @@ export default function PlacesDirectory() {
       onEndReached={() => {
         if (view === "list" && list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => {
         void list.refetch();

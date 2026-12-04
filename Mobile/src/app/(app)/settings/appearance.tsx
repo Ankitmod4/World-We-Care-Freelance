@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { THEMES, TONES, useAppearance, useLocalAccountPrefs, useSaveAppearance } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { useArea, useTheme, useThemeStore, useTintedFill, type AppearanceMode } from "@/theme";
-import { AppText, Button, Card, Chip, Icon, Page, SegmentedControl, toast, useTileMinWidth } from "@/ui";
+import { AppText, Button, Card, Chip, Icon, LoadingView, Page, SegmentedControl, toast, useTileMinWidth } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const MODES = [
@@ -61,12 +61,7 @@ export default function AppearanceScreen() {
   return (
     <Page area="journal" title={t("mobile.settings.appearanceTitle", "Appearance")} subtitle={t("mobile.settings.appearanceSubtitle", "Make it feel like yours.")} refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
       {server.isLoading ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={a.color} />
-          <AppText variant="caption" tone="muted">
-            {t("mobile.settings.appearanceLoading", "Loading your saved choices…")}
-          </AppText>
-        </View>
+        <LoadingView />
       ) : server.isError ? (
         <Card padding={spacing.lg}>
           <AppText variant="caption" tone="muted">

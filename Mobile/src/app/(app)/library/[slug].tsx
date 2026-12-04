@@ -1,5 +1,5 @@
 /** One library theme: emoji header, about text, follow, and a 2-column clip grid (infinite). */
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { compact, useLibraryTheme, useThemeClips } from "@/features/content";
@@ -8,7 +8,7 @@ import { LibraryFollowButton, useThemeFollow } from "@/features/content/componen
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useArea, useArtFill, useTheme } from "@/theme";
-import { AppText, Emoji, EmptyState, ErrorView, LoadingView, Markdown, Page, PageList, StatTile } from "@/ui";
+import { AppText, Emoji, EmptyState, ErrorView, LoadingMore, LoadingView, Markdown, Page, PageList, StatTile } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 function ThemeIntro({ theme, clipTotal }: { theme: C.LibraryThemeDetail; clipTotal: number }) {
@@ -118,7 +118,7 @@ export default function LibraryThemeScreen() {
       onEndReached={() => {
         if (clips.hasNextPage && !clips.isFetchingNextPage) void clips.fetchNextPage();
       }}
-      ListFooterComponent={clips.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={clips.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={(theme.isRefetching || clips.isRefetching) && !clips.isFetchingNextPage}
       onRefresh={() => {
         void theme.refetch();

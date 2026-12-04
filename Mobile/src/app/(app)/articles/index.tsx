@@ -1,12 +1,12 @@
 /** Magazine: search, category chips, a featured hero and the rest as cards (infinite). */
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryFilter, useArticleCategoryTiles, useArticles } from "@/features/content";
 import { ArticleCard, ArticleCategoryTile, ArticleHeroCard } from "@/features/content/components/ArticleCard";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader, usePageGutter } from "@/ui";
+import { EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SearchField, SectionHeader, usePageGutter } from "@/ui";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -108,7 +108,7 @@ export default function ArticlesScreen() {
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => void list.refetch()}
     />

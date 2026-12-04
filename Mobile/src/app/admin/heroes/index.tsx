@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
 import { AdminRow, adminKey, heroesAdmin, useAdminPagedQuery } from "@/features/admin";
 import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, LoadingView, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
+import { EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SearchField, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
 type Status = AdminContent.AdminTownHeroStatus | "ALL";
@@ -95,7 +95,7 @@ export default function AdminHeroes() {
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} accessibilityLabel={t("mobile.admin.heroesLoadingMore", "Loading more nominations")} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
     />

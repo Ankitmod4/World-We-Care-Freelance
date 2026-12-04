@@ -5,7 +5,7 @@ import { useDmUnread } from "@/features/messages";
 import { useUnreadCount } from "@/features/notifications";
 import { useT } from "@/lib/i18n";
 import { pageArea, PageColorContext, pagePalette, useTheme } from "@/theme";
-import { Icon, type IconName } from "@/ui";
+import { Icon, pageLayout, PageLoader, type IconName } from "@/ui";
 
 function tabIcon(name: IconName) {
   return ({ color, size }: { color: ColorValue; size: number }) => <Icon name={name} size={size} color={typeof color === "string" ? color : undefined} />;
@@ -26,7 +26,11 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      screenLayout={({ route, children }) => <PageColorContext.Provider value={pageArea(route.name)}>{children}</PageColorContext.Provider>}
+      screenLayout={({ route, children }) => (
+        <PageColorContext.Provider value={pageArea(route.name)}>
+          <PageLoader layout={pageLayout(route.name)} back={route.name === "discover"}>{children}</PageLoader>
+        </PageColorContext.Provider>
+      )}
       screenOptions={({ route }) => {
         const area = pageArea(route.name);
         const bar = area ? pagePalette(area, scheme) : colors;
@@ -34,6 +38,11 @@ export default function TabsLayout() {
           sceneStyle: { backgroundColor: area ? "transparent" : colors.ground },
           // Every tab draws its own Design.md page header.
           headerShown: false,
+          animation: "fade",
+          // The old page fades out before the new one fades in, so their text never overlaps.
+          sceneStyleInterpolator: ({ current }) => ({
+            sceneStyle: { opacity: current.progress.interpolate({ inputRange: [-0.5, 0, 0.5], outputRange: [0, 1, 0], extrapolate: "clamp" }) },
+          }),
           // Tall enough for icon + label on every platform (the default 49pt clips the label on web).
           tabBarStyle: { backgroundColor: bar.surface, borderTopColor: bar.border, height: 68 + insets.bottom, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 6) },
           tabBarActiveTintColor: bar.brand,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { CountryPicker, useCountries } from "@/features/auth";
 import { countryLabel } from "@/features/places/format";
 import { useDebounced } from "@/features/search";
@@ -7,7 +7,7 @@ import { useSettings } from "@/features/settings";
 import { followReasonText, PersonRow, useFollowSuggestions, useMembers } from "@/features/social";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { Card, Chip, EmptyState, ErrorView, LoadingView, PageList, SearchField, SectionHeader } from "@/ui";
+import { Card, Chip, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SearchField, SectionHeader } from "@/ui";
 
 export default function MembersScreen() {
   const { colors, spacing } = useTheme();
@@ -124,7 +124,7 @@ export default function MembersScreen() {
       onEndReached={() => {
         if (members.hasNextPage && !members.isFetchingNextPage) void members.fetchNextPage();
       }}
-      ListFooterComponent={members.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={members.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={members.isRefetching && !members.isFetchingNextPage}
       onRefresh={() => {
         void members.refetch();

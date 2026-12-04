@@ -1,4 +1,4 @@
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { PostCard } from "@/features/feed";
 import { ProfileCard, usePublicPosts, usePublicProfile } from "@/features/profile";
@@ -9,7 +9,7 @@ import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, useArea, useTheme } from "@/theme";
-import { AppText, Emoji, Button, Card, EmptyState, ErrorView, LoadingView, PageList, SectionHeader, StatTile, StatusPill, toast } from "@/ui";
+import { AppText, Button, Card, Emoji, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SectionHeader, StatTile, StatusPill, toast } from "@/ui";
 
 export default function PublicProfileScreen() {
   const { spacing, radius } = useTheme();
@@ -203,7 +203,7 @@ export default function PublicProfileScreen() {
         isBlocked ? (
           <EmptyState emoji="🚫" title={t("mobile.social.blockedTitle", "You've blocked this member")} message={t("mobile.social.blockedMessage", "Unblock them to see their posts again.")} color={a.color} />
         ) : posts.isPending ? (
-          <ActivityIndicator color={a.color} style={{ margin: spacing.xl }} />
+          <LoadingView />
         ) : posts.isError ? (
           <ErrorView error={posts.error} onRetry={() => posts.refetch()} />
         ) : (
@@ -214,7 +214,7 @@ export default function PublicProfileScreen() {
       onEndReached={() => {
         if (posts.hasNextPage && !posts.isFetchingNextPage) void posts.fetchNextPage();
       }}
-      ListFooterComponent={posts.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={posts.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={profile.isRefetching}
       onRefresh={() => {
         void profile.refetch();

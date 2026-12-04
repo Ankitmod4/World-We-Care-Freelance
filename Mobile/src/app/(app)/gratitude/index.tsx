@@ -4,7 +4,7 @@
  * category (slug) filter. Tabs come from GET /api/public/gratitude-categories.
  */
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { GratitudeCard } from "@/features/feed/components/GratitudeCard";
 import { feedKeys, useGratitude, useGratitudeTiles } from "@/features/feed/hooks/use-feed";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme, useTileLook } from "@/theme";
-import { AppText, Button, Emoji, EmptyState, ErrorView, Icon, LoadingView, PageList } from "@/ui";
+import { AppText, Button, Emoji, EmptyState, ErrorView, Icon, LoadingMore, LoadingView, PageList } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
 const openComposer = () => router.push("/gratitude/new");
@@ -119,7 +119,7 @@ export default function GratitudeWallScreen() {
       }}
       ListFooterComponent={
         list.isFetchingNextPage ? (
-          <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} />
+          <LoadingMore />
         ) : list.isFetchNextPageError ? (
           <Button title={t("mobile.gratitude.loadMoreRetry", "Couldn't load more · Try again")} icon="refresh" variant="ghost" size="sm" color={a.text} onPress={() => void list.fetchNextPage()} />
         ) : undefined

@@ -4060,11 +4060,6 @@
     "context": "mobile:src/app/admin/gratitude.tsx"
   },
   {
-    "key": "mobile.admin.gratitudeLoadingMore",
-    "english": "Loading more entries",
-    "context": "mobile:src/app/admin/gratitude.tsx"
-  },
-  {
     "key": "mobile.admin.gratitudeMeta",
     "english": "{ago} · {count} reactions",
     "context": "mobile:src/app/admin/gratitude.tsx"
@@ -4233,11 +4228,6 @@
     "key": "mobile.admin.heroesLoadingCategories",
     "english": "Loading categories…",
     "context": "mobile:src/app/admin/heroes/[id].tsx"
-  },
-  {
-    "key": "mobile.admin.heroesLoadingMore",
-    "english": "Loading more nominations",
-    "context": "mobile:src/app/admin/heroes/index.tsx"
   },
   {
     "key": "mobile.admin.heroesName",
@@ -23700,11 +23690,6 @@
     "context": "mobile:src/app/(app)/settings/appearance.tsx"
   },
   {
-    "key": "mobile.settings.appearanceLoading",
-    "english": "Loading your saved choices…",
-    "context": "mobile:src/app/(app)/settings/appearance.tsx"
-  },
-  {
     "key": "mobile.settings.appearanceModeA11y",
     "english": "Appearance mode",
     "context": "mobile:src/app/(app)/menu.tsx (+1)"
@@ -25052,7 +25037,7 @@
   {
     "key": "mobile.ui.goBack",
     "english": "Go back",
-    "context": "mobile:src/ui/Page.tsx"
+    "context": "mobile:src/ui/Page.tsx (+1)"
   },
   {
     "key": "mobile.ui.iconBadgeA11y",
@@ -25062,7 +25047,7 @@
   {
     "key": "mobile.ui.loading",
     "english": "Loading…",
-    "context": "mobile:src/ui/StateViews.tsx"
+    "context": "mobile:src/ui/PageSkeleton.tsx (+1)"
   },
   {
     "key": "mobile.ui.next",

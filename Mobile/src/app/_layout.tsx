@@ -12,6 +12,7 @@ import { useSession } from "@/features/auth";
 import { queryClient, setNeedsVerificationHandler } from "@/lib/api";
 import { AppProviders } from "@/providers/AppProviders";
 import { useTheme } from "@/theme";
+import { pageTransition } from "@/ui";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -64,7 +65,7 @@ function RootNavigator() {
   if (status === "loading") return null; // native splash is still visible
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
+    <Stack screenOptions={{ headerShown: false, ...pageTransition, contentStyle: { backgroundColor: colors.ground } }}>
       <Stack.Protected guard={status === "signedIn"}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>

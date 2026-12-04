@@ -17,7 +17,7 @@
  *  Message menu also offers Copy and Block author (POST /api/user/block; hidden for anonymous posts).
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Composer,
@@ -55,7 +55,7 @@ import { errorMessage } from "@/lib/api";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
-import { AppText, Button, Chip, Emoji, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
+import { AppText, Button, Chip, Emoji, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingMore, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 export default function ChatRoomScreen() {
@@ -455,7 +455,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         contentContainerStyle={{ paddingHorizontal: gutter, paddingVertical: spacing.md }}
         ListFooterComponent={
           tl.loadingOlder ? (
-            <ActivityIndicator color={a.color} style={{ marginVertical: spacing.md }} />
+            <LoadingMore />
           ) : !tl.hasOlder ? (
             <AppText variant="caption" tone="subtle" align="center" style={{ marginVertical: spacing.lg }}>
               {t("mobile.chat.startOfRoom", "The start of {room}", { room: roomTitle(room) })}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
 import { Cover } from "@/features/content";
 import { PostCard } from "@/features/feed";
@@ -7,7 +7,7 @@ import { useSavedArticles, useSavedClips, useSavedPosts } from "@/features/saved
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { areas, useArea, useTheme } from "@/theme";
-import { AppText, Card, EmptyState, ErrorView, Icon, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
+import { AppText, Card, EmptyState, ErrorView, Icon, LoadingMore, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 type Tab = "posts" | "articles" | "clips";
@@ -179,7 +179,7 @@ export default function SavedScreen() {
       onEndReached={() => {
         if (posts.hasNextPage && !posts.isFetchingNextPage) void posts.fetchNextPage();
       }}
-      ListFooterComponent={posts.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={posts.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={posts.isRefetching && !posts.isFetchingNextPage}
       onRefresh={() => void posts.refetch()}
     />

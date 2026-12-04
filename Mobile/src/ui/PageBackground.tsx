@@ -1,8 +1,6 @@
-import { useId, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
-import { areas, PageColorContext, palettes, useColorSchemeResolved, type AreaName } from "@/theme";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Platform, StyleSheet, View } from "react-native";
+import { areas, PageColorContext, palettes, useColorSchemeResolved, useReducedMotion, type AreaName } from "@/theme";
 
 /** Warm colours look brighter than cool ones at the same strength, so they get less: 1 for blue, about 0.6 for orange. */
 function calmness(hex: string): number {
@@ -13,43 +11,52 @@ function calmness(hex: string): number {
 
 const hexAlpha = (a: number) => Math.round(a * 255).toString(16).padStart(2, "0");
 
+const glow = (color: string, opacity: number, size: string, at: string) =>
+  `radial-gradient(ellipse ${size} at ${at}, ${color}${hexAlpha(opacity)} 0%, ${color}${hexAlpha(opacity * 0.42)} 50%, ${color}00 100%)`;
+
 /** A page's colours as a soft full-screen gradient with out-of-focus glows (see theme/page-color.ts). */
 export function PageBackground({ area }: { area: AreaName }) {
   const scheme = useColorSchemeResolved();
-  const id = useId().replace(/[^\w]/g, "");
   const dark = scheme === "dark";
   const { color, second } = areas[area];
   const first = calmness(color);
   const other = calmness(second);
   const wash = dark ? 0.09 : 0.07;
-  const glows = [
-    { key: "a", color, cx: "8%", cy: "10%", rx: "90%", ry: "42%", opacity: first * (dark ? 0.22 : 0.17) },
-    { key: "b", color: second, cx: "105%", cy: "48%", rx: "85%", ry: "38%", opacity: other * (dark ? 0.14 : 0.12) },
-    { key: "c", color, cx: "10%", cy: "98%", rx: "90%", ry: "38%", opacity: first * (dark ? 0.15 : 0.12) },
-  ];
+  const wash1 = `${color}${hexAlpha(wash * first)}`;
+  const wash2 = `${second}${hexAlpha(wash * other * 0.6)}`;
+  const wash3 = `${color}${hexAlpha(wash * first * 0.6)}`;
+  // Drawn by the phone's graphics chip, so it's there on the first frame of a page change.
+  const backgroundImage = [
+    glow(color, first * (dark ? 0.22 : 0.17), "90% 42%", "8% 10%"),
+    glow(second, other * (dark ? 0.14 : 0.12), "85% 38%", "105% 48%"),
+    glow(color, first * (dark ? 0.15 : 0.12), "90% 38%", "10% 98%"),
+    `linear-gradient(to bottom right, ${wash1}, ${wash2}, ${wash3})`,
+  ].join(", ");
+  return <View style={[StyleSheet.absoluteFill, { backgroundColor: palettes[scheme].ground, backgroundImage }]} pointerEvents="none" />;
+}
+
+/** A background that fades from one area's colours to the next when `area` changes (switching tabs). */
+export function FadingBackground({ area }: { area: AreaName }) {
+  const reduce = useReducedMotion();
+  const [{ current, last }, setAreas] = useState<{ current: AreaName; last: AreaName | null }>({ current: area, last: null });
+  const shown = useRef(new Animated.Value(1)).current;
+  if (area !== current) setAreas({ current: area, last: current });
+
+  useLayoutEffect(() => {
+    if (!last) return;
+    shown.setValue(0);
+    const anim = Animated.timing(shown, { toValue: 1, duration: reduce ? 0 : 200, useNativeDriver: Platform.OS !== "web" });
+    anim.start();
+    return () => anim.stop();
+  }, [current, last, reduce, shown]);
+
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: palettes[scheme].ground }]} pointerEvents="none">
-      <LinearGradient
-        colors={[`${color}${hexAlpha(wash * first)}`, `${second}${hexAlpha(wash * other * 0.6)}`, `${color}${hexAlpha(wash * first * 0.6)}`]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          {glows.map((g) => (
-            <RadialGradient key={g.key} id={`${id}${g.key}`} cx="50%" cy="50%" rx="50%" ry="50%">
-              <Stop offset="0" stopColor={g.color} stopOpacity={g.opacity} />
-              <Stop offset="0.5" stopColor={g.color} stopOpacity={g.opacity * 0.42} />
-              <Stop offset="1" stopColor={g.color} stopOpacity={0} />
-            </RadialGradient>
-          ))}
-        </Defs>
-        {glows.map((g) => (
-          <Ellipse key={g.key} cx={g.cx} cy={g.cy} rx={g.rx} ry={g.ry} fill={`url(#${id}${g.key})`} />
-        ))}
-      </Svg>
-    </View>
+    <>
+      {last ? <PageBackground area={last} /> : null}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]} pointerEvents="none">
+        <PageBackground area={current} />
+      </Animated.View>
+    </>
   );
 }
 

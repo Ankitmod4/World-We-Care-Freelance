@@ -17,7 +17,7 @@ import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, usePageGround, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, PageList, usePageGutter, toast } from "@/ui";
+import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingMore, LoadingView, Page, PageList, toast, usePageGutter } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
 const COMMENT_MAX = 2000;
@@ -223,7 +223,7 @@ export default function PostDetailScreen() {
         }}
         ListFooterComponent={
           thread.isFetchingNextPage ? (
-            <ActivityIndicator color={a.color} style={{ paddingVertical: spacing.lg }} />
+            <LoadingMore />
           ) : thread.isFetchNextPageError ? (
             <Button title={t("mobile.post.loadMoreCommentsRetry", "Couldn't load more comments · Try again")} icon="refresh" variant="ghost" size="sm" color={a.text} onPress={() => void thread.fetchNextPage()} />
           ) : thread.hasNextPage && thread.comments.length > 0 ? (

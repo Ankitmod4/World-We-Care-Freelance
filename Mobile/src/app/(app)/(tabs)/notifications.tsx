@@ -1,12 +1,12 @@
 import { memo, useMemo } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { NOTIFICATION_BUCKET_LABEL, notificationBucket, notificationMeta, useMarkRead, useNotifications } from "@/features/notifications";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
 import { alpha, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
-import { AppText, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, toast } from "@/ui";
+import { AppText, EmptyState, ErrorView, GroupHeading, Icon, LoadingMore, LoadingView, PageList, toast } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 type Row = { kind: "heading"; id: string; label: string; count: number; urgent?: boolean } | { kind: "item"; n: Account.AccountNotification };
@@ -163,7 +163,7 @@ export default function NotificationsScreen() {
       onEndReached={() => {
         if (inbox.hasNextPage && !inbox.isFetchingNextPage) void inbox.fetchNextPage();
       }}
-      ListFooterComponent={inbox.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={inbox.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={inbox.isRefetching && !inbox.isFetchingNextPage}
       onRefresh={() => void inbox.refetch()}
     />

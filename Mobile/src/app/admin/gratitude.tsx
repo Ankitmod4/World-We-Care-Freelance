@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { Image } from "expo-image";
 import { adminKey, gratitudeAdmin, humanize, statusColor, useAdminCursorQuery, useAdminMutation } from "@/features/admin";
 import { VideoPlayer } from "@/features/content";
@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Card, EmptyState, ErrorView, Icon, LoadingView, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
+import { AppText, Avatar, Button, Card, EmptyState, ErrorView, Icon, LoadingMore, LoadingView, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminContent } from "@/types/api-types";
 
 type Status = AdminContent.AdminGratitudeStatus | "ALL";
@@ -125,7 +125,7 @@ export default function GratitudeQueue() {
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} accessibilityLabel={t("mobile.admin.gratitudeLoadingMore", "Loading more entries")} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => void list.refetch()}
     />

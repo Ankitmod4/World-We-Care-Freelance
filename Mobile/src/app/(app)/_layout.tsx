@@ -14,7 +14,7 @@ import { Stack } from "expo-router";
 import { hasTopBar, WithTopBar } from "@/features/menu";
 import { PushPrimer, usePushNotifications } from "@/features/notifications";
 import { pageArea, useTheme } from "@/theme";
-import { ColoredPage } from "@/ui";
+import { ColoredPage, pageLayout, PageLoader, pageTransition, sheetTransition, StackPage } from "@/ui";
 
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
@@ -24,20 +24,28 @@ export default function AppLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}
-        screenLayout={({ route, children }) => (hasTopBar(route.name) ? <WithTopBar route={route.name}>{children}</WithTopBar> : <ColoredPage area={pageArea(route.name)}>{children}</ColoredPage>)}
+        screenOptions={{ headerShown: false, ...pageTransition, contentStyle: { backgroundColor: colors.ground } }}
+        screenLayout={({ route, navigation, children }) => {
+          // The tabs load one by one, in (tabs)/_layout.
+          const page = route.name === "(tabs)" ? children : <PageLoader layout={pageLayout(route.name)} back={route.name !== "menu"}>{children}</PageLoader>;
+          return (
+            <StackPage navigation={navigation} routeKey={route.key}>
+              {hasTopBar(route.name) ? <WithTopBar route={route.name}>{page}</WithTopBar> : <ColoredPage area={pageArea(route.name)}>{page}</ColoredPage>}
+            </StackPage>
+          );
+        }}
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="menu" options={{ animation: "slide_from_left" }} />
-        <Stack.Screen name="profile-edit" options={{ presentation: "modal" }} />
-        <Stack.Screen name="journal/entry" options={{ presentation: "modal" }} />
-        <Stack.Screen name="progress/streak" options={{ presentation: "modal" }} />
-        <Stack.Screen name="post/new" options={{ presentation: "modal" }} />
-        <Stack.Screen name="gratitude/new" options={{ presentation: "modal" }} />
+        <Stack.Screen name="profile-edit" options={sheetTransition} />
+        <Stack.Screen name="journal/entry" options={sheetTransition} />
+        <Stack.Screen name="progress/streak" options={sheetTransition} />
+        <Stack.Screen name="post/new" options={sheetTransition} />
+        <Stack.Screen name="gratitude/new" options={sheetTransition} />
         <Stack.Screen name="messages/[userId]" />
-        <Stack.Screen name="messages/new" options={{ presentation: "modal" }} />
-        <Stack.Screen name="places/new" options={{ presentation: "modal" }} />
-        <Stack.Screen name="town-heroes/new" options={{ presentation: "modal" }} />
+        <Stack.Screen name="messages/new" options={sheetTransition} />
+        <Stack.Screen name="places/new" options={sheetTransition} />
+        <Stack.Screen name="town-heroes/new" options={sheetTransition} />
       </Stack>
       <PushPrimer />
     </View>

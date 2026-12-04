@@ -11,7 +11,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  RefreshControl,
   ScrollView,
   View,
   useWindowDimensions,
@@ -26,6 +25,7 @@ import { AppText } from "./AppText";
 import { IconButton } from "./Bits";
 import { IconTint } from "./Emoji";
 import { Icon, type IconName } from "./Icon";
+import { PullRefresh } from "./PullRefresh";
 
 /** Max width of page content on wide screens. */
 export const CONTENT_MAX_WIDTH = 720;
@@ -232,7 +232,7 @@ export function Page({ controls, children, refreshing, onRefresh, footer, ...hea
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: (footer ? 0 : insets.bottom) + spacing.xxl }}
           refreshControl={
-            onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined
+            onRefresh ? <PullRefresh refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined
           }
         >
           <PageHeader {...header}>{controls}</PageHeader>
@@ -290,7 +290,7 @@ export function PageList<T>({
           }
           contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.xxl, flexGrow: 1 }}
           refreshControl={
-            onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined
+            onRefresh ? <PullRefresh refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined
           }
         />
       </View>

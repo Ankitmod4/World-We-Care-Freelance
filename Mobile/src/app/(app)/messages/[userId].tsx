@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,7 +27,7 @@ import { isApiError } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, useArea, usePageColor, usePageGround, useTheme } from "@/theme";
-import { AppText, Avatar, EmptyState, ErrorView, IconButton, LoadingView, toast, usePageGutter } from "@/ui";
+import { AppText, Avatar, EmptyState, ErrorView, IconButton, LoadingMore, LoadingView, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
 
 /** Consecutive bubbles from one sender within this window are visually joined. */
@@ -241,7 +241,7 @@ export default function DmThreadScreen() {
         ListHeaderComponent={dm.otherTyping ? <TypingBubble name={name.split(" ")[0] ?? name} /> : undefined}
         ListFooterComponent={
           dm.query.isFetchingNextPage ? (
-            <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} />
+            <LoadingMore />
           ) : !dm.query.hasNextPage && dm.messages.length > 0 ? (
             <AppText variant="caption" tone="subtle" align="center" style={{ marginVertical: spacing.lg }}>
               {t("mobile.messages.beginning", "This is the beginning of your chat with {name}", { name })}

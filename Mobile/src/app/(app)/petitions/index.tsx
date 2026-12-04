@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryFilter, usePetitionCategories, usePetitions } from "@/features/content";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
@@ -7,7 +7,7 @@ import { PetitionCard } from "@/features/content/components/PetitionCard";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, GroupHeading, IconButton, LoadingView, PageList, SegmentedControl } from "@/ui";
+import { EmptyState, ErrorView, GroupHeading, IconButton, LoadingMore, LoadingView, PageList, SegmentedControl } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 type Scope = "open" | "all";
@@ -117,7 +117,7 @@ export default function PetitionsScreen() {
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
       }}
-      ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : undefined}
+      ListFooterComponent={list.isFetchingNextPage ? <LoadingMore /> : undefined}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
       onRefresh={() => {
         void list.refetch();

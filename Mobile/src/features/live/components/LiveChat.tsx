@@ -5,12 +5,12 @@
  * a few seconds (SSE `removed` / polling `removedSince`).
  */
 import { memo, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
+import { FlatList, Pressable, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Emoji, ErrorView, Icon } from "@/ui";
+import { AppText, Avatar, Emoji, ErrorView, Icon, LoadingView, PullRefresh } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 import { LIVE_COMMENT_MAX } from "../api";
 import type { LiveChatItem, useLiveChat } from "../hooks";
@@ -132,12 +132,10 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
         contentContainerStyle={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-        refreshControl={onRefresh ? <RefreshControl refreshing={chat.isRefetching} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
+        refreshControl={onRefresh ? <PullRefresh refreshing={chat.isRefetching} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
         ListEmptyComponent={
           chat.isPending ? (
-            <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg }}>
-              <ActivityIndicator color={a.color} />
-            </View>
+            <LoadingView />
           ) : chat.isError ? (
             <ErrorView error={chat.error} onRetry={() => void chat.refetch()} />
           ) : (

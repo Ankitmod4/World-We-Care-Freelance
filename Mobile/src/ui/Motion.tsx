@@ -59,7 +59,7 @@ export interface SkeletonProps {
  * rails). Pulses slowly; static with Reduce Motion. Hidden from screen readers.
  */
 export function Skeleton({ width = "100%", height = 12, rounded, style }: SkeletonProps) {
-  const { colors, radius } = useTheme();
+  const { colors, radius, scheme } = useTheme();
   const reduce = useReducedMotion();
   const pulse = useRef(new Animated.Value(1)).current;
 
@@ -82,7 +82,7 @@ export function Skeleton({ width = "100%", height = 12, rounded, style }: Skelet
     <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[{ width, height, borderRadius: rounded ?? radius.sm, backgroundColor: colors.surfaceHover, opacity: pulse }, style]}
+      style={[{ width, height, borderRadius: rounded ?? radius.sm, backgroundColor: scheme === "dark" ? colors.surfaceHover : colors.border, opacity: pulse }, style]}
     />
   );
 }

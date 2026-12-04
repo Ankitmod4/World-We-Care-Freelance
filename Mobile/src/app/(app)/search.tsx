@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CountryPicker, useCountries } from "@/features/auth";
 import { countryLabel } from "@/features/places/format";
@@ -8,7 +8,7 @@ import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
 import { appRouteFor, openWebPath } from "@/lib/utils/web-path";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Emoji, Avatar, Chip, EmptyState, ErrorView, GroupHeading, Icon, PageList, SearchField } from "@/ui";
+import { AppText, Avatar, Chip, Emoji, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, SearchField } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 type Row = { kind: "heading"; label: string; emoji: string; count: number } | { kind: "hit"; hit: Account.AccountSearchHit };
@@ -123,7 +123,7 @@ export default function SearchScreen() {
         !search.enabled ? (
           <EmptyState emoji="🔎" title={t("mobile.search.idleTitle", "Search the whole community")} message={t("mobile.search.idleMessage", "Type at least two letters.")} color={a.color} />
         ) : waiting ? (
-          <ActivityIndicator color={a.color} style={{ margin: spacing.xl }} />
+          <LoadingView />
         ) : search.isError ? (
           <ErrorView error={search.error} onRetry={() => search.refetch()} />
         ) : (

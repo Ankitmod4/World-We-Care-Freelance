@@ -1,11 +1,11 @@
 import { memo, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useSession } from "@/features/auth";
 import { useBlocks, useMembers } from "@/features/social";
 import { useT } from "@/lib/i18n";
 import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, EmptyState, ErrorView, Icon, LoadingView, PageList, SearchField } from "@/ui";
+import { AppText, Avatar, EmptyState, ErrorView, Icon, LoadingMore, LoadingView, PageList, SearchField } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 /** Pick a member to message → opens the thread (the conversation is created on the first send). */
@@ -50,7 +50,7 @@ export default function NewMessageScreen() {
       }
       ListFooterComponent={
         <View style={{ gap: spacing.md }}>
-          {members.isFetchingNextPage ? <ActivityIndicator color={a.color} style={{ margin: spacing.lg }} /> : null}
+          {members.isFetchingNextPage ? <LoadingMore /> : null}
           {people.length > 0 ? (
             <AppText variant="caption" tone="subtle" align="center" style={{ marginTop: spacing.lg }}>
               {t("mobile.messages.requestsHint", "If they don't follow you, your first message lands in their requests.")}
