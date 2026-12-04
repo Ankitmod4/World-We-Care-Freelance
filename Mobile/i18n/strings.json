@@ -12210,6 +12210,11 @@
     "context": "mobile:src/app/(app)/chatrooms/index.tsx"
   },
   {
+    "key": "mobile.chat.close",
+    "english": "Close",
+    "context": "mobile:src/features/chat/components/CrisisHelpSheet.tsx"
+  },
+  {
     "key": "mobile.chat.closeHelp",
     "english": "Close help",
     "context": "mobile:src/features/chat/components/CrisisHelpSheet.tsx"
@@ -12313,6 +12318,11 @@
     "key": "mobile.chat.filterAll",
     "english": "All",
     "context": "mobile:src/app/(app)/chatrooms/index.tsx"
+  },
+  {
+    "key": "mobile.chat.findHelpline",
+    "english": "Find a helpline",
+    "context": "mobile:src/features/chat/components/CrisisHelpSheet.tsx"
   },
   {
     "key": "mobile.chat.findYourPeople",
@@ -13053,6 +13063,21 @@
     "key": "mobile.chat.stepWater",
     "english": "Sip some water. Loosen your shoulders and jaw.",
     "context": "mobile:src/features/chat/components/CrisisHelpSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.supportCourage",
+    "english": "Reaching out takes courage. If today is heavy, you don't have to carry it by yourself.",
+    "context": "mobile:src/features/chat/components/CrisisHelpSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.supportHint",
+    "english": "Free, private help is here.",
+    "context": "mobile:src/features/chat/components/SupportCard.tsx"
+  },
+  {
+    "key": "mobile.chat.supportTitle",
+    "english": "Having a hard day?",
+    "context": "mobile:src/features/chat/components/SupportCard.tsx"
   },
   {
     "key": "mobile.chat.talkItThrough",
@@ -13817,6 +13842,11 @@
   {
     "key": "mobile.events.about",
     "english": "About this event",
+    "context": "mobile:src/app/(app)/events/[slug].tsx"
+  },
+  {
+    "key": "mobile.events.addToCalendar",
+    "english": "Add to calendar",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
   },
   {
@@ -22305,6 +22335,11 @@
     "context": "mobile:src/app/(app)/post/[id].tsx"
   },
   {
+    "key": "mobile.post.loadingSettings",
+    "english": "Loading your settings…",
+    "context": "mobile:src/app/(app)/gratitude/new.tsx (+1)"
+  },
+  {
     "key": "mobile.post.maxPhotos",
     "english": "Up to {max} photos per post.",
     "context": "mobile:src/app/(app)/post/new.tsx"
@@ -24935,6 +24970,16 @@
     "context": "mobile:src/ui/StateViews.tsx"
   },
   {
+    "key": "mobile.ui.crashMessage",
+    "english": "This page ran into a problem. Trying again usually fixes it.",
+    "context": "mobile:src/ui/CrashView.tsx"
+  },
+  {
+    "key": "mobile.ui.crashTitle",
+    "english": "Something went wrong",
+    "context": "mobile:src/ui/CrashView.tsx"
+  },
+  {
     "key": "mobile.ui.dtClear",
     "english": "Clear",
     "context": "mobile:src/ui/DateTimeField.tsx"
@@ -25037,7 +25082,7 @@
   {
     "key": "mobile.ui.goBack",
     "english": "Go back",
-    "context": "mobile:src/ui/Page.tsx (+1)"
+    "context": "mobile:src/ui/CrashView.tsx (+2)"
   },
   {
     "key": "mobile.ui.iconBadgeA11y",
@@ -25063,6 +25108,11 @@
     "key": "mobile.ui.none",
     "english": "None",
     "context": "mobile:src/ui/SelectField.tsx"
+  },
+  {
+    "key": "mobile.ui.offline",
+    "english": "You're offline. Check your connection.",
+    "context": "mobile:src/ui/OfflineBar.tsx"
   },
   {
     "key": "mobile.ui.optional",
@@ -25127,6 +25177,6 @@
   {
     "key": "mobile.ui.tryAgain",
     "english": "Try again",
-    "context": "mobile:src/ui/StateViews.tsx"
+    "context": "mobile:src/ui/CrashView.tsx (+1)"
   }
 ]

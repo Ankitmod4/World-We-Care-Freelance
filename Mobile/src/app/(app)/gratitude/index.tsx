@@ -8,6 +8,7 @@ import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient } from "@tanstack/react-query";
+import { SupportCard } from "@/features/chat/components/SupportCard";
 import { CategoryFilter } from "@/features/content";
 import { GratitudeCard } from "@/features/feed/components/GratitudeCard";
 import { feedKeys, useGratitude, useGratitudeTiles } from "@/features/feed/hooks/use-feed";
@@ -107,7 +108,12 @@ export default function GratitudeWallScreen() {
       subtitle={t("mobile.gratitude.subtitle", "Little thank-yous from the community.")}
       action={{ label: t("mobile.gratitude.share", "Share"), icon: "add", onPress: openComposer }}
       controls={<CategoryFilter options={options} value={category} onChange={setCategory} />}
-      intro={<ComposerPrompt />}
+      intro={
+        <View style={{ gap: spacing.md }}>
+          <ComposerPrompt />
+          <SupportCard />
+        </View>
+      }
       data={list.items}
       keyExtractor={(g) => g.id}
       renderItem={({ item }) => <GratitudeCard item={item} onPress={() => open(item)} />}

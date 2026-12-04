@@ -12,9 +12,13 @@ import { useSession } from "@/features/auth";
 import { queryClient, setNeedsVerificationHandler } from "@/lib/api";
 import { AppProviders } from "@/providers/AppProviders";
 import { useTheme } from "@/theme";
-import { pageTransition } from "@/ui";
+import { AppCrash, pageTransition, ScreenCrash } from "@/ui";
 
 void SplashScreen.preventAutoHideAsync();
+
+/** An unexpected error replaces only the screen it happened on, or the whole app if the frame itself broke. */
+export const unstable_settings = { screenErrorBoundary: ScreenCrash };
+export { AppCrash as ErrorBoundary };
 
 /**
  * Any API call answering 403 `needsVerification` (platform.md § D) while

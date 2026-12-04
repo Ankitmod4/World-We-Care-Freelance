@@ -6,7 +6,7 @@ import * as SystemUI from "expo-system-ui";
 import { bindAppFocus, queryClient } from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
 import { palettes, useColorSchemeResolved } from "@/theme";
-import { PromptHost, ToastHost, WebGlobalStyles } from "@/ui";
+import { OfflineFrame, PromptHost, ToastHost, WebGlobalStyles } from "@/ui";
 
 /** Every app-wide provider, in one place. The root layout wraps everything in this. */
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -25,8 +25,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <WebGlobalStyles />
         <I18nProvider>
-          {children}
-          <ToastHost />
+          <OfflineFrame>
+            {children}
+            <ToastHost />
+          </OfflineFrame>
           <PromptHost />
         </I18nProvider>
       </QueryClientProvider>

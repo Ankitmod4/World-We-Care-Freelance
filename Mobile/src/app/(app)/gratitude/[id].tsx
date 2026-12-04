@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { SupportCard } from "@/features/chat/components/SupportCard";
 import { CommentThread, type ThreadComment } from "@/features/content";
 import { gratitudeApi } from "@/features/feed/api/feed-api";
 import { GratitudeCard, patchGratitudeEntry } from "@/features/feed/components/GratitudeCard";
@@ -92,6 +93,7 @@ export default function GratitudeDetailScreen() {
       }}
     >
       <GratitudeCard item={item} full onDeleted={goBack} />
+      <SupportCard />
 
       {approved ? (
         <CommentThread

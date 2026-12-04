@@ -16,6 +16,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/features/auth";
+import { SupportCard } from "@/features/chat/components/SupportCard";
 import { DISCOVERY_STRIPS, DiscoveryStrip, PostCard, useFeed, type DiscoveryStripKind } from "@/features/feed";
 import { CountryFilter } from "@/features/feed/components/CountryFilter";
 import { ReflectionCard } from "@/features/journal";
@@ -264,6 +265,7 @@ export default function FeedScreen() {
               <ReflectionCard />
               <ComposerPrompt />
               <GratitudeTile />
+              <SupportCard />
             </View>
           </View>
         }

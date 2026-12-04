@@ -12,6 +12,7 @@ import { ImageField } from "@/features/admin";
 import { gratitudeApi } from "@/features/feed/api/feed-api";
 import { GratitudeVideoField } from "@/features/feed/components/GratitudeVideoField";
 import { feedKeys, useGratitudeCategories } from "@/features/feed/hooks/use-feed";
+import { useAnonymousSwitch } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -37,7 +38,7 @@ export default function NewGratitudeScreen() {
   const [videoId, setVideoId] = useState<string | null>(null);
   const [videoBusy, setVideoBusy] = useState(false);
   const [videoKey, setVideoKey] = useState(0);
-  const [anonymous, setAnonymous] = useState(false);
+  const { anonymous, setAnonymous, changed: anonChanged, isPending: anonPending } = useAnonymousSwitch();
   const [serverError, setServerError] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const sharedRef = useRef(false);
@@ -45,7 +46,7 @@ export default function NewGratitudeScreen() {
   const trimmed = body.trim();
   const categories = cats.data ?? [];
   const needsCategory = categories.length > 0;
-  const dirty = !!(body || categoryId || imageUrl || videoId || videoBusy || anonymous);
+  const dirty = !!(body || categoryId || imageUrl || videoId || videoBusy || anonChanged);
 
   const blocker = cats.isPending
     ? t("mobile.gratitude.loadingCategories", "Loading categories…")
@@ -57,7 +58,9 @@ export default function NewGratitudeScreen() {
           ? t("mobile.gratitude.needCategory", "Choose a category before sharing.")
           : videoBusy
             ? t("mobile.post.videoProcessing", "Your video is still processing — wait for it to finish.")
-            : null;
+            : anonPending
+              ? t("mobile.post.loadingSettings", "Loading your settings…")
+              : null;
 
   // Swipe-back, the Android back button and the header back all ask first.
   const disablePrevention = usePreventRemove(dirty && !shared, ({ repeat }) => {

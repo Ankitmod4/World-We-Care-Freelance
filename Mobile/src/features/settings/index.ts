@@ -32,6 +32,20 @@ export function useSettings() {
   return useQuery({ queryKey: queryKeys.settings.all, queryFn: settingsApi.get });
 }
 
+/** The anonymous switch on a new post: starts at the member's saved default until they touch it. */
+export function useAnonymousSwitch() {
+  const settings = useSettings();
+  const byDefault = settings.data?.settings.anonymousByDefault ?? false;
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  return {
+    anonymous: chosen ?? byDefault,
+    setAnonymous: setChosen,
+    changed: chosen !== null && chosen !== byDefault,
+    /** Posting before the default is known could show the name of someone who wants it hidden. */
+    isPending: chosen === null && settings.isPending,
+  };
+}
+
 function useInvalidateSettings() {
   const qc = useQueryClient();
   return () => void qc.invalidateQueries({ queryKey: queryKeys.settings.all });

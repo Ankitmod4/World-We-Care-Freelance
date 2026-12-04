@@ -61,6 +61,8 @@ function Essential({ icon, value, sub, children }: { icon: IconName; value: stri
   );
 }
 
+const calendarStamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
+
 /** Capacity bar: green under 70 %, amber to 90 %, red above (Design.md §11). */
 function CapacityBar({ count, capacity }: { count: number; capacity: number }) {
   const t = useT();
@@ -143,6 +145,17 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
   };
   const openMaps = () => {
     void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`);
+  };
+  // Same Google Calendar link as the website. The join link is only for people who are going.
+  const addToCalendar = () => {
+    const start = Date.parse(e.startsAt);
+    const end = e.endsAt ? Date.parse(e.endsAt) : start + 2 * 60 * 60 * 1000;
+    const where = e.isOnline ? ((rsvp.on && e.joinUrl) || t("mobile.events.online", "Online")) : address;
+    void Linking.openURL(
+      `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}` +
+        `&dates=${calendarStamp(start)}/${calendarStamp(end)}` +
+        `&details=${encodeURIComponent([e.summary, url].filter(Boolean).join("\n\n"))}&location=${encodeURIComponent(where)}`,
+    );
   };
   const joinOnline = () => {
     if (e.joinUrl) void WebBrowser.openBrowserAsync(e.joinUrl);
@@ -239,7 +252,13 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       ) : null}
 
       <Card padding={spacing.lg} style={{ gap: spacing.lg }}>
-        <Essential icon="schedule" value={eventWhen(e.startsAt, e.timezone, e.endsAt)} sub={t("mobile.events.timesIn", "Times in {zone}", { zone: zoneLabel(e.timezone, e.startsAt) })} />
+        <Essential icon="schedule" value={eventWhen(e.startsAt, e.timezone, e.endsAt)} sub={t("mobile.events.timesIn", "Times in {zone}", { zone: zoneLabel(e.timezone, e.startsAt) })}>
+          {cancelled || past ? null : (
+            <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
+              <Button title={t("mobile.events.addToCalendar", "Add to calendar")} icon="event" size="sm" variant="tonal" color={a.color} textColor={a.text} onPress={addToCalendar} />
+            </View>
+          )}
+        </Essential>
         {e.isOnline ? (
           <Essential
             icon="videocam"

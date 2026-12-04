@@ -1,6 +1,7 @@
 /**
  * "I need help now" result: a big calm card with the hotline, call / text
  * buttons, the emergency note, who was alerted and a few grounding steps.
+ * Outside a chat room (no `onRetry`) nobody is alerted, so that part is left out.
  * The hotline from the server is US-only, so a local-resources line is always shown.
  */
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, View } from "react-native";
@@ -20,9 +21,9 @@ const STEPS = [
 export interface CrisisHelpSheetProps {
   visible: boolean;
   /** null while the alert is being sent. */
-  result: M.ChatPanicResponse | null;
-  error: string | null;
-  onRetry: () => void;
+  result?: M.ChatPanicResponse | null;
+  error?: string | null;
+  onRetry?: () => void;
   onClose: () => void;
 }
 
@@ -40,6 +41,7 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
   const t = useT();
   const a = useArea("chat");
   const insets = useSafeAreaInsets();
+  const inRoom = !!onRetry;
   const hotline = result?.hotline;
   const n = result?.moderatorsAlerted ?? 0;
   const us = hotline?.region === "US";
@@ -54,7 +56,9 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
             <AppText variant="page" accessibilityRole="header">
               {t("mobile.chat.notAlone", "You're not alone")}
             </AppText>
-            {result ? (
+            {!inRoom ? (
+              <AppText tone="muted">{t("mobile.chat.supportCourage", "Reaching out takes courage. If today is heavy, you don't have to carry it by yourself.")}</AppText>
+            ) : result ? (
               <AppText tone="muted" accessibilityLiveRegion="polite">
                 {n > 0
                   ? t.plural("mobile.chat.moderatorsAlerted", n, {
@@ -98,6 +102,7 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
             <AppText variant="caption" tone="muted">
               {t("mobile.chat.outsideUs", "Outside the US? Call your local emergency number, or find a free helpline in your country at findahelpline.com.")}
             </AppText>
+            <Button title={t("mobile.chat.findHelpline", "Find a helpline")} icon="public" variant="ghost" size="sm" color={a.text} onPress={() => void open("https://findahelpline.com")} />
           </View>
 
           <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(status.fill.danger, "14") }}>
@@ -111,7 +116,7 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
             <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
               {t("mobile.chat.rightNowGently", "Right now, gently")}
             </AppText>
-            {STEPS.map((s) => (
+            {(inRoom ? STEPS : STEPS.slice(0, -1)).map((s) => (
               <View key={s.emoji} style={{ flexDirection: "row", gap: spacing.md, alignItems: "flex-start" }}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: alpha(a.color, "1F"), alignItems: "center", justifyContent: "center" }}>
                   <Emoji size={18}>{s.emoji}</Emoji>
@@ -121,8 +126,8 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
             ))}
           </View>
 
-          {error ? <Button title={t("mobile.chat.tryAlertingAgain", "Try alerting again")} variant="secondary" color={a.color} onPress={onRetry} /> : null}
-          <Button title={t("mobile.chat.stayingInRoom", "I'm staying in the room")} variant="ghost" color={a.text} onPress={onClose} />
+          {error && onRetry ? <Button title={t("mobile.chat.tryAlertingAgain", "Try alerting again")} variant="secondary" color={a.color} onPress={onRetry} /> : null}
+          <Button title={inRoom ? t("mobile.chat.stayingInRoom", "I'm staying in the room") : t("mobile.chat.close", "Close")} variant="ghost" color={a.text} onPress={onClose} />
         </ScrollView>
       </View>
     </Modal>

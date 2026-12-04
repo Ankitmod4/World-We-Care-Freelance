@@ -6,5 +6,6 @@ export { MessageBubble, type MessageBubbleProps } from "./components/MessageBubb
 export { MessageActionSheet, type MessageAction, type MessageActionSheetProps } from "./components/MessageActionSheet";
 export { Composer, type ComposerProps } from "./components/Composer";
 export { CrisisHelpSheet, type CrisisHelpSheetProps } from "./components/CrisisHelpSheet";
+export { SupportCard } from "./components/SupportCard";
 export { PinnedBar } from "./components/PinnedBar";
 export { RoomRulesSheet } from "./components/RoomRulesSheet";

@@ -14,6 +14,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CountryPicker, useSession } from "@/features/auth";
 import { feedApi } from "@/features/feed";
 import { checkVideoLimits, isUploadAborted, pickImage, pickMemberVideo, uploadImage, uploadMemberVideo, videoApi, waitForMemberVideo } from "@/features/media";
+import { useAnonymousSwitch } from "@/features/settings";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -67,7 +68,7 @@ export default function NewPostScreen() {
   const inputRef = useRef<TextInputInstance>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [video, setVideo] = useState<VideoState>({ phase: "idle" });
-  const [anon, setAnon] = useState(false);
+  const { anonymous: anon, setAnonymous: setAnon, isPending: anonPending } = useAnonymousSwitch();
   const [countryId, setCountryId] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -105,7 +106,9 @@ export default function NewPostScreen() {
               ? t("mobile.post.videoProcessing", "Your video is still processing — wait for it to finish.")
               : video.phase === "failed"
                 ? t("mobile.post.videoFailedBlocker", "Remove the video that didn't work to continue.")
-                : null;
+                : anonPending
+                  ? t("mobile.post.loadingSettings", "Loading your settings…")
+                  : null;
   const dirty = !!trimmed || hasMedia;
 
   const disablePrevention = usePreventRemove(dirty && !posted.current, ({ repeat }) => {
