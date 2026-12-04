@@ -88,7 +88,7 @@ export function BlockedNotice() {
           {t("mobile.messages.blockedTitle", "You can't message this member.")}
         </AppText>
         <AppText variant="caption" tone="muted" align="center">
-          {t("mobile.messages.blockedBody", "One of you has blocked the other. Earlier messages stay here.")}
+          {t("mobile.messages.earlierMessagesStay", "Earlier messages stay here.")}
         </AppText>
       </View>
     </View>

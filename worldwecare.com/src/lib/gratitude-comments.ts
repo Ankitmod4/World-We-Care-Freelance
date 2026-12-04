@@ -28,7 +28,7 @@
  */
 
 import { prisma } from "./db";
-import { getBlockedIds } from "./blocks";
+import { getHiddenIds, isBlockedBy } from "./blocks";
 import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
@@ -58,7 +58,7 @@ export async function listGratitudeComments(
 ): Promise<GratitudeCommentItem[]> {
   // Blocking somebody has to silence them everywhere, or it reads as
   // having quietly stopped working.
-  const blockedIds = viewerId ? await getBlockedIds(viewerId) : [];
+  const blockedIds = viewerId ? await getHiddenIds(viewerId) : [];
 
   const rows = await prisma.gratitudeComment.findMany({
     where: {
@@ -135,7 +135,7 @@ export async function addGratitudeComment(input: {
     where: { id: input.entryId, status: "APPROVED" },
     select: { id: true, authorId: true, isAnonymous: true },
   });
-  if (!entry) throw new Error("This entry isn't available.");
+  if (!entry || (await isBlockedBy(entry.authorId, input.userId))) throw new Error("This entry isn't available.");
 
   // Rules 1 and 2, together.
   let parentId: string | null = null;

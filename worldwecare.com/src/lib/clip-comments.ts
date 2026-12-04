@@ -20,7 +20,7 @@
  */
 
 import { prisma } from "./db";
-import { getBlockedIds } from "./blocks";
+import { getHiddenIds } from "./blocks";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 
@@ -57,7 +57,7 @@ export async function listClipComments(
      it, blocking somebody silenced them on the wall but they carried
      on appearing under every article and clip — which reads as the
      block having quietly stopped working. */
-  const blockedIds = viewerId ? await getBlockedIds(viewerId) : [];
+  const blockedIds = viewerId ? await getHiddenIds(viewerId) : [];
 
   const rows = await prisma.clipComment.findMany({
     where: {

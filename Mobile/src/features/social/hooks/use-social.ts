@@ -1,6 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/api";
 import { useSession } from "@/features/auth";
+import { errorMessage, queryKeys } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { confirmAction } from "@/lib/utils/confirm";
+import { toast } from "@/ui";
 import { socialApi } from "../api/social-api";
 
 export function useFollowers(id: string) {
@@ -63,11 +66,39 @@ export function useBlock() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ userId, block }: { userId: string; block: boolean }) => socialApi.block(userId, block),
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.social.all });
-      void qc.invalidateQueries({ queryKey: queryKeys.settings.all });
-      void qc.invalidateQueries({ queryKey: ["profile"] });
-      void qc.invalidateQueries({ queryKey: queryKeys.feed.all });
-    },
+    // Their posts, comments, notes and messages can be on any page.
+    onSettled: () => void qc.invalidateQueries(),
   });
+}
+
+/** Asks first, then blocks or unblocks. Resolves true when it was done. */
+export function useConfirmBlock() {
+  const block = useBlock();
+  const t = useT();
+  const confirmBlock = async (userId: string, name: string, blocking = true) => {
+    const ok = await confirmAction(
+      blocking
+        ? {
+            title: t("mobile.social.blockConfirmTitle", "Block {name}?", { name }),
+            message: t("mobile.social.blockConfirmMessage", "You won't see each other's posts or messages, and any follows between you are removed."),
+            confirmText: t("mobile.social.block", "Block"),
+            destructive: true,
+          }
+        : {
+            title: t("mobile.social.unblockConfirmTitle", "Unblock {name}?", { name }),
+            message: t("mobile.social.unblockConfirmMessage", "Follows aren't restored — you can follow again yourself."),
+            confirmText: t("mobile.social.unblock", "Unblock"),
+          },
+    );
+    if (!ok) return false;
+    try {
+      await block.mutateAsync({ userId, block: blocking });
+    } catch (e) {
+      toast(errorMessage(e), "error");
+      return false;
+    }
+    toast(blocking ? t("mobile.social.blockedToast", "{name} is blocked.", { name }) : t("mobile.social.unblockedToast", "{name} is unblocked.", { name }), "success");
+    return true;
+  };
+  return { confirmBlock, isPending: block.isPending };
 }

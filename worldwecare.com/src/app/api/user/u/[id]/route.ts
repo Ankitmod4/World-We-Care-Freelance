@@ -32,7 +32,7 @@ export async function GET(
   const isSelf = id === auth.id;
 
   const [profile, following, followsYou, blockRow, streaks, badges] = await Promise.all([
-    getPublicProfile(id),
+    getPublicProfile(id, auth.id),
     isSelf ? Promise.resolve(false) : isFollowing(auth.id, id),
     isSelf ? Promise.resolve(false) : isFollowing(id, auth.id),
     isSelf

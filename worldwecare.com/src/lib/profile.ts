@@ -6,6 +6,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
+import { isBlockedBy } from "./blocks";
 import { getFollowCounts } from "./follows";
 
 export interface MyProfile {
@@ -109,7 +110,9 @@ export interface PublicProfile {
   followingCount: number;
 }
 
-export async function getPublicProfile(userId: string): Promise<PublicProfile | null> {
+/** Null when the member doesn't exist, is banned, or has blocked the viewer. */
+export async function getPublicProfile(userId: string, viewerId: string | null): Promise<PublicProfile | null> {
+  if (await isBlockedBy(userId, viewerId)) return null;
   const u = await prisma.user.findUnique({
     where: { id: userId },
     select: {

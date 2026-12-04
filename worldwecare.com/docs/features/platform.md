@@ -99,7 +99,6 @@ Sources: `package.json` scripts, `prisma/*.ts`, `prisma/*.sql`, `scripts/*.ts`, 
 | 14 | `db:seed-events` | `tsx prisma/seed-events.ts` | demo only | ⚠️ yes | upserts seeded events by slug (overwrites edits) |
 | 15 | `db:seed-library` | `tsx prisma/seed-library.ts` | demo only | ⚠️ yes | upserts themes/clips (overwrites seeded clip edits) |
 | 16 | `db:backfill-posters` | `tsx prisma/backfill-posters.ts` | one-off repair | no | fills missing video posterUrl in clips/posts; no dry-run flag (writes immediately) |
-| 17 | `media:refs` | `tsx scripts/check-media-refs.ts` | CI/manual | no | none |
 | 18 | `media:sweep` | `tsx prisma/sweep-media.ts` | manual (dry run) | no | none |
 | 19 | `media:sweep:apply` | `tsx prisma/sweep-media.ts --apply [--hours=N]` | manual/periodic (no cron defined) | ⚠️ yes | deletes unreferenced uploads older than grace (24h default) - mobile must attach uploaded media promptly |
 | 20 | `db:seed-campaigns` | `tsx prisma/seed-campaigns.ts` | demo only | no | sample campaigns |
@@ -264,7 +263,7 @@ No notifications are sent for confession moderation, confession comments, articl
 | Type | Created by | Title / message → actionUrl |
 |---|---|---|
 | `USER_SIGNED_UP` | `src/app/api/user/auth/signup/route.ts` | "<name> joined" / email → `/admin/users/<id>` |
-| `POST_REPORTED` | `src/lib/posts-user.ts` (post/comment report); `chat-user.ts#reportMessage` | "Post reported (<reason>)", "Comment reported (…)", "Chat message reported" → `/admin/posts/reports` or `/admin/chatrooms` |
+| `POST_REPORTED` | `src/lib/posts-user.ts` (post/comment report); `chat-user.ts#reportMessage`, `#panicAlert` | "Post reported (<reason>)", "Comment reported (…)", "Chat message reported", "URGENT: crisis alert in <room>" → `/admin/posts/reports` or `/admin/chatrooms` |
 | `EVENT_PENDING` | `events.ts#submitEvent` | "An event is waiting for review" → `/admin/events?status=PENDING` |
 | `PLACE_PENDING` | `places-admin.ts#submitPlace` | "A place is waiting for review" |
 | `PLACE_REPORTED` | `src/lib/place-reports.ts` | "A place was reported" → `/admin/places?reports=1` |
@@ -306,7 +305,7 @@ Source: `src/lib/video-upload.ts`, `src/lib/video.ts`, `src/lib/video-status.ts`
 
 ### G.4 Deletion rules
 - `deleteMediaByUrls(urls, { ownerId | allowAnyOwner })` (`src/lib/media.ts`) only deletes files that have an `UploadedFile` row, and only when the owner matches, unless an admin purge sets `allowAnyOwner`. A URL with no row is never deleted. Deleting an image also deletes its `-thumb`.
-- Orphans (files nothing references, older than a 24 h grace period) are removed only by `media:sweep --apply` or the admin Media cleanup page. `scripts/check-media-refs.ts` checks that every upload column is covered.
+- Orphans (files nothing references, older than a 24 h grace period) are removed only by `media:sweep --apply` or the admin Media cleanup page. A file mentioned anywhere in the database counts as referenced.
 
 ---
 

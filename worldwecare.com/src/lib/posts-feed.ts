@@ -14,6 +14,7 @@ import { type ReactionType } from "./reactions";
 import { REACTION_VERB, reactionOutcome } from "./reaction-toggle";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
+import { getHiddenIds, isBlockedBy } from "./blocks";
 import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
 
@@ -285,7 +286,10 @@ export async function listFeed(opts: FeedOptions): Promise<FeedPage> {
 
   if (opts.countryId) where.countryId = opts.countryId;
   if (opts.authorId) where.authorId = opts.authorId;
-  else if (opts.blockedIds && opts.blockedIds.length) where.authorId = { notIn: opts.blockedIds };
+  else if (opts.blockedIds?.length) {
+    // `notIn` alone would also drop posts whose author is gone.
+    where.AND.push({ OR: [{ authorId: null }, { authorId: { notIn: opts.blockedIds } }] });
+  }
   if (opts.excludeAnonymous) where.isAnonymous = false;
 
   // Cursor: rows strictly older than (createdAt, id).
@@ -345,7 +349,7 @@ export async function getPost(
     where: { id: postId },
     include: { country: { select: { name: true, code: true } } },
   });
-  if (!p || p.status !== "PUBLISHED") return null;
+  if (!p || p.status !== "PUBLISHED" || (await isBlockedBy(p.authorId, viewerId))) return null;
 
   let liked = false;
   let saved = false;
@@ -386,7 +390,11 @@ export async function listSaved(opts: {
 
   const where: Prisma.PostSaveWhereInput = {
     userId: opts.viewerId,
-    post: { status: "PUBLISHED" },
+    post: {
+      status: "PUBLISHED",
+      // `notIn` alone would also drop posts whose author is gone.
+      OR: [{ authorId: null }, { authorId: { notIn: await getHiddenIds(opts.viewerId) } }],
+    },
   };
 
   const cursor = opts.cursor ? decodeCursor(opts.cursor) : null;
@@ -501,7 +509,7 @@ export async function toggleLike(
     where: { id: postId },
     select: { status: true, authorId: true, body: true },
   });
-  if (!post) throw new Error("Post not found");
+  if (!post || (await isBlockedBy(post.authorId, userId))) throw new Error("Post not found");
   if (post.status !== "PUBLISHED") throw new Error("Post not available");
 
   const [, updated] = await prisma.$transaction([

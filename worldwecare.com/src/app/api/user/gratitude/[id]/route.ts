@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { deleteGratitude, getGratitudeEntry } from "@/lib/gratitude";
-import { getBlockedIds } from "@/lib/blocks";
+import { getHiddenIds } from "@/lib/blocks";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
-  const entry = await getGratitudeEntry(id, auth.id, await getBlockedIds(auth.id));
+  const entry = await getGratitudeEntry(id, auth.id, await getHiddenIds(auth.id));
   if (!entry) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ entry });
 }

@@ -214,7 +214,9 @@ export async function getEventBySlug(slug: string, viewerId?: string | null) {
       : null,
   ]);
 
-  return { ...event, going: !!going, room };
+  // The join link is for people who are going (and the host).
+  const joinUrl = going || (viewerId && event.hostUserId === viewerId) ? event.joinUrl : null;
+  return { ...event, joinUrl, going: !!going, room };
 }
 
 export async function listAttendees(eventId: string, take = 30) {

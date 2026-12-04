@@ -17,10 +17,9 @@
  * DRY RUN BY DEFAULT. It prints what it would delete and exits. Pass
  * --apply to actually remove anything.
  *
- * That default is deliberate. Deciding a file is unreferenced means
- * checking every table that can hold an upload URL — see
- * `collectReferencedUrls` in src/lib/media.ts. Miss one and this
- * deletes live files. So: read the list first, then apply.
+ * A file is kept if its URL appears anywhere in the database — see
+ * `collectReferencedUrls` in src/lib/media.ts. Deleting can't be
+ * undone, so read the list first, then apply.
  * ────────────────────────────────────────────────────────────────
  *
  * A grace period (default 24h) protects an upload that is mid-flow —

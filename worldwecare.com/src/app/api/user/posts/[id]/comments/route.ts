@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { createComment, listComments } from "@/lib/comments";
-import { getBlockedIds } from "@/lib/blocks";
+import { getHiddenIds } from "@/lib/blocks";
 
 export async function GET(
   request: NextRequest,
@@ -28,7 +28,7 @@ export async function GET(
     viewerId: viewer?.id ?? null,
     cursor: cursor || null,
     limit,
-    blockedIds: viewer ? await getBlockedIds(viewer.id) : [],
+    blockedIds: viewer ? await getHiddenIds(viewer.id) : [],
   });
   return NextResponse.json(page);
 }

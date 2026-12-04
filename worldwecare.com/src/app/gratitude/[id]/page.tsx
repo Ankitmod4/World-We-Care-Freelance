@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/user-auth";
-import { getBlockedIds } from "@/lib/blocks";
+import { getHiddenIds } from "@/lib/blocks";
 import { getGratitudeEntry } from "@/lib/gratitude";
 import { GratitudeDetailClient } from "@/components/site/gratitude-detail-client";
 import { getT } from "@/lib/i18n";
@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const viewer = await getCurrentUser();
   if (!viewer) redirect(`/login?next=/gratitude/${id}`);
 
-  const blocked = await getBlockedIds(viewer.id);
+  const blocked = await getHiddenIds(viewer.id);
   const item = await getGratitudeEntry(id, viewer.id, blocked);
   // Not found and not-allowed-to-see are the same answer on purpose:
   // a 403 would confirm the thing exists.

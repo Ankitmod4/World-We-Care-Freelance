@@ -2038,12 +2038,7 @@ model Article {
   /// NOT THE SAME THING AS THE INLINE IMAGES IN `body`. Those are part
   /// of the writing and sit where the author put them; this is a set
   /// at the end, for the photographs that go with a piece rather than
-  /// inside it. Both are swept from different places, which is why the
-  /// warning below matters.
-  ///
-  /// EVERY URL IN HERE MUST BE REACHABLE FROM `collectReferencedUrls`
-  /// in src/lib/media.ts, or the media sweeper will decide these files
-  /// are orphans and offer to delete them.
+  /// inside it.
   photos Json?
   // Optional YouTube / Vimeo URL rendered as an embed in the reader.
   videoUrl String?
@@ -2659,10 +2654,6 @@ model Campaign {
   /// same meaning as Event.photos and Petition.photos — the FIRST
   /// photo the creator picks becomes coverUrl and the rest land here,
   /// so the card has something to show and the page has a gallery.
-  ///
-  /// EVERY URL IN HERE MUST BE REACHABLE FROM `collectReferencedUrls`
-  /// in src/lib/media.ts, or the media sweeper will decide these files
-  /// are orphans and offer to delete them.
   photos Json?
 
   emoji        String? @db.VarChar(8)
@@ -2839,10 +2830,6 @@ model Place {
   /// same meaning as Event.photos and Petition.photos — the FIRST
   /// photo the creator picks becomes coverUrl and the rest land here,
   /// so the card has something to show and the page has a gallery.
-  ///
-  /// EVERY URL IN HERE MUST BE REACHABLE FROM `collectReferencedUrls`
-  /// in src/lib/media.ts, or the media sweeper will decide these files
-  /// are orphans and offer to delete them.
   photos Json?
 
   /// Local shops that donate get a badge rather than a separate type.

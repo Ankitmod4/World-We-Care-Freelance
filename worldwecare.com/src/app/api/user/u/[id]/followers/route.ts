@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listFollowers } from "@/lib/follows";
+import { getHiddenIds, isBlockedBy } from "@/lib/blocks";
 import { prisma } from "@/lib/db";
 
 export async function GET(
@@ -12,7 +13,8 @@ export async function GET(
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
 
-  const list = await listFollowers(id);
+  const hidden = await getHiddenIds(auth.id);
+  const list = (await isBlockedBy(id, auth.id)) ? [] : (await listFollowers(id)).filter((u) => !hidden.includes(u.id));
   const ids = list.map((u) => u.id);
   const mine = ids.length
     ? await prisma.userFollow.findMany({

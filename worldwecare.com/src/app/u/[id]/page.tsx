@@ -14,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const p = await getPublicProfile(id);
+  const p = await getPublicProfile(id, (await getCurrentUser())?.id ?? null);
   return { title: p ? p.displayName : "Profile" };
 }
 
@@ -31,7 +31,7 @@ export default async function PublicProfilePage({
   // ticked the individual streak — the gate lives in the lib, not here,
   // so a second caller cannot forget half of it.
   const [profile, following, blockedIds, streaks, badges] = await Promise.all([
-    getPublicProfile(id),
+    getPublicProfile(id, viewer.id),
     isFollowing(viewer.id, id),
     getBlockedIds(viewer.id),
     listPublicStreaks(id),

@@ -842,8 +842,8 @@ Total: 51 endpoints (42 route files).
 - **Form fields:** none.
 - **Business rules:**
   - `postCount` counts only PUBLISHED, non-anonymous posts.
-  - Blocking does not hide a profile from its viewer through this API (no block check here).
-  - Block state is one-directional: only `blockedByMe` is returned. Being blocked by the other member is never revealed.
+  - If the member has blocked the viewer, the profile is a plain 404 and their posts, followers and following are empty.
+  - Only `blockedByMe` is returned. Being blocked by the other member is never revealed.
 - **Edge cases / notes for the mobile app:**
   - Use `isFollowing`, `followsYou` and `blockedByMe` from this response. There is no need to download the following or blocks lists.
 - **Status:** ✅ Complete
@@ -890,7 +890,7 @@ Total: 51 endpoints (42 route files).
   - Newest first.
   - At most 200 rows, with **no pagination**.
   - Inactive and banned users are dropped.
-  - Blocked users are **not** filtered out.
+  - Members on either side of a block with the viewer are left out.
 - **Edge cases / notes for the mobile app:**
   - Do the paging on the client if needed.
 - **Status:** ✅ Complete
@@ -1002,7 +1002,7 @@ Total: 51 endpoints (42 route files).
 - **Status:** ✅ Complete
 
 ## Social → Block / unblock
-- **Description:** A one-directional block. If A blocks B, A no longer sees B's posts, comments and messages, B disappears from A's search, directory and suggestions, and follows between them are removed in both directions. A separate endpoint lists who the viewer has blocked.
+- **Description:** If A blocks B, neither sees the other's posts and comments, B can't open A's profile, react to or comment on A's posts, and neither can message the other. Chat rooms hide only B's messages from A. B disappears from A's search, directory and suggestions, and follows between them are removed in both directions. A separate endpoint lists who the viewer has blocked.
 - **Who can use it:** Verified member.
 - **Source files:** `src/app/api/user/block/route.ts`, `src/app/api/user/blocks/route.ts`, `src/lib/blocks.ts`, `src/app/blocked/page.tsx`, `src/components/site/blocked-client.tsx`, `src/components/site/settings-client.tsx`, `src/components/site/public-profile-client.tsx`
 - **User flow:**

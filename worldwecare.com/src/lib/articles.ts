@@ -13,7 +13,7 @@
 import { reactionOutcome, commentReactionResult } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 import { prisma } from "./db";
-import { getBlockedIds } from "./blocks";
+import { getHiddenIds } from "./blocks";
 
 const CARD_SELECT = {
   id: true,
@@ -318,7 +318,7 @@ export async function listArticleComments(articleId: string, viewerId?: string |
      it, blocking somebody silenced them on the wall but they carried
      on appearing under every article and clip — which reads as the
      block having quietly stopped working. */
-  const blockedIds = viewerId ? await getBlockedIds(viewerId) : [];
+  const blockedIds = viewerId ? await getHiddenIds(viewerId) : [];
 
   const comments = await prisma.articleComment.findMany({
     where: {

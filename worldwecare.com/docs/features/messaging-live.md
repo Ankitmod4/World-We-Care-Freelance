@@ -515,7 +515,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Panic / crisis alert
-- **Description:** A "I need help now" button. It alerts the room's moderators through in-app notifications and returns crisis hotline information to show the member.
+- **Description:** A "I need help now" button. It alerts the room's moderators and every admin through in-app notifications and returns crisis hotline information to show the member.
 - **Who can use it:** Any verified member. The route does not check membership.
 - **Source files:** `src/app/api/user/chatrooms/[slug]/panic/route.ts`, `src/lib/chat-user.ts` (`panicAlert`), `src/components/site/chat-room.tsx` (panic UI).
 - **User flow:**
@@ -537,8 +537,9 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Form fields:** none.
 - **Business rules:**
   - Every `ACTIVE` `MODERATOR` of the room except the presser gets an in-app `CRISIS_ALERT`: "Crisis alert in `<room>`", "A member asked for urgent help. Please check in on the room.", `actionUrl /chatrooms/<slug>`.
-  - `moderatorsAlerted` counts all moderators, including the presser if they are a moderator.
-  - No email, no push and no admin notification are sent.
+  - Every active admin gets an admin notification (`POST_REPORTED`, "URGENT: crisis alert in `<room>`") with the member's name, linking to `/admin/chatrooms/<id>`.
+  - `moderatorsAlerted` counts the moderators (never the presser) plus the admins.
+  - No email is sent.
   - There is no rate limit.
 - **Edge cases / notes for the mobile app:** The hotline is **hard-coded to the US**. For other countries, show a local-resources fallback. If `moderatorsAlerted` is 0, still show the hotline prominently. The app shows an "I need help now" bar in SUPPORT and CRISIS rooms (the website shows it in CRISIS rooms), and *Crisis help* is in the ⋯ room menu in every tier.
 - **Status:** ✅ Complete

@@ -267,7 +267,9 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
               rsvp.on
                 ? e.joinUrl
                   ? t("mobile.events.joinLinkReady", "Here's your link — see you there.")
-                  : t("mobile.events.joinLinkMissing", "The host hasn't added a link yet.")
+                  : rsvp.pending || refreshing // the link arrives once the RSVP is saved
+                    ? t("mobile.events.joinLinkLoading", "Getting your link…")
+                    : t("mobile.events.joinLinkMissing", "The host hasn't added a link yet.")
                 : t("mobile.events.rsvpForLink", "RSVP to get the join link.")
             }
           >

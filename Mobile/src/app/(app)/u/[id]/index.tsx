@@ -4,12 +4,11 @@ import { PostCard } from "@/features/feed";
 import { ProfileCard, usePublicPosts, usePublicProfile } from "@/features/profile";
 import { DonateButton } from "@/features/money";
 import { badgeText, streakText } from "@/features/progress";
-import { FollowButton, useBlock } from "@/features/social";
-import { errorMessage, isApiError } from "@/lib/api";
+import { FollowButton, useConfirmBlock } from "@/features/social";
+import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, areas, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Emoji, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SectionHeader, StatTile, StatusPill, toast } from "@/ui";
+import { AppText, Button, Card, Emoji, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SectionHeader, StatTile, StatusPill } from "@/ui";
 
 export default function PublicProfileScreen() {
   const { spacing, radius } = useTheme();
@@ -18,7 +17,7 @@ export default function PublicProfileScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const profile = usePublicProfile(id);
   const posts = usePublicPosts(id);
-  const block = useBlock();
+  const block = useConfirmBlock();
   // Follow / block state comes with the profile (GET /api/user/u/[id]).
   const isFollowing = profile.data?.isFollowing ?? false;
   const isBlocked = profile.data?.blockedByMe ?? false;
@@ -32,30 +31,7 @@ export default function PublicProfileScreen() {
   const notFound = isApiError(profile.error) && profile.error.status === 404;
 
   const toggleBlock = async () => {
-    if (!p) return;
-    const blocking = !isBlocked;
-    const ok = await confirmAction(
-      blocking
-        ? {
-            title: t("mobile.social.blockConfirmTitle", "Block {name}?", { name: p.displayName }),
-            message: t("mobile.social.blockConfirmMessage", "You won't see each other's posts or messages, and any follows between you are removed."),
-            confirmText: t("mobile.social.block", "Block"),
-            destructive: true,
-          }
-        : {
-            title: t("mobile.social.unblockConfirmTitle", "Unblock {name}?", { name: p.displayName }),
-            message: t("mobile.social.unblockConfirmMessage", "Follows aren't restored — you can follow again yourself."),
-            confirmText: t("mobile.social.unblock", "Unblock"),
-          },
-    );
-    if (!ok) return;
-    block.mutate(
-      { userId: p.id, block: blocking },
-      {
-        onSuccess: () => toast(blocking ? t("mobile.social.blockedToast", "{name} is blocked.", { name: p.displayName }) : t("mobile.social.unblockedToast", "{name} is unblocked.", { name: p.displayName }), "success"),
-        onError: (e) => toast(errorMessage(e), "error"),
-      },
-    );
+    if (p) await block.confirmBlock(p.id, p.displayName, !isBlocked);
   };
 
   if (profile.isPending) return <LoadingView />;

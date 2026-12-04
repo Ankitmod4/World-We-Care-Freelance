@@ -973,24 +973,33 @@ export async function modApproveMessage(viewerId: string, messageId: string) {
 
 /* ── crisis panic ────────────────────────────────────────────── */
 
-export async function panicAlert(opts: { viewerId: string; slug: string }) {
+/** Tells the room's moderators and every admin: most rooms have no moderator of their own. */
+export async function panicAlert(opts: { viewerId: string; viewerName: string; slug: string }) {
   const room = await prisma.chatRoom.findUnique({
     where: { slug: opts.slug },
     select: { id: true, name: true, slug: true },
   });
   if (!room) throw new Error("Room not found");
   const mods = await prisma.chatMembership.findMany({
-    where: { roomId: room.id, role: "MODERATOR", status: "ACTIVE" },
+    where: { roomId: room.id, role: "MODERATOR", status: "ACTIVE", userId: { not: opts.viewerId } },
     select: { userId: true },
   });
-  await createManyUserNotifications(
-    mods.map((m) => m.userId).filter((id) => id !== opts.viewerId),
-    {
-      type: "CRISIS_ALERT",
-      title: `Crisis alert in ${room.name}`,
-      body: "A member asked for urgent help. Please check in on the room.",
-      actionUrl: `/chatrooms/${room.slug}`,
-    },
-  );
-  return { moderatorsAlerted: mods.length };
+  const [, admins] = await Promise.all([
+    createManyUserNotifications(
+      mods.map((m) => m.userId),
+      {
+        type: "CRISIS_ALERT",
+        title: `Crisis alert in ${room.name}`,
+        body: "A member asked for urgent help. Please check in on the room.",
+        actionUrl: `/chatrooms/${room.slug}`,
+      },
+    ),
+    createForAllAdmins({
+      type: "POST_REPORTED",
+      title: `URGENT: crisis alert in ${room.name}`,
+      message: `${opts.viewerName} asked for urgent help. Please check in on them now.`,
+      actionUrl: `/admin/chatrooms/${room.id}`,
+    }),
+  ]);
+  return { moderatorsAlerted: mods.length + admins };
 }

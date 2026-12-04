@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { listFeed } from "@/lib/posts-feed";
-import { getBlockedIds } from "@/lib/blocks";
+import { getHiddenIds } from "@/lib/blocks";
 
 export async function GET(request: NextRequest) {
   const viewer = await getCurrentUser();
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   const limit = limitRaw ? Number.parseInt(limitRaw, 10) : undefined;
   const countryId = params.get("countryId") ?? undefined;
 
-  const blockedIds = viewer ? await getBlockedIds(viewer.id) : [];
+  const blockedIds = viewer ? await getHiddenIds(viewer.id) : [];
   const page = await listFeed({
     viewerId: viewer?.id ?? null,
     cursor: cursor || null,

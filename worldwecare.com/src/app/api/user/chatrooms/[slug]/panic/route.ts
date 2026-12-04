@@ -1,4 +1,4 @@
-/** POST /api/user/chatrooms/[slug]/panic — alert room moderators + return help resources. */
+/** POST /api/user/chatrooms/[slug]/panic — alert room moderators and admins + return help resources. */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { panicAlert } from "@/lib/chat-user";
@@ -11,7 +11,7 @@ export async function POST(
   if (auth instanceof NextResponse) return auth;
   const { slug } = await params;
   try {
-    const res = await panicAlert({ viewerId: auth.id, slug });
+    const res = await panicAlert({ viewerId: auth.id, viewerName: auth.displayName, slug });
     return NextResponse.json({
       ok: true,
       moderatorsAlerted: res.moderatorsAlerted,

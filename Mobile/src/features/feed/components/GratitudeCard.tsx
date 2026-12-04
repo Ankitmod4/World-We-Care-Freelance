@@ -15,14 +15,16 @@ import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/r
 import { ActionPill, ReactionButton, VideoPlayer, useOptimisticReaction } from "@/features/content";
 import { gratitudeApi } from "@/features/feed/api/feed-api";
 import { feedKeys, useTranslation } from "@/features/feed/hooks/use-feed";
+import { useConfirmBlock } from "@/features/social";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Chip, Emoji, RichText, StatusPill, toast } from "@/ui";
+import { AppText, Avatar, Button, Chip, Emoji, Icon, RichText, StatusPill, toast } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
+import { ActionSheet } from "./ActionSheet";
 
 /** Lines shown on the wall before "Read more". */
 const CLAMP = 6;
@@ -48,7 +50,7 @@ export interface GratitudeCardProps {
   onPress?: () => void;
   /** Detail page: no line clamp, no "Read more". */
   full?: boolean;
-  /** Called after the author deleted the entry (detail page goes back). */
+  /** Called after the author deleted the entry, or the reader blocked the author (detail page goes back). */
   onDeleted?: () => void;
 }
 
@@ -60,10 +62,13 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
   const t = useT();
   const [deleting, setDeleting] = useState(false);
   const [bodyLines, setBodyLines] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const { confirmBlock } = useConfirmBlock();
 
   const anonymous = item.isAnonymous || !item.authorId;
   const name = anonymous ? t("mobile.gratitude.anonymous", "Anonymous") : item.authorName;
   const approved = item.status === "APPROVED";
+  const canBlock = !anonymous && !item.isOwn;
   const catEmoji = item.category?.emoji ?? a.emoji;
 
   const ref = useMemo<F.FeedContentRef>(() => ({ kind: "gratitude", id: item.id, field: "body" }), [item.id]);
@@ -100,6 +105,10 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
     } finally {
       setDeleting(false);
     }
+  };
+
+  const blockAuthor = async () => {
+    if (item.authorId && (await confirmBlock(item.authorId, name))) onDeleted?.();
   };
 
   const openAuthor = () => {
@@ -165,7 +174,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         style={{ padding: spacing.md, gap: spacing.md }}
       >
         {/* decorative corner emoji */}
-        <Emoji size={44} style={{ position: "absolute", top: -6, right: spacing.sm, opacity: 0.16 }}>
+        <Emoji size={44} style={{ position: "absolute", top: -6, right: canBlock ? 56 : spacing.sm, opacity: 0.16 }}>
           {catEmoji}
         </Emoji>
 
@@ -193,6 +202,17 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
               </AppText>
             </View>
           </Pressable>
+          {canBlock ? (
+            <Pressable
+              onPress={() => setMenu(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("mobile.feed.postMoreOptions", "More options for this post")}
+              hitSlop={6}
+              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surfaceHover : "transparent" })}
+            >
+              <Icon name="more-horiz" size={22} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
 
         {/* category + status */}
@@ -268,6 +288,12 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
           ) : null}
         </View>
       </LinearGradient>
+      <ActionSheet
+        visible={menu}
+        title={t("mobile.gratitude.detailTitle", "Gratitude")}
+        onClose={() => setMenu(false)}
+        actions={[{ label: t("mobile.chat.blockAuthor", "Block {name}", { name }), hint: t("mobile.feed.blockHint", "You won't see each other's posts"), icon: "block", destructive: true, onPress: () => void blockAuthor() }]}
+      />
     </View>
   );
 });

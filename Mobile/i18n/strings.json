@@ -12122,7 +12122,7 @@
   {
     "key": "mobile.chat.blockAuthor",
     "english": "Block {name}",
-    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+2)"
   },
   {
     "key": "mobile.chat.blockAuthorHint",
@@ -14220,6 +14220,11 @@
     "context": "mobile:src/app/(app)/events/new.tsx"
   },
   {
+    "key": "mobile.events.joinLinkLoading",
+    "english": "Getting your link…",
+    "context": "mobile:src/app/(app)/events/[slug].tsx"
+  },
+  {
     "key": "mobile.events.joinLinkMissing",
     "english": "The host hasn't added a link yet.",
     "context": "mobile:src/app/(app)/events/[slug].tsx"
@@ -14705,6 +14710,11 @@
     "context": "mobile:src/features/feed/components/PostCard.tsx (+1)"
   },
   {
+    "key": "mobile.feed.blockHint",
+    "english": "You won't see each other's posts",
+    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+1)"
+  },
+  {
     "key": "mobile.feed.caughtUp",
     "english": "You're all caught up",
     "context": "mobile:src/app/(app)/(tabs)/index.tsx"
@@ -14947,7 +14957,7 @@
   {
     "key": "mobile.feed.postMoreOptions",
     "english": "More options for this post",
-    "context": "mobile:src/features/feed/components/PostCard.tsx"
+    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+1)"
   },
   {
     "key": "mobile.feed.postPlaceholder",
@@ -15332,7 +15342,7 @@
   {
     "key": "mobile.gratitude.detailTitle",
     "english": "Gratitude",
-    "context": "mobile:src/app/(app)/gratitude/[id].tsx"
+    "context": "mobile:src/app/(app)/gratitude/[id].tsx (+1)"
   },
   {
     "key": "mobile.gratitude.discard",
@@ -18150,11 +18160,6 @@
     "context": "mobile:src/app/(app)/messages/[userId].tsx"
   },
   {
-    "key": "mobile.messages.blockedBody",
-    "english": "One of you has blocked the other. Earlier messages stay here.",
-    "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
-  },
-  {
     "key": "mobile.messages.blockedEmptyMessage",
     "english": "You can't message this member.",
     "context": "mobile:src/app/(app)/messages/[userId].tsx"
@@ -18303,6 +18308,11 @@
     "key": "mobile.messages.deleted",
     "english": "This message was deleted",
     "context": "mobile:src/features/messages/components/MessageBubble.tsx"
+  },
+  {
+    "key": "mobile.messages.earlierMessagesStay",
+    "english": "Earlier messages stay here.",
+    "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
     "key": "mobile.messages.emptyAction",
@@ -24572,17 +24582,17 @@
   {
     "key": "mobile.social.block",
     "english": "Block",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx (+1)"
   },
   {
     "key": "mobile.social.blockConfirmMessage",
     "english": "You won't see each other's posts or messages, and any follows between you are removed.",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
     "key": "mobile.social.blockConfirmTitle",
     "english": "Block {name}?",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
     "key": "mobile.social.blockedMessage",
@@ -24597,7 +24607,7 @@
   {
     "key": "mobile.social.blockedToast",
     "english": "{name} is blocked.",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
     "key": "mobile.social.clearFilters",
@@ -24857,22 +24867,22 @@
   {
     "key": "mobile.social.unblock",
     "english": "Unblock",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx (+1)"
   },
   {
     "key": "mobile.social.unblockConfirmMessage",
     "english": "Follows aren't restored — you can follow again yourself.",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
     "key": "mobile.social.unblockConfirmTitle",
     "english": "Unblock {name}?",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
     "key": "mobile.social.unblockedToast",
     "english": "{name} is unblocked.",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+    "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
     "key": "mobile.social.unfollowA11y",

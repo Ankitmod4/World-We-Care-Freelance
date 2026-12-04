@@ -13,6 +13,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
+import { isBlockedBy } from "./blocks";
 import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
@@ -77,7 +78,8 @@ export async function listComments(opts: ListCommentsOptions): Promise<CommentPa
   const where: Prisma.PostCommentWhereInput = {
     postId: opts.postId,
     status: "PUBLISHED",
-    ...(opts.blockedIds && opts.blockedIds.length ? { authorId: { notIn: opts.blockedIds } } : {}),
+    // `notIn` alone would also drop comments whose author is gone.
+    ...(opts.blockedIds?.length ? { AND: { OR: [{ authorId: null }, { authorId: { notIn: opts.blockedIds } }] } } : {}),
   };
 
   const cursor = opts.cursor ? decodeCursor(opts.cursor) : null;
@@ -178,7 +180,7 @@ export async function createComment(input: CreateCommentInput): Promise<FeedComm
     where: { id: input.postId },
     select: { status: true, authorId: true },
   });
-  if (!post) throw new Error("Post not found");
+  if (!post || (await isBlockedBy(post.authorId, input.authorId))) throw new Error("Post not found");
   if (post.status !== "PUBLISHED") throw new Error("Post not available");
 
   // Insert + bump the denorm counter atomically so the card's

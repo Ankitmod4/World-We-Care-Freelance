@@ -22,7 +22,6 @@
     "db:seed-events": "tsx prisma/seed-events.ts",
     "db:seed-library": "tsx prisma/seed-library.ts",
     "db:backfill-posters": "tsx prisma/backfill-posters.ts",
-    "media:refs": "tsx scripts/check-media-refs.ts",
     "media:sweep": "tsx prisma/sweep-media.ts",
     "media:sweep:apply": "tsx prisma/sweep-media.ts --apply",
     "db:seed-campaigns": "tsx prisma/seed-campaigns.ts",

@@ -2,14 +2,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { listGratitude, createGratitude } from "@/lib/gratitude";
-import { getBlockedIds } from "@/lib/blocks";
+import { getHiddenIds } from "@/lib/blocks";
 import { categoryIdForSlug, validCategoryId } from "@/lib/post-categories";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
   if (auth instanceof NextResponse) return auth;
   const { searchParams } = new URL(request.url);
-  const blockedIds = await getBlockedIds(auth.id);
+  const blockedIds = await getHiddenIds(auth.id);
   // ?category=<slug>, so the category page's "Show more" asks for the
   // same thing its URL says. An unknown slug means no filter rather
   // than an error — a stale link should show everything, not a dead

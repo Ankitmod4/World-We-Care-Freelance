@@ -16,6 +16,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
@@ -40,6 +41,7 @@ export function EventRsvp({
   showCount?: boolean;
 }) {
   const t = useT();
+  const router = useRouter();
   const [going, setGoing] = useState(initialGoing);
   const [count, setCount] = useState(initialCount);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,8 @@ export function EventRsvp({
     }
     if (typeof d.going === "boolean") setGoing(d.going);
     if (typeof d.rsvpCount === "number") setCount(d.rsvpCount);
+    // The server only sends the join link to people who are going.
+    router.refresh();
   };
 
   // Deliberately the same metrics as <Button size="md" variant="secondary">:

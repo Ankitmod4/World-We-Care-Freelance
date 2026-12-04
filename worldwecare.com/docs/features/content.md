@@ -777,7 +777,7 @@ Shared conventions in this module:
 - **Suggested mobile screen(s):** `EventDetail`: cover, title, date/time in the event zone, venue, address and map, or a join link for online events, capacity bar, RSVP button, attendee avatars, a chat room button, host, description and gallery. Show a "Cancelled" banner when `status = CANCELLED`.
 - **API(s):** `GET /api/user/events/[slug]` (folder `[id]`, takes the slug) → `{ event: EventCard & { description, photos, addressLine, joinUrl, chatRoomId, hostUserId, createdAt, going, room }, attendees: { userId, name, avatar }[] }` (first 24). APPROVED or CANCELLED only. Types: `Content.EventDetailResponse`.
 - **Form fields:** none
-- **Business rules:** `joinUrl` and `addressLine` are only available here. The chat room is created when an admin approves the event.
+- **Business rules:** `joinUrl` and `addressLine` are only available here. `joinUrl` is null unless the viewer is going or is the host, and `attendees` is empty when signed out. The chat room is created when an admin approves the event.
 - **Edge cases / notes for the mobile app:** A failed RSVP ("This event is full", or 404 because it was cancelled meanwhile) reloads the detail so the button shows the real state.
 - **Status:** ✅ Complete (API added for the app)
 

@@ -5,13 +5,14 @@
  * Header (avatar, name or "Anonymous member", country, time, Featured),
  * rich-text body with "Read more", Translate, photo grid / video, a link
  * card for the first URL, then the action row: reaction picker, comments,
- * save and the overflow menu (Report, or Edit / Delete for your own posts).
+ * save and the overflow menu (Report and Block, or Edit / Delete for your own posts).
  */
 import { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ActionPill, REACTIONS, ReactionButton, VideoPlayer, useOptimisticReaction, useOptimisticToggle, type ReactionState, type ToggleState } from "@/features/content";
+import { useConfirmBlock } from "@/features/social";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -57,7 +58,7 @@ export interface PostCardProps {
   visible?: boolean;
   /** Post detail: never collapse the body, and the body isn't a link. */
   full?: boolean;
-  /** Called after the author deleted the post. */
+  /** Called after the author deleted the post, or the reader blocked the author. */
   onDeleted?: () => void;
   /** Comments pill. Defaults to opening the post detail. */
   onComments?: () => void;
@@ -78,6 +79,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
   const [reporting, setReporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const { confirmBlock } = useConfirmBlock();
 
   const anonymous = post.isAnonymous;
   const name = anonymous ? t("mobile.feed.anonymousMember", "Anonymous member") : post.authorName;
@@ -120,6 +122,10 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
   const openAuthor = () => {
     if (!canOpenAuthor) return;
     router.push(post.isOwn ? "/profile" : `/u/${post.authorId}`);
+  };
+
+  const blockAuthor = async (authorId: string) => {
+    if (await confirmBlock(authorId, name)) onDeleted?.();
   };
 
   const remove = async () => {
@@ -296,6 +302,10 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
             : [
                 ...(full ? [] : [{ label: t("mobile.feed.openPost", "Open post"), icon: "open-in-new" as const, onPress: open }]),
                 { label: t("mobile.feed.reportPost", "Report post"), hint: t("mobile.feed.reportPrivateHint", "Private — the author isn't told who reported"), icon: "flag", destructive: true, onPress: () => setReporting(true) },
+                // Anonymous posts don't say who wrote them.
+                ...(canOpenAuthor && post.authorId
+                  ? [{ label: t("mobile.chat.blockAuthor", "Block {name}", { name }), hint: t("mobile.feed.blockHint", "You won't see each other's posts"), icon: "block" as const, destructive: true, onPress: () => void blockAuthor(post.authorId!) }]
+                  : []),
               ]
         }
       />

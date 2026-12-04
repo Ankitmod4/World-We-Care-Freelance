@@ -37,7 +37,7 @@
  */
 
 import { prisma } from "./db";
-import { getBlockedIds } from "./blocks";
+import { getHiddenIds } from "./blocks";
 
 export const SEARCH_MIN = 2;
 const PER_TYPE = 6;
@@ -99,7 +99,7 @@ export async function searchEverything(
   // Someone the viewer has blocked should not come back as a result —
   // the block is meant to make that person go away, and a search box
   // that still finds them is a hole in it.
-  const blockedIds = opts.viewerId ? await getBlockedIds(opts.viewerId) : [];
+  const blockedIds = opts.viewerId ? await getHiddenIds(opts.viewerId) : [];
 
   const [members, articles, places, events, campaigns, rooms] = await Promise.all([
     prisma.user.findMany({

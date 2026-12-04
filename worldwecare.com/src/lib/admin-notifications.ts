@@ -20,13 +20,14 @@ export interface NotifInput {
   actionUrl?: string;
 }
 
-export async function createForAllAdmins(input: NotifInput): Promise<void> {
+/** Returns how many admins were told (0 if it failed). */
+export async function createForAllAdmins(input: NotifInput): Promise<number> {
   try {
     const admins = await prisma.adminUser.findMany({
       where: { isActive: true },
       select: { id: true },
     });
-    if (admins.length === 0) return;
+    if (admins.length === 0) return 0;
     await prisma.adminNotification.createMany({
       data: admins.map((a) => ({
         adminId: a.id,
@@ -36,8 +37,10 @@ export async function createForAllAdmins(input: NotifInput): Promise<void> {
         actionUrl: input.actionUrl ?? null,
       })),
     });
+    return admins.length;
   } catch (err) {
     console.warn("[admin-notifications] fan-out failed:", err);
+    return 0;
   }
 }
 

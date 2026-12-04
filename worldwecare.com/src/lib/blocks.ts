@@ -1,8 +1,12 @@
 /**
- * User blocking (one-directional): if A blocks B, A stops seeing B's
- * messages, posts, and comments. B is unaffected. Author identity is
- * scalar across the app, so blocking is a simple id set we exclude
- * from the viewer's reads.
+ * User blocking. If A blocks B, neither sees the other's posts and
+ * comments, and A's profile is "not found" for B. Author identity is
+ * scalar across the app, so this is an id set we exclude from the
+ * viewer's reads.
+ *
+ * Chat rooms and live chat only hide B from A (`getBlockedIds`): they are
+ * shared rooms, and hiding A from B would let anyone disappear from a
+ * moderator by blocking them.
  */
 
 import { prisma } from "./db";
@@ -13,6 +17,21 @@ export async function getBlockedIds(viewerId: string): Promise<string[]> {
     select: { blockedId: true },
   });
   return rows.map((r) => r.blockedId);
+}
+
+/** Everyone the viewer blocked, or who blocked the viewer. */
+export async function getHiddenIds(viewerId: string): Promise<string[]> {
+  const rows = await prisma.userBlock.findMany({
+    where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId }] },
+    select: { blockerId: true, blockedId: true },
+  });
+  return rows.map((r) => (r.blockerId === viewerId ? r.blockedId : r.blockerId));
+}
+
+/** Has `ownerId` blocked the viewer? Callers answer "not found", never "blocked". */
+export async function isBlockedBy(ownerId: string | null, viewerId: string | null): Promise<boolean> {
+  if (!ownerId || !viewerId || ownerId === viewerId) return false;
+  return (await prisma.userBlock.count({ where: { blockerId: ownerId, blockedId: viewerId } })) > 0;
 }
 
 export async function blockUser(blockerId: string, blockedId: string): Promise<void> {

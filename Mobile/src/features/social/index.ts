@@ -9,6 +9,7 @@ export {
   useIsBlocked,
   useFollow,
   useBlock,
+  useConfirmBlock,
 } from "./hooks/use-social";
 export { FollowButton } from "./components/FollowButton";
 export { PersonRow, type PersonRowProps } from "./components/PersonRow";
