@@ -35,7 +35,7 @@ export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
 export type ChatMemberRole = "MEMBER" | "MODERATOR";
 export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
 export type ChatMessageStatus = "PUBLISHED" | "PENDING" | "REMOVED";
-export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "SYSTEM";
+export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "SYSTEM";
 export type ConfessionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type GratitudeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -226,6 +226,45 @@ export namespace Account {
   // Generated from src/app/api/user/{auth,settings,profile,u,members,follow,block,blocks,
   // notifications,sidebar,search,saved,progress,streaks,journal,daily-reflection} and src/lib/*.
   // All dates are ISO-8601 strings unless noted (streak startedOn = "YYYY-MM-DD").
+
+  /* ── reports ────────────────────────────────────────── */
+  export type ReportableKind = "MEMBER" | "DIRECT_MESSAGE" | "GRATITUDE_POST" | "EVENT" | "PETITION" | "CAMPAIGN" | "TOWN_HERO";
+  /** POST /api/user/reports → Feed.FeedReportResponse */
+  export interface ReportRequest extends Feed.FeedReportRequest {
+    kind: ReportableKind;
+    id: string;
+  }
+
+  /* ── my submissions ─────────────────────────────────── */
+  export type SubmissionKind = "event" | "petition" | "campaign" | "place" | "hero";
+  /** "delete" while it isn't public; the others take a public one down. */
+  export type SubmissionEndAction = "delete" | "cancel" | "close" | "withdraw";
+  export interface Submission {
+    kind: SubmissionKind;
+    id: string;
+    title: string;
+    state: "review" | "rejected" | "live" | "ended";
+    /** Why it was turned down. */
+    note: string | null;
+    createdAt: string;
+    /** Its page, when you can open it. */
+    url: string | null;
+    canEdit: boolean;
+    endAction: SubmissionEndAction | null;
+  }
+  /** GET /api/user/submissions */
+  export interface SubmissionsResponse { submissions: Submission[] }
+  /** GET /api/user/submissions/[kind]/[id]. Save by POSTing to the create route with `editId`. */
+  export interface SubmissionValuesResponse {
+    ok: true;
+    id: string;
+    /** The create request's fields. */
+    values: Record<string, unknown>;
+    /** A public event: only the time and place can change. */
+    onlyTimeAndPlace: boolean;
+  }
+  /** DELETE /api/user/submissions/[kind]/[id] */
+  export interface SubmissionEndResponse { ok: true; action: SubmissionEndAction }
 
   /* ── common ─────────────────────────────────────────── */
   export interface AccountErrorResponse { error: string }
@@ -461,6 +500,7 @@ export namespace Account {
     | "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT"
     | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE"
     | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED"
+    | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY"
     | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED"
     | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED"
@@ -2124,6 +2164,8 @@ export namespace Content {
   }
 
   export interface CreateEventRequest {
+    /** Save an edit to your own submission instead (see Account.Submission). Fields left out keep their value. */
+    editId?: string;
     /** required, trimmed, max 200 */
     title: string;
     /** required, markdown */
@@ -2260,6 +2302,8 @@ export namespace Content {
   }
 
   export interface CreatePetitionRequest {
+    /** Save an edit to your own submission instead (see Account.Submission). Fields left out keep their value. */
+    editId?: string;
     /** 6..200 chars after trim */
     title: string;
     /** max 400 */
@@ -2361,6 +2405,8 @@ export namespace Content {
   }
 
   export interface CreateCampaignRequest {
+    /** Save an edit to your own submission instead (see Account.Submission). Fields left out keep their value. */
+    editId?: string;
     /** 6..200 chars after trim */
     title: string;
     /** max 400 */
@@ -2516,6 +2562,8 @@ export namespace Content {
     events: { id: string; slug: string; title: string; startsAt: string; city: string | null; isOnline: boolean }[];
     room: { slug: string; name: string } | null;
     petition: { slug: string; title: string; signatureCount: number } | null;
+    /** null until somebody has given. What went back to donors is taken off. */
+    raised: { cents: number; currency: string; donations: number } | null;
     [extra: string]: unknown;
   }
   export interface CampaignDetailResponse {
@@ -2645,6 +2693,8 @@ export namespace PlacesMoney {
   export interface PlacePhotoInput { url: string; alt?: string | null }
 
   export interface SubmitPlaceRequest {
+    /** Save an edit to your own submission instead (see Account.Submission). Fields left out keep their value. */
+    editId?: string;
     name: string;
     type?: PlaceType;
     summary?: string | null;
@@ -2752,6 +2802,8 @@ export namespace PlacesMoney {
   export interface TownHeroHighlightsResponse { heroes: TownHero[] }
 
   export interface NominateTownHeroRequest {
+    /** Save an edit to your own submission instead (see Account.Submission). Fields left out keep their value. */
+    editId?: string;
     heroName: string;
     categoryId: string;
     body: string;
@@ -3222,8 +3274,10 @@ export namespace AdminCore {
   export interface AdminReportResolveRequest { outcome: "remove" | "keep" | "dismiss"; note?: string }
   export interface AdminReportCountResponse { openCount: number }
 
-  /* ── comment reports (article / library clip / gratitude comments) ── */
-  export type AdminCommentReportKind = "ARTICLE_COMMENT" | "CLIP_COMMENT" | "GRATITUDE_COMMENT";
+  /* ── reports on everything except feed posts and places ── */
+  export type AdminCommentReportKind =
+    | "ARTICLE_COMMENT" | "CLIP_COMMENT" | "GRATITUDE_COMMENT" | "CHAT_MESSAGE"
+    | Account.ReportableKind;
   export type AdminCommentReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
   /** Where the reported comment lives — the fields for its kind are set, the rest null. */
   export interface AdminCommentReportTarget {
@@ -3249,16 +3303,22 @@ export namespace AdminCore {
     resolvedAt: string | null;
     resolution: string | null;
     createdAt: string;
-    /** null when the comment no longer exists. Real author even when anonymous (isAnonymous flags it). Body max 600 chars + "…". */
+    /** null when it no longer exists. Real author even when anonymous (isAnonymous flags it). For Account.ReportableKind, body is the copy saved with the report. */
     comment: {
       body: string;
-      authorId: string;
+      authorId: string | null;
       authorName: string;
       isAnonymous: boolean;
       status: "PUBLISHED" | "REMOVED";
       createdAt: string;
     } | null;
     target: AdminCommentReportTarget | null;
+    /** Its page on the site. */
+    url: string | null;
+    /** The admin page that manages it. */
+    adminUrl: string | null;
+    /** removeComment works. For a MEMBER it clears their bio, location and photos. */
+    canRemove: boolean;
   }
   /** GET /api/admin/comment-reports */
   export interface AdminCommentReportListQuery extends AdminPageQuery {

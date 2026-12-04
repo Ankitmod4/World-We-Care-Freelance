@@ -54,7 +54,7 @@ Money flows through **donations** (Stripe Checkout) to campaigns, event hosts, l
 
 - **Next.js 15** (App Router) — the backend is ~356 HTTP endpoints implemented as Route Handlers in `src/app/api/**/route.ts`, plus `src/middleware.ts`. No server actions, no `pages/api`.
 - **TypeScript** (strict), **React 19** (the web frontend lives in the same project).
-- **Prisma 6 ORM** on **MySQL** — 95 models, 40 enums (`prisma/schema.prisma`). Schema applied with `prisma db push` (no migration history).
+- **Prisma 6 ORM** on **MySQL** — 95 models, 40 enums (`prisma/schema.prisma`). Schema changes are migrations in `prisma/migrations`, applied with `npm run db:migrate` (see platform.md → Database changes).
 - **bcryptjs** (password hashing), Web Crypto HMAC-SHA256 (session cookies), AES-256-GCM (`src/lib/secret-box.ts`, for Stripe key and payout details).
 - **Stripe** SDK (donations), **sharp** (image processing), **ffmpeg** (video transcoding), **MediaMTX** (live streaming server, config in `deploy/mediamtx/`).
 
@@ -1396,7 +1396,7 @@ flowchart TD
 5. Which **web-only (🌐)** features must be in the first mobile release?
 6. Should donations use **Stripe Checkout in a browser** or a native PaymentSheet?
 7. Who runs the **digest email job** in production and how is it scheduled?
-8. Is the production database schema identical to `prisma/schema.prisma` (there is no migration history)?
+8. Is the production database schema identical to `0_init` in `prisma/migrations`? It must be before `npm run db:baseline`.
 9. Which languages must the app support at launch, and should UI strings come from the backend translation tables?
 
 

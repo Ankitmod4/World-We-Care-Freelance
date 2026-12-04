@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { PostCard } from "@/features/feed";
+import { ReportButton } from "@/features/feed/components/ReportButton";
 import { ProfileCard, usePublicPosts, usePublicProfile } from "@/features/profile";
 import { DonateButton } from "@/features/money";
 import { badgeText, streakText } from "@/features/progress";
@@ -84,6 +85,7 @@ export default function PublicProfileScreen() {
           )
         }
       />
+      <ReportButton kind="MEMBER" id={p.id} />
       {followsYou && !isBlocked ? (
         <View style={{ flexDirection: "row" }} accessibilityLabel={t("mobile.social.followsYouA11y", "{name} follows you", { name: p.displayName })}>
           <StatusPill label={t("mobile.social.followsYou", "Follows you")} color={a.color} />

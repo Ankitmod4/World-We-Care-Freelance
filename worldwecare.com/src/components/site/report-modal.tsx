@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { FeedPost } from "./post-card";
@@ -9,6 +10,81 @@ import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
 
 const NOTES_MAX = 2000;
+
+type Reported = "post" | "comment" | "message" | "member" | "event" | "petition" | "campaign" | "hero";
+
+/**
+ * A quiet "Report" and its dialog, for anything but a feed post. Looks
+ * like the text links beside it; pass a class to change that.
+ */
+export function ReportLink({
+  what,
+  endpoint,
+  extra,
+  author,
+  text,
+  className = "text-[12px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]",
+}: {
+  what: Reported;
+  endpoint: string;
+  /** Sent along with the reason. */
+  extra?: Record<string, string>;
+  author: string;
+  text?: string | null;
+  className?: string;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!note) return;
+    const id = setTimeout(() => setNote(null), 4000);
+    return () => clearTimeout(id);
+  }, [note]);
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className}>
+        {t("report.send", "Report")}
+      </button>
+      {/* On the body: some of these sit in cards that clip what's inside. */}
+      {open &&
+        createPortal(
+          <ReportModal
+            what={what}
+            endpoint={endpoint}
+            extra={extra}
+            post={{ authorName: author, isAnonymous: false, body: text ?? "" }}
+            onClose={() => setOpen(false)}
+            onDone={(duplicate) => {
+              setOpen(false);
+              setNote(
+                duplicate
+                  ? t("feed.alreadyReported", "You've already reported this. Our team is on it.")
+                  : t("feed.reportThanks", "Thanks — a moderator will review it."),
+              );
+            }}
+            onError={(msg) => {
+              setOpen(false);
+              setNote(msg);
+            }}
+          />,
+          document.body,
+        )}
+      {note &&
+        createPortal(
+          <div
+            role="status"
+            className="fixed bottom-[calc(1.5rem+var(--bottom-nav-h))] left-1/2 z-50 -translate-x-1/2 rounded-[12px] bg-[color:var(--color-text)] px-4 py-3 text-[13.5px] text-[color:var(--color-surface)] shadow-[var(--shadow-elevated)]"
+          >
+            {note}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
 
 /**
  * Report a post. Bottom sheet on mobile, centered dialog on ≥ sm.
@@ -20,17 +96,33 @@ const NOTES_MAX = 2000;
  */
 export function ReportModal({
   post,
+  what = "post",
+  endpoint,
+  extra,
   onClose,
   onDone,
   onError,
 }: {
-  post: FeedPost;
+  post: Pick<FeedPost, "authorName" | "isAnonymous" | "body"> & { id?: string };
+  what?: Reported;
+  endpoint?: string;
+  extra?: Record<string, string>;
   onClose: () => void;
   onDone: (duplicate: boolean) => void;
   onError: (msg: string) => void;
 }) {
   const t = useT();
   const REASONS = reportReasons(t);
+  const titles: Record<Reported, string> = {
+    post: t("report.title", "Report this post"),
+    comment: t("report.comment", "Report this comment"),
+    message: t("report.message", "Report this message"),
+    member: t("report.member", "Report this member"),
+    event: t("report.event", "Report this event"),
+    petition: t("report.petition", "Report this petition"),
+    campaign: t("report.campaign", "Report this campaign"),
+    hero: t("report.hero", "Report this story"),
+  };
   const [reason, setReason] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -48,10 +140,11 @@ export function ReportModal({
     if (!reason || submitting) return;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/user/posts/${post.id}/report`, {
+      const res = await fetch(endpoint ?? `/api/user/posts/${post.id}/report`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          ...extra,
           reason,
           notes: notes.trim() || undefined,
         }),
@@ -84,7 +177,7 @@ export function ReportModal({
         <div className="px-5 py-4 border-b border-[color:var(--color-border-soft)] flex items-start justify-between gap-3">
           <div>
             <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
-              {t("report.title", "Report this post")}
+              {titles[what]}
             </h2>
             <p className="text-[12px] text-[color:var(--color-text-muted)] mt-0.5">
               {t("report.subtitle", "A moderator will review it. Thanks for keeping the wall kind.")}

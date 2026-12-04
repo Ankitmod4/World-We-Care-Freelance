@@ -15,6 +15,8 @@ import type { ReactionType } from "./reactions";
 import { prisma } from "./db";
 import { getHiddenIds } from "./blocks";
 import { keepOriginalWords } from "./evidence";
+import { notifyCommentReply } from "./notifications";
+import { getMasker } from "./banned-words";
 
 const CARD_SELECT = {
   id: true,
@@ -340,6 +342,8 @@ export async function listArticleComments(articleId: string, viewerId?: string |
       createdAt: true,
     },
   });
+  const mask = await getMasker();
+  for (const c of comments) c.body = mask(c.body);
   if (!viewerId || comments.length === 0) {
     return comments.map((c) => ({ ...c, liked: false, myReaction: null }));
   }
@@ -394,7 +398,7 @@ export async function addArticleComment(input: {
 
   const article = await prisma.article.findFirst({
     where: { id: input.articleId, status: "PUBLISHED" },
-    select: { id: true },
+    select: { id: true, slug: true },
   });
   if (!article) throw new Error("Article not found");
 
@@ -403,13 +407,15 @@ export async function addArticleComment(input: {
   // UI never has to indent indefinitely. Also guards against replying
   // to a comment on a DIFFERENT article.
   let parentId: string | null = null;
+  let replyTo: string | null = null;
   if (input.parentId) {
     const parent = await prisma.articleComment.findFirst({
       where: { id: input.parentId, articleId: input.articleId, status: "PUBLISHED" },
-      select: { id: true, parentId: true },
+      select: { id: true, parentId: true, authorId: true },
     });
     if (!parent) throw new Error("Comment not found");
     parentId = parent.parentId ?? parent.id;
+    replyTo = parent.authorId;
   }
 
   const comment = await prisma.articleComment.create({
@@ -429,7 +435,13 @@ export async function addArticleComment(input: {
   });
   await prisma.article.update({ where: { id: input.articleId }, data: { commentCount } });
 
-  return { comment, commentCount };
+  await notifyCommentReply({
+    to: replyTo,
+    from: { id: input.userId, name: input.displayName, isAnonymous: comment.isAnonymous },
+    body,
+    actionUrl: `/articles/${article.slug}`,
+  });
+  return { comment: { ...comment, body: (await getMasker())(comment.body) }, commentCount };
 }
 
 /** A commenter may delete their own comment; admins use the admin lib. */

@@ -35,6 +35,7 @@ import { timeAgo } from "@/lib/time-ago";
 import { ReactionButton } from "./reaction-button";
 import type { ReactionType } from "@/lib/reactions";
 import { useT } from "./locale-context";
+import { ReportLink } from "./report-modal";
 import { serverText } from "@/lib/i18n-core";
 import {
   TranslationToggle,
@@ -320,6 +321,7 @@ export function ThreadedComments({
               <Row
                 contentKind={contentKind}
                 comment={root}
+                url={commentUrlFor(root.id)}
                 canAct={!!viewer}
                 onLike={(t) => void like(root, t)}
                 onDelete={root.isOwn ? () => void remove(root) : undefined}
@@ -337,6 +339,7 @@ export function ThreadedComments({
                       key={r.id}
                       contentKind={contentKind}
                       comment={r}
+                      url={commentUrlFor(r.id)}
                       compact
                       canAct={!!viewer}
                       onLike={(t) => void like(r, t)}
@@ -387,8 +390,10 @@ function Row({
   onDelete,
   onReply,
   replying,
+  url,
 }: {
   contentKind: ContentKind;
+  url: string;
   comment: ThreadComment;
   compact?: boolean;
   /** False for a signed-out reader: the row reads, it does not write. */
@@ -462,6 +467,10 @@ function Row({
             >
               {t("common.delete", "Delete")}
             </button>
+          )}
+
+          {canAct && !comment.isOwn && (
+            <ReportLink what="comment" endpoint={`${url}/report`} author={comment.authorName} text={comment.body} />
           )}
         </div>
       </div>

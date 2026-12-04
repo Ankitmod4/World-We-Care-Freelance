@@ -6,6 +6,7 @@ import { GalleryField, ImageField, type GalleryImage } from "@/features/admin";
 import { CountryPicker, useSession } from "@/features/auth";
 import { contentKeys, eventsApi, useEventCategories } from "@/features/content";
 import { deviceTimeZone, isValidTimeZone, zonedInputToIso, zonedReadable } from "@/features/content/components/EventZone";
+import { EditGate, type Editing } from "@/features/submissions";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -72,6 +73,30 @@ const EMPTY: Form = {
   coverUrl: null,
   photos: [],
 };
+
+/** A saved event as the form holds it. */
+function formOf(v: Partial<Content.CreateEventRequest>): Form {
+  const timezone = v.timezone || deviceTimeZone;
+  const wall = (iso: string | null | undefined) => (iso ? dateToWallInput(new Date(iso), timezone) : "");
+  return {
+    title: v.title ?? "",
+    summary: v.summary ?? "",
+    categoryId: v.categoryId ?? "",
+    description: v.description ?? "",
+    startsAt: wall(v.startsAt),
+    endsAt: wall(v.endsAt),
+    timezone,
+    mode: v.isOnline ? "online" : "inPerson",
+    joinUrl: v.joinUrl ?? "",
+    venueName: v.venueName ?? "",
+    addressLine: v.addressLine ?? "",
+    city: v.city ?? "",
+    countryId: v.countryId ?? "",
+    capacity: v.capacity ? String(v.capacity) : "",
+    coverUrl: v.coverUrl ?? null,
+    photos: v.photos ?? [],
+  };
+}
 
 const orNull = (s: string) => (s.trim() ? s.trim() : null);
 
@@ -159,14 +184,14 @@ function Success({ title }: { title: string }) {
   );
 }
 
-export default function SubmitEvent() {
+function EventForm({ edit }: { edit: Editing<Content.CreateEventRequest> | null }) {
   const { spacing } = useTheme();
   const t = useT();
   const a = useArea("events");
   const qc = useQueryClient();
   const cats = useEventCategories();
   const unverified = useSession((s) => s.status === "unverified" || (!!s.user && !s.user.emailVerifiedAt));
-  const [f, setF] = useState<Form>(EMPTY);
+  const [f, setF] = useState<Form>(() => (edit ? formOf(edit.values) : EMPTY));
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [needsVerify, setNeedsVerify] = useState(false);
@@ -186,11 +211,13 @@ export default function SubmitEvent() {
   const online = f.mode === "online";
   const blocker = validate(t, f, startsIso, endsIso);
   const showVerify = unverified || needsVerify;
+  const timeAndPlace = !!edit?.onlyTimeAndPlace;
 
   const submit = useMutation({
     mutationFn: (b: Content.CreateEventRequest) => eventsApi.create(b),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: contentKeys.events.mine });
+      if (edit) return edit.saved();
       setTouched(false);
       setDone(f.title.trim());
     },
@@ -205,6 +232,7 @@ export default function SubmitEvent() {
     const cap = f.capacity.trim() ? Math.floor(Number(f.capacity)) : null;
     const photos = f.photos.filter((p) => p.url).slice(0, PHOTOS_MAX);
     submit.mutate({
+      editId: edit?.id,
       title: f.title.trim(),
       summary: orNull(f.summary),
       description: f.description.trim(),
@@ -245,7 +273,7 @@ export default function SubmitEvent() {
     ? t("mobile.events.statusVerify", "Verify your email to send events.")
     : serverError
       ? serverError
-      : touched
+      : touched || edit
         ? (blocker ?? t("mobile.events.readyToSend", "Ready to send"))
         : t("mobile.events.statusIntro", "Fill in the steps — it goes to a moderator first.");
   const tone = serverError || (showVerify && touched) ? "danger" : !blocker ? "success" : touched ? "danger" : "muted";
@@ -253,15 +281,15 @@ export default function SubmitEvent() {
   return (
     <Page
       area="events"
-      title={t("mobile.events.newTitle", "Host an event")}
-      subtitle={t("mobile.events.newSubtitle", "A moderator reviews every event before it goes on the calendar.")}
+      title={edit?.title ?? t("mobile.events.newTitle", "Host an event")}
+      subtitle={edit?.subtitle ?? t("mobile.events.newSubtitle", "A moderator reviews every event before it goes on the calendar.")}
       back
       onBack={() => void leave()}
       refreshing={cats.isRefetching}
       onRefresh={() => void cats.refetch()}
       footer={
         <StickyBar status={status} statusTone={tone}>
-          <GradientButton title={t("mobile.events.sendForReview", "Send for review")} loadingTitle={t("mobile.events.sending", "Sending…")} icon="send" loading={submit.isPending} disabled={!!blocker || showVerify} gradient={[a.strong, a.deep]} onPress={send} />
+          <GradientButton title={edit?.button ?? t("mobile.events.sendForReview", "Send for review")} loadingTitle={t("mobile.events.sending", "Sending…")} icon="send" loading={submit.isPending} disabled={!!blocker || showVerify} gradient={[a.strong, a.deep]} onPress={send} />
         </StickyBar>
       }
     >
@@ -275,6 +303,7 @@ export default function SubmitEvent() {
         </Card>
       ) : null}
 
+      {timeAndPlace ? null : (
       <FormSection step={1} title={t("mobile.events.stepBasics", "The basics")} color={a.strong}>
         <TitleInput label={t("mobile.events.titleLabel", "Title")} placeholder={t("mobile.events.titlePlaceholder", "Beach clean-up at Juhu")} value={f.title} onChangeText={(v) => set("title", v)} maxLength={TITLE_MAX} color={a.color} />
         <LedeInput label={t("mobile.events.summaryLabel", "Summary")} placeholder={t("mobile.events.summaryPlaceholder", "One line for the calendar card (optional)")} value={f.summary} onChangeText={(v) => set("summary", v)} maxLength={SUMMARY_MAX} color={a.color} />
@@ -287,8 +316,9 @@ export default function SubmitEvent() {
           error={cats.isError ? t("mobile.events.categoriesError", "Couldn't load categories — pull down to retry.") : undefined}
         />
       </FormSection>
+      )}
 
-      <FormSection step={2} title={t("mobile.events.stepWhen", "When")} hint={t("mobile.events.stepWhenHint", "Enter the local time where the event happens.")} color={a.strong}>
+      <FormSection step={timeAndPlace ? 1 : 2} title={t("mobile.events.stepWhen", "When")} hint={t("mobile.events.stepWhenHint", "Enter the local time where the event happens.")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 200 }}>
             <DateTimeField
@@ -329,7 +359,7 @@ export default function SubmitEvent() {
         />
       </FormSection>
 
-      <FormSection step={3} title={t("mobile.events.stepWhere", "Where")} color={a.strong}>
+      <FormSection step={timeAndPlace ? 2 : 3} title={t("mobile.events.stepWhere", "Where")} color={a.strong}>
         <SegmentedControl<Form["mode"]>
           options={[
             { value: "inPerson", emoji: "📍", label: t("mobile.events.modeInPerson", "In person") },
@@ -369,6 +399,8 @@ export default function SubmitEvent() {
           </>
         )}
         <TextField label={t("mobile.events.cityLabel", "City (optional)")} value={f.city} onChangeText={(v) => set("city", v)} placeholder={t("mobile.events.cityPlaceholder", "Mumbai")} />
+        {timeAndPlace ? null : (
+          <>
         <CountryPicker value={f.countryId} onChange={(id) => set("countryId", id)} />
         {f.countryId ? (
           <View style={{ flexDirection: "row" }}>
@@ -383,8 +415,11 @@ export default function SubmitEvent() {
             />
           </View>
         ) : null}
+          </>
+        )}
       </FormSection>
 
+      {timeAndPlace ? null : (
       <FormSection step={4} title={t("mobile.events.stepDetails", "Details")} color={a.strong}>
         <TextField
           label={t("mobile.events.descriptionLabel", "Description")}
@@ -411,6 +446,11 @@ export default function SubmitEvent() {
         />
         <GalleryField value={f.photos} onChange={(p) => set("photos", p)} color={a.color} max={PHOTOS_MAX} />
       </FormSection>
+      )}
     </Page>
   );
+}
+
+export default function EventScreen() {
+  return <EditGate<Content.CreateEventRequest> kind="event" area="events">{(edit) => <EventForm edit={edit} />}</EditGate>;
 }

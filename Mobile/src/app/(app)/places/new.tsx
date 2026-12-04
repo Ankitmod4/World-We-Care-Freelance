@@ -18,6 +18,7 @@ import {
   usePlaceTypeInfo,
   useStates,
 } from "@/features/places";
+import { EditGate, useChanged, type Editing } from "@/features/submissions";
 import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -81,29 +82,30 @@ function Success({ name, onAnother }: { name: string; onAnother: () => void }) {
   );
 }
 
-export default function AddPlaceScreen() {
+function PlaceForm({ edit }: { edit: Editing<PM.SubmitPlaceRequest> | null }) {
+  const was = edit?.values;
   const { spacing } = useTheme();
   const a = useArea("places");
   const t = useT();
   const qc = useQueryClient();
   const info = usePlaceTypeInfo("");
 
-  const [type, setType] = useState<PM.PlaceType | "">("");
-  const [name, setName] = useState("");
-  const [summary, setSummary] = useState("");
-  const [about, setAbout] = useState("");
-  const [addressLine, setAddressLine] = useState("");
-  const [city, setCity] = useState("");
-  const [postcode, setPostcode] = useState("");
-  const [countryId, setCountryId] = useState("");
-  const [stateId, setStateId] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [website, setWebsite] = useState("");
-  const [needs, setNeeds] = useState("");
-  const [hours, setHours] = useState<AdminContent.AdminPlaceHour[]>([]);
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<GalleryImage[]>([]);
+  const [type, setType] = useState<PM.PlaceType | "">(was?.type ?? "");
+  const [name, setName] = useState(was?.name ?? "");
+  const [summary, setSummary] = useState(was?.summary ?? "");
+  const [about, setAbout] = useState(was?.about ?? "");
+  const [addressLine, setAddressLine] = useState(was?.addressLine ?? "");
+  const [city, setCity] = useState(was?.city ?? "");
+  const [postcode, setPostcode] = useState(was?.postcode ?? "");
+  const [countryId, setCountryId] = useState(was?.countryId ?? "");
+  const [stateId, setStateId] = useState(was?.stateId ?? "");
+  const [phone, setPhone] = useState(was?.phone ?? "");
+  const [email, setEmail] = useState(was?.email ?? "");
+  const [website, setWebsite] = useState(was?.website ?? "");
+  const [needs, setNeeds] = useState(was?.needs ?? "");
+  const [hours, setHours] = useState<AdminContent.AdminPlaceHour[]>(was?.hours ?? []);
+  const [coverUrl, setCoverUrl] = useState<string | null>(was?.coverUrl ?? null);
+  const [photos, setPhotos] = useState<GalleryImage[]>(was?.photos ?? []);
   const [serverError, setServerError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
 
@@ -156,7 +158,7 @@ export default function AddPlaceScreen() {
     }
   };
 
-  const dirty = !!(type || name || summary || about || addressLine || city || postcode || countryId || phone || email || website || needs || hours.length || coverUrl || photos.length);
+  const dirty = useChanged([type, name, summary, about, addressLine, city, postcode, countryId, phone, email, website, needs, hours, coverUrl, photos]);
   const web = website.trim();
   const websiteError = web && !/^https?:\/\//i.test(web) ? t("mobile.places.websiteInvalid", "The website must start with http:// or https://") : undefined;
   const emailError = email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? t("mobile.places.emailInvalid", "That doesn't look like an email address.") : undefined;
@@ -177,6 +179,7 @@ export default function AddPlaceScreen() {
   const submit = useMutation({
     mutationFn: (b: PM.SubmitPlaceRequest) => placesApi.submit(b),
     onSuccess: (r) => {
+      if (edit) return edit.saved();
       void qc.invalidateQueries({ queryKey: placesKeys.all });
       toast(t("mobile.places.sentTitle", "Sent for review"), "success");
       // Pending places aren't on the directory yet, so don't open its page (spec).
@@ -190,6 +193,7 @@ export default function AddPlaceScreen() {
     setServerError(null);
     const gallery = photos.filter((p) => p.url).map((p) => ({ url: p.url, alt: p.alt?.trim() || null }));
     submit.mutate({
+      editId: edit?.id,
       name: name.trim().slice(0, MAX.name),
       type: type || "OTHER",
       summary: orNull(summary),
@@ -251,8 +255,8 @@ export default function AddPlaceScreen() {
   return (
     <Page
       area="places"
-      title={t("mobile.places.addTitle", "Add a place")}
-      subtitle={t("mobile.places.addSubtitle", "Know somewhere that helps? Share it. A moderator checks every listing before it goes on the map.")}
+      title={edit?.title ?? t("mobile.places.addTitle", "Add a place")}
+      subtitle={edit?.subtitle ?? t("mobile.places.addSubtitle", "Know somewhere that helps? Share it. A moderator checks every listing before it goes on the map.")}
       back
       onBack={() => void leave()}
       footer={
@@ -261,7 +265,7 @@ export default function AddPlaceScreen() {
           statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}
         >
           <GradientButton
-            title={t("mobile.places.sendForReview", "Send for review")}
+            title={edit?.button ?? t("mobile.places.sendForReview", "Send for review")}
             icon="send"
             loading={submit.isPending}
             loadingTitle={t("mobile.places.sendingGeocoding", "Sending… (finding it on the map)")}
@@ -395,4 +399,8 @@ export default function AddPlaceScreen() {
       </FormSection>
     </Page>
   );
+}
+
+export default function PlaceScreen() {
+  return <EditGate<PM.SubmitPlaceRequest> kind="place" area="places">{(edit) => <PlaceForm edit={edit} />}</EditGate>;
 }

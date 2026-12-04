@@ -24,12 +24,15 @@ import { VideoUpload, type UploadedVideo } from "@/components/ui/video-upload";
 import type { PublicPetitionCategory } from "@/lib/petition-categories";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
+import type { SubmissionEdit } from "@/lib/submissions";
 
 export function PetitionNewClient({
   viewer,
   categories,
+  edit,
 }: {
   viewer: ShellViewer;
+  edit: SubmissionEdit | null;
   /**
    * Read on the server and passed down, not fetched here: a required
    * field whose options arrive a moment after the form does is one
@@ -40,15 +43,17 @@ export function PetitionNewClient({
   const t = useT();
   const router = useRouter();
   const { countryId } = useCountry();
+  const was = edit?.values;
 
-  const [target, setTarget] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [title, setTitle] = useState("");
-  const [summary, setSummary] = useState("");
-  const [body, setBody] = useState("");
-  const [goal, setGoal] = useState("");
-  const [closesAt, setClosesAt] = useState("");
-  const [photos, setPhotos] = useState<DropzonePhoto[]>([]);
+  const [target, setTarget] = useState<string>(was?.target ?? "");
+  const [categoryId, setCategoryId] = useState<string>(was?.categoryId ?? "");
+  const [title, setTitle] = useState<string>(was?.title ?? "");
+  const [summary, setSummary] = useState<string>(was?.summary ?? "");
+  const [body, setBody] = useState<string>(was?.body ?? "");
+  const [goal, setGoal] = useState(was?.goal ? String(was.goal) : "");
+  const closedOn: string = was?.closesAt?.slice(0, 10) ?? "";
+  const [closesAt, setClosesAt] = useState(closedOn);
+  const [photos, setPhotos] = useState<DropzonePhoto[]>(() => (was ? [...(was.coverUrl ? [{ url: was.coverUrl }] : []), ...(was.photos ?? [])] : []));
   const [video, setVideo] = useState<UploadedVideo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,13 +66,16 @@ export function PetitionNewClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        editId: edit?.id,
         title,
         summary: summary || null,
         body,
         target,
         goal: goal ? Number(goal) : null,
-        closesAt: closesAt || null,
-        countryId: countryId ?? null,
+        // Not sent back unless it was changed: this form has no time of day.
+        ...((!edit || closesAt !== closedOn) && { closesAt: closesAt || null }),
+        // An edit stays in the country it was started in.
+        ...(!edit && { countryId: countryId ?? null }),
         categoryId: categoryId || null,
         // First photo is the cover, the rest are the gallery — the
         // same split the event submission uses, so the two forms
@@ -76,7 +84,8 @@ export function PetitionNewClient({
         photos: photos.slice(1),
         // The ID, never the URL. The server resolves it against a
         // READY asset this member owns.
-        videoAssetId: video?.id ?? null,
+        // An edit without a new one keeps the video it has.
+        ...((!edit || video) && { videoAssetId: video?.id ?? null }),
       }),
     }).catch(() => null);
 
@@ -86,6 +95,7 @@ export function PetitionNewClient({
       setError(serverText(t, d?.error) || t("petitionNew.failed", "Couldn't start that petition."));
       return;
     }
+    if (edit) return router.push("/submissions");
     const d = (await res.json()) as { slug: string };
     router.push(`/petitions/${d.slug}`);
   };
@@ -101,9 +111,11 @@ export function PetitionNewClient({
 
       <div className="overflow-hidden rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card">
         <div className="border-b border-[color:var(--color-border-soft)] px-5 py-4">
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{t("petitions.start", "Start a petition")}</h1>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{edit ? t("submissions.editTitle", "Edit what you sent") : t("petitions.start", "Start a petition")}</h1>
           <p className="mt-1 text-[13px] text-[color:var(--color-text-muted)]">
-            {t(
+            {edit
+              ? t("submissions.editHint", "A moderator checks your changes before it goes public.")
+              : t(
               "petitions.newBlurb",
               "A moderator reads it \u2014 photos and video included \u2014 before it goes live. That usually takes a day or so.",
             )}
@@ -255,7 +267,7 @@ export function PetitionNewClient({
           </Field>
 
           <Field
-            label={t("composer.video", "Video")}
+            label={was?.videoAssetId ? t("submissions.replaceVideo", "Replace your video") : t("composer.video", "Video")}
             hint={t(
               "common.videoHint",
               "Optional, one clip. Converted to MP4 with a thumbnail so it plays everywhere, including on iPhones.",
@@ -277,7 +289,7 @@ export function PetitionNewClient({
               disabled={busy}
               className="inline-flex h-11 items-center rounded-full bg-[color:var(--color-brand)] px-6 text-[14px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)] disabled:opacity-60"
             >
-              {busy ? t("common.submitting", "Submitting…") : t("common.submitForReview", "Submit for review")}
+              {busy ? t("common.submitting", "Submitting…") : edit ? t("submissions.saveAndSend", "Save and send for review") : t("common.submitForReview", "Submit for review")}
             </button>
             <Link
               href="/petitions"

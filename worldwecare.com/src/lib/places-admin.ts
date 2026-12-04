@@ -18,6 +18,11 @@ import { attachedImageUrls, sanitiseImages, MAX_GALLERY_PHOTOS } from "./attache
 import { geocode, isValidCoordinate } from "./geocode";
 import { slugify } from "./geography-admin";
 import type { PlaceTypeValue } from "./places";
+import { maskFields } from "./banned-words";
+import type { Edit } from "./submissions";
+
+/** What members write in these, for the banned-words list. */
+export const PLACE_TEXT = ["name", "summary", "about", "needs", "addressLine", "city"] as const;
 
 export type PlaceStatusValue = "PENDING" | "APPROVED" | "REJECTED" | "CLOSED";
 
@@ -332,7 +337,7 @@ export async function regeocodePlace(id: string) {
   return coords;
 }
 
-export async function deletePlace(id: string) {
+export async function deletePlace(id: string, ownerId?: string) {
   const place = await prisma.place.findUnique({
     where: { id },
     select: { coverUrl: true, photos: true, about: true },
@@ -346,16 +351,25 @@ export async function deletePlace(id: string) {
       ...attachedImageUrls(place?.photos),
       ...extractLocalImageUrls(place?.about),
     ],
-    { allowAnyOwner: true },
+    ownerId ? { ownerId } : { allowAnyOwner: true },
   );
 }
 
 /* ── submissions and review ──────────────────────────────────── */
 
 export async function submitPlace(
-  input: PlaceWriteInput,
+  raw: PlaceWriteInput,
   user: { id: string; displayName: string },
+  edit?: Edit,
 ) {
+  const input = await maskFields(raw, PLACE_TEXT);
+  if (edit) {
+    // updatePlace looks the address up again only if it changed.
+    const saved = await updatePlace(edit.id, { ...input, isDonor: false, status: "PENDING", latitude: undefined, longitude: undefined });
+    await prisma.place.update({ where: { id: edit.id }, data: { reviewNote: null } });
+    if (edit.status === "REJECTED") await announcePlace(user.displayName, input.name);
+    return { id: saved.id, slug: saved.slug, name: input.name };
+  }
   const data = normalise(input);
   const slug = await uniquePlaceSlug(data.name);
 
@@ -379,15 +393,18 @@ export async function submitPlace(
     select: { id: true, slug: true, name: true },
   });
 
-  await createForAllAdmins({
-    type: "PLACE_PENDING",
-    title: "A place is waiting for review",
-    message: `${user.displayName} submitted “${place.name}”.`,
-    actionUrl: "/admin/places?status=PENDING",
-  }).catch(() => {});
+  await announcePlace(user.displayName, place.name);
 
   return place;
 }
+
+const announcePlace = (name: string, place: string) =>
+  createForAllAdmins({
+    type: "PLACE_PENDING",
+    title: "A place is waiting for review",
+    message: `${name} submitted “${place}”.`,
+    actionUrl: "/admin/places?status=PENDING",
+  }).catch(() => {});
 
 export async function reviewPlace(
   placeId: string,

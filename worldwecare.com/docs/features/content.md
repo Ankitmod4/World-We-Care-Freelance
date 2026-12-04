@@ -1274,7 +1274,7 @@ Shared conventions in this module:
   2. The Support button calls `POST /api/user/campaigns/{id}/support`.
   3. Attached items link to articles, events, the chat room and the petition.
 - **Suggested mobile screen(s):** `CampaignDetail`: cover, title, category, supporter count, Support button, CTA button, body, gallery, "Read" (articles), "Join" (events), chat room card, petition card with progress, and a status banner for the submitter.
-- **API(s):** `GET /api/user/campaigns/[slug]` (folder `[id]`, takes the slug) → `{ campaign }` from `getCampaignBySlug()`: PUBLISHED for everyone, plus the submitter's own PENDING/REJECTED with `reviewNote`. Types: `Content.CampaignDetailResponse`.
+- **API(s):** `GET /api/user/campaigns/[slug]` (folder `[id]`, takes the slug) → `{ campaign }` from `getCampaignBySlug()`: PUBLISHED for everyone, plus the submitter's own PENDING/REJECTED with `reviewNote`. Types: `Content.CampaignDetailResponse`. `campaign.raised` is `{ cents, currency, donations }` after refunds, or null when nobody has given yet.
 - **Form fields:** none
 - **Business rules:** Attachments are resolved at read time. Drafted articles, unapproved or cancelled events and non-approved petitions are dropped.
 - **Edge cases / notes for the mobile app:** 404 (unknown slug, or someone else's pending campaign) shows a friendly "isn't here" screen.

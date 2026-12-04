@@ -19,15 +19,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { SiteShell, type ShellViewer } from "./site-shell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PhotoDropzone, type DropzonePhoto } from "@/components/ui/photo-dropzone";
 import { FormatToolbar } from "@/components/ui/format-toolbar";
 import { Markdown } from "@/lib/rich-text";
-import { allZones, localZone, zonedToUtc } from "@/lib/timezone";
+import { allZones, localZone, utcToZonedInput, zonedToUtc } from "@/lib/timezone";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
+import type { SubmissionEdit } from "@/lib/submissions";
 
 interface CategoryOption {
   id: string;
@@ -51,21 +53,25 @@ const SECTION =
 const SECTION_TITLE = "text-[13px] font-semibold tracking-[-0.01em]";
 
 
-export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
+export function EventNewClient({ viewer, edit }: { viewer: ShellViewer; edit: SubmissionEdit | null }) {
   const t = useT();
+  const router = useRouter();
+  const was = edit?.values;
+  const timeAndPlace = !!edit?.onlyTimeAndPlace;
   const [countries, setCountries] = useState<CountryOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [categoryId, setCategoryId] = useState("");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [startLocal, setStartLocal] = useState("");
-  const [timezone, setTimezone] = useState(localZone());
-  const [isOnline, setIsOnline] = useState(false);
-  const [joinUrl, setJoinUrl] = useState("");
-  const [venueName, setVenueName] = useState("");
-  const [city, setCity] = useState("");
-  const [countryId, setCountryId] = useState("");
-  const [photos, setPhotos] = useState<DropzonePhoto[]>([]);
+  const [categoryId, setCategoryId] = useState<string>(was?.categoryId ?? "");
+  const [title, setTitle] = useState<string>(was?.title ?? "");
+  const [description, setDescription] = useState<string>(was?.description ?? "");
+  const [startLocal, setStartLocal] = useState(was ? utcToZonedInput(was.startsAt, was.timezone) : "");
+  const [timezone, setTimezone] = useState<string>(was?.timezone ?? localZone());
+  const [isOnline, setIsOnline] = useState<boolean>(was?.isOnline ?? false);
+  const [addressLine, setAddressLine] = useState<string>(was?.addressLine ?? "");
+  const [joinUrl, setJoinUrl] = useState<string>(was?.joinUrl ?? "");
+  const [venueName, setVenueName] = useState<string>(was?.venueName ?? "");
+  const [city, setCity] = useState<string>(was?.city ?? "");
+  const [countryId, setCountryId] = useState<string>(was?.countryId ?? "");
+  const [photos, setPhotos] = useState<DropzonePhoto[]>(() => (was ? [...(was.coverUrl ? [{ url: was.coverUrl }] : []), ...(was.photos ?? [])] : []));
   const [previewing, setPreviewing] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [saving, setSaving] = useState(false);
@@ -99,6 +105,12 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        editId: edit?.id,
+        // These two aren't on this form. The end moves with the start.
+        ...(was && { addressLine: addressLine || null }),
+        ...(was?.endsAt && {
+          endsAt: new Date(startsAt.getTime() + Date.parse(was.endsAt) - Date.parse(was.startsAt)).toISOString(),
+        }),
         title,
         description,
         startsAt: startsAt.toISOString(),
@@ -121,6 +133,7 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
       setError(serverText(t, d?.error) || t("eventNew.failed", "Could not submit the event"));
       return;
     }
+    if (edit) return router.push("/submissions");
     // STAYS ON THE PAGE rather than redirecting. The event lands
     // PENDING and is not on the calendar yet, so there is nowhere to
     // send them that shows what they just did.
@@ -175,13 +188,18 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
 
       <div className="overflow-hidden rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card">
         <div className="border-b border-[color:var(--color-border-soft)] px-5 py-4">
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{t("events.submit", "Submit an event")}</h1>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{edit ? t("submissions.editTitle", "Edit what you sent") : t("events.submit", "Submit an event")}</h1>
           <p className="mt-1 text-[13px] text-[color:var(--color-text-muted)]">
-            {t("eventNew.subtitle", "An admin reviews it before it appears on the calendar.")}
+            {timeAndPlace
+              ? t("submissions.editLiveHint", "This event is public, so only its time and place can change. Everyone going will be told.")
+              : edit
+                ? t("submissions.editHint", "A moderator checks your changes before it goes public.")
+                : t("eventNew.subtitle", "An admin reviews it before it appears on the calendar.")}
           </p>
         </div>
 
         <div className="space-y-3 p-4 sm:p-5">
+            {!timeAndPlace && (
             <section className={SECTION}>
               <p className={SECTION_TITLE}>{t("eventNew.whatsHappening", "What\u2019s happening")}</p>
               <label className="block">
@@ -283,6 +301,7 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
                 )}
               </div>
             </section>
+            )}
 
             <section className={SECTION}>
               <p className={SECTION_TITLE}>{t("eventNew.when", "When")}</p>
@@ -343,12 +362,19 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
                 </label>
               )}
 
+              {was?.addressLine && !isOnline && (
+                <label className="block">
+                  <span className={LABEL}>{t("placeNew.street", "Street address")}</span>
+                  <Input value={addressLine} onChange={(e) => setAddressLine(e.target.value)} />
+                </label>
+              )}
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className={LABEL}>{t("eventNew.city", "City")}</span>
                   <Input value={city} onChange={(e) => setCity(e.target.value)} />
                 </label>
-                <label className="block">
+                <label className={timeAndPlace ? "hidden" : "block"}>
                   <span className={LABEL}>{t("common.country", "Country")}</span>
                   <select value={countryId} onChange={(e) => setCountryId(e.target.value)} className={FIELD}>
                     <option value="">{t("common.notSure", "Not sure")}</option>
@@ -362,6 +388,7 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
               </div>
             </section>
 
+            {!timeAndPlace && (
             <section className={SECTION}>
               <p className={SECTION_TITLE}>{t("common.photosOptional", "Photos \u2014 optional")}</p>
               <PhotoDropzone
@@ -376,6 +403,7 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
                 )}
               />
             </section>
+            )}
           
         </div>
 
@@ -402,7 +430,7 @@ export function EventNewClient({ viewer }: { viewer: ShellViewer }) {
                 (categories.length > 0 && !categoryId)
               }
             >
-              {t("common.submitForReview", "Submit for review")}
+              {timeAndPlace ? t("submissions.save", "Save changes") : edit ? t("submissions.saveAndSend", "Save and send for review") : t("common.submitForReview", "Submit for review")}
             </Button>
           </div>
         </div>

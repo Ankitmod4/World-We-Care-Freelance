@@ -1,13 +1,13 @@
 -- Fanbase → Library: rename the tables and columns IN PLACE.
 --
--- WHY THIS EXISTS. `prisma db push` does not know a rename from a
+-- WHY THIS EXISTS. `npm run db:migrate` does not know a rename from a
 -- deletion. Faced with a schema that no longer mentions `fanbases`, it
 -- drops that table and creates `library_themes` — and every
 -- collection, follow and clip link goes with it. Running this first
 -- means db push finds the tables already named correctly and has
 -- nothing destructive left to do.
 --
--- Run it BEFORE `npx prisma db push`:
+-- Run it BEFORE `npm run db:migrate`:
 --   mysql -u <user> -p <database> < prisma/rename-fanbase-to-library.sql
 --
 -- Safe to run once. Running it twice fails on the first statement

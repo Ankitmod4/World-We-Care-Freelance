@@ -27,6 +27,7 @@ import { prisma } from "./db";
 import { getMasker } from "./banned-words";
 import { slugify } from "./geography-admin";
 import { createUserNotification } from "./notifications";
+import type { Edit } from "./submissions";
 
 /**
  * Slugs that would collide with a route segment under /town-heroes.
@@ -302,6 +303,7 @@ async function uniqueHeroSlug(base: string, excludeId?: string): Promise<string>
 export async function nominateHero(
   nominator: { id: string; displayName: string },
   input: NominationInput,
+  edit?: Edit,
 ): Promise<TownHeroView> {
   const heroName = trim(input.heroName, 120);
   if (!heroName) throw new HeroRefused("Who would you like to nominate?");
@@ -313,26 +315,34 @@ export async function nominateHero(
   if (!categoryId) throw new HeroRefused("Pick what kind of thing they do.");
 
   const mask = await getMasker();
-  const slug = await uniqueHeroSlug(heroName);
-
-  const row = await prisma.townHero.create({
-    data: {
-      slug,
-      heroName: mask(heroName),
-      town: trim(input.town, 120),
-      countryId: trim(input.countryId, 40),
-      photoUrl: trim(input.photoUrl, 500),
-      photoAlt: trim(input.photoAlt, 300),
-      summary: input.summary ? mask(trim(input.summary, 400) ?? "") : null,
-      body: mask(body),
-      categoryId,
-      nominatedByUserId: nominator.id,
-      nominatorSnapshot: nominator.displayName,
-      isAnonymous: !!input.isAnonymous,
-      status: "PENDING",
-    },
-    select: { ...CARD_SELECT, body: true },
-  });
+  const fields = {
+    heroName: mask(heroName),
+    town: trim(input.town, 120),
+    countryId: trim(input.countryId, 40),
+    photoUrl: trim(input.photoUrl, 500),
+    photoAlt: trim(input.photoAlt, 300),
+    summary: input.summary ? mask(trim(input.summary, 400) ?? "") : null,
+    body: mask(body),
+    categoryId,
+    isAnonymous: !!input.isAnonymous,
+    status: "PENDING" as const,
+  };
+  const select = { ...CARD_SELECT, body: true };
+  const row = edit
+    ? await prisma.townHero.update({
+        where: { id: edit.id, status: edit.status as TownHeroStatus },
+        data: { ...fields, rejectionReason: null },
+        select,
+      })
+    : await prisma.townHero.create({
+        data: {
+          ...fields,
+          slug: await uniqueHeroSlug(heroName),
+          nominatedByUserId: nominator.id,
+          nominatorSnapshot: nominator.displayName,
+        },
+        select,
+      });
   return shape(row, nominator.id, new Set());
 }
 

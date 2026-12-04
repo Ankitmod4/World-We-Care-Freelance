@@ -42,6 +42,7 @@ import { prisma } from "./db";
 import { translateBatch, translationConfigured } from "./google-translate";
 import { DEFAULT_LOCALE } from "./i18n-core";
 import { CONTENT_KINDS, isContentKind, type ContentKind } from "./content-kinds";
+import { getMasker } from "./banned-words";
 
 export { CONTENT_KINDS, isContentKind };
 export type { ContentKind };
@@ -548,8 +549,9 @@ export async function translateContent(
 
   type Job = { ref: ContentRef; text: string; hash: string };
   const jobs: Job[] = [];
+  const mask = await getMasker();
   for (const r of wanted) {
-    const text = loaded.get(`${r.kind}:${r.id}`)?.[r.field]?.trim();
+    const text = mask(loaded.get(`${r.kind}:${r.id}`)?.[r.field]?.trim() ?? "");
     if (!text || text.length > MAX_ONE) continue;
     jobs.push({ ref: r, text, hash: hash(text) });
   }
@@ -731,7 +733,7 @@ export async function contentTranslationHealth(
   } catch (err) {
     out.error =
       err instanceof Error && /content_translations|does not exist|Unknown table|P2021/i.test(err.message)
-        ? "The content_translations table is not in the database. Run `npx prisma db push` on the server \u2014 until then nothing members wrote can be translated, and the site quietly shows the original of everything."
+        ? "The content_translations table is not in the database. Run `npm run db:migrate` on the server \u2014 until then nothing members wrote can be translated, and the site quietly shows the original of everything."
         : err instanceof Error
           ? err.message
           : "Could not read the cache.";

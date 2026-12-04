@@ -21,6 +21,7 @@ import { SignatureBar } from "./petition-card";
 import { VideoPlayer } from "@/components/ui/video-player";
 import { PhotoGallery } from "./photo-gallery";
 import { useT } from "./locale-context";
+import { ReportLink } from "./report-modal";
 import { serverText } from "@/lib/i18n-core";
 import { TranslatedContent } from "./translated-content";
 import { TranslatedMarkdown } from "./translated-markdown";
@@ -336,6 +337,11 @@ export function PetitionDetailClient({
                   "Reactions aren\u2019t signatures \u2014 they\u2019re counted separately.",
                 )}
               </span>
+              {viewer && !petition.isMine && (
+                <span className="ml-auto">
+                  <ReportLink what="petition" endpoint="/api/user/reports" extra={{ kind: "PETITION", id: petition.id }} author={petition.title} text={petition.summary} className="inline-flex min-h-11 items-center text-[12.5px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]" />
+                </span>
+              )}
             </div>
           </div>
 

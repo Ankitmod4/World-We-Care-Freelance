@@ -7,6 +7,7 @@
  */
 import { prisma } from "./db";
 import { getMasker } from "./banned-words";
+import { sendPushToUsers } from "./push";
 import { isFollowing } from "./follows";
 import { encodeCursor as encodeChatCursor, newerThan, type Cursor } from "./cursor";
 import { tooFast } from "./spam-guard";
@@ -278,7 +279,31 @@ export async function sendMessage(
   ]);
 
   // No bell notification for DMs — the unread count on the header
-  // Messages icon is the single source of truth.
+  // Messages icon is the single source of truth. Phones get one push,
+  // for the first message they haven't read, without the words in it.
+  const theirs = await prisma.conversationParticipant.findFirst({
+    where: { conversationId: convo.id, userId: { not: viewerId }, archivedAt: null },
+  });
+  if (theirs) {
+    const unread = await prisma.directMessage.count({
+      where: {
+        conversationId: convo.id,
+        senderId: viewerId,
+        deletedAt: null,
+        ...(theirs.lastReadAt ? { createdAt: { gt: theirs.lastReadAt } } : {}),
+      },
+    });
+    if (unread === 1) {
+      const me = await prisma.user.findUnique({ where: { id: viewerId }, select: { displayName: true } });
+      const name = (await getMasker())(me?.displayName ?? "Someone");
+      void sendPushToUsers([theirs.userId], {
+        title: theirs.isAccepted ? "New message" : "New message request",
+        body: theirs.isAccepted ? `${name} sent you a message.` : `${name} would like to message you.`,
+        data: { url: `/messages/${viewerId}` },
+      });
+    }
+  }
+
   const mask = await getMasker();
 
   return {
@@ -329,7 +354,31 @@ export async function deleteMessage(viewerId: string, messageId: string): Promis
   const m = await prisma.directMessage.findUnique({ where: { id: messageId }, select: { senderId: true } });
   if (!m) return;
   if (m.senderId !== viewerId) throw new Error("You can only delete your own messages.");
-  await prisma.directMessage.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
+  await removeMessage(messageId);
+}
+
+/** Hide one message, and stop quoting it in the two inboxes. */
+export async function removeMessage(id: string): Promise<boolean> {
+  const gone = await prisma.directMessage.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: new Date() } });
+  if (!gone.count) return false;
+  const m = await prisma.directMessage.findUniqueOrThrow({ where: { id }, select: { conversationId: true } });
+  await refreshPreview(m.conversationId);
+  return true;
+}
+
+/** Point the inbox preview at the last message still there. False if none is. */
+export async function refreshPreview(conversationId: string): Promise<boolean> {
+  const last = await prisma.directMessage.findFirst({
+    where: { conversationId, deletedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+  await prisma.conversation.update({
+    where: { id: conversationId },
+    data: last
+      ? { lastMessageText: last.body.slice(0, 300) || "📷 Photo", lastMessageAt: last.createdAt, lastSenderId: last.senderId }
+      : { lastMessageText: null },
+  });
+  return !!last;
 }
 
 export async function setTyping(viewerId: string, conversationId: string): Promise<void> {

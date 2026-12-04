@@ -9,6 +9,7 @@ import { categoryIdForSlug } from "@/lib/event-categories";
 import { publicError } from "@/lib/public-error";
 import { pageParam, sizeParam } from "@/lib/query-params";
 import { tooFast } from "@/lib/spam-guard";
+import { withEdit } from "@/lib/submissions";
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
@@ -43,13 +44,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = (await request.json().catch(() => ({}))) as EventWriteInput;
+  const sent = (await request.json().catch(() => ({}))) as EventWriteInput;
   try {
+    const { body, edit } = await withEdit("event", sent, auth.id);
     const event = await submitEvent(body, {
       id: auth.id,
       displayName: auth.displayName,
       avatarUrl: auth.avatarUrl,
-    });
+    }, edit);
     return NextResponse.json({ ok: true, id: event.id, slug: event.slug }, { status: 201 });
   } catch (err) {
     return NextResponse.json(

@@ -28,6 +28,7 @@ import { Img } from "@/components/ui/img";
 import type { ReactionType } from "@/lib/reactions";
 import type { GratitudeItem } from "@/lib/gratitude";
 import { useT } from "./locale-context";
+import { ReportLink } from "./report-modal";
 import { TranslatedRichText } from "./translated-markdown";
 
 export function GratitudeDetailClient({
@@ -129,6 +130,9 @@ export function GratitudeDetailClient({
 
         <div className="mt-3 flex items-center gap-1 border-t border-[color:var(--color-border-soft)] pt-3">
           <ReactionButton mine={myReaction} count={count} onPick={react} />
+            {!item.isOwn && (
+              <ReportLink what="post" endpoint="/api/user/reports" extra={{ kind: "GRATITUDE_POST", id: item.id }} author={item.authorName} text={item.body} className="inline-flex min-h-11 items-center text-[12.5px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]" />
+            )}
           <span className="text-[12.5px] text-[color:var(--color-text-subtle)]">
             {comments === 0
               ? t("entry.noReplies", "No replies yet")

@@ -487,7 +487,7 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
   - Errors: 400 — `Invalid reason`; 404 — `Comment not found`; 400 — other (including `Post not found`); 401.
 - **Form fields:** Same as Report post.
 - **Business rules:** The report is stored with `targetType=COMMENT` and `openKey="COMMENT:<commentId>"`. `PostComment.reportCount` goes up by 1. All admins get a `POST_REPORTED` notification: "Comment reported (<reason>)" / "A comment by <name | an anonymous member> on <author>'s post was flagged."
-- **Edge cases / notes for the mobile app:** The web UI never calls this endpoint (there is no Report option on comments in `comment-thread.tsx`). The API works.
+- **Edge cases / notes for the mobile app:** None.
 - **Status:** ✅ Complete (used by the app's post detail screen)
 
 ## Feed → Post detail (single post)

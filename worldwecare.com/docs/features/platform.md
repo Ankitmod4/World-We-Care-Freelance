@@ -89,7 +89,7 @@ Sources: `package.json` scripts, `prisma/*.ts`, `prisma/*.sql`, `scripts/*.ts`, 
 | 4 | `lint` | `next lint` | manual/CI | no | none |
 | 5 | `typecheck` | `tsc --noEmit` | manual/CI | no | none |
 | 6 | `db:generate` | `prisma generate` | deploy | no | none |
-| 7 | `db:push` | `prisma db push` | on schema change | ⚠️ yes | schema changes alter API shapes; can drop renamed tables/columns |
+| 7 | `db:migrate` | `prisma migrate deploy` | every deploy | no | applies new migrations only (see Database changes below) |
 | 8 | `db:seed` | `tsx prisma/seed.ts` | once on new install | no | creates owner admin, default settings, 4 core email templates |
 | 9 | `db:seed-geo` | `tsx prisma/seed-geography.ts` | once | no | country picker / signup country list |
 | 10 | `db:seed-posts` | `tsx prisma/seed-posts.ts` | demo only | no | sample feed; exits if any post exists |
@@ -133,11 +133,18 @@ Sources: `package.json` scripts, `prisma/*.ts`, `prisma/*.sql`, `scripts/*.ts`, 
 | 49 | `i18n:status` | `tsx scripts/i18n-status.ts` | manual | no | none |
 | 50 | `check:boundary` | `tsx scripts/check-client-boundary.ts` | CI/manual | no | none |
 | 51 | `whats-in-the-db (no npm script)` | `npx tsx prisma/whats-in-the-db.ts` | manual | no | none (row counts) |
-| 52 | `rename-fanbase-to-library.sql (no npm script)` | `run in MySQL BEFORE prisma db push` | one-off migration | ⚠️ yes | renames fanbase tables to library_* in place |
+| 52 | `rename-fanbase-to-library.sql (no npm script)` | `run in MySQL BEFORE npm run db:migrate` | one-off migration | ⚠️ yes | renames fanbase tables to library_* in place |
 | 53 | `.sweep-colours.pl (no npm script)` | `perl .sweep-colours.pl <files>` | one-off codemod | ⚠️ yes | none (rewrites Tailwind classes in source files in place) |
 | 54 | `sweepStreams()` (no npm script) | `src/lib/live-streams.ts#maybeSweepStreams`, fire-and-forget from `GET /api/user/live` and `GET /api/user/live/[slug]` | at most once a minute, only while someone browses/watches live | ⚠️ yes | ends over-limit LIVE and 6 h-stale IDLE streams, reconciles stuck broadcasts, stamps `recordingDeletedAt` past retention |
 
 ### B.2 Notes on the jobs that matter
+- **Database changes.** Every schema change is a migration in `prisma/migrations`.
+  - Making one: edit `schema.prisma`, run `npm run db:new-migration`, read the SQL it wrote, then `npm run db:migrate`.
+  - Deploying: run `npm run db:migrate` before starting the new version.
+  - A database made before migrations existed (with `prisma db push`): run `npm run db:baseline` **once** first. It marks `0_init` as already applied and changes no tables. Back the database up before that first deploy.
+  - Don't use `prisma db push` any more: it leaves the migration history wrong.
+- **Event reminders.** No cron job needed. `src/instrumentation.ts` starts `src/lib/event-reminders.ts` with the server. Every 5 minutes it reminds everyone going to an event that starts within a day, and again within an hour. Each reminder is claimed in the database, so it goes out once.
+- **Tests.** `npm test` runs `test/*.test.ts`. No database needed.
 - **Daily digest (`digest:send`).** Needs an **hourly** cron: `0 * * * * cd <app> && npx tsx prisma/send-digests.ts` (from the header of `prisma/send-digests.ts`). It sends to members with `digestEnabled=true` whose local hour (`timezone`, or UTC when unset) equals `digestHour`, and whose `digestLastSentOn` is not already today's local date. The send date is claimed before the email goes out, so running the job twice is safe. A missed hour is not caught up. Without `APP_URL` the links in the email break. Use `--dry-run` (`digest:dry`) to select and build without sending. Sources: `src/lib/digest.ts`, `prisma/send-digests.ts`. ⚠️ Partial: the cron line is only documented in a code comment. Mobile impact: the digest toggle and hour (`PATCH /api/user/settings/digest`) have no effect until the operator sets up the cron.
 - **Dry-run conventions.** These scripts change nothing unless given `--apply`: `media:sweep`, `media:thumbs`, `counters:*`, `reports:*`, `donations:*`, `heroes:*`, `i18n:extract`. `follows:recount` writes by default; `--dry` (`follows:check`) only reports. `digest` uses `--dry-run`. `db:backfill-posters` has **no** dry-run flag.
 - **Media sweep.** `prisma/sweep-media.ts --apply [--hours=N]` deletes abandoned video uploads and any `UploadedFile` that `collectReferencedUrls` (`src/lib/media.ts`) does not find referenced, once it is older than the grace period (default 24 h). The same functions back the admin "Media cleanup" page. Mobile: attach uploaded media to content promptly.
@@ -249,6 +256,9 @@ Admin tools: `POST /api/admin/users/[id]/send-email` sends any template to a use
 | `DIRECT_MESSAGE` | ⚠️ **never created** | — | — |
 | `EVENT_APPROVED` / `EVENT_REJECTED` | `src/lib/events.ts#reviewEvent` | Host | "Your event was approved" / "…wasn't approved" + "Reason: …" |
 | `EVENT_CANCELLED` | `events.ts#cancelEvent` | All RSVPs | "An event you're going to was cancelled" |
+| `EVENT_UPDATED` | `events.ts` (host changes a public event) | All RSVPs | the new time or place |
+| `EVENT_REMINDER` | `event-reminders.ts` | All RSVPs | a day and an hour before |
+| `COMMENT_REPLY` | article comments | Whoever was replied to | who replied |
 | `PLACE_APPROVED` / `PLACE_REJECTED` | `src/lib/places-admin.ts#reviewPlace` | Submitter | "Your place was added" / "…wasn't added" |
 | `PETITION_APPROVED` / `PETITION_REJECTED` | `src/lib/petitions-admin.ts` | Creator | "Your petition is live" / "…wasn't approved" |
 | `CAMPAIGN_APPROVED` / `CAMPAIGN_REJECTED` | `src/lib/campaigns-admin.ts` | Submitter | "Your campaign is live" / "…wasn't approved" |

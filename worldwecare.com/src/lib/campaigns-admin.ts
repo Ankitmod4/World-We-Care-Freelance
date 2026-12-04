@@ -303,7 +303,7 @@ export async function updateCampaign(id: string, input: Partial<CampaignWriteInp
   });
 }
 
-export async function deleteCampaign(id: string) {
+export async function deleteCampaign(id: string, ownerId?: string) {
   const campaign = await prisma.campaign.findUnique({
     where: { id },
     select: { coverUrl: true, photos: true, body: true },
@@ -322,7 +322,7 @@ export async function deleteCampaign(id: string) {
       ...attachedImageUrls(campaign?.photos),
       ...extractLocalImageUrls(campaign?.body),
     ],
-    { allowAnyOwner: true },
+    ownerId ? { ownerId } : { allowAnyOwner: true },
   );
 }
 

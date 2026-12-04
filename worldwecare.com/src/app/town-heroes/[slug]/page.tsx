@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/user-auth";
 import { getTownHero } from "@/lib/town-heroes";
 import { Markdown } from "@/lib/rich-text";
+import { ReportLink } from "@/components/site/report-modal";
 import { SiteShell } from "@/components/site/site-shell";
 import { Img } from "@/components/ui/img";
 import { HeroThanks } from "@/components/site/hero-thanks";
@@ -105,6 +106,9 @@ export default async function TownHeroPage({
                 initialCount={hero.heartCount}
                 initialHearted={hero.hearted}
               />
+            )}
+            {hero.status === "APPROVED" && !hero.isOwn && (
+              <ReportLink what="hero" endpoint="/api/user/reports" extra={{ kind: "TOWN_HERO", id: hero.id }} author={hero.heroName} text={hero.summary} className="inline-flex min-h-11 items-center text-[12.5px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]" />
             )}
           </div>
         </div>

@@ -8,6 +8,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { isBlockedBy } from "./blocks";
 import { getFollowCounts } from "./follows";
+import { maskFields } from "./banned-words";
 
 export interface MyProfile {
   id: string;
@@ -45,8 +46,9 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
 
 export async function updateMyProfile(
   userId: string,
-  input: { displayName?: string; bio?: string | null; location?: string | null; avatarUrl?: string | null; coverUrl?: string | null },
+  raw: { displayName?: string; bio?: string | null; location?: string | null; avatarUrl?: string | null; coverUrl?: string | null },
 ): Promise<void> {
+  const input = await maskFields(raw, ["displayName", "bio", "location"]);
   const data: Prisma.UserUpdateInput = {};
   if (typeof input.displayName === "string") {
     const name = input.displayName.trim();

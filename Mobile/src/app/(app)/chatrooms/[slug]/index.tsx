@@ -620,7 +620,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
       />
       <ReportSheet
         visible={!!reportId}
-        what="message"
+        title={t("mobile.feed.reportThisMessage", "Report this message")}
         onClose={() => setReportId(null)}
         onSubmit={(b) => (reportId ? tl.report(reportId, b.reason, b.notes) : Promise.reject(new Error("No message")))}
       />

@@ -3,7 +3,7 @@
  *
  *   npm run heroes:check     show what would change
  *   npm run heroes:fix       do it
- *   npx prisma db push       now succeeds
+ *   npm run db:migrate       now succeeds
  *
  * WHY THIS EXISTS. `TownHero.categoryId` changed from optional to
  * required. MySQL will not add a NOT NULL column to a table that
@@ -50,7 +50,7 @@ async function main() {
   );
 
   if (rows.length === 0) {
-    console.log("Every hero already has a category. `npx prisma db push` will go through.");
+    console.log("Every hero already has a category. `npm run db:migrate` will go through.");
     return;
   }
 
@@ -80,7 +80,7 @@ async function main() {
   }
 
   if (!apply) {
-    console.log("\nRun `npm run heroes:fix` to apply this, then `npx prisma db push`.");
+    console.log("\nRun `npm run heroes:fix` to apply this, then `npm run db:migrate`.");
     return;
   }
 
@@ -92,7 +92,7 @@ async function main() {
     );
   }
 
-  console.log(`\nFiled ${plan.length}. \`npx prisma db push\` will now go through.`);
+  console.log(`\nFiled ${plan.length}. \`npm run db:migrate\` will now go through.`);
   const guessedCount = plan.filter((p) => !KNOWN[p.slug]).length;
   if (guessedCount > 0) {
     console.log(

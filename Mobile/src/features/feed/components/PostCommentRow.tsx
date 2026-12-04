@@ -137,7 +137,7 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
       {comment.isOwn ? (
         <EditTextSheet visible={editing} what="comment" initial={comment.body} max={COMMENT_BODY_MAX} onClose={() => setEditing(false)} onSave={(b) => onEdit(comment, b)} />
       ) : null}
-      {!comment.isOwn ? <ReportSheet visible={reporting} what="comment" onClose={() => setReporting(false)} onSubmit={(b) => feedApi.reportComment(comment.id, b)} /> : null}
+      {!comment.isOwn ? <ReportSheet visible={reporting} title={t("mobile.feed.reportThisComment", "Report this comment")} onClose={() => setReporting(false)} onSubmit={(b) => feedApi.reportComment(comment.id, b)} /> : null}
     </View>
   );
 });

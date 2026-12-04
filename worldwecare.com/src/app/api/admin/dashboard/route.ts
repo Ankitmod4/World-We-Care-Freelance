@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ReportStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
+import { openCommentReportCount } from "@/lib/comment-reports";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest) {
     prisma.event.count({ where: { status: "PENDING" } }),
     prisma.place.count({ where: { status: "PENDING" } }),
     prisma.placeReport.count({ where: { status: "OPEN" } }),
-    prisma.contentCommentReport.count({ where: { status: ReportStatus.OPEN } }),
+    openCommentReportCount(),
     prisma.gratitudeEntry.count({ where: { status: "PENDING" } }),
     prisma.townHero.count({ where: { status: "PENDING" } }),
     prisma.campaign.count({ where: { status: "PENDING" } }),

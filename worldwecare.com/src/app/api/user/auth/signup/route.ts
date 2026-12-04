@@ -53,6 +53,7 @@ import {
   passwordError,
   termsError,
 } from "@/lib/signup-rules";
+import { getMasker } from "@/lib/banned-words";
 
 /** Accounts one address may create per window. */
 const ACCOUNTS_PER_IP = 5;
@@ -181,7 +182,7 @@ export async function POST(request: NextRequest) {
       data: {
         email,
         passwordHash,
-        displayName,
+        displayName: (await getMasker())(displayName),
         countryId,
         // Recorded at the moment of acceptance, so "which version did
         // they agree to" is answerable from the timestamp alone.

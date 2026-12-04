@@ -18,6 +18,8 @@ import { formatDayRangeUTC } from "@/lib/timezone";
 import { Img } from "@/components/ui/img";
 import { PhotoGallery, type GalleryImage } from "./photo-gallery";
 import { useT } from "./locale-context";
+import { ReportLink } from "./report-modal";
+import { formatCents } from "@/lib/money";
 import { TranslatedContent } from "./translated-content";
 import { TranslatedMarkdown } from "./translated-markdown";
 import { DonateButton } from "./donate-button";
@@ -67,6 +69,9 @@ export interface CampaignDetail {
   endsAt: string | null;
   supporterCount: number;
   supporting: boolean;
+  /** Null until somebody has given. */
+  raised: { cents: number; currency: string; donations: number } | null;
+  submittedByUserId: string | null;
   finished: boolean;
   /**
    * Only ever anything but PUBLISHED for the person who submitted it
@@ -232,6 +237,13 @@ export function CampaignDetailClient({
                 : t("campaigns.nSupporters", "{n} supporters", { n: campaign.supporterCount })}
               {dateRange ? ` · ${dateRange}` : ""}
             </p>
+            {campaign.raised && (
+              <p className="mt-1 text-[15px] font-semibold tabular-nums">
+                {campaign.raised.donations === 1
+                  ? t("campaigns.raisedOne", "{amount} raised from 1 donation", { amount: formatCents(campaign.raised.cents, campaign.raised.currency) })
+                  : t("campaigns.raised", "{amount} raised from {n} donations", { amount: formatCents(campaign.raised.cents, campaign.raised.currency), n: campaign.raised.donations })}
+              </p>
+            )}
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
@@ -300,6 +312,9 @@ export function CampaignDetailClient({
                 </svg>
                 {copied ? t("campaignDetail.copied", "Link copied") : t("common.share", "Share")}
               </button>
+              {viewer && campaign.status === "PUBLISHED" && campaign.submittedByUserId !== viewer.id && (
+                <ReportLink what="campaign" endpoint="/api/user/reports" extra={{ kind: "CAMPAIGN", id: campaign.id }} author={campaign.title} text={campaign.summary} className="inline-flex min-h-11 items-center text-[12.5px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]" />
+              )}
             </div>
           </div>
         </header>

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { useMyEvents } from "@/features/content";
 import { EventCard, EventRow } from "@/features/content/components/EventCard";
+import { editHref } from "@/features/submissions";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { alpha, useArea, useStatusColors, useTheme, type statusColors } from "@/theme";
 import { AppText, EmptyState, ErrorView, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
@@ -11,9 +12,9 @@ import type { Content } from "@/types/api-types";
 type Tab = "hosting" | "going";
 
 const STATUS: Record<Content.EventStatus, { label: Msg; tone: keyof typeof statusColors; hint: Msg }> = {
-  PENDING: { label: msg("mobile.events.statusPending", "In review"), tone: "warning", hint: msg("mobile.events.statusPendingHint", "A moderator will look at it soon — we'll notify you.") },
+  PENDING: { label: msg("mobile.events.statusPending", "In review"), tone: "warning", hint: msg("mobile.events.statusPendingHint", "A moderator will look at it soon — we'll notify you. Tap to edit.") },
   APPROVED: { label: msg("mobile.events.statusLive", "Live"), tone: "success", hint: msg("mobile.events.statusLiveHint", "It's on the calendar") },
-  REJECTED: { label: msg("mobile.events.statusRejected", "Not approved"), tone: "danger", hint: msg("mobile.events.statusRejectedHint", "It wasn't approved.") },
+  REJECTED: { label: msg("mobile.events.statusRejected", "Not approved"), tone: "danger", hint: msg("mobile.events.statusRejectedHint", "It wasn't approved. Tap to change it and send it again.") },
   CANCELLED: { label: msg("mobile.events.cancelled", "Cancelled"), tone: "neutral", hint: msg("mobile.events.statusCancelledHint", "This event was cancelled.") },
 };
 
@@ -28,7 +29,7 @@ function HostedRow({ event }: { event: Content.MyHostedEvent }) {
   return (
     <EventRow
       event={event}
-      onPress={viewable ? () => router.push(`/events/${event.slug}`) : undefined}
+      onPress={() => router.push(viewable ? `/events/${event.slug}` : editHref("event", event.id))}
       pills={<StatusPill label={t.msg(s.label)} color={fill} />}
       footer={
         <View style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: alpha(fill, "14") }}>

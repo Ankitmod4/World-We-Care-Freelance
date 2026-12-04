@@ -1,16 +1,17 @@
 /**
- * Reports on article, library-clip and gratitude comments
+ * Every report that isn't about a feed post or a place
  * (GET /api/admin/comment-reports, PATCH /api/admin/comment-reports/[id]).
  * Same look and flow as the feed report queue (admin/reports.tsx).
  */
 import { useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
-import { adminKey, commentReportsAdmin, humanize, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, adminRouteFor, commentReportsAdmin, humanize, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
+import { openWebPath } from "@/lib/utils/web-path";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Button, Card, Chip, EmptyState, ErrorView, Icon, LoadingView, Pager, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
+import { AppText, Button, Card, EmptyState, ErrorView, Icon, LoadingView, Pager, PageList, promptText, SegmentedControl, SelectField, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 type Status = AdminCore.AdminCommentReportStatus;
@@ -19,13 +20,24 @@ type Report = AdminCore.AdminCommentReport;
 type Outcome = "remove" | "resolve" | "dismiss";
 
 const KINDS: readonly { value: Kind; label: Msg; emoji: string }[] = [
-  { value: "ARTICLE_COMMENT", label: msg("mobile.admin.commentReports.kindArticle", "Articles"), emoji: "📄" },
-  { value: "CLIP_COMMENT", label: msg("mobile.admin.commentReports.kindClip", "Library"), emoji: "🎬" },
-  { value: "GRATITUDE_COMMENT", label: msg("mobile.admin.commentReports.kindGratitude", "Gratitude"), emoji: "💛" },
+  { value: "MEMBER", label: msg("mobile.admin.commentReports.kindMember", "Members"), emoji: "👤" },
+  { value: "DIRECT_MESSAGE", label: msg("mobile.admin.commentReports.kindMessage", "Private messages"), emoji: "✉️" },
+  { value: "CHAT_MESSAGE", label: msg("mobile.admin.commentReports.kindChat", "Chat rooms"), emoji: "💬" },
+  { value: "ARTICLE_COMMENT", label: msg("mobile.admin.commentReports.kindArticle", "Article comments"), emoji: "📄" },
+  { value: "CLIP_COMMENT", label: msg("mobile.admin.commentReports.kindClip", "Library comments"), emoji: "🎬" },
+  { value: "GRATITUDE_COMMENT", label: msg("mobile.admin.commentReports.kindGratitude", "Gratitude comments"), emoji: "💛" },
+  { value: "GRATITUDE_POST", label: msg("mobile.admin.commentReports.kindGratitudePost", "Gratitude posts"), emoji: "💛" },
+  { value: "EVENT", label: msg("mobile.admin.commentReports.kindEvent", "Events"), emoji: "📅" },
+  { value: "PETITION", label: msg("mobile.admin.commentReports.kindPetition", "Petitions"), emoji: "📜" },
+  { value: "CAMPAIGN", label: msg("mobile.admin.commentReports.kindCampaign", "Campaigns"), emoji: "📣" },
+  { value: "TOWN_HERO", label: msg("mobile.admin.commentReports.kindHero", "Town heroes"), emoji: "🦸" },
 ];
 
-/** Where "Open" goes: the member-facing page the comment lives on. */
+/** Where "Open" goes: the admin page that manages it, or else its own page. */
 function openTarget(r: Report) {
+  const admin = adminRouteFor(r.adminUrl);
+  if (admin) return router.push(admin);
+  if (r.url) return openWebPath(r.url);
   const tg = r.target;
   if (!tg) return;
   if (tg.kind === "ARTICLE_COMMENT" && tg.articleSlug) router.push({ pathname: "/articles/[slug]", params: { slug: tg.articleSlug } });
@@ -47,7 +59,7 @@ export default function CommentReports() {
   const act = useAdminMutation(({ id, b }: { id: string; b: AdminCore.AdminCommentReportActionRequest }) => commentReportsAdmin.act(id, b), {
     success: (r) =>
       r.commentRemoved
-        ? t("mobile.admin.commentReports.removedToast", "Comment removed and report resolved")
+        ? t("mobile.admin.commentReports.removedDone", "Removed, and the report is resolved")
         : r.status === "DISMISSED"
           ? t("mobile.admin.commentReports.dismissedToast", "Report dismissed")
           : t("mobile.admin.commentReports.resolvedToast", "Report resolved"),
@@ -65,14 +77,16 @@ export default function CommentReports() {
     const note = await promptText({
       title:
         outcome === "remove"
-          ? t("mobile.admin.commentReports.removeTitle", "Remove the comment and resolve?")
+          ? t("mobile.admin.commentReports.removeAsk", "Remove it and resolve?")
           : outcome === "resolve"
-            ? t("mobile.admin.commentReports.resolveTitle", "Resolve and keep the comment?")
+            ? t("mobile.admin.commentReports.resolveAsk", "Resolve and leave it up?")
             : t("mobile.admin.commentReports.dismissTitle", "Dismiss this report?"),
       message:
         outcome === "remove" && r.kind === "GRATITUDE_COMMENT"
           ? t("mobile.admin.commentReports.removeGratitudeMessage", "Gratitude comments are deleted, with their replies. Note for the team (optional); the reporter isn't notified.")
-          : t("mobile.admin.commentReports.noteMessage", "Note for the team (optional). The reporter isn't notified."),
+          : outcome === "remove" && r.kind === "MEMBER"
+            ? t("mobile.admin.commentReports.removeMemberMessage", "This clears their bio, location and photos. To ban them, open their page instead.")
+            : t("mobile.admin.commentReports.noteMessage", "Note for the team (optional). The reporter isn't notified."),
       confirmText:
         outcome === "remove"
           ? t("mobile.admin.commentReports.remove", "Remove")
@@ -99,7 +113,7 @@ export default function CommentReports() {
   return (
     <PageList
       area="danger"
-      title={t("mobile.admin.commentReports.title", "Comment reports")}
+      title={t("mobile.admin.commentReports.heading", "Other reports")}
       subtitle={
         d
           ? status === "OPEN"
@@ -107,7 +121,7 @@ export default function CommentReports() {
             : status === "RESOLVED"
               ? t.plural("mobile.admin.commentReports.countResolved", d.total, { one: "{count} resolved report", other: "{count} resolved reports" })
               : t.plural("mobile.admin.commentReports.countDismissed", d.total, { one: "{count} dismissed report", other: "{count} dismissed reports" })
-          : t("mobile.admin.commentReports.subtitle", "Flagged article, library and gratitude comments")
+          : t("mobile.admin.commentReports.about", "Members, messages, comments and more")
       }
       controls={
         <View style={{ gap: spacing.sm }}>
@@ -124,30 +138,15 @@ export default function CommentReports() {
             }}
             color={sc.fill.danger}
           />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.admin.commentReports.kindFilterA11y", "Comment type")}>
-            <Chip
-              label={t("mobile.admin.commentReports.kindAll", "All")}
-              color={a.color}
-              active={kind === null}
-              onPress={() => {
-                setKind(null);
-                setPage(1);
-              }}
-            />
-            {KINDS.map((k) => (
-              <Chip
-                key={k.value}
-                label={t.msg(k.label)}
-                emoji={k.emoji}
-                color={a.color}
-                active={kind === k.value}
-                onPress={() => {
-                  setKind(kind === k.value ? null : k.value);
-                  setPage(1);
-                }}
-              />
-            ))}
-          </View>
+          <SelectField
+            label={t("mobile.admin.commentReports.kindFilter", "What was reported")}
+            value={kind ?? ""}
+            options={[{ value: "", label: t("mobile.admin.commentReports.kindAll", "All") }, ...KINDS.map((k) => ({ value: k.value, label: t.msg(k.label), emoji: k.emoji }))]}
+            onChange={(v) => {
+              setKind((v || null) as Kind | null);
+              setPage(1);
+            }}
+          />
         </View>
       }
       data={d?.items ?? []}
@@ -155,7 +154,7 @@ export default function CommentReports() {
       renderItem={({ item: r }) => {
         const urgent = r.reason === "SELF_HARM" && r.status === "OPEN";
         const c = r.comment;
-        const canRemove = r.status === "OPEN" && c !== null && c.status === "PUBLISHED";
+        const canOpen = !!(r.target?.articleSlug || r.target?.clipId || r.target?.entryId || r.url || adminRouteFor(r.adminUrl));
         const author = c ? (c.isAnonymous ? t("mobile.admin.commentReports.anonymousAuthor", "{name} (anonymous)", { name: c.authorName }) : c.authorName) : null;
         return (
           <Card color={urgent ? sc.fill.danger : undefined} tinted={urgent}>
@@ -186,15 +185,17 @@ export default function CommentReports() {
               <>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
                   <AppText variant="caption" tone="muted">
-                    {t("mobile.admin.commentReports.authorWrote", "{name} wrote:", { name: author ?? "" })}
+                    {r.kind === "MEMBER" ? t("mobile.admin.commentReports.profileCopy", "Their profile when reported:") : t("mobile.admin.commentReports.authorWrote", "{name} wrote:", { name: author ?? "" })}
                   </AppText>
                   {c.status === "REMOVED" ? <StatusPill label={humanize(c.status)} color={statusColor(c.status)} /> : null}
                 </View>
-                <AppText style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.sm }}>{c.body}</AppText>
+                <ScrollView nestedScrollEnabled style={{ maxHeight: 260, borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.sm }}>
+                  <AppText>{c.body}</AppText>
+                </ScrollView>
               </>
             ) : (
               <AppText tone="muted" style={{ fontStyle: "italic" }}>
-                {t("mobile.admin.commentReports.commentGone", "The comment no longer exists.")}
+                {t("mobile.admin.commentReports.commentGone", "It no longer exists.")}
               </AppText>
             )}
             {r.notes ? <AppText tone="muted">{t("mobile.admin.commentReports.reporterNote", "Reporter: “{note}”", { note: r.notes })}</AppText> : null}
@@ -210,7 +211,7 @@ export default function CommentReports() {
               </AppText>
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.sm }}>
-              {r.target ? (
+              {canOpen ? (
                 <Button
                   title={t("mobile.admin.commentReports.open", "Open")}
                   icon="open-in-new"
@@ -218,14 +219,14 @@ export default function CommentReports() {
                   size="sm"
                   color={a.text}
                   onPress={() => openTarget(r)}
-                  accessibilityLabel={t("mobile.admin.commentReports.openA11y", "Open where the comment was posted")}
+                  accessibilityLabel={t("mobile.admin.commentReports.openA11y", "Open where it was posted")}
                 />
               ) : null}
               {r.status === "OPEN" ? (
                 <>
-                  {canRemove ? (
+                  {r.canRemove ? (
                     <Button
-                      title={t("mobile.admin.commentReports.removeAndResolve", "Remove comment & resolve")}
+                      title={r.kind === "MEMBER" ? t("mobile.admin.commentReports.clearProfile", "Clear profile & resolve") : t("mobile.admin.commentReports.removeIt", "Remove & resolve")}
                       icon="remove-circle-outline"
                       variant="danger"
                       size="sm"
@@ -242,7 +243,7 @@ export default function CommentReports() {
                     textColor={sc.text.success}
                     disabled={act.isPending}
                     onPress={() => void handle(r, "resolve")}
-                    accessibilityLabel={t("mobile.admin.commentReports.resolveA11y", "Resolve and keep the comment")}
+                    accessibilityLabel={t("mobile.admin.commentReports.resolveA11y", "Resolve and leave it up")}
                   />
                   <Button
                     title={t("mobile.admin.commentReports.dismiss", "Dismiss")}
@@ -269,7 +270,7 @@ export default function CommentReports() {
           <EmptyState
             emoji="🕊️"
             title={status === "OPEN" ? t("mobile.admin.commentReports.emptyOpen", "No open reports") : t("mobile.admin.commentReports.emptyOther", "Nothing here")}
-            message={t("mobile.admin.commentReports.emptyMessage", "When members flag an article, library or gratitude comment, it shows up here.")}
+            message={t("mobile.admin.commentReports.emptyMessage", "When members report somebody, a message, a comment or an event, it shows up here.")}
             color={a.color}
           />
         )

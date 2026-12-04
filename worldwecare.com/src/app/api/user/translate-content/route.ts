@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       {
         error:
           err instanceof Error && /content_translations|P2021|doesn't exist/i.test(err.message)
-            ? "The content_translations table is missing — run `npx prisma db push` on the server."
+            ? "The content_translations table is missing — run `npm run db:migrate` on the server."
             : "Could not translate.",
       },
       { status: 500 },

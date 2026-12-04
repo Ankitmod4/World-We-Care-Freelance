@@ -25,6 +25,7 @@ import { deleteMediaByUrls, deleteUnusedFilesOf, extractLocalImageUrls } from ".
 import { THEMES, parseAppearanceMode, parseTone } from "./theming";
 import { recountCounters } from "./recount";
 import { removeAllPushTokens } from "./push";
+import { refreshPreview } from "./dm";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 
 /* ── email ───────────────────────────────────────────────────── */
@@ -531,22 +532,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   await prisma.conversationParticipant.deleteMany({ where: { userId } }).catch(() => {});
   // The other person's list shows a copy of the last message. Show the
   // last one that is left, or drop the chat if nothing is.
-  const lastWasTheirs = await prisma.conversation.findMany({
-    where: { lastSenderId: userId },
-    select: {
-      id: true,
-      messages: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 1 },
-    },
-  });
-  for (const c of lastWasTheirs) {
-    const last = c.messages[0];
-    if (!last) await prisma.conversation.delete({ where: { id: c.id } }).catch(() => {});
-    else {
-      await prisma.conversation.update({
-        where: { id: c.id },
-        data: { lastMessageText: last.body.slice(0, 300) || "📷 Photo", lastMessageAt: last.createdAt, lastSenderId: last.senderId },
-      });
-    }
+  const lastWasTheirs = await prisma.conversation.findMany({ where: { lastSenderId: userId }, select: { id: true } });
+  for (const { id } of lastWasTheirs) {
+    if (!(await refreshPreview(id))) await prisma.conversation.delete({ where: { id } }).catch(() => {});
   }
 
   // 5. Chatroom messages. Reported ones are hidden, not deleted.
@@ -642,6 +630,11 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       data: { reporterId: null, reporterSnapshot: null },
     }),
     prisma.contentCommentReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
+    // Closed reports about them. An open one keeps its copy until it's closed.
+    prisma.contentCommentReport.updateMany({
+      where: { reportedUserId: userId, status: { not: "OPEN" } },
+      data: { snapshot: null, reportedName: null, reportedUserId: null },
+    }),
     prisma.postReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
     prisma.chatMessageReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
   ].map((p) => p.catch(() => undefined)));

@@ -9,6 +9,8 @@ import { listCampaigns, submitCampaign } from "@/lib/campaigns";
 import { categoryIdForSlug } from "@/lib/campaign-categories";
 import { pageParam, sizeParam } from "@/lib/query-params";
 import { tooFast } from "@/lib/spam-guard";
+import { withEdit } from "@/lib/submissions";
+import { publicError } from "@/lib/public-error";
 
 export const dynamic = "force-dynamic";
 
@@ -38,27 +40,34 @@ export async function POST(request: NextRequest) {
   const slow = tooFast(auth.id, "submission");
   if (slow) return slow;
 
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!body) return NextResponse.json({ error: "Expected a JSON object." }, { status: 400 });
+  const sent = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!sent) return NextResponse.json({ error: "Expected a JSON object." }, { status: 400 });
 
   // Note what is NOT read off the body: status, ctaUrl, startsAt,
   // endsAt, chatRoomId, petitionId. Those are admin curation, and a
   // POST that quietly honoured them would be the review step's back
   // door. `submitCampaign`'s docblock says why for each.
-  const result = await submitCampaign(
-    {
-      title: String(body.title ?? ""),
-      summary: body.summary == null ? null : String(body.summary),
-      body: String(body.body ?? ""),
-      categoryId: body.categoryId == null ? null : String(body.categoryId),
-      countryId: body.countryId == null ? null : String(body.countryId),
-      coverUrl: body.coverUrl == null ? null : String(body.coverUrl),
-      photos: Array.isArray(body.photos)
-        ? (body.photos as Array<{ url?: unknown; alt?: unknown }>)
-        : null,
-    },
-    { id: auth.id, displayName: auth.displayName, avatarUrl: auth.avatarUrl },
-  );
+  let result: Awaited<ReturnType<typeof submitCampaign>>;
+  try {
+    const { body, edit } = await withEdit("campaign", sent, auth.id);
+    result = await submitCampaign(
+      {
+        title: String(body.title ?? ""),
+        summary: body.summary == null ? null : String(body.summary),
+        body: String(body.body ?? ""),
+        categoryId: body.categoryId == null ? null : String(body.categoryId),
+        countryId: body.countryId == null ? null : String(body.countryId),
+        coverUrl: body.coverUrl == null ? null : String(body.coverUrl),
+        photos: Array.isArray(body.photos)
+          ? (body.photos as Array<{ url?: unknown; alt?: unknown }>)
+          : null,
+      },
+      { id: auth.id, displayName: auth.displayName, avatarUrl: auth.avatarUrl },
+      edit,
+    );
+  } catch (err) {
+    return NextResponse.json({ error: publicError(err, "Couldn't submit that campaign.") }, { status: 400 });
+  }
 
   if (!result.ok) {
     const messages = {

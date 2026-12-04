@@ -111,6 +111,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 | POST | /api/admin/posts/reports/[id] | Moderation → Reports queue | Admin (all roles) |
 | GET | /api/admin/posts/reports/count | Moderation → Reports queue | Admin (all roles) |
 | GET | /api/admin/comment-reports | Moderation → Comment reports queue | Admin (all roles) |
+| GET | /api/admin/comment-reports/count | Moderation → Comment reports queue | Admin (all roles) |
 | PATCH | /api/admin/comment-reports/[id] | Moderation → Comment reports queue | Admin (all roles) |
 | GET | /api/admin/banned-words | Moderation → Banned words | Admin (all roles) |
 | POST | /api/admin/banned-words | Moderation → Banned words | Admin (all roles) |
@@ -943,14 +944,19 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Edge cases / notes for the mobile app:**
   - `SELF_HARM` reports deserve a distinct, high-priority UI.
   - Poll the count endpoint about every 20s, or derive it from the notification stream.
-  - Chat-message reports are not in this queue (see Chat → Message moderation).
-  - Article, library-clip and gratitude comment reports are not in this queue either (see Moderation → Comment reports queue).
+  - This queue is feed posts and their comments only. Everything else is in Moderation → Comment reports queue ("Other reports").
 - **Status:** ✅ Complete
 
 ## Moderation → Comment reports queue
+> **Now called "Other reports".** It holds every report that isn't about a feed post or a place. `kind` is also `MEMBER`, `DIRECT_MESSAGE`, `GRATITUDE_POST`, `EVENT`, `PETITION`, `CAMPAIGN`, `TOWN_HERO` or `CHAT_MESSAGE`. Where these differ from the comment rules below:
+> - `comment.body` is a copy made when it was reported, so it's there even if the original is gone. For a direct message it includes up to 4 earlier messages.
+> - `url` is the page for members, `adminUrl` the page that manages it, and `canRemove` says whether `removeComment` works from here. For a member it clears their profile.
+> - `GET /api/admin/comment-reports/count` gives the open count for the website's sidebar.
+> - The website's page is `/admin/comment-reports`. Response types: `docs/api-types.ts`.
+
 - **Description:** Member reports on article comments, library-clip comments and gratitude comments (filed via `content.md → Articles & Library → Report a comment` and `feed.md → Gratitude → Report a comment`). Kept apart from the feed queue because these comments have no post (`ContentCommentReport`). Each item carries a snapshot of the comment and where it lives, so the moderator can act without opening the thread.
 - **Who can use it:** OWNER, ADMIN, MODERATOR.
-- **Source files:** `src/app/api/admin/comment-reports/route.ts`, `src/app/api/admin/comment-reports/[id]/route.ts`, `src/lib/comment-reports.ts` (`listCommentReports`, `closeCommentReport`), `src/lib/articles-admin.ts` (`setArticleCommentStatus`), `src/lib/clip-comments.ts` (`setClipCommentStatus`), `src/lib/gratitude-comments.ts` (`removeGratitudeCommentAsAdmin`). App: `Mobile/src/app/admin/comment-reports.tsx`. No web admin page yet; the notification `actionUrl` is `/admin/comment-reports` (the app maps it to its screen).
+- **Source files:** `src/app/api/admin/comment-reports/route.ts`, `src/app/api/admin/comment-reports/[id]/route.ts`, `src/lib/comment-reports.ts` (`listCommentReports`, `closeCommentReport`), `src/lib/articles-admin.ts` (`setArticleCommentStatus`), `src/lib/clip-comments.ts` (`setClipCommentStatus`), `src/lib/gratitude-comments.ts` (`removeGratitudeCommentAsAdmin`). App: `Mobile/src/app/admin/comment-reports.tsx`. Website: `src/app/admin/(dashboard)/comment-reports`; the notification `actionUrl` is `/admin/comment-reports` (the app maps it to its screen).
 - **User flow:**
   1. The dashboard "Reported comments" queue card shows `queues.commentReports`; admins also get a `POST_REPORTED` bell notification per new report.
   2. Open the queue (default: OPEN, oldest first) and optionally filter by kind.
@@ -1956,7 +1962,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **User flow:**
   1. Open Donations. The default filter is SUCCEEDED.
   2. Change the status filter or search by donor, recipient, cause, or a Stripe session or payment-intent id.
-  3. Inspect a row. Refunds and disputes are handled in Stripe, not here.
+  3. Inspect a row. An owner or admin can refund what's left of it: `POST /api/admin/donations/[id]/refund` → `{ ok: true }`. Disputes are answered in Stripe.
 - **Suggested mobile screen(s):** `AdminDonations`:
   - totals header: collected, Stripe fees, fee-unknown count, stranded count (warning when above 0), per-status counts
   - status chips (Succeeded, Pending, Refunded, Disputed, Failed, All)
@@ -1987,7 +1993,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - `collectedCents` = sum over SUCCEEDED and REFUNDED of gross minus refunded.
   - `strandedCount` = PENDING rows that have a Stripe session.
   - Admins see the donor's identity even on anonymous gifts. The `isAnonymous` flag means it must never be shown to the recipient.
-- **Edge cases / notes for the mobile app:** No paging (max 200). There are no refund or dispute actions in the API.
+- **Edge cases / notes for the mobile app:** No paging (max 200). There is no dispute action in the API.
 - **Status:** ✅ Complete
 
 ## Media → ffmpeg management

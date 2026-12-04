@@ -15,20 +15,19 @@ export const REPORT_REASONS: readonly { value: F.FeedReportReason; label: Msg; h
   { value: "SELF_HARM", label: msg("mobile.feed.reasonSelfHarm", "Self-harm"), hint: msg("mobile.feed.reasonSelfHarmHint", "Encourages or celebrates hurting oneself.") },
   { value: "ADULT_CONTENT", label: msg("mobile.feed.reasonAdult", "Adult content"), hint: msg("mobile.feed.reasonAdultHint", "Explicit material.") },
   { value: "MISINFORMATION", label: msg("mobile.feed.reasonMisinformation", "Misinformation"), hint: msg("mobile.feed.reasonMisinformationHint", "False or misleading claim.") },
-  { value: "OFF_TOPIC", label: msg("mobile.feed.reasonOffTopic", "Off-topic"), hint: msg("mobile.feed.reasonOffTopicHint", "Doesn't belong on this wall.") },
+  { value: "OFF_TOPIC", label: msg("mobile.feed.reasonOffTopic", "Off-topic"), hint: msg("mobile.feed.reasonOffTopicHint", "Doesn't belong here.") },
   { value: "OTHER", label: msg("mobile.feed.reasonOther", "Other"), hint: msg("mobile.feed.reasonOtherHint", "Something else.") },
 ];
 
 export interface ReportSheetProps {
   visible: boolean;
-  /** "post" or "comment" — used in the copy. */
-  what: string;
+  title: string;
   onClose: () => void;
   onSubmit: (b: F.FeedReportRequest) => Promise<F.FeedReportResponse>;
 }
 
 /** Bottom sheet: pick a reason (with hints), optional notes (≤2000), send. */
-export function ReportSheet({ visible, what, onClose, onSubmit }: ReportSheetProps) {
+export function ReportSheet({ visible, title, onClose, onSubmit }: ReportSheetProps) {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("danger");
   const insets = useSafeAreaInsets();
@@ -64,13 +63,7 @@ export function ReportSheet({ visible, what, onClose, onSubmit }: ReportSheetPro
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.sm }}>
           <Icon name="flag" size={22} color={a.color} />
           <AppText variant="section" style={{ flex: 1 }}>
-            {what === "post"
-              ? t("mobile.feed.reportThisPost", "Report this post")
-              : what === "comment"
-                ? t("mobile.feed.reportThisComment", "Report this comment")
-                : what === "message"
-                  ? t("mobile.feed.reportThisMessage", "Report this message")
-                  : t("mobile.feed.reportThis", "Report this {what}", { what })}
+            {title}
           </AppText>
           <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("mobile.feed.close", "Close")}>
             <Icon name="close" size={22} />

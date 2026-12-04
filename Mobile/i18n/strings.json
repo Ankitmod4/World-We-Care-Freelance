@@ -2140,6 +2140,11 @@
     "context": "mobile:src/app/admin/chat/index.tsx"
   },
   {
+    "key": "mobile.admin.commentReports.about",
+    "english": "Members, messages, comments and more",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
     "key": "mobile.admin.commentReports.anonymousAuthor",
     "english": "{name} (anonymous)",
     "context": "mobile:src/app/admin/comment-reports.tsx"
@@ -2150,13 +2155,18 @@
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
+    "key": "mobile.admin.commentReports.clearProfile",
+    "english": "Clear profile & resolve",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
     "key": "mobile.admin.commentReports.closedBy",
     "english": "Closed by {name} {ago}",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
     "key": "mobile.admin.commentReports.commentGone",
-    "english": "The comment no longer exists.",
+    "english": "It no longer exists.",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2206,7 +2216,7 @@
   },
   {
     "key": "mobile.admin.commentReports.emptyMessage",
-    "english": "When members flag an article, library or gratitude comment, it shows up here.",
+    "english": "When members report somebody, a message, a comment or an event, it shows up here.",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2240,28 +2250,73 @@
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
+    "key": "mobile.admin.commentReports.heading",
+    "english": "Other reports",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
     "key": "mobile.admin.commentReports.kindAll",
     "english": "All",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
     "key": "mobile.admin.commentReports.kindArticle",
-    "english": "Articles",
+    "english": "Article comments",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindCampaign",
+    "english": "Campaigns",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindChat",
+    "english": "Chat rooms",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
     "key": "mobile.admin.commentReports.kindClip",
-    "english": "Library",
+    "english": "Library comments",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
-    "key": "mobile.admin.commentReports.kindFilterA11y",
-    "english": "Comment type",
+    "key": "mobile.admin.commentReports.kindEvent",
+    "english": "Events",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindFilter",
+    "english": "What was reported",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
     "key": "mobile.admin.commentReports.kindGratitude",
-    "english": "Gratitude",
+    "english": "Gratitude comments",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindGratitudePost",
+    "english": "Gratitude posts",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindHero",
+    "english": "Town heroes",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindMember",
+    "english": "Members",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindMessage",
+    "english": "Private messages",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.kindPetition",
+    "english": "Petitions",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2281,7 +2336,12 @@
   },
   {
     "key": "mobile.admin.commentReports.openA11y",
-    "english": "Open where the comment was posted",
+    "english": "Open where it was posted",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.profileCopy",
+    "english": "Their profile when reported:",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2290,8 +2350,8 @@
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
-    "key": "mobile.admin.commentReports.removeAndResolve",
-    "english": "Remove comment & resolve",
+    "key": "mobile.admin.commentReports.removeAsk",
+    "english": "Remove it and resolve?",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2300,13 +2360,18 @@
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
-    "key": "mobile.admin.commentReports.removeTitle",
-    "english": "Remove the comment and resolve?",
+    "key": "mobile.admin.commentReports.removeIt",
+    "english": "Remove & resolve",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
-    "key": "mobile.admin.commentReports.removedToast",
-    "english": "Comment removed and report resolved",
+    "key": "mobile.admin.commentReports.removeMemberMessage",
+    "english": "This clears their bio, location and photos. To ban them, open their page instead.",
+    "context": "mobile:src/app/admin/comment-reports.tsx"
+  },
+  {
+    "key": "mobile.admin.commentReports.removedDone",
+    "english": "Removed, and the report is resolved",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2341,12 +2406,12 @@
   },
   {
     "key": "mobile.admin.commentReports.resolveA11y",
-    "english": "Resolve and keep the comment",
+    "english": "Resolve and leave it up",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
-    "key": "mobile.admin.commentReports.resolveTitle",
-    "english": "Resolve and keep the comment?",
+    "key": "mobile.admin.commentReports.resolveAsk",
+    "english": "Resolve and leave it up?",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2357,16 +2422,6 @@
   {
     "key": "mobile.admin.commentReports.selfHarmWarning",
     "english": "Possible self-harm — check on this first",
-    "context": "mobile:src/app/admin/comment-reports.tsx"
-  },
-  {
-    "key": "mobile.admin.commentReports.subtitle",
-    "english": "Flagged article, library and gratitude comments",
-    "context": "mobile:src/app/admin/comment-reports.tsx"
-  },
-  {
-    "key": "mobile.admin.commentReports.title",
-    "english": "Comment reports",
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
@@ -2387,6 +2442,11 @@
   {
     "key": "mobile.admin.donations.aGuest",
     "english": "a guest",
+    "context": "mobile:src/app/admin/donations.tsx"
+  },
+  {
+    "key": "mobile.admin.donations.about",
+    "english": "For owners and admins. Open one to refund it.",
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
@@ -2427,6 +2487,11 @@
   {
     "key": "mobile.admin.donations.created",
     "english": "Created",
+    "context": "mobile:src/app/admin/donations.tsx"
+  },
+  {
+    "key": "mobile.admin.donations.disputeNote",
+    "english": "Disputes are answered in the Stripe dashboard.",
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
@@ -2500,6 +2565,26 @@
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
+    "key": "mobile.admin.donations.refund",
+    "english": "Refund this donation",
+    "context": "mobile:src/app/admin/donations.tsx"
+  },
+  {
+    "key": "mobile.admin.donations.refundConfirm",
+    "english": "Refund",
+    "context": "mobile:src/app/admin/donations.tsx"
+  },
+  {
+    "key": "mobile.admin.donations.refundMessage",
+    "english": "All that's left of it goes back to the donor. If the recipient already withdrew the money, it comes out of their next donations.",
+    "context": "mobile:src/app/admin/donations.tsx"
+  },
+  {
+    "key": "mobile.admin.donations.refundTitle",
+    "english": "Refund this donation?",
+    "context": "mobile:src/app/admin/donations.tsx"
+  },
+  {
     "key": "mobile.admin.donations.refunded",
     "english": "Refunded {amount}",
     "context": "mobile:src/app/admin/donations.tsx"
@@ -2507,6 +2592,11 @@
   {
     "key": "mobile.admin.donations.refundedLabel",
     "english": "Refunded",
+    "context": "mobile:src/app/admin/donations.tsx"
+  },
+  {
+    "key": "mobile.admin.donations.refundedToast",
+    "english": "Refunded. The donor gets it back in 5 to 10 days.",
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
@@ -2537,16 +2627,6 @@
   {
     "key": "mobile.admin.donations.stripeFees",
     "english": "Stripe fees",
-    "context": "mobile:src/app/admin/donations.tsx"
-  },
-  {
-    "key": "mobile.admin.donations.stripeNote",
-    "english": "Refunds and disputes are handled in the Stripe dashboard; this ledger updates from Stripe's webhooks.",
-    "context": "mobile:src/app/admin/donations.tsx"
-  },
-  {
-    "key": "mobile.admin.donations.subtitle",
-    "english": "Read-only ledger (owners & admins)",
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
@@ -4495,11 +4575,6 @@
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
-    "key": "mobile.admin.home.queueCommentReports",
-    "english": "Reported comments",
-    "context": "mobile:src/app/admin/index.tsx"
-  },
-  {
     "key": "mobile.admin.home.queueEvents",
     "english": "Events",
     "context": "mobile:src/app/admin/index.tsx"
@@ -4512,6 +4587,11 @@
   {
     "key": "mobile.admin.home.queueLoadingA11y",
     "english": "{label}: loading",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.queueMemberReports",
+    "english": "Other reports",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -4700,16 +4780,6 @@
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
-    "key": "mobile.admin.home.tile.commentReports",
-    "english": "Comment reports",
-    "context": "mobile:src/app/admin/index.tsx"
-  },
-  {
-    "key": "mobile.admin.home.tile.commentReportsHint",
-    "english": "Article, library & gratitude comments",
-    "context": "mobile:src/app/admin/index.tsx"
-  },
-  {
     "key": "mobile.admin.home.tile.dailyReflections",
     "english": "Daily reflections",
     "context": "mobile:src/app/admin/index.tsx"
@@ -4847,6 +4917,16 @@
   {
     "key": "mobile.admin.home.tile.mediaToolsHint",
     "english": "Video processing (ffmpeg)",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.tile.memberReports",
+    "english": "Other reports",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.tile.memberReportsHint",
+    "english": "Members, messages, comments, events…",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -11745,6 +11825,16 @@
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
+    "key": "mobile.campaigns.raised.one",
+    "english": "{amount} raised from {count} donation",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
+    "key": "mobile.campaigns.raised.other",
+    "english": "{amount} raised from {count} donations",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
     "key": "mobile.campaigns.readHeading",
     "english": "Read",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
@@ -11892,11 +11982,6 @@
   {
     "key": "mobile.campaigns.storyHeading",
     "english": "The story",
-    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
-  },
-  {
-    "key": "mobile.campaigns.submitNew",
-    "english": "Submit a new one",
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
@@ -14551,7 +14636,7 @@
   },
   {
     "key": "mobile.events.statusPendingHint",
-    "english": "A moderator will look at it soon — we'll notify you.",
+    "english": "A moderator will look at it soon — we'll notify you. Tap to edit.",
     "context": "mobile:src/app/(app)/events/mine.tsx"
   },
   {
@@ -14561,7 +14646,7 @@
   },
   {
     "key": "mobile.events.statusRejectedHint",
-    "english": "It wasn't approved.",
+    "english": "It wasn't approved. Tap to change it and send it again.",
     "context": "mobile:src/app/(app)/events/mine.tsx"
   },
   {
@@ -15071,7 +15156,7 @@
   },
   {
     "key": "mobile.feed.reasonOffTopicHint",
-    "english": "Doesn't belong on this wall.",
+    "english": "Doesn't belong here.",
     "context": "mobile:src/features/feed/components/ReportSheet.tsx"
   },
   {
@@ -15145,24 +15230,19 @@
     "context": "mobile:src/features/feed/components/ReportSheet.tsx"
   },
   {
-    "key": "mobile.feed.reportThis",
-    "english": "Report this {what}",
-    "context": "mobile:src/features/feed/components/ReportSheet.tsx"
-  },
-  {
     "key": "mobile.feed.reportThisComment",
     "english": "Report this comment",
-    "context": "mobile:src/features/feed/components/ReportSheet.tsx"
+    "context": "mobile:src/features/content/components/CommentThread.tsx (+1)"
   },
   {
     "key": "mobile.feed.reportThisMessage",
     "english": "Report this message",
-    "context": "mobile:src/features/feed/components/ReportSheet.tsx"
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+1)"
   },
   {
     "key": "mobile.feed.reportThisPost",
     "english": "Report this post",
-    "context": "mobile:src/features/feed/components/ReportSheet.tsx"
+    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+1)"
   },
   {
     "key": "mobile.feed.save",
@@ -15868,11 +15948,6 @@
     "key": "mobile.heroes.nominate",
     "english": "Nominate",
     "context": "mobile:src/app/(app)/town-heroes/index.tsx"
-  },
-  {
-    "key": "mobile.heroes.nominateAgain",
-    "english": "Nominate again",
-    "context": "mobile:src/app/(app)/town-heroes/[slug].tsx"
   },
   {
     "key": "mobile.heroes.nominateAnother",
@@ -20760,6 +20835,11 @@
     "context": "mobile:src/app/(app)/petitions/new.tsx"
   },
   {
+    "key": "mobile.petitions.videoReplaceLabel",
+    "english": "Replace your video (optional)",
+    "context": "mobile:src/app/(app)/petitions/new.tsx"
+  },
+  {
     "key": "mobile.petitions.whyItMatters",
     "english": "Why it matters",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
@@ -22905,6 +22985,16 @@
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx (+1)"
   },
   {
+    "key": "mobile.profile.submissions",
+    "english": "My submissions",
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
+  },
+  {
+    "key": "mobile.profile.submissionsHint",
+    "english": "Edit or withdraw what you've sent in",
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
+  },
+  {
     "key": "mobile.profile.title",
     "english": "Your profile",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
@@ -23543,6 +23633,31 @@
     "key": "mobile.progress.yesterday",
     "english": "Yesterday",
     "context": "mobile:src/app/(app)/progress/streak.tsx"
+  },
+  {
+    "key": "mobile.report.campaign",
+    "english": "Report this campaign",
+    "context": "mobile:src/features/feed/components/ReportButton.tsx"
+  },
+  {
+    "key": "mobile.report.event",
+    "english": "Report this event",
+    "context": "mobile:src/features/feed/components/ReportButton.tsx"
+  },
+  {
+    "key": "mobile.report.hero",
+    "english": "Report this story",
+    "context": "mobile:src/features/feed/components/ReportButton.tsx"
+  },
+  {
+    "key": "mobile.report.member",
+    "english": "Report this member",
+    "context": "mobile:src/features/feed/components/ReportButton.tsx"
+  },
+  {
+    "key": "mobile.report.petition",
+    "english": "Report this petition",
+    "context": "mobile:src/features/feed/components/ReportButton.tsx"
   },
   {
     "key": "mobile.saved.articleA11y",
@@ -24933,6 +25048,201 @@
     "key": "mobile.social.yourPeople",
     "english": "Your people",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
+  },
+  {
+    "key": "mobile.submissions.cancelEvent",
+    "english": "Cancel event",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.cancelEventMessage",
+    "english": "Everyone going will be told. This can't be undone.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.cancelEventTitle",
+    "english": "Cancel this event?",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.cancelled",
+    "english": "Event cancelled. Everyone going has been told.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.changeTimePlace",
+    "english": "Change time or place",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.close",
+    "english": "Close petition",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.closeMessage",
+    "english": "It stops taking signatures for good. The ones it has are kept.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.closeTitle",
+    "english": "Close this petition?",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.closed",
+    "english": "Petition closed.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.delete",
+    "english": "Delete",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.deleteMessage",
+    "english": "It's deleted for good, with its photos.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.deleteTitle",
+    "english": "Delete this?",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.deleted",
+    "english": "Deleted.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.edit",
+    "english": "Edit",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx (+3)"
+  },
+  {
+    "key": "mobile.submissions.editHint",
+    "english": "A moderator checks your changes before it goes public.",
+    "context": "mobile:src/features/submissions/EditGate.tsx"
+  },
+  {
+    "key": "mobile.submissions.editLiveHint",
+    "english": "This event is public, so only its time and place can change. Everyone going will be told.",
+    "context": "mobile:src/features/submissions/EditGate.tsx"
+  },
+  {
+    "key": "mobile.submissions.editTitle",
+    "english": "Edit",
+    "context": "mobile:src/features/submissions/EditGate.tsx"
+  },
+  {
+    "key": "mobile.submissions.emptyMessage",
+    "english": "Events, petitions, campaigns, places and town heroes you send in show up here.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.emptyTitle",
+    "english": "Nothing sent in yet",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.kindCampaign",
+    "english": "Campaign",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.kindEvent",
+    "english": "Event",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.kindHero",
+    "english": "Town hero",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.kindPetition",
+    "english": "Petition",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.kindPlace",
+    "english": "Place",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.reason",
+    "english": "Reason: {reason}",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.save",
+    "english": "Save changes",
+    "context": "mobile:src/features/submissions/EditGate.tsx"
+  },
+  {
+    "key": "mobile.submissions.saveAndSend",
+    "english": "Save and send for review",
+    "context": "mobile:src/features/submissions/EditGate.tsx"
+  },
+  {
+    "key": "mobile.submissions.saved",
+    "english": "Saved and sent for review.",
+    "context": "mobile:src/features/submissions/EditGate.tsx"
+  },
+  {
+    "key": "mobile.submissions.savedLive",
+    "english": "Saved. Everyone going has been told.",
+    "context": "mobile:src/features/submissions/EditGate.tsx"
+  },
+  {
+    "key": "mobile.submissions.stateEnded",
+    "english": "Ended",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.stateLive",
+    "english": "Public",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.stateRejected",
+    "english": "Not approved",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.stateReview",
+    "english": "In review",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.subtitle",
+    "english": "Edit, withdraw or check on what you've sent in.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.title",
+    "english": "My submissions",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.withdraw",
+    "english": "Withdraw",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.withdrawMessage",
+    "english": "It's taken off the site for good.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.withdrawTitle",
+    "english": "Withdraw this?",
+    "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.submissions.withdrawn",
+    "english": "Withdrawn.",
+    "context": "mobile:src/app/(app)/submissions.tsx"
   },
   {
     "key": "mobile.tabs.alerts",

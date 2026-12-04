@@ -5,14 +5,16 @@
  */
 
 import type { Prisma, UserNotifType } from "@prisma/client";
+import { getMasker } from "./banned-words";
+import { isBlockedBy } from "./blocks";
 import { prisma } from "./db";
 import { sendPushToUsers } from "./push";
 
 /**
  * Mirror a freshly written notification to the members' phones.
  * Fire-and-forget: the caller never waits on Expo, and sendPushToUsers
- * never throws. DMs deliberately do not create notifications, so they
- * never push either.
+ * never throws. A direct message has no row here: it pushes on its own
+ * (lib/dm), because the Messages count already shows it.
  */
 function pushFor(
   userIds: string[],
@@ -25,14 +27,38 @@ function pushFor(
   });
 }
 
-export async function createUserNotification(input: {
+/** Banned words are starred out here too: these quote what people write. */
+async function masked<T extends { title: string; body?: string | null }>(n: T): Promise<T> {
+  const mask = await getMasker();
+  return { ...n, title: mask(n.title), body: n.body ? mask(n.body) : n.body };
+}
+
+/** "Sam replied to your comment", unless it's your own or you blocked them. */
+export async function notifyCommentReply(input: {
+  to: string | null;
+  from: { id: string; name: string; isAnonymous: boolean };
+  body: string;
+  actionUrl: string;
+}): Promise<void> {
+  if (!input.to || input.to === input.from.id || (await isBlockedBy(input.to, input.from.id))) return;
+  await createUserNotification({
+    userId: input.to,
+    type: "COMMENT_REPLY",
+    title: `${input.from.isAnonymous ? "Someone" : input.from.name} replied to your comment`,
+    body: input.body.slice(0, 120),
+    actionUrl: input.actionUrl,
+  });
+}
+
+export async function createUserNotification(raw: {
   userId: string;
   type: UserNotifType;
   title: string;
   body?: string | null;
   actionUrl?: string | null;
 }): Promise<void> {
-  if (!input.userId) return;
+  if (!raw.userId) return;
+  const input = await masked(raw);
   try {
     await prisma.userNotification.create({
       data: {
@@ -52,10 +78,11 @@ export async function createUserNotification(input: {
 
 export async function createManyUserNotifications(
   userIds: string[],
-  base: { type: UserNotifType; title: string; body?: string | null; actionUrl?: string | null },
+  raw: { type: UserNotifType; title: string; body?: string | null; actionUrl?: string | null },
 ): Promise<void> {
   const unique = [...new Set(userIds)].filter(Boolean);
   if (!unique.length) return;
+  const base = await masked(raw);
   try {
     await prisma.userNotification.createMany({
       data: unique.map((userId) => ({

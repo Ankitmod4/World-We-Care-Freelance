@@ -12,13 +12,18 @@
  * someone outside a closed door.
  */
 
-import type { Prisma, EventStatus } from "@prisma/client";
+import type { Prisma, EventStatus, UserNotifType } from "@prisma/client";
 import { prisma } from "./db";
 import { deleteMediaByUrls, extractLocalImageUrls } from "./media";
 import { slugify } from "./geography-admin";
 import { isSelectableCategory } from "./event-categories";
 import { createUserNotification, createManyUserNotifications } from "./notifications";
 import { createForAllAdmins } from "./admin-notifications";
+import { maskFields } from "./banned-words";
+import type { Edit } from "./submissions";
+
+/** What members write in these, for the banned-words list. */
+export const EVENT_TEXT = ["title", "summary", "description", "venueName", "addressLine", "city"] as const;
 
 const CARD_SELECT = {
   id: true,
@@ -270,15 +275,35 @@ export async function toggleRsvp(
 
 /** A member submits an event. Lands PENDING and pings the admins. */
 export async function submitEvent(
-  input: EventWriteInput,
+  raw: EventWriteInput,
   user: { id: string; displayName: string; avatarUrl?: string | null },
+  edit?: Edit,
 ) {
+  const input = await maskFields(raw, EVENT_TEXT);
   const data = normalise(input);
   // Checked here rather than only in the form: "what kind of thing is
   // this" is the field the whole calendar is filtered by, and an
   // uncategorised event is invisible to everyone browsing by category.
   if (!data.categoryId || !(await isSelectableCategory(data.categoryId))) {
     throw new Error("Choose what kind of event this is.");
+  }
+  if (edit?.status === "APPROVED") {
+    const saved = await updateEvent(edit.id, input, user.id);
+    await createForAllAdmins({
+      type: "EVENT_PENDING",
+      title: "A host changed a live event",
+      message: `${user.displayName} changed when or where “${saved.title}” is.`,
+      actionUrl: `/admin/events/${saved.id}`,
+    });
+    return saved;
+  }
+  if (edit) {
+    const saved = await prisma.event.update({
+      where: { id: edit.id, status: edit.status as EventStatus },
+      data: { ...data, status: "PENDING", rejectionReason: null },
+    });
+    if (edit.status === "REJECTED") await announceEvent(user.displayName, saved.title);
+    return saved;
   }
   const slug = await uniqueEventSlug(data.title);
 
@@ -294,15 +319,18 @@ export async function submitEvent(
     select: { id: true, slug: true, title: true },
   });
 
-  await createForAllAdmins({
-    type: "EVENT_PENDING",
-    title: "An event is waiting for review",
-    message: `${user.displayName} submitted “${event.title}”.`,
-    actionUrl: "/admin/events?status=PENDING",
-  });
+  await announceEvent(user.displayName, event.title);
 
   return event;
 }
+
+const announceEvent = (name: string, title: string) =>
+  createForAllAdmins({
+    type: "EVENT_PENDING",
+    title: "An event is waiting for review",
+    message: `${name} submitted “${title}”.`,
+    actionUrl: "/admin/events?status=PENDING",
+  });
 
 /** Events the viewer is going to — used on their profile / saved area. */
 export async function listMyRsvps(userId: string, take = 30) {
@@ -374,7 +402,26 @@ export async function createEventAsAdmin(
   return event;
 }
 
-export async function updateEvent(id: string, input: Partial<EventWriteInput>) {
+type Notice = { type: UserNotifType; title: string; body: string; actionUrl: string };
+
+/** Everyone going, and the host. `except` is whoever made the change. */
+export async function tellAttendees(eventId: string, notice: Notice, except?: string | null): Promise<number> {
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { hostUserId: true, rsvps: { select: { userId: true } } },
+  });
+  if (!event) return 0;
+  const going = event.rsvps.map((r) => r.userId);
+  const ids = [...going, event.hostUserId].filter((x): x is string => !!x && x !== except);
+  await createManyUserNotifications(ids, notice);
+  return going.length;
+}
+
+/** Only worth telling people about while it's public and still to come. */
+const matters = (e: { status: string; startsAt: Date; endsAt: Date | null }) =>
+  e.status === "APPROVED" && (e.endsAt ?? e.startsAt) > new Date();
+
+export async function updateEvent(id: string, input: Partial<EventWriteInput>, byUserId?: string) {
   const existing = await prisma.event.findUnique({ where: { id } });
   if (!existing) throw new Error("Event not found");
 
@@ -414,7 +461,26 @@ export async function updateEvent(id: string, input: Partial<EventWriteInput>) {
   if (input.title && input.title.trim() !== existing.title) {
     data.slug = await uniqueEventSlug(merged.title, id);
   }
-  return prisma.event.update({ where: { id }, data });
+  const moved = +merged.startsAt !== +existing.startsAt;
+  // It's a new date: remind people again.
+  if (moved) Object.assign(data, { dayReminderAt: null, hourReminderAt: null });
+  const saved = await prisma.event.update({ where: { id }, data });
+
+  const place = (["isOnline", "joinUrl", "venueName", "addressLine", "city"] as const).some((k) => saved[k] !== existing[k]);
+  const time = moved || +(saved.endsAt ?? 0) !== +(existing.endsAt ?? 0);
+  if ((time || place) && matters(saved)) {
+    await tellAttendees(
+      id,
+      {
+        type: "EVENT_UPDATED",
+        title: time && place ? "An event has a new time and place" : time ? "An event has a new time" : "An event has a new place",
+        body: `Check the details of “${saved.title}” before you go.`,
+        actionUrl: `/events/${saved.slug}`,
+      },
+      byUserId,
+    );
+  }
+  return saved;
 }
 
 /**
@@ -468,7 +534,7 @@ export async function reviewEvent(
 ) {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, slug: true, title: true, hostUserId: true },
+    select: { id: true, slug: true, title: true, hostUserId: true, status: true, startsAt: true, endsAt: true },
   });
   if (!event) throw new Error("Event not found");
 
@@ -481,6 +547,8 @@ export async function reviewEvent(
   });
 
   if (action === "approve") await ensureEventRoom(eventId);
+  // People had already said they were coming.
+  else if (matters(event)) await tellAttendees(eventId, cancelledNotice(event.title, "/events"), event.hostUserId);
 
   if (event.hostUserId) {
     await createUserNotification({
@@ -500,8 +568,15 @@ export async function reviewEvent(
   return { status };
 }
 
-/** Cancel an approved event and tell everyone who RSVP'd. */
-export async function cancelEvent(eventId: string, adminId: string) {
+const cancelledNotice = (title: string, actionUrl: string): Notice => ({
+  type: "EVENT_CANCELLED",
+  title: "An event you're going to was cancelled",
+  body: `“${title}” is no longer happening.`,
+  actionUrl,
+});
+
+/** Cancel an event and tell everyone who RSVP'd. Pass the host's id when they did it. */
+export async function cancelEvent(eventId: string, by: { adminId: string } | { hostId: string }) {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     select: { id: true, slug: true, title: true },
@@ -510,31 +585,22 @@ export async function cancelEvent(eventId: string, adminId: string) {
 
   await prisma.event.update({
     where: { id: eventId },
-    data: { status: "CANCELLED", reviewedAt: new Date(), reviewedBy: adminId },
+    data: { status: "CANCELLED", ...("adminId" in by ? { reviewedAt: new Date(), reviewedBy: by.adminId } : {}) },
   });
-
-  const rsvps = await prisma.eventRsvp.findMany({
-    where: { eventId },
-    select: { userId: true },
-  });
-  await createManyUserNotifications(
-    rsvps.map((r) => r.userId),
-    {
-      type: "EVENT_CANCELLED",
-      title: "An event you're going to was cancelled",
-      body: `“${event.title}” is no longer happening.`,
-      actionUrl: `/events/${event.slug}`,
-    },
+  const cancelled = await tellAttendees(
+    eventId,
+    cancelledNotice(event.title, `/events/${event.slug}`),
+    "hostId" in by ? by.hostId : null,
   );
-
-  return { cancelled: rsvps.length };
+  return { cancelled };
 }
 
-export async function deleteEvent(id: string) {
+export async function deleteEvent(id: string, ownerId?: string) {
   const event = await prisma.event.findUnique({
     where: { id },
-    select: { coverUrl: true, photos: true, description: true },
+    select: { coverUrl: true, photos: true, description: true, title: true, status: true, startsAt: true, endsAt: true },
   });
+  if (event && matters(event)) await tellAttendees(id, cancelledNotice(event.title, "/events"));
 
   // RSVPs cascade. The chatroom is left in place deliberately — people
   // may still be talking in it, and orphaning a conversation is worse
@@ -548,7 +614,7 @@ export async function deleteEvent(id: string) {
     : [];
   await deleteMediaByUrls(
     [event?.coverUrl, ...photoUrls, ...extractLocalImageUrls(event?.description)],
-    { allowAnyOwner: true },
+    ownerId ? { ownerId } : { allowAnyOwner: true },
   );
 
   return deleted;

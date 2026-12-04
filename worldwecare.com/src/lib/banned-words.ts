@@ -1,7 +1,11 @@
 /**
- * Banned-word masking. Admin curates a word list; user-generated
- * text is masked with asterisks at READ time (never stored masked),
- * so editing the list updates the whole app instantly.
+ * Banned-word masking. Admin curates a word list.
+ *
+ *  • Posts, comments and messages are masked with asterisks at READ time
+ *    (never stored masked), so editing the list updates them instantly.
+ *  • Names, bios, notifications, and anything a moderator reviews first
+ *    (events, petitions, campaigns, places, heroes) are masked when they
+ *    are SAVED, so what is approved is what everyone sees.
  *
  * The compiled regex is cached in-process with a short TTL (same
  * pattern as settings). Admin mutations clear the cache locally;
@@ -14,6 +18,22 @@ function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Written without spaces, so there is no word edge to look for. */
+const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const LETTER = "[\\p{L}\\p{M}\\p{N}_]";
+
+/**
+ * Case-insensitive, whole words only: "Scunthorpe" is a place. `\b` knows
+ * English letters and nothing else, so the edges are spelled out.
+ */
+export function bannedWordsRegex(words: string[]): RegExp | null {
+  const parts = words
+    .map((w) => w.normalize("NFC").trim())
+    .filter(Boolean)
+    .map((w) => (NO_SPACES.test(w) ? escapeRegex(w) : `(?<!${LETTER})${escapeRegex(w)}(?!${LETTER})`));
+  return parts.length ? new RegExp(parts.join("|"), "giu") : null;
+}
+
 const TTL_MS = 60_000;
 let cache: { regex: RegExp | null; at: number } | null = null;
 
@@ -22,10 +42,7 @@ async function getRegex(): Promise<RegExp | null> {
   let regex: RegExp | null = null;
   try {
     const rows = await prisma.bannedWord.findMany({ select: { word: true } });
-    const words = rows.map((r) => r.word).filter(Boolean).map(escapeRegex);
-    // Word-boundary, case-insensitive. \b avoids the "Scunthorpe"
-    // problem (matching inside innocent words).
-    regex = words.length ? new RegExp(`\\b(?:${words.join("|")})\\b`, "gi") : null;
+    regex = bannedWordsRegex(rows.map((r) => r.word));
   } catch {
     regex = cache?.regex ?? null;
   }
@@ -43,7 +60,18 @@ export type Masker = (text: string) => string;
 export async function getMasker(): Promise<Masker> {
   const regex = await getRegex();
   if (!regex) return (t) => t;
-  return (t) => (t ? t.replace(regex, (m) => "*".repeat(Math.max(1, m.length))) : t);
+  return (t) => (t ? t.normalize("NFC").replace(regex, (m) => "*".repeat(m.length)) : t);
+}
+
+/** A copy with these text fields masked, for things masked when saved. */
+export async function maskFields<T extends object>(input: T, fields: ReadonlyArray<keyof T>): Promise<T> {
+  const mask = await getMasker();
+  const out = { ...input };
+  for (const f of fields) {
+    const v = out[f];
+    if (typeof v === "string") out[f] = mask(v) as T[keyof T];
+  }
+  return out;
 }
 
 /* ── admin ops ───────────────────────────────────────────────── */

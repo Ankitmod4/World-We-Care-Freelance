@@ -11,7 +11,8 @@ import { ReportsCountBadge } from "./reports-count-badge";
 // so nav-config.tsx stays declarative and server-safe.
 function renderChildBadge(badge?: NavChildBadge) {
   if (!badge) return null;
-  if (badge === "reports-open-count") return <ReportsCountBadge />;
+  if (badge === "reports-open-count") return <ReportsCountBadge url="/api/admin/posts/reports/count" />;
+  if (badge === "other-reports-open-count") return <ReportsCountBadge url="/api/admin/comment-reports/count" />;
   return null;
 }
 

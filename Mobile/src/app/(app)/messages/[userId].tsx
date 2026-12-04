@@ -4,6 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionSheet, type SheetAction } from "@/features/feed/components/ActionSheet";
+import { sendReport } from "@/features/feed/components/ReportButton";
+import { ReportSheet } from "@/features/feed/components/ReportSheet";
 import {
   BlockedNotice,
   Composer,
@@ -94,6 +96,7 @@ export default function DmThreadScreen() {
   const del = useDeleteDm(userId);
   const [text, setText] = useState("");
   const [menuFor, setMenuFor] = useState<ML.DmMessage | null>(null);
+  const [reportId, setReportId] = useState<string | null>(null);
 
   const thread = dm.thread;
   const other = thread?.other;
@@ -162,7 +165,7 @@ export default function DmThreadScreen() {
           : []),
         ...(menuFor.isOwn
           ? [{ label: t("mobile.messages.delete", "Delete"), hint: t("mobile.messages.deleteHint", "Removes it for both of you"), icon: "delete-outline" as const, destructive: true, onPress: () => void onDelete(menuFor) }]
-          : []),
+          : [{ label: t("mobile.feed.reportThisMessage", "Report this message"), icon: "flag" as const, onPress: () => setReportId(menuFor.id) }]),
       ]
     : [];
 
@@ -185,7 +188,7 @@ export default function DmThreadScreen() {
       );
     }
     const m = item.msg;
-    const hasActions = !m.deleted && (m.isOwn || !!m.body);
+    const hasActions = !m.deleted;
     return (
       <MessageBubble
         content={{ body: m.body, image: m.imageUrl, deleted: m.deleted, createdAt: m.createdAt }}
@@ -271,6 +274,12 @@ export default function DmThreadScreen() {
       <View style={{ flex: 1 }}>{body}</View>
       {thread ? thread.blocked ? <BlockedNotice /> : <Composer value={text} onChangeText={onChangeText} onSend={onSend} otherName={name.split(" ")[0] ?? name} /> : null}
       <ActionSheet visible={!!menuFor} title={t("mobile.messages.sheetTitle", "Message")} actions={menuActions} onClose={() => setMenuFor(null)} />
+      <ReportSheet
+        visible={!!reportId}
+        title={t("mobile.feed.reportThisMessage", "Report this message")}
+        onClose={() => setReportId(null)}
+        onSubmit={(b) => sendReport("DIRECT_MESSAGE", reportId ?? "", b)}
+      />
     </KeyboardAvoidingView>
   );
 }

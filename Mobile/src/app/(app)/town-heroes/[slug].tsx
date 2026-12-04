@@ -3,7 +3,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { env } from "@/config/env";
 import { Cover, longDate } from "@/features/content";
+import { ReportButton } from "@/features/feed/components/ReportButton";
 import { CategoryTag, HeartButton, useCategoryColor, useHero } from "@/features/heroes";
+import { editHref } from "@/features/submissions";
 import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
@@ -28,6 +30,11 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
   const a = useArea("heroes");
   const c = useCategoryColor(h.category);
   const approved = h.status === "APPROVED";
+  const editButton = (
+    <View style={{ flexDirection: "row" }}>
+      <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push(editHref("hero", h.id))} />
+    </View>
+  );
 
   return (
     <Page
@@ -48,6 +55,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
             </AppText>
           </View>
           <AppText tone="muted">{t("mobile.heroes.inReviewMessage", "Only you can see this for now. A moderator will read it soon — we'll let you know when it's on the wall.")}</AppText>
+          {editButton}
         </Card>
       ) : null}
       {h.isOwn && h.status === "REJECTED" ? (
@@ -61,9 +69,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
           <AppText tone="muted">
             {h.rejectionReason ? t("mobile.heroes.rejectionReason", "Reason: {reason}", { reason: h.rejectionReason }) : t("mobile.heroes.notApprovedMessage", "Our team didn't approve this nomination.")}
           </AppText>
-          <View style={{ flexDirection: "row" }}>
-            <Button title={t("mobile.heroes.nominateAgain", "Nominate again")} icon="add" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/town-heroes/new")} />
-          </View>
+          {editButton}
         </Card>
       ) : null}
 
@@ -118,6 +124,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
           <HeartButton hero={h} large />
         </Card>
       ) : null}
+      {approved && !h.isOwn ? <ReportButton kind="TOWN_HERO" id={h.id} /> : null}
     </Page>
   );
 }

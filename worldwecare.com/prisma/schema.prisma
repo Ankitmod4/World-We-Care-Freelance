@@ -304,6 +304,7 @@ enum AdminAction {
   PAYOUT_REVERSED
   PAYOUT_DETAILS_VIEWED
   PAYMENT_SETTINGS_UPDATED
+  DONATION_REFUNDED
 }
 
 model AdminActionLog {
@@ -566,6 +567,14 @@ enum ContentCommentKind {
   ARTICLE_COMMENT
   CLIP_COMMENT
   GRATITUDE_COMMENT
+  // Not comments, but the same queue and the same rules.
+  MEMBER
+  DIRECT_MESSAGE
+  GRATITUDE_POST
+  EVENT
+  PETITION
+  CAMPAIGN
+  TOWN_HERO
 }
 
 /// A member's report on an article, library-clip or gratitude comment.
@@ -590,9 +599,19 @@ model ContentCommentReport {
   /// unique index below stops duplicate open reports from one member.
   openKey      String?
 
+  /// Everything below is for the kinds that aren't comments. A copy of
+  /// what was reported, taken at the time: a direct message or a bio can
+  /// be gone by the time anybody looks.
+  snapshot       String? @db.Text
+  reportedUserId String?
+  reportedName   String? @db.VarChar(200)
+  /// The page it was on, e.g. "/events/beach-clean".
+  url            String? @db.VarChar(300)
+
   @@unique([reporterId, openKey])
   @@index([status, createdAt])
   @@index([kind, commentId])
+  @@index([reportedUserId])
   @@map("content_comment_reports")
 }
 
@@ -1566,6 +1585,9 @@ enum UserNotifType {
   EVENT_APPROVED
   EVENT_REJECTED
   EVENT_CANCELLED
+  EVENT_UPDATED
+  EVENT_REMINDER
+  COMMENT_REPLY
   PLACE_APPROVED
   PLACE_REJECTED
   PETITION_APPROVED
@@ -2228,6 +2250,10 @@ model Event {
   // Every approved event gets a chatroom so attendees can coordinate
   // beforehand and keep talking afterwards.
   chatRoomId String?
+
+  /// When each reminder went out. Cleared if the event moves.
+  dayReminderAt  DateTime?
+  hourReminderAt DateTime?
 
   rsvpCount Int      @default(0)
   createdAt DateTime @default(now())

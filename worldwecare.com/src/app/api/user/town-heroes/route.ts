@@ -5,6 +5,7 @@ import { listTownHeroes, nominateHero, HeroRefused } from "@/lib/town-heroes";
 import { validHeroCategoryId } from "@/lib/town-hero-categories";
 import { pageParam, sizeParam } from "@/lib/query-params";
 import { tooFast } from "@/lib/spam-guard";
+import { SubmissionRefused, withEdit } from "@/lib/submissions";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser(request);
@@ -26,9 +27,10 @@ export async function POST(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
   const slow = tooFast(auth.id, "submission");
   if (slow) return slow;
-  const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const sent = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v : null);
   try {
+    const { body: b, edit } = await withEdit("hero", sent, auth.id);
     const hero = await nominateHero(
       { id: auth.id, displayName: auth.displayName },
       {
@@ -46,11 +48,12 @@ export async function POST(request: NextRequest) {
         body: str(b.body) ?? "",
         isAnonymous: b.isAnonymous === true,
       },
+      edit,
     );
     return NextResponse.json({ hero }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof HeroRefused ? err.message : "Couldn't send that nomination." },
+      { error: err instanceof HeroRefused || err instanceof SubmissionRefused ? err.message : "Couldn't send that nomination." },
       { status: 400 },
     );
   }

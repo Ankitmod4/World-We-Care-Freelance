@@ -8,6 +8,7 @@ import { Img } from "@/components/ui/img";
 import { ReactionButton } from "./reaction-button";
 import type { ReactionType } from "@/lib/reactions";
 import { useT } from "./locale-context";
+import { ReportLink } from "./report-modal";
 import { timeAgo } from "@/lib/time-ago";
 import { TranslationToggle, useTranslatedContent } from "./translated-content";
 import { serverText } from "@/lib/i18n-core";
@@ -353,6 +354,15 @@ function CommentRow({
             >
               {t("common.delete", "Delete")}
             </button>
+          )}
+          {canAct && !comment.isOwn && (
+            <ReportLink
+              what="comment"
+              endpoint={`/api/user/posts/comments/${comment.id}/report`}
+              author={comment.isAnonymous ? t("post.anonymous", "Anonymous member") : comment.authorName}
+              text={comment.body}
+              className="text-[11px] font-medium text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]"
+            />
           )}
         </div>
       </div>

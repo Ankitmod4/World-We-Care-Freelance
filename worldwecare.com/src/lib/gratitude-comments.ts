@@ -30,7 +30,7 @@
 import { prisma } from "./db";
 import { getHiddenIds, isBlockedBy } from "./blocks";
 import { getMasker } from "./banned-words";
-import { createUserNotification } from "./notifications";
+import { createUserNotification, notifyCommentReply } from "./notifications";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 import { keepOriginalWords } from "./evidence";
@@ -140,13 +140,15 @@ export async function addGratitudeComment(input: {
 
   // Rules 1 and 2, together.
   let parentId: string | null = null;
+  let replyTo: string | null = null;
   if (input.parentId) {
     const parent = await prisma.gratitudeComment.findFirst({
       where: { id: input.parentId, entryId: input.entryId },
-      select: { id: true, parentId: true },
+      select: { id: true, parentId: true, authorId: true },
     });
     if (!parent) throw new Error("That comment is no longer there.");
     parentId = parent.parentId ?? parent.id;
+    replyTo = parent.authorId;
   }
 
   const row = await prisma.gratitudeComment.create({
@@ -172,7 +174,16 @@ export async function addGratitudeComment(input: {
       type: "SYSTEM",
       title: `${row.isAnonymous ? "Someone" : input.displayName} replied to your gratitude post`,
       body: body.slice(0, 120),
-      actionUrl: "/gratitude",
+      actionUrl: `/gratitude/${input.entryId}`,
+    });
+  }
+  // The author of the entry has just been told.
+  if (replyTo !== entry.authorId) {
+    await notifyCommentReply({
+      to: replyTo,
+      from: { id: input.userId, name: input.displayName, isAnonymous: row.isAnonymous },
+      body,
+      actionUrl: `/gratitude/${input.entryId}`,
     });
   }
 

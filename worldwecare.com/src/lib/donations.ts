@@ -11,6 +11,7 @@ import type { DonationStatus, Prisma } from "@prisma/client";
 import type Stripe from "stripe";
 import { prisma } from "./db";
 import { getStripe } from "./stripe";
+import { logAdminAction } from "./admin-action-log";
 import { notifyDonationReceived, sendDonationReceipt } from "./payment-notify";
 import { donationMoneyFilter, getPaymentSettings, isLiveMoney } from "./payments";
 
@@ -886,8 +887,65 @@ export interface DonationTotals {
   strandedCount: number;
 }
 
+/** What donors gave, less what went back to them. Test money never counts. */
+async function keptTotals(where: Prisma.DonationWhereInput): Promise<{ cents: number; count: number }> {
+  const [whole, refunded] = await Promise.all([
+    prisma.donation.aggregate({ where: { ...where, status: "SUCCEEDED" }, _sum: { grossCents: true }, _count: { _all: true } }),
+    prisma.donation.findMany({
+      where: { ...where, status: "REFUNDED" },
+      select: { grossCents: true, netCents: true, refundedCents: true },
+    }),
+  ]);
+  const left = refunded.map(keptCents).filter((c) => c > 0);
+  return { cents: (whole._sum.grossCents ?? 0) + left.reduce((a, b) => a + b, 0), count: whole._count._all + left.length };
+}
+
+/** `refundedCents` is the recipient's share, so scale it back up to the gift. */
+export function keptCents(d: { grossCents: number; netCents: number; refundedCents: number }): number {
+  return d.netCents > 0 ? Math.round(d.grossCents * (1 - d.refundedCents / d.netCents)) : 0;
+}
+
+/** For a campaign's page. Null until somebody has given. */
+export async function campaignRaised(campaignId: string): Promise<{ cents: number; currency: string; donations: number } | null> {
+  const [money, settings] = await Promise.all([currentMoney(), getPaymentSettings()]);
+  const t = await keptTotals({ campaignId, currency: settings.currency, ...money });
+  return t.count ? { cents: t.cents, currency: settings.currency, donations: t.count } : null;
+}
+
+/**
+ * Send a whole donation back to the donor. Stripe refunds whatever is left
+ * of it and refuses a second time, so a double press is harmless. The
+ * ledger is updated from the charge, exactly as the webhook does it.
+ */
+export async function refundDonation(id: string, adminId: string): Promise<void> {
+  const d = await prisma.donation.findUnique({ where: { id } });
+  if (!d) throw new Error("That donation isn't there any more.");
+  if (d.status === "DISPUTED") throw new Error("The donor's bank is already taking this back. Answer the dispute in Stripe instead.");
+  if ((d.status !== "SUCCEEDED" && d.status !== "REFUNDED") || !d.stripePaymentIntentId) {
+    throw new Error("This donation was never paid, so there's nothing to refund.");
+  }
+  if (keptCents(d) <= 0) throw new Error("This donation has already been refunded.");
+
+  const stripe = await getStripe();
+  try {
+    const refund = await stripe.refunds.create({ payment_intent: d.stripePaymentIntentId, metadata: { donationId: id, adminId } });
+    const chargeId = idOf(refund.charge);
+    if (chargeId) await applyRefund(id, await stripe.charges.retrieve(chargeId));
+  } catch (err) {
+    console.error("[donations] refund failed:", err);
+    throw new Error("Stripe didn't accept the refund. Check this payment in your Stripe dashboard.");
+  }
+  await logAdminAction({
+    adminId,
+    action: "DONATION_REFUNDED",
+    targetUserId: d.recipientUserId,
+    meta: { donationId: id, grossCents: d.grossCents, currency: d.currency },
+  });
+}
+
 export async function donationTotals(): Promise<DonationTotals> {
   const money = await currentMoney();
+  const kept = await keptTotals(money);
   const [rows, feeUnknownCount, strandedCount] = await Promise.all([
     prisma.donation.groupBy({
       by: ["status"],
@@ -904,7 +962,7 @@ export async function donationTotals(): Promise<DonationTotals> {
   ]);
 
   const byStatus: DonationTotals["byStatus"] = {};
-  let collectedCents = 0;
+  const collectedCents = kept.cents;
   let stripeFeesCents = 0;
   for (const r of rows) {
     byStatus[r.status] = {
@@ -914,7 +972,6 @@ export async function donationTotals(): Promise<DonationTotals> {
     };
     // DISPUTED and FAILED money is not money the platform has.
     if (r.status === "SUCCEEDED" || r.status === "REFUNDED") {
-      collectedCents += (r._sum.grossCents ?? 0) - (r._sum.refundedCents ?? 0);
       stripeFeesCents += r._sum.stripeFeeCents ?? 0;
     }
   }

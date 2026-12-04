@@ -8,6 +8,7 @@ import { EmojiPicker } from "./emoji-picker";
 import { Img } from "@/components/ui/img";
 import { timeAgo } from "@/lib/time-ago";
 import { useT } from "./locale-context";
+import { ReportLink } from "./report-modal";
 import { serverText } from "@/lib/i18n-core";
 
 interface ConversationSummary {
@@ -302,7 +303,7 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
                     <div className="flex items-center justify-between gap-2">
                       <span className={"text-[12.5px] truncate " + (c.unread > 0 ? "text-[color:var(--color-text)] font-medium" : "text-[color:var(--color-text-muted)]")}>
                         {c.lastSenderId === viewer.id ? t("messages.youPrefix", "You: ") : ""}
-                        {c.lastMessageText ?? t("messages.photo", "Photo")}
+                        {c.lastMessageText ?? t("messages.noneLeft", "No messages")}
                       </span>
                       {c.unread > 0 && <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)] text-[11px] font-semibold inline-flex items-center justify-center">{c.unread}</span>}
                     </div>
@@ -381,6 +382,9 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
                         <span>{clockTime(m.createdAt)}</span>
                         {m.isOwn && !m.deleted && (
                           <button onClick={() => delMsg(m)} className="opacity-0 group-hover:opacity-100 hover:text-[color:var(--color-danger)] transition-opacity">{t("common.delete", "Delete")}</button>
+                        )}
+                        {!m.isOwn && !m.deleted && (
+                          <ReportLink what="message" endpoint="/api/user/reports" extra={{ kind: "DIRECT_MESSAGE", id: m.id }} author={thread?.other?.name ?? ""} text={m.body} className="hover:text-[color:var(--color-danger)]" />
                         )}
                       </div>
                     </div>

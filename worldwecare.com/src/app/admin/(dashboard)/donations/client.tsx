@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/site/confirm-dialog";
 import { formatCents } from "@/lib/money";
 
 interface Row {
@@ -82,6 +83,8 @@ export function AdminDonationsClient() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [totals, setTotals] = useState<Totals | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refunding, setRefunding] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setRows(null);
@@ -97,6 +100,16 @@ export function AdminDonationsClient() {
     setRows(d.donations);
     setTotals(d.totals);
   }, [status, q]);
+
+  const refund = async (r: Row) => {
+    setBusy(true);
+    const res = await fetch(`/api/admin/donations/${r.id}/refund`, { method: "POST" }).catch(() => null);
+    const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+    setBusy(false);
+    setRefunding(null);
+    await load();
+    if (!res?.ok) setError(d?.error ?? "The refund didn't go through.");
+  };
 
   useEffect(() => {
     const t = setTimeout(() => void load(), q ? 250 : 0);
@@ -279,6 +292,15 @@ export function AdminDonationsClient() {
                           {r.stripePaymentIntentId ?? r.stripeSessionId}
                         </span>
                       )}
+                      {(r.status === "SUCCEEDED" || r.status === "REFUNDED") && r.refundedCents < r.netCents && (
+                        <button
+                          type="button"
+                          onClick={() => setRefunding(r)}
+                          className="mt-1 block text-[12px] font-medium text-[color:var(--color-danger)] hover:underline"
+                        >
+                          Refund
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -286,6 +308,17 @@ export function AdminDonationsClient() {
             </table>
           </div>
         </div>
+      )}
+
+      {refunding && (
+        <ConfirmDialog
+          title={`Refund ${money(refunding.grossCents, refunding.currency)}?`}
+          message="All that's left of it goes back to the donor. If the recipient already withdrew the money, it comes out of their next donations."
+          confirmLabel="Refund"
+          loading={busy}
+          onConfirm={() => void refund(refunding)}
+          onCancel={() => setRefunding(null)}
+        />
       )}
     </div>
   );

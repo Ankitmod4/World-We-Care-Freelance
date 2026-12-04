@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/user-auth";
 import { getEventBySlug, listAttendees } from "@/lib/events";
 import { eventDateParts, formatEventTime } from "@/lib/timezone";
 import { Markdown } from "@/lib/rich-text";
+import { ReportLink } from "@/components/site/report-modal";
 import { SiteShell } from "@/components/site/site-shell";
 import { EventRsvp } from "@/components/site/event-rsvp";
 import { DonateButton } from "@/components/site/donate-button";
@@ -379,6 +380,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               ))}
             </ul>
           </section>
+        )}
+
+        {viewer.id !== event.hostUserId && (
+          <p className="mt-6 border-t border-[color:var(--color-border-soft)] pt-2">
+            <ReportLink what="event" endpoint="/api/user/reports" extra={{ kind: "EVENT", id: event.id }} author={event.title} text={event.summary} className="inline-flex min-h-11 items-center text-[12.5px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]" />
+          </p>
         )}
       </article>
     </SiteShell>

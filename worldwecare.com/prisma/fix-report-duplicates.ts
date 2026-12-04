@@ -6,7 +6,7 @@
  *   npm run reports:check
  *   npm run reports:fix
  *
- * RUN THIS AFTER `prisma db push`, not before. The push adds the two
+ * RUN THIS AFTER `npm run db:migrate`, not before. The push adds the two
  * columns as nullable and the unique indexes alongside them; because
  * every existing row has NULL there, and MySQL treats NULLs in a
  * unique index as distinct, the index builds cleanly over the old data

@@ -42,6 +42,11 @@ import {
   type AttachedVideo,
 } from "./attached-media";
 import { Prisma, type PetitionStatus } from "@prisma/client";
+import { maskFields } from "./banned-words";
+import type { Edit } from "./submissions";
+
+/** What members write in these, for the banned-words list. */
+export const PETITION_TEXT = ["title", "summary", "body", "target"] as const;
 
 export const MAX_TITLE = 200;
 export const MAX_SUMMARY = 400;
@@ -399,9 +404,11 @@ export type CreateResult =
 
 /** A member starts one. Lands PENDING and pings the admins. */
 export async function submitPetition(
-  input: PetitionInput,
+  raw: PetitionInput,
   user: { id: string; displayName: string; avatarUrl?: string | null },
+  edit?: Edit,
 ): Promise<CreateResult> {
+  const input = await maskFields(raw, PETITION_TEXT);
   const data = normalise(input);
   if (data.title.length < 6) return { ok: false, error: "TITLE" };
   if (data.target.length < 2) return { ok: false, error: "TARGET" };
@@ -419,20 +426,29 @@ export async function submitPetition(
   // slug is reserved, so a rejected video doesn't leave one behind.
   const video = await resolveAttachedVideo(input.videoAssetId, user.id);
 
+  const fields = {
+    ...data,
+    // Prisma's InputJsonValue wants an index signature and these are
+    // closed shapes on purpose — cast at the boundary only.
+    photos: data.photos.length > 0 ? (data.photos as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+    video: video ? (video as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+    status: "PENDING" as const,
+  };
+  if (edit) {
+    const saved = await prisma.petition.update({
+      where: { id: edit.id, status: edit.status as PetitionStatus },
+      data: { ...fields, rejectionReason: null },
+    });
+    if (edit.status === "REJECTED") await announcePetition(user.displayName, saved.title);
+    return { ok: true, slug: saved.slug };
+  }
+
   const slug = await uniqueSlug(data.title);
 
   const petition = await prisma.petition.create({
     data: {
-      ...data,
-      // Prisma's InputJsonValue wants an index signature and these are
-      // closed shapes on purpose — cast at the boundary only.
-      photos:
-        data.photos.length > 0
-          ? (data.photos as unknown as Prisma.InputJsonValue)
-          : undefined,
-      video: video ? (video as unknown as Prisma.InputJsonValue) : undefined,
+      ...fields,
       slug,
-      status: "PENDING",
       creatorUserId: user.id,
       creatorNameSnapshot: user.displayName.slice(0, 120),
       creatorAvatarSnapshot: user.avatarUrl ?? null,
@@ -440,15 +456,18 @@ export async function submitPetition(
     select: { slug: true, title: true },
   });
 
-  await createForAllAdmins({
-    type: "PETITION_PENDING",
-    title: "A petition is waiting for review",
-    message: `${user.displayName} started “${petition.title}”.`,
-    actionUrl: "/admin/petitions?status=PENDING",
-  });
+  await announcePetition(user.displayName, petition.title);
 
   return { ok: true, slug: petition.slug };
 }
+
+const announcePetition = (name: string, title: string) =>
+  createForAllAdmins({
+    type: "PETITION_PENDING",
+    title: "A petition is waiting for review",
+    message: `${name} started “${title}”.`,
+    actionUrl: "/admin/petitions?status=PENDING",
+  });
 
 /** The creator closing their own petition. Admins use the admin lib. */
 export async function closePetition(slug: string, userId: string): Promise<boolean> {

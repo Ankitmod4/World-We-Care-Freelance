@@ -3,7 +3,7 @@
  *
  * Choosing a category is REQUIRED to go live, so this is not optional
  * decoration — with an empty table nobody can start a broadcast at
- * all. Run it once after `prisma db push` and then manage the list
+ * all. Run it once after `npm run db:migrate` and then manage the list
  * from /admin/live/categories.
  *
  * Idempotent: upserted by slug with an EMPTY `update`, so re-running

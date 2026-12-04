@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  * Renders nothing when the count is zero (avoids a permanent tiny
  * badge cluttering the sidebar during quiet times).
  */
-export function ReportsCountBadge() {
+export function ReportsCountBadge({ url }: { url: string }) {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function ReportsCountBadge() {
 
     const load = async () => {
       try {
-        const res = await fetch("/api/admin/posts/reports/count", {
+        const res = await fetch(url, {
           cache: "no-store",
         });
         if (!res.ok) return;
@@ -43,7 +43,7 @@ export function ReportsCountBadge() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [url]);
 
   if (!count) return null;
 

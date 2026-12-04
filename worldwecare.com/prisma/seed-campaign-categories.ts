@@ -21,7 +21,7 @@
  * around and nothing to petition a council about, and "Transport" is
  * the reverse. The overlap is real; the cut is not the same.
  *
- * Run it once after `prisma db push`:
+ * Run it once after `npm run db:migrate`:
  *   npm run db:seed-campaign-categories
  *
  * Idempotent: upserted by slug with an EMPTY `update`, so re-running

@@ -17,7 +17,13 @@ import { isSelectableCategory, liveCampaignWhere } from "./campaign-categories";
 import { sanitiseImages, MAX_GALLERY_PHOTOS } from "./attached-media";
 import { createForAllAdmins } from "./admin-notifications";
 import { slugify } from "./geography-admin";
-import { Prisma } from "@prisma/client";
+import { Prisma, type CampaignStatus } from "@prisma/client";
+import { maskFields } from "./banned-words";
+import type { Edit } from "./submissions";
+import { campaignRaised } from "./donations";
+
+/** What members write in these, for the banned-words list. */
+export const CAMPAIGN_TEXT = ["title", "summary", "body"] as const;
 
 const CARD_SELECT = {
   id: true,
@@ -190,7 +196,8 @@ export async function getCampaignBySlug(slug: string, viewerId?: string | null) 
   });
   if (!campaign) return null;
 
-  const [supporting, room, petition] = await Promise.all([
+  const [raised, supporting, room, petition] = await Promise.all([
+    campaignRaised(campaign.id),
     viewerId
       ? prisma.campaignSupport.findUnique({
           where: { campaignId_userId: { campaignId: campaign.id, userId: viewerId } },
@@ -240,6 +247,7 @@ export async function getCampaignBySlug(slug: string, viewerId?: string | null) 
     // publishes it early.
     petition: petition && petition.status === "APPROVED" ? petition : null,
     supporting: !!supporting,
+    raised,
     finished: isFinished(campaign.endsAt),
   };
 }
@@ -340,9 +348,11 @@ async function uniqueSlug(base: string): Promise<string> {
  * checks it too, because the form is not the boundary — a POST is.
  */
 export async function submitCampaign(
-  input: CampaignSubmitInput,
+  raw: CampaignSubmitInput,
   user: { id: string; displayName: string; avatarUrl?: string | null },
+  edit?: Edit,
 ): Promise<CampaignSubmitResult> {
+  const input = await maskFields(raw, CAMPAIGN_TEXT);
   const title = (input.title ?? "").trim().slice(0, 200);
   const summary = (input.summary ?? "").trim().slice(0, 400) || null;
   const body = (input.body ?? "").trim().slice(0, 40_000);
@@ -358,21 +368,32 @@ export async function submitCampaign(
   }
 
   const photos = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS);
-  const slug = await uniqueSlug(title);
+  const fields = {
+    title,
+    summary,
+    body,
+    categoryId: input.categoryId as string,
+    countryId: (input.countryId ?? "").trim() || null,
+    coverUrl: (input.coverUrl ?? "").trim() || null,
+    // Cast at the boundary: Prisma's InputJsonValue wants an index
+    // signature and AttachedImage is a closed shape on purpose.
+    photos: photos.length ? (photos as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+    status: "PENDING" as const,
+  };
+  if (edit) {
+    const saved = await prisma.campaign.update({
+      where: { id: edit.id, status: edit.status as CampaignStatus },
+      data: { ...fields, reviewNote: null },
+    });
+    if (edit.status === "REJECTED") await announceCampaign(user.displayName, saved.title);
+    return { ok: true, slug: saved.slug };
+  }
 
+  const slug = await uniqueSlug(title);
   const campaign = await prisma.campaign.create({
     data: {
+      ...fields,
       slug,
-      title,
-      summary,
-      body,
-      categoryId: input.categoryId as string,
-      countryId: (input.countryId ?? "").trim() || null,
-      coverUrl: (input.coverUrl ?? "").trim() || null,
-      // Cast at the boundary: Prisma's InputJsonValue wants an index
-      // signature and AttachedImage is a closed shape on purpose.
-      photos: photos.length ? (photos as unknown as Prisma.InputJsonValue) : undefined,
-      status: "PENDING",
       submittedByUserId: user.id,
       submitterNameSnapshot: user.displayName.slice(0, 120),
       submitterAvatarSnapshot: user.avatarUrl ?? null,
@@ -380,15 +401,18 @@ export async function submitCampaign(
     select: { slug: true, title: true },
   });
 
-  await createForAllAdmins({
-    type: "CAMPAIGN_PENDING",
-    title: "A campaign is waiting for review",
-    message: `${user.displayName} submitted “${campaign.title}”.`,
-    actionUrl: "/admin/campaigns?status=PENDING",
-  });
+  await announceCampaign(user.displayName, campaign.title);
 
   return { ok: true, slug: campaign.slug };
 }
+
+const announceCampaign = (name: string, title: string) =>
+  createForAllAdmins({
+    type: "CAMPAIGN_PENDING",
+    title: "A campaign is waiting for review",
+    message: `${name} submitted “${title}”.`,
+    actionUrl: "/admin/campaigns?status=PENDING",
+  });
 
 /**
  * The submitter's own campaigns, whatever state they are in.

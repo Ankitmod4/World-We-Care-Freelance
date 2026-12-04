@@ -1502,3 +1502,24 @@ All emails go through `sendEmail` (`src/lib/email.ts`), which uses DB-stored tem
 12. ~~No push notifications and no device-token endpoint.~~ Fixed: `POST`/`DELETE /api/user/push-tokens`; every in-app notification is mirrored as an Expo push. The web still polls every 30 seconds.
 13. **Deactivation can't be self-reversed.** Only an admin can reactivate an account.
 14. **Saved articles** are not filtered by publish status.
+
+---
+
+## My submissions
+Events, petitions, campaigns, places and town heroes a member sent in. Rules: `src/lib/submissions.ts`. Screens: `/submissions` on the website, `Mobile/src/app/(app)/submissions.tsx` in the app.
+
+| State | Edit | End it |
+|---|---|---|
+| In review, or not approved | yes, and it goes back for review | delete |
+| Public event | time and place only; everyone going and the moderators are told | cancel |
+| Public petition | no | close |
+| Public campaign or town hero | no | withdraw |
+| Public place | no | no (report it instead) |
+
+- `GET /api/user/submissions` → `{ submissions }`
+- `GET /api/user/submissions/[kind]/[id]` → its values, to fill in the form. `kind` is `event`, `petition`, `campaign`, `place` or `hero`.
+- `DELETE /api/user/submissions/[kind]/[id]` → `{ ok, action }`, where `action` is what happened.
+- To save an edit, send the usual create request with `editId`.
+
+## Report anything else
+`POST /api/user/reports` with `{ kind, id, reason, notes? }` → `{ ok, duplicate }`. `kind` is `MEMBER`, `DIRECT_MESSAGE`, `GRATITUDE_POST`, `EVENT`, `PETITION`, `CAMPAIGN` or `TOWN_HERO`. Feed posts, comments, chat messages and places have their own routes. Reports land in the admins' "Other reports" (`src/lib/content-reports.ts`).

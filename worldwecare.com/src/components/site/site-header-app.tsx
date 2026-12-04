@@ -328,6 +328,9 @@ function ProfileMenu({ viewer }: { viewer: ShellViewer }) {
           <MenuLink href="/saved" onClick={() => setOpen(false)}>
             {t("header.bookmarks", "Bookmarks")}
           </MenuLink>
+          <MenuLink href="/submissions" onClick={() => setOpen(false)}>
+            {t("submissions.title", "My submissions")}
+          </MenuLink>
           {/* The two money pages sit together, above Settings: one is
               what you've given, the other is what you're owed, and
               someone looking for either is looking for "my money". */}
@@ -395,6 +398,10 @@ const NOTIF_ICON: Record<string, string> = {
   CRISIS_ALERT: "🚨",
   POST_LIKE: "❤️",
   POST_COMMENT: "💬",
+  COMMENT_REPLY: "💬",
+  EVENT_REMINDER: "📅",
+  EVENT_UPDATED: "📅",
+  EVENT_CANCELLED: "📅",
   FOLLOW: "👤",
   DIRECT_MESSAGE: "✉️",
   SYSTEM: "🔔",

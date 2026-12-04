@@ -60,6 +60,7 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/progress" || p === "/journey") return "/progress";
   if (p === "/journal") return "/journal";
   if (p === "/saved") return "/saved";
+  if (p === "/submissions") return "/submissions";
   if (p === "/members") return "/members";
   if (p === "/notifications") return "/notifications";
   if (p === "/search") return "/search";

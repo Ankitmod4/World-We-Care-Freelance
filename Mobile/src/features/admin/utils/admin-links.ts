@@ -23,6 +23,11 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   if (path.startsWith("/admin/posts/reports")) return "/admin/reports";
   if (path.startsWith("/admin/comment-reports")) return "/admin/comment-reports";
   if (path.startsWith("/admin/posts")) return "/admin/posts";
+  const one = path.match(/^\/admin\/(events|campaigns|chatrooms)\/([^/]+)$/);
+  if (one?.[1] && one[2] && one[2] !== "categories") {
+    const pathname = one[1] === "events" ? "/admin/events/[id]" : one[1] === "campaigns" ? "/admin/campaigns/[id]" : "/admin/chat/[id]";
+    return { pathname, params: { id: one[2] } };
+  }
   if (path.startsWith("/admin/chatrooms")) return "/admin/chat";
   if (path.startsWith("/admin/events")) return "/admin/events";
   if (path.startsWith("/admin/places")) return actionUrl.includes("reports") ? "/admin/places/reports" : "/admin/places";

@@ -10,6 +10,7 @@ import { submitPlace, type PlaceWriteInput } from "@/lib/places-admin";
 import { publicError } from "@/lib/public-error";
 import { pageParam, sizeParam } from "@/lib/query-params";
 import { tooFast } from "@/lib/spam-guard";
+import { withEdit } from "@/lib/submissions";
 
 export const dynamic = "force-dynamic";
 
@@ -77,9 +78,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = (await request.json().catch(() => ({}))) as PlaceWriteInput;
+  const sent = (await request.json().catch(() => ({}))) as PlaceWriteInput;
   try {
-    const place = await submitPlace(body, { id: auth.id, displayName: auth.displayName });
+    const { body, edit } = await withEdit("place", sent, auth.id);
+    const place = await submitPlace(body, { id: auth.id, displayName: auth.displayName }, edit);
     return NextResponse.json({ ok: true, ...place }, { status: 201 });
   } catch (err) {
     return NextResponse.json(

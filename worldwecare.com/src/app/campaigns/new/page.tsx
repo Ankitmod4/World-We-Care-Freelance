@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/user-auth";
+import { editFromUrl } from "@/lib/submissions";
 import { listPublicCategories } from "@/lib/campaign-categories";
 import { CampaignNewClient } from "@/components/site/campaign-new-client";
 import { getT } from "@/lib/i18n";
@@ -12,12 +13,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function NewCampaignPage() {
+export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const viewer = await getCurrentUser();
   if (!viewer) redirect("/login?next=/campaigns/new");
   // Read here rather than in the client component: the category is a
   // required field, and options that arrive after the form does can
   // be scrolled past before they exist.
   const categories = await listPublicCategories();
-  return <CampaignNewClient viewer={viewer} categories={categories} />;
+  const edit = await editFromUrl("campaign", searchParams, viewer.id);
+  return <CampaignNewClient viewer={viewer} categories={categories} edit={edit} />;
 }

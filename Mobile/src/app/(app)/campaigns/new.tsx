@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GalleryField, ImageField, type GalleryImage } from "@/features/admin";
 import { CountryPicker } from "@/features/auth";
 import { campaignsApi, contentKeys, useCampaignCategories } from "@/features/content";
+import { EditGate, useChanged, type Editing } from "@/features/submissions";
 import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -40,25 +41,26 @@ function Submitted({ slug }: { slug: string }) {
   );
 }
 
-export default function SubmitCampaignScreen() {
+function CampaignForm({ edit }: { edit: Editing<C.CreateCampaignRequest> | null }) {
+  const was = edit?.values;
   const { spacing } = useTheme();
   const t = useT();
   const a = useArea("campaigns");
   const qc = useQueryClient();
   const cats = useCampaignCategories();
 
-  const [title, setTitle] = useState("");
-  const [summary, setSummary] = useState("");
-  const [body, setBody] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [countryId, setCountryId] = useState("");
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<GalleryImage[]>([]);
+  const [title, setTitle] = useState(was?.title ?? "");
+  const [summary, setSummary] = useState(was?.summary ?? "");
+  const [body, setBody] = useState(was?.body ?? "");
+  const [categoryId, setCategoryId] = useState(was?.categoryId ?? "");
+  const [countryId, setCountryId] = useState(was?.countryId ?? "");
+  const [coverUrl, setCoverUrl] = useState<string | null>(was?.coverUrl ?? null);
+  const [photos, setPhotos] = useState<GalleryImage[]>(was?.photos ?? []);
   const [serverError, setServerError] = useState<string | null>(null);
   const [doneSlug, setDoneSlug] = useState<string | null>(null);
 
   const v = { title: title.trim(), body: body.trim() };
-  const dirty = !!(title || summary || body || categoryId || countryId || coverUrl || photos.length);
+  const dirty = useChanged([title, summary, body, categoryId, countryId, coverUrl, photos]);
 
   const blocker = !categoryId
     ? t("mobile.campaigns.errCategory", "Choose what this campaign is about.")
@@ -73,6 +75,7 @@ export default function SubmitCampaignScreen() {
   const create = useMutation({
     mutationFn: (b: C.CreateCampaignRequest) => campaignsApi.create(b),
     onSuccess: (r) => {
+      if (edit) return edit.saved();
       void qc.invalidateQueries({ queryKey: contentKeys.campaigns.all });
       const tt = getT();
       toast(tt("mobile.campaigns.sentToast", "Sent for review"), "success");
@@ -85,6 +88,7 @@ export default function SubmitCampaignScreen() {
     if (blocker) return;
     setServerError(null);
     create.mutate({
+      editId: edit?.id,
       title: v.title,
       summary: summary.trim() || null,
       body: v.body,
@@ -115,13 +119,13 @@ export default function SubmitCampaignScreen() {
   return (
     <Page
       area="campaigns"
-      title={t("mobile.campaigns.newTitle", "Start a campaign")}
-      subtitle={t("mobile.campaigns.newSubtitle", "Pitch a cause. Our team reviews it and helps it launch.")}
+      title={edit?.title ?? t("mobile.campaigns.newTitle", "Start a campaign")}
+      subtitle={edit?.subtitle ?? t("mobile.campaigns.newSubtitle", "Pitch a cause. Our team reviews it and helps it launch.")}
       back
       onBack={() => void leave()}
       footer={
         <StickyBar status={serverError ?? blocker ?? t("mobile.campaigns.ready", "Ready to send for review")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
-          <GradientButton title={t("mobile.campaigns.sendForReview", "Send for review")} icon="send" loading={create.isPending} loadingTitle={t("mobile.campaigns.sending", "Sending…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
+          <GradientButton title={edit?.button ?? t("mobile.campaigns.sendForReview", "Send for review")} icon="send" loading={create.isPending} loadingTitle={t("mobile.campaigns.sending", "Sending…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
         </StickyBar>
       }
     >
@@ -189,4 +193,8 @@ export default function SubmitCampaignScreen() {
       </AppText>
     </Page>
   );
+}
+
+export default function CampaignScreen() {
+  return <EditGate<C.CreateCampaignRequest> kind="campaign" area="campaigns">{(edit) => <CampaignForm edit={edit} />}</EditGate>;
 }

@@ -12,6 +12,7 @@ import { categoryIdForSlug } from "@/lib/petition-categories";
 import { publicError } from "@/lib/public-error";
 import { pageParam, sizeParam } from "@/lib/query-params";
 import { tooFast } from "@/lib/spam-guard";
+import { withEdit } from "@/lib/submissions";
 
 export const dynamic = "force-dynamic";
 
@@ -38,11 +39,12 @@ export async function POST(request: NextRequest) {
   const slow = tooFast(viewer.id, "submission");
   if (slow) return slow;
 
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!body) return NextResponse.json({ error: "Expected a JSON object." }, { status: 400 });
+  const sent = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!sent) return NextResponse.json({ error: "Expected a JSON object." }, { status: 400 });
 
-  let result;
+  let result: Awaited<ReturnType<typeof submitPetition>>;
   try {
+    const { body, edit } = await withEdit("petition", sent, viewer.id);
     result = await submitPetition(
       {
         title: String(body.title ?? ""),
@@ -60,6 +62,7 @@ export async function POST(request: NextRequest) {
         videoAssetId: body.videoAssetId == null ? null : String(body.videoAssetId),
       },
       { id: viewer.id, displayName: viewer.displayName, avatarUrl: viewer.avatarUrl },
+      edit,
     );
   } catch (err) {
     // The video checks throw with something worth reading — "still

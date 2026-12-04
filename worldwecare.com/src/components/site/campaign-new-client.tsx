@@ -32,12 +32,15 @@ import { PhotoDropzone, type DropzonePhoto } from "@/components/ui/photo-dropzon
 import type { PublicCampaignCategory } from "@/lib/campaign-categories";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
+import type { SubmissionEdit } from "@/lib/submissions";
 
 export function CampaignNewClient({
   viewer,
   categories,
+  edit,
 }: {
   viewer: ShellViewer;
+  edit: SubmissionEdit | null;
   /**
    * Read on the server and passed down, not fetched here: a required
    * field whose options arrive a moment after the form does is one
@@ -48,12 +51,13 @@ export function CampaignNewClient({
   const t = useT();
   const router = useRouter();
   const { countryId } = useCountry();
+  const was = edit?.values;
 
-  const [categoryId, setCategoryId] = useState("");
-  const [title, setTitle] = useState("");
-  const [summary, setSummary] = useState("");
-  const [body, setBody] = useState("");
-  const [photos, setPhotos] = useState<DropzonePhoto[]>([]);
+  const [categoryId, setCategoryId] = useState<string>(was?.categoryId ?? "");
+  const [title, setTitle] = useState<string>(was?.title ?? "");
+  const [summary, setSummary] = useState<string>(was?.summary ?? "");
+  const [body, setBody] = useState<string>(was?.body ?? "");
+  const [photos, setPhotos] = useState<DropzonePhoto[]>(() => (was ? [...(was.coverUrl ? [{ url: was.coverUrl }] : []), ...(was.photos ?? [])] : []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,11 +69,13 @@ export function CampaignNewClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        editId: edit?.id,
         title,
         summary: summary || null,
         body,
         categoryId: categoryId || null,
-        countryId: countryId ?? null,
+        // An edit stays in the country it was started in.
+        ...(!edit && { countryId: countryId ?? null }),
         // First photo is the cover, the rest are the gallery — the
         // same split the petition and event forms use, so all three
         // behave the same way for anyone who has met one already.
@@ -84,6 +90,7 @@ export function CampaignNewClient({
       setError(serverText(t, d?.error) || t("campaignNew.failed", "Couldn't submit that campaign."));
       return;
     }
+    if (edit) return router.push("/submissions");
     const d = (await res.json()) as { slug: string };
     // Straight to the campaign's own page, which shows the "waiting for
     // review" state to the person who sent it in. Bouncing back to the
@@ -102,9 +109,11 @@ export function CampaignNewClient({
 
       <div className="overflow-hidden rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card">
         <div className="border-b border-[color:var(--color-border-soft)] px-5 py-4">
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{t("campaigns.start", "Start a campaign")}</h1>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{edit ? t("submissions.editTitle", "Edit what you sent") : t("campaigns.start", "Start a campaign")}</h1>
           <p className="mt-1 text-[13px] text-[color:var(--color-text-muted)]">
-            {t(
+            {edit
+              ? t("submissions.editHint", "A moderator checks your changes before it goes public.")
+              : t(
               "campaigns.newBlurb",
               "A moderator reads it \u2014 photos included \u2014 before it goes live. That usually takes a day or so.",
             )}
@@ -221,7 +230,7 @@ export function CampaignNewClient({
               disabled={busy}
               className="inline-flex h-11 items-center rounded-full bg-[color:var(--color-brand)] px-6 text-[14px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)] disabled:opacity-60"
             >
-              {busy ? t("common.submitting", "Submitting…") : t("common.submitForReview", "Submit for review")}
+              {busy ? t("common.submitting", "Submitting…") : edit ? t("submissions.saveAndSend", "Save and send for review") : t("common.submitForReview", "Submit for review")}
             </button>
             <Link
               href="/campaigns"

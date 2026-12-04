@@ -27,6 +27,7 @@ import { PhotoAttach } from "./photo-attach";
 import type { PublicHeroCategory } from "@/lib/town-hero-categories";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
+import type { SubmissionEdit } from "@/lib/submissions";
 
 const LABEL = "mb-1 block text-[12.5px] font-medium text-[color:var(--color-text-muted)]";
 const HINT = "mt-1 block text-[11.5px] text-[color:var(--color-text-subtle)]";
@@ -40,21 +41,24 @@ interface CountryOption {
 export function NominateHeroForm({
   viewer,
   categories,
+  edit,
 }: {
   viewer: ShellViewer;
+  edit: SubmissionEdit | null;
   categories: PublicHeroCategory[];
 }) {
   const t = useT();
   const router = useRouter();
+  const was = edit?.values;
   const [countries, setCountries] = useState<CountryOption[]>([]);
-  const [heroName, setHeroName] = useState("");
-  const [town, setTown] = useState("");
-  const [countryId, setCountryId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [summary, setSummary] = useState("");
-  const [body, setBody] = useState("");
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [heroName, setHeroName] = useState<string>(was?.heroName ?? "");
+  const [town, setTown] = useState<string>(was?.town ?? "");
+  const [countryId, setCountryId] = useState<string>(was?.countryId ?? "");
+  const [categoryId, setCategoryId] = useState<string>(was?.categoryId ?? "");
+  const [summary, setSummary] = useState<string>(was?.summary ?? "");
+  const [body, setBody] = useState<string>(was?.body ?? "");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(was?.photoUrl ?? null);
+  const [isAnonymous, setIsAnonymous] = useState<boolean>(was?.isAnonymous ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -74,6 +78,9 @@ export function NominateHeroForm({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        editId: edit?.id,
+        // It described the photo that was there before.
+        ...(was?.photoAlt && photoUrl !== was.photoUrl && { photoAlt: null }),
         heroName,
         town: town || null,
         countryId: countryId || null,
@@ -90,6 +97,7 @@ export function NominateHeroForm({
       setError(serverText(t, d?.error) || t("nominate.failed", "Couldn't send that nomination."));
       return;
     }
+    if (edit) return router.push("/submissions");
     setDone(true);
   };
 
@@ -149,7 +157,7 @@ export function NominateHeroForm({
       </Link>
 
       <header className="mb-4">
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("nominate.title", "Nominate a hero")}</h1>
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{edit ? t("submissions.editTitle", "Edit what you sent") : t("nominate.title", "Nominate a hero")}</h1>
         <p className="mt-0.5 max-w-[62ch] text-[13.5px] text-[color:var(--color-text-muted)]">
           {t(
             "nominate.subtitle",
@@ -306,7 +314,7 @@ export function NominateHeroForm({
             loading={saving}
             disabled={!heroName.trim() || body.trim().length < 20 || !categoryId}
           >
-            {t("nominate.send", "Send nomination")}
+            {edit ? t("submissions.saveAndSend", "Save and send for review") : t("nominate.send", "Send nomination")}
           </Button>
           <Link
             href="/town-heroes"

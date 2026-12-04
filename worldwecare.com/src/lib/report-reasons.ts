@@ -66,7 +66,7 @@ export function reportReasons(
     {
       value: "OFF_TOPIC",
       label: t("report.offTopic", "Off-topic"),
-      hint: t("report.offTopicHint", "Doesn't belong on this wall."),
+      hint: t("report.offTopicHint", "Doesn't belong here."),
     },
     {
       value: "OTHER",

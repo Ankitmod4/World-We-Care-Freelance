@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImageField } from "@/features/admin";
 import { CountryPicker } from "@/features/auth";
 import { heroesApi, heroesKeys, useHeroCategories } from "@/features/heroes";
+import { EditGate, useChanged, type Editing } from "@/features/submissions";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -49,27 +50,28 @@ function Success({ hero, onAnother }: { hero: PM.TownHero; onAnother: () => void
   );
 }
 
-export default function NominateHeroScreen() {
+function HeroForm({ edit }: { edit: Editing<PM.NominateTownHeroRequest> | null }) {
+  const was = edit?.values;
   const { spacing } = useTheme();
   const t = useT();
   const a = useArea("heroes");
   const qc = useQueryClient();
   const cats = useHeroCategories();
 
-  const [heroName, setHeroName] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [town, setTown] = useState("");
-  const [countryId, setCountryId] = useState("");
-  const [summary, setSummary] = useState("");
-  const [body, setBody] = useState("");
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [photoAlt, setPhotoAlt] = useState("");
-  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [heroName, setHeroName] = useState(was?.heroName ?? "");
+  const [categoryId, setCategoryId] = useState(was?.categoryId ?? "");
+  const [town, setTown] = useState(was?.town ?? "");
+  const [countryId, setCountryId] = useState(was?.countryId ?? "");
+  const [summary, setSummary] = useState(was?.summary ?? "");
+  const [body, setBody] = useState(was?.body ?? "");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(was?.photoUrl ?? null);
+  const [photoAlt, setPhotoAlt] = useState(was?.photoAlt ?? "");
+  const [isAnonymous, setIsAnonymous] = useState(was?.isAnonymous ?? false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [sent, setSent] = useState<PM.TownHero | null>(null);
 
   const trimmed = { name: heroName.trim(), body: body.trim() };
-  const dirty = !!(heroName || categoryId || town || countryId || summary || body || photoUrl);
+  const dirty = useChanged([heroName, categoryId, town, countryId, summary, body, photoUrl, photoAlt, isAnonymous]);
   const blocker = !trimmed.name
     ? t("mobile.heroes.needName", "Who would you like to nominate?")
     : !categoryId
@@ -84,6 +86,7 @@ export default function NominateHeroScreen() {
   const nominate = useMutation({
     mutationFn: (b: PM.NominateTownHeroRequest) => heroesApi.nominate(b),
     onSuccess: (r) => {
+      if (edit) return edit.saved();
       void qc.invalidateQueries({ queryKey: heroesKeys.all });
       toast(t("mobile.heroes.sentToast", "Thanks — it's in review"), "success");
       setSent(r.hero);
@@ -95,6 +98,7 @@ export default function NominateHeroScreen() {
     if (blocker) return;
     setServerError(null);
     nominate.mutate({
+      editId: edit?.id,
       heroName: trimmed.name.slice(0, MAX.name),
       categoryId,
       body: trimmed.body.slice(0, MAX.body),
@@ -142,14 +146,14 @@ export default function NominateHeroScreen() {
   return (
     <Page
       area="heroes"
-      title={t("mobile.heroes.nominateTitle", "Nominate a hero")}
-      subtitle={t("mobile.heroes.nominateSubtitle", "Someone who quietly makes your town better. A moderator reads every nomination before it goes on the wall.")}
+      title={edit?.title ?? t("mobile.heroes.nominateTitle", "Nominate a hero")}
+      subtitle={edit?.subtitle ?? t("mobile.heroes.nominateSubtitle", "Someone who quietly makes your town better. A moderator reads every nomination before it goes on the wall.")}
       back
       onBack={() => void leave()}
       footer={
         <StickyBar status={serverError ?? blocker ?? t("mobile.heroes.readyToSend", "Ready to send")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
           <GradientButton
-            title={t("mobile.heroes.sendNomination", "Send nomination")}
+            title={edit?.button ?? t("mobile.heroes.sendNomination", "Send nomination")}
             icon="send"
             loading={nominate.isPending}
             loadingTitle={t("mobile.heroes.sending", "Sending…")}
@@ -244,4 +248,8 @@ export default function NominateHeroScreen() {
       </FormSection>
     </Page>
   );
+}
+
+export default function HeroScreen() {
+  return <EditGate<PM.NominateTownHeroRequest> kind="hero" area="heroes">{(edit) => <HeroForm edit={edit} />}</EditGate>;
 }

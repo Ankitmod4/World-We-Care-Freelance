@@ -8,6 +8,8 @@ import { compact, contentKeys, Cover, eventsApi, eventWhen, useEvent, useOptimis
 import { EventDateBadge, eventCategoryColor, eventIsFull } from "@/features/content/components/EventCard";
 import { eventIsPast, zoneLabel } from "@/features/content/components/EventZone";
 import { env } from "@/config/env";
+import { useSession } from "@/features/auth";
+import { ReportButton } from "@/features/feed/components/ReportButton";
 import { DonateButton } from "@/features/money";
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -116,6 +118,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
   const a = useArea("events");
   const qc = useQueryClient();
   const { event: e, attendees } = data;
+  const me = useSession((s) => s.user);
   const catColor = eventCategoryColor(e.category, a.color);
   const cancelled = e.status === "CANCELLED";
   const past = eventIsPast(e.startsAt, e.endsAt);
@@ -426,6 +429,8 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
           </ScrollView>
         </View>
       ) : null}
+
+      {me && me.id !== e.hostUserId ? <ReportButton kind="EVENT" id={e.id} /> : null}
     </Page>
   );
 }

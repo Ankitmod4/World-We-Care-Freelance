@@ -196,7 +196,10 @@ export function ProfileClient({ viewer }: { viewer: ShellViewer }) {
         {tab === "rooms" && <RoomsTab />}
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2">
+        <Link href="/submissions" className="text-[13px] font-medium text-[color:var(--color-brand)] hover:underline">
+          {t("submissions.title", "My submissions")} →
+        </Link>
         <Link href="/blocked" className="text-[13px] font-medium text-[color:var(--color-brand)] hover:underline">
           Manage blocked accounts →
         </Link>

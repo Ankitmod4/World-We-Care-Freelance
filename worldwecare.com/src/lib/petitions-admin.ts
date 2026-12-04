@@ -117,7 +117,7 @@ export async function closePetitionAsAdmin(id: string) {
  * normal end of a petition — deleting destroys the record of who
  * signed what, which people were entitled to have counted.
  */
-export async function deletePetition(id: string) {
+export async function deletePetition(id: string, ownerId?: string) {
   const petition = await prisma.petition.findUnique({
     where: { id },
     select: { coverUrl: true, photos: true, video: true, body: true },
@@ -135,13 +135,13 @@ export async function deletePetition(id: string) {
       ...attachedImageUrls(petition?.photos),
       ...extractLocalImageUrls(petition?.body),
     ],
-    { allowAnyOwner: true },
+    ownerId ? { ownerId } : { allowAnyOwner: true },
   ).catch(() => {});
 
   // `discardVideo` re-checks ownership itself, so a hand-edited video
   // blob naming somebody else's asset frees nothing.
   const assetId = attachedAssetId(petition?.video);
   if (assetId) {
-    await discardVideo(assetId, { id: "", isAdmin: true }).catch(() => {});
+    await discardVideo(assetId, { id: ownerId ?? "", isAdmin: !ownerId }).catch(() => {});
   }
 }

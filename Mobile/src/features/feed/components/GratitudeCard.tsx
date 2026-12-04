@@ -25,6 +25,8 @@ import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme
 import { AppText, Avatar, Button, Chip, Emoji, Icon, RichText, StatusPill, toast } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 import { ActionSheet } from "./ActionSheet";
+import { sendReport } from "./ReportButton";
+import { ReportSheet } from "./ReportSheet";
 
 /** Lines shown on the wall before "Read more". */
 const CLAMP = 6;
@@ -63,12 +65,14 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
   const [deleting, setDeleting] = useState(false);
   const [bodyLines, setBodyLines] = useState(0);
   const [menu, setMenu] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const { confirmBlock } = useConfirmBlock();
 
   const anonymous = item.isAnonymous || !item.authorId;
   const name = anonymous ? t("mobile.gratitude.anonymous", "Anonymous") : item.authorName;
   const approved = item.status === "APPROVED";
   const canBlock = !anonymous && !item.isOwn;
+  const canMenu = !item.isOwn;
   const catEmoji = item.category?.emoji ?? a.emoji;
 
   const ref = useMemo<F.FeedContentRef>(() => ({ kind: "gratitude", id: item.id, field: "body" }), [item.id]);
@@ -174,7 +178,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         style={{ padding: spacing.md, gap: spacing.md }}
       >
         {/* decorative corner emoji */}
-        <Emoji size={44} style={{ position: "absolute", top: -6, right: canBlock ? 56 : spacing.sm, opacity: 0.16 }}>
+        <Emoji size={44} style={{ position: "absolute", top: -6, right: canMenu ? 56 : spacing.sm, opacity: 0.16 }}>
           {catEmoji}
         </Emoji>
 
@@ -202,7 +206,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
               </AppText>
             </View>
           </Pressable>
-          {canBlock ? (
+          {canMenu ? (
             <Pressable
               onPress={() => setMenu(true)}
               accessibilityRole="button"
@@ -292,8 +296,12 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         visible={menu}
         title={t("mobile.gratitude.detailTitle", "Gratitude")}
         onClose={() => setMenu(false)}
-        actions={[{ label: t("mobile.chat.blockAuthor", "Block {name}", { name }), hint: t("mobile.feed.blockHint", "You won't see each other's posts"), icon: "block", destructive: true, onPress: () => void blockAuthor() }]}
+        actions={[
+          { label: t("mobile.feed.reportThisPost", "Report this post"), icon: "flag", onPress: () => setReporting(true) },
+          ...(canBlock ? [{ label: t("mobile.chat.blockAuthor", "Block {name}", { name }), hint: t("mobile.feed.blockHint", "You won't see each other's posts"), icon: "block" as const, destructive: true, onPress: () => void blockAuthor() }] : []),
+        ]}
       />
+      <ReportSheet visible={reporting} title={t("mobile.feed.reportThisPost", "Report this post")} onClose={() => setReporting(false)} onSubmit={(b) => sendReport("GRATITUDE_POST", item.id, b)} />
     </View>
   );
 });

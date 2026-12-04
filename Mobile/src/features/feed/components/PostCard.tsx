@@ -320,7 +320,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
           onSave={saveEdit}
         />
       ) : null}
-      {!post.isOwn ? <ReportSheet visible={reporting} what="post" onClose={() => setReporting(false)} onSubmit={(b) => feedApi.report(post.id, b)} /> : null}
+      {!post.isOwn ? <ReportSheet visible={reporting} title={t("mobile.feed.reportThisPost", "Report this post")} onClose={() => setReporting(false)} onSubmit={(b) => feedApi.report(post.id, b)} /> : null}
     </View>
   );
 });

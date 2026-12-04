@@ -6,6 +6,8 @@ import { env } from "@/config/env";
 import { contentKeys, longDate, petitionsApi, ReactionButton, useOptimisticReaction, usePetition, VideoPlayer, Cover } from "@/features/content";
 import { PetitionProgress, petitionState } from "@/features/content/components/PetitionCard";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
+import { ReportButton } from "@/features/feed/components/ReportButton";
+import { editHref } from "@/features/submissions";
 import { errorMessage, isApiError } from "@/lib/api";
 import { getT, useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -219,6 +221,11 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
           message={p.rejectionReason ? t("mobile.petitions.reason", "Reason: {reason}", { reason: p.rejectionReason }) : t("mobile.petitions.rejectedNoReason", "A moderator didn't approve this petition.")}
         />
       ) : null}
+      {p.isMine && (p.status === "PENDING" || p.status === "REJECTED") ? (
+        <View style={{ flexDirection: "row" }}>
+          <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push(editHref("petition", p.id))} />
+        </View>
+      ) : null}
       {p.status === "CLOSED" ? (
         <Banner
           icon="lock-outline"
@@ -377,6 +384,8 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
           )}
         </View>
       ) : null}
+
+      {visible && !p.isMine ? <ReportButton kind="PETITION" id={p.id} /> : null}
     </Page>
   );
 }

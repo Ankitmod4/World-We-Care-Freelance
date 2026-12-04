@@ -15,6 +15,7 @@ export function notificationMeta(type: Account.AccountNotificationType): Notific
     case "CRISIS_ALERT":
       return { icon: "sos", color: statusColors.danger };
     case "CHAT_REPLY":
+    case "COMMENT_REPLY":
       return { icon: "reply", color: areas.search.color };
     case "CHAT_MENTION":
       return { icon: "alternate-email", color: areas.search.color };
@@ -41,6 +42,9 @@ export function notificationMeta(type: Account.AccountNotificationType): Notific
     case "TOWN_HERO_REJECTED":
     case "PAYOUT_REJECTED":
       return { icon: "highlight-off", color: statusColors.danger };
+    case "EVENT_REMINDER":
+      return { icon: "event", color: areas.events.color };
+    case "EVENT_UPDATED":
     case "EVENT_CANCELLED":
       return { icon: "event-busy", color: statusColors.warning };
     case "DONATION_RECEIVED":
@@ -49,6 +53,8 @@ export function notificationMeta(type: Account.AccountNotificationType): Notific
     case "PAYOUT_PAID":
       return { icon: "payments", color: statusColors.success };
     case "SYSTEM":
+    // A type newer than this version of the app.
+    default:
       return { icon: "campaign", color: areas.notifications.color };
   }
 }

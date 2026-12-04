@@ -38,6 +38,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   progress: "progress",
   saved: "saved",
   search: "search",
+  submissions: "profile",
   settings: "settings",
   "settings/appearance": "journal",
   "settings/blocked": "social",

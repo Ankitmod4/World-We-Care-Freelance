@@ -19,6 +19,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { SiteShell, type ShellViewer } from "./site-shell";
 import { PhotoDropzone, type DropzonePhoto } from "@/components/ui/photo-dropzone";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { PLACE_TYPES, type PlaceTypeValue } from "@/lib/places";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
+import type { SubmissionEdit } from "@/lib/submissions";
 
 interface CountryOption {
   id: string;
@@ -37,20 +39,22 @@ const LABEL = "mb-1 block text-[12px] font-medium text-[color:var(--color-text-m
 const FIELD =
   "h-11 w-full rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-[14px] outline-none focus:border-[color:var(--color-brand)]";
 
-export function PlaceNewClient({ viewer }: { viewer: ShellViewer }) {
+export function PlaceNewClient({ viewer, edit }: { viewer: ShellViewer; edit: SubmissionEdit | null }) {
   const t = useT();
+  const router = useRouter();
+  const was = edit?.values;
   const [countries, setCountries] = useState<CountryOption[]>([]);
-  const [name, setName] = useState("");
-  const [type, setType] = useState<PlaceTypeValue>("OTHER");
-  const [summary, setSummary] = useState("");
-  const [addressLine, setAddressLine] = useState("");
-  const [city, setCity] = useState("");
-  const [postcode, setPostcode] = useState("");
-  const [countryId, setCountryId] = useState("");
-  const [phone, setPhone] = useState("");
-  const [website, setWebsite] = useState("");
-  const [needs, setNeeds] = useState("");
-  const [photos, setPhotos] = useState<DropzonePhoto[]>([]);
+  const [name, setName] = useState<string>(was?.name ?? "");
+  const [type, setType] = useState<PlaceTypeValue>(was?.type ?? "OTHER");
+  const [summary, setSummary] = useState<string>(was?.summary ?? "");
+  const [addressLine, setAddressLine] = useState<string>(was?.addressLine ?? "");
+  const [city, setCity] = useState<string>(was?.city ?? "");
+  const [postcode, setPostcode] = useState<string>(was?.postcode ?? "");
+  const [countryId, setCountryId] = useState<string>(was?.countryId ?? "");
+  const [phone, setPhone] = useState<string>(was?.phone ?? "");
+  const [website, setWebsite] = useState<string>(was?.website ?? "");
+  const [needs, setNeeds] = useState<string>(was?.needs ?? "");
+  const [photos, setPhotos] = useState<DropzonePhoto[]>(() => (was ? [...(was.coverUrl ? [{ url: was.coverUrl }] : []), ...(was.photos ?? [])] : []));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -70,6 +74,7 @@ export function PlaceNewClient({ viewer }: { viewer: ShellViewer }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        editId: edit?.id,
         name, type, summary: summary || null,
         addressLine: addressLine || null, city: city || null, postcode: postcode || null,
         countryId: countryId || null, phone: phone || null,
@@ -87,6 +92,7 @@ export function PlaceNewClient({ viewer }: { viewer: ShellViewer }) {
       setError(serverText(t, d?.error) || t("placeNew.failed", "Could not add the place"));
       return;
     }
+    if (edit) return router.push("/submissions");
     // STAYS ON THE PAGE rather than redirecting. A place lands PENDING
     // and is not on the map yet, so there is nowhere to send them that
     // shows what they just did — unlike a petition or a campaign,
@@ -144,9 +150,9 @@ export function PlaceNewClient({ viewer }: { viewer: ShellViewer }) {
 
       <div className="overflow-hidden rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card">
         <div className="border-b border-[color:var(--color-border-soft)] px-5 py-4">
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{t("places.add", "Add a place")}</h1>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{edit ? t("submissions.editTitle", "Edit what you sent") : t("places.add", "Add a place")}</h1>
           <p className="mt-1 text-[13px] text-[color:var(--color-text-muted)]">
-            {t("placeNew.subtitle", "An admin checks it before it appears on the map.")}
+            {edit ? t("submissions.editHint", "A moderator checks your changes before it goes public.") : t("placeNew.subtitle", "An admin checks it before it appears on the map.")}
           </p>
         </div>
 
@@ -272,7 +278,7 @@ export function PlaceNewClient({ viewer }: { viewer: ShellViewer }) {
               <Button variant="secondary" size="sm">{t("common.cancel", "Cancel")}</Button>
             </Link>
             <Button size="sm" loading={saving} onClick={submit} disabled={!name.trim()}>
-              {t("common.submitForReview", "Submit for review")}
+              {edit ? t("submissions.saveAndSend", "Save and send for review") : t("common.submitForReview", "Submit for review")}
             </Button>
           </div>
         </div>

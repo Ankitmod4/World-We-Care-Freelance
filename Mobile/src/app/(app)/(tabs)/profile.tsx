@@ -28,6 +28,7 @@ const SHORTCUTS: readonly { title: Msg; subtitle: Msg; icon: IconName; color: st
   { title: msg("mobile.profile.progress", "Progress"), subtitle: msg("mobile.profile.progressHint", "Streaks and badges"), icon: "emoji-events", color: areas.progress.color, href: "/progress" },
   { title: msg("mobile.profile.savedLink", "Saved"), subtitle: msg("mobile.profile.savedHint", "Posts, articles and clips you kept"), icon: "bookmark-border", color: areas.saved.color, href: "/saved" },
   { title: msg("mobile.profile.members", "Members"), subtitle: msg("mobile.profile.membersHint", "Find people and who to follow"), icon: "groups", color: areas.social.color, href: "/members" },
+  { title: msg("mobile.profile.submissions", "My submissions"), subtitle: msg("mobile.profile.submissionsHint", "Edit or withdraw what you've sent in"), icon: "edit-note", color: areas.profile.color, href: "/submissions" },
   { title: msg("mobile.profile.myEvents", "My events"), subtitle: msg("mobile.profile.myEventsHint", "Events you host and are going to"), icon: "event-available", color: areas.events.color, href: "/events/mine" },
   { title: msg("mobile.profile.myPetitions", "My petitions"), subtitle: msg("mobile.profile.myPetitionsHint", "Petitions you started"), icon: "how-to-vote", color: areas.petitions.color, href: "/petitions/mine" },
   { title: msg("mobile.profile.myCampaigns", "My campaigns"), subtitle: msg("mobile.profile.myCampaignsHint", "Submitted and supported causes"), icon: "campaign", color: areas.campaigns.color, href: "/campaigns/mine" },

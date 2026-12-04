@@ -35,7 +35,7 @@ label: msg("mobile.admin.home.group.peopleSafety", "People & safety"),
       { title: msg("mobile.admin.home.tile.members", "Members"), hint: msg("mobile.admin.home.tile.membersHint", "Accounts, bans, activity"), emoji: "👥", area: "social", href: "/admin/users" },
       { title: msg("mobile.admin.home.tile.postModeration", "Post moderation"), hint: msg("mobile.admin.home.tile.postModerationHint", "Wall posts & comments"), emoji: "🧹", area: "profile", href: "/admin/posts" },
       { title: msg("mobile.admin.home.tile.reports", "Reports"), hint: msg("mobile.admin.home.tile.reportsHint", "Flagged posts & comments"), emoji: "🚩", area: "danger", href: "/admin/reports" },
-      { title: msg("mobile.admin.home.tile.commentReports", "Comment reports"), hint: msg("mobile.admin.home.tile.commentReportsHint", "Article, library & gratitude comments"), emoji: "💬", area: "danger", href: "/admin/comment-reports" },
+      { title: msg("mobile.admin.home.tile.memberReports", "Other reports"), hint: msg("mobile.admin.home.tile.memberReportsHint", "Members, messages, comments, events…"), emoji: "💬", area: "danger", href: "/admin/comment-reports" },
       { title: msg("mobile.admin.home.tile.bannedWords", "Banned words"), hint: msg("mobile.admin.home.tile.bannedWordsHint", "Masked automatically"), emoji: "🤐", area: "settings", href: "/admin/banned-words" },
       { title: msg("mobile.admin.home.tile.chatRooms", "Chat rooms"), hint: msg("mobile.admin.home.tile.chatRoomsHint", "Rooms, members, messages"), emoji: "💬", area: "search", href: "/admin/chat" },
       { title: msg("mobile.admin.home.tile.live", "Live"), hint: msg("mobile.admin.home.tile.liveHint", "Broadcast moderation"), emoji: "🎥", area: "live", href: "/admin/live" },
@@ -222,7 +222,7 @@ export default function AdminHome() {
         <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           <QueueCard label={t("mobile.admin.home.queueReportedPosts", "Reported posts")} emoji="🚩" count={qs?.postReports} href="/admin/reports" color={statusColors.danger} />
-          <QueueCard label={t("mobile.admin.home.queueCommentReports", "Reported comments")} emoji="💬" count={qs?.commentReports} href="/admin/comment-reports" color={statusColors.danger} />
+          <QueueCard label={t("mobile.admin.home.queueMemberReports", "Other reports")} emoji="💬" count={qs?.commentReports} href="/admin/comment-reports" color={statusColors.danger} />
           <QueueCard label={t("mobile.admin.home.queueEvents", "Events")} emoji="📅" count={qs?.events} href="/admin/events" color={areas.events.strong} />
           <QueueCard label={t("mobile.admin.home.queuePlaces", "Places")} emoji="📍" count={qs?.places} href="/admin/places" color={areas.places.strong} />
           <QueueCard label={t("mobile.admin.home.queuePlaceReports", "Place reports")} emoji="🚩" count={qs?.placeReports} href="/admin/places/reports" color={statusColors.danger} />

@@ -280,7 +280,7 @@ export function CommentThread(props: CommentThreadProps) {
       {props.onReport ? (
         <ReportSheet
           visible={reporting !== null}
-          what="comment"
+          title={t("mobile.feed.reportThisComment", "Report this comment")}
           onClose={() => setReporting(null)}
           onSubmit={(b) => {
             const report = props.onReport;

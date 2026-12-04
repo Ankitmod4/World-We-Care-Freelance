@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { RichText } from "@/lib/rich-text";
 import { Img } from "@/components/ui/img";
 import { useT } from "./locale-context";
+import { ReportLink } from "./report-modal";
 import { timeAgo } from "@/lib/time-ago";
 import { serverText } from "@/lib/i18n-core";
 import { TranslatedRichText } from "./translated-markdown";
@@ -344,6 +345,15 @@ export function ArticleEngagement({
               >
                 {t("common.delete", "Delete")}
               </button>
+            )}
+            {viewer && !mine && (
+              <ReportLink
+                what="comment"
+                endpoint={`/api/user/articles/comments/${c.id}/report`}
+                author={name}
+                text={c.body}
+                className="text-[11px] font-medium text-[color:var(--color-text-subtle)] transition-colors duration-200 hover:text-[color:var(--color-danger)]"
+              />
             )}
           </div>
         </div>

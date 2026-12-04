@@ -24,6 +24,8 @@ import { getHiddenIds } from "./blocks";
 import { commentReactionResult, reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 import { keepOriginalWords } from "./evidence";
+import { notifyCommentReply } from "./notifications";
+import { getMasker } from "./banned-words";
 
 const BODY_MAX = 4000;
 
@@ -109,6 +111,7 @@ export async function listClipComments(
     for (const u of users) byId.set(u.id, u);
   }
 
+  const mask = await getMasker();
   return rows.map((r) => {
     const live = r.isAnonymous ? undefined : byId.get(r.authorId);
     return {
@@ -120,7 +123,7 @@ export async function listClipComments(
       authorId: r.isAnonymous ? null : r.authorId,
       authorName: r.isAnonymous ? "Anonymous" : live?.displayName ?? r.authorNameSnapshot,
       authorAvatar: r.isAnonymous ? null : live?.avatarUrl ?? r.authorAvatarSnapshot,
-      body: r.body,
+      body: mask(r.body),
       isAnonymous: r.isAnonymous,
       likeCount: r.likeCount,
       liked: liked.has(r.id),
@@ -148,19 +151,21 @@ export async function addClipComment(input: {
 
   const clip = await prisma.clip.findFirst({
     where: { id: input.clipId, isPublished: true },
-    select: { id: true },
+    select: { id: true, theme: { select: { slug: true } } },
   });
   if (!clip) throw new Error("Clip not found");
 
   // Rules 1 and 2, together.
   let parentId: string | null = null;
+  let replyTo: string | null = null;
   if (input.parentId) {
     const parent = await prisma.clipComment.findFirst({
       where: { id: input.parentId, clipId: input.clipId, status: "PUBLISHED" },
-      select: { id: true, parentId: true },
+      select: { id: true, parentId: true, authorId: true },
     });
     if (!parent) throw new Error("That comment is no longer there.");
     parentId = parent.parentId ?? parent.id;
+    replyTo = parent.authorId;
   }
 
   const row = await prisma.clipComment.create({
@@ -176,6 +181,12 @@ export async function addClipComment(input: {
   });
 
   const commentCount = await recount(input.clipId);
+  await notifyCommentReply({
+    to: replyTo,
+    from: { id: input.userId, name: input.displayName, isAnonymous: row.isAnonymous },
+    body,
+    actionUrl: `/library/${clip.theme.slug}/${input.clipId}`,
+  });
 
   return {
     comment: {
@@ -184,7 +195,7 @@ export async function addClipComment(input: {
       authorId: row.isAnonymous ? null : row.authorId,
       authorName: row.isAnonymous ? "Anonymous" : input.displayName,
       authorAvatar: row.isAnonymous ? null : input.avatarUrl ?? null,
-      body: row.body,
+      body: (await getMasker())(row.body),
       isAnonymous: row.isAnonymous,
       likeCount: 0,
       liked: false,

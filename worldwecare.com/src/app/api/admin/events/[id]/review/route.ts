@@ -17,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   try {
     if (body.action === "cancel") {
-      return NextResponse.json({ ok: true, ...(await cancelEvent(id, auth.id)) });
+      return NextResponse.json({ ok: true, ...(await cancelEvent(id, { adminId: auth.id })) });
     }
     if (body.action !== "approve" && body.action !== "reject") {
       return NextResponse.json({ error: "Unknown action" }, { status: 400 });

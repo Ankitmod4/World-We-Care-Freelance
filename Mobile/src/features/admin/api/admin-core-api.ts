@@ -70,7 +70,7 @@ export const postsAdmin = {
   reportCount: () => api.get<A.AdminReportCountResponse>("/api/admin/posts/reports/count"),
 };
 
-/* ── Comment reports (article / library clip / gratitude comments) ── */
+/* ── Reports on everything except feed posts and places ── */
 export const commentReportsAdmin = {
   list: (q: A.AdminCommentReportListQuery) => api.get<A.AdminCommentReportListResponse>("/api/admin/comment-reports", { ...q }),
   /** removeComment only with action "resolve"; 409 when the report is already closed. */
@@ -168,6 +168,7 @@ export const moneyAdmin = {
   payout: (id: string) => api.get<A.AdminPayoutDetailResponse>(`/api/admin/payouts/${id$(id)}`),
   payoutAction: (id: string, b: A.AdminPayoutActionRequest) => api.put<Ok>(`/api/admin/payouts/${id$(id)}`, b),
   donations: (q: A.AdminDonationListQuery) => api.get<A.AdminDonationListResponse>("/api/admin/donations", { ...q }),
+  refund: (id: string) => api.post<Ok>(`/api/admin/donations/${id$(id)}/refund`),
 };
 
 /* ── Media (ffmpeg) ── */

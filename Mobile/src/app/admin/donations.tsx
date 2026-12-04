@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
-import { AdminRow, adminKey, copyWithToast, formatMoney, humanize, moneyAdmin, readableDateTime, useAdminQuery } from "@/features/admin";
+import { AdminRow, adminKey, copyWithToast, formatMoney, humanize, moneyAdmin, readableDateTime, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
+import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Card, Chip, EmptyState, ErrorView, IconButton, LoadingView, PageList, SearchField, StatTile, StatusPill } from "@/ui";
+import { AppText, Button, Card, Chip, EmptyState, ErrorView, IconButton, LoadingView, PageList, SearchField, StatTile, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 type Status = "ALL" | AdminCore.AdminDonationStatus;
@@ -33,11 +34,26 @@ function Row({ label, value, copy }: { label: string; value: string | null; copy
   );
 }
 
-/** One donation: amounts, people and the Stripe ids (refunds and disputes are handled in Stripe). */
+/** One donation: amounts, people, the Stripe ids, and refunding it. */
 function DonationSheet({ d, onClose }: { d: AdminCore.AdminDonation | null; onClose: () => void }) {
   const { colors, spacing, radius } = useTheme();
   const { width } = useWindowDimensions();
   const t = useT();
+  const refund = useAdminMutation(moneyAdmin.refund, {
+    success: () => t("mobile.admin.donations.refundedToast", "Refunded. The donor gets it back in 5 to 10 days."),
+    invalidate: [["admin", "donations"], ["admin", "dashboard"]],
+  });
+  const canRefund = d && (d.status === "SUCCEEDED" || d.status === "REFUNDED") && d.refundedCents < d.netCents;
+  const askRefund = async () => {
+    if (!d) return;
+    const yes = await confirmAction({
+      title: t("mobile.admin.donations.refundTitle", "Refund this donation?"),
+      message: t("mobile.admin.donations.refundMessage", "All that's left of it goes back to the donor. If the recipient already withdrew the money, it comes out of their next donations."),
+      confirmText: t("mobile.admin.donations.refundConfirm", "Refund"),
+      destructive: true,
+    });
+    if (yes) refund.mutate(d.id, { onSuccess: onClose });
+  };
   return (
     <Modal visible={!!d} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }} onPress={onClose} accessible={false}>
@@ -68,8 +84,9 @@ function DonationSheet({ d, onClose }: { d: AdminCore.AdminDonation | null; onCl
               <Row label={t("mobile.admin.donations.session", "Stripe checkout session")} value={d.stripeSessionId} copy />
               <Row label={t("mobile.admin.donations.paymentIntent", "Stripe payment intent")} value={d.stripePaymentIntentId} copy />
               <Row label={t("mobile.admin.donations.id", "Donation id")} value={d.id} copy />
+              {canRefund ? <Button title={t("mobile.admin.donations.refund", "Refund this donation")} icon="undo" variant="danger" loading={refund.isPending} onPress={() => void askRefund()} /> : null}
               <AppText variant="caption" tone="muted">
-                {t("mobile.admin.donations.stripeNote", "Refunds and disputes are handled in the Stripe dashboard; this ledger updates from Stripe's webhooks.")}
+                {t("mobile.admin.donations.disputeNote", "Disputes are answered in the Stripe dashboard.")}
               </AppText>
             </ScrollView>
           ) : null}
@@ -96,7 +113,7 @@ export default function Donations() {
     <PageList
       area="campaigns"
       title={t("mobile.admin.donations.title", "Donations")}
-      subtitle={t("mobile.admin.donations.subtitle", "Read-only ledger (owners & admins)")}
+      subtitle={t("mobile.admin.donations.about", "For owners and admins. Open one to refund it.")}
       controls={
         <View style={{ gap: spacing.sm }}>
           <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.donations.searchLabel", "Search donations")} placeholder={t("mobile.admin.donations.searchPlaceholder", "Search name or cause")} />

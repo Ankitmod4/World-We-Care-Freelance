@@ -17,7 +17,7 @@
  * "Sober socials" is a thing you attend; it is not a thing you can
  * petition a council about.
  *
- * Run it once after `prisma db push`:
+ * Run it once after `npm run db:migrate`:
  *   npm run db:seed-petition-categories
  *
  * Idempotent: upserted by slug with an EMPTY `update`, so re-running

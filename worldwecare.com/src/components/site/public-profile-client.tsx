@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FollowListModal } from "./follow-list-modal";
 import { Img } from "@/components/ui/img";
 import { useT, useLocale } from "./locale-context";
+import { ReportLink } from "./report-modal";
 import { monthYear } from "@/lib/month-year";
 import { TranslatedContent } from "./translated-content";
 
@@ -171,6 +172,14 @@ export function PublicProfileClient({
                       >
                         {blocked ? t("profile.unblockMember", "Unblock member") : t("profile.blockMember", "Block member")}
                       </button>
+                      <ReportLink
+                        what="member"
+                        endpoint="/api/user/reports"
+                        extra={{ kind: "MEMBER", id: profile.id }}
+                        author={profile.displayName}
+                        text={profile.bio}
+                        className="w-full rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[color:var(--color-surface-muted)]"
+                      />
                     </div>
                   </>
                 )}

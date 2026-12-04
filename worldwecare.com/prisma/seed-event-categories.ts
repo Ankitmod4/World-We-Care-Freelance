@@ -11,7 +11,7 @@
  * does and what they could start. An empty calendar showing nothing
  * tells them to leave. The categories are the prompt.
  *
- * Run it once after `prisma db push`, then manage the list from
+ * Run it once after `npm run db:migrate`, then manage the list from
  * /admin/events/categories.
  *
  * Idempotent: upserted by slug with an EMPTY `update`, so re-running
