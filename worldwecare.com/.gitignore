@@ -23,3 +23,6 @@ yarn-error.log*
 .DS_Store
 *.pem
 .vercel
+
+# files members and admins upload: they live on the server, their addresses in the database
+/public/uploads/
