@@ -192,7 +192,9 @@ async function fail(id: string, message: string): Promise<void> {
  * Run ffmpeg, reporting progress from `-progress pipe:1`.
  *
  * Resolves with the exit code; rejects only if the process could not
- * be spawned at all.
+ * be spawned at all. A run that takes far longer than the clip could
+ * need (a broken file can make ffmpeg spin forever) is killed, so it
+ * can't hold one of the MAX_CONCURRENT slots for good.
  */
 function runFfmpegWithProgress(
   ffmpeg: string,
@@ -204,6 +206,12 @@ function runFfmpegWithProgress(
     const child = spawn(ffmpeg, args, { stdio: ["ignore", "pipe", "pipe"] });
     const started = Date.now();
     let stderr = "";
+    let timedOut = false;
+    const limitMs = ffmpegTimeLimitMs(durationSec);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, limitMs);
     let buffer = "";
 
     child.stdout.on("data", (chunk: Buffer) => {
@@ -229,9 +237,22 @@ function runFfmpegWithProgress(
       if (stderr.length > 20_000) stderr = stderr.slice(-20_000);
     });
 
-    child.on("error", reject);
-    child.on("close", (code) => resolve({ code: code ?? -1, stderr }));
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (timedOut) stderr += `\nConversion took longer than ${Math.round(limitMs / 60_000)} minutes and was stopped.`;
+      resolve({ code: timedOut ? -1 : (code ?? -1), stderr });
+    });
   });
+}
+
+/** How long one conversion may run: 10 minutes, or 8× the clip's length if longer. */
+export function ffmpegTimeLimitMs(durationSec: number): number {
+  const seconds = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+  return Math.max(10 * 60, seconds * 8) * 1000;
 }
 
 /** Last few meaningful lines of ffmpeg's stderr, for the error field. */
@@ -275,6 +296,8 @@ export function buildConvertArgs(probe: ProbeResult, source: string, output: str
     return [
       "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
       "-i", source,
+      // Phones write GPS position and device details into the file. Drop them.
+      "-map_metadata", "-1",
       "-c", "copy",
       "-movflags", "+faststart",
       "-progress", "pipe:1", "-nostats",
@@ -285,6 +308,7 @@ export function buildConvertArgs(probe: ProbeResult, source: string, output: str
   return [
     "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
     "-i", source,
+    "-map_metadata", "-1",
     // RULE 1 — even dimensions, and cap the long edge.
     "-vf", SCALE_FILTER,
     "-c:v", "libx264",
@@ -324,7 +348,35 @@ export async function convertAsset(id: string): Promise<void> {
     await fail(id, err instanceof Error ? err.message : "Conversion failed");
   } finally {
     inFlight.delete(id);
+    void startQueued().catch(() => {});
   }
+}
+
+/** Fill free conversion slots with the oldest waiting videos. */
+async function startQueued(): Promise<void> {
+  const free = MAX_CONCURRENT - inFlight.size;
+  if (free <= 0) return;
+  const waiting = await prisma.videoAsset.findMany({
+    where: { status: "QUEUED" },
+    orderBy: { createdAt: "asc" },
+    take: free,
+    select: { id: true },
+  });
+  for (const { id } of waiting) void convertAsset(id);
+}
+
+/**
+ * Runs once when the server starts. Nothing can be converting yet, so
+ * anything marked PROCESSING was cut off by the restart: queue it again,
+ * then start the queue. Without this, those videos only resumed when
+ * someone happened to open the page that polls them.
+ */
+export async function recoverVideoQueue(): Promise<void> {
+  await prisma.videoAsset.updateMany({
+    where: { status: "PROCESSING", id: { notIn: [...inFlight] } },
+    data: { status: "QUEUED", percent: 0, stage: "" },
+  });
+  await startQueued();
 }
 
 async function doConvert(id: string): Promise<void> {

@@ -2,6 +2,8 @@
  * Session state machine. The root layout routes on `status`:
  *
  *   loading     → splash screen stays up
+ *   offline     → "can't connect" screen; only at start-up, when the server
+ *                 couldn't be asked at all (no signal, server down)
  *   signedOut   → (auth) stack: login / signup / forgot password
  *   unverified  → verify-email gate (backend middleware blocks most APIs with 403)
  *   signedIn    → (app) stack: tabs and everything else
@@ -15,7 +17,17 @@ import type { Account } from "@/types/api-types";
 import { forgetPushToken, storedPushToken, unregisterPush } from "@/features/notifications/push";
 import { authApi } from "../api/auth-api";
 
-export type SessionStatus = "loading" | "signedOut" | "unverified" | "signedIn";
+export type SessionStatus = "loading" | "offline" | "signedOut" | "unverified" | "signedIn";
+
+/**
+ * No answer about the session at all: no connection, the server is down or
+ * restarting, or it's asking us to slow down. Only a real answer (401, or a
+ * profile of null) means signed out.
+ */
+function noAnswer(e: unknown): boolean {
+  if (!isApiError(e)) return true;
+  return e.isNetworkError || e.status >= 500 || e.status === 408 || e.status === 429;
+}
 
 interface SessionState {
   status: SessionStatus;
@@ -41,6 +53,14 @@ export const useSession = create<SessionState>((set, get) => ({
     try {
       return await loadProfile(set);
     } catch (e) {
+      if (noAnswer(e)) {
+        // Already in: stay in (screens show their own errors and the offline
+        // strip). At start-up: wait for the connection, not the login screen.
+        const current = get().status;
+        if (current === "signedIn" || current === "unverified") return current;
+        set({ status: "offline" });
+        return "offline";
+      }
       if (!(isApiError(e) && e.needsVerification)) {
         set({ status: "signedOut", user: null, unverifiedEmail: null });
         return "signedOut";

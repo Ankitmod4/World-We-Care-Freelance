@@ -19,6 +19,30 @@
  */
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+/**
+ * Website links the app opens. Mirrors APP_LINK_PAGES / APP_LINK_SECTIONS in
+ * worldwecare.com/src/lib/app-links.ts (the iOS side) — keep them in step.
+ * /donate and /settings/* stay on the website on purpose.
+ */
+/** Matched exactly (plus any ?query). */
+const APP_LINK_PAGES = ["/verify", "/verify-email-change", "/reset-password", "/saved", "/journal", "/search", "/settings", "/profile", "/blocked", "/members", "/notifications", "/progress", "/submissions"];
+/** The page itself and everything under it. */
+const APP_LINK_SECTIONS = ["/post", "/u", "/events", "/articles", "/places", "/chatrooms", "/messages", "/live", "/campaigns", "/petitions", "/gratitude", "/library", "/town-heroes"];
+
+/**
+ * Android <data> entries. Exact `path` and `pathPattern` "/u/.*", never
+ * `pathPrefix`: a prefix of "/u" would also catch /unsubscribe. Android
+ * combines every scheme, host and path in one filter, so each is listed once.
+ */
+function appLinkData(domain: string) {
+  return [
+    { scheme: "https", host: domain },
+    { scheme: "https", host: `www.${domain}` },
+    ...[...APP_LINK_PAGES, ...APP_LINK_SECTIONS].map((path) => ({ path })),
+    ...APP_LINK_SECTIONS.map((p) => ({ pathPattern: `${p}/.*` })),
+  ];
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;
   const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
@@ -60,10 +84,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               {
                 action: "VIEW",
                 autoVerify: true,
-                data: ["/verify", "/verify-email-change", "/reset-password", "/post", "/events", "/articles", "/places", "/chatrooms", "/messages", "/live", "/u"].flatMap((pathPrefix) => [
-                  { scheme: "https", host: domain, pathPrefix },
-                  { scheme: "https", host: `www.${domain}`, pathPrefix },
-                ]),
+                data: appLinkData(domain),
                 category: ["BROWSABLE", "DEFAULT"],
               },
             ],
@@ -71,5 +92,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         : {}),
     },
     extra: { ...base.extra, ...(projectId ? { eas: { ...(base.extra?.eas as object | undefined), projectId } } : {}) },
+    // Over-the-air updates (`eas update`): JavaScript fixes reach installed
+    // apps without a store review. An update only goes to builds with the
+    // same app version, so raise "version" in app.json whenever native code
+    // changes (a new native package, a permission, an SDK upgrade).
+    runtimeVersion: { policy: "appVersion" },
+    ...(projectId ? { updates: { ...base.updates, url: `https://u.expo.dev/${projectId}` } } : {}),
   };
 };

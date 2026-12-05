@@ -154,10 +154,9 @@ async function gate(req: NextRequest): Promise<NextResponse> {
   if (exempt(pathname)) return NextResponse.next();
 
   const sessionToken = req.cookies.get(USER_COOKIE.name)?.value;
-  // No session at all is not our business. A stranger reading the site
-  // without an account is the thing this place is built around — see
-  // "Reading costs nothing" on the landing page — and gating them
-  // would be a much bigger change than the one being made here.
+  // No session at all is not our business here. Pages that need an
+  // account send visitors to /login themselves; articles and live
+  // broadcasts stay open to read (see "Open to read" on the landing page).
   if (!sessionToken) return NextResponse.next();
 
   const userId = await verifyToken(USER_COOKIE, sessionToken);

@@ -248,7 +248,7 @@ export function JournalClient({
                     )}
                     {e.sharedPostId && (
                       <Link
-                        href={`/posts/${e.sharedPostId}`}
+                        href={`/post/${e.sharedPostId}`}
                         className="inline-flex h-8 items-center rounded-[10px] px-3 text-[13px] text-[color:var(--color-brand)] hover:underline"
                       >
                         {t("journal.seePost", "See the post")}

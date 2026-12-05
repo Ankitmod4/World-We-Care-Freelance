@@ -23,6 +23,7 @@ export { PageLoader } from "./PageLoader";
 export { pageLayout, PageSkeleton, SkeletonPost, SkeletonRow, type PageLayout } from "./PageSkeleton";
 export { pageTransition, sheetTransition } from "./page-transition";
 export { AppCrash, ScreenCrash } from "./CrashView";
+export { CantConnect } from "./CantConnect";
 export { OfflineFrame } from "./OfflineBar";
 export { PullRefresh } from "./PullRefresh";
 export { StackPage } from "./StackPage";

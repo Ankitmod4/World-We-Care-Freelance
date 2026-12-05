@@ -8,6 +8,8 @@ import { parseAmountToCents, splitFee } from "../src/lib/money";
 import { publicError } from "../src/lib/public-error";
 import { pageParam, sizeParam } from "../src/lib/query-params";
 import { utcToZonedInput, zonedToUtc } from "../src/lib/timezone";
+import { productionConfigProblems } from "../src/lib/startup-check";
+import { buildConvertArgs, ffmpegTimeLimitMs, type ProbeResult } from "../src/lib/video";
 
 test("banned words match whole words, in any language", () => {
   const hide = (text: string) => text.replace(bannedWordsRegex(["rude", "грубо", "坏"])!, "*");
@@ -63,4 +65,24 @@ test("an event's local time survives the round trip", () => {
   const utc = zonedToUtc("2030-07-01T18:30", "America/New_York")!;
   assert.equal(utc.toISOString(), "2030-07-01T22:30:00.000Z");
   assert.equal(utcToZonedInput(utc, "America/New_York"), "2030-07-01T18:30");
+});
+
+test("uploaded videos lose their location and device details", () => {
+  const phoneClip: ProbeResult = { hasVideo: true, container: "mov", videoCodec: "h264", pixFmt: "yuv420p", audioCodec: "aac", width: 1080, height: 1920, durationSec: 12 };
+  const otherClip: ProbeResult = { ...phoneClip, videoCodec: "hevc" };
+  for (const probe of [phoneClip, otherClip]) {
+    const args = buildConvertArgs(probe, "in", "out");
+    assert.equal(args[args.indexOf("-map_metadata") + 1], "-1");
+  }
+  assert.equal(ffmpegTimeLimitMs(0), 600_000);
+  assert.equal(ffmpegTimeLimitMs(30 * 60), 30 * 60 * 8 * 1000);
+});
+
+test("a live server won't start on development secrets", () => {
+  const good = { USER_SESSION_SECRET: "u".repeat(40), ADMIN_SESSION_SECRET: "a".repeat(40), DATABASE_URL: "mysql://db", APP_URL: "https://worldwecare.com" };
+  assert.deepEqual(productionConfigProblems(good), []);
+  assert.equal(productionConfigProblems({ ...good, USER_SESSION_SECRET: "dev-user-fallback-do-not-use-in-production" }).length, 1);
+  assert.equal(productionConfigProblems({ ...good, ADMIN_SESSION_SECRET: good.USER_SESSION_SECRET }).length, 1);
+  assert.equal(productionConfigProblems({ ...good, PAYMENTS_SECRET: "short" }).length, 1);
+  assert.equal(productionConfigProblems({ ...good, APP_URL: "http://worldwecare.com" }).length, 1);
 });

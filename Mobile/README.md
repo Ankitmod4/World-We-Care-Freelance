@@ -35,6 +35,13 @@ npx expo start                  # press a (Android) or i (iOS)
 
 Change both there if the site moves. Store builds allow https only.
 
+**Fixes without a new store build (`eas update`)**
+- `npm run update:preview` or `npm run update:production` sends the current JavaScript to installed apps on that channel. They pick it up the next time they're opened.
+- Use these scripts, not a bare `eas update`: the update is built on your computer, and without them it would point at the address in `.env.local` (your laptop).
+- An update only reaches builds with the same `version` in `app.json`. Raise the version and make a new store build whenever native code changes: a new native package, a permission, an `app.json` plugin, an Expo SDK upgrade.
+
+**Links that open the app** are listed twice, and the two lists must match: `APP_LINK_PAGES` / `APP_LINK_SECTIONS` in `app.config.ts` (Android) and in `../worldwecare.com/src/lib/app-links.ts` (iOS). Every path needs a screen in `src/lib/utils/web-path.ts`.
+
 **Test on a development build, not only in Expo Go.** Expo Go can't show remote push, uses its own Maps key on Android, and doesn't open universal links. The `development` profile needs `expo-dev-client`: run `npx expo install expo-dev-client` before the first development build, then start the server with `npx expo start --go` when you want Expo Go instead.
 
 ## Tech stack
@@ -94,6 +101,7 @@ The backend authenticates with **HttpOnly cookies** (`wwc-user-session`, `wwc-us
 | Status | How it's decided | What the user sees |
 |---|---|---|
 | `loading` | app start | native splash |
+| `offline` | at start, the profile call got no answer (no connection, 5xx, 429) | "Can't reach World We Care", retries by itself; never the login screen |
 | `signedOut` | `GET /api/user/profile` → 401 | `(auth)` stack |
 | `unverified` | 403 with `needsVerification: true` | verify-email gate (checks every 15 s and on app focus) |
 | `signedIn` | profile returned | `(app)` tabs |

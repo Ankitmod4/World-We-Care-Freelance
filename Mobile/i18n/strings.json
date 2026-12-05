@@ -13365,6 +13365,31 @@
     "context": "mobile:src/lib/utils/confirm.ts (+1)"
   },
   {
+    "key": "mobile.connect.message",
+    "english": "This is usually brief. We'll keep trying, or you can try now.",
+    "context": "mobile:src/ui/CantConnect.tsx"
+  },
+  {
+    "key": "mobile.connect.offlineMessage",
+    "english": "Connect to Wi-Fi or mobile data. We'll carry on as soon as you're back.",
+    "context": "mobile:src/ui/CantConnect.tsx"
+  },
+  {
+    "key": "mobile.connect.offlineTitle",
+    "english": "You're offline",
+    "context": "mobile:src/ui/CantConnect.tsx"
+  },
+  {
+    "key": "mobile.connect.title",
+    "english": "Can't reach World We Care",
+    "context": "mobile:src/ui/CantConnect.tsx"
+  },
+  {
+    "key": "mobile.connect.trying",
+    "english": "Trying…",
+    "context": "mobile:src/ui/CantConnect.tsx"
+  },
+  {
     "key": "mobile.content.addKindComment",
     "english": "Add a kind comment",
     "context": "mobile:src/features/content/components/CommentThread.tsx"
@@ -23822,47 +23847,47 @@
   {
     "key": "mobile.search.kindArticles",
     "english": "Articles",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindCampaigns",
     "english": "Campaigns",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindEvents",
     "english": "Events",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindHeroes",
     "english": "Town heroes",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindLive",
     "english": "Live",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindMembers",
     "english": "People",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindPetitions",
     "english": "Petitions",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindPlaces",
     "english": "Places",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.kindRooms",
     "english": "Chat rooms",
-    "context": "mobile:src/features/search/index.ts"
+    "context": "mobile:src/features/search/search.ts"
   },
   {
     "key": "mobile.search.noResults",
@@ -25587,6 +25612,6 @@
   {
     "key": "mobile.ui.tryAgain",
     "english": "Try again",
-    "context": "mobile:src/ui/CrashView.tsx (+1)"
+    "context": "mobile:src/ui/CantConnect.tsx (+2)"
   }
 ]

@@ -234,11 +234,11 @@ function privacy(t: TFunction) {
       ),
     },
     {
-      title: t("landing.priv4", "Reading costs nothing"),
+      title: t("landing.priv4Open", "Open to read, free to join"),
       icon: "book" as const,
       body: t(
-        "landing.priv4Body",
-        "The wall, the rooms, the map and the live broadcasts can all be read without an account. You only need one to speak.",
+        "landing.priv4OpenBody",
+        "Anyone can read the articles and watch live broadcasts without an account. The wall, the rooms and the map need a free account.",
       ),
     },
   ];

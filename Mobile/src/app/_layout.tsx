@@ -12,7 +12,7 @@ import { useSession } from "@/features/auth";
 import { queryClient, setNeedsVerificationHandler } from "@/lib/api";
 import { AppProviders } from "@/providers/AppProviders";
 import { useTheme } from "@/theme";
-import { AppCrash, pageTransition, ScreenCrash } from "@/ui";
+import { AppCrash, CantConnect, pageTransition, ScreenCrash } from "@/ui";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -67,6 +67,7 @@ function RootNavigator() {
   }, [status]);
 
   if (status === "loading") return null; // native splash is still visible
+  if (status === "offline") return <CantConnect retry={refresh} />;
 
   return (
     <Stack screenOptions={{ headerShown: false, ...pageTransition, contentStyle: { backgroundColor: colors.ground } }}>
