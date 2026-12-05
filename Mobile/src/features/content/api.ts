@@ -52,7 +52,7 @@ export const eventsApi = {
   detail: (slug: string) => api.get<C.EventDetailResponse>(`/api/user/events/${e(slug)}`),
   mine: () => api.get<C.MyEventsResponse>("/api/user/events/mine"),
   create: (b: C.CreateEventRequest) => api.post<C.CreateEventResponse>("/api/user/events", b),
-  rsvp: (id: string) => api.post<C.EventRsvpResponse>(`/api/user/events/${e(id)}/rsvp`),
+  rsvp: (id: string, going: boolean) => api.post<C.EventRsvpResponse>(`/api/user/events/${e(id)}/rsvp`, { going } satisfies C.EventRsvpRequest),
 };
 
 export const petitionsApi = {
@@ -72,7 +72,7 @@ export const campaignsApi = {
   detail: (slug: string) => api.get<C.CampaignDetailResponse>(`/api/user/campaigns/${e(slug)}`),
   mine: () => api.get<C.MyCampaignsResponse>("/api/user/campaigns/mine"),
   create: (b: C.CreateCampaignRequest) => api.post<C.CreateCampaignResponse>("/api/user/campaigns", b),
-  support: (id: string) => api.post<C.CampaignSupportResponse>(`/api/user/campaigns/${e(id)}/support`),
+  support: (id: string, supporting: boolean) => api.post<C.CampaignSupportResponse>(`/api/user/campaigns/${e(id)}/support`, { supporting } satisfies C.CampaignSupportRequest),
 };
 
 export const sharedCategoriesApi = {

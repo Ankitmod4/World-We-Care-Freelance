@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { errorMessage, queryKeys } from "@/lib/api";
@@ -134,3 +134,67 @@ export function useTranslation(ref: F.FeedContentRef) {
   const localeName = locales.data?.find((l) => l.code === target)?.name ?? target ?? "";
   return { available, showing, text: showing ? text : null, pending, toggle, localeName };
 }
+
+/** The language "Translate" goes to, and whether there's any to go to. */
+export function useTranslateTarget() {
+  const locales = useLocales();
+  const chosen = useTranslateLocale((s) => s.locale);
+  const target = chosen ?? defaultTranslateLocale(locales.data ?? []);
+  const available = !!target && (locales.data?.length ?? 0) > 1;
+  const localeName = locales.data?.find((l) => l.code === target)?.name ?? target ?? "";
+  return { target, available, localeName };
+}
+
+/**
+ * "Translate" for a whole page (an event, campaign, petition, place, hero,
+ * room…): every listed field in one request. `pick(field, original)` gives
+ * the translation while it's showing, otherwise the original.
+ */
+export function useTranslatedFields(kind: F.FeedContentKind, id: string, fields: readonly string[]) {
+  const locales = useLocales();
+  const chosen = useTranslateLocale((s) => s.locale);
+  const [values, setValues] = useState<Record<string, string> | null>(null);
+  const [showing, setShowing] = useState(false);
+  const [pending, setPending] = useState(false);
+  const target = chosen ?? defaultTranslateLocale(locales.data ?? []);
+  const available = !!target && (locales.data?.length ?? 0) > 1;
+  const fieldKey = fields.join(",");
+
+  // Another item (or language) means the old translation no longer applies.
+  useEffect(() => {
+    setValues(null);
+    setShowing(false);
+  }, [kind, id, fieldKey, target]);
+
+  const toggle = useCallback(async () => {
+    if (showing) return setShowing(false);
+    if (values) return setShowing(true);
+    if (!target) return;
+    setPending(true);
+    try {
+      const r = await utilsApi.translate(
+        fieldKey.split(",").map((field) => ({ kind, id, field })),
+        target,
+      );
+      if (!Object.keys(r.values).length) {
+        toast(getT()("mobile.feed.noTranslation", "No translation available for this yet."), "info");
+      } else {
+        setValues(r.values);
+        setShowing(true);
+      }
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    } finally {
+      setPending(false);
+    }
+  }, [showing, values, target, kind, id, fieldKey]);
+
+  const pick = useCallback(
+    <T extends string | null | undefined>(field: string, original: T): T | string => (showing && values?.[`${kind}:${id}:${field}`]) || original,
+    [showing, values, kind, id],
+  );
+  const localeName = locales.data?.find((l) => l.code === target)?.name ?? target ?? "";
+  return { available, showing, pending, toggle, pick, localeName };
+}
+
+export type TranslatedFields = ReturnType<typeof useTranslatedFields>;

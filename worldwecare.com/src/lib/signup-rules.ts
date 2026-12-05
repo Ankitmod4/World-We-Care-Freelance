@@ -63,7 +63,8 @@ export function countryError(value: string | null | undefined): string | null {
 }
 
 export function termsError(accepted: boolean): string | null {
-  if (!accepted) return "You'll need to accept the terms to join.";
+  // The same tick confirms the member is 18 or over (the terms require it).
+  if (!accepted) return "You'll need to confirm you're 18 or older and accept the terms to join.";
   return null;
 }
 

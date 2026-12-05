@@ -252,7 +252,8 @@ export async function getCampaignBySlug(slug: string, viewerId?: string | null) 
   };
 }
 
-export async function toggleCampaignSupport(campaignId: string, userId: string) {
+/** `want`: supporting or not, as the member asked. Missing (older apps): flip. */
+export async function toggleCampaignSupport(campaignId: string, userId: string, want?: boolean) {
   // PUBLISHED ONLY.
   //
   // The id comes off a URL, so without this anyone who has one can put
@@ -269,13 +270,20 @@ export async function toggleCampaignSupport(campaignId: string, userId: string) 
   const key = { campaignId_userId: { campaignId, userId } };
   const existing = await prisma.campaignSupport.findUnique({ where: key, select: { userId: true } });
 
-  if (existing) await prisma.campaignSupport.delete({ where: key });
-  else await prisma.campaignSupport.create({ data: { campaignId, userId } });
+  // Already in the state asked for (a double tap): change nothing.
+  const supporting = want ?? !existing;
+  if (!supporting && existing) await prisma.campaignSupport.deleteMany({ where: { campaignId, userId } });
+  else if (supporting && !existing) {
+    await prisma.campaignSupport.create({ data: { campaignId, userId } }).catch((err) => {
+      // Two taps at once: the other one added it. That's what was asked.
+      if ((err as { code?: string }).code !== "P2002") throw err;
+    });
+  }
 
   // Recount rather than increment — self-healing if a write is lost.
   const supporterCount = await prisma.campaignSupport.count({ where: { campaignId } });
   await prisma.campaign.update({ where: { id: campaignId }, data: { supporterCount } });
-  return { supporting: !existing, supporterCount };
+  return { supporting, supporterCount };
 }
 
 /** Campaigns this member supports, for their profile / saved area. */

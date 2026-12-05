@@ -10795,13 +10795,13 @@
     "context": "mobile:src/app/(app)/articles/[slug].tsx"
   },
   {
-    "key": "mobile.auth.acceptTerms",
-    "english": "I accept the {terms} and {privacy}.",
+    "key": "mobile.auth.acceptTermsAge",
+    "english": "I'm 18 or older, and I accept the {terms} and {privacy}.",
     "context": "mobile:src/app/(auth)/signup.tsx"
   },
   {
-    "key": "mobile.auth.acceptTermsA11y",
-    "english": "I accept the Terms and Privacy Policy",
+    "key": "mobile.auth.acceptTermsAgeA11y",
+    "english": "I'm 18 or older, and I accept the Terms and Privacy Policy",
     "context": "mobile:src/app/(auth)/signup.tsx"
   },
   {
@@ -11485,8 +11485,8 @@
     "context": "mobile:src/app/(auth)/signup.tsx"
   },
   {
-    "key": "mobile.auth.termsRequired",
-    "english": "Please accept the terms to continue.",
+    "key": "mobile.auth.termsAgeRequired",
+    "english": "Please confirm you're 18 or older and accept the terms.",
     "context": "mobile:src/features/auth/schemas/auth-schemas.ts"
   },
   {
@@ -13115,6 +13115,11 @@
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
+    "key": "mobile.chat.showOriginal",
+    "english": "Show original",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
+  },
+  {
     "key": "mobile.chat.slowMode",
     "english": "{seconds}s slow mode",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
@@ -13238,6 +13243,11 @@
     "key": "mobile.chat.tooLong",
     "english": "Message is too long ({length}/{max}).",
     "context": "mobile:src/features/chat/hooks.ts"
+  },
+  {
+    "key": "mobile.chat.translatedTo",
+    "english": "Translated to {language}",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
   },
   {
     "key": "mobile.chat.tryAlertingAgain",
@@ -15042,7 +15052,7 @@
   {
     "key": "mobile.feed.noTranslation",
     "english": "No translation available for this yet.",
-    "context": "mobile:src/features/feed/hooks/use-feed.ts"
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+1)"
   },
   {
     "key": "mobile.feed.openLink",
@@ -15337,7 +15347,7 @@
   {
     "key": "mobile.feed.translate",
     "english": "Translate",
-    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+2)"
+    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+3)"
   },
   {
     "key": "mobile.feed.translatePostA11y",
@@ -15347,22 +15357,22 @@
   {
     "key": "mobile.feed.translateTo",
     "english": "Translate to {language}",
-    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+2)"
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+4)"
   },
   {
     "key": "mobile.feed.translatedShowOriginal",
     "english": "Translated to {language} · Show original",
-    "context": "mobile:src/features/feed/components/PostCard.tsx (+1)"
+    "context": "mobile:src/features/feed/components/PostCard.tsx (+2)"
   },
   {
     "key": "mobile.feed.translatedShowOriginalA11y",
     "english": "Translated to {language}. Show original",
-    "context": "mobile:src/features/feed/components/PostCard.tsx (+1)"
+    "context": "mobile:src/features/feed/components/PostCard.tsx (+2)"
   },
   {
     "key": "mobile.feed.translating",
     "english": "Translating…",
-    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+2)"
+    "context": "mobile:src/features/feed/components/GratitudeCard.tsx (+3)"
   },
   {
     "key": "mobile.feed.tryAgain",
@@ -23720,6 +23730,16 @@
     "context": "mobile:src/app/(app)/saved.tsx"
   },
   {
+    "key": "mobile.saved.noPlaces",
+    "english": "No saved places",
+    "context": "mobile:src/app/(app)/saved.tsx"
+  },
+  {
+    "key": "mobile.saved.noPlacesMessage",
+    "english": "Places you save from the directory will show up here.",
+    "context": "mobile:src/app/(app)/saved.tsx"
+  },
+  {
     "key": "mobile.saved.noPosts",
     "english": "No saved posts",
     "context": "mobile:src/app/(app)/saved.tsx"
@@ -23737,6 +23757,11 @@
   {
     "key": "mobile.saved.openMagazine",
     "english": "Open the magazine",
+    "context": "mobile:src/app/(app)/saved.tsx"
+  },
+  {
+    "key": "mobile.saved.openPlaces",
+    "english": "Find places",
     "context": "mobile:src/app/(app)/saved.tsx"
   },
   {
@@ -23762,6 +23787,11 @@
   {
     "key": "mobile.saved.tabClips",
     "english": "Clips",
+    "context": "mobile:src/app/(app)/saved.tsx"
+  },
+  {
+    "key": "mobile.saved.tabPlaces",
+    "english": "Places",
     "context": "mobile:src/app/(app)/saved.tsx"
   },
   {
@@ -24245,6 +24275,26 @@
     "context": "mobile:src/app/(app)/settings/digest.tsx"
   },
   {
+    "key": "mobile.settings.downloadData",
+    "english": "Download your data",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.settings.downloadDataHint",
+    "english": "Everything you've written and done here, as a file",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.settings.downloadFailed",
+    "english": "Couldn't prepare your data. Try again.",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.settings.downloadStarted",
+    "english": "Your data is downloading in your browser.",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
     "key": "mobile.settings.email",
     "english": "Email",
     "context": "mobile:src/app/(app)/settings/index.tsx"
@@ -24327,6 +24377,16 @@
   {
     "key": "mobile.settings.groupPrivacy",
     "english": "Privacy & safety",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.settings.help",
+    "english": "Help and support",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.settings.helpHint",
+    "english": "Urgent help lines and common questions",
     "context": "mobile:src/app/(app)/settings/index.tsx"
   },
   {

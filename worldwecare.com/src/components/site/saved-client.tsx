@@ -7,10 +7,11 @@ import { SiteShell, type ShellViewer } from "./site-shell";
 import { PostFeedList } from "./post-feed-list";
 import { ArticleCard, type ArticleCardData } from "./article-card";
 import { ClipCard } from "./clip-card";
+import { PlaceRow, type PlaceCard } from "./place-row";
 import type { ClipView } from "@/lib/clip-view";
 import { useT } from "./locale-context";
 
-type Tab = "posts" | "articles" | "clips";
+type Tab = "posts" | "articles" | "clips" | "places";
 
 export function SavedClient({ viewer }: { viewer: ShellViewer }) {
   const t = useT();
@@ -23,6 +24,7 @@ export function SavedClient({ viewer }: { viewer: ShellViewer }) {
   const [tab, setTab] = useState<Tab>("posts");
   const [articles, setArticles] = useState<ArticleCardData[] | null>(null);
   const [clips, setClips] = useState<ClipView[] | null>(null);
+  const [places, setPlaces] = useState<PlaceCard[] | null>(null);
 
   // Fetch saved articles lazily — only when the tab is first opened, so
   // the common case (posts) costs nothing extra.
@@ -55,6 +57,25 @@ export function SavedClient({ viewer }: { viewer: ShellViewer }) {
     };
   }, [tab, clips]);
 
+  // And for places: the directory's own "saved" list, in any country.
+  useEffect(() => {
+    if (tab !== "places" || places !== null) return;
+    let alive = true;
+    void (async () => {
+      const res = await fetch("/api/user/places?saved=1&perPage=100");
+      const d = (await res.json().catch(() => ({ places: [] }))) as { places: PlaceCard[] };
+      if (alive) setPlaces(d.places ?? []);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [tab, places]);
+
+  const unsavePlace = async (id: string) => {
+    setPlaces((prev) => prev?.filter((p) => p.id !== id) ?? prev);
+    await fetch(`/api/user/places/${id}/save`, { method: "POST" }).catch(() => {});
+  };
+
   /**
    * Unsaving from this page removes the card: the list IS "things you
    * saved", so leaving an unsaved clip sitting there would be lying
@@ -86,11 +107,11 @@ export function SavedClient({ viewer }: { viewer: ShellViewer }) {
       <header className="mb-4">
         <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("saved.title", "Saved")}</h1>
         <p className="mt-0.5 text-[13px] text-[color:var(--color-text-muted)]">
-          {t("saved.blurb", "Posts, articles and clips you've saved to revisit.")}
+          {t("saved.blurbPlaces", "Posts, articles, clips and places you've saved to revisit.")}
         </p>
       </header>
 
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         <button type="button" onClick={() => setTab("posts")} className={tabClass(tab === "posts")}>
           {t("saved.posts", "Posts")}
         </button>
@@ -107,6 +128,10 @@ export function SavedClient({ viewer }: { viewer: ShellViewer }) {
         <button type="button" onClick={() => setTab("clips")} className={tabClass(tab === "clips")}>
           {t("saved.clips", "Clips")}
           {clips !== null && <span className="tabular-nums opacity-70">{clips.length}</span>}
+        </button>
+        <button type="button" onClick={() => setTab("places")} className={tabClass(tab === "places")}>
+          {t("saved.places", "Places")}
+          {places !== null && <span className="tabular-nums opacity-70">{places.length}</span>}
         </button>
       </div>
 
@@ -158,6 +183,26 @@ export function SavedClient({ viewer }: { viewer: ShellViewer }) {
               />
             ))}
           </div>
+        ))}
+
+      {tab === "places" &&
+        (places === null ? (
+          <p className="text-[13px] text-[color:var(--color-text-subtle)]">{t("common.loading", "Loading…")}</p>
+        ) : places.length === 0 ? (
+          <div className="rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-10 text-center shadow-card">
+            <p className="text-[15px] font-medium">{t("saved.noPlaces", "No saved places yet")}</p>
+            <p className="mt-1 text-[13.5px] text-[color:var(--color-text-muted)]">
+              {t("saved.noPlacesBlurb", "Tap the bookmark icon on any place in the directory to keep it here.")}
+            </p>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {places.map((p) => (
+              <li key={p.id}>
+                <PlaceRow place={p} onToggleSave={() => void unsavePlace(p.id)} />
+              </li>
+            ))}
+          </ul>
         ))}
     </SiteShell>
   );

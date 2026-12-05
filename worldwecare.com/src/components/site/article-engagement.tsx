@@ -410,7 +410,7 @@ export function ArticleEngagement({
 
       {viewer ? (
         <div className="mt-3 rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-3 shadow-card">
-          <textarea
+          <textarea aria-label={t("comments.commentLabel", "Your comment")}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={3}
@@ -454,7 +454,7 @@ export function ArticleEngagement({
 
             {replyTo === root.id && viewer && (
               <div className="mt-2 ml-10 rounded-[12px] border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-2.5 shadow-card">
-                <textarea
+                <textarea aria-label={t("comments.replyLabel", "Your reply")}
                   value={replyDraft}
                   onChange={(e) => setReplyDraft(e.target.value)}
                   rows={2}

@@ -25,6 +25,8 @@ export interface MessageBubbleProps {
   onReact: (id: string, emoji: M.ChatReactionEmoji) => void;
   onRetry: (localId: string) => void;
   onDiscard: (localId: string) => void;
+  /** The body in the reader's language, when they asked for it; `label` says so under the text. */
+  translation?: { text: string; label: string } | null;
 }
 
 const AVATAR = 32;
@@ -51,7 +53,7 @@ function isReaction(e: string): e is M.ChatReactionEmoji {
   return e === "❤️" || e === "🙏" || e === "🫂" || e === "👍" || e === "🎉" || e === "😢";
 }
 
-export const MessageBubble = memo(function MessageBubble({ m, first, last, calm, canReact, onLongPress, onReact, onRetry, onDiscard }: MessageBubbleProps) {
+export const MessageBubble = memo(function MessageBubble({ m, first, last, calm, canReact, onLongPress, onReact, onRetry, onDiscard, translation }: MessageBubbleProps) {
   const { colors, spacing, radius } = useTheme();
   const t = useT();
   const a = useArea("chat");
@@ -156,7 +158,15 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
               <PostImageGrid images={m.attachments} />
             </View>
           ) : null}
-          {m.body ? <Body text={m.body} color={fg} mentionColor={mention} /> : null}
+          {m.body ? <Body text={translation?.text ?? m.body} color={fg} mentionColor={mention} /> : null}
+          {m.body && translation ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
+              <Icon name="translate" size={12} color={fg} />
+              <AppText variant="micro" style={{ color: fg, opacity: 0.75 }}>
+                {translation.label}
+              </AppText>
+            </View>
+          ) : null}
         </Pressable>
 
         {m.reactions.length ? (

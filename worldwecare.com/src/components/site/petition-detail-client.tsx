@@ -129,7 +129,7 @@ export function PetitionDetailClient({
     const res = await fetch(`/api/user/petitions/${petition.slug}/sign`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ comment: comment.trim() || null, anonymous }),
+      body: JSON.stringify({ comment: comment.trim() || null, anonymous, signed: !petition.hasSigned }),
     }).catch(() => null);
     setBusy(false);
 
@@ -274,7 +274,7 @@ export function PetitionDetailClient({
               </div>
             ) : (
               <div className="mt-3 space-y-2.5">
-                <textarea
+                <textarea aria-label={t("petitionDetail.commentLabel", "Your reason for signing (optional)")}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   rows={2}

@@ -414,7 +414,7 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
                   <div className="flex items-end gap-1">
                     {!imageUrl && <PhotoAttach value={imageUrl} onChange={setImageUrl} compact />}
                     <EmojiPicker onPick={insertEmoji} keepOpen />
-                    <textarea
+                    <textarea aria-label={t("chat.messageLabel", "Message")}
                       ref={composerRef}
                       value={body}
                       onChange={(e) => onBodyChange(e.target.value)}

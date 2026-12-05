@@ -16,6 +16,7 @@
 
 import { prisma } from "./db";
 import { createUserNotification } from "./notifications";
+import { emailNotice } from "./member-emails";
 import { sendEmail } from "./email";
 import { getSetting } from "./settings";
 import { formatCents } from "./money";
@@ -136,6 +137,8 @@ export async function notifyPayout(payoutId: string, outcome: PayoutOutcome): Pr
       body: c.body,
       actionUrl: "/settings/payouts",
     });
+    // Money news matters outside the app. "Approved" is a step on the way; the email waits for the outcome.
+    if (outcome !== "APPROVED") emailNotice([p.userId], { title: c.title, body: c.body, actionUrl: "/settings/payouts", actionLabel: "See your payouts" });
   } catch (err) {
     console.warn("[payments] payout notification failed:", err);
   }

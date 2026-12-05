@@ -162,8 +162,8 @@ function SettingsTab({
         <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Description"><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Tier"><Select value={tier} onChange={(v) => setTier(v as Tier)} options={TIERS.map((t) => [t, t[0] + t.slice(1).toLowerCase()] as [string, string])} /></Field>
-          <Field label="Category"><Select value={categoryId} onChange={setCategoryId} options={[["", "Uncategorised"], ...categories.map((c) => [c.id, c.name] as [string, string])]} /></Field>
+          <Field label="Tier"><Select label="Tier" value={tier} onChange={(v) => setTier(v as Tier)} options={TIERS.map((t) => [t, t[0] + t.slice(1).toLowerCase()] as [string, string])} /></Field>
+          <Field label="Category"><Select label="Category" value={categoryId} onChange={setCategoryId} options={[["", "Uncategorised"], ...categories.map((c) => [c.id, c.name] as [string, string])]} /></Field>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Emoji"><Input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={4} placeholder="💬" /></Field>
@@ -245,7 +245,7 @@ function MembersTab({ roomId, onChange }: { roomId: string; onChange: () => void
 
   return (
     <div className="space-y-3">
-      <Select value={filter} onChange={(v) => setFilter(v as typeof filter)} options={[["all", "All"], ["active", "Active"], ["pending", "Pending"], ["banned", "Banned"]]} />
+      <Select label="Show members" value={filter} onChange={(v) => setFilter(v as typeof filter)} options={[["all", "All"], ["active", "Active"], ["pending", "Pending"], ["banned", "Banned"]]} />
       {members === null ? (
         <p className="text-[13px] text-[color:var(--color-text-subtle)]">Loading…</p>
       ) : members.length === 0 ? (
@@ -332,7 +332,7 @@ function MessagesTab({ roomId, onChange }: { roomId: string; onChange: () => voi
 
   return (
     <div className="space-y-3">
-      <Select value={filter} onChange={(v) => setFilter(v as typeof filter)} options={[["all", "All"], ["published", "Published"], ["pending", "Pending"], ["reported", "Reported"], ["removed", "Removed"]]} />
+      <Select label="Show messages" value={filter} onChange={(v) => setFilter(v as typeof filter)} options={[["all", "All"], ["published", "Published"], ["pending", "Pending"], ["reported", "Reported"], ["removed", "Removed"]]} />
       {msgs === null ? (
         <p className="text-[13px] text-[color:var(--color-text-subtle)]">Loading…</p>
       ) : msgs.length === 0 ? (
@@ -392,9 +392,10 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: Array<[string, string]> }) {
+function Select({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: Array<[string, string]>; label: string }) {
   return (
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className="h-11 w-full rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-[14px] focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"

@@ -1,13 +1,15 @@
-import { View } from "react-native";
+import { useState } from "react";
+import { Linking, View } from "react-native";
 import { router } from "expo-router";
 import { useSession } from "@/features/auth";
 import { PushSettingRow } from "@/features/notifications";
-import { useSettings } from "@/features/settings";
+import { settingsApi, useSettings } from "@/features/settings";
+import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { areas, statusColors, useArea, useTheme, useThemeStore } from "@/theme";
-import { AppText, Button, Card, ErrorView, GroupHeading, ListRow, LoadingView, Page, StatusPill } from "@/ui";
+import { AppText, Button, Card, ErrorView, GroupHeading, ListRow, LoadingView, Page, StatusPill, toast } from "@/ui";
 
 /** Constants hold `msg(key, English)`; `t.msg()` translates at render time (see docs/i18n.md). */
 const MODE_LABEL = {
@@ -94,6 +96,9 @@ export default function SettingsScreen() {
                   onPress={() => router.push("/settings/blocked")}
                 />
               </View>
+              <View style={divider}>
+                <DownloadDataRow />
+              </View>
             </Card>
           </View>
 
@@ -124,6 +129,9 @@ export default function SettingsScreen() {
                 <ListRow title={t("mobile.settings.contact", "Contact us")} icon="support-agent" color={a.color} onPress={() => openOnWeb("/contact")} />
               </View>
               <View style={divider}>
+                <ListRow title={t("mobile.settings.help", "Help and support")} subtitle={t("mobile.settings.helpHint", "Urgent help lines and common questions")} icon="sos" color={a.color} onPress={() => openOnWeb("/help")} />
+              </View>
+              <View style={divider}>
                 <ListRow title={t("mobile.settings.admin", "Admin console")} subtitle={t("mobile.settings.adminHint", "For the World We Care team (separate sign-in)")} icon="admin-panel-settings" color={areas.admin.color} onPress={() => router.push("/admin")} />
               </View>
             </Card>
@@ -146,5 +154,33 @@ export default function SettingsScreen() {
         </>
       )}
     </Page>
+  );
+}
+
+/** "Download your data": the server gives a short-lived link and the phone's browser downloads the file. */
+function DownloadDataRow() {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { url } = await settingsApi.dataExportLink();
+      await Linking.openURL(url);
+      toast(t("mobile.settings.downloadStarted", "Your data is downloading in your browser."), "info");
+    } catch (e) {
+      toast(errorMessage(e, t("mobile.settings.downloadFailed", "Couldn't prepare your data. Try again.")), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ListRow
+      title={t("mobile.settings.downloadData", "Download your data")}
+      subtitle={t("mobile.settings.downloadDataHint", "Everything you've written and done here, as a file")}
+      icon="archive"
+      color={areas.profile.color}
+      onPress={() => void download()}
+    />
   );
 }

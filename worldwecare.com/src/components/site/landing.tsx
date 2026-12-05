@@ -17,7 +17,7 @@ export async function LandingPage() {
   const t = await getT();
   return (
     <>
-      <main className="min-h-screen">
+      <main id="main" tabIndex={-1} className="min-h-screen outline-none">
         {/* The gradient belongs to the hero, not to the whole page — it
             used to run behind everything, and with sections under it that
             means content sitting on a wash that fades out mid-paragraph. */}

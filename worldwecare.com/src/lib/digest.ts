@@ -136,12 +136,17 @@ export interface DigestRunResult {
  * `dryRun` builds and selects but sends nothing and writes nothing —
  * which is how an operator checks a cron line without emailing the
  * whole membership at 4am.
+ *
+ * Members are read in batches until all have been looked at. (It used
+ * to read only the first 500 and check the hour after, so on a bigger
+ * site some members never got one.)
  */
+const DIGEST_BATCH = 500;
+
 export async function runDigest(
-  opts: { at?: Date; dryRun?: boolean; limit?: number } = {},
+  opts: { at?: Date; dryRun?: boolean } = {},
 ): Promise<DigestRunResult> {
   const at = opts.at ?? new Date();
-  const limit = Math.min(2000, Math.max(1, opts.limit ?? 500));
   const result: DigestRunResult = { considered: 0, sent: 0, skipped: 0, failed: 0 };
 
   // No request to read a Host header from — a cron job has no request.
@@ -150,77 +155,85 @@ export async function runDigest(
   const appUrl = appUrlFromEnv();
   const siteName = await getSetting("general.siteName", "WorldWeCare");
 
-  const candidates = await prisma.user.findMany({
-    where: {
-      digestEnabled: true,
-      isActive: true,
-      bannedAt: null,
-      // Never email an address nobody has confirmed.
-      emailVerifiedAt: { not: null },
-    },
-    select: {
-      id: true,
-      email: true,
-      displayName: true,
-      timezone: true,
-      digestHour: true,
-      digestLastSentOn: true,
-    },
-    take: limit,
-  });
-
-  for (const user of candidates) {
-    const { hour, day } = localNow(user.timezone, at);
-    if (hour !== user.digestHour) continue;
-
-    const already = user.digestLastSentOn?.toISOString().slice(0, 10);
-    if (already === day) continue;
-
-    result.considered += 1;
-    if (opts.dryRun) {
-      result.skipped += 1;
-      continue;
-    }
-
-    // Claim the day BEFORE sending. Two runners overlapping would
-    // otherwise both pass the check and both send; a crash after this
-    // line costs one missed digest, which is the better failure.
-    const claimed = await prisma.user.updateMany({
+  let cursor: string | undefined;
+  for (;;) {
+    const candidates = await prisma.user.findMany({
       where: {
-        id: user.id,
-        OR: [{ digestLastSentOn: null }, { digestLastSentOn: { lt: new Date(`${day}T00:00:00.000Z`) } }],
+        digestEnabled: true,
+        isActive: true,
+        bannedAt: null,
+        // Never email an address nobody has confirmed.
+        emailVerifiedAt: { not: null },
       },
-      data: { digestLastSentOn: new Date(`${day}T00:00:00.000Z`) },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        timezone: true,
+        digestHour: true,
+        digestLastSentOn: true,
+      },
+      orderBy: { id: "asc" },
+      take: DIGEST_BATCH,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
-    if (claimed.count === 0) {
-      result.skipped += 1;
-      continue;
-    }
+    if (!candidates.length) break;
+    cursor = candidates[candidates.length - 1]!.id;
 
-    try {
-      const content = await buildDigest(user.id, day);
-      const res = await sendEmail({
-        templateSlug: DIGEST_TEMPLATE_SLUG,
-        to: user.email,
-        variables: {
-          name: user.displayName,
-          siteName,
-          appUrl,
-          quote: content.quote,
-          attribution: content.attribution,
-          question: content.question,
-          streakLine: content.streakLine,
-          suggestion: content.suggestion,
-          settingsUrl: `${appUrl}/settings`,
+    for (const user of candidates) {
+      const { hour, day } = localNow(user.timezone, at);
+      if (hour !== user.digestHour) continue;
+
+      const already = user.digestLastSentOn?.toISOString().slice(0, 10);
+      if (already === day) continue;
+
+      result.considered += 1;
+      if (opts.dryRun) {
+        result.skipped += 1;
+        continue;
+      }
+
+      // Claim the day BEFORE sending. Two runners overlapping would
+      // otherwise both pass the check and both send; a crash after this
+      // line costs one missed digest, which is the better failure.
+      const claimed = await prisma.user.updateMany({
+        where: {
+          id: user.id,
+          OR: [{ digestLastSentOn: null }, { digestLastSentOn: { lt: new Date(`${day}T00:00:00.000Z`) } }],
         },
+        data: { digestLastSentOn: new Date(`${day}T00:00:00.000Z`) },
       });
-      if (res.status === "sent") result.sent += 1;
-      else if (res.status === "skipped") result.skipped += 1;
-      else result.failed += 1;
-    } catch (err) {
-      console.warn(`[digest] failed for ${user.id}:`, err);
-      result.failed += 1;
+      if (claimed.count === 0) {
+        result.skipped += 1;
+        continue;
+      }
+
+      try {
+        const content = await buildDigest(user.id, day);
+        const res = await sendEmail({
+          templateSlug: DIGEST_TEMPLATE_SLUG,
+          to: user.email,
+          variables: {
+            name: user.displayName,
+            siteName,
+            appUrl,
+            quote: content.quote,
+            attribution: content.attribution,
+            question: content.question,
+            streakLine: content.streakLine,
+            suggestion: content.suggestion,
+            settingsUrl: `${appUrl}/settings`,
+          },
+        });
+        if (res.status === "sent") result.sent += 1;
+        else if (res.status === "skipped") result.skipped += 1;
+        else result.failed += 1;
+      } catch (err) {
+        console.warn(`[digest] failed for ${user.id}:`, err);
+        result.failed += 1;
+      }
     }
+    if (candidates.length < DIGEST_BATCH) break;
   }
 
   return result;

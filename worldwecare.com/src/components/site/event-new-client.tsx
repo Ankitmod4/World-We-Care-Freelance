@@ -280,7 +280,7 @@ export function EventNewClient({ viewer, edit }: { viewer: ShellViewer; edit: Su
                         onChange={setDescription}
                       />
                     </div>
-                    <textarea
+                    <textarea aria-label={t("eventNew.descriptionLabel", "Event description")}
                       ref={bodyRef}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}

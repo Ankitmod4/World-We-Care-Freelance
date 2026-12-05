@@ -50,8 +50,8 @@
  *       borderSoft             #f1f5f9   slate-100
  *       borderStrong           #c8d2df   ~slate-300, see below
  *       text                   #0f172a   slate-900
- *       textMuted              #64748b   slate-500
- *       textSubtle             #7e8da3   between 400 and 500, see below
+ *       textMuted              #51607a   darker than DD, see below
+ *       textSubtle             #64748b   slate-500, see below
  *
  *     TWO OF DD'S VALUES DID NOT SURVIVE UNCHANGED, and it is worth
  *     knowing why before "fixing" them back. DD's slate-300 border
@@ -81,8 +81,8 @@
  *       borderSoft             #1c2030
  *       borderStrong           #343a58   DD's #303654, see below
  *       text                   #e2e8f0
- *       textMuted              #94a3b8
- *       textSubtle             #64748b   slate-500, see below
+ *       textMuted              #a9b6c8
+ *       textSubtle             #8494aa   see below
  *
  *     Same two exceptions as light, for the same reason — WWC's
  *     contrast script has floors DD does not. DD's #303654 scores
@@ -90,6 +90,12 @@
  *     lightened by the smallest step that clears it (1.56). And DD
  *     ships only two dark text tones where WWC needs three, so
  *     `textSubtle` is slate-500, which clears the 3.0 floor at 3.40.
+ *
+ *     THE TEXT GREYS WERE RAISED AGAIN (Dec 2026). The faintest grey
+ *     is used for real words (dates, counts, captions at 11-12px), not
+ *     only placeholders, and at 3.0 it was hard to read. All text
+ *     tones now clear 4.5, the reading level, on every background,
+ *     and they match the app's page colours (Mobile page-color.ts).
  *
  *     ONE VALUE SITS ON THE LINE: border #232838 against card
  *     #161a26 is 1.1837, and the floor is 1.18. It passes, but a
@@ -181,8 +187,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -203,8 +209,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -230,8 +236,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -252,8 +258,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -279,8 +285,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -301,8 +307,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -328,8 +334,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -350,8 +356,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -377,8 +383,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -399,8 +405,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -426,8 +432,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -448,8 +454,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -475,8 +481,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -497,8 +503,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -524,8 +530,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -546,8 +552,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -573,8 +579,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -595,8 +601,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -622,8 +628,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -644,8 +650,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -671,8 +677,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -693,8 +699,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },
@@ -720,8 +726,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#f1f5f9",
         "borderStrong": "#c8d2df",
         "text": "#0f172a",
-        "textMuted": "#64748b",
-        "textSubtle": "#7e8da3",
+        "textMuted": "#51607a",
+        "textSubtle": "#64748b",
         "ground": "#f8fafc"
   },
     dark: {
@@ -742,8 +748,8 @@ export const THEMES: Theme[] = [
         "borderSoft": "#1c2030",
         "borderStrong": "#343a58",
         "text": "#e2e8f0",
-        "textMuted": "#94a3b8",
-        "textSubtle": "#64748b",
+        "textMuted": "#a9b6c8",
+        "textSubtle": "#8494aa",
         "ground": "#0b0d14"
   },
   },

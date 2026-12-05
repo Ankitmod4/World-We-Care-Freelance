@@ -24,7 +24,7 @@ export default async function AdminDashboardLayout({
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar displayName={session.displayName} email={session.email} />
-        <main className="flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       </div>
     </div>
   );

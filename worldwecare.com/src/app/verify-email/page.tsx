@@ -39,7 +39,7 @@ export default async function VerifyEmailPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-[color:var(--color-surface-muted)]">
       <SiteHeader user={{ displayName: user.displayName }} />
-      <main className="flex-1 px-4 py-12 sm:py-16">
+      <main id="main" tabIndex={-1} className="outline-none flex-1 px-4 py-12 sm:py-16">
         <VerifyGate email={user.email} />
       </main>
       <SiteFooter />

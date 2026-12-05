@@ -50,7 +50,11 @@ export function EventRsvp({
   const toggle = async () => {
     setBusy(true);
     setError(null);
-    const res = await fetch(`/api/user/events/${eventId}/rsvp`, { method: "POST" });
+    const res = await fetch(`/api/user/events/${eventId}/rsvp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ going: !going }),
+    });
     const d = (await res.json().catch(() => ({}))) as {
       going?: boolean;
       rsvpCount?: number;

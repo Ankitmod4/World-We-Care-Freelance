@@ -27,11 +27,14 @@ import {
   useStates,
 } from "@/features/places";
 import { isApiError } from "@/lib/api";
+import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Card, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, type IconName, useTileMinWidth } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
+
+const PLACE_FIELDS = ["name", "summary", "about"] as const;
 
 function sharePlace(p: PM.PlaceDetail) {
   const url = `${env.apiUrl}/places/${p.slug}`;
@@ -86,6 +89,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
   const info = usePlaceTypeInfo("");
   const meta = info.metaFor(p.type);
   const save = usePlaceSave(p);
+  const tr = useTranslatedFields("place", p.id, PLACE_FIELDS);
   const t = useT();
   const [reporting, setReporting] = useState(false);
 
@@ -136,11 +140,12 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
           <OpenBadge hours={p.hours} />
         </View>
         <AppText variant="title" accessibilityRole="header">
-          {p.name}
+          {tr.pick("name", p.name)}
         </AppText>
+        <TranslateToggle tr={tr} color={a.text} />
         {p.summary ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: meta.color, paddingLeft: spacing.md }}>
-            <AppText tone="muted">{p.summary}</AppText>
+            <AppText tone="muted">{tr.pick("summary", p.summary)}</AppText>
           </View>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
@@ -192,7 +197,7 @@ function PlaceView({ place: p, refreshing, onRefresh }: { place: PM.PlaceDetail;
       {p.about ? (
         <View style={{ gap: spacing.sm }}>
           <SectionHeader emoji="💬" title={t("mobile.places.aboutTitle", "About")} />
-          <Markdown text={p.about} color={a.text} />
+          <Markdown text={tr.pick("about", p.about)} color={a.text} />
         </View>
       ) : null}
 

@@ -11,10 +11,14 @@ export {
   useLocales,
   useTranslateLocale,
   useTranslation,
+  useTranslatedFields,
+  useTranslateTarget,
+  type TranslatedFields,
   defaultTranslateLocale,
   feedKeys,
 } from "./hooks/use-feed";
 export { PostCard, type PostCardPost } from "./components/PostCard";
+export { TranslateToggle } from "./components/TranslateToggle";
 export { ReportSheet, REPORT_REASONS, type ReportSheetProps } from "./components/ReportSheet";
 export {
   EventsRail,

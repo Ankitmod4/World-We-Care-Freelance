@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { Cover } from "@/features/content";
 import { PostCard } from "@/features/feed";
+import { PlaceCard, usePlaces, usePlaceTypeInfo, type PlacesFilters } from "@/features/places";
 import { useSavedArticles, useSavedClips, useSavedPosts } from "@/features/saved";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -10,7 +11,10 @@ import { areas, useArea, useTheme } from "@/theme";
 import { AppText, Card, EmptyState, ErrorView, Icon, LoadingMore, LoadingView, PageList, SegmentedControl, StatusPill } from "@/ui";
 import type { Account } from "@/types/api-types";
 
-type Tab = "posts" | "articles" | "clips";
+type Tab = "posts" | "articles" | "clips" | "places";
+
+/** Every saved place, in any country: the Places page's own "Saved" list. */
+const SAVED_PLACES: PlacesFilters = { types: [], donorOnly: false, countryId: "", stateId: "", q: "", saved: true };
 
 /** Thumbnail (small `-thumb` image, falling back to the full one), or gradient art with the emoji (Design.md §7 "missing photo"). */
 function Thumb({ uri, emoji, colors: stops }: { uri: string | null; emoji: string; colors: readonly [string, string] }) {
@@ -84,6 +88,8 @@ export default function SavedScreen() {
   const posts = useSavedPosts();
   const articles = useSavedArticles(tab === "articles");
   const clips = useSavedClips(tab === "clips");
+  const places = usePlaces(SAVED_PLACES, tab === "places");
+  const placeInfo = usePlaceTypeInfo("");
 
   const empty = {
     posts: {
@@ -104,6 +110,12 @@ export default function SavedScreen() {
       message: t("mobile.saved.noClipsMessage", "Clips you save from the library will show up here."),
       action: t("mobile.saved.openLibrary", "Open the library"),
     },
+    places: {
+      emoji: "📍",
+      title: t("mobile.saved.noPlaces", "No saved places"),
+      message: t("mobile.saved.noPlacesMessage", "Places you save from the directory will show up here."),
+      action: t("mobile.saved.openPlaces", "Find places"),
+    },
   }[tab];
 
   const segmented = (
@@ -112,6 +124,7 @@ export default function SavedScreen() {
         { value: "posts", label: t("mobile.saved.tabPosts", "Posts") },
         { value: "articles", label: t("mobile.saved.tabArticles", "Articles") },
         { value: "clips", label: t("mobile.saved.tabClips", "Clips") },
+        { value: "places", label: t("mobile.saved.tabPlaces", "Places") },
       ]}
       value={tab}
       onChange={setTab}
@@ -120,7 +133,7 @@ export default function SavedScreen() {
     />
   );
 
-  const current = tab === "posts" ? posts : tab === "articles" ? articles : clips;
+  const current = { posts, articles, clips, places }[tab];
   const emptyView = current.isPending ? (
     <LoadingView />
   ) : current.isError ? (
@@ -132,7 +145,7 @@ export default function SavedScreen() {
       message={empty.message}
       color={a.color}
       actionLabel={empty.action}
-      onAction={empty.action ? () => router.push(tab === "articles" ? "/articles" : tab === "clips" ? "/library" : "/") : undefined}
+      onAction={empty.action ? () => router.push(({ posts: "/", articles: "/articles", clips: "/library", places: "/places" } as const)[tab]) : undefined}
     />
   );
 
@@ -154,6 +167,23 @@ export default function SavedScreen() {
         renderItem={({ item }) => <ArticleRow article={item} />}
         refreshing={articles.isRefetching}
         onRefresh={() => void articles.refetch()}
+      />
+    );
+  }
+  if (tab === "places") {
+    return (
+      <PageList
+        {...common}
+        data={places.places}
+        keyExtractor={(x) => x.id}
+        renderItem={({ item }) => <PlaceCard place={item} meta={placeInfo.metaFor(item.type)} onPress={() => router.push(`/places/${item.slug}`)} />}
+        onEndReachedThreshold={0.5}
+        onEndReached={() => {
+          if (places.hasNextPage && !places.isFetchingNextPage) void places.fetchNextPage();
+        }}
+        ListFooterComponent={places.isFetchingNextPage ? <LoadingMore /> : undefined}
+        refreshing={places.isRefetching && !places.isFetchingNextPage}
+        onRefresh={() => void places.refetch()}
       />
     );
   }

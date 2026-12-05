@@ -104,6 +104,7 @@ export function AdminsListClient() {
           </div>
           <div className="relative">
             <select
+              aria-label="Role"
               value={role}
               onChange={(e) => setRole(e.target.value as RoleFilter)}
               className="h-11 pl-3 pr-9 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-text)] appearance-none focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"

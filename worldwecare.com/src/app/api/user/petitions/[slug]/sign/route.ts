@@ -1,5 +1,6 @@
 /**
  * POST /api/user/petitions/[slug]/sign — sign, or withdraw.
+ * Body `signed: boolean` says which; without it (older apps) it flips.
  *
  * One endpoint, toggling, because a signature is one row keyed on
  * (petition, user) — there is no second one to add. Withdrawing is
@@ -29,6 +30,7 @@ export async function POST(
   const body = (await request.json().catch(() => ({}))) as {
     comment?: unknown;
     anonymous?: unknown;
+    signed?: unknown;
   };
 
   let result;
@@ -38,9 +40,9 @@ export async function POST(
       user: { id: viewer.id, displayName: viewer.displayName, avatarUrl: viewer.avatarUrl },
       comment: typeof body.comment === "string" ? body.comment : null,
       anonymous: body.anonymous === true,
+      want: typeof body.signed === "boolean" ? body.signed : undefined,
     });
   } catch (err) {
-    // Mostly a double tap: the first one already signed.
     return NextResponse.json({ error: publicError(err) }, { status: 409 });
   }
 

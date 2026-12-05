@@ -45,8 +45,8 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
   const t = useT();
   const a = useArea("campaigns");
   const qc = useQueryClient();
-  const send = useCallback(async () => {
-    const r = await campaignsApi.support(c.id);
+  const send = useCallback(async (want: boolean) => {
+    const r = await campaignsApi.support(c.id, want);
     return { on: r.supporting, count: r.supporterCount };
   }, [c.id]);
   // Refresh "My campaigns → Supporting" and the detail page; the list keeps the card's own state.

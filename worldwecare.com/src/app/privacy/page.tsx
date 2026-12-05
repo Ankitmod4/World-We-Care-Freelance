@@ -107,7 +107,7 @@ export default async function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>{t("privacy.SeeAndEditYour", "See and edit your details from your profile at any time.")}</li>
           <li>{t("privacy.DeleteIndividualPostsOr", "Delete individual posts, or your whole account.")}</li>
-          <li>{t("privacy.AskUsForA", "Ask us for a copy of what we hold about you.")}</li>
+          <li>{t("privacy.downloadCopy", "Download a copy of what we hold about you, any time: Settings, then Download your data.")}</li>
           <li>{t("privacy.AskUsToCorrect", "Ask us to correct something that is wrong.")}</li>
         </ul>
         <p>

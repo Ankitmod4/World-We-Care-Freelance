@@ -267,7 +267,7 @@ export function GratitudeClient({
       <div className="rounded-[20px] overflow-hidden bg-[color:var(--color-surface)] border border-[color:var(--color-border)] shadow-[var(--shadow-card)] mb-4">
         {/* Composer */}
         <div className="px-5 sm:px-7 py-4">
-          <textarea
+          <textarea aria-label={t("gratitude.composerLabel", "What are you grateful for today?")}
             ref={composerRef}
             value={body}
             onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}

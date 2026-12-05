@@ -234,8 +234,10 @@ export function SiteShell({
 
           {/* Main column — the page's content */}
           <main
+            id="main"
+            tabIndex={-1}
             className={cn(
-              "flex-1 min-w-0",
+              "flex-1 min-w-0 outline-none",
               fullBleed
                 ? // Edge to edge below lg: the column's own padding
                   // would otherwise draw a margin around a screen

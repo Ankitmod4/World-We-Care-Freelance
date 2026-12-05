@@ -1,4 +1,4 @@
-/** POST — toggle "I support this". */
+/** POST — set "I support this". Body `{ supporting: boolean }`; an empty body flips it (older apps). */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { toggleCampaignSupport } from "@/lib/campaigns";
@@ -15,8 +15,9 @@ export async function POST(
   const slow = tooFast(auth.id, "react");
   if (slow) return slow;
   const { id } = await params;
+  const body = (await request.json().catch(() => ({}))) as { supporting?: unknown };
   try {
-    return NextResponse.json(await toggleCampaignSupport(id, auth.id));
+    return NextResponse.json(await toggleCampaignSupport(id, auth.id, typeof body.supporting === "boolean" ? body.supporting : undefined));
   } catch {
     return NextResponse.json({ error: "Could not update" }, { status: 400 });
   }

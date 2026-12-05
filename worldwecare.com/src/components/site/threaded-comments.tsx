@@ -505,7 +505,7 @@ const Composer = forwardRef<
     <div className={`flex gap-2.5 ${compact ? "mt-1" : "mt-3"}`}>
       <Avatar name={name} url={avatarUrl} className={compact ? "h-7 w-7" : "h-8 w-8"} />
       <div className="min-w-0 flex-1">
-        <textarea
+        <textarea aria-label={placeholder}
           ref={ref}
           value={value}
           onChange={(e) => onChange(e.target.value)}

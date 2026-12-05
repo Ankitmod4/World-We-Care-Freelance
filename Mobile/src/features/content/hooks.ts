@@ -159,7 +159,8 @@ export interface ToggleState {
  * Flips instantly, then takes the server's numbers; on failure it reverts
  * and toasts the server's message. Re-seeds when the server data changes.
  */
-export function useOptimisticToggle(server: ToggleState, send: () => Promise<ToggleState>, onSettled?: () => void) {
+/** `send` gets the state the member asked for, for endpoints that take it (a repeat then changes nothing). */
+export function useOptimisticToggle(server: ToggleState, send: (want: boolean) => Promise<ToggleState>, onSettled?: () => void) {
   const [state, setState] = useState(server);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -172,7 +173,7 @@ export function useOptimisticToggle(server: ToggleState, send: () => Promise<Tog
     const before = state;
     setState({ on: !before.on, count: Math.max(0, before.count + (before.on ? -1 : 1)) });
     try {
-      setState(await send());
+      setState(await send(!before.on));
       onSettled?.();
     } catch (err) {
       setState(before);

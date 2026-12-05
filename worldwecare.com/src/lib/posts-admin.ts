@@ -25,6 +25,7 @@ import {
   ReportTargetType,
 } from "@prisma/client";
 import { prisma } from "./db";
+import { tellReporters } from "./report-outcome";
 import { logAdminAction } from "./admin-action-log";
 import { AUTHOR_DELETED, AUTHOR_DELETED_UPHELD, assertRestorable } from "./evidence";
 
@@ -547,6 +548,7 @@ export async function resolveReport(
     },
   });
   await settleAuthorDeleted(report.postId, outcome === "remove" && report.targetType === "POST");
+  await tellReporters([report.reporterId], outcome === "remove" ? "acted" : "kept");
 
   await logAdminAction({
     adminId: actorId,

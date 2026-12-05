@@ -83,7 +83,7 @@ export default async function DonateCancelledPage({
     return (
       <>
         <SiteHeader user={null} />
-        <main className="mx-auto w-full">{body}</main>
+        <main id="main" tabIndex={-1} className="outline-none mx-auto w-full">{body}</main>
       </>
     );
   }

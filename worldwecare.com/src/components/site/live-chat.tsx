@@ -280,7 +280,7 @@ export function LiveChat({
         ) : (
           <>
             <div className="flex items-end gap-2">
-              <textarea
+              <textarea aria-label={t("live.chatLabel", "Chat message")}
                 value={draft}
                 onChange={(e) => {
                   setDraft(e.target.value);

@@ -18,6 +18,7 @@ const LINKS = [
   { href: "/terms", key: "footer.terms" },
   { href: "/privacy", key: "footer.privacy" },
   { href: "/contact", key: "footer.contact" },
+  { href: "/help", key: "footer.help" },
 ];
 
 export async function SiteFooter() {
@@ -27,6 +28,7 @@ export async function SiteFooter() {
     "footer.terms": t("footer.terms", "Terms"),
     "footer.privacy": t("footer.privacy", "Privacy policy"),
     "footer.contact": t("footer.contact", "Contact"),
+    "footer.help": t("footer.help", "Help"),
   };
   const year = new Date().getFullYear();
 

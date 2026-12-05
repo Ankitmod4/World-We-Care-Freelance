@@ -528,7 +528,7 @@ export function ChatRoomView({ viewer, initialRoom }: { viewer: ShellViewer; ini
                 )}
                 <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => onPickFiles(e.target.files)} />
                 <div className="flex items-end gap-2">
-                  <textarea
+                  <textarea aria-label={t("chat.messageLabel", "Message")}
                     ref={textareaRef}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
@@ -641,7 +641,7 @@ function ReportModal({ message, slug, onClose }: { message: Msg; slug: string; o
                 </label>
               ))}
             </div>
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={2000} placeholder={t("report.addContext", "Add context (optional)")} className="mt-3 w-full rounded-[10px] border border-[color:var(--color-border)] px-3 py-2 text-[13px] focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]" />
+            <textarea aria-label={t("report.addContext", "Add context (optional)")} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={2000} placeholder={t("report.addContext", "Add context (optional)")} className="mt-3 w-full rounded-[10px] border border-[color:var(--color-border)] px-3 py-2 text-[13px] focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]" />
             <div className="mt-4 flex gap-2">
               <Button variant="secondary" className="flex-1" onClick={onClose} disabled={submitting}>{t("common.cancel", "Cancel")}</Button>
               <Button variant="danger" className="flex-1" loading={submitting} disabled={!reason} onClick={submit}>{t("report.send", "Report")}</Button>

@@ -36,7 +36,7 @@ export default async function VerifyPage({
   const result = await confirmEmailToken(token, appOriginFrom(h));
 
   return (
-    <main className="min-h-screen hero-sky flex items-center justify-center px-4 py-16">
+    <main id="main" tabIndex={-1} className="outline-none min-h-screen hero-sky flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md text-center">
         <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-[color:var(--color-surface)] shadow-[var(--shadow-elevated)] mb-6">
           {result.ok ? <CheckIcon /> : <AlertIcon />}

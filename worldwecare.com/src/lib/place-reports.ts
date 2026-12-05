@@ -19,6 +19,7 @@
  */
 
 import { prisma } from "./db";
+import { tellReporters } from "./report-outcome";
 import { createForAllAdmins } from "./admin-notifications";
 import { reportKindLabel, type PlaceReportKindValue } from "./place-report-kinds";
 
@@ -116,8 +117,9 @@ export async function resolvePlaceReport(
   action: "resolve" | "dismiss",
   resolution?: string,
 ) {
-  const report = await prisma.placeReport.findUnique({ where: { id }, select: { id: true } });
+  const report = await prisma.placeReport.findUnique({ where: { id }, select: { id: true, status: true, reporterId: true, place: { select: { name: true, slug: true, status: true } } } });
   if (!report) throw new Error("Report not found");
+  const wasOpen = report.status === "OPEN";
 
   await prisma.placeReport.update({
     where: { id },
@@ -128,5 +130,9 @@ export async function resolvePlaceReport(
       resolvedAt: new Date(),
     },
   });
+  if (wasOpen) {
+    const live = report.place.status === "APPROVED";
+    await tellReporters([report.reporterId], action === "resolve" ? "acted" : "kept", { placeName: report.place.name, actionUrl: live ? `/places/${report.place.slug}` : null });
+  }
   return { status: action === "resolve" ? "RESOLVED" : "DISMISSED" };
 }

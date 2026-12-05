@@ -16,7 +16,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
   }, [error]);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[color:var(--color-surface)] px-6 py-16">
+    <main id="main" tabIndex={-1} className="flex min-h-dvh outline-none items-center justify-center bg-[color:var(--color-surface)] px-6 py-16">
       <div className="max-w-md text-center">
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">{t("pageError.heading", "Something went wrong")}</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-[color:var(--color-text-muted)]">

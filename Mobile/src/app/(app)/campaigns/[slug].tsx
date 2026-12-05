@@ -11,6 +11,7 @@ import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
 import { useSession } from "@/features/auth";
 import { editHref } from "@/features/submissions";
 import { ReportButton } from "@/features/feed/components/ReportButton";
+import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { DonateButton, money } from "@/features/money";
 import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
@@ -19,6 +20,8 @@ import { openWebPath } from "@/lib/utils/web-path";
 import { alpha, areas, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Emoji, Button, Card, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, StatusPill, usePageGutter, type IconName } from "@/ui";
 import type { Content as C } from "@/types/api-types";
+
+const CAMPAIGN_FIELDS = ["title", "summary", "body"] as const;
 
 function shareCampaign(c: C.CampaignDetail) {
   const url = `${env.apiUrl}/campaigns/${c.slug}`;
@@ -81,11 +84,12 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   const me = useSession((s) => s.user);
   const published = c.status === "PUBLISHED";
   const status = campaignStatusMeta(c.status, c.finished);
+  const tr = useTranslatedFields("campaign", c.id, CAMPAIGN_FIELDS);
   const emoji = c.emoji ?? c.category?.emoji ?? a.emoji;
 
   const invalidate = useCallback(() => void qc.invalidateQueries({ queryKey: contentKeys.campaigns.all }), [qc]);
-  const send = useCallback(async () => {
-    const r = await campaignsApi.support(c.id);
+  const send = useCallback(async (want: boolean) => {
+    const r = await campaignsApi.support(c.id, want);
     return { on: r.supporting, count: r.supporterCount };
   }, [c.id]);
   const support = useOptimisticToggle({ on: c.supporting, count: c.supporterCount }, send, invalidate);
@@ -164,12 +168,13 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       <View style={{ gap: spacing.sm }}>
         <AppText variant="title" accessibilityRole="header">
-          {c.title}
+          {tr.pick("title", c.title)}
         </AppText>
+        <TranslateToggle tr={tr} color={a.text} />
         {c.summary ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
             <AppText variant="lede" tone="muted">
-              {c.summary}
+              {tr.pick("summary", c.summary)}
             </AppText>
           </View>
         ) : null}
@@ -241,7 +246,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
 
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="📖" title={t("mobile.campaigns.storyHeading", "The story")} />
-        <Markdown text={c.body} color={a.text} />
+        <Markdown text={tr.pick("body", c.body)} color={a.text} />
       </View>
 
       <PhotoStrip photos={photos} gutter={gutter} />

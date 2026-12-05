@@ -70,7 +70,7 @@ export function makeSignupSchema(t: TFunction) {
         .trim()
         .min(1, t("mobile.auth.captchaRequired", "Answer the question."))
         .regex(/^-?\d{1,4}$/, t("mobile.auth.captchaNumber", "Type the answer as a number.")),
-      acceptedTerms: z.boolean().refine((v) => v, t("mobile.auth.termsRequired", "Please accept the terms to continue.")),
+      acceptedTerms: z.boolean().refine((v) => v, t("mobile.auth.termsAgeRequired", "Please confirm you're 18 or older and accept the terms.")),
     })
     .refine((f) => f.password === f.confirmPassword, {
       path: ["confirmPassword"],

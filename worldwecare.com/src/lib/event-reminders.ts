@@ -50,7 +50,7 @@ export async function sendDueReminders(now = new Date()): Promise<number> {
       title: due === "day" ? `Coming up: ${e.title}` : `Starting soon: ${e.title}`,
       body: when(e.startsAt, e.timezone),
       actionUrl: `/events/${e.slug}`,
-    });
+    }, null, due === "day" ? "See the event" : undefined); // email the day before only; an hour before, the push is enough
     sent += 1;
   }
   return sent;

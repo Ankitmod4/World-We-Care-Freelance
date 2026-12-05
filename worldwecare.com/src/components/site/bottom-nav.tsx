@@ -20,8 +20,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { NavIcon } from "./nav-icons";
+import { refreshUnread, useUnreadCounts } from "./unread-counts";
 import { useT } from "./locale-context";
 import type { ShellViewer } from "./site-shell";
 import { Img } from "@/components/ui/img";
@@ -29,36 +30,17 @@ import { Img } from "@/components/ui/img";
 export function BottomNav({ viewer }: { viewer: ShellViewer }) {
   const t = useT();
   const pathname = usePathname();
-  const [messages, setMessages] = useState(0);
-  const [notifs, setNotifs] = useState(0);
-
-  const load = useCallback(async () => {
-    const [m, n] = await Promise.all([
-      fetch("/api/user/messages/unread")
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-      fetch("/api/user/notifications?limit=1")
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-    ]);
-    if (m) setMessages((m.inbox ?? 0) + (m.requests ?? 0));
-    if (n) setNotifs(n.unread ?? 0);
-  }, []);
-
-  useEffect(() => {
-    void load();
-    const timer = setInterval(() => void load(), 30_000);
-    return () => clearInterval(timer);
-  }, [load]);
+  // Shared with the header's icons: one poller for the page (unread-counts.ts).
+  const { messages, notifications: notifs } = useUnreadCounts();
 
   // Re-check on arrival at either tab, so the badge clears as soon as
   // the page that reads them has been opened.
   useEffect(() => {
     if (pathname === "/messages" || pathname === "/notifications") {
-      const timer = setTimeout(() => void load(), 1200);
+      const timer = setTimeout(() => void refreshUnread(), 1200);
       return () => clearTimeout(timer);
     }
-  }, [pathname, load]);
+  }, [pathname]);
 
   const tabs = [
     { href: "/", label: t("tabs.home", "Home"), icon: <NavIcon name="home" size={21} /> },

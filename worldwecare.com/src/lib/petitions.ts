@@ -299,6 +299,8 @@ export async function toggleSignature(opts: {
   user: { id: string; displayName: string; avatarUrl?: string | null };
   comment?: string | null;
   anonymous?: boolean;
+  /** Signed or not, as the member asked. Missing (older apps): flip. */
+  want?: boolean;
 }): Promise<SignResult> {
   const petition = await prisma.petition.findUnique({
     where: { slug: opts.slug },
@@ -314,23 +316,31 @@ export async function toggleSignature(opts: {
     select: { userId: true },
   });
 
-  if (existing) {
+  // Already in the state asked for (a double tap): change nothing.
+  const signed = opts.want ?? !existing;
+
+  if (!signed && existing) {
     // Withdrawing is allowed even after it closes — a signature is
     // consent, and consent has to be revocable after the fact.
-    await prisma.petitionSignature.delete({ where: key });
-  } else {
+    await prisma.petitionSignature.deleteMany({ where: { petitionId: petition.id, userId: opts.user.id } });
+  } else if (signed && !existing) {
     if (!isOpen(petition)) return { ok: false, error: "CLOSED" };
     const comment = (opts.comment ?? "").trim().slice(0, MAX_COMMENT);
-    await prisma.petitionSignature.create({
-      data: {
-        petitionId: petition.id,
-        userId: opts.user.id,
-        nameSnapshot: opts.user.displayName.slice(0, 120),
-        avatarSnapshot: opts.user.avatarUrl ?? null,
-        comment: comment || null,
-        isAnonymous: !!opts.anonymous,
-      },
-    });
+    await prisma.petitionSignature
+      .create({
+        data: {
+          petitionId: petition.id,
+          userId: opts.user.id,
+          nameSnapshot: opts.user.displayName.slice(0, 120),
+          avatarSnapshot: opts.user.avatarUrl ?? null,
+          comment: comment || null,
+          isAnonymous: !!opts.anonymous,
+        },
+      })
+      .catch((err) => {
+        // Two taps at once: the other one signed. That's what was asked.
+        if ((err as { code?: string }).code !== "P2002") throw err;
+      });
   }
 
   // Recount, never increment — see the note at the top.
@@ -342,7 +352,7 @@ export async function toggleSignature(opts: {
     data: { signatureCount },
   });
 
-  return { ok: true, signed: !existing, signatureCount };
+  return { ok: true, signed, signatureCount };
 }
 
 /* ── creating ────────────────────────────────────────────────── */

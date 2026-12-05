@@ -274,11 +274,12 @@ export default function SignupScreen() {
                 checked={field.value}
                 onChange={field.onChange}
                 error={err.acceptedTerms?.message}
-                accessibilityLabel={t("mobile.auth.acceptTermsA11y", "I accept the Terms and Privacy Policy")}
+                accessibilityLabel={t("mobile.auth.acceptTermsAgeA11y", "I'm 18 or older, and I accept the Terms and Privacy Policy")}
                 label={
                   <AppText variant="caption" tone="muted">
-                    {/* Whole sentence for translators; the two links are dropped in at {terms} / {privacy}. */}
-                    {t("mobile.auth.acceptTerms", "I accept the {terms} and {privacy}.")
+                    {/* The terms say members are 18 or over, so the one tick confirms both.
+                        Whole sentence for translators; the two links are dropped in at {terms} / {privacy}. */}
+                    {t("mobile.auth.acceptTermsAge", "I'm 18 or older, and I accept the {terms} and {privacy}.")
                       .split(/(\{terms\}|\{privacy\})/)
                       .map((part, i) =>
                         part === "{terms}" ? (

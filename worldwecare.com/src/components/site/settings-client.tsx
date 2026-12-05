@@ -1022,6 +1022,7 @@ function LeavingSection({
       subtitle={t("settings.leavingSub", "Two ways out. One you can come back from.")}
       tone="danger"
     >
+      <DownloadDataRow say={say} />
       <Row
         label={t("settings.deactivate", "Deactivate")}
         hint={t(
@@ -1141,5 +1142,48 @@ function LeavingSection({
         )}
       </Row>
     </Group>
+  );
+}
+
+/**
+ * "Download your data": a JSON file of everything held about the account
+ * (src/lib/data-export.ts). Fetched rather than linked, so a refusal (too
+ * many downloads) shows as a message instead of a page of JSON.
+ */
+function DownloadDataRow({ say }: { say: Say }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    const res = await fetch("/api/user/settings/export").catch(() => null);
+    if (!res?.ok) {
+      setBusy(false);
+      const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+      say("bad", serverText(t, d?.error) || t("settings.downloadFailed", "Couldn't prepare your data. Try again."));
+      return;
+    }
+    const blob = await res.blob();
+    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "worldwecare-my-data.json";
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setBusy(false);
+  };
+  return (
+    <Row
+      label={t("settings.downloadData", "Download your data")}
+      hint={t(
+        "settings.downloadDataHint",
+        "A file with your profile, everything you've written, and your activity, settings and payments. Worth keeping before you delete your account.",
+      )}
+      action={
+        <Button size="sm" variant="secondary" loading={busy} onClick={() => void download()}>
+          {t("settings.download", "Download")}
+        </Button>
+      }
+    />
   );
 }

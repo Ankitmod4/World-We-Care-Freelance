@@ -229,7 +229,7 @@ export function Composer({
                 "border-[color:var(--color-danger)] focus-within:border-[color:var(--color-danger)] focus-within:ring-[color:var(--color-danger-soft)]",
             )}
           >
-            <textarea
+            <textarea aria-label={t("composer.label", "Write a post")}
               ref={textareaRef}
               autoFocus
               value={body}

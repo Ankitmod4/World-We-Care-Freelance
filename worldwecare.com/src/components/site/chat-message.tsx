@@ -143,7 +143,7 @@ export function MessageRow({
 
         {editing !== null ? (
           <div className="mt-1 w-full">
-            <textarea
+            <textarea aria-label={t("chat.editLabel", "Edit message")}
               value={editing}
               onChange={(e) => onEditChange(e.target.value)}
               rows={2}

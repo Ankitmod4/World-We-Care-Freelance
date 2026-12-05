@@ -20,7 +20,7 @@ export default async function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col bg-[color:var(--color-surface)]">
       <SiteHeader user={user} />
-      <main className="flex flex-1 items-center justify-center px-6 py-16">
+      <main id="main" tabIndex={-1} className="flex flex-1 outline-none items-center justify-center px-6 py-16">
         <div className="max-w-md text-center">
           <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-brand)]">404</p>
           <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.02em]">{t("notFound.heading", "We couldn't find that page")}</h1>

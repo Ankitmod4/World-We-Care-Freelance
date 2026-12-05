@@ -29,7 +29,7 @@ export async function LegalPage({
     <div className="flex min-h-dvh flex-col bg-[color:var(--color-surface)]">
       <SiteHeader user={user} />
 
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.025em] sm:text-[44px]">
             {title}

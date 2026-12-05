@@ -62,7 +62,7 @@ export type NearRadius = (typeof NEAR_RADII)[number];
  * distance inside one page. Near me then sorts every loaded page by distance
  * and drops the corners of the server's square box, so "within 10 km" is true.
  */
-export function usePlaces(f: PlacesFilters) {
+export function usePlaces(f: PlacesFilters, enabled = true) {
   const near = f.near ?? null;
   const big = !!near || !!f.mappable;
   const query = useInfiniteQuery({
@@ -88,6 +88,7 @@ export function usePlaces(f: PlacesFilters) {
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.pageCount ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
+    enabled,
   });
   const places = useMemo(() => {
     const all = query.data?.pages.flatMap((p) => p.places) ?? [];

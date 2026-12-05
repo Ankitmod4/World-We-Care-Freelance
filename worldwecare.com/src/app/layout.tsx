@@ -3,6 +3,7 @@ import { getSiteMetadata } from "@/lib/site-metadata";
 import { cookies } from "next/headers";
 import { getMessages, listEnabledLocales, resolveLocale } from "@/lib/i18n";
 import { LocaleProvider } from "@/components/site/locale-context";
+import { SkipLink } from "@/components/site/skip-link";
 import { LOCALE_COOKIE } from "@/lib/i18n-core";
 import "./globals.css";
 
@@ -83,6 +84,7 @@ export default async function RootLayout({
             messages,
           }}
         >
+          <SkipLink />
           {children}
         </LocaleProvider>
       </body>

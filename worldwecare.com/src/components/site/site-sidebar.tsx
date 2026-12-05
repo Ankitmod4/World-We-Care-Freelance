@@ -303,6 +303,21 @@ export function SiteSidebar({ viewer }: { viewer: ShellViewer }) {
           </div>
         )}
       </div>
+
+      <nav aria-label={t("footer.legal", "About this site")} className="flex flex-wrap gap-x-3 gap-y-1 px-2 text-[12px] text-[color:var(--color-text-muted)]">
+        <Link href="/terms" className="hover:text-[color:var(--color-text)] hover:underline">
+          {t("footer.terms", "Terms")}
+        </Link>
+        <Link href="/privacy" className="hover:text-[color:var(--color-text)] hover:underline">
+          {t("footer.privacy", "Privacy policy")}
+        </Link>
+        <Link href="/contact" className="hover:text-[color:var(--color-text)] hover:underline">
+          {t("footer.contact", "Contact")}
+        </Link>
+        <Link href="/help" className="hover:text-[color:var(--color-text)] hover:underline">
+          {t("footer.help", "Help")}
+        </Link>
+      </nav>
     </div>
   );
 }

@@ -252,7 +252,7 @@ export function ReportModal({
           <label className="block text-[12.5px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)] mb-1.5">
             {t("report.addContext", "Add context (optional)")}
           </label>
-          <textarea
+          <textarea aria-label={t("report.addContext", "Add context (optional)")}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}

@@ -11,6 +11,7 @@
 
 import type { Prisma, ChatTier, ChatRoomStatus, ChatMemberRole, ChatMemberStatus } from "@prisma/client";
 import { prisma } from "./db";
+import { tellReporters } from "./report-outcome";
 import { slugify } from "./geography-admin";
 import { createUserNotification } from "./notifications";
 import { AUTHOR_DELETED, AUTHOR_DELETED_UPHELD, assertRestorable } from "./evidence";
@@ -379,6 +380,7 @@ export async function moderateMessage(
   }
 
   if (action === "remove") {
+    const reporters = await prisma.chatMessageReport.findMany({ where: { messageId, status: "OPEN" }, select: { reporterId: true } });
     const ops: Prisma.PrismaPromise<unknown>[] = [
       prisma.chatMessage.update({
         where: { id: messageId },
@@ -401,6 +403,7 @@ export async function moderateMessage(
       }),
     );
     await prisma.$transaction(ops);
+    await tellReporters(reporters.map((r) => r.reporterId), "acted");
     return;
   }
 

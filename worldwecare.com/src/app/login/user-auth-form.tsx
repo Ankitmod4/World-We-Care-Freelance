@@ -441,23 +441,23 @@ export function UserAuthForm({
                 className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[color:var(--color-brand)]"
               />
               <span className="text-[13px] leading-relaxed text-[color:var(--color-text-muted)]">
-                I accept the{" "}
-                <Link
-                  href="/terms"
-                  target="_blank"
-                  className="font-medium text-[color:var(--color-brand)] hover:underline"
-                >
-                  terms of use
-                </Link>{" "}
-                and the{" "}
-                <Link
-                  href="/privacy"
-                  target="_blank"
-                  className="font-medium text-[color:var(--color-brand)] hover:underline"
-                >
-                  privacy notice
-                </Link>
-                .
+                {/* The terms say members are 18 or over, so the one tick confirms both.
+                    Whole sentence for translators; the links drop in at {terms} / {privacy}. */}
+                {t("auth.acceptTermsAge", "I'm 18 or older, and I accept the {terms} and the {privacy}.")
+                  .split(/(\{terms\}|\{privacy\})/)
+                  .map((part, i) =>
+                    part === "{terms}" ? (
+                      <Link key={i} href="/terms" target="_blank" className="font-medium text-[color:var(--color-brand)] hover:underline">
+                        {t("auth.termsOfUse", "terms of use")}
+                      </Link>
+                    ) : part === "{privacy}" ? (
+                      <Link key={i} href="/privacy" target="_blank" className="font-medium text-[color:var(--color-brand)] hover:underline">
+                        {t("auth.privacyNotice", "privacy notice")}
+                      </Link>
+                    ) : (
+                      part
+                    ),
+                  )}
               </span>
             </label>
             {shown("acceptedTerms") && (

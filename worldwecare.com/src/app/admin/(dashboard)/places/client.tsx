@@ -205,6 +205,7 @@ export function PlacesClient() {
           </button>
         ))}
         <select
+          aria-label="Type"
           value={type}
           onChange={(e) => setType(e.target.value)}
           className="h-9 rounded-full border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-[12.5px]"

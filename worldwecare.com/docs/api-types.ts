@@ -355,6 +355,8 @@ export namespace Account {
   export interface AccountDigestResponse { settings: { digestEnabled: boolean; digestHour: number; timezone: string | null } }
 
   export interface AccountDeactivateRequest { currentPassword: string }
+  /** POST /api/user/settings/export — a link to "Download your data", for the app to open in the browser. */
+  export interface AccountDataExportLinkResponse { url: string; expiresInMinutes: number }
   export interface AccountDeleteRequest {
     currentPassword: string;
     confirm: "DELETE";
@@ -2201,6 +2203,11 @@ export namespace Content {
     slug: string;
   }
 
+  /** Body of POST /api/user/events/:id/rsvp. Without `going` the RSVP flips. */
+  export interface EventRsvpRequest {
+    going?: boolean;
+  }
+
   export interface EventRsvpResponse {
     ok: true;
     going: boolean;
@@ -2335,6 +2342,8 @@ export namespace Content {
   }
 
   export interface SignPetitionRequest {
+    /** Signed or not, as the member asked. Without it the signature flips. */
+    signed?: boolean;
     /** max 400, used only when signing */
     comment?: string | null;
     anonymous?: boolean;
@@ -2423,6 +2432,11 @@ export namespace Content {
 
   export interface CreateCampaignResponse {
     slug: string;
+  }
+
+  /** Body of POST /api/user/campaigns/:id/support. Without `supporting` it flips. */
+  export interface CampaignSupportRequest {
+    supporting?: boolean;
   }
 
   export interface CampaignSupportResponse {

@@ -19,6 +19,7 @@ import { prisma } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 import { confirmError, emailError, passwordError } from "./signup-rules";
 import { consumeToken, sendEmailChangeEmail } from "./verification";
+import { sendEmailChangedAlert } from "./member-emails";
 import { deletePost, postImageUrls } from "./posts-write";
 import { discardVideo } from "./video-status";
 import { deleteMediaByUrls, deleteUnusedFilesOf, extractLocalImageUrls } from "./media";
@@ -88,7 +89,7 @@ export async function confirmEmailChange(
 
   const user = await prisma.user.findUnique({
     where: { id: consumed.userId },
-    select: { id: true, pendingEmail: true },
+    select: { id: true, email: true, displayName: true, pendingEmail: true },
   });
   if (!user?.pendingEmail) {
     return { ok: false, error: "There's no pending email change on this account." };
@@ -115,6 +116,8 @@ export async function confirmEmailChange(
       emailVerifiedAt: new Date(),
     },
   });
+  // Tell the old address. If this wasn't the owner, it's how they find out.
+  void sendEmailChangedAlert(user, user.email, user.pendingEmail);
   return { ok: true, email: user.pendingEmail };
 }
 

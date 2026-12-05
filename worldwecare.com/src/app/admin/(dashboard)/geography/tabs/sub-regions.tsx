@@ -84,6 +84,7 @@ export function SubRegionsTab({ onChange }: { onChange: () => void }) {
           />
         </div>
         <select
+          aria-label="Region"
           value={regionFilter}
           onChange={(e) => setRegionFilter(e.target.value)}
           className="h-11 pl-3 pr-9 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm appearance-none focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"
@@ -247,6 +248,7 @@ function SubRegionModal({
         <div className="p-5 space-y-3">
           <FieldRow label="Region">
             <select
+              aria-label="Region"
               value={regionId}
               onChange={(e) => setRegionId(e.target.value)}
               required

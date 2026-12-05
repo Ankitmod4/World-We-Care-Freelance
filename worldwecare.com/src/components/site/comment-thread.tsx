@@ -196,7 +196,7 @@ export function CommentThread({
           size={32}
         />
         <div className="flex-1 min-w-0">
-          <textarea
+          <textarea aria-label={t("comments.replyLabel", "Your reply")}
             autoFocus={autoFocus}
             value={body}
             onChange={(e) => setBody(e.target.value)}

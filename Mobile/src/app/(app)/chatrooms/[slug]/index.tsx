@@ -49,6 +49,7 @@ import {
 import { useSession } from "@/features/auth";
 import { ActionSheet, type SheetAction } from "@/features/feed/components/ActionSheet";
 import { ReportSheet } from "@/features/feed/components/ReportSheet";
+import { TranslateToggle, useTranslatedFields, useTranslateTarget, utilsApi } from "@/features/feed";
 import { copyLabel, copyText } from "@/features/messages";
 import { useBlock } from "@/features/social";
 import { errorMessage } from "@/lib/api";
@@ -57,6 +58,8 @@ import { confirmAction } from "@/lib/utils/confirm";
 import { alpha, statusColors, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
 import { AppText, Button, Chip, Emoji, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingMore, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
+
+const ROOM_FIELDS = ["description"] as const;
 
 export default function ChatRoomScreen() {
   const { slug: raw } = useLocalSearchParams<{ slug: string }>();
@@ -118,6 +121,24 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   const [fill, setFill] = useState<{ text: string; n: number } | null>(null);
   const [help, setHelp] = useState<{ open: boolean; result: M.ChatPanicResponse | null; error: string | null }>({ open: false, result: null, error: null });
   const [menuOpen, setMenuOpen] = useState(false);
+  // Messages the reader asked to see in their language: id → translation, and which are showing.
+  const lang = useTranslateTarget();
+  const roomTr = useTranslatedFields("room", room.id, ROOM_FIELDS);
+  const [translations, setTranslations] = useState<Record<string, string>>({});
+  const [showingTranslation, setShowingTranslation] = useState<Record<string, boolean>>({});
+  const translateMessage = async (id: string) => {
+    if (translations[id]) return setShowingTranslation((x) => ({ ...x, [id]: true }));
+    if (!lang.target) return;
+    try {
+      const r = await utilsApi.translate([{ kind: "chatMessage", id, field: "body" }], lang.target);
+      const text = r.values[`chatMessage:${id}:body`];
+      if (!text) return toast(t("mobile.feed.noTranslation", "No translation available for this yet."), "info");
+      setTranslations((x) => ({ ...x, [id]: text }));
+      setShowingTranslation((x) => ({ ...x, [id]: true }));
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    }
+  };
   const [rulesOpen, setRulesOpen] = useState(false);
   // Authors blocked from this screen: hidden at once (the server drops them on the next load / poll).
   const [blockedNow, setBlockedNow] = useState<ReadonlySet<string>>(() => new Set());
@@ -239,6 +260,13 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           }),
       });
     }
+    if (m.body && !m.isOwn && lang.available) {
+      list.push(
+        showingTranslation[m.id]
+          ? { key: "original", label: t("mobile.chat.showOriginal", "Show original"), icon: "translate", onPress: () => setShowingTranslation((x) => ({ ...x, [m.id]: false })) }
+          : { key: "translate", label: t("mobile.feed.translateTo", "Translate to {language}", { language: lang.localeName }), icon: "translate", onPress: () => void translateMessage(m.id) },
+      );
+    }
     if (!m.isOwn && !m.isAnonymous && m.authorId) {
       const id = m.authorId;
       list.push({ key: "profile", label: t("mobile.chat.viewProfile", "View {name}'s profile", { name: m.authorName }), icon: "person-outline", onPress: () => router.push({ pathname: "/u/[id]", params: { id } }) });
@@ -329,6 +357,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         onReact={(id, emoji) => void tl.react(id, emoji)}
         onRetry={tl.retry}
         onDiscard={tl.discard}
+        translation={showingTranslation[item.m.id] && translations[item.m.id] ? { text: translations[item.m.id]!, label: t("mobile.chat.translatedTo", "Translated to {language}", { language: lang.localeName }) } : null}
       />
     );
 
@@ -349,9 +378,14 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
             </View>
           ) : null}
           {room.description ? (
-            <AppText align="center" tone="muted">
-              {room.description}
-            </AppText>
+            <>
+              <AppText align="center" tone="muted">
+                {roomTr.pick("description", room.description)}
+              </AppText>
+              <View style={{ alignSelf: "center" }}>
+                <TranslateToggle tr={roomTr} color={a.text} />
+              </View>
+            </>
           ) : null}
         </View>
         {rules.length ? (
@@ -449,6 +483,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderRow}
+        extraData={showingTranslation}
         onEndReached={tl.loadOlder}
         onEndReachedThreshold={0.4}
         keyboardShouldPersistTaps="handled"

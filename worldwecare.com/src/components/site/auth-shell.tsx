@@ -22,7 +22,7 @@ export async function AuthShell({
 }) {
   const t = await getT();
   return (
-    <main className="hero-sky flex min-h-screen items-center justify-center px-4 py-16">
+    <main id="main" tabIndex={-1} className="outline-none hero-sky flex min-h-screen items-center justify-center px-4 py-16">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link

@@ -47,6 +47,8 @@ const GATE_EXEMPT = [
   "/terms",
   "/privacy",
   "/contact",
+  // Crisis lines: never put anything between someone and this page.
+  "/help",
   "/api/user/auth",
   // Public data, and public means public. The country list is fetched
   // by the signup form, which is itself exempt — gating the data it

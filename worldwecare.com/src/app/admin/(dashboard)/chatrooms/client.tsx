@@ -81,8 +81,8 @@ export function AdminChatRoomsClient() {
           onChange={(e) => setQ(e.target.value)}
           className="h-9 max-w-xs"
         />
-        <Select value={tier} onChange={(v) => setTier(v as Tier | "all")} options={[["all", "All tiers"], ...TIERS.map((t) => [t, t[0] + t.slice(1).toLowerCase()] as [string, string])]} />
-        <Select value={status} onChange={(v) => setStatus(v as typeof status)} options={[["all", "All status"], ["active", "Active"], ["archived", "Archived"]]} />
+        <Select label="Tier" value={tier} onChange={(v) => setTier(v as Tier | "all")} options={[["all", "All tiers"], ...TIERS.map((t) => [t, t[0] + t.slice(1).toLowerCase()] as [string, string])]} />
+        <Select label="Status" value={status} onChange={(v) => setStatus(v as typeof status)} options={[["all", "All status"], ["active", "Active"], ["archived", "Archived"]]} />
       </div>
 
       {rooms === null ? (
@@ -189,10 +189,10 @@ function CreateRoomModal({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tier">
-              <Select value={tier} onChange={(v) => setTier(v as Tier)} options={TIERS.map((t) => [t, t[0] + t.slice(1).toLowerCase()] as [string, string])} full />
+              <Select label="Tier" value={tier} onChange={(v) => setTier(v as Tier)} options={TIERS.map((t) => [t, t[0] + t.slice(1).toLowerCase()] as [string, string])} full />
             </Field>
             <Field label="Category">
-              <Select value={categoryId} onChange={setCategoryId} options={[["", "Uncategorised"], ...categories.map((c) => [c.id, c.name] as [string, string])]} full />
+              <Select label="Category" value={categoryId} onChange={setCategoryId} options={[["", "Uncategorised"], ...categories.map((c) => [c.id, c.name] as [string, string])]} full />
             </Field>
           </div>
           <div className="grid grid-cols-[80px_1fr] gap-3">
@@ -234,14 +234,18 @@ function Select({
   onChange,
   options,
   full,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: Array<[string, string]>;
   full?: boolean;
+  /** Read out by screen readers; these selects have no visible label. */
+  label: string;
 }) {
   return (
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={cn(

@@ -19,6 +19,7 @@ import { slugify } from "./geography-admin";
 import { isSelectableCategory } from "./event-categories";
 import { createUserNotification, createManyUserNotifications } from "./notifications";
 import { createForAllAdmins } from "./admin-notifications";
+import { emailNotice } from "./member-emails";
 import { maskFields } from "./banned-words";
 import type { Edit } from "./submissions";
 
@@ -234,43 +235,53 @@ export async function listAttendees(eventId: string, take = 30) {
 }
 
 /**
- * Toggle the viewer's RSVP. Returns the new state and count.
- * Capacity is checked on the way in — an event that filled up while
- * the page was open rejects rather than silently overbooking.
+ * Set the viewer's RSVP. `want` is the state the member asked for; when
+ * it's missing (older apps) the RSVP flips. Asking for the state it is
+ * already in changes nothing, so a double tap can't undo itself.
+ *
+ * The event row is locked for the change, so two people can't both take
+ * the last place, and capacity is checked against the real rows. Joining
+ * an event that has ended is refused; leaving one is not.
  */
 export async function toggleRsvp(
   eventId: string,
   user: { id: string; displayName: string; avatarUrl?: string | null },
+  want?: boolean,
 ) {
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    select: { id: true, status: true, capacity: true, rsvpCount: true },
-  });
-  if (!event || event.status !== "APPROVED") throw new Error("Event not found");
-
-  const key = { eventId_userId: { eventId, userId: user.id } };
-  const existing = await prisma.eventRsvp.findUnique({ where: key, select: { userId: true } });
-
-  if (existing) {
-    await prisma.eventRsvp.delete({ where: key });
-  } else {
-    if (event.capacity !== null && event.rsvpCount >= event.capacity) {
-      throw new Error("This event is full");
-    }
-    await prisma.eventRsvp.create({
-      data: {
-        eventId,
-        userId: user.id,
-        nameSnapshot: user.displayName,
-        avatarSnapshot: user.avatarUrl ?? null,
-      },
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM events WHERE id = ${eventId} FOR UPDATE`;
+    const event = await tx.event.findUnique({
+      where: { id: eventId },
+      select: { id: true, status: true, capacity: true, startsAt: true, endsAt: true },
     });
-  }
+    if (!event || event.status !== "APPROVED") throw new Error("Event not found");
 
-  // Recount rather than increment — self-healing if a write is lost.
-  const rsvpCount = await prisma.eventRsvp.count({ where: { eventId } });
-  await prisma.event.update({ where: { id: eventId }, data: { rsvpCount } });
-  return { going: !existing, rsvpCount };
+    const key = { eventId_userId: { eventId, userId: user.id } };
+    const existing = await tx.eventRsvp.findUnique({ where: key, select: { userId: true } });
+    const going = want ?? !existing;
+
+    if (going && !existing) {
+      if ((event.endsAt ?? event.startsAt).getTime() < Date.now()) throw new Error("This event has ended");
+      if (event.capacity !== null && (await tx.eventRsvp.count({ where: { eventId } })) >= event.capacity) {
+        throw new Error("This event is full");
+      }
+      await tx.eventRsvp.create({
+        data: {
+          eventId,
+          userId: user.id,
+          nameSnapshot: user.displayName,
+          avatarSnapshot: user.avatarUrl ?? null,
+        },
+      });
+    } else if (!going && existing) {
+      await tx.eventRsvp.delete({ where: key });
+    }
+
+    // Recount rather than increment — self-healing if a write is lost.
+    const rsvpCount = await tx.eventRsvp.count({ where: { eventId } });
+    await tx.event.update({ where: { id: eventId }, data: { rsvpCount } });
+    return { going, rsvpCount };
+  });
 }
 
 /** A member submits an event. Lands PENDING and pings the admins. */
@@ -405,7 +416,8 @@ export async function createEventAsAdmin(
 type Notice = { type: UserNotifType; title: string; body: string; actionUrl: string };
 
 /** Everyone going, and the host. `except` is whoever made the change. */
-export async function tellAttendees(eventId: string, notice: Notice, except?: string | null): Promise<number> {
+/** `emailLabel`: also email everyone, with this on the button (for news that matters outside the app). */
+export async function tellAttendees(eventId: string, notice: Notice, except?: string | null, emailLabel?: string): Promise<number> {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     select: { hostUserId: true, rsvps: { select: { userId: true } } },
@@ -414,6 +426,7 @@ export async function tellAttendees(eventId: string, notice: Notice, except?: st
   const going = event.rsvps.map((r) => r.userId);
   const ids = [...going, event.hostUserId].filter((x): x is string => !!x && x !== except);
   await createManyUserNotifications(ids, notice);
+  if (emailLabel) emailNotice(ids, { ...notice, actionLabel: emailLabel });
   return going.length;
 }
 
@@ -591,6 +604,7 @@ export async function cancelEvent(eventId: string, by: { adminId: string } | { h
     eventId,
     cancelledNotice(event.title, `/events/${event.slug}`),
     "hostId" in by ? by.hostId : null,
+    "See the event",
   );
   return { cancelled };
 }
@@ -600,7 +614,7 @@ export async function deleteEvent(id: string, ownerId?: string) {
     where: { id },
     select: { coverUrl: true, photos: true, description: true, title: true, status: true, startsAt: true, endsAt: true },
   });
-  if (event && matters(event)) await tellAttendees(id, cancelledNotice(event.title, "/events"));
+  if (event && matters(event)) await tellAttendees(id, cancelledNotice(event.title, "/events"), null, "Browse other events");
 
   // RSVPs cascade. The chatroom is left in place deliberately — people
   // may still be talking in it, and orphaning a conversation is worse

@@ -26,6 +26,8 @@ export const settingsApi = {
   deactivate: (body: Account.AccountDeactivateRequest) =>
     request<{ ok: true }>("/api/user/settings/deactivate", { method: "POST", body }),
   remove: (body: Account.AccountDeleteRequest) => api.post<Account.AccountDeleteResponse>("/api/user/settings/delete", body),
+  /** A 10-minute link to "Download your data"; the phone's browser fetches the file. */
+  dataExportLink: () => api.post<Account.AccountDataExportLinkResponse>("/api/user/settings/export", {}),
 };
 
 export function useSettings() {

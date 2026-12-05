@@ -198,7 +198,7 @@ export default async function ArticleReaderPage({
     return (
       <>
         <SiteHeader user={null} />
-        <main className="w-full">{body}</main>
+        <main id="main" tabIndex={-1} className="outline-none w-full">{body}</main>
       </>
     );
   }

@@ -13,6 +13,7 @@ import { prisma } from "@/lib/db";
 import { clearUserCookie, requireUser } from "@/lib/user-auth";
 import { verifyPassword } from "@/lib/password";
 import { deleteAccount } from "@/lib/account";
+import { sendAccountDeletedEmail } from "@/lib/member-emails";
 import { formatCents, moneyOwedTo } from "@/lib/payments";
 import { DELETE_CONFIRM_WORD } from "@/lib/delete-confirm";
 
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
 
   const user = await prisma.user.findUnique({
     where: { id: auth.id },
-    select: { passwordHash: true },
+    select: { passwordHash: true, email: true, displayName: true, emailVerifiedAt: true },
   });
   if (
     !user ||
@@ -86,6 +87,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Only to a confirmed address: never mail someone who never proved it was theirs.
+  if (user.emailVerifiedAt) void sendAccountDeletedEmail(user);
   await clearUserCookie();
   return NextResponse.json({ ok: true, removed });
 }

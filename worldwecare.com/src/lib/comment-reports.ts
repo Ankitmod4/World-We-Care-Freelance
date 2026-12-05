@@ -26,6 +26,7 @@
 import type { ContentCommentKind, Prisma, ReportReason } from "@prisma/client";
 import { AdminAction, ReportStatus } from "@prisma/client";
 import { prisma } from "./db";
+import { tellReporters } from "./report-outcome";
 import { createForAllAdmins } from "./admin-notifications";
 import { logAdminAction } from "./admin-action-log";
 import { setArticleCommentStatus } from "./articles-admin";
@@ -476,6 +477,8 @@ async function closeChatReport(input: {
     where: { id: report.id },
     data: { status, resolvedById: input.adminId, resolvedAt: new Date(), openMessageId: null },
   });
+  // Removing the message already told every reporter on it (chat-admin's moderateMessage).
+  if (!input.removeComment) await tellReporters([report.reporterId], "kept");
   // Its author had deleted it while it was reported. Nobody upheld the
   // report, so now it goes.
   if (!input.removeComment && report.message.removedReason === AUTHOR_DELETED && !(await prisma.chatMessageReport.count({ where: open }))) {
@@ -528,6 +531,10 @@ export async function closeCommentReport(input: {
       ? { snapshot: null, reportedName: null }
       : {};
   const data = { status, resolvedById: input.adminId, resolvedAt: new Date(), resolution, openKey: null, ...forget };
+  // Everyone whose report this closes, read before the rows change.
+  const reporters = commentRemoved
+    ? (await prisma.contentCommentReport.findMany({ where: { kind: report.kind, commentId: report.commentId, status: ReportStatus.OPEN }, select: { reporterId: true } })).map((r) => r.reporterId)
+    : [report.reporterId];
   const closed = commentRemoved
     ? (
         await prisma.contentCommentReport.updateMany({
@@ -555,6 +562,7 @@ export async function closeCommentReport(input: {
       closed,
     },
   });
+  await tellReporters(reporters, commentRemoved ? "acted" : "kept");
 
   return { ok: true, status, commentRemoved, closed };
 }

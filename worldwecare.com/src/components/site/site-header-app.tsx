@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useCountry } from "./country-context";
 import { AppearanceToggle } from "./appearance";
 import { NavIcon } from "./nav-icons";
+import { setUnreadNotifications, useUnreadCounts } from "./unread-counts";
 import type { ShellViewer } from "./site-shell";
 import { Img } from "@/components/ui/img";
 import { useT } from "./locale-context";
@@ -187,7 +188,7 @@ function CountryPicker() {
       {open && (
         <div className="absolute right-0 top-full mt-1 w-72 rounded-[14px] bg-[color:var(--color-surface)] border border-[color:var(--color-border)] shadow-[var(--shadow-elevated)] overflow-hidden z-40">
           <div className="p-2.5 border-b border-[color:var(--color-border-soft)]">
-            <input
+            <input aria-label={t("header.searchCountry", "Search country…")}
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -356,6 +357,21 @@ function ProfileMenu({ viewer }: { viewer: ShellViewer }) {
           <div className="px-3 pb-2 pt-2.5">
             <AppearanceToggle />
           </div>
+          {/* The rules, privacy and a way to reach us stay one tap away once signed in, as they are on the public pages. */}
+          <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 pb-2 text-[12px] text-[color:var(--color-text-muted)]">
+            <Link href="/terms" onClick={() => setOpen(false)} className="hover:text-[color:var(--color-text)] hover:underline">
+              {t("footer.terms", "Terms")}
+            </Link>
+            <Link href="/privacy" onClick={() => setOpen(false)} className="hover:text-[color:var(--color-text)] hover:underline">
+              {t("footer.privacy", "Privacy policy")}
+            </Link>
+            <Link href="/contact" onClick={() => setOpen(false)} className="hover:text-[color:var(--color-text)] hover:underline">
+              {t("footer.contact", "Contact")}
+            </Link>
+            <Link href="/help" onClick={() => setOpen(false)} className="hover:text-[color:var(--color-text)] hover:underline">
+              {t("footer.help", "Help")}
+            </Link>
+          </div>
           <div className="my-1 border-t border-[color:var(--color-border-soft)]" />
           <form action="/api/user/auth/logout" method="post">
             <button
@@ -419,19 +435,7 @@ interface HeaderNotif {
 
 function MessagesLink() {
   const t = useT();
-  const [count, setCount] = useState(0);
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/user/messages/unread");
-      const d = (await res.json().catch(() => ({}))) as { inbox?: number; requests?: number };
-      setCount((d.inbox ?? 0) + (d.requests ?? 0));
-    } catch { /* noop */ }
-  }, []);
-  useEffect(() => {
-    void load();
-    const t = setInterval(() => { void load(); }, 25000);
-    return () => clearInterval(t);
-  }, [load]);
+  const count = useUnreadCounts().messages;
   return (
     <Link
       href="/messages"
@@ -451,7 +455,9 @@ function NotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<HeaderNotif[]>([]);
-  const [unread, setUnread] = useState(0);
+  // The count is shared with the tab bar (unread-counts.ts); the list is only fetched when the bell opens.
+  const unread = useUnreadCounts().notifications;
+  const setUnread = setUnreadNotifications;
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -460,18 +466,12 @@ function NotificationBell() {
       const d = (await res.json().catch(() => null)) as { items: HeaderNotif[]; unread: number } | null;
       if (d) {
         setItems(d.items ?? []);
-        setUnread(d.unread ?? 0);
+        setUnread(() => d.unread ?? 0);
       }
     } catch {
       /* offline — keep last state */
     }
   }, []);
-
-  useEffect(() => {
-    void load();
-    const t = setInterval(() => void load(), 25000);
-    return () => clearInterval(t);
-  }, [load]);
 
   useEffect(() => {
     if (!open) return;
@@ -503,7 +503,7 @@ function NotificationBell() {
   const markAll = async () => {
     await fetch("/api/user/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {});
     setItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
-    setUnread(0);
+    setUnread(() => 0);
   };
 
   return (

@@ -24,7 +24,7 @@ export default async function AdminLoginPage({
   }
 
   return (
-    <main className="min-h-screen hero-sky flex items-center justify-center px-4 py-16">
+    <main id="main" tabIndex={-1} className="min-h-screen hero-sky outline-none flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-[color:var(--color-surface)] shadow-[var(--shadow-elevated)]">

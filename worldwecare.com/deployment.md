@@ -59,6 +59,7 @@ Don't set `DEV_CORS_ORIGINS` on the live server.
    npm run db:seed-geo                     # countries for pickers
    npm run db:seed-payment-emails
    npm run db:seed-digest-email
+   npm run db:seed-member-emails           # event cancelled/reminder, payouts, account deleted, email changed
    npm run db:seed-event-categories        # members can't submit without these
    npm run db:seed-petition-categories
    npm run db:seed-campaign-categories
@@ -195,6 +196,12 @@ Things a deploy can't fix yet. Remove each line once it's fixed in the code.
 ## 7. One-off steps by release
 
 Newest first. Do each block once, on the first deploy that includes it.
+
+### Release with member emails, Saved places, safer RSVPs, Help page and data download
+Also in this release, nothing to set up: a Help page at `/help` (crisis lines; open to everyone, even before they confirm their email), "Download your data" in Settings (`/api/user/settings/export`, limited to 5 downloads an hour per member), stronger grey text on the website, and a sign-up tick that now also confirms the member is 18 or older.
+1. `npm run db:seed-member-emails` adds three email templates: "Important notice" (an event you're going to is cancelled or is tomorrow, a payout sent or turned down), "Account deleted" and "Email address changed" (sent to the old address). Existing templates aren't touched. Without this step those emails fail quietly; everything else works.
+2. Admin panel → Email templates: read the three new ones and adjust the wording if you like.
+3. Translations → Settings → "Check the code", then "Update the list".
 
 ### Release with the start-up checks and health check, 5 Dec 2026
 1. **Before restarting,** check `.env` against [section 1](#environment-file-env-beside-packagejson): every secret at least 32 characters, member and admin secrets different, `APP_URL` starting `https://`. Otherwise the new version won't start. If you have to change `USER_SESSION_SECRET`, read the warning under the table first.

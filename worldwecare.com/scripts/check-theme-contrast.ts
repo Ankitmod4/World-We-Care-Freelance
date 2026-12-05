@@ -16,10 +16,9 @@
  * Run it after touching any colour, or `applyTone`. `npm run theme:check`.
  *
  * The thresholds are not all 4.5. Body text is 4.5 because that is
- * what AA asks for. Placeholder-weight text (`textSubtle`) is 3.0,
- * because AA exempts text that is decorative or duplicated elsewhere,
- * and holding it to 4.5 would collapse it into `textMuted` and lose
- * the third step entirely. Button labels are 3.0 against their fill
+ * what AA asks for, and that includes `textSubtle`: it was once held
+ * to 3.0 as "placeholder weight", but it carries real words (dates,
+ * counts, small captions), so it reads at 4.5 like the rest. Button labels are 3.0 against their fill
  * for the same reason large/bold text is: they are 13px semibold on a
  * solid block, and 4.5 there forces every brand into near-black.
  * Borders are checked for VISIBILITY (1.18), not readability — a
@@ -75,7 +74,7 @@ function checkPalette(t: ThemeTokens, mode: "light" | "dark", label: string): vo
   for (const ground of ["surface", "surfaceMuted", "ground"] as const) {
     need(at(`text on ${ground}`), t.text, t[ground], 4.5);
     need(at(`textMuted on ${ground}`), t.textMuted, t[ground], 4.5);
-    need(at(`textSubtle on ${ground}`), t.textSubtle, t[ground], 3.0);
+    need(at(`textSubtle on ${ground}`), t.textSubtle, t[ground], 4.5);
   }
 
   // Button labels. The label travels with the fill and must clear both

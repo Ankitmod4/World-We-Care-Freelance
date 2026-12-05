@@ -185,6 +185,7 @@ export function ReportsClient() {
         <div className="md:ml-auto flex items-center gap-2">
           <label className="text-[12px] text-[color:var(--color-text-subtle)]">Reason</label>
           <select
+            aria-label="Reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             className="h-9 pl-3 pr-9 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[13px] appearance-none focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"

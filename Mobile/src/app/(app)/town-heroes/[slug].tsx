@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { env } from "@/config/env";
 import { Cover, longDate } from "@/features/content";
 import { ReportButton } from "@/features/feed/components/ReportButton";
+import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { CategoryTag, HeartButton, useCategoryColor, useHero } from "@/features/heroes";
 import { editHref } from "@/features/submissions";
 import { isApiError } from "@/lib/api";
@@ -11,6 +12,8 @@ import { getT, useT } from "@/lib/i18n";
 import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
 import { AppText, Button, Card, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
+
+const HERO_FIELDS = ["heroName", "town", "summary", "body"] as const;
 
 type HeroDetail = PM.TownHeroDetailResponse["hero"];
 
@@ -30,6 +33,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
   const a = useArea("heroes");
   const c = useCategoryColor(h.category);
   const approved = h.status === "APPROVED";
+  const tr = useTranslatedFields("townHero", h.id, HERO_FIELDS);
   const editButton = (
     <View style={{ flexDirection: "row" }}>
       <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push(editHref("hero", h.id))} />
@@ -82,12 +86,12 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
         ) : null}
         <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.xxs }}>
           <AppText variant="hero" style={{ color: colors.onHero }} accessibilityRole="header">
-            {h.heroName}
+            {tr.pick("heroName", h.heroName)}
           </AppText>
           {h.town ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
               <Icon name="place" size={16} color={colors.onHeroMuted} />
-              <AppText style={{ color: colors.onHeroMuted, fontWeight: "600" }}>{h.town}</AppText>
+              <AppText style={{ color: colors.onHeroMuted, fontWeight: "600" }}>{tr.pick("town", h.town)}</AppText>
             </View>
           ) : null}
         </View>
@@ -95,10 +99,11 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
 
       <View style={{ gap: spacing.sm }}>
         <CategoryTag category={h.category} />
+        <TranslateToggle tr={tr} color={a.text} />
         {h.summary ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: c, paddingLeft: spacing.md }}>
             <AppText style={{ fontStyle: "italic" }} tone="muted">
-              {h.summary}
+              {tr.pick("summary", h.summary)}
             </AppText>
           </View>
         ) : null}
@@ -114,7 +119,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
         </AppText>
       </View>
 
-      <Markdown text={h.body} color={a.text} />
+      <Markdown text={tr.pick("body", h.body)} color={a.text} />
 
       {approved ? (
         <Card color={a.color} tinted padding={spacing.lg} style={{ alignItems: "center", gap: spacing.md }}>

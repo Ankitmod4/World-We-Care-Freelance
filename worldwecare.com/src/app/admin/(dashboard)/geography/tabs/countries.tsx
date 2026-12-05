@@ -104,6 +104,7 @@ export function CountriesTab({ onChange }: { onChange: () => void }) {
           <Input placeholder="Search by name, ISO code, or slug…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <select
+          aria-label="Region"
           value={regionFilter}
           onChange={(e) => {
             setRegionFilter(e.target.value);
@@ -117,6 +118,7 @@ export function CountriesTab({ onChange }: { onChange: () => void }) {
           ))}
         </select>
         <select
+          aria-label="Sub-region"
           value={subRegionFilter}
           onChange={(e) => setSubRegionFilter(e.target.value)}
           className="h-11 pl-3 pr-9 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm appearance-none focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"
@@ -127,6 +129,7 @@ export function CountriesTab({ onChange }: { onChange: () => void }) {
           ))}
         </select>
         <select
+          aria-label="Status"
           value={status}
           onChange={(e) => setStatus(e.target.value as typeof status)}
           className="h-11 pl-3 pr-9 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm appearance-none focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"
@@ -349,6 +352,7 @@ function CountryModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FieldRow label="Region">
               <select
+                aria-label="Region"
                 value={regionId}
                 onChange={(e) => {
                   setRegionId(e.target.value);
@@ -365,6 +369,7 @@ function CountryModal({
             </FieldRow>
             <FieldRow label="Sub-region">
               <select
+                aria-label="Sub-region"
                 value={subRegionId}
                 onChange={(e) => setSubRegionId(e.target.value)}
                 required

@@ -491,6 +491,7 @@ function StringEditor({
 
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <textarea
+          aria-label="Translation"
           dir={dir}
           value={value}
           onChange={(e) => setValue(e.target.value)}

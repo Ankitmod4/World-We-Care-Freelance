@@ -10,6 +10,7 @@ import { eventIsPast, zoneLabel } from "@/features/content/components/EventZone"
 import { env } from "@/config/env";
 import { useSession } from "@/features/auth";
 import { ReportButton } from "@/features/feed/components/ReportButton";
+import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { DonateButton } from "@/features/money";
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -38,6 +39,8 @@ import {
   type IconName,
 } from "@/ui";
 import type { Content } from "@/types/api-types";
+
+const EVENT_FIELDS = ["title", "summary", "description"] as const;
 
 /** Essentials row (Design.md §11): tinted icon square, bold value, muted sub-line. */
 function Essential({ icon, value, sub, children }: { icon: IconName; value: string; sub?: string; children?: ReactNode }) {
@@ -122,10 +125,11 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
   const catColor = eventCategoryColor(e.category, a.color);
   const cancelled = e.status === "CANCELLED";
   const past = eventIsPast(e.startsAt, e.endsAt);
+  const tr = useTranslatedFields("event", e.id, EVENT_FIELDS);
 
-  const send = useCallback(async () => {
+  const send = useCallback(async (going: boolean) => {
     try {
-      const r = await eventsApi.rsvp(e.id);
+      const r = await eventsApi.rsvp(e.id, going);
       return { on: r.going, count: r.rsvpCount };
     } catch (err) {
       // "This event is full" / "Event not found" (cancelled meanwhile): reload so the page shows the real state.
@@ -207,7 +211,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
   return (
     <Page
       area="events"
-      title={e.title}
+      title={tr.pick("title", e.title)}
       subtitle={e.hostNameSnapshot ? t("mobile.events.hostedBy", "Hosted by {name}", { name: e.hostNameSnapshot }) : undefined}
       back
       right={<IconButton icon="share" label={t("mobile.events.shareEvent", "Share this event")} tone="glass" onPress={share} />}
@@ -246,10 +250,12 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
         {rsvp.on ? <StatusPill label={t("mobile.events.youreGoing", "You're going")} color={statusColors.success} /> : null}
       </View>
 
+      <TranslateToggle tr={tr} color={a.text} />
+
       {e.summary ? (
         <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
           <AppText variant="lede" tone="muted">
-            {e.summary}
+            {tr.pick("summary", e.summary)}
           </AppText>
         </View>
       ) : null}
@@ -404,7 +410,7 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       {e.description.trim() ? (
         <View style={{ gap: spacing.md }}>
           <SectionHeader emoji="📝" title={t("mobile.events.about", "About this event")} />
-          <Markdown text={e.description} color={a.text} />
+          <Markdown text={tr.pick("description", e.description)} color={a.text} />
         </View>
       ) : null}
 

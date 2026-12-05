@@ -66,12 +66,23 @@ async function loadConfig(): Promise<EmailConfig> {
 export function renderTemplate(
   input: string,
   vars: Record<string, string | number>,
+  opts: { html?: boolean } = {},
 ): string {
   return input.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, key) => {
     const v = vars[key];
     if (v === undefined || v === null) return `{{${key}}}`;
-    return String(v);
+    return opts.html ? escapeHtml(String(v)) : String(v);
   });
+}
+
+/**
+ * Values are plain text: names, titles, links. Many are written by
+ * members (an event title, a display name), so in the HTML version they
+ * are escaped. Otherwise a title like `<a href=…>` would arrive in
+ * someone's inbox as a working link sent in our name.
+ */
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 export interface SendEmailInput {
@@ -105,7 +116,7 @@ export async function sendEmail(
   }
 
   const subject = renderTemplate(template.subject, input.variables);
-  const html = renderTemplate(template.htmlBody, input.variables);
+  const html = renderTemplate(template.htmlBody, input.variables, { html: true });
   const text = template.textBody
     ? renderTemplate(template.textBody, input.variables)
     : undefined;

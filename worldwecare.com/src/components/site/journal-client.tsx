@@ -141,7 +141,7 @@ export function JournalClient({
             />
           </p>
         )}
-        <textarea
+        <textarea aria-label={t("journal.newLabel", "New journal entry")}
           ref={composer}
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -212,7 +212,7 @@ export function JournalClient({
 
               {editing === e.id ? (
                 <>
-                  <textarea
+                  <textarea aria-label={t("journal.editLabel", "Edit journal entry")}
                     value={editBody}
                     onChange={(ev) => setEditBody(ev.target.value)}
                     rows={5}

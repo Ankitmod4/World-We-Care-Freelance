@@ -7,6 +7,7 @@ import { contentKeys, longDate, petitionsApi, ReactionButton, useOptimisticReact
 import { PetitionProgress, petitionState } from "@/features/content/components/PetitionCard";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
 import { ReportButton } from "@/features/feed/components/ReportButton";
+import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { editHref } from "@/features/submissions";
 import { errorMessage, isApiError } from "@/lib/api";
 import { getT, useT, type TFunction } from "@/lib/i18n";
@@ -34,6 +35,8 @@ import {
   usePageGutter,
 } from "@/ui";
 import type { Content as C } from "@/types/api-types";
+
+const PETITION_FIELDS = ["title", "summary", "body"] as const;
 
 const COMMENT_MAX = 400;
 
@@ -128,6 +131,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
   const p = data.petition;
   const slug = p.slug;
   const state = petitionState(p);
+  const tr = useTranslatedFields("petition", p.id, PETITION_FIELDS);
   const visible = p.status === "APPROVED" || p.status === "CLOSED";
 
   const invalidate = useCallback(() => void qc.invalidateQueries({ queryKey: contentKeys.petitions.all }), [qc]);
@@ -176,7 +180,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         destructive: true,
       })
     ) {
-      sign.mutate({});
+      sign.mutate({ signed: false });
     }
   };
   const closePetition = async () => {
@@ -264,8 +268,9 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
           {p.isMine ? <StatusPill label={t("mobile.petitions.yours", "Yours")} color={a.color} /> : null}
         </View>
         <AppText variant="title" accessibilityRole="header">
-          {p.title}
+          {tr.pick("title", p.title)}
         </AppText>
+        <TranslateToggle tr={tr} color={a.text} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "1F") }}>
           <View style={{ width: 36, height: 36, borderRadius: radius.md, backgroundColor: alpha(a.color, "33"), alignItems: "center", justifyContent: "center" }}>
             <Icon name="account-balance" size={20} color={a.text} />
@@ -280,7 +285,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         {p.summary ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
             <AppText variant="lede" tone="muted">
-              {p.summary}
+              {tr.pick("summary", p.summary)}
             </AppText>
           </View>
         ) : null}
@@ -317,7 +322,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
             <Button title={t("mobile.petitions.withdrawMine", "Withdraw my signature")} icon="undo" variant="ghost" color={colors.textMuted} loading={sign.isPending} onPress={() => void withdraw()} />
           </View>
         ) : p.open ? (
-          <SignPanel petition={p} busy={sign.isPending} onSend={(b) => sign.mutate(b)} />
+          <SignPanel petition={p} busy={sign.isPending} onSend={(b) => sign.mutate({ ...b, signed: true })} />
         ) : visible ? (
           <AppText variant="caption" tone="muted">
             {t("mobile.petitions.notTaking", "This petition isn't taking signatures any more.")}
@@ -346,7 +351,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
 
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="💬" title={t("mobile.petitions.whyItMatters", "Why it matters")} />
-        <Markdown text={p.body} color={a.text} />
+        <Markdown text={tr.pick("body", p.body)} color={a.text} />
       </View>
 
       {visible ? (

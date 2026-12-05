@@ -117,7 +117,11 @@ export function CampaignDetailClient({
       supporting: !c.supporting,
       supporterCount: c.supporterCount + (c.supporting ? -1 : 1),
     }));
-    const res = await fetch(`/api/user/campaigns/${campaign.id}/support`, { method: "POST" }).catch(
+    const res = await fetch(`/api/user/campaigns/${campaign.id}/support`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ supporting: !before.supporting }),
+    }).catch(
       () => null,
     );
     if (!res?.ok) {
