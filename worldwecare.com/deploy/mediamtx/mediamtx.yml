@@ -29,10 +29,13 @@ logDestinations: [stdout]
 
 # ── Control API ──────────────────────────────────────────────────
 # The app calls this to start/stop recording and to disconnect a
-# participant. Bind it to the interface the app reaches, and put TLS
-# in front of it — these credentials are as good as the server.
+# participant. When the app runs on this same machine, keep it on
+# 127.0.0.1 so it is never reachable from the internet (admin panel →
+# Settings → Live streaming → Control API URL http://127.0.0.1:9997).
+# On a separate machine, bind it to the private interface the app
+# reaches and firewall it to the app server only.
 api: yes
-apiAddress: :9997
+apiAddress: 127.0.0.1:9997
 apiAllowOrigins: []
 
 # ── HLS, what a broadcast audience watches ───────────────────────
@@ -41,17 +44,19 @@ apiAllowOrigins: []
 # while HLS is a file any proxy or CDN can hand to a thousand people.
 # The cost is a few seconds of latency, which nobody watching a talk
 # notices — one-to-one sessions stay on WebRTC, where they would.
+# nginx (deploy/mediamtx/nginx-stream.conf) is the public door for HLS,
+# WHIP and playback, so those listen on 127.0.0.1 only.
 hls: yes
-hlsAddress: :8888
+hlsAddress: 127.0.0.1:8888
 hlsVariant: lowLatency
 hlsAlwaysRemux: yes          # produce HLS from the first frame, not the first viewer
 hlsSegmentCount: 7
 hlsSegmentDuration: 1s
-hlsAllowOrigins: ["https://worldwecare.com"]
+hlsAllowOrigins: ["https://worldwecare.com", "https://www.worldwecare.com"]
 
 # ── Playback, for watching a recording back ──────────────────────
 playback: yes
-playbackAddress: :9996
+playbackAddress: 127.0.0.1:9996
 
 # ── WebRTC ───────────────────────────────────────────────────────
 # 8889 is the WHIP/WHEP signalling port; 8189/udp carries the media.
@@ -59,7 +64,7 @@ playbackAddress: :9996
 # show two black rectangles, and never explain why.
 # Only publishers use WebRTC; the audience is on HLS.
 webrtc: yes
-webrtcAddress: :8889
+webrtcAddress: 127.0.0.1:8889
 # Every origin that may reach WHIP from a browser. A list, and the
 # key is PLURAL — MediaMTX refuses to start on an unknown field, so a
 # singular `webrtcAllowOrigin` here is a server that never comes up.
@@ -71,12 +76,16 @@ webrtcAddress: :8889
 #
 # Add http://localhost:3000 to develop against this server, and take
 # it out again before the host carries anything real.
-webrtcAllowOrigins: ["https://worldwecare.com"]
+webrtcAllowOrigins: ["https://worldwecare.com", "https://www.worldwecare.com"]
+# The video itself, straight from the broadcaster (not through nginx).
+# Open 8189 for BOTH udp and tcp in the firewall: TCP is the fallback
+# for phone and office networks that block UDP.
 webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
 webrtcIPsFromInterfaces: yes
 # On a cloud host behind NAT, the interface addresses are private and
 # useless to a browser. Put the PUBLIC address here or nothing will
-# ever connect from outside.
+# ever connect from outside, e.g. webrtcAdditionalHosts: ["203.0.113.10"]
 webrtcAdditionalHosts: []
 webrtcICEServers2:
   - url: stun:stun.l.google.com:19302
@@ -91,6 +100,10 @@ srt: no
 
 # ── Authentication ───────────────────────────────────────────────
 authMethod: http
+# Called from this machine through the site's own nginx, so the app sees
+# this server's public IP as the caller. Put that IP in admin panel →
+# Settings → Live streaming → "Media server IPs" so nobody else can use
+# the hook.
 authHTTPAddress: https://worldwecare.com/api/mediamtx/auth
 # The app never authorises these over the hook — they are the Control
 # API's own business and use the internal user below.
@@ -115,6 +128,10 @@ pathDefaults:
   recordSegmentDuration: 1h
   # Seven days. Long enough to be useful, short enough that a
   # recording nobody asked to keep does not live forever.
+  # The app sets this per stream from Settings → Live streaming →
+  # "Keep recordings for", but only while recording; afterwards this
+  # value applies. Keep the two the same (days × 24h; 0 days in the
+  # admin panel means forever, so use e.g. 87600h here).
   recordDeleteAfter: 168h
 
 paths:

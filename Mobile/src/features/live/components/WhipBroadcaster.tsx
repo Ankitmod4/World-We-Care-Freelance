@@ -28,6 +28,7 @@ import {
   requestAvPermissions,
   stopMedia,
   switchFacing,
+  capHeight,
   type Facing,
   type NativeMediaStream,
   type NativeStreamHandle,
@@ -262,6 +263,7 @@ function NativeStage({ stream, viewers, recording, onLive, overlay, ref }: WhipB
       return;
     }
     try {
+      await capHeight(media, facing, ticket.maxHeight);
       const handle = await publishNative(rtc, ticket.publishUrl, ticket.token, media, onPeerState);
       if (!mounted.current) {
         await handle.close();

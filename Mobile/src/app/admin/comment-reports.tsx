@@ -31,6 +31,8 @@ const KINDS: readonly { value: Kind; label: Msg; emoji: string }[] = [
   { value: "PETITION", label: msg("mobile.admin.commentReports.kindPetition", "Petitions"), emoji: "📜" },
   { value: "CAMPAIGN", label: msg("mobile.admin.commentReports.kindCampaign", "Campaigns"), emoji: "📣" },
   { value: "TOWN_HERO", label: msg("mobile.admin.commentReports.kindHero", "Town heroes"), emoji: "🦸" },
+  { value: "LIVE_STREAM", label: msg("mobile.admin.commentReports.kindLive", "Live streams"), emoji: "📡" },
+  { value: "LIVE_COMMENT", label: msg("mobile.admin.commentReports.kindLiveComment", "Live chat"), emoji: "💬" },
 ];
 
 /** Where "Open" goes: the admin page that manages it, or else its own page. */

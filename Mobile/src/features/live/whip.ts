@@ -150,6 +150,18 @@ export async function publish(url: string, token: string, stream: MediaStream): 
 }
 
 /** Camera + mic (ideal 1280×720, echo cancellation + noise suppression), with readable failures. */
+/** Lower the camera to the server's max height when it is under 720p (no-op otherwise). */
+export async function capHeight(media: MediaStream, maxHeight: number): Promise<void> {
+  const height = Math.min(720, Math.max(240, Math.round(maxHeight) || 720));
+  const track = media.getVideoTracks()[0];
+  if (!track || height >= 720) return;
+  try {
+    await track.applyConstraints({ width: { ideal: Math.round((height * 16) / 9) }, height: { ideal: height, max: height } });
+  } catch {
+    // The server still caps it.
+  }
+}
+
 export async function getLocalMedia(maxHeight = 720): Promise<MediaStream> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
     throw new StreamError(getT()("mobile.live.browserNoCamera", "This browser can't use your camera. Try Chrome, Edge, Firefox or Safari."));

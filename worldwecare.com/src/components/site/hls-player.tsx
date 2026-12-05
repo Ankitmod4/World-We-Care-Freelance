@@ -13,8 +13,10 @@
  *
  *  2. THE LIBRARY LOADS LAZILY. hls.js is ~150KB. Fetching it on
  *     every page that might one day show a video is a cost paid by
- *     people who never watch one, so it is pulled in from a CDN the
- *     first time a non-Safari browser actually needs it.
+ *     people who never watch one, so it is a separate chunk, imported
+ *     the first time a non-Safari browser actually needs it. It is
+ *     bundled, not fetched from a CDN, so watching tells no third
+ *     party who is watching what.
  *
  *  3. THE MANIFEST ARRIVES LATE. A broadcaster clicks "Go live" and
  *     the manifest does not exist for a second or two. Attaching too
@@ -26,7 +28,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "./locale-context";
 
-const HLS_CDN = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
 const RETRY_MS = 3000;
 
 interface HlsInstance {
@@ -49,19 +50,14 @@ function loadHls(): Promise<HlsCtor | null> {
   if (existing) return Promise.resolve(existing);
   if (loader) return loader;
 
-  loader = new Promise<HlsCtor | null>((resolve) => {
-    const script = document.createElement("script");
-    script.src = HLS_CDN;
-    script.async = true;
-    script.onload = () => resolve((window as unknown as { Hls?: HlsCtor }).Hls ?? null);
-    script.onerror = () => {
+  loader = import("hls.js")
+    .then((m) => m.default as unknown as HlsCtor)
+    .catch(() => {
       // Let a later attempt try again rather than caching the failure
       // for the life of the page.
       loader = null;
-      resolve(null);
-    };
-    document.head.appendChild(script);
-  });
+      return null;
+    });
   return loader;
 }
 

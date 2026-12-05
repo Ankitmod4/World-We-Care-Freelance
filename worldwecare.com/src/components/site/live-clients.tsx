@@ -29,6 +29,7 @@ import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
 import { TranslatedContent } from "./translated-content";
 import { DonateButton } from "./donate-button";
+import { ReportLink } from "./report-modal";
 
 /**
  * The height the player and the chat share once they sit side by
@@ -119,16 +120,27 @@ function CategoryBadge({ category }: { category: LiveCategory | StreamCategory }
  */
 export function LiveCategories({
   initial,
+  initialCategory = null,
   signedIn,
   blockedReason,
 }: {
   initial: LiveCategory[];
+  /** From `?category=` (category links redirect here with it). */
+  initialCategory?: string | null;
   signedIn: boolean;
   blockedReason: string | null;
 }) {
   const t = useT();
+  const router = useRouter();
   const [categories, setCategories] = useState<LiveCategory[]>(initial);
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActiveState] = useState<string | null>(
+    initialCategory && initial.some((c) => c.slug === initialCategory) ? initialCategory : null,
+  );
+  // Keep the address in step, so a category can be shared and Back works.
+  const setActive = (slug: string | null) => {
+    setActiveState(slug);
+    router.replace(slug ? `/live?category=${encodeURIComponent(slug)}` : "/live", { scroll: false });
+  };
   const [streams, setStreams] = useState<StreamCard[] | null>(null);
 
   const load = useCallback(async () => {
@@ -197,7 +209,14 @@ export function LiveCategories({
         }
         actions={
           signedIn ? (
-            blockedReason ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                href="/live/mine"
+                className="inline-flex h-10 shrink-0 items-center rounded-full border border-[color:var(--color-border)] px-4 text-[13.5px] font-medium text-[color:var(--color-text-muted)] transition-colors hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-brand)]"
+              >
+                {t("live.myStreams", "My streams")}
+              </Link>
+            {blockedReason ? (
               <span className="inline-flex h-10 shrink-0 cursor-not-allowed items-center rounded-full bg-[color:var(--color-surface-muted)] px-4 text-[13.5px] font-semibold text-[color:var(--color-text-subtle)]">
                 {t("live.goLive", "Go live")}
               </span>
@@ -208,7 +227,8 @@ export function LiveCategories({
               >
                 {t("live.goLive", "Go live")}
               </Link>
-            )
+            )}
+            </div>
           ) : null
         }
       />
@@ -699,6 +719,25 @@ export function LiveWatch({
             </p>
           )}
 
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            {stream.category && (
+              <Link href={`/live?category=${encodeURIComponent(stream.category.slug)}`} className="inline-flex">
+                <CategoryBadge category={stream.category} />
+              </Link>
+            )}
+            <ShareButton title={stream.title} />
+            {signedIn && !stream.isMine && (
+              <ReportLink
+                what="stream"
+                endpoint="/api/user/reports"
+                extra={{ kind: "LIVE_STREAM", id: stream.id }}
+                author={stream.ownerName}
+                text={stream.title}
+                className="inline-flex min-h-9 items-center text-[12.5px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)]"
+              />
+            )}
+          </div>
+
           {stream.isMine && stream.status !== "ENDED" && (
             <div className="mt-4">
               <Button size="sm" onClick={() => router.push(`/live/${slug}/broadcast`)}>
@@ -708,6 +747,8 @@ export function LiveWatch({
           )}
         </div>
       </div>
+
+      {stream.status === "ENDED" && signedIn && <Recordings slug={slug} />}
 
       <p className="text-[12px] text-[color:var(--color-text-subtle)]">
         {t(
@@ -721,6 +762,128 @@ export function LiveWatch({
           },
         )}
       </p>
+    </>
+  );
+}
+
+/** Share sheet where the browser has one, otherwise copy the link. */
+function ShareButton({ title }: { title: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = window.location.href.split("?")[0]!;
+    if (navigator.share) {
+      await navigator.share({ title, url }).catch(() => undefined);
+      return;
+    }
+    await navigator.clipboard?.writeText(url).catch(() => undefined);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void share()}
+      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[color:var(--color-border)] px-3.5 text-[13px] font-medium text-[color:var(--color-text-muted)] transition-colors hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-brand)]"
+    >
+      {copied ? t("live.linkCopied", "Link copied") : t("live.share", "Share")}
+    </button>
+  );
+}
+
+interface RecordingPart {
+  start: string;
+  durationSec: number;
+  url: string;
+}
+
+/**
+ * The recording of an ended broadcast, when one was kept. Signed-in only:
+ * the links are signed per member (see listStreamRecordings).
+ */
+function Recordings({ slug }: { slug: string }) {
+  const t = useT();
+  const [data, setData] = useState<{ available: boolean; reason: string | null; recordings: RecordingPart[] } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void fetch(`/api/user/live/${slug}/recordings`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive) setData(d); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [slug]);
+
+  // Nothing was recorded: say nothing, the "Ended" badge already explains the empty player.
+  if (!data || !data.recordings.length) return null;
+  const minutes = (s: number) => Math.max(1, Math.round(s / 60));
+  return (
+    <section className="mt-4 overflow-hidden rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-4 shadow-card sm:p-5">
+      <h2 className="text-[15px] font-semibold">{t("live.recordingTitle", "Watch the recording")}</h2>
+      <div className="mt-3 space-y-4">
+        {data.recordings.map((r, i) => (
+          <div key={r.start}>
+            {data.recordings.length > 1 && (
+              <p className="mb-1.5 text-[12.5px] text-[color:var(--color-text-muted)]">
+                {t("live.recordingPart", "Part {n} · {minutes} min", { n: i + 1, minutes: minutes(r.durationSec) })}
+              </p>
+            )}
+            <video controls preload="metadata" playsInline src={r.url} className="aspect-video w-full rounded-[12px] bg-black" />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── your own broadcasts ─────────────────────────────────────── */
+
+/** /live/mine — every stream you've set up, newest first, past ones included. */
+export function MyStreams() {
+  const t = useT();
+  const [mine, setMine] = useState<StreamCard[] | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/user/live/mine", { cache: "no-store" }).catch(() => null);
+    const d = res?.ok ? ((await res.json()) as { streams?: StreamCard[] }) : null;
+    setMine(d?.streams ?? []);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <>
+      <PageHeading
+        title={t("live.myStreams", "My streams")}
+        intro={t("live.myStreamsIntro", "Everything you've broadcast, and anything still set up. Ended streams keep their chat and any recording.")}
+        actions={
+          <Link
+            href="/live/new"
+            className="inline-flex h-10 shrink-0 items-center rounded-full bg-[color:var(--color-brand)] px-4 text-[13.5px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]"
+          >
+            {t("live.goLive", "Go live")}
+          </Link>
+        }
+      />
+      {mine === null ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="aspect-video animate-pulse rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface-muted)]" />
+          ))}
+        </div>
+      ) : mine.length === 0 ? (
+        <div className="rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-10 text-center shadow-card">
+          <p className="text-[15px] font-medium">{t("live.noStreamsYet", "You haven't gone live yet")}</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-[color:var(--color-text-muted)]">
+            {t("live.noStreamsYetBlurb", "When you do, your broadcasts show up here.")}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {mine.map((s) => (
+            <LiveCard key={s.id} stream={s} onChanged={() => void load()} />
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -892,7 +1055,7 @@ export function NewStream({ defaultVisibility }: { defaultVisibility: "PUBLIC" |
               checked={visibility === "UNLISTED"}
               onSelect={() => setVisibility("UNLISTED")}
               label={t("live.linkOnly", "Only people I send the link to")}
-              hint="Not listed anywhere. The link is unguessable, but anyone who has it can watch — treat it as shareable, not private."
+              hint={t("live.linkOnlyHint", "Not listed anywhere. The link is unguessable, but anyone who has it can watch — treat it as shareable, not private.")}
             />
           </div>
         </fieldset>

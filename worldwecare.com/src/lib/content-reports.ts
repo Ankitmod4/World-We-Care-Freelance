@@ -1,6 +1,7 @@
 /**
  * Reporting things that aren't comments: a member, a direct message, a
- * gratitude post, an event, a petition, a campaign or a town hero.
+ * gratitude post, an event, a petition, a campaign, a town hero, a live
+ * stream or a comment in a live stream's chat.
  *
  * Same table, same one-open-report rule and same admin queue as comment
  * reports (lib/comment-reports). The difference is that a COPY of what was
@@ -19,6 +20,8 @@ export const REPORTABLE = [
   "PETITION",
   "CAMPAIGN",
   "TOWN_HERO",
+  "LIVE_STREAM",
+  "LIVE_COMMENT",
 ] as const satisfies readonly ContentCommentKind[];
 export type ReportableKind = (typeof REPORTABLE)[number];
 
@@ -91,6 +94,18 @@ async function find(kind: ReportableKind, id: string, reporterId: string): Promi
     case "TOWN_HERO": {
       const h = await prisma.townHero.findFirst({ where: { id, status: "APPROVED" } });
       return h && { userId: h.nominatedByUserId, name: h.nominatorSnapshot ?? "A member", text: text(h.heroName, h.summary, h.body), url: `/town-heroes/${h.slug}` };
+    }
+    case "LIVE_STREAM": {
+      // Ended ones too: the chat and any recording are still there to see.
+      const s = await prisma.liveStream.findUnique({ where: { id } });
+      return s && { userId: s.ownerUserId, name: s.ownerNameSnapshot, text: text(s.title, s.summary), url: `/live/${s.slug}` };
+    }
+    case "LIVE_COMMENT": {
+      const c = await prisma.liveComment.findFirst({
+        where: { id, removedAt: null },
+        include: { stream: { select: { slug: true, title: true } } },
+      });
+      return c && { userId: c.authorUserId, name: c.authorNameSnapshot, text: `${c.body}\n\n(In the chat of "${c.stream.title}")`, url: `/live/${c.stream.slug}` };
     }
   }
 }

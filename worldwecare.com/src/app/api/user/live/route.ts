@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       title: String(b.title ?? ""),
       categoryId: String(b.categoryId ?? ""),
       summary: typeof b.summary === "string" ? b.summary : null,
-      visibility: b.visibility === "UNLISTED" ? "UNLISTED" : undefined,
+      visibility: b.visibility === "UNLISTED" || b.visibility === "PUBLIC" ? b.visibility : undefined,
     });
     return NextResponse.json({ ok: true, stream }, { status: 201 });
   } catch (err) {

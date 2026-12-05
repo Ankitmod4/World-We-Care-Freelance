@@ -79,6 +79,7 @@ export async function POST(
     const messages: Record<string, string> = {
       EMPTY: "Say something first.",
       TOO_LONG: `Keep it under ${MAX_BODY} characters.`,
+      NOT_STARTED: "The chat opens when the broadcast starts.",
       NOT_LIVE: "This broadcast has ended.",
       RATE_LIMITED: "You're sending messages very quickly. Wait a moment.",
     };

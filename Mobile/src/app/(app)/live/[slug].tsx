@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { ReportButton } from "@/features/feed/components/ReportButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { env } from "@/config/env";
 import { isApiError } from "@/lib/api";
@@ -214,6 +215,7 @@ export default function WatchStreamScreen() {
           {s.summary}
         </AppText>
       ) : null}
+      {!s.isMine ? <ReportButton kind="LIVE_STREAM" id={s.id} /> : null}
     </View>
   );
 

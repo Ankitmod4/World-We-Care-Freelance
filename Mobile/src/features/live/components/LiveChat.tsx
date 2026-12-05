@@ -2,7 +2,8 @@
  * Live chat panel: comments oldest → newest (auto-scrolls to the newest),
  * composer with a 500-character limit, remove for the author and the
  * broadcaster (`canRemove`). Removals by others reach open chats within
- * a few seconds (SSE `removed` / polling `removedSince`).
+ * a few seconds (SSE `removed` / polling `removedSince`). Anyone else's
+ * comment can be reported with a long-press (to the team's report queue).
  */
 import { memo, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
@@ -12,24 +13,27 @@ import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Emoji, ErrorView, Icon, LoadingView, PullRefresh } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
+import { ReportSheet } from "@/features/feed";
+import { sendReport } from "@/features/feed/components/ReportButton";
 import { LIVE_COMMENT_MAX } from "../api";
 import type { LiveChatItem, useLiveChat } from "../hooks";
 
 type Chat = ReturnType<typeof useLiveChat>;
 
-const ChatRow = memo(function ChatRow({ c, onRemove, ownerUserId }: { c: LiveChatItem; onRemove: (c: LiveChatItem) => void; ownerUserId: string | null }) {
+const ChatRow = memo(function ChatRow({ c, onRemove, onReport, ownerUserId }: { c: LiveChatItem; onRemove: (c: LiveChatItem) => void; onReport?: (c: LiveChatItem) => void; ownerUserId: string | null }) {
   const { colors, spacing, radius } = useTheme();
   const a = useArea("live");
   const t = useT();
   const host = !!c.authorUserId && c.authorUserId === ownerUserId;
   const removable = c.canRemove && !c.pending;
+  const reportable = !removable && !c.isMine && !c.pending && !!onReport;
   return (
     <Pressable
-      onLongPress={removable ? () => onRemove(c) : undefined}
-      disabled={!removable}
+      onLongPress={removable ? () => onRemove(c) : reportable ? () => onReport?.(c) : undefined}
+      disabled={!removable && !reportable}
       accessibilityRole="text"
       accessibilityLabel={host ? t("mobile.live.chatRowHostA11y", "{name}, host: {body}", { name: c.authorName, body: c.body }) : t("mobile.live.chatRowA11y", "{name}: {body}", { name: c.authorName, body: c.body })}
-      accessibilityHint={removable ? t("mobile.live.longPressRemove", "Long-press to remove") : undefined}
+      accessibilityHint={removable ? t("mobile.live.longPressRemove", "Long-press to remove") : reportable ? t("mobile.live.longPressReport", "Long-press to report") : undefined}
       style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", paddingVertical: spacing.xs + spacing.xxs, opacity: c.pending ? 0.6 : 1 }}
     >
       <Avatar uri={c.authorAvatar} name={c.authorName} size={28} ringColor={host ? a.strong : undefined} />
@@ -73,6 +77,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
   const list = useRef<FlatList<LiveChatItem>>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [reporting, setReporting] = useState<LiveChatItem | null>(null);
   const count = chat.items.length;
 
   useEffect(() => {
@@ -128,7 +133,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
         ref={list}
         data={chat.items}
         keyExtractor={(c) => c.id}
-        renderItem={({ item }) => <ChatRow c={item} onRemove={(c) => void remove(c)} ownerUserId={stream.ownerUserId} />}
+        renderItem={({ item }) => <ChatRow c={item} onRemove={(c) => void remove(c)} onReport={setReporting} ownerUserId={stream.ownerUserId} />}
         contentContainerStyle={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
@@ -200,6 +205,12 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
           </AppText>
         </View>
       ) : null}
+      <ReportSheet
+        visible={!!reporting}
+        title={t("mobile.live.reportComment", "Report this comment")}
+        onClose={() => setReporting(null)}
+        onSubmit={(b) => sendReport("LIVE_COMMENT", reporting?.id ?? "", b)}
+      />
     </View>
   );
 }

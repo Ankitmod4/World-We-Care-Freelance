@@ -52,6 +52,8 @@ export default async function BroadcastPage({
         title={stream.title}
         visibility={stream.visibility}
         shareUrl={`${origin}/live/${stream.slug}`}
+        initialStatus={stream.status === "LIVE" ? "LIVE" : "IDLE"}
+        initialRecordingEnabled={stream.recordingEnabled}
       />
     </SiteShell>
   );

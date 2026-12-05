@@ -82,8 +82,16 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/messages") return "/messages";
   const dm = p.match(/^\/messages\/([^/]+)$/);
   if (dm?.[1]) return `/messages/${dm[1]}`;
-  if (p === "/live") return "/live";
+  if (p === "/live") {
+    const category = new URLSearchParams(search).get("category");
+    return category ? ({ pathname: "/live", params: { category } } as Href) : "/live";
+  }
   if (p === "/live/new") return "/live/new";
+  if (p === "/live/mine") return "/live/mine";
+  // Before the slug match below, which would read "category" as a stream.
+  if (p === "/live/category") return "/live";
+  const liveCat = p.match(/^\/live\/category\/([^/]+)$/);
+  if (liveCat?.[1]) return { pathname: "/live", params: { category: decodeURIComponent(liveCat[1]) } } as Href;
   const broadcast = p.match(/^\/live\/([^/]+)\/broadcast$/);
   if (broadcast?.[1]) return `/live/studio/${broadcast[1]}`;
   const live = p.match(/^\/live\/([^/]+)$/);
@@ -121,7 +129,6 @@ export function appRouteFor(path: string): Href | null {
   // Category pages → the list screen with that category preselected.
   const cat = p.match(/^\/(articles|events|petitions|campaigns|town-heroes|gratitude|places)\/category\/([^/]+)$/);
   if (cat?.[1] && cat[2]) return { pathname: `/${cat[1]}`, params: { category: decodeURIComponent(cat[2]) } } as Href;
-  if (p === "/live/category" || /^\/live\/category\/[^/]+$/.test(p)) return "/live";
   if (p === "/donate" || p === "/donate/thanks" || p === "/donate/cancelled") return "/money";
   if (p === "/" || p === "/feed") return "/";
   return null;

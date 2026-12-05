@@ -22,6 +22,7 @@ import { Img } from "@/components/ui/img";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
 import { TranslatedContent } from "./translated-content";
+import { ReportLink } from "./report-modal";
 
 export interface LiveCommentDTO {
   id: string;
@@ -251,6 +252,17 @@ export function LiveChat({
                 >
                   {t("payouts.remove", "Remove")}
                 </button>
+              )}
+              {/* The broadcaster can remove a comment outright; everyone else reports it to the team. */}
+              {signedIn && !c.isMine && !c.canRemove && (
+                <ReportLink
+                  what="comment"
+                  endpoint="/api/user/reports"
+                  extra={{ kind: "LIVE_COMMENT", id: c.id }}
+                  author={c.authorName}
+                  text={c.body}
+                  className="shrink-0 self-start rounded px-1 text-[11.5px] text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-danger)] sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                />
               )}
             </article>
           ))

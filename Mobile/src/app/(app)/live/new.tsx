@@ -3,7 +3,7 @@
  * camera starts in the studio. If the member can't stream, the server's
  * reason (blockedReason from /live/mine) is shown instead of the form.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +33,12 @@ export default function GoLiveScreen() {
   const [summary, setSummary] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [visibility, setVisibility] = useState<L.LiveVisibility>("PUBLIC");
+  // Start from the admin's default once it arrives, unless the member already chose.
+  const [visibilityTouched, setVisibilityTouched] = useState(false);
+  const defaultVisibility = mine.data?.defaultVisibility;
+  useEffect(() => {
+    if (defaultVisibility && !visibilityTouched) setVisibility(defaultVisibility);
+  }, [defaultVisibility, visibilityTouched]);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const trimmed = title.trim();
@@ -169,7 +175,10 @@ export default function GoLiveScreen() {
         <SegmentedControl
           options={VISIBILITY.map((o) => ({ value: o.value, label: t.msg(o.label) }))}
           value={visibility}
-          onChange={setVisibility}
+          onChange={(v) => {
+            setVisibilityTouched(true);
+            setVisibility(v);
+          }}
           color={a.strong}
           accessibilityLabel={t("mobile.live.visibility", "Visibility")}
         />

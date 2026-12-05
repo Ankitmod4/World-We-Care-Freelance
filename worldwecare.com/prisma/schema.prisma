@@ -575,6 +575,8 @@ enum ContentCommentKind {
   PETITION
   CAMPAIGN
   TOWN_HERO
+  LIVE_STREAM
+  LIVE_COMMENT
 }
 
 /// A member's report on an article, library-clip or gratitude comment.

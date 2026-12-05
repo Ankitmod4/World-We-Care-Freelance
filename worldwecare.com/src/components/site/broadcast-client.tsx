@@ -56,11 +56,17 @@ export function BroadcastClient({
   title,
   visibility,
   shareUrl,
+  initialStatus = "IDLE",
+  initialRecordingEnabled = false,
 }: {
   slug: string;
   title: string;
   visibility: "PUBLIC" | "UNLISTED";
   shareUrl: string;
+  /** LIVE when the page was reloaded (or reopened) mid-broadcast: the stream is on air but nothing is sending. */
+  initialStatus?: "IDLE" | "LIVE";
+  /** Whether a recording was asked for, so the Record switch starts in the right place. */
+  initialRecordingEnabled?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -74,6 +80,11 @@ export function BroadcastClient({
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [recording, setRecording] = useState(false);
+  // What the Record switch shows: the wish, which takes effect when video arrives.
+  const [recordWanted, setRecordWanted] = useState(initialRecordingEnabled);
+  // On air without this page sending (reloaded, or the connection dropped): the button says Reconnect.
+  const [onAir, setOnAir] = useState(initialStatus === "LIVE");
+  const [endedNote, setEndedNote] = useState<string | null>(null);
   const [viewers, setViewers] = useState(0);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -121,14 +132,47 @@ export function BroadcastClient({
     const tick = () =>
       void fetch(`/api/user/live/${slug}/viewers`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { viewers?: number } | null) => {
+        .then((d: { viewers?: number; live?: boolean } | null) => {
           if (typeof d?.viewers === "number") setViewers(d.viewers);
+          // Ended without us: the time limit, a moderator, or another window.
+          if (d?.live === false) {
+            void teardown();
+            setOnAir(false);
+            setPhase("ended");
+            setEndedNote(t("broadcast.endedElsewhere", "This broadcast has ended. It may have reached its time limit, or been ended by a moderator or from another window."));
+          }
         })
         .catch(() => undefined);
     tick();
     const timer = setInterval(tick, 10_000);
     return () => clearInterval(timer);
-  }, [phase, slug]);
+  }, [phase, slug, teardown, t]);
+
+  /* ── a dropped connection ──────────────────────────────────── */
+
+  // Watch the WebRTC link while live. "failed" is final; "disconnected"
+  // often recovers on its own, so give it 8 seconds before calling it.
+  useEffect(() => {
+    const pc = handleRef.current?.pc;
+    if (phase !== "live" || !pc) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const lost = () => {
+      void handleRef.current?.close().catch(() => undefined);
+      handleRef.current = null;
+      setPhase("preview");
+      setError(t("broadcast.connectionLost", "The connection to the streaming server dropped. Press Reconnect to carry on — the broadcast and its chat are still there."));
+    };
+    const onChange = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (pc.connectionState === "failed") lost();
+      else if (pc.connectionState === "disconnected") timer = setTimeout(lost, 8000);
+    };
+    pc.addEventListener("connectionstatechange", onChange);
+    return () => {
+      pc.removeEventListener("connectionstatechange", onChange);
+      if (timer) clearTimeout(timer);
+    };
+  }, [phase, t]);
 
   /* ── going live ────────────────────────────────────────────── */
 
@@ -151,6 +195,12 @@ export function BroadcastClient({
     const ticketRow = (await res.json()) as Ticket;
     setTicket(ticketRow);
     setRecording(ticketRow.recording);
+    // The site's quality cap (Admin → Live streaming → Maximum height).
+    await Promise.all(
+      stream.getVideoTracks().map((v) =>
+        v.applyConstraints({ height: { ideal: Math.min(720, ticketRow.maxHeight), max: ticketRow.maxHeight } }).catch(() => undefined),
+      ),
+    );
 
     try {
       handleRef.current = await publish(ticketRow.publishUrl, ticketRow.token, stream);
@@ -180,13 +230,36 @@ export function BroadcastClient({
         confirmed.problem ??
           t(
             "broadcast.noVideo",
-            "Your camera connected but the streaming server never received any video. This is usually a blocked UDP port (8189) or a cross-origin rule on the media server.",
+            "Your camera is on, but your video didn't reach the live server. Check your internet connection and try again. If it keeps happening, the live server may be down — please let us know.",
           ),
       );
       setPhase("preview");
       return;
     }
+    setOnAir(true);
     setPhase("live");
+    // Recording waits for video, so a switch flipped in the preview starts now.
+    if (recordWanted && !ticketRow.recording) void setRecordingWanted(true);
+  };
+
+  const setRecordingWanted = async (wanted: boolean) => {
+    setRecordWanted(wanted);
+    const res = await fetch(`/api/user/live/${slug}/recording`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ wanted }),
+    }).catch(() => null);
+    const d = res?.ok ? ((await res.json()) as { recording?: boolean }) : null;
+    if (!d) {
+      setRecordWanted(!wanted);
+      setError(t("broadcast.recordingFailed", "Couldn't change the recording. Try again."));
+      return;
+    }
+    setRecording(!!d.recording);
+    if (wanted && !d.recording && phase === "live") {
+      setRecordWanted(false);
+      setError(t("broadcast.recordingUnavailable", "Recording couldn't start on the streaming server."));
+    }
   };
 
   /**
@@ -221,11 +294,17 @@ export function BroadcastClient({
     )
       return;
     setBusy(true);
-    await fetch(`/api/user/live/${slug}/end`, { method: "POST" }).catch(() => undefined);
+    const res = await fetch(`/api/user/live/${slug}/end`, { method: "POST" }).catch(() => null);
+    if (!res?.ok) {
+      // Still on air: say so rather than leaving people watching a broadcast we think has ended.
+      setBusy(false);
+      setError(t("broadcast.endFailed", "Couldn't end the broadcast. Check your connection and try again."));
+      return;
+    }
     await teardown();
     setBusy(false);
     setPhase("ended");
-    router.push("/live");
+    router.push(`/live/${slug}`);
   };
 
 
@@ -324,7 +403,7 @@ export function BroadcastClient({
                 {t("nav.live", "Live")}
               </span>
               <span className="rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium tabular-nums text-white backdrop-blur">
-                {viewers} watching
+                {t("live.nWatching", "{n} watching", { n: viewers })}
               </span>
               {recording && (
                 <span className="rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-[#ff8f96] backdrop-blur">
@@ -334,7 +413,11 @@ export function BroadcastClient({
             </>
           ) : (
             <span className="rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-white/85 backdrop-blur">
-              {t("broadcast.previewOnly", "Preview \u2014 nobody can see this yet")}
+              {phase === "ended"
+                ? t("live.ended", "Ended")
+                : onAir
+                  ? t("broadcast.onAirNotSending", "On air \u2014 not sending video")
+                  : t("broadcast.previewOnly", "Preview \u2014 nobody can see this yet")}
             </span>
           )}
         </div>
@@ -401,8 +484,31 @@ export function BroadcastClient({
               {copied ? <CheckIcon /> : <LinkIcon />}
             </CircleButton>
 
+            <CircleButton
+              label={
+                recordWanted
+                  ? t("broadcast.stopRecording", "Stop recording")
+                  : t("broadcast.startRecording", "Record this broadcast")
+              }
+              pressed={recordWanted}
+              onClick={() => void setRecordingWanted(!recordWanted)}
+              disabled={phase === "error" || phase === "starting" || phase === "ended"}
+            >
+              <RecIcon />
+            </CircleButton>
+
             <span className="mx-1 h-6 w-px bg-white/15" aria-hidden />
 
+            {onAir && !liveNow && phase !== "ended" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void endBroadcast()}
+                className="inline-flex h-10 items-center rounded-full border border-white/25 px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60 sm:h-11"
+              >
+                {t("live.end", "End")}
+              </button>
+            )}
             {liveNow ? (
               <button
                 type="button"
@@ -415,7 +521,7 @@ export function BroadcastClient({
             ) : (
               <button
                 type="button"
-                disabled={phase === "error" || phase === "starting"}
+                disabled={phase === "error" || phase === "starting" || phase === "ended"}
                 onClick={() => void goLive()}
                 className="inline-flex h-10 items-center gap-2 rounded-full bg-[color:var(--color-brand)] px-4 text-[13.5px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)] disabled:opacity-60 sm:h-11 sm:px-5 sm:text-[14px]"
               >
@@ -425,7 +531,11 @@ export function BroadcastClient({
                     aria-hidden
                   />
                 )}
-                {phase === "starting" ? t("broadcast.connecting", "Connecting…") : t("live.goLive", "Go live")}
+                {phase === "starting"
+                  ? t("broadcast.connecting", "Connecting…")
+                  : onAir
+                    ? t("broadcast.reconnect", "Reconnect")
+                    : t("live.goLive", "Go live")}
               </button>
             )}
           </div>
@@ -476,6 +586,20 @@ export function BroadcastClient({
               )}
         </p>
 
+        {endedNote && (
+          <p role="status" className="mt-3 max-w-[70ch] rounded-[12px] bg-[color:var(--color-surface-muted)] px-3.5 py-2.5 text-[13px] leading-relaxed">
+            {endedNote}{" "}
+            <a href={`/live/${slug}`} className="font-medium text-[color:var(--color-brand)] hover:underline">
+              {t("broadcast.seeStream", "See the stream page")}
+            </a>
+          </p>
+        )}
+        {onAir && phase === "preview" && !error && (
+          <p className="mt-3 max-w-[70ch] rounded-[12px] border border-[color:var(--color-warning-soft)] bg-[color:var(--color-warning-soft)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[color:var(--color-warning-ink)]">
+            {t("broadcast.resumeNote", "Your broadcast is still on air, but this page isn't sending video. Press Reconnect to carry on, or End to finish.")}
+          </p>
+        )}
+
         {phase === "error" && (
           <button
             type="button"
@@ -490,7 +614,7 @@ export function BroadcastClient({
 
         {/* Signed in by definition — this page redirects to login. */}
         <div className={STAGE_H}>
-          <LiveChat slug={slug} status={liveNow ? "LIVE" : "IDLE"} signedIn />
+          <LiveChat slug={slug} status={phase === "ended" ? "ENDED" : liveNow || onAir ? "LIVE" : "IDLE"} signedIn />
         </div>
       </div>
     </div>
@@ -595,6 +719,15 @@ function LinkIcon() {
     <svg {...ICON}>
       <path d="M10 13.5a3.5 3.5 0 005 0l3-3a3.5 3.5 0 00-5-5l-1 1" />
       <path d="M14 10.5a3.5 3.5 0 00-5 0l-3 3a3.5 3.5 0 005 5l1-1" />
+    </svg>
+  );
+}
+
+function RecIcon() {
+  return (
+    <svg {...ICON}>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3.5" fill="currentColor" />
     </svg>
   );
 }

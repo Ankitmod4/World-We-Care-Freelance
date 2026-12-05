@@ -13,7 +13,7 @@ import { getT, useT } from "@/lib/i18n";
 import { useArea, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 import { confirmGoLive, liveApi, NO_VIDEO_MESSAGE } from "../api";
-import { canSendH264, getLocalMedia, publish, StreamError, type StreamHandle } from "../whip";
+import { canSendH264, capHeight, getLocalMedia, publish, StreamError, type StreamHandle } from "../whip";
 import type { WhipBroadcasterProps } from "./broadcaster-types";
 import { LivePill, MediaPill, RecordingPill, ViewerPill } from "./LiveBadges";
 
@@ -118,6 +118,7 @@ export function WhipBroadcaster({ stream, viewers, recording, onLive, overlay, r
       return;
     }
     try {
+      await capHeight(media, ticket.maxHeight);
       handleRef.current = await publish(ticket.publishUrl, ticket.token, media);
     } catch (err) {
       setError(err instanceof StreamError ? err.message : getT()("mobile.live.serverUnreachableShort", "Couldn't reach the streaming server."));

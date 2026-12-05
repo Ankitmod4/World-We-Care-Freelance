@@ -4,7 +4,7 @@ import { adminKey, liveAdmin, useAdminMutation, useAdminQuery } from "@/features
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { openOnWeb } from "@/lib/utils/web-path";
+import { router } from "expo-router";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AdminRow } from "@/features/admin";
 import { Button, EmptyState, ErrorView, LoadingView, PageList, promptText, SearchField, SegmentedControl, StatusPill } from "@/ui";
@@ -116,7 +116,7 @@ export default function AdminLive() {
           gradient={[a.color, a.deep]}
           actions={
             <>
-              {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveView", "View")} icon="open-in-new" variant="ghost" size="sm" color={a.text} onPress={() => openOnWeb(`/live/${s.slug}`)} /> : null}
+              {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveView", "View")} icon="open-in-new" variant="ghost" size="sm" color={a.text} onPress={() => router.push(`/live/${s.slug}`)} /> : null}
               {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveEndNow", "End now")} icon="stop-circle" variant="danger" size="sm" disabled={end.isPending} onPress={() => void endIt(s)} /> : null}
               {s.ownerUserId ? (
                 s.ownerCanStream ? (

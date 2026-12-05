@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { env } from "@/config/env";
@@ -73,9 +73,22 @@ export default function StudioScreen() {
   const [ticket, setTicket] = useState<L.LiveBroadcastTicket | null>(null);
   const [publishing, setPublishing] = useState(false);
 
+  // Before going live the switch shows the wish (recording starts when video
+  // arrives); once live it shows whether a recording is actually running.
   useEffect(() => {
-    if (s) setRecording(s.recording);
-  }, [s?.recording]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (s) setRecording(s.status === "LIVE" ? s.recording : s.recordingEnabled);
+  }, [s?.recording, s?.recordingEnabled, s?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Leaving while on air, by any route (Android back, iOS swipe, the top
+  // bar), asks to end the broadcast first. Without this the screen closed,
+  // the video stopped, and the stream sat "LIVE" on a black picture until
+  // the server noticed a minute later.
+  const endRef = useRef<(() => Promise<boolean>) | null>(null);
+  const disableGuard = usePreventRemove(publishing && s?.status === "LIVE", ({ repeat }) => {
+    void endRef.current?.().then((ok) => {
+      if (ok) repeat();
+    });
+  });
 
   const refreshAll = () => {
     void q.refetch();
@@ -162,6 +175,7 @@ export default function StudioScreen() {
       toast(errorMessage(err), "error");
       return false;
     }
+    disableGuard();
     await stage.current?.stop();
     setPublishing(false);
     setEnding(false);
@@ -169,6 +183,8 @@ export default function StudioScreen() {
     toast(t("mobile.live.endedThanks", "Broadcast ended. Thank you for sharing"), "success");
     return true;
   };
+
+  endRef.current = endBroadcast;
 
   const leave = async () => {
     if (publishing && s.status === "LIVE") {

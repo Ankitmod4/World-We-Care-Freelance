@@ -22,6 +22,8 @@ const KINDS: Record<ReportKind, string> = {
   PETITION: "Petition",
   CAMPAIGN: "Campaign",
   TOWN_HERO: "Town hero",
+  LIVE_STREAM: "Live stream",
+  LIVE_COMMENT: "Live chat comment",
 };
 
 const STATUSES = ["OPEN", "RESOLVED", "DISMISSED"] as const;

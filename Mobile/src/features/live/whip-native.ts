@@ -96,8 +96,26 @@ export async function requestAvPermissions(rtc: WebRTC): Promise<boolean> {
   }
 }
 
+/** The admin's picture-size limit (Settings → Live streaming → max height), set from the publish ticket. */
+let heightCap: number = TARGET.height;
+
 function videoConstraints(facing: Facing) {
-  return { facingMode: facing, width: { ideal: TARGET.width }, height: { ideal: TARGET.height }, frameRate: { ideal: TARGET.frameRate } };
+  const height = heightCap;
+  return { facingMode: facing, width: { ideal: Math.round((height * 16) / 9) }, height: { ideal: height }, frameRate: { ideal: TARGET.frameRate } };
+}
+
+/** Keep the camera at or under the server's max height (only ever lowers it below 720p). */
+export async function capHeight(media: NativeMediaStream, facing: Facing, maxHeight: number): Promise<void> {
+  const next = Math.min(TARGET.height, Math.max(240, Math.round(maxHeight) || TARGET.height));
+  if (next === heightCap) return;
+  heightCap = next;
+  const track = media.getVideoTracks()[0];
+  if (!track) return;
+  try {
+    await track.applyConstraints(videoConstraints(facing));
+  } catch {
+    // Some cameras refuse a new size mid-stream; the server still caps it.
+  }
 }
 
 /** Camera (front by default, 720p@30 target) + microphone. */

@@ -30,6 +30,7 @@
 
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
+import type { Prisma } from "@prisma/client";
 import {
   disableRecording,
   enableRecording,
@@ -93,6 +94,8 @@ export interface StreamCard {
   viewerPeak: number;
   isMine: boolean;
   recording: boolean;
+  /** The owner asked for a recording (or the site records everything). `recording` is whether one is running. */
+  recordingEnabled: boolean;
   /// Null only for broadcasts created before categories existed —
   /// createStream() has required one ever since.
   category: StreamCategory | null;
@@ -134,6 +137,7 @@ const CARD_SELECT = {
   viewerCount: true,
   viewerPeak: true,
   recordingStartedAt: true,
+  recordingEnabled: true,
   category: { select: { id: true, name: true, slug: true, emoji: true, color: true } },
 } as const;
 
@@ -152,6 +156,7 @@ type CardRow = {
   viewerCount: number;
   viewerPeak: number;
   recordingStartedAt: Date | null;
+  recordingEnabled: boolean;
   category: StreamCategory | null;
 };
 
@@ -172,6 +177,7 @@ function toCard(r: CardRow, viewerId?: string | null): StreamCard {
     viewerPeak: r.viewerPeak,
     isMine: !!viewerId && r.ownerUserId === viewerId,
     recording: !!r.recordingStartedAt,
+    recordingEnabled: r.recordingEnabled,
     category: r.category,
   };
 }
@@ -898,6 +904,19 @@ export function maybeSweepStreams(): void {
   void sweepStreams().catch((err: unknown) => console.warn("[live] sweep failed", err));
 }
 
+/**
+ * The sweep on a timer, started with the server (instrumentation-node.ts).
+ * Page visits alone aren't enough: a broadcaster talking to an audience that
+ * only polls /viewers never triggers maybeSweepStreams, so the time limit
+ * and the stale-stream clean-up would wait for someone to open Live.
+ */
+export function startLiveSweeper(): void {
+  const gl = globalThis as unknown as { __wwcLiveSweeper?: ReturnType<typeof setInterval> };
+  if (gl.__wwcLiveSweeper) return;
+  gl.__wwcLiveSweeper = setInterval(maybeSweepStreams, SWEEP_EVERY_MS);
+  gl.__wwcLiveSweeper.unref();
+}
+
 /* ── recordings (member playback) ────────────────────────────── */
 
 /** How long a signed playback link works. */
@@ -1094,19 +1113,26 @@ export async function listAdminStreams(opts: {
 } = {}): Promise<AdminStreamRow[]> {
   const c = await getMediamtxConfig();
   const q = opts.q?.trim();
-  const rows = await prisma.liveStream.findMany({
-    where: {
-      ...(opts.status ? { status: opts.status } : {}),
-      ...(q
-        ? { OR: [{ title: { contains: q } }, { ownerNameSnapshot: { contains: q } }] }
-        : {}),
-    },
-    // Live first, then most recent: a moderator opens this page to see
-    // what is on air, not what happened last week.
-    orderBy: [{ status: "asc" }, { startedAt: "desc" }, { createdAt: "desc" }],
-    take: Math.min(200, Math.max(1, opts.take ?? 50)),
-    select: { ...CARD_SELECT, countryId: true, createdAt: true, endedBy: true, endReason: true, viewCount: true },
-  });
+  const take = Math.min(200, Math.max(1, opts.take ?? 50));
+  const find = (status: Prisma.LiveStreamWhereInput["status"], n: number) =>
+    prisma.liveStream.findMany({
+      where: {
+        ...(status ? { status } : {}),
+        ...(q ? { OR: [{ title: { contains: q } }, { ownerNameSnapshot: { contains: q } }] } : {}),
+      },
+      orderBy: [{ startedAt: "desc" }, { createdAt: "desc" }],
+      take: n,
+      select: { ...CARD_SELECT, countryId: true, createdAt: true, endedBy: true, endReason: true, viewCount: true },
+    });
+  // Live first, then most recent: a moderator opens this page to see what
+  // is on air, not what happened last week. (Not `orderBy status`: the
+  // enum sorts IDLE before LIVE.)
+  let rows;
+  if (opts.status) rows = await find(opts.status, take);
+  else {
+    const live = await find("LIVE", take);
+    rows = live.length < take ? [...live, ...(await find({ not: "LIVE" }, take - live.length))] : live;
+  }
 
   // One query for the owners' streaming flag rather than one per row.
   const ownerIds = [...new Set(rows.map((r) => r.ownerUserId).filter((v): v is string => !!v))];

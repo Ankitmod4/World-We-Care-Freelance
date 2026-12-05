@@ -21,7 +21,7 @@ The checklist for putting this backend (the Next.js app in `worldwecare.com/`) o
 - MySQL 8.
 - nginx (or another reverse proxy) with HTTPS.
 - ffmpeg and ffprobe, for video uploads. Put them on `PATH`, set `FFMPEG_PATH` and `FFPROBE_PATH`, or install them later from the admin Media tools page.
-- MediaMTX is only needed for live streaming, which isn't launched yet. Its config is in `deploy/mediamtx/`.
+- MediaMTX, for live streaming. Setup is in [Live streaming](#live-streaming-mediamtx) below; its files are in `deploy/mediamtx/`.
 
 ### Environment file (`.env` beside `package.json`)
 Never commit it. Make each secret a different long random value, for example `openssl rand -base64 48`.
@@ -112,6 +112,59 @@ Don't set `DEV_CORS_ORIGINS` on the live server.
 - Event reminders start with the server, so they need no cron job.
 - Videos that were converting when the server stopped start again by themselves after a restart. A conversion that runs far too long (10 minutes, or 8 times the clip's length) is stopped and marked failed.
 - **Health check:** `GET /api/public/health` answers `{"ok":true}` (200) when the site can reach the database, and 503 when it can't. Point an uptime monitor (UptimeRobot, Better Stack, or similar) at `https://<your domain>/api/public/health` so someone hears when the site goes down.
+- Live streams left on air by someone who disappeared are closed by the app itself every few minutes. No cron job needed.
+
+### Live streaming (MediaMTX)
+Members broadcast from the website or the phone app; viewers watch through MediaMTX. It runs beside the app on the same machine. The files are in `deploy/mediamtx/`: `mediamtx.yml`, `mediamtx.service` and `nginx-stream.conf`.
+
+1. **DNS:** add an `A` record for `stream.worldwecare.com` pointing at this server.
+2. **Install MediaMTX:** download the latest `linux_amd64` release from github.com/bluenviron/mediamtx/releases, and put the `mediamtx` file in `/usr/local/bin/`.
+3. **User and folders:**
+   ```
+   useradd --system --no-create-home --shell /usr/sbin/nologin mediamtx
+   mkdir -p /etc/mediamtx /var/lib/mediamtx/recordings
+   cp deploy/mediamtx/mediamtx.yml /etc/mediamtx/
+   chown -R root:mediamtx /etc/mediamtx && chmod 640 /etc/mediamtx/mediamtx.yml
+   chown -R mediamtx:mediamtx /var/lib/mediamtx
+   ```
+4. **Edit `/etc/mediamtx/mediamtx.yml`:**
+   - Replace `pass: CHANGE-ME` with a long random password (`openssl rand -hex 24`). It goes in the admin panel in step 9.
+   - `webrtcAdditionalHosts`: put this server's **public** IP address, e.g. `["203.0.113.10"]`. Needed on cloud servers, where the machine only knows its private address. Without it broadcasts never connect.
+   - If the site's address isn't `https://worldwecare.com`, change `authHTTPAddress`, `hlsAllowOrigins` and `webrtcAllowOrigins` to match.
+   - `recordDeleteAfter`: same number of days as "Keep recordings for" in the admin panel (days × 24, e.g. `720h` for 30 days).
+5. **Start it:**
+   ```
+   cp deploy/mediamtx/mediamtx.service /etc/systemd/system/
+   systemctl daemon-reload && systemctl enable --now mediamtx
+   journalctl -u mediamtx -n 50     # should end with "listener opened" lines and no errors
+   ```
+6. **nginx:** copy `deploy/mediamtx/nginx-stream.conf` to `/etc/nginx/sites-available/stream.worldwecare.com`, link it into `sites-enabled`, then:
+   ```
+   certbot --nginx -d stream.worldwecare.com
+   nginx -t && systemctl reload nginx
+   ```
+7. **Firewall:** open **8189 for both UDP and TCP** (the video itself goes there, not through nginx). 80 and 443 are already open for the site. Keep 8888, 8889, 9996 and 9997 closed: they listen on 127.0.0.1 only and nginx reaches them locally. On a cloud host, open 8189 in the provider's firewall / security group too.
+8. **Check:** `curl -s -o /dev/null -w "%{http_code}\n" https://stream.worldwecare.com/` prints `404` (MediaMTX answering, nothing live yet). A `502` means MediaMTX isn't running.
+9. **Admin panel → Settings → Live streaming:**
+   | Field | Value |
+   |---|---|
+   | Public URL | `https://stream.worldwecare.com` |
+   | Path prefix | `live/` (leave as is; must match the `paths:` entry in `mediamtx.yml`) |
+   | Control API URL | `http://127.0.0.1:9997` |
+   | Control API user | `wwc-api` |
+   | Control API password | the password from step 4 |
+   | Playback URL | `https://stream.worldwecare.com/playback` |
+   | Media server IPs | this server's public IP. MediaMTX asks the app for permission through `https://worldwecare.com`, so that's the address the app sees. |
+   | Maximum length, Streams at once, Maximum height, Default visibility, Require a verified email, Record every broadcast, Keep recordings for | as you like. "Keep recordings for" should match `recordDeleteAfter` (step 4). |
+
+   Press **Test connection**. It must pass before you switch streaming on.
+10. **Admin → Live → Categories:** add at least one category. Members can't create a stream without one.
+11. Switch **Live streaming** on and save.
+12. **Try it:** on the website, Live → Go live → create a stream → allow camera and mic → Go live. Open the stream's page in another browser (or a phone) and check you see and hear it within a few seconds, and that chat works. End the broadcast.
+
+If a broadcast connects but never shows video, it's almost always 8189 blocked or `webrtcAdditionalHosts` missing the public IP. `journalctl -u mediamtx -f` and the app log (`[mediamtx-auth] deny …` lines) show why a stream was refused.
+
+**Phone app:** watching works in every build. **Broadcasting from the phone needs a new app build** (EAS `preview` or `production`), because the camera streaming part is native code that the Expo Go test app doesn't have. Until a new build is out, the app offers to open the broadcaster on the website instead.
 
 ---
 
@@ -139,6 +192,7 @@ Optional before building: `npm test`, `npm run typecheck` and `npm run check:bou
 - An image upload works. Once ffmpeg is set up, a short video upload reaches "Ready".
 - Stripe settings page: "Test connection" passes.
 - `npm run donations:check` lists no stuck donations. It changes nothing.
+- If live streaming is on: Settings → Live streaming → "Test connection" passes.
 - The app log has no new repeated errors.
 
 ---
@@ -174,6 +228,7 @@ Set these once after the first deploy. Owners only, unless noted.
   4. Test with test keys first. Payments made in test mode never count toward real totals or payouts.
 - **Translations:** Google key, which languages are on, and whether the language picker shows.
 - **Storage:** image and video size limits. Add a CDN address here if one is used.
+- **Live streaming:** see [Live streaming (MediaMTX)](#live-streaming-mediamtx), step 9. Leave it off until "Test connection" passes.
 - **Mobile push** has no admin switch. It's on unless a `push.enabled` row set to `false` exists in `platform_settings`.
 
 ---
@@ -188,7 +243,6 @@ Things a deploy can't fix yet. Remove each line once it's fixed in the code.
   VALUES ('general.appUrl', 'general', '"https://worldwecare.com"', NOW())
   ON DUPLICATE KEY UPDATE value = VALUES(value), updatedAt = NOW();
   ```
-- **Live streaming isn't launched.** Leave streaming turned off in settings. MediaMTX's control API (`:9997` in `deploy/mediamtx/mediamtx.yml`) must not be reachable from the internet.
 - **Expired sign-up and reset links are never cleared from the database.** That's harmless, but the table grows.
 
 ---
@@ -196,6 +250,16 @@ Things a deploy can't fix yet. Remove each line once it's fixed in the code.
 ## 7. One-off steps by release
 
 Newest first. Do each block once, on the first deploy that includes it.
+
+### Release with live streaming switched on
+
+1. `npm ci --include=dev` (adds the `hls.js` video player; the site no longer loads it from an outside CDN).
+2. `npm run db:migrate`. Migration `20261206000000_live_reports` lets members report a broadcast or a live chat message.
+3. Set up MediaMTX: every step in [Live streaming (MediaMTX)](#live-streaming-mediamtx). If an older copy of `mediamtx.yml` is already on the server, replace it with the new one (it now listens on 127.0.0.1 behind nginx and accepts video over TCP too), then redo step 4 and `systemctl restart mediamtx`.
+4. Translations: "Check the code" then "Update the list" (section 2, steps 8 and 9). Lots of new Live text on the website and in the app.
+5. New phone app build so members can broadcast from the phone (section 1, Live streaming, last paragraph).
+
+New for members: My streams page (`/live/mine`), category links (`/live?category=…`), share and report buttons on a broadcast, recordings to watch after a broadcast ends, Reconnect if the connection drops, and a record switch while on air. Reports of broadcasts and chat messages arrive in Admin → Reports, where "Remove" takes a broadcast off air or hides the chat message.
 
 ### Release with member emails, Saved places, safer RSVPs, Help page and data download
 Also in this release, nothing to set up: a Help page at `/help` (crisis lines; open to everyone, even before they confirm their email), "Download your data" in Settings (`/api/user/settings/export`, limited to 5 downloads an hour per member), stronger grey text on the website, and a sign-up tick that now also confirms the member is 18 or older.

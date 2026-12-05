@@ -25,7 +25,8 @@ export const dynamic = "force-dynamic";
  * Counts are resolved on the server so the tiles are right on first
  * paint rather than all reading "Nobody live" for a beat.
  */
-export default async function LivePage() {
+export default async function LivePage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { category } = await searchParams;
   const viewer = await getCurrentUser();
   const [categories, blockedReason] = await Promise.all([
     listPublicCategories(),
@@ -39,6 +40,7 @@ export default async function LivePage() {
     <div className="p-4 sm:p-6 lg:p-8">
       <LiveCategories
         initial={categories}
+        initialCategory={typeof category === "string" ? category : null}
         signedIn={!!viewer}
         blockedReason={blockedReason}
       />

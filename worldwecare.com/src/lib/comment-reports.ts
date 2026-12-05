@@ -37,6 +37,7 @@ import { removeMessage } from "./dm";
 import { AUTHOR_DELETED } from "./evidence";
 import { moderateGratitude } from "./gratitude";
 import { deleteMediaByUrls } from "./media";
+import { endStream } from "./live-streams";
 
 export const COMMENT_KINDS: readonly ContentCommentKind[] = [
   "ARTICLE_COMMENT",
@@ -62,12 +63,16 @@ const KIND_LABEL: Record<ReportKind, string> = {
   PETITION: "petition",
   CAMPAIGN: "campaign",
   TOWN_HERO: "town hero",
+  LIVE_STREAM: "live stream",
+  LIVE_COMMENT: "live chat comment",
   CHAT_MESSAGE: "chat message",
 };
 
 /** What "remove" can take down from here. The rest open in their own admin page. */
 const REMOVABLE: readonly ReportKind[] = [
   "ARTICLE_COMMENT", "CLIP_COMMENT", "GRATITUDE_COMMENT", "CHAT_MESSAGE", "MEMBER", "DIRECT_MESSAGE", "GRATITUDE_POST",
+  // "Remove" takes a stream off air (the record and its chat stay) and hides a live chat comment.
+  "LIVE_STREAM", "LIVE_COMMENT",
 ];
 
 const REASON_LABEL: Record<ReportReason, string> = {
@@ -385,12 +390,14 @@ export async function listCommentReports(opts: {
     });
   }
   // Still there to be removed?
-  const [messages, gratitudePosts, members] = await Promise.all([
+  const [messages, gratitudePosts, members, streams, liveComments] = await Promise.all([
     prisma.directMessage.findMany({ where: { id: { in: idsOf("DIRECT_MESSAGE") }, deletedAt: null }, select: { id: true } }),
     prisma.gratitudeEntry.findMany({ where: { id: { in: idsOf("GRATITUDE_POST") }, status: "APPROVED" }, select: { id: true } }),
     prisma.user.findMany({ where: { id: { in: idsOf("MEMBER") } }, select: { id: true } }),
+    prisma.liveStream.findMany({ where: { id: { in: idsOf("LIVE_STREAM") }, status: { not: "ENDED" } }, select: { id: true } }),
+    prisma.liveComment.findMany({ where: { id: { in: idsOf("LIVE_COMMENT") }, removedAt: null }, select: { id: true } }),
   ]);
-  const live = new Set([...messages, ...gratitudePosts, ...members].map((x) => x.id));
+  const live = new Set([...messages, ...gratitudePosts, ...members, ...streams, ...liveComments].map((x) => x.id));
 
   for (const r of rows) {
     const c = chatById.get(r.id)?.message;
@@ -455,6 +462,8 @@ function adminUrlFor(kind: ReportKind, id: string, roomId?: string): string | nu
     case "PETITION": return "/admin/petitions?status=ALL";
     case "TOWN_HERO": return `/admin/town-heroes?id=${id}`;
     case "CHAT_MESSAGE": return roomId ? `/admin/chatrooms/${roomId}` : null;
+    case "LIVE_STREAM":
+    case "LIVE_COMMENT": return "/admin/live";
     default: return null;
   }
 }
@@ -586,6 +595,19 @@ async function removeReported(adminId: string, kind: ContentCommentKind, comment
     await prisma.user.update({ where: { id: commentId }, data: { bio: null, location: null, avatarUrl: null, coverUrl: null } });
     await deleteMediaByUrls([u.avatarUrl, u.coverUrl], { ownerId: commentId });
     return true;
+  }
+  if (kind === "LIVE_STREAM") {
+    const s = await prisma.liveStream.findUnique({ where: { id: commentId }, select: { status: true } });
+    if (!s || s.status === "ENDED") return false;
+    await endStream(commentId, "ADMIN", reason ?? "Taken off air after a report.");
+    return true;
+  }
+  if (kind === "LIVE_COMMENT") {
+    const n = await prisma.liveComment.updateMany({
+      where: { id: commentId, removedAt: null },
+      data: { removedAt: new Date(), removedBy: "ADMIN", removedReason: reason },
+    });
+    return n.count > 0;
   }
   if (kind === "ARTICLE_COMMENT") {
     const c = await prisma.articleComment.findUnique({ where: { id: commentId }, select: { id: true } });

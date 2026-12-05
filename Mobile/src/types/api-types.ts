@@ -228,7 +228,7 @@ export namespace Account {
   // All dates are ISO-8601 strings unless noted (streak startedOn = "YYYY-MM-DD").
 
   /* ── reports ────────────────────────────────────────── */
-  export type ReportableKind = "MEMBER" | "DIRECT_MESSAGE" | "GRATITUDE_POST" | "EVENT" | "PETITION" | "CAMPAIGN" | "TOWN_HERO";
+  export type ReportableKind = "MEMBER" | "DIRECT_MESSAGE" | "GRATITUDE_POST" | "EVENT" | "PETITION" | "CAMPAIGN" | "TOWN_HERO" | "LIVE_STREAM" | "LIVE_COMMENT";
   /** POST /api/user/reports → Feed.FeedReportResponse */
   export interface ReportRequest extends Feed.FeedReportRequest {
     kind: ReportableKind;
@@ -1641,6 +1641,8 @@ export namespace MessagingLive {
     viewerPeak: number;
     isMine: boolean;
     recording: boolean;
+    /** The owner asked for a recording (or the site records everything); `recording` is whether one is running now. */
+    recordingEnabled: boolean;
     category: LiveStreamCategoryRef | null;
   }
 
@@ -1692,6 +1694,8 @@ export namespace MessagingLive {
   export interface LiveMineResponse {
     streams: LiveStreamCard[];
     blockedReason: string | null;
+    /** Admin's default for a new stream (Settings → Live streaming). Pre-selects the visibility picker. */
+    defaultVisibility: LiveVisibility;
   }
 
   export interface LiveWatchResponse {

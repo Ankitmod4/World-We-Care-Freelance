@@ -141,7 +141,7 @@ export async function listComments(opts: {
 
 export type CreateResult =
   | { ok: true; comment: LiveCommentDTO }
-  | { ok: false; error: "EMPTY" | "TOO_LONG" | "NOT_LIVE" | "RATE_LIMITED" };
+  | { ok: false; error: "EMPTY" | "TOO_LONG" | "NOT_STARTED" | "NOT_LIVE" | "RATE_LIMITED" };
 
 export async function createComment(opts: {
   streamId: string;
@@ -153,6 +153,7 @@ export async function createComment(opts: {
   const body = opts.body.trim();
   if (!body) return { ok: false, error: "EMPTY" };
   if (body.length > MAX_BODY) return { ok: false, error: "TOO_LONG" };
+  if (opts.status === "IDLE") return { ok: false, error: "NOT_STARTED" };
   if (opts.status !== "LIVE") return { ok: false, error: "NOT_LIVE" };
 
   const recent = await prisma.liveComment.count({

@@ -22,7 +22,7 @@ export const CONFIRM_DELAY_MS = 1200;
 /** Shown when the confirm loop never sees video and the server gave no `problem`. */
 export const NO_VIDEO_MESSAGE = msg(
   "mobile.live.noVideo",
-  "Your camera connected but the streaming server never received any video. This is usually a blocked UDP port (8189) or a cross-origin rule on the media server.",
+  "Your camera is on, but your video didn't reach the live server. Check your internet connection and try again. If it keeps happening, the live server may be down — please let us know.",
 );
 
 export const liveApi = {
