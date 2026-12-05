@@ -15,7 +15,27 @@ npx expo start                  # press a (Android) or i (iOS)
 
 - On a real phone, `EXPO_PUBLIC_API_URL` must be your computer's LAN IP (e.g. `http://192.168.1.10:3000`), not `localhost`.
 - Checks: `npm run typecheck`, then `npm run doctor`.
-- Builds: `npx eas-cli@latest build --profile development|preview|production` (profiles are in `eas.json`).
+- Builds: `npx eas-cli@latest build --profile development|preview|production` (profiles are in `eas.json`). Before the first store build, see [Store builds](#store-builds).
+
+## Store builds
+
+`preview` and `production` builds read their settings from `eas.json`, not from `.env.local` (which never leaves your computer). `app.config.ts` stops either build with a message if something required is missing.
+
+**Once, before the first build**
+1. `npx eas-cli@latest login`, then `npx eas-cli@latest init`. Copy the project id it prints into `app.json` → `expo.extra.eas.projectId`. Push notifications need it.
+2. Android map: create a Google Maps SDK key restricted to `com.worldwecare.app` and the app's SHA-256 fingerprints, then store it as a secret:
+   `npx eas-cli@latest env:create --name GOOGLE_MAPS_API_KEY --value <key> --visibility secret --environment production --environment preview`
+   Without it the build still works, and places show an "Open in Maps" button instead of a map.
+3. iOS push: `npx eas-cli@latest credentials` → iOS → set up a push key.
+4. On the backend server, set `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` so links open the app (see `../worldwecare.com/deployment.md`).
+
+**Already set in `eas.json`**
+- `EXPO_PUBLIC_API_URL=https://worldwecare.com`
+- `EXPO_PUBLIC_APP_DOMAIN=worldwecare.com`
+
+Change both there if the site moves. Store builds allow https only.
+
+**Test on a development build, not only in Expo Go.** Expo Go can't show remote push, uses its own Maps key on Android, and doesn't open universal links. The `development` profile needs `expo-dev-client`: run `npx expo install expo-dev-client` before the first development build, then start the server with `npx expo start --go` when you want Expo Go instead.
 
 ## Tech stack
 

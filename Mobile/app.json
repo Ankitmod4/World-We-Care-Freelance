@@ -10,8 +10,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.worldwecare.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "World We Care uses your camera when you go live.",
-        "NSMicrophoneUsageDescription": "World We Care uses your microphone when you go live."
+        "NSCameraUsageDescription": "World We Care uses your camera only while you broadcast live.",
+        "NSMicrophoneUsageDescription": "World We Care uses your microphone only while you broadcast live.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -29,6 +30,9 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -49,8 +53,21 @@
           }
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "World We Care opens your photos and videos when you choose one to share, such as a profile picture or a post.",
+          "cameraPermission": "World We Care uses your camera only while you broadcast live.",
+          "microphonePermission": "World We Care uses your microphone only while you broadcast live."
+        }
+      ],
       "expo-web-browser",
       [
         "expo-video",
@@ -59,11 +76,23 @@
           "supportsPictureInPicture": true
         }
       ],
-      "@config-plugins/react-native-webrtc",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "World We Care uses your camera only while you broadcast live.",
+          "microphonePermission": "World We Care uses your microphone only while you broadcast live."
+        }
+      ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "World We Care uses your location to show places and support near you."
+          "locationWhenInUsePermission": "World We Care uses your location to show places and support near you, and to fill in an address for you.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
       [

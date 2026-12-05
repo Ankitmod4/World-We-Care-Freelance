@@ -11,7 +11,7 @@ import { alpha, areas, hitSlopFor, useTheme } from "@/theme";
 import { AppText, Avatar, Emoji, Icon } from "@/ui";
 import { Skeleton } from "@/ui/Motion";
 import type { Account } from "@/types/api-types";
-import { SEARCH_KINDS, useSearch } from "../index";
+import { SEARCH_KINDS, useSearch } from "../search";
 
 /** How many suggestions each kind shows in the panel. The full page shows all. */
 const PER_KIND = 3;

@@ -1,25 +1,55 @@
 /**
  * Dynamic additions on top of app.json (read from env at build time):
+ *  - EXPO_PUBLIC_API_URL      the backend, e.g. "https://worldwecare.com".
  *  - EXPO_PUBLIC_APP_DOMAIN   e.g. "worldwecare.com" → iOS universal links +
  *                             Android app links, so emailed website links
  *                             (/verify, /reset-password, …) open the app.
- *  - EAS_PROJECT_ID           needed for Expo push tokens.
- *  - GOOGLE_MAPS_API_KEY      Android map tiles (react-native-maps).
- * Unset values are simply skipped, so local dev keeps working.
+ *  - EAS_PROJECT_ID           needed for Expo push tokens. Or put it in
+ *                             app.json → expo.extra.eas.projectId.
+ *  - GOOGLE_MAPS_API_KEY      Android map tiles (react-native-maps). Keep it
+ *                             out of git: `eas env:create` with secret
+ *                             visibility.
+ *
+ * The API URL and domain for store builds are in eas.json. Local development
+ * reads .env.local, and unset values are simply skipped there.
+ *
+ * APP_VARIANT comes from the eas.json build profile. For "preview" and
+ * "production" a missing value stops the build here, with a message, rather
+ * than producing an app that quietly talks to localhost.
  */
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const domain = process.env.EXPO_PUBLIC_APP_DOMAIN?.trim();
-  const projectId = process.env.EAS_PROJECT_ID?.trim();
-  const mapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
   const base = config as ExpoConfig;
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  const domain = process.env.EXPO_PUBLIC_APP_DOMAIN?.trim();
+  const projectId = process.env.EAS_PROJECT_ID?.trim() || (base.extra?.eas as { projectId?: string } | undefined)?.projectId;
+  const mapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  const variant = process.env.APP_VARIANT;
+  const release = variant === "preview" || variant === "production";
+
+  if (release) {
+    const missing = [
+      !apiUrl?.startsWith("https://") && "EXPO_PUBLIC_API_URL (an https:// address)",
+      !domain && "EXPO_PUBLIC_APP_DOMAIN",
+      !projectId && "EAS_PROJECT_ID (run `eas init`, then put the id in app.json → expo.extra.eas.projectId)",
+    ].filter(Boolean);
+    if (missing.length) {
+      throw new Error(`A ${variant} build needs: ${missing.join("; ")}. See eas.json and Mobile/README.md.`);
+    }
+    if (!mapsKey) {
+      console.warn(`[app.config] GOOGLE_MAPS_API_KEY is not set: Android shows "Open in Maps" instead of a map.`);
+    }
+  }
 
   return {
     ...base,
     ios: {
       ...base.ios,
       ...(domain ? { associatedDomains: [`applinks:${domain}`, `applinks:www.${domain}`] } : {}),
+      // Store builds talk to https only. Development keeps Expo's default,
+      // which allows http to a computer on the local network.
+      ...(release ? { infoPlist: { ...base.ios?.infoPlist, NSAppTransportSecurity: { NSAllowsArbitraryLoads: false } } } : {}),
     },
     android: {
       ...base.android,
@@ -40,6 +70,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           }
         : {}),
     },
-    extra: { ...base.extra, ...(projectId ? { eas: { projectId } } : {}) },
+    extra: { ...base.extra, ...(projectId ? { eas: { ...(base.extra?.eas as object | undefined), projectId } } : {}) },
   };
 };
