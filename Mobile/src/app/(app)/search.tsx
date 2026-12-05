@@ -1,53 +1,16 @@
 import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { CountryPicker, useCountries } from "@/features/auth";
 import { countryLabel } from "@/features/places/format";
-import { SEARCH_KINDS, useSearch } from "@/features/search";
+import { SEARCH_KINDS, SearchHitRow, useSearch } from "@/features/search";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
-import { appRouteFor, openWebPath } from "@/lib/utils/web-path";
-import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Chip, Emoji, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, SearchField } from "@/ui";
+import { useArea, useTheme } from "@/theme";
+import { AppText, Chip, EmptyState, ErrorView, GroupHeading, LoadingView, PageList, SearchField } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 type Row = { kind: "heading"; label: string; emoji: string; count: number } | { kind: "hit"; hit: Account.AccountSearchHit };
-
-function HitRow({ hit }: { hit: Account.AccountSearchHit }) {
-  const { colors, spacing, radius } = useTheme();
-  const a = useArea("search");
-  const t = useT();
-  const open = () => (hit.kind === "member" ? router.push(`/u/${hit.id}`) : openWebPath(hit.href));
-  const subtitle = hit.onlineLabel ? t("mobile.search.online", "Online") : hit.subtitle;
-
-  return (
-    <Pressable
-      onPress={open}
-      accessibilityRole="button"
-      accessibilityLabel={[hit.title, subtitle].filter(Boolean).join(". ")}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, opacity: pressed ? 0.7 : 1 })}
-    >
-      {hit.kind === "member" ? (
-        <Avatar uri={hit.avatarUrl} name={hit.title} size={40} color={a.color} />
-      ) : (
-        <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: alpha(a.color, "1F") }}>
-          <Emoji size="md">{hit.emoji}</Emoji>
-        </View>
-      )}
-      <View style={{ flex: 1 }}>
-        <AppText variant="cardTitle">
-          {hit.title}
-        </AppText>
-        {subtitle ? (
-          <AppText variant="caption" tone="muted">
-            {subtitle}
-          </AppText>
-        ) : null}
-      </View>
-      <Icon name={hit.kind === "member" || appRouteFor(hit.href) ? "chevron-right" : "open-in-new"} size={18} color={colors.textSubtle} />
-    </Pressable>
-  );
-}
 
 export default function SearchScreen() {
   const { spacing } = useTheme();
@@ -79,7 +42,7 @@ export default function SearchScreen() {
     <PageList<Row>
       area="search"
       title={t("mobile.search.title", "Search")}
-      subtitle={t("mobile.search.subtitle", "Members, rooms, articles, events, campaigns and places.")}
+      subtitle={t("mobile.search.subtitle", "People, rooms, places, events, live, campaigns, petitions, town heroes and articles.")}
       controls={
         <View style={{ gap: spacing.sm }}>
           <SearchField value={text} onChangeText={setText} label={t("mobile.search.fieldLabel", "Search World We Care")} placeholder={t("mobile.search.placeholder", "What are you looking for?")} autoFocus />
@@ -103,7 +66,7 @@ export default function SearchScreen() {
           </View>
           {countryId ? (
             <AppText variant="caption" tone="muted">
-              {t("mobile.search.countryHint", "The country narrows places, events and campaigns.")}
+              {t("mobile.search.countryHint", "The country narrows places, events, live streams, campaigns, petitions and town heroes.")}
             </AppText>
           ) : null}
         </View>
@@ -116,7 +79,7 @@ export default function SearchScreen() {
             <GroupHeading emoji={item.emoji} label={item.label} count={item.count} color={a.text} />
           </View>
         ) : (
-          <HitRow hit={item.hit} />
+          <SearchHitRow hit={item.hit} />
         )
       }
       ListEmptyComponent={

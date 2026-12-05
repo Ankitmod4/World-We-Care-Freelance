@@ -36,7 +36,7 @@ export interface EventDateBadgeProps {
   timezone?: string | null;
   /** Tile width; height follows. */
   size?: number;
-  /** Frosted look when sitting on a photo. */
+  /** Dark backing and white text, for sitting on a photo. */
   onMedia?: boolean;
 }
 
@@ -63,7 +63,7 @@ export interface EventRowProps {
   footer?: ReactNode;
 }
 
-/** Agenda row: date tile · title, when, where, pills · cover thumbnail. */
+/** Event card: wide cover with the date on it, then pills, title, when, where and who's going. */
 export function EventRow({ event, onPress, pills, footer }: EventRowProps) {
   const { colors, spacing, radius } = useTheme();
   const t = useT();
@@ -87,46 +87,50 @@ export function EventRow({ event, onPress, pills, footer }: EventRowProps) {
     .filter(Boolean)
     .join(". ");
 
+  const line = (icon: "schedule" | "place" | "videocam" | "groups", text: string) => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+      <Icon name={icon} size={15} color={a.text} />
+      <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
+        {text}
+      </AppText>
+    </View>
+  );
+  const cancelled = event.status === "CANCELLED";
+  const showFull = full && !cancelled && !past;
+
   return (
-    <Card
-      onPress={onPress}
-      color={a.color}
-      accessibilityLabel={spoken}
-    >
-      <View style={{ flexDirection: "row", gap: spacing.md }}>
-        <EventDateBadge iso={event.startsAt} timezone={event.timezone} />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <AppText variant="cardTitle" style={event.status === "CANCELLED" ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>
-            {event.title}
-          </AppText>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-            <Icon name="schedule" size={14} color={a.text} />
-            <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-              {when}
-            </AppText>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-            <Icon name={event.isOnline ? "videocam" : "place"} size={14} color={a.text} />
-            <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-              {place}
-            </AppText>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-            <Icon name="groups" size={14} color={a.text} />
-            <AppText variant="caption" tone="muted">
-              {going}
-            </AppText>
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs }}>
+    <Card onPress={onPress} color={a.color} accessibilityLabel={spoken} padding={0} style={{ overflow: "hidden", gap: 0 }}>
+      <Cover uri={event.coverUrl} emoji={event.category?.emoji ?? a.emoji} palette={a} aspectRatio={16 / 8} rounded={0} alt={event.title} thumb>
+        <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", alignItems: "flex-start", gap: spacing.xs }}>
+          <EventDateBadge iso={event.startsAt} timezone={event.timezone} size={52} onMedia />
+          <View style={{ flex: 1 }} />
+          {cancelled || showFull ? (
+            <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
+              {cancelled ? (
+                <StatusPill label={t("mobile.events.cancelled", "Cancelled")} color={statusColors.danger} />
+              ) : (
+                <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} />
+              )}
+            </View>
+          ) : null}
+        </View>
+      </Cover>
+
+      <View style={{ padding: spacing.md, gap: spacing.xs }}>
+        {pills || event.category ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.xxs }}>
             {pills}
             {event.category ? <StatusPill emoji={event.category.emoji} label={event.category.name} color={catColor} /> : null}
-            {event.status === "CANCELLED" ? <StatusPill label={t("mobile.events.cancelled", "Cancelled")} color={statusColors.danger} /> : null}
-            {full && event.status !== "CANCELLED" && !past ? <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} /> : null}
           </View>
-        </View>
-        <Cover uri={event.coverUrl} emoji={event.category?.emoji ?? a.emoji} palette={a} size={64} rounded={radius.tile} />
+        ) : null}
+        <AppText variant="cardTitle" style={cancelled ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>
+          {event.title}
+        </AppText>
+        {line("schedule", when)}
+        {line(event.isOnline ? "videocam" : "place", place)}
+        {line("groups", going)}
+        {footer}
       </View>
-      {footer}
     </Card>
   );
 }

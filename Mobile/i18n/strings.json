@@ -23755,6 +23755,21 @@
     "context": "mobile:src/app/(app)/saved.tsx"
   },
   {
+    "key": "mobile.search.barHint",
+    "english": "Find people, chat rooms, places, events, live streams, campaigns, petitions, town heroes and articles.",
+    "context": "mobile:src/features/search/components/QuickSearch.tsx"
+  },
+  {
+    "key": "mobile.search.barPlaceholder",
+    "english": "Search World We Care",
+    "context": "mobile:src/features/search/components/QuickSearch.tsx"
+  },
+  {
+    "key": "mobile.search.browseA11y",
+    "english": "Browse {section}",
+    "context": "mobile:src/features/search/components/QuickSearch.tsx"
+  },
+  {
     "key": "mobile.search.chooseCountry",
     "english": "Choose a country",
     "context": "mobile:src/app/(app)/search.tsx"
@@ -23765,8 +23780,13 @@
     "context": "mobile:src/app/(app)/search.tsx"
   },
   {
+    "key": "mobile.search.close",
+    "english": "Close search",
+    "context": "mobile:src/features/menu/components/TopBar.tsx"
+  },
+  {
     "key": "mobile.search.countryHint",
-    "english": "The country narrows places, events and campaigns.",
+    "english": "The country narrows places, events, live streams, campaigns, petitions and town heroes.",
     "context": "mobile:src/app/(app)/search.tsx"
   },
   {
@@ -23775,9 +23795,14 @@
     "context": "mobile:src/app/(app)/search.tsx"
   },
   {
+    "key": "mobile.search.failed",
+    "english": "Search didn't work. Check your connection and try again.",
+    "context": "mobile:src/features/search/components/QuickSearch.tsx"
+  },
+  {
     "key": "mobile.search.fieldLabel",
     "english": "Search World We Care",
-    "context": "mobile:src/app/(app)/search.tsx"
+    "context": "mobile:src/app/(app)/search.tsx (+1)"
   },
   {
     "key": "mobile.search.idleMessage",
@@ -23788,6 +23813,11 @@
     "key": "mobile.search.idleTitle",
     "english": "Search the whole community",
     "context": "mobile:src/app/(app)/search.tsx"
+  },
+  {
+    "key": "mobile.search.keepTyping",
+    "english": "Keep typing — two letters or more.",
+    "context": "mobile:src/features/search/components/QuickSearch.tsx"
   },
   {
     "key": "mobile.search.kindArticles",
@@ -23805,8 +23835,23 @@
     "context": "mobile:src/features/search/index.ts"
   },
   {
+    "key": "mobile.search.kindHeroes",
+    "english": "Town heroes",
+    "context": "mobile:src/features/search/index.ts"
+  },
+  {
+    "key": "mobile.search.kindLive",
+    "english": "Live",
+    "context": "mobile:src/features/search/index.ts"
+  },
+  {
     "key": "mobile.search.kindMembers",
-    "english": "Members",
+    "english": "People",
+    "context": "mobile:src/features/search/index.ts"
+  },
+  {
+    "key": "mobile.search.kindPetitions",
+    "english": "Petitions",
     "context": "mobile:src/features/search/index.ts"
   },
   {
@@ -23816,23 +23861,28 @@
   },
   {
     "key": "mobile.search.kindRooms",
-    "english": "Chatrooms",
+    "english": "Chat rooms",
     "context": "mobile:src/features/search/index.ts"
   },
   {
     "key": "mobile.search.noResults",
     "english": "Nothing for “{query}”",
-    "context": "mobile:src/app/(app)/search.tsx"
+    "context": "mobile:src/app/(app)/search.tsx (+1)"
   },
   {
     "key": "mobile.search.noResultsMessage",
     "english": "Try a different word or a shorter search.",
-    "context": "mobile:src/app/(app)/search.tsx"
+    "context": "mobile:src/app/(app)/search.tsx (+1)"
   },
   {
     "key": "mobile.search.online",
     "english": "Online",
-    "context": "mobile:src/app/(app)/search.tsx"
+    "context": "mobile:src/features/search/components/QuickSearch.tsx"
+  },
+  {
+    "key": "mobile.search.open",
+    "english": "Search",
+    "context": "mobile:src/features/menu/components/TopBar.tsx"
   },
   {
     "key": "mobile.search.placeholder",
@@ -23840,8 +23890,13 @@
     "context": "mobile:src/app/(app)/search.tsx"
   },
   {
+    "key": "mobile.search.seeAll",
+    "english": "See all results for “{query}”",
+    "context": "mobile:src/features/search/components/QuickSearch.tsx"
+  },
+  {
     "key": "mobile.search.subtitle",
-    "english": "Members, rooms, articles, events, campaigns and places.",
+    "english": "People, rooms, places, events, live, campaigns, petitions, town heroes and articles.",
     "context": "mobile:src/app/(app)/search.tsx"
   },
   {
@@ -25312,7 +25367,7 @@
   {
     "key": "mobile.ui.clearSearch",
     "english": "Clear search",
-    "context": "mobile:src/ui/SearchField.tsx"
+    "context": "mobile:src/features/search/components/QuickSearch.tsx (+1)"
   },
   {
     "key": "mobile.ui.close",

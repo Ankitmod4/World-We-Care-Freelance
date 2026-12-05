@@ -1,7 +1,7 @@
 /**
  * Site-wide search.
  *
- * One query, five tables, run in parallel and capped hard. This is a
+ * One query, nine tables, run in parallel and capped hard. This is a
  * `LIKE '%term%'` search, not a full-text index, and it is honest about
  * that: a leading wildcard cannot use an index, so every one of these
  * is a scan. The defences are the ones that matter at this size —
@@ -42,7 +42,7 @@ import { getHiddenIds } from "./blocks";
 export const SEARCH_MIN = 2;
 const PER_TYPE = 6;
 
-export type SearchKind = "member" | "article" | "place" | "event" | "campaign" | "room";
+export type SearchKind = "member" | "article" | "place" | "event" | "campaign" | "room" | "petition" | "hero" | "live";
 
 export interface SearchHit {
   kind: SearchKind;
@@ -79,6 +79,9 @@ const EMPTY: Record<SearchKind, number> = {
   event: 0,
   campaign: 0,
   room: 0,
+  petition: 0,
+  hero: 0,
+  live: 0,
 };
 
 export async function searchEverything(
@@ -101,7 +104,7 @@ export async function searchEverything(
   // that still finds them is a hole in it.
   const blockedIds = opts.viewerId ? await getHiddenIds(opts.viewerId) : [];
 
-  const [members, articles, places, events, campaigns, rooms] = await Promise.all([
+  const [members, articles, places, events, campaigns, rooms, petitions, heroes, streams] = await Promise.all([
     prisma.user.findMany({
       where: {
         // The same gate the profile page uses (src/lib/profile.ts): a
@@ -176,6 +179,40 @@ export async function searchEverything(
       take: PER_TYPE,
       select: { id: true, slug: true, name: true, description: true, emoji: true },
     }),
+    prisma.petition.findMany({
+      where: {
+        // Closed ones are still public, and still worth finding.
+        status: { in: ["APPROVED", "CLOSED"] },
+        ...country,
+        OR: [{ title: like }, { summary: like }, { target: like }],
+      },
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      take: PER_TYPE,
+      select: { id: true, slug: true, title: true, target: true },
+    }),
+    prisma.townHero.findMany({
+      where: {
+        status: "APPROVED",
+        ...country,
+        OR: [{ heroName: like }, { town: like }, { summary: like }],
+      },
+      orderBy: { createdAt: "desc" },
+      take: PER_TYPE,
+      select: { id: true, slug: true, heroName: true, town: true },
+    }),
+    prisma.liveStream.findMany({
+      where: {
+        // Only what the public live list shows: on air now, not unlisted.
+        status: "LIVE",
+        visibility: "PUBLIC",
+        ...country,
+        ...(blockedIds.length ? { ownerUserId: { notIn: blockedIds } } : {}),
+        OR: [{ title: like }, { summary: like }, { ownerNameSnapshot: like }],
+      },
+      orderBy: { viewerCount: "desc" },
+      take: PER_TYPE,
+      select: { id: true, slug: true, title: true, ownerNameSnapshot: true },
+    }),
   ]);
 
   const hits: SearchHit[] = [
@@ -229,6 +266,30 @@ export async function searchEverything(
       subtitle: r.description,
       emoji: r.emoji || "💬",
     })),
+    ...petitions.map((p) => ({
+      kind: "petition" as const,
+      id: p.id,
+      href: `/petitions/${p.slug}`,
+      title: p.title,
+      subtitle: p.target,
+      emoji: "✍️",
+    })),
+    ...heroes.map((h) => ({
+      kind: "hero" as const,
+      id: h.id,
+      href: `/town-heroes/${h.slug}`,
+      title: h.heroName,
+      subtitle: h.town,
+      emoji: "🏅",
+    })),
+    ...streams.map((l) => ({
+      kind: "live" as const,
+      id: l.id,
+      href: `/live/${l.slug}`,
+      title: l.title,
+      subtitle: l.ownerNameSnapshot,
+      emoji: "📡",
+    })),
   ];
 
   const counts: Record<SearchKind, number> = {
@@ -238,6 +299,9 @@ export async function searchEverything(
     event: events.length,
     campaign: campaigns.length,
     room: rooms.length,
+    petition: petitions.length,
+    hero: heroes.length,
+    live: streams.length,
   };
 
   return {
@@ -257,4 +321,7 @@ export const SEARCH_KIND_LABELS: Record<SearchKind, string> = {
   event: "Event",
   campaign: "Campaign",
   room: "Chatroom",
+  petition: "Petition",
+  hero: "Town hero",
+  live: "Live",
 };

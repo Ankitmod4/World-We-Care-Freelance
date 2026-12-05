@@ -18,7 +18,7 @@ export interface DateTileProps {
   /** Month band fill (must carry white text, e.g. area.strong). */
   color: string;
   size?: number;
-  /** Frosted look when sitting on a photo. */
+  /** Dark backing and white text, so it reads on any photo. */
   onMedia?: boolean;
 }
 
@@ -32,7 +32,7 @@ export function DateTile({ month, day, weekday, color, size = 56, onMedia }: Dat
         width: size,
         borderRadius: radius.tile,
         overflow: "hidden",
-        backgroundColor: onMedia ? colors.glass : colors.surface,
+        backgroundColor: onMedia ? colors.scrim : colors.surface,
         borderWidth: onMedia ? 0 : 1,
         borderColor: colors.border,
       }}
@@ -41,9 +41,9 @@ export function DateTile({ month, day, weekday, color, size = 56, onMedia }: Dat
         <AppText style={[typography.pill, { letterSpacing: 0.8, color: colors.onHero, textTransform: "uppercase" }]}>{month}</AppText>
       </View>
       <View style={{ alignItems: "center", paddingTop: 2, paddingBottom: 4 }}>
-        <AppText style={{ fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.48), fontWeight: "700", fontVariant: ["tabular-nums"] }}>{day}</AppText>
+        <AppText style={{ fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.48), fontWeight: "700", fontVariant: ["tabular-nums"], color: onMedia ? colors.onHero : undefined }}>{day}</AppText>
         {weekday ? (
-          <AppText style={[typography.pill, { letterSpacing: 0.6, color: colors.textMuted, textTransform: "uppercase" }]}>{weekday}</AppText>
+          <AppText style={[typography.pill, { letterSpacing: 0.6, color: onMedia ? colors.onHeroMuted : colors.textMuted, textTransform: "uppercase" }]}>{weekday}</AppText>
         ) : null}
       </View>
     </View>

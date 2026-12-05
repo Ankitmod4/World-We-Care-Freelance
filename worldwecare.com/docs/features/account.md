@@ -1152,7 +1152,7 @@ Total: 51 endpoints (42 route files).
 - **Status:** ✅ Complete
 
 ## Search → Site-wide search
-- **Description:** One search across members (display name only), published articles, approved places, approved events, published campaigns and public/support chat rooms. It returns up to 6 results per type.
+- **Description:** One search across members (display name only), published articles, approved places, approved events, published campaigns, public/support chat rooms, approved or closed petitions, approved town heroes (name, town, summary) and public live streams on air now (title, summary, host name). It returns up to 6 results per type. `kind` is `member`, `article`, `place`, `event`, `campaign`, `room`, `petition`, `hero` or `live`. The country filter also narrows petitions, town heroes and live streams. The app also opens it from the search button in the top bar, which shows the top 3 per kind as you type.
 - **Who can use it:** Verified member.
 - **Source files:** `src/app/api/user/search/route.ts`, `src/lib/search.ts`, `src/app/search/page.tsx`, `src/components/site/search-client.tsx`
 - **User flow:**

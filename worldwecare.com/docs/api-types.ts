@@ -539,7 +539,7 @@ export namespace Account {
 
   /* ── search ─────────────────────────────────────────── */
   export interface AccountSearchQuery { q: string; countryId?: string }
-  export type AccountSearchKind = "member" | "article" | "place" | "event" | "campaign" | "room";
+  export type AccountSearchKind = "member" | "article" | "place" | "event" | "campaign" | "room" | "petition" | "hero" | "live";
   export interface AccountSearchHit {
     kind: AccountSearchKind;
     id: string;

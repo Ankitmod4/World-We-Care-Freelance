@@ -33,7 +33,7 @@ import { TranslatedContent } from "./translated-content";
 // Members first. When somebody types a name into a search box, the
 // person is what they are looking for — everything else is a word that
 // happened to match.
-const KIND_ORDER: SearchKind[] = ["member", "place", "room", "event", "campaign", "article"];
+const KIND_ORDER: SearchKind[] = ["member", "place", "room", "event", "live", "campaign", "petition", "hero", "article"];
 
 export function SearchClient({
   viewer,
@@ -125,7 +125,7 @@ export function SearchClient({
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("search.title", "Search")}</h1>
           <p className="mt-0.5 text-[13px] text-[color:var(--color-text-muted)]">
-            {t("search.blurb", "Places, chatrooms, events, campaigns and articles.")}
+            {t("search.blurb", "People, places, chatrooms, events, live streams, campaigns, petitions, town heroes and articles.")}
           </p>
         </div>
 
@@ -217,9 +217,9 @@ export function SearchClient({
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14.5px] font-semibold">
-                        {h.kind === "member" ? (
-                          // A display name is the one thing still left
-                          // exactly as written — see content-kinds.
+                        {h.kind === "member" || h.kind === "hero" ? (
+                          // A person's name is left exactly as written —
+                          // see content-kinds.
                           h.title
                         ) : (
                           <TranslatedContent
@@ -232,7 +232,11 @@ export function SearchClient({
                                     ? "campaign"
                                     : h.kind === "place"
                                       ? "place"
-                                      : "room"
+                                      : h.kind === "petition"
+                                        ? "petition"
+                                        : h.kind === "live"
+                                          ? "liveStream"
+                                          : "room"
                             }
                             id={h.id}
                             field={h.kind === "room" || h.kind === "place" ? "name" : "title"}

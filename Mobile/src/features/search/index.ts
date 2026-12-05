@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "@/lib/api";
 import { msg, type Msg } from "@/lib/i18n";
+import type { AreaName } from "@/theme";
 import type { Account } from "@/types/api-types";
 
 export const searchApi = {
@@ -13,14 +14,17 @@ export const searchApi = {
     api.get<Account.AccountSearchResponse>("/api/user/search", { q, countryId }, signal),
 };
 
-/** Section label + default emoji per kind (account.md → Search). Translate the label with `t.msg`. */
-export const SEARCH_KINDS: readonly { kind: Account.AccountSearchKind; label: Msg; emoji: string }[] = [
-  { kind: "member", label: msg("mobile.search.kindMembers", "Members"), emoji: "🙂" },
-  { kind: "room", label: msg("mobile.search.kindRooms", "Chatrooms"), emoji: "💬" },
-  { kind: "article", label: msg("mobile.search.kindArticles", "Articles"), emoji: "📄" },
-  { kind: "event", label: msg("mobile.search.kindEvents", "Events"), emoji: "📅" },
-  { kind: "campaign", label: msg("mobile.search.kindCampaigns", "Campaigns"), emoji: "📣" },
-  { kind: "place", label: msg("mobile.search.kindPlaces", "Places"), emoji: "📍" },
+/** One entry per kind, in the order results are shown: label, icon, colour area and its list screen. Translate the label with `t.msg`. */
+export const SEARCH_KINDS: readonly { kind: Account.AccountSearchKind; label: Msg; emoji: string; area: AreaName; browse: string }[] = [
+  { kind: "member", label: msg("mobile.search.kindMembers", "People"), emoji: "🙂", area: "social", browse: "/members" },
+  { kind: "room", label: msg("mobile.search.kindRooms", "Chat rooms"), emoji: "💬", area: "chat", browse: "/chatrooms" },
+  { kind: "place", label: msg("mobile.search.kindPlaces", "Places"), emoji: "📍", area: "places", browse: "/places" },
+  { kind: "event", label: msg("mobile.search.kindEvents", "Events"), emoji: "📅", area: "events", browse: "/events" },
+  { kind: "live", label: msg("mobile.search.kindLive", "Live"), emoji: "📡", area: "live", browse: "/live" },
+  { kind: "campaign", label: msg("mobile.search.kindCampaigns", "Campaigns"), emoji: "📣", area: "campaigns", browse: "/campaigns" },
+  { kind: "petition", label: msg("mobile.search.kindPetitions", "Petitions"), emoji: "✍️", area: "petitions", browse: "/petitions" },
+  { kind: "hero", label: msg("mobile.search.kindHeroes", "Town heroes"), emoji: "🏅", area: "heroes", browse: "/town-heroes" },
+  { kind: "article", label: msg("mobile.search.kindArticles", "Articles"), emoji: "📄", area: "articles", browse: "/articles" },
 ];
 
 /** `value`, updated only after it has stopped changing for `ms` (search-as-you-type). */
@@ -45,3 +49,5 @@ export function useSearch(rawQuery: string, countryId?: string) {
   });
   return { ...query, q, enabled };
 }
+
+export { SearchHitRow, QuickSearchPanel, TopSearchField } from "./components/QuickSearch";
