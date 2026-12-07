@@ -28,22 +28,25 @@ Last updated **7 Dec 2026**, after deploying master `75c4135`.
 - nginx: real visitor address, security headers, SVG protection on uploads.
 - `NODE_ENV=production` in `.env`.
 - Scheduled jobs: hourly digest, daily upload clean-up, daily backup.
-- MediaMTX v1.22.1 installed and running (steps 2 to 5 of [section 5](#5-live-streaming-mediamtx)).
+- Live streaming: MediaMTX v1.22.1 on this server, at `https://stream.2-25-118-85.sslip.io`, and the admin settings point at it. "Test connection" passes. (Before this, the settings pointed at `stream.dazzlingdish.com`, another project's server.)
+- Firewall (ufw) on: only 22, 80, 443 and 8189 (UDP and TCP) are open. Port 3000 is no longer reachable from outside.
+- phpMyAdmin removed from the public site.
+
+**No server work is left except item 6 below.**
 
 ### Still to do
 
 | # | What | Where | How |
 |---|---|---|---|
-| 1 | **Finish live streaming**: stream address, HTTPS, admin settings, test | server + admin panel | [Section 5](#5-live-streaming-mediamtx), steps 1 and 6 to 12. Blocked on the stream address: either `stream.worldwecare.com` (needs Cloudflare access) or the fallback `stream.2-25-118-85.sslip.io`. |
-| 2 | **Turn on the firewall.** It's off, so the app's port 3000 is open to the internet and visitors can skip nginx (speed limits, security headers). | server | `ufw allow 22/tcp; ufw allow 80/tcp; ufw allow 443/tcp; ufw allow 8189/udp; ufw allow 8189/tcp; ufw enable`. Also check hPanel → VPS → Security → Firewall. |
-| 3 | **phpMyAdmin is public** at `/phpmyadmin` | server | Remove the three `phpmyadmin` locations from the nginx site, or limit them to your own IP (`allow <ip>; deny all;`). |
-| 4 | **Stripe webhook secret isn't set.** Payments can't be confirmed without it. | admin panel | [Section 6](#6-settings-in-the-admin-panel), Payments. |
-| 5 | Read the three new email templates ("Important notice", "Account deleted", "Email address changed") | admin panel | Admin → Email templates. |
-| 6 | Uptime monitor | outside | UptimeRobot or similar on `https://worldwecare.com/api/public/health`. |
-| 7 | Try it as a member: sign in, upload an image and a short video | website | [Section 3](#3-checks-after-a-deploy). |
-| 8 | MediaMTX Control API accepts requests without its password | code | [Section 7](#7-known-gaps). |
-| 9 | Phone app build, so members can broadcast from the phone | Mobile | EAS `preview` or `production` build. |
-| 10 | Delete the previous version, `/var/www/worldwecare-old`, once the new one has run for a week | server | `rm -rf /var/www/worldwecare-old` |
+| 1 | **Try a live broadcast** | website | [Section 5](#5-live-streaming-mediamtx), step 12. |
+| 2 | **Stripe webhook secret isn't set.** Payments can't be confirmed without it. | admin panel | [Section 6](#6-settings-in-the-admin-panel), Payments. |
+| 3 | Read the three new email templates ("Important notice", "Account deleted", "Email address changed") | admin panel | Admin → Email templates. |
+| 4 | Uptime monitor | outside | UptimeRobot or similar on `https://worldwecare.com/api/public/health`. |
+| 5 | Try it as a member: sign in, upload an image and a short video | website | [Section 3](#3-checks-after-a-deploy). |
+| 6 | Delete the previous version, `/var/www/worldwecare-old`, once the new one has run for a week (after 14 Dec) | server | `rm -rf /var/www/worldwecare-old` |
+| 7 | MediaMTX Control API accepts requests without its password | code | [Section 7](#7-known-gaps). |
+| 8 | Phone app build, so members can broadcast from the phone | Mobile | EAS `preview` or `production` build. |
+| 9 | Optional: move the stream address to `stream.worldwecare.com` | Cloudflare + server | [Section 5](#5-live-streaming-mediamtx), step 1. Needs whoever owns the Cloudflare account. |
 
 ---
 
@@ -95,6 +98,8 @@ Don't set `DEV_CORS_ORIGINS` on the live server.
 - No buffering, for live updates: `proxy_buffering off;`, `proxy_read_timeout 3600s;`, `proxy_request_buffering off;`.
 - `client_max_body_size` at least the video limit.
 - Security headers (HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) on the site **and repeated inside `location /uploads/`**, because a location with its own `add_header` doesn't inherit them.
+- phpMyAdmin isn't served (removed 7 Dec 2026; the old config is in `/root/backups/nginx-worldwecare.com.*-before-pma`). Use the `mysql` command line on the server.
+- Firewall (ufw): only 22, 80, 443 and 8189 (UDP and TCP) are open. The app's port 3000 is reachable only through nginx.
 - `/uploads/` is served from disk by nginx, with `nosniff`, and `.svg` files get `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, so an uploaded SVG can't run scripts as the site.
 
 ### Rules for the app
@@ -181,18 +186,17 @@ The backups are on the same server. Copy them somewhere else now and then; a ser
 
 Members broadcast from the website or the phone app; viewers watch through MediaMTX, which runs beside the app on the same server. The files are in `deploy/mediamtx/`: `mediamtx.yml`, `mediamtx.service` and `nginx-stream.conf`.
 
-**Status:** steps 2 to 5 are done. Steps 1 and 6 to 12 are still to do.
+**Status:** steps 1 to 11 are done (7 Dec 2026), using `stream.2-25-118-85.sslip.io`. Step 12, a real test broadcast, is still to do.
 
-1. **Stream address.** ⏳ Pick one:
-   - **`stream.worldwecare.com`** (preferred): in **Cloudflare** → worldwecare.com → DNS, add an `A` record `stream` → `2.25.118.85`, set to **DNS only** (grey cloud): the video needs a direct connection to the server. This needs whoever owns the Cloudflare account.
-   - **`stream.2-25-118-85.sslip.io`** (works now, no DNS needed): it always points to 2.25.118.85, and its HTTPS certificate is already on the server. Visitors never see it; the player uses it behind the scenes. You can move to `stream.worldwecare.com` later.
+1. **Stream address.** ✅ In use: **`stream.2-25-118-85.sslip.io`**. It always points to 2.25.118.85 without any DNS record, and its HTTPS certificate renews automatically. Visitors never see it; the player uses it behind the scenes.
+   To move to **`stream.worldwecare.com`** later: in **Cloudflare** → worldwecare.com → DNS, add an `A` record `stream` → `2.25.118.85`, set to **DNS only** (grey cloud), because the video needs a direct connection to the server. This needs whoever owns the Cloudflare account. Then redo steps 6, 8 and 9 with the new name.
 
-   Below, `STREAM_HOST` means the one you picked.
+   Below, `STREAM_HOST` means the stream address.
 2. **Install MediaMTX.** ✅ v1.22.1 in `/usr/local/bin/mediamtx`.
 3. **User and folders.** ✅ User `mediamtx`, config `/etc/mediamtx/mediamtx.yml`, recordings `/var/lib/mediamtx/recordings`. If you copy the config from Windows again, run `sed -i 's/\r$//' /etc/mediamtx/mediamtx.yml` first; Windows line endings stop the edits below from matching.
 4. **Config.** ✅ Control API password set: it's in `/root/wwc-mediamtx/api-password.txt` on the server and goes in the admin panel in step 9. `webrtcAdditionalHosts: ["2.25.118.85"]`. `moq: no` (MediaMTX 1.22 turns MoQ on by default, on public ports 8892 and 8893). `recordDeleteAfter: 168h` (7 days): keep it the same as "Keep recordings for" in step 9 (days × 24h).
 5. **Service.** ✅ systemd `mediamtx`, enabled and running. Check with `systemctl status mediamtx` and `journalctl -u mediamtx -n 50`.
-6. **nginx.** ⏳
+6. **nginx.** ✅ Site `/etc/nginx/sites-available/stream.2-25-118-85.sslip.io`. To redo it for another name:
    ```
    cp deploy/mediamtx/nginx-stream.conf /etc/nginx/sites-available/STREAM_HOST
    sed -i 's/\r$//; s/stream\.worldwecare\.com/STREAM_HOST/g' /etc/nginx/sites-available/STREAM_HOST
@@ -202,9 +206,9 @@ Members broadcast from the website or the phone app; viewers watch through Media
    ln -s /etc/nginx/sites-available/STREAM_HOST /etc/nginx/sites-enabled/
    nginx -t && systemctl reload nginx
    ```
-7. **Firewall.** ⏳ Port **8189, UDP and TCP**, must be open (the video goes there directly, not through nginx). The server's firewall is off at the moment, so it's open; when you turn the firewall on ([section 0](#0-where-things-stand), item 2), allow it. Also check hPanel → VPS → Security → Firewall. Keep 8888, 8889, 9996 and 9997 closed: they listen on 127.0.0.1 only.
-8. **Check.** ⏳ `curl -s -o /dev/null -w "%{http_code}\n" https://STREAM_HOST/` prints `404` (MediaMTX answering, nothing live). `502` means MediaMTX isn't running.
-9. **Admin panel → Settings → Live streaming.** ⏳
+7. **Firewall.** ✅ ufw allows **8189, UDP and TCP** (the video goes there directly, not through nginx). If hPanel → VPS → Security → Firewall ever gets rules, allow it there too. Keep 8888, 8889, 9996 and 9997 closed: they listen on 127.0.0.1 only.
+8. **Check.** ✅ `curl -s -o /dev/null -w "%{http_code}\n" https://STREAM_HOST/` prints `404` (MediaMTX answering, nothing live). `502` means MediaMTX isn't running.
+9. **Admin panel → Settings → Live streaming.** ✅ Set to these values:
    | Field | Value |
    |---|---|
    | Public URL | `https://STREAM_HOST` |
@@ -216,10 +220,10 @@ Members broadcast from the website or the phone app; viewers watch through Media
    | Media server IPs | `2.25.118.85` |
    | Maximum length, Streams at once, Maximum height, Default visibility, Require a verified email, Record every broadcast, Keep recordings for | as you like. "Keep recordings for" should match `recordDeleteAfter` (step 4). |
 
-   Press **Test connection**. It must pass before you switch streaming on.
+   Press **Test connection**. It must pass before you switch streaming on. (It passes: host, Control API and path prefix.)
 10. **Admin → Live → Categories.** ✅ 9 categories already exist. Members can't create a stream without at least one.
-11. Switch **Live streaming** on and save. ⏳
-12. **Try it.** ⏳ On the website: Live → Go live → create a stream → allow camera and mic → Go live. Open the stream's page in another browser or on a phone, check you see and hear it within a few seconds and that chat works, then end the broadcast.
+11. Switch **Live streaming** on and save. ✅ On.
+12. **Try it.** ⏳ Still to do. On the website: Live → Go live → create a stream → allow camera and mic → Go live. Open the stream's page in another browser or on a phone, check you see and hear it within a few seconds and that chat works, then end the broadcast.
 
 If a broadcast connects but never shows video, it's almost always port 8189 blocked or `webrtcAdditionalHosts` missing the public IP. `journalctl -u mediamtx -f` and `pm2 logs world` (`[mediamtx-auth] deny …` lines) show why a stream was refused.
 
@@ -244,7 +248,7 @@ Owners only, unless noted.
 - **Email templates:** ⏳ read the three new ones (see [section 0](#0-where-things-stand)).
 - **Translations:** Google key, which languages are on, and whether the language picker shows.
 - **Storage:** image and video size limits, and a CDN address if one is used.
-- **Live streaming:** [section 5](#5-live-streaming-mediamtx), step 9. Leave it off until "Test connection" passes.
+- **Live streaming:** ✅ set ([section 5](#5-live-streaming-mediamtx), step 9).
 - **Mobile push** has no admin switch. It's on unless a `push.enabled` row set to `false` exists in `platform_settings`.
 
 ---
