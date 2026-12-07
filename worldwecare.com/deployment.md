@@ -32,7 +32,7 @@ Last updated **7 Dec 2026**, after deploying master `75c4135`.
 - Firewall (ufw) on: only 22, 80, 443 and 8189 (UDP and TCP) are open. Port 3000 is no longer reachable from outside.
 - phpMyAdmin removed from the public site.
 
-**No server work is left except item 6 below.**
+**No server work is left.** The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
 ### Still to do
 
@@ -43,10 +43,9 @@ Last updated **7 Dec 2026**, after deploying master `75c4135`.
 | 3 | Read the three new email templates ("Important notice", "Account deleted", "Email address changed") | admin panel | Admin → Email templates. |
 | 4 | Uptime monitor | outside | UptimeRobot or similar on `https://worldwecare.com/api/public/health`. |
 | 5 | Try it as a member: sign in, upload an image and a short video | website | [Section 3](#3-checks-after-a-deploy). |
-| 6 | Delete the previous version, `/var/www/worldwecare-old`, once the new one has run for a week (after 14 Dec) | server | `rm -rf /var/www/worldwecare-old` |
-| 7 | MediaMTX Control API accepts requests without its password | code | [Section 7](#7-known-gaps). |
-| 8 | Phone app build, so members can broadcast from the phone | Mobile | EAS `preview` or `production` build. |
-| 9 | Optional: move the stream address to `stream.worldwecare.com` | Cloudflare + server | [Section 5](#5-live-streaming-mediamtx), step 1. Needs whoever owns the Cloudflare account. |
+| 6 | MediaMTX Control API accepts requests without its password | code | [Section 7](#7-known-gaps). |
+| 7 | Phone app build, so members can broadcast from the phone | Mobile | EAS `preview` or `production` build. |
+| 8 | Optional: move the stream address to `stream.worldwecare.com` | Cloudflare + server | [Section 5](#5-live-streaming-mediamtx), step 1. Needs whoever owns the Cloudflare account. |
 
 ---
 
@@ -148,7 +147,7 @@ Then:
 Notes:
 - **Never run `prisma db push` on the live database.** Only `npm run db:migrate`.
 - npm 11 on the server skips packages' install scripts. That's fine: `npm run build` runs `prisma generate` itself.
-- To go back to the previous version: `pm2 stop world`, move `public/uploads` back into `worldwecare-old`, swap the two folders back, `pm2 restart world`. Database migrations aren't undone by this. Restore from `/root/backups` if a migration has to be reversed.
+- The previous version stays in `/var/www/worldwecare-old` until the next deploy replaces it. Delete it by hand once the new one has run fine for a week. To go back to it: `pm2 stop world`, move `public/uploads` back into `worldwecare-old`, swap the two folders back, `pm2 restart world`. Database migrations aren't undone by this. Restore from `/root/backups` if a migration has to be reversed.
 - Optional before building: `npm test`, `npm run typecheck`, `npm run check:boundary`. None of them need the database.
 
 ---
