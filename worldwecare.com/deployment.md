@@ -19,7 +19,7 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 
 ## 0. Where things stand
 
-Last updated **7 Dec 2026**, after deploying master `75c4135`.
+Last updated **8 Dec 2026**. Live code: master `75c4135`.
 
 ### Done on the server
 - Latest code deployed and built. All three database migrations are recorded, so `npm run db:migrate` reports "up to date".
@@ -31,21 +31,36 @@ Last updated **7 Dec 2026**, after deploying master `75c4135`.
 - Live streaming: MediaMTX v1.22.1 on this server, at `https://stream.2-25-118-85.sslip.io`, and the admin settings point at it. "Test connection" passes. (Before this, the settings pointed at `stream.dazzlingdish.com`, another project's server.)
 - Firewall (ufw) on: only 22, 80, 443 and 8189 (UDP and TCP) are open. Port 3000 is no longer reachable from outside.
 - phpMyAdmin removed from the public site.
+- Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
+- Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
 **No server work is left.** The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
-### Still to do
+### Still to do (none of it on the Hostinger server)
+
+**In the browser, for whoever runs the site:**
+
+| # | What | Where | How | Time |
+|---|---|---|---|---|
+| 1 | **Set the Stripe webhook secret.** Without it, donations can't be confirmed. Most important if real donations are taken. | Stripe dashboard + Admin → Payments | [Section 6](#6-settings-in-the-admin-panel), Payments, steps 2 and 3. Then run "Test connection". | 10 min |
+| 2 | **Try a live broadcast** | website | Live → Go live → create a stream → allow camera and mic → Go live. Watch it from another browser or a phone: picture and sound within a few seconds, chat works. End it. If it connects but shows no video, check `journalctl -u mediamtx -f` on the server. | 5 min |
+| 3 | Try it as a member: sign in, upload an image and a short video (it should reach "Ready") | website | [Section 3](#3-checks-after-a-deploy). | 5 min |
+| 4 | Read the three new email templates ("Important notice", "Account deleted", "Email address changed") and adjust the wording if you like | Admin → Email templates | | 5 min |
+| 5 | Uptime monitor, so someone hears when the site goes down | UptimeRobot (free) or similar | Monitor `https://worldwecare.com/api/public/health`; it must answer `{"ok":true}`. | 5 min |
+| 6 | Keep a copy of the backups off the server. The daily backups sit on the same VPS, so losing the VPS loses them too. | your computer, or hPanel | Every week or so, download the latest `db-worldwecare-*.sql.gz` from `/root/backups`, or turn on Hostinger's VPS backups in hPanel. | 5 min a week |
+
+**In the code:**
 
 | # | What | Where | How |
 |---|---|---|---|
-| 1 | **Try a live broadcast** | website | [Section 5](#5-live-streaming-mediamtx), step 12. |
-| 2 | **Stripe webhook secret isn't set.** Payments can't be confirmed without it. | admin panel | [Section 6](#6-settings-in-the-admin-panel), Payments. |
-| 3 | Read the three new email templates ("Important notice", "Account deleted", "Email address changed") | admin panel | Admin → Email templates. |
-| 4 | Uptime monitor | outside | UptimeRobot or similar on `https://worldwecare.com/api/public/health`. |
-| 5 | Try it as a member: sign in, upload an image and a short video | website | [Section 3](#3-checks-after-a-deploy). |
-| 6 | MediaMTX Control API accepts requests without its password | code | [Section 7](#7-known-gaps). |
-| 7 | Phone app build, so members can broadcast from the phone | Mobile | EAS `preview` or `production` build. |
-| 8 | Optional: move the stream address to `stream.worldwecare.com` | Cloudflare + server | [Section 5](#5-live-streaming-mediamtx), step 1. Needs whoever owns the Cloudflare account. |
+| 7 | MediaMTX Control API accepts requests without its password | `src/app/api/mediamtx/auth/route.ts` and `deploy/mediamtx/mediamtx.yml` | [Section 7](#7-known-gaps). Low risk today: the API only listens on 127.0.0.1. |
+| 8 | Phone app build, so members can broadcast from the phone | `Mobile/` | EAS `preview` or `production` build. Until then the app sends broadcasters to the website. |
+
+**Optional, needs someone else:**
+
+| # | What | Who | How |
+|---|---|---|---|
+| 9 | Use `stream.worldwecare.com` instead of the sslip.io address | whoever owns the Cloudflare account for worldwecare.com | Add the DNS record ([section 5](#5-live-streaming-mediamtx), step 1), then redo steps 6, 8 and 9 on the server. Visitors never see the stream address, so this is cosmetic. |
 
 ---
 
