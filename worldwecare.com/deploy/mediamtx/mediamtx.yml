@@ -97,6 +97,9 @@ webrtcICEServers2:
 rtsp: no
 rtmp: no
 srt: no
+# MoQ (Media over QUIC) arrived in MediaMTX 1.22 and is ON by default,
+# listening publicly on 8892 and 8893. We don't use it.
+moq: no
 
 # ── Authentication ───────────────────────────────────────────────
 authMethod: http

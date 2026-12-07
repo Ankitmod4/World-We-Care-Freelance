@@ -1,291 +1,326 @@
 # Deploying the World We Care backend
 
-The checklist for putting this backend (the Next.js app in `worldwecare.com/`) on a live server. It serves the website, the admin panel and the API the mobile app uses.
+The checklist for the backend (the Next.js app in `worldwecare.com/`) on the live server. It serves the website, the admin panel and the API the mobile app uses.
 
-**Keep this file current.** Any change that needs a step on the server, such as a new setting, job, migration or one-off script, gets a line here in the same commit.
+**Keep this file current.** Any change that needs a step on the server, such as a new setting, job, migration or one-off script, gets a line here in the same commit. When a "still to do" item is done, move it out of that list.
 
-- [1. First time on a new server](#1-first-time-on-a-new-server)
+- [0. Where things stand](#0-where-things-stand)
+- [1. The live server](#1-the-live-server)
 - [2. Every deploy](#2-every-deploy)
 - [3. Checks after a deploy](#3-checks-after-a-deploy)
 - [4. Scheduled jobs](#4-scheduled-jobs)
-- [5. Settings in the admin panel](#5-settings-in-the-admin-panel)
-- [6. Known gaps](#6-known-gaps)
-- [7. One-off steps by release](#7-one-off-steps-by-release)
+- [5. Live streaming (MediaMTX)](#5-live-streaming-mediamtx)
+- [6. Settings in the admin panel](#6-settings-in-the-admin-panel)
+- [7. Known gaps](#7-known-gaps)
+- [8. Setting up a brand-new server](#8-setting-up-a-brand-new-server)
+- [9. Release history](#9-release-history)
 
 ---
 
-## 1. First time on a new server
+## 0. Where things stand
 
-### Software
-- Node.js 22 (at least 20.11) and npm.
-- MySQL 8.
-- nginx (or another reverse proxy) with HTTPS.
-- ffmpeg and ffprobe, for video uploads. Put them on `PATH`, set `FFMPEG_PATH` and `FFPROBE_PATH`, or install them later from the admin Media tools page.
-- MediaMTX, for live streaming. Setup is in [Live streaming](#live-streaming-mediamtx) below; its files are in `deploy/mediamtx/`.
+Last updated **7 Dec 2026**, after deploying master `75c4135`.
 
-### Environment file (`.env` beside `package.json`)
-Never commit it. Make each secret a different long random value, for example `openssl rand -base64 48`.
+### Done on the server
+- Latest code deployed and built. All three database migrations are recorded, so `npm run db:migrate` reports "up to date".
+- Email templates: all present, including the three member emails from the last release.
+- Report counts fixed (`reports:fix`), town heroes checked, `general.appUrl` set, translation list updated.
+- nginx: real visitor address, security headers, SVG protection on uploads.
+- `NODE_ENV=production` in `.env`.
+- Scheduled jobs: hourly digest, daily upload clean-up, daily backup.
+- MediaMTX v1.22.1 installed and running (steps 2 to 5 of [section 5](#5-live-streaming-mediamtx)).
+
+### Still to do
+
+| # | What | Where | How |
+|---|---|---|---|
+| 1 | **Finish live streaming**: stream address, HTTPS, admin settings, test | server + admin panel | [Section 5](#5-live-streaming-mediamtx), steps 1 and 6 to 12. Blocked on the stream address: either `stream.worldwecare.com` (needs Cloudflare access) or the fallback `stream.2-25-118-85.sslip.io`. |
+| 2 | **Turn on the firewall.** It's off, so the app's port 3000 is open to the internet and visitors can skip nginx (speed limits, security headers). | server | `ufw allow 22/tcp; ufw allow 80/tcp; ufw allow 443/tcp; ufw allow 8189/udp; ufw allow 8189/tcp; ufw enable`. Also check hPanel → VPS → Security → Firewall. |
+| 3 | **phpMyAdmin is public** at `/phpmyadmin` | server | Remove the three `phpmyadmin` locations from the nginx site, or limit them to your own IP (`allow <ip>; deny all;`). |
+| 4 | **Stripe webhook secret isn't set.** Payments can't be confirmed without it. | admin panel | [Section 6](#6-settings-in-the-admin-panel), Payments. |
+| 5 | Read the three new email templates ("Important notice", "Account deleted", "Email address changed") | admin panel | Admin → Email templates. |
+| 6 | Uptime monitor | outside | UptimeRobot or similar on `https://worldwecare.com/api/public/health`. |
+| 7 | Try it as a member: sign in, upload an image and a short video | website | [Section 3](#3-checks-after-a-deploy). |
+| 8 | MediaMTX Control API accepts requests without its password | code | [Section 7](#7-known-gaps). |
+| 9 | Phone app build, so members can broadcast from the phone | Mobile | EAS `preview` or `production` build. |
+| 10 | Delete the previous version, `/var/www/worldwecare-old`, once the new one has run for a week | server | `rm -rf /var/www/worldwecare-old` |
+
+---
+
+## 1. The live server
+
+| | |
+|---|---|
+| Server | Hostinger VPS `srv1929956`, IP **2.25.118.85**, Ubuntu 24.04 |
+| App folder | `/var/www/worldwecare.com` (not a git checkout) |
+| Process | pm2 app **`world`** (`npm start`, port 3000) |
+| Database | MySQL 8, database `worldwecare`, on the same server |
+| nginx site | `/etc/nginx/sites-available/worldwecare.com` |
+| Uploads | `/var/www/worldwecare.com/public/uploads/`, served by nginx directly |
+| Backups | `/root/backups/` (daily, kept 7 days) |
+| Domain | Registered at GoDaddy. **DNS is on Cloudflare**, so DNS records are added there, not in Hostinger. |
+| Software | Node 24, npm 11, MySQL 8.0, nginx 1.24, ffmpeg, MediaMTX 1.22.1 |
+
+The other two Hostinger VPSes (`srv1719903` 187.124.116.13 and `srv1677735` 145.223.74.175) run a different project, dazzlingdish. Nothing for World We Care runs on them.
+
+### Environment file (`.env` in the app folder)
+Never commit it. Each secret is a different long random value (`openssl rand -base64 48`).
 
 | Name | Needed | Notes |
 |---|---|---|
 | `DATABASE_URL` | yes | `mysql://user:password@host:3306/worldwecare`. URL-encode special characters in the password. |
 | `NODE_ENV` | yes | `production`. Without it, sign-in cookies aren't marked secure. |
-| `APP_URL` | yes | The public address, starting `https://`, e.g. `https://worldwecare.com`. Used in emails and redirects. |
+| `APP_URL` | yes | `https://worldwecare.com`. Used in emails and redirects. |
 | `USER_SESSION_SECRET` | yes | Signs member sign-ins. At least 32 characters. |
 | `ADMIN_SESSION_SECRET` | yes | Same, for admins. Must differ from the member one. |
-| `PAYMENTS_SECRET` | yes | Encrypts the saved Stripe keys and payout details. **Never change it after saving Stripe keys,** or they can't be read and must be entered again. If it's unset, `USER_SESSION_SECRET` is used instead. |
-| `CAPTCHA_SECRET` | yes | Signs the sign-up captcha. If it's unset, `USER_SESSION_SECRET` is used instead. |
-| `APPLE_TEAM_ID` | for the iOS app | Makes links open in the app (`/.well-known/apple-app-site-association`). |
-| `ANDROID_CERT_SHA256` | for the Android app | Comma-separated: the EAS upload key **and** the Play app-signing key. Builds `/.well-known/assetlinks.json`. |
-| `GEOCODER_CONTACT` | yes | A contact email, sent to OpenStreetMap when the map looks up place addresses. Their rules require it. |
-| `GOOGLE_TRANSLATE_API_KEY` | optional | Or set the key in the admin Translations page, which wins. |
+| `PAYMENTS_SECRET` | yes | Encrypts the saved Stripe keys and payout details. **Never change it after saving Stripe keys.** |
+| `CAPTCHA_SECRET` | optional | Signs the sign-up captcha. Falls back to `USER_SESSION_SECRET`. |
+| `GEOCODER_CONTACT` | yes | A contact email sent to OpenStreetMap, as their rules require. |
+| `APPLE_TEAM_ID` | for the iOS app | Makes links open in the app. |
+| `ANDROID_CERT_SHA256` | for the Android app | Comma-separated: the EAS upload key **and** the Play app-signing key. |
+| `GOOGLE_TRANSLATE_API_KEY` | optional | The key in the admin Translations page wins. |
 | `MAX_UPLOAD_BODY_MB` | optional | Largest upload. **Read at build time,** so rebuild after changing it. Default 2048. |
-| `FFMPEG_PATH`, `FFPROBE_PATH`, `FFMPEG_HOME` | optional | See Software above. |
-| `NOMINATIM_URL`, `GEOCODING_DISABLED` | optional | Use a different geocoder, or turn it off. |
+| `FFMPEG_PATH`, `FFPROBE_PATH`, `FFMPEG_HOME` | optional | ffmpeg is on `PATH` on the live server. |
+| `NOMINATIM_URL`, `GEOCODING_DISABLED` | optional | Another geocoder, or none. |
 
 Don't set `DEV_CORS_ORIGINS` on the live server.
 
-**The server refuses to start with unsafe settings.** With `NODE_ENV=production` it stops at start-up, and prints what to fix, if `DATABASE_URL` or `APP_URL` is missing, `APP_URL` isn't https, a secret is missing, shorter than 32 characters or a development value, or the member and admin secrets are the same. Without this check, a missing secret silently fell back to a value that's in the code, and anyone could sign in as an admin.
+**The app refuses to start with unsafe settings.** With `NODE_ENV=production` it stops and prints what to fix if `DATABASE_URL` or `APP_URL` is missing, `APP_URL` isn't https, a secret is missing or shorter than 32 characters, or the member and admin secrets are the same.
 
-**Changing `USER_SESSION_SECRET` signs everyone out.** If `PAYMENTS_SECRET` was never set, it also locks the saved Stripe keys, because they were encrypted with the session secret. In that case, first set `PAYMENTS_SECRET` to the **old** `USER_SESSION_SECRET` value, then change the session secret.
+**Changing `USER_SESSION_SECRET` signs everyone out.** If `PAYMENTS_SECRET` was never set, it also locks the saved Stripe keys. In that case set `PAYMENTS_SECRET` to the **old** session secret first.
 
-### Database
-1. Create an empty database and a user that can create and alter tables in it.
-2. `npm ci --include=dev` (the build needs Tailwind and TypeScript, which are dev packages; plain `npm ci` skips them when `NODE_ENV=production` is set in the shell)
-3. `npm run db:migrate` creates every table.
-4. Seed what's needed:
-   ```
-   npm run db:seed                         # owner admin, settings, core emails
-   npm run db:seed-geo                     # countries for pickers
-   npm run db:seed-payment-emails
-   npm run db:seed-digest-email
-   npm run db:seed-member-emails           # event cancelled/reminder, payouts, account deleted, email changed
-   npm run db:seed-event-categories        # members can't submit without these
-   npm run db:seed-petition-categories
-   npm run db:seed-campaign-categories
-   npm run db:seed-town-hero-categories
-   npm run db:seed-post-categories         # gratitude categories
-   ```
-   Don't run the demo seeds (`seed-posts`, `seed-chat`, `seed-articles`, `seed-events`, `seed-petitions`, `seed-places`, `seed-campaigns`, `seed-town-heroes`, `seed-library`) on the live site. `seed-petitions` also creates fake users.
-5. **Sign in to `/admin` straight away and change the owner's password.** The seed uses a fixed password that's in the code.
+### nginx (already set up this way on the live server)
+- HTTPS only; HTTP redirects to HTTPS.
+- The visitor's real address, overwriting anything they sent (speed limits depend on it): `proxy_set_header X-Forwarded-For $remote_addr;`. Never `$proxy_add_x_forwarded_for`.
+- No buffering, for live updates: `proxy_buffering off;`, `proxy_read_timeout 3600s;`, `proxy_request_buffering off;`.
+- `client_max_body_size` at least the video limit.
+- Security headers (HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) on the site **and repeated inside `location /uploads/`**, because a location with its own `add_header` doesn't inherit them.
+- `/uploads/` is served from disk by nginx, with `nosniff`, and `.svg` files get `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, so an uploaded SVG can't run scripts as the site.
 
-### Reverse proxy (nginx)
-- HTTPS only, with HTTP redirected to HTTPS.
-- Pass the visitor's real address, overwriting anything the visitor sent. Speed limits depend on it:
-  ```
-  proxy_set_header X-Forwarded-For $remote_addr;
-  proxy_set_header X-Real-IP       $remote_addr;
-  proxy_set_header Host            $host;
-  proxy_set_header X-Forwarded-Proto $scheme;
-  ```
-  Don't use `$proxy_add_x_forwarded_for`. It keeps whatever the visitor sent first, so they could get round the limits.
-- Turn off buffering for live updates (chat, messages and notifications use server-sent events): `proxy_buffering off;` and `proxy_read_timeout 1h;`.
-- Allow big uploads: `client_max_body_size` at least as large as the video limit (e.g. `2100m`). Use `proxy_request_buffering off;` so videos stream straight through.
-- Add security headers. The app doesn't send these itself:
-  ```
-  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-  add_header X-Frame-Options "SAMEORIGIN" always;
-  add_header X-Content-Type-Options "nosniff" always;
-  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-  ```
-- **If nginx serves `/uploads` itself** (faster than going through Node), add the same headers the app would send:
-  ```
-  location /uploads/ {
-      add_header X-Content-Type-Options "nosniff" always;
-      location ~* \.svg$ {
-          add_header X-Content-Type-Options "nosniff" always;
-          add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox" always;
-      }
-  }
-  ```
-  Without them, an uploaded SVG could run scripts as the site.
-
-### Files that must survive deploys
-- `public/uploads/` holds every photo and video people uploaded. Keep it out of the deploy folder's clean-up, or link it to a permanent folder. **Back it up with the database.**
-  - A few sample files in it are tracked by git. Never run `git clean` in the deploy folder: it would delete every member's upload.
-- `.ffmpeg/`, if ffmpeg was installed from the admin panel.
-
-### Running the app
-- Build: `npm run build`. Start: `npm run start` (port 3000, or `-p <port>`).
-- Keep it running with systemd or pm2, restarting on crash and on boot.
-- **Run one copy only, not a cluster.** Speed limits, the video conversion queue and the settings cache are kept in memory, and running several copies breaks them. A restart resets the speed limits, which is harmless.
-- Event reminders start with the server, so they need no cron job.
-- Videos that were converting when the server stopped start again by themselves after a restart. A conversion that runs far too long (10 minutes, or 8 times the clip's length) is stopped and marked failed.
-- **Health check:** `GET /api/public/health` answers `{"ok":true}` (200) when the site can reach the database, and 503 when it can't. Point an uptime monitor (UptimeRobot, Better Stack, or similar) at `https://<your domain>/api/public/health` so someone hears when the site goes down.
-- Live streams left on air by someone who disappeared are closed by the app itself every few minutes. No cron job needed.
-
-### Live streaming (MediaMTX)
-Members broadcast from the website or the phone app; viewers watch through MediaMTX. It runs beside the app on the same machine. The files are in `deploy/mediamtx/`: `mediamtx.yml`, `mediamtx.service` and `nginx-stream.conf`.
-
-1. **DNS:** add an `A` record for `stream.worldwecare.com` pointing at this server.
-2. **Install MediaMTX:** download the latest `linux_amd64` release from github.com/bluenviron/mediamtx/releases, and put the `mediamtx` file in `/usr/local/bin/`.
-3. **User and folders:**
-   ```
-   useradd --system --no-create-home --shell /usr/sbin/nologin mediamtx
-   mkdir -p /etc/mediamtx /var/lib/mediamtx/recordings
-   cp deploy/mediamtx/mediamtx.yml /etc/mediamtx/
-   chown -R root:mediamtx /etc/mediamtx && chmod 640 /etc/mediamtx/mediamtx.yml
-   chown -R mediamtx:mediamtx /var/lib/mediamtx
-   ```
-4. **Edit `/etc/mediamtx/mediamtx.yml`:**
-   - Replace `pass: CHANGE-ME` with a long random password (`openssl rand -hex 24`). It goes in the admin panel in step 9.
-   - `webrtcAdditionalHosts`: put this server's **public** IP address, e.g. `["203.0.113.10"]`. Needed on cloud servers, where the machine only knows its private address. Without it broadcasts never connect.
-   - If the site's address isn't `https://worldwecare.com`, change `authHTTPAddress`, `hlsAllowOrigins` and `webrtcAllowOrigins` to match.
-   - `recordDeleteAfter`: same number of days as "Keep recordings for" in the admin panel (days × 24, e.g. `720h` for 30 days).
-5. **Start it:**
-   ```
-   cp deploy/mediamtx/mediamtx.service /etc/systemd/system/
-   systemctl daemon-reload && systemctl enable --now mediamtx
-   journalctl -u mediamtx -n 50     # should end with "listener opened" lines and no errors
-   ```
-6. **nginx:** copy `deploy/mediamtx/nginx-stream.conf` to `/etc/nginx/sites-available/stream.worldwecare.com`, link it into `sites-enabled`, then:
-   ```
-   certbot --nginx -d stream.worldwecare.com
-   nginx -t && systemctl reload nginx
-   ```
-7. **Firewall:** open **8189 for both UDP and TCP** (the video itself goes there, not through nginx). 80 and 443 are already open for the site. Keep 8888, 8889, 9996 and 9997 closed: they listen on 127.0.0.1 only and nginx reaches them locally. On a cloud host, open 8189 in the provider's firewall / security group too.
-8. **Check:** `curl -s -o /dev/null -w "%{http_code}\n" https://stream.worldwecare.com/` prints `404` (MediaMTX answering, nothing live yet). A `502` means MediaMTX isn't running.
-9. **Admin panel → Settings → Live streaming:**
-   | Field | Value |
-   |---|---|
-   | Public URL | `https://stream.worldwecare.com` |
-   | Path prefix | `live/` (leave as is; must match the `paths:` entry in `mediamtx.yml`) |
-   | Control API URL | `http://127.0.0.1:9997` |
-   | Control API user | `wwc-api` |
-   | Control API password | the password from step 4 |
-   | Playback URL | `https://stream.worldwecare.com/playback` |
-   | Media server IPs | this server's public IP. MediaMTX asks the app for permission through `https://worldwecare.com`, so that's the address the app sees. |
-   | Maximum length, Streams at once, Maximum height, Default visibility, Require a verified email, Record every broadcast, Keep recordings for | as you like. "Keep recordings for" should match `recordDeleteAfter` (step 4). |
-
-   Press **Test connection**. It must pass before you switch streaming on.
-10. **Admin → Live → Categories:** add at least one category. Members can't create a stream without one.
-11. Switch **Live streaming** on and save.
-12. **Try it:** on the website, Live → Go live → create a stream → allow camera and mic → Go live. Open the stream's page in another browser (or a phone) and check you see and hear it within a few seconds, and that chat works. End the broadcast.
-
-If a broadcast connects but never shows video, it's almost always 8189 blocked or `webrtcAdditionalHosts` missing the public IP. `journalctl -u mediamtx -f` and the app log (`[mediamtx-auth] deny …` lines) show why a stream was refused.
-
-**Phone app:** watching works in every build. **Broadcasting from the phone needs a new app build** (EAS `preview` or `production`), because the camera streaming part is native code that the Expo Go test app doesn't have. Until a new build is out, the app offers to open the broadcaster on the website instead.
+### Rules for the app
+- **Run one copy only, not a cluster.** Speed limits, the video queue and the settings cache are kept in memory.
+- `public/uploads/` holds every member's photos and videos. It's not in git. **Never delete it, and never run `git clean` in the app folder.**
+- Event reminders, restarting interrupted video conversions and closing abandoned live streams all run inside the app. No cron needed for them.
+- Health check: `GET /api/public/health` answers `{"ok":true}` when the site can reach the database, and 503 when it can't.
 
 ---
 
 ## 2. Every deploy
 
-1. **Back up** the database and `public/uploads/`.
-2. Get the new code: `git pull` or copy it. Keep `.env` and `public/uploads/`.
-3. `npm ci --include=dev`
-4. `npm run db:migrate` applies only the new database changes. **Never run `prisma db push` on the live database.**
-5. `npm run build`
-6. Restart the app.
-7. Do any one-off steps for this release from [section 7](#7-one-off-steps-by-release).
-8. Admin panel → Translations → Settings → **"Check the code"**, then **"Update the list"**, so new website text can be translated. (Same as `npm run i18n:extract -- --apply` on the server.)
-9. If the mobile app's text changed: from `Mobile/`, run `npm run i18n:push-mobile` against the live API with an owner or admin login.
+The app folder isn't a git checkout. Build the new version beside the running one, then swap, so the site is down only for the restart.
 
-Optional before building: `npm test`, `npm run typecheck` and `npm run check:boundary`. None of them need the database.
+On your computer, from the repository root:
+```
+git archive --format=tar.gz -o wwc.tar.gz HEAD:worldwecare.com
+scp wwc.tar.gz root@2.25.118.85:/root/
+```
+
+On the server:
+```
+/root/wwc-backup.sh                                   # 1. back up first
+rm -rf /var/www/worldwecare-new && mkdir -p /var/www/worldwecare-new
+tar xzf /root/wwc.tar.gz -C /var/www/worldwecare-new
+cp /var/www/worldwecare.com/.env /var/www/worldwecare-new/
+cd /var/www/worldwecare-new
+npm ci --include=dev                                  # 2. packages (build needs the dev ones)
+npm run db:migrate                                    # 3. new database changes only
+npm run build                                         # 4. also runs prisma generate
+mkdir -p public                                       # 5. public/ isn't in git; it only holds uploads
+pm2 stop world
+mv /var/www/worldwecare.com/public/uploads public/uploads
+rm -rf /var/www/worldwecare-old
+mv /var/www/worldwecare.com /var/www/worldwecare-old
+mv /var/www/worldwecare-new /var/www/worldwecare.com
+pm2 restart world --update-env && pm2 save
+curl -s https://worldwecare.com/api/public/health     # 6. must print {"ok":true}
+```
+
+Then:
+1. Do any one-off steps for the release in [section 9](#9-release-history).
+2. Translations: `npm run i18n:extract -- --apply` in the app folder, or Admin → Translations → Settings → "Check the code", then "Update the list". Removed keys are only reported, never deleted, unless you add `--prune`.
+3. If the mobile app's text changed: from `Mobile/`, run `npm run i18n:push-mobile` against the live API with an owner or admin login.
+
+Notes:
+- **Never run `prisma db push` on the live database.** Only `npm run db:migrate`.
+- npm 11 on the server skips packages' install scripts. That's fine: `npm run build` runs `prisma generate` itself.
+- To go back to the previous version: `pm2 stop world`, move `public/uploads` back into `worldwecare-old`, swap the two folders back, `pm2 restart world`. Database migrations aren't undone by this. Restore from `/root/backups` if a migration has to be reversed.
+- Optional before building: `npm test`, `npm run typecheck`, `npm run check:boundary`. None of them need the database.
 
 ---
 
 ## 3. Checks after a deploy
 
-- `https://<your domain>/api/public/health` shows `{"ok":true}`. If the app didn't start, its log says which `.env` setting to fix.
-- The website home page and `/admin` load and you can sign in.
+- `https://worldwecare.com/api/public/health` shows `{"ok":true}`. If the app didn't start, `pm2 logs world` says which `.env` setting to fix.
+- The home page and `/admin` load, and you can sign in.
 - `npm run db:migrate` says the database is up to date.
-- An image upload works. Once ffmpeg is set up, a short video upload reaches "Ready".
-- Stripe settings page: "Test connection" passes.
-- `npm run donations:check` lists no stuck donations. It changes nothing.
-- If live streaming is on: Settings → Live streaming → "Test connection" passes.
-- The app log has no new repeated errors.
+- An image upload works, and a short video upload reaches "Ready".
+- Admin → Payments: "Test connection" passes.
+- `npm run donations:check` lists no stuck donations and shows the webhook secret as set. It changes nothing.
+- If live streaming is on: Admin → Settings → Live streaming → "Test connection" passes.
+- `pm2 logs world` has no new repeated errors.
 
 ---
 
 ## 4. Scheduled jobs
 
-| Job | When | Command |
-|---|---|---|
-| Daily digest email | every hour | `0 * * * * cd /path/to/worldwecare.com && npx tsx prisma/send-digests.ts` |
-| Remove unused uploads | daily, at a quiet time | `npm run media:sweep:apply` (deletes files nothing uses, older than 24 hours) |
-| Backups | daily | database dump and `public/uploads/` |
+Installed in root's crontab (`crontab -l`):
 
-Without the hourly digest job, the digest setting in the app does nothing. Running it twice in one hour is safe.
+| Job | When | Command | Log |
+|---|---|---|---|
+| Daily digest email | every hour | `npx tsx prisma/send-digests.ts` | `/var/log/worldwecare-digest.log` |
+| Remove unused uploads (older than 24 hours, used by nothing) | daily 03:30 | `npm run -s media:sweep:apply` | `/var/log/worldwecare-sweep.log` |
+| Backup: database dump and `public/uploads/`, kept 7 days | daily 02:00 | `/root/wwc-backup.sh` | `/var/log/worldwecare-backup.log` |
+
+Both app jobs run with `cd /var/www/worldwecare.com`. The backup script logs in to MySQL with `/root/.wwc-db.cnf` (root-only). If the database password changes, update that file too.
+
+The backups are on the same server. Copy them somewhere else now and then; a server failure would take them with it.
 
 ---
 
-## 5. Settings in the admin panel
+## 5. Live streaming (MediaMTX)
 
-Set these once after the first deploy. Owners only, unless noted.
+Members broadcast from the website or the phone app; viewers watch through MediaMTX, which runs beside the app on the same server. The files are in `deploy/mediamtx/`: `mediamtx.yml`, `mediamtx.service` and `nginx-stream.conf`.
+
+**Status:** steps 2 to 5 are done. Steps 1 and 6 to 12 are still to do.
+
+1. **Stream address.** ⏳ Pick one:
+   - **`stream.worldwecare.com`** (preferred): in **Cloudflare** → worldwecare.com → DNS, add an `A` record `stream` → `2.25.118.85`, set to **DNS only** (grey cloud): the video needs a direct connection to the server. This needs whoever owns the Cloudflare account.
+   - **`stream.2-25-118-85.sslip.io`** (works now, no DNS needed): it always points to 2.25.118.85, and its HTTPS certificate is already on the server. Visitors never see it; the player uses it behind the scenes. You can move to `stream.worldwecare.com` later.
+
+   Below, `STREAM_HOST` means the one you picked.
+2. **Install MediaMTX.** ✅ v1.22.1 in `/usr/local/bin/mediamtx`.
+3. **User and folders.** ✅ User `mediamtx`, config `/etc/mediamtx/mediamtx.yml`, recordings `/var/lib/mediamtx/recordings`. If you copy the config from Windows again, run `sed -i 's/\r$//' /etc/mediamtx/mediamtx.yml` first; Windows line endings stop the edits below from matching.
+4. **Config.** ✅ Control API password set: it's in `/root/wwc-mediamtx/api-password.txt` on the server and goes in the admin panel in step 9. `webrtcAdditionalHosts: ["2.25.118.85"]`. `moq: no` (MediaMTX 1.22 turns MoQ on by default, on public ports 8892 and 8893). `recordDeleteAfter: 168h` (7 days): keep it the same as "Keep recordings for" in step 9 (days × 24h).
+5. **Service.** ✅ systemd `mediamtx`, enabled and running. Check with `systemctl status mediamtx` and `journalctl -u mediamtx -n 50`.
+6. **nginx.** ⏳
+   ```
+   cp deploy/mediamtx/nginx-stream.conf /etc/nginx/sites-available/STREAM_HOST
+   sed -i 's/\r$//; s/stream\.worldwecare\.com/STREAM_HOST/g' /etc/nginx/sites-available/STREAM_HOST
+   ```
+   Then uncomment the two `ssl_certificate` lines in it. For `stream.worldwecare.com`, first get the certificate with `certbot certonly --nginx -d stream.worldwecare.com`. Then:
+   ```
+   ln -s /etc/nginx/sites-available/STREAM_HOST /etc/nginx/sites-enabled/
+   nginx -t && systemctl reload nginx
+   ```
+7. **Firewall.** ⏳ Port **8189, UDP and TCP**, must be open (the video goes there directly, not through nginx). The server's firewall is off at the moment, so it's open; when you turn the firewall on ([section 0](#0-where-things-stand), item 2), allow it. Also check hPanel → VPS → Security → Firewall. Keep 8888, 8889, 9996 and 9997 closed: they listen on 127.0.0.1 only.
+8. **Check.** ⏳ `curl -s -o /dev/null -w "%{http_code}\n" https://STREAM_HOST/` prints `404` (MediaMTX answering, nothing live). `502` means MediaMTX isn't running.
+9. **Admin panel → Settings → Live streaming.** ⏳
+   | Field | Value |
+   |---|---|
+   | Public URL | `https://STREAM_HOST` |
+   | Path prefix | `live/` (must match the `paths:` entry in `mediamtx.yml`) |
+   | Control API URL | `http://127.0.0.1:9997` |
+   | Control API user | `wwc-api` |
+   | Control API password | from `/root/wwc-mediamtx/api-password.txt` |
+   | Playback URL | `https://STREAM_HOST/playback` |
+   | Media server IPs | `2.25.118.85` |
+   | Maximum length, Streams at once, Maximum height, Default visibility, Require a verified email, Record every broadcast, Keep recordings for | as you like. "Keep recordings for" should match `recordDeleteAfter` (step 4). |
+
+   Press **Test connection**. It must pass before you switch streaming on.
+10. **Admin → Live → Categories.** ✅ 9 categories already exist. Members can't create a stream without at least one.
+11. Switch **Live streaming** on and save. ⏳
+12. **Try it.** ⏳ On the website: Live → Go live → create a stream → allow camera and mic → Go live. Open the stream's page in another browser or on a phone, check you see and hear it within a few seconds and that chat works, then end the broadcast.
+
+If a broadcast connects but never shows video, it's almost always port 8189 blocked or `webrtcAdditionalHosts` missing the public IP. `journalctl -u mediamtx -f` and `pm2 logs world` (`[mediamtx-auth] deny …` lines) show why a stream was refused.
+
+**Phone app:** watching works in every build. Broadcasting from the phone needs a new app build (EAS `preview` or `production`), because the camera streaming part is native code that Expo Go doesn't have. Until then, the app offers to open the broadcaster on the website.
+
+---
+
+## 6. Settings in the admin panel
+
+Owners only, unless noted.
 
 - **General:** site name, support email, logo and favicon.
-- **Email** (Resend):
-  - API key and "from" address.
-  - Verify the sending domain in Resend (SPF and DKIM records), then turn email **on**.
-  - Until then, sign-up checks and password resets don't send.
-- **Payments** (Stripe):
+- **Email** (Resend): API key and "from" address. Verify the sending domain in Resend (SPF and DKIM records; DNS is on Cloudflare), then turn email **on**. Until then, sign-up checks and password resets don't send.
+- **Payments** (Stripe): ⏳ *webhook secret not set yet.*
   1. Publishable key, secret key and mode (test or live).
-  2. In the Stripe dashboard, add a webhook to `https://<your domain>/api/webhooks/stripe` with these events:
+  2. In the Stripe dashboard, add a webhook to `https://worldwecare.com/api/webhooks/stripe` with these events:
      - `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`
      - `charge.refunded`, `charge.refund.updated`, `refund.updated`, `refund.failed`
      - `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`, `charge.dispute.closed`
   3. Paste the webhook's signing secret into Payment settings.
-  4. Test with test keys first. Payments made in test mode never count toward real totals or payouts.
+  4. Test with test keys first. Test-mode payments never count toward real totals or payouts.
+- **Email templates:** ⏳ read the three new ones (see [section 0](#0-where-things-stand)).
 - **Translations:** Google key, which languages are on, and whether the language picker shows.
-- **Storage:** image and video size limits. Add a CDN address here if one is used.
-- **Live streaming:** see [Live streaming (MediaMTX)](#live-streaming-mediamtx), step 9. Leave it off until "Test connection" passes.
+- **Storage:** image and video size limits, and a CDN address if one is used.
+- **Live streaming:** [section 5](#5-live-streaming-mediamtx), step 9. Leave it off until "Test connection" passes.
 - **Mobile push** has no admin switch. It's on unless a `push.enabled` row set to `false` exists in `platform_settings`.
 
 ---
 
-## 6. Known gaps
+## 7. Known gaps
 
 Things a deploy can't fix yet. Remove each line once it's fixed in the code.
 
-- **Receipt emails have no working link.** They read the `general.appUrl` setting, which the admin panel can't set. Until the code is fixed, add the row by hand:
+- **The MediaMTX Control API doesn't check its password.** With `authMethod: http`, MediaMTX ignores `authInternalUsers`, and `authHTTPExclude: [api]` lets every API request through. It listens on 127.0.0.1 only, so the internet can't reach it, but any program on the server can. Fix in code: let `/api/mediamtx/auth` accept `action: api` when the request carries the Control API user and password, and remove `api` from `authHTTPExclude`.
+- **Receipt emails read `general.appUrl`, which the admin panel can't set.** It's set on the live server (7 Dec 2026). On a new database, add it by hand:
   ```sql
   INSERT INTO platform_settings (`key`, `group`, `value`, updatedAt)
   VALUES ('general.appUrl', 'general', '"https://worldwecare.com"', NOW())
   ON DUPLICATE KEY UPDATE value = VALUES(value), updatedAt = NOW();
   ```
-- **Expired sign-up and reset links are never cleared from the database.** That's harmless, but the table grows.
+- **Expired sign-up and reset links are never cleared from the database.** Harmless, but the table grows.
 
 ---
 
-## 7. One-off steps by release
+## 8. Setting up a brand-new server
 
-Newest first. Do each block once, on the first deploy that includes it.
+Only if the site ever moves. Follow [section 1](#1-the-live-server) for software, `.env` and nginx, then:
 
-### Release with live streaming switched on
+1. Create an empty MySQL database and a user that can create and alter tables in it.
+2. `npm ci --include=dev`, then `npm run db:migrate` (creates every table).
+3. Seed what's needed:
+   ```
+   npm run db:seed                         # owner admin, settings, core emails
+   npm run db:seed-geo                     # countries for pickers
+   npm run db:seed-payment-emails
+   npm run db:seed-digest-email
+   npm run db:seed-member-emails
+   npm run db:seed-event-categories
+   npm run db:seed-petition-categories
+   npm run db:seed-campaign-categories
+   npm run db:seed-town-hero-categories
+   npm run db:seed-post-categories
+   npm run db:seed-live-categories
+   ```
+   Never run the demo seeds (`seed-posts`, `seed-chat`, `seed-articles`, `seed-events`, `seed-petitions`, `seed-places`, `seed-campaigns`, `seed-town-heroes`, `seed-library`) on the live site. `seed-petitions` also creates fake users.
+4. **Sign in to `/admin` straight away and change the owner's password.** The seed uses a fixed password that's in the code.
+5. Build, start with pm2 as `world`, then add the cron jobs ([section 4](#4-scheduled-jobs)), MediaMTX ([section 5](#5-live-streaming-mediamtx)), the admin settings ([section 6](#6-settings-in-the-admin-panel)) and `general.appUrl` ([section 7](#7-known-gaps)).
 
-1. `npm ci --include=dev` (adds the `hls.js` video player; the site no longer loads it from an outside CDN).
-2. `npm run db:migrate`. Migration `20261206000000_live_reports` lets members report a broadcast or a live chat message.
-3. Set up MediaMTX: every step in [Live streaming (MediaMTX)](#live-streaming-mediamtx). If an older copy of `mediamtx.yml` is already on the server, replace it with the new one (it now listens on 127.0.0.1 behind nginx and accepts video over TCP too), then redo step 4 and `systemctl restart mediamtx`.
-4. Translations: "Check the code" then "Update the list" (section 2, steps 8 and 9). Lots of new Live text on the website and in the app.
-5. New phone app build so members can broadcast from the phone (section 1, Live streaming, last paragraph).
+To move the existing site instead, restore the latest database dump and uploads archive from `/root/backups` rather than seeding.
 
-New for members: My streams page (`/live/mine`), category links (`/live?category=…`), share and report buttons on a broadcast, recordings to watch after a broadcast ends, Reconnect if the connection drops, and a record switch while on air. Reports of broadcasts and chat messages arrive in Admin → Reports, where "Remove" takes a broadcast off air or hides the chat message.
+---
+
+## 9. Release history
+
+Newest first. Each block lists the one-off steps for that release.
+
+### 7 Dec 2026: moved the live server from the September build to master `75c4135`
+All one-off steps of the releases below were done on the live server that day, except MediaMTX steps 1 and 6 to 12 and the phone app build. The live database had been kept up to date with `prisma db push` and matched none of the migrations exactly, so instead of `db:baseline` the remaining difference (2 new tables, 4 new columns, 2 extended lists, nothing removed) was applied by hand and all three migrations were marked as applied with `prisma migrate resolve --applied`. From now on, `npm run db:migrate` only.
+
+### Release with live streaming
+1. `npm ci --include=dev` (adds the `hls.js` player).
+2. `npm run db:migrate` (migration `20261206000000_live_reports`).
+3. MediaMTX: [section 5](#5-live-streaming-mediamtx).
+4. Translations: "Check the code", then "Update the list".
+5. New phone app build so members can broadcast from the phone.
 
 ### Release with member emails, Saved places, safer RSVPs, Help page and data download
-Also in this release, nothing to set up: a Help page at `/help` (crisis lines; open to everyone, even before they confirm their email), "Download your data" in Settings (`/api/user/settings/export`, limited to 5 downloads an hour per member), stronger grey text on the website, and a sign-up tick that now also confirms the member is 18 or older.
-1. `npm run db:seed-member-emails` adds three email templates: "Important notice" (an event you're going to is cancelled or is tomorrow, a payout sent or turned down), "Account deleted" and "Email address changed" (sent to the old address). Existing templates aren't touched. Without this step those emails fail quietly; everything else works.
-2. Admin panel → Email templates: read the three new ones and adjust the wording if you like.
-3. Translations → Settings → "Check the code", then "Update the list".
+1. `npm run db:seed-member-emails` (create-only; existing templates aren't touched).
+2. Admin → Email templates: read the three new ones.
+3. Translations: "Check the code", then "Update the list".
 
 ### Release with the start-up checks and health check, 5 Dec 2026
-1. **Before restarting,** check `.env` against [section 1](#environment-file-env-beside-packagejson): every secret at least 32 characters, member and admin secrets different, `APP_URL` starting `https://`. Otherwise the new version won't start. If you have to change `USER_SESSION_SECRET`, read the warning under the table first.
+1. Before restarting, check `.env` against [section 1](#1-the-live-server).
 2. Install with `npm ci --include=dev` from now on.
-3. Add the uptime monitor for `/api/public/health` (section 1, Running the app).
-4. Links to campaigns, petitions, gratitude, library, town heroes, saved, journal, search and settings now open the app. Nothing to do on the server: `/.well-known/apple-app-site-association` updates itself. The Android side needs a new app build.
+3. Add the uptime monitor for `/api/public/health`.
 
 ### Release with commit `3c69ce6` (reports, My submissions, reminders, refunds), 5 Dec 2026
-This is the first release that uses migrations. Earlier deploys used `prisma db push`.
-1. Back up the database.
-2. Check the live database matches the code from before this release (commit `578c7cf`). If it was last updated with `prisma db push` from that code, it does.
-3. Run `npm run db:baseline` **once**. It marks the starting migration (`0_init`) as already done and changes no tables.
-4. Run `npm run db:migrate`. It adds report details, event reminder times, and the new notification and admin-log types.
-5. From now on, use only `npm run db:migrate`.
-6. Translations → Settings → "Check the code", then "Update the list".
-7. Stripe: make sure all 13 webhook events in [section 5](#5-settings-in-the-admin-panel) are ticked. This release relies on the refund and dispute ones.
-8. nginx: if it serves `/uploads` itself, add the headers in [section 1](#reverse-proxy-nginx).
+The first release using migrations. Stripe: make sure all 13 webhook events in [section 6](#6-settings-in-the-admin-panel) are ticked; this release relies on the refund and dispute ones.
 
 ### Older one-off scripts
-Only needed on a database that existed before these changes. Each one changes nothing unless given `--apply`.
-- If the database still has `fanbase` tables, run `prisma/rename-fanbase-to-library.sql` in MySQL **before** `npm run db:migrate`.
-- `npm run reports:check`, then `npm run reports:fix` if it finds duplicates. Run it **after** `npm run db:migrate`. It fills in keys on open reports and closes duplicate ones.
-- `npm run heroes:check`, then `npm run heroes:fix` if it finds any. This gives a category to town heroes that have none.
+Each changes nothing unless given `--apply`.
+- If a database still has `fanbase` tables, run `prisma/rename-fanbase-to-library.sql` before `npm run db:migrate`.
+- `npm run reports:check`, then `npm run reports:fix` if it finds anything. Run after `npm run db:migrate`.
+- `npm run heroes:check`, then `npm run heroes:fix` if it finds anything.
