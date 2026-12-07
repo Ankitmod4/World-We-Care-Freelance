@@ -15,7 +15,7 @@ npx expo start                  # press a (Android) or i (iOS)
 
 - On a real phone, `EXPO_PUBLIC_API_URL` must be your computer's LAN IP (e.g. `http://192.168.1.10:3000`), not `localhost`.
 - Checks: `npm run typecheck`, then `npm run doctor`.
-- Builds: `npx eas-cli@latest build --profile development|preview|production` (profiles are in `eas.json`). Before the first store build, see [Store builds](#store-builds).
+- Builds: `npx eas-cli@latest build --profile development|preview|production|production-apk` (profiles are in `eas.json`). `preview` and `production-apk` make an APK to install directly; `production` makes the AAB for Google Play. Before the first store build, see [Store builds](#store-builds).
 
 ## Store builds
 

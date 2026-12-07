@@ -102,6 +102,12 @@
         }
       ]
     ],
-    "scheme": "worldwecare"
+    "scheme": "worldwecare",
+    "extra": {
+      "eas": {
+        "projectId": "9f1e5567-e677-4a11-997f-9634bd9926e3"
+      }
+    },
+    "owner": "ankitmod123"
   }
 }

@@ -18,6 +18,9 @@
         "APP_VARIANT": "preview",
         "EXPO_PUBLIC_API_URL": "https://worldwecare.com",
         "EXPO_PUBLIC_APP_DOMAIN": "worldwecare.com"
+      },
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {
@@ -27,6 +30,12 @@
         "APP_VARIANT": "production",
         "EXPO_PUBLIC_API_URL": "https://worldwecare.com",
         "EXPO_PUBLIC_APP_DOMAIN": "worldwecare.com"
+      }
+    },
+    "production-apk": {
+      "extends": "production",
+      "android": {
+        "buildType": "apk"
       }
     }
   },
