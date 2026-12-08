@@ -100,6 +100,14 @@
         {
           "color": "#6D5DF6"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# react-native-webrtc (live broadcasting): R8 must not strip or fail on the WebRTC library's JNI classes.\n-keep class org.webrtc.** { *; }\n-dontwarn org.webrtc.**"
+          }
+        }
       ]
     ],
     "scheme": "worldwecare",
