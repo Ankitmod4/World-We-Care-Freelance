@@ -9,7 +9,8 @@
  * feed's scene is the one that moves: speech bubbles (hearts, someone typing,
  * smiles, a thumbs-up, a star, a sprout, a sun, a photo…) and small hearts
  * float slowly up the page
- * with sparkles — the community talking and being kind. Slow enough to sit in
+ * with sparkles — the community talking and being kind — over a deep
+ * gradient with slowly drifting pools of colour. Slow enough to sit in
  * the background, and still for people who turn on Reduce Motion.
  */
 import { memo, useEffect, useId, useRef, useState, type ReactElement } from "react";
@@ -375,53 +376,127 @@ function SmallHeart({ color }: { color: string }) {
 }
 
 /**
- * Things floating up the feed: [what, x (share of width), start y, rise, size, duration ms, delay ms].
- * They come up from behind the "What's on your mind?" card — new posts and
- * replies surfacing. The page title, subtitle and place chip fill the left of
- * the header, so the bubbles use the open space beside them: six lanes from
- * the middle to the right edge, each stopping at a slightly different height
- * (below the subtitle in the middle, up beside the Post button on the right) and timed one after another so they never
- * bunch up. Small hearts are quicker, like reactions; the ones on the left
- * only peep up into the gap under the place chip.
+ * Things floating up the feed, coming up from just behind the top of the
+ * "What's on your mind?" card — new posts and replies surfacing.
+ *
+ * The page title, subtitle and place chip fill the left of the header, so the
+ * bubbles use the open space beside them, in four columns set wider apart
+ * than a bubble. Each column holds one bubble at a time: a bubble waits for a
+ * free column, prefers one whose neighbours are empty, and a column rests for
+ * a moment after a bubble leaves it. So two bubbles never land on top of each
+ * other, and side by side ones stop at different heights (the middle columns
+ * stay below the subtitle; the right one rises up beside the Post button).
+ *
+ * Column: x (share of width), start y, rise.
  */
-const FLOATERS: readonly (readonly [readonly BubbleKind[] | "smallHeart", number, number, number, number, number, number])[] = [
-  [["heart", "thumbsUp", "sprout", "hug"], 0.5, 300, 165, 44, 18000, 0],
-  [["dots", "star", "photo", "laugh"], 0.88, 300, 190, 42, 16000, 3000],
-  [["smile", "sun", "heart", "lines"], 0.64, 300, 150, 44, 16000, 6000],
-  [["lines", "hug", "thumbsUp", "star"], 0.76, 300, 170, 40, 18000, 9000],
-  [["sprout", "laugh", "dots", "heart"], 0.56, 300, 140, 42, 15000, 12000],
-  [["photo", "smile", "star", "sun"], 0.93, 300, 175, 40, 15000, 15000],
-  ["smallHeart", 0.14, 225, 48, 11, 9000, 1500],
-  ["smallHeart", 0.7, 300, 170, 13, 13000, 4500],
-  ["smallHeart", 0.3, 225, 42, 10, 9000, 7500],
-  ["smallHeart", 0.83, 300, 200, 14, 14000, 10500],
-  ["smallHeart", 0.22, 225, 46, 12, 9000, 13500],
+type Spot = { x: number; y: number; rise: number };
+const COLUMNS: readonly Spot[] = [
+  { x: 0.47, y: 232, rise: 97 },
+  { x: 0.61, y: 232, rise: 66 },
+  { x: 0.75, y: 232, rise: 100 },
+  { x: 0.89, y: 232, rise: 122 },
+];
+/** How long a column stays empty after a bubble leaves it. */
+const COLUMN_REST_MS = 1500;
+
+/** Floaters that share the columns: [what, size, duration ms, first delay ms]. */
+const RISERS: readonly (readonly [readonly BubbleKind[] | "smallHeart", number, number, number])[] = [
+  [["heart", "thumbsUp", "sprout", "hug"], 42, 13000, 0],
+  [["dots", "star", "photo", "laugh"], 40, 12000, 2500],
+  [["smile", "sun", "heart", "lines"], 42, 13000, 5000],
+  ["smallHeart", 14, 10000, 6500],
+  [["lines", "hug", "thumbsUp", "star"], 40, 14000, 8000],
+  [["sprout", "laugh", "dots", "heart"], 42, 12000, 10500],
 ];
 
-/** A small sideways nudge per trip, so a bubble doesn't keep rising in the same column. */
-const nudge = (pass: number) => (((pass * 37) % 5) - 2) * 0.035;
+/** Small hearts on the left, each in its own spot, only peeping up into the gap under the place chip. */
+const PEEPERS: readonly (readonly [Spot, number, number, number])[] = [
+  [{ x: 0.1, y: 225, rise: 48 }, 11, 9000, 1500],
+  [{ x: 0.19, y: 225, rise: 42 }, 10, 9000, 7500],
+  [{ x: 0.28, y: 225, rise: 46 }, 12, 9000, 4500],
+];
 
-/** Something rising slowly with a gentle sway, fading in and out. Still (half-way up) under Reduce Motion. */
-function Floater({ x, y, rise, size, ms, delay, still, sway, children }: { x: number; y: number; rise: number; size: number; ms: number; delay: number; still: boolean; sway: number; children: (pass: number) => ReactElement }) {
+/** Hands out free columns so floaters never share one. */
+function useColumns() {
+  const busy = useRef(new Map<number, number>()); // column → time it frees up (Infinity while in use)
+  return useRef({
+    take(avoid: number | null): number | null {
+      const now = Date.now();
+      const free = COLUMNS.map((_, c) => c).filter((c) => (busy.current.get(c) ?? 0) <= now);
+      if (free.length === 0) return null;
+      const used = (c: number) => (busy.current.get(c) ?? 0) > now;
+      const score = (c: number) => (used(c - 1) ? 1 : 0) + (used(c + 1) ? 1 : 0) + (c === avoid ? 2 : 0);
+      const best = Math.min(...free.map(score));
+      const pick = free.filter((c) => score(c) === best);
+      const c = pick[Math.floor(Math.random() * pick.length)]!;
+      busy.current.set(c, Infinity);
+      return c;
+    },
+    give(c: number) {
+      busy.current.set(c, Date.now() + COLUMN_REST_MS);
+    },
+  }).current;
+}
+
+type Spots = { take: (avoid: number | null) => number | null; give: (c: number) => void };
+
+/**
+ * Something rising slowly with a gentle sway, fading in and out. Takes a column
+ * for each trip (or always uses `spot`). Still, half-way up, under Reduce Motion.
+ */
+function Floater({ spot: fixed, spots, size, ms, delay, still, sway, children }: { spot?: Spot; spots?: Spots; size: number; ms: number; delay: number; still: boolean; sway: number; children: (pass: number) => ReactElement }) {
   const v = useRef(new Animated.Value(still ? 0.45 : 0)).current;
   const [pass, setPass] = useState(0);
+  const [column, setColumn] = useState<number | null>(null);
+  const last = useRef<number | null>(null);
   useEffect(() => {
-    if (still) return;
-    const native = Platform.OS !== "web";
-    v.setValue(0);
-    const anim = Animated.sequence([Animated.delay(pass === 0 ? delay : 600), Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: native })]);
-    anim.start(({ finished }) => {
-      if (finished) setPass((p) => p + 1);
-    });
-    return () => anim.stop();
-  }, [delay, ms, still, v, pass]);
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, -rise] });
+    if (fixed) {
+      if (still) return;
+      const native = Platform.OS !== "web";
+      v.setValue(0);
+      const anim = Animated.sequence([Animated.delay(pass === 0 ? delay : 600), Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: native })]);
+      anim.start(({ finished }) => finished && setPass((p) => p + 1));
+      return () => anim.stop();
+    }
+    if (!spots) return;
+    let held: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let anim: Animated.CompositeAnimation | undefined;
+    const launch = () => {
+      held = spots.take(last.current);
+      if (held === null) {
+        if (!still) timer = setTimeout(launch, 700);
+        return;
+      }
+      last.current = held;
+      setColumn(held);
+      if (still) return;
+      const native = Platform.OS !== "web";
+      v.setValue(0);
+      anim = Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: native });
+      anim.start(({ finished }) => {
+        if (!finished) return;
+        if (held !== null) spots.give(held);
+        held = null;
+        setPass((p) => p + 1);
+      });
+    };
+    timer = setTimeout(launch, still ? 0 : pass === 0 ? delay : 600);
+    return () => {
+      clearTimeout(timer);
+      anim?.stop();
+      if (held !== null) spots.give(held);
+    };
+  }, [fixed, spots, delay, ms, still, v, pass]);
+  const spot = fixed ?? (column === null ? null : COLUMNS[column]!);
+  if (!spot) return null;
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, -spot.rise] });
   const translateX = v.interpolate({ inputRange: [0, 0.33, 0.66, 1], outputRange: [0, sway, -sway, 0] });
-  const rotate = v.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-5deg", "5deg", "-3deg"] });
+  const rotate = v.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-4deg", "4deg", "-2deg"] });
   const opacity = v.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 0.8, 0] });
   const h = size * (54 / 64);
   return (
-    <Animated.View style={{ position: "absolute", left: `${Math.min(0.95, Math.max(0.05, x + nudge(pass))) * 100}%`, top: y, width: size, height: h, marginLeft: -size / 2, opacity: still ? 0.7 : opacity, transform: [{ translateY }, { translateX }, { rotate }] }}>
+    <Animated.View style={{ position: "absolute", left: `${spot.x * 100}%`, top: spot.y, width: size, height: h, marginLeft: -size / 2, opacity: still ? 0.7 : opacity, transform: [{ translateY }, { translateX }, { rotate }] }}>
       {children(pass)}
     </Animated.View>
   );
@@ -459,15 +534,89 @@ function Speck({ x, y, rise, size, ms, delay, color, still }: { x: number; y: nu
   );
 }
 
+/**
+ * The feed's background colour: a deep base that runs from night blue at the
+ * top, through graphite, to a dusky plum at the bottom, with big soft pools of
+ * colour drifting over it — sky blue and violet up top, the feed's green in
+ * the middle, the warm "kindness" rose low down. Each pool drifts on its own
+ * slow loop (25–40 s), so the colours shift gently. Cards stay charcoal.
+ *
+ * Pools: colour, centre x and y (share of the page), size (share of a phone's
+ * width), strength, drift x and y (px), duration ms.
+ */
+const POOLS = [
+  ["#0EA5E9", 0.85, 0.06, 1.5, 0.42, -60, 30, 30000],
+  ["#7c3aed", 0.08, 0.12, 1.2, 0.3, 50, 40, 36000],
+  ["#22C55E", 0.1, 0.5, 1.1, 0.13, 40, -50, 40000],
+  ["#fb7185", 0.92, 0.88, 1.3, 0.17, -50, -30, 33000],
+  ["#0EA5E9", 0.3, 1.02, 1.2, 0.16, 40, -20, 27000],
+] as const;
+
+function Pool({ color, x, y, size, strength, dx, dy, ms, box, still }: { color: string; x: number; y: number; size: number; strength: number; dx: number; dy: number; ms: number; box: { w: number; h: number }; still: boolean }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const id = `pool${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  useEffect(() => {
+    if (still) return;
+    const native = Platform.OS !== "web";
+    const ease = Easing.inOut(Easing.sin);
+    const anim = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: ms / 2, easing: ease, useNativeDriver: native }), Animated.timing(v, { toValue: 0, duration: ms / 2, easing: ease, useNativeDriver: native })]));
+    anim.start();
+    return () => anim.stop();
+  }, [ms, still, v]);
+  // Sized from the page's area rather than its width, so a landscape phone or a
+  // tablet gets pools the same size as a phone held upright, not one huge wash.
+  const d = Math.sqrt(box.w * box.h) * 0.68 * size;
+  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [0, dx] });
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, dy] });
+  const scale = v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.08, 1] });
+  return (
+    <Animated.View style={{ position: "absolute", left: box.w * x - d / 2, top: box.h * y - d / 2, width: d, height: d, transform: [{ translateX }, { translateY }, { scale }] }}>
+      <Svg width="100%" height="100%" viewBox="0 0 100 100">
+        <Defs>
+          <RadialGradient id={id} cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={color} stopOpacity={strength} />
+            <Stop offset="0.45" stopColor={color} stopOpacity={strength * 0.45} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="50" cy="50" r="50" fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+function FeedGradient({ still }: { still: boolean }) {
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const id = `feedbase${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 10 10" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0.35" y2="1">
+            <Stop offset="0" stopColor="#0d1b2e" />
+            <Stop offset="0.42" stopColor="#111318" />
+            <Stop offset="0.75" stopColor="#121117" />
+            <Stop offset="1" stopColor="#1a1120" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="10" height="10" fill={`url(#${id})`} />
+      </Svg>
+      {box ? POOLS.map(([color, x, y, size, strength, dx, dy, ms], i) => <Pool key={i} color={color} x={x} y={y} size={size} strength={strength} dx={dx} dy={dy} ms={ms} box={box} still={still} />) : null}
+    </View>
+  );
+}
+
 function FeedScene() {
   const { color, second } = areas.feed;
   const still = useReducedMotion();
   // Hearts and smiles in the warm "kindness" pink; bubbles in the feed's blue and green.
   const warm = "#fb7185";
+  const spots = useColumns();
   return (
     <>
-      {FLOATERS.map(([kinds, x, y, rise, size, ms, delay], i) => (
-        <Floater key={i} x={x} y={y} rise={rise} size={size} ms={ms} delay={delay} still={still} sway={kinds === "smallHeart" ? 10 : 6}>
+      <FeedGradient still={still} />
+      {RISERS.map(([kinds, size, ms, delay], i) => (
+        <Floater key={`r${i}`} spots={spots} size={size} ms={ms} delay={delay} still={still} sway={kinds === "smallHeart" ? 6 : 3}>
           {(pass) =>
             kinds === "smallHeart" ? (
               <SmallHeart color={pass % 3 === 2 ? "#fbbf24" : warm} />
@@ -475,6 +624,11 @@ function FeedScene() {
               <Bubble kind={kinds[pass % kinds.length]!} color={(i + pass) % 2 ? second : color} warm={warm} reply={(i + pass) % 3 === 1} />
             )
           }
+        </Floater>
+      ))}
+      {PEEPERS.map(([spot, size, ms, delay], i) => (
+        <Floater key={`p${i}`} spot={spot} size={size} ms={ms} delay={delay} still={still} sway={4}>
+          {(pass) => <SmallHeart color={(i + pass) % 3 === 2 ? "#fbbf24" : warm} />}
         </Floater>
       ))}
       {SPECKS.map(([sx, sy, srise, ssize, sms, sdelay], i) => (
