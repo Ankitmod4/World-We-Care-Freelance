@@ -74,7 +74,7 @@ function longestWord(text: string, fontSize: number, fontScale: number): number 
 }
 
 export function PageHeader({ area, title, subtitle, back, onBack, action, right, children }: PageHeaderProps) {
-  const { colors, spacing, radius, typography, motion, tint } = useTheme();
+  const { colors, spacing, radius, typography, motion, tint, scheme } = useTheme();
   const t = useT();
   const a = useArea(area);
   const insets = useSafeAreaInsets();
@@ -134,7 +134,13 @@ export function PageHeader({ area, title, subtitle, back, onBack, action, right,
                     accessibilityRole="button"
                     accessibilityLabel={action.label}
                     hitSlop={hitSlopFor(36)}
-                    style={({ pressed }) => ({ borderRadius: radius.pill, overflow: "hidden", transform: [{ scale: pressed ? motion.pressScale.pill : 1 }] })}
+                    style={({ pressed }) => ({
+                      borderRadius: radius.pill,
+                      overflow: "hidden",
+                      transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
+                      // Dark: a soft glow in the page's colour and a glossy top edge.
+                      ...(scheme === "dark" ? { boxShadow: `0 8px 22px -8px ${a.color}b3, inset 0 1px 0 rgba(255,255,255,0.28)` } : null),
+                    })}
                   >
                     <LinearGradient
                       colors={[a.strong, a.deep]}

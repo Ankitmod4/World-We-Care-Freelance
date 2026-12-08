@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, StyleSheet, View } from "react-native";
 import { areas, PageColorContext, palettes, useColorSchemeResolved, useReducedMotion, type AreaName } from "@/theme";
+import { DarkScene } from "./PageScenes";
 
 /** Warm colours look brighter than cool ones at the same strength, so they get less: 1 for blue, about 0.6 for orange. */
 function calmness(hex: string): number {
@@ -18,6 +19,7 @@ const glow = (color: string, opacity: number, size: string, at: string) =>
 export function PageBackground({ area }: { area: AreaName }) {
   const scheme = useColorSchemeResolved();
   const dark = scheme === "dark";
+  if (dark) return <DarkScene area={area} />;
   const { color, second } = areas[area];
   const first = calmness(color);
   const other = calmness(second);

@@ -3,8 +3,8 @@ import { getItem, setItem } from "@/lib/utils/storage";
 
 /**
  * Appearance preference. Matches the backend's `appearanceMode`
- * (PATCH /api/user/settings/appearance). The web defaults members to dark,
- * so the app does the same until the user picks something else.
+ * (PATCH /api/user/settings/appearance). The app starts in light (the
+ * client's choice, Dec 2026) until the member picks something else.
  * The server can't return the saved value (account.md gap), so it is also
  * kept on the device.
  */
@@ -22,7 +22,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  mode: "dark",
+  mode: "light",
   setMode: (mode) => {
     set({ mode });
     void setItem(KEY, mode);

@@ -112,6 +112,9 @@ export function pagePalette(area: AreaName, scheme: ColorScheme): ThemeColors {
   const base = palettes[scheme];
   const { color } = areas[area];
   const dark = scheme === "dark";
+  // Dark pages stay neutral: tinting every surface, border and text with the
+  // page's colour made whole screens one colour (client, Dec 2026).
+  if (dark) return base;
   const surface = dark ? mix(base.surface, color, 0.035) : base.surface;
   const well = dark ? shade(surface, -0.055) : mix(base.surface, color, 0.02);
   const ground = mix(base.ground, color, dark ? 0.05 : 0.03);
@@ -126,8 +129,8 @@ export function pagePalette(area: AreaName, scheme: ColorScheme): ThemeColors {
     borderStrong: dark ? shade(surface, -0.18) : shade(base.surface, 0.22),
     ground,
     bg: ground,
-    textMuted: dark ? "#a9b6c8" : "#51607a",
-    textSubtle: dark ? "#8494aa" : "#64748b",
+    textMuted: dark ? base.textMuted : "#51607a",
+    textSubtle: dark ? base.textSubtle : "#64748b",
   };
   cache.set(key, made);
   return made;

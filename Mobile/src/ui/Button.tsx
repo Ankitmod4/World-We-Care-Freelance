@@ -90,6 +90,8 @@ export function Button({
         {
           minHeight: small ? 36 : 48,
           backgroundColor: bg,
+          // Dark theme: main buttons glow softly in their own colour, with a glossy top edge.
+          ...(scheme === "dark" && variant === "primary" && !softPrimary && !isDisabled ? { boxShadow: `0 8px 22px -8px ${tint}cc, inset 0 1px 0 rgba(255,255,255,0.28)` } : null),
           borderColor: border,
           borderWidth: variant === "secondary" || variant === "danger" ? 1.5 : 0,
           borderRadius: small ? radius.pill : radius.lg,
