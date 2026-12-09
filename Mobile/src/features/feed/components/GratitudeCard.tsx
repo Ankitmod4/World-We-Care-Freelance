@@ -10,7 +10,6 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { ActionPill, ReactionButton, VideoPlayer, useOptimisticReaction } from "@/features/content";
 import { gratitudeApi } from "@/features/feed/api/feed-api";
@@ -21,8 +20,8 @@ import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Chip, Emoji, Icon, RichText, StatusPill, toast } from "@/ui";
+import { statusColors, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Emoji, Icon, RichText, StatusPill, toast, useCardLook } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 import { ActionSheet } from "./ActionSheet";
 import { sendReport } from "./ReportButton";
@@ -57,9 +56,9 @@ export interface GratitudeCardProps {
 }
 
 export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, onDeleted }: GratitudeCardProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gold } = useTheme();
+  const card = useCardLook();
   const statusText = useStatusColors().text;
-  const a = useArea("gratitude");
   const qc = useQueryClient();
   const t = useT();
   const [deleting, setDeleting] = useState(false);
@@ -72,8 +71,6 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
   const name = anonymous ? t("mobile.gratitude.anonymous", "Anonymous") : item.authorName;
   const approved = item.status === "APPROVED";
   const canBlock = !anonymous && !item.isOwn;
-  const canMenu = !item.isOwn;
-  const catEmoji = item.category?.emoji ?? a.emoji;
 
   const ref = useMemo<F.FeedContentRef>(() => ({ kind: "gratitude", id: item.id, field: "body" }), [item.id]);
   const tr = useTranslation(ref);
@@ -124,6 +121,7 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
   const image = mediaUrl(item.imageUrl);
   const video = item.video;
   const videoRatio = video?.width && video.height ? video.width / video.height : 16 / 9;
+  const shownName = anonymous ? t("mobile.gratitude.anonymousMember", "Anonymous member") : name;
 
   const content = (
     <View style={{ gap: spacing.sm }}>
@@ -142,12 +140,10 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
         <RichText text={body} numberOfLines={clamp} selectable={full} />
       </View>
       {!full && bodyLines > CLAMP ? (
-        <AppText variant="label" style={{ color: a.text, fontWeight: "700" }}>
-          {t("mobile.gratitude.readMore", "Read more")}
-        </AppText>
+        <AppText style={{ color: gold, fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{t("mobile.gratitude.readMore", "Read more")}</AppText>
       ) : null}
       {image ? (
-        <View style={{ borderRadius: radius.lg, overflow: "hidden", aspectRatio: 4 / 3, backgroundColor: alpha(a.color, "1A") }}>
+        <View style={{ borderRadius: radius.lg, overflow: "hidden", aspectRatio: 4 / 3, backgroundColor: colors.surfaceMuted }}>
           <Image
             source={image}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
@@ -162,102 +158,100 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
   );
 
   return (
-    <View
-      style={{
-        borderRadius: radius.xl,
-        overflow: "hidden",
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-      }}
-    >
-      <LinearGradient
-        colors={[alpha(a.color, "1F"), alpha(a.second, "0D"), alpha(a.color, "05")]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ padding: spacing.md, gap: spacing.md }}
-      >
-        {/* decorative corner emoji */}
-        <Emoji size={44} style={{ position: "absolute", top: -6, right: canMenu ? 56 : spacing.sm, opacity: 0.16 }}>
-          {catEmoji}
-        </Emoji>
-
-        {/* author row */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Pressable
-            onPress={openAuthor}
-            disabled={anonymous}
-            accessibilityRole={anonymous ? "text" : "link"}
-            accessibilityLabel={anonymous ? t("mobile.gratitude.sharedAnonymously", "Shared anonymously") : t("mobile.gratitude.openProfile", "Open {name}'s profile", { name })}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, flex: 1, minHeight: 44, opacity: pressed ? 0.8 : 1 })}
-          >
-            <Avatar uri={anonymous ? undefined : mediaUrl(item.authorAvatar)} name={name} anonymous={anonymous} size={40} ringColor={a.color} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="label" style={{ fontWeight: "700" }}>
-                {name}
-                {item.isOwn ? (
-                  <AppText variant="caption" tone="muted">
-                    {"  · " + t("mobile.gratitude.you", "you")}
-                  </AppText>
-                ) : null}
-              </AppText>
-              <AppText variant="caption" tone="muted">
-                {timeAgo(item.createdAt)}
-              </AppText>
-            </View>
-          </Pressable>
-          {canMenu ? (
-            <Pressable
-              onPress={() => setMenu(true)}
-              accessibilityRole="button"
-              accessibilityLabel={t("mobile.feed.postMoreOptions", "More options for this post")}
-              hitSlop={6}
-              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surfaceHover : "transparent" })}
-            >
-              <Icon name="more-horiz" size={22} color={colors.textMuted} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        {/* category + status */}
-        {item.category || (item.isOwn && !approved) ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
-            {item.category ? <Chip label={item.category.name} emoji={catEmoji} color={a.color} textColor={a.text} /> : null}
-            {item.isOwn && item.status === "PENDING" ? <StatusPill label={t("mobile.gratitude.statusPending", "Waiting for review")} color={statusColors.warning} /> : null}
-            {item.isOwn && item.status === "REJECTED" ? <StatusPill label={t("mobile.gratitude.statusRejected", "Not approved")} color={statusColors.danger} /> : null}
+    <View style={[card, { padding: spacing.lg - 2, gap: spacing.md - 2 }]}>
+      {/* category + status + menu */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm + 2, rowGap: spacing.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm + 2 }}>
+            <Emoji size={18} color={gold}>
+              {item.category?.emoji ?? "☀️"}
+            </Emoji>
+            <AppText style={{ color: gold, fontSize: 12, lineHeight: 16, fontWeight: "600", letterSpacing: 2, textTransform: "uppercase" }}>
+              {item.category?.name ?? t("mobile.gratitude.gratitudeLabel", "Gratitude")}
+            </AppText>
           </View>
-        ) : null}
-        {item.isOwn && item.status === "REJECTED" && item.rejectionReason ? (
-          <View style={{ padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderLeftWidth: 3, borderLeftColor: statusColors.danger }}>
-            <AppText variant="caption" style={{ color: statusText.danger, fontWeight: "700" }}>
-              {t("mobile.gratitude.reasonLabel", "Reason:")} <AppText variant="caption">{item.rejectionReason}</AppText>
+          {item.isOwn && item.status === "PENDING" ? <StatusPill label={t("mobile.gratitude.statusPending", "Waiting for review")} color={statusColors.warning} /> : null}
+          {item.isOwn && item.status === "REJECTED" ? <StatusPill label={t("mobile.gratitude.statusRejected", "Not approved")} color={statusColors.danger} /> : null}
+        </View>
+        <Pressable
+          onPress={() => setMenu(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.feed.postMoreOptions", "More options for this post")}
+          hitSlop={6}
+          style={({ pressed }) => ({ width: 32, height: 32, marginVertical: -6, marginRight: -6, borderRadius: 16, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+        >
+          <Icon name="more-horiz" size={20} color={colors.textMuted} />
+        </Pressable>
+      </View>
+      {item.isOwn && item.status === "REJECTED" && item.rejectionReason ? (
+        <AppText style={{ fontSize: 13, lineHeight: 18, color: statusText.danger }}>
+          {t("mobile.gratitude.reasonLabel", "Reason:")} {item.rejectionReason}
+        </AppText>
+      ) : null}
+      {item.isOwn && item.status === "PENDING" ? (
+        <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+          {t("mobile.gratitude.pendingHint", "Only you can see this until a moderator approves it.")}
+        </AppText>
+      ) : null}
+
+      {/* body + photo (tap → detail) */}
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.gratitude.openPostBy", "Open gratitude post by {name}", { name })}
+          style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        content
+      )}
+
+      {video ? <VideoPlayer videoUrl={video.url} posterUrl={video.posterUrl} aspectRatio={videoRatio} title={t("mobile.gratitude.videoBy", "Video shared by {name}", { name })} color={colors.brand} /> : null}
+
+      {/* hearts · who · when */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs + 2 }}>
+        {approved ? (
+          <View
+            style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+            accessible
+            accessibilityLabel={t.plural("mobile.gratitude.heartsA11y", heart.count, { one: "{count} heart", other: "{count} hearts" })}
+          >
+            <Icon name="favorite" size={14} color={colors.textMuted} />
+            <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19, fontVariant: ["tabular-nums"] }}>
+              {t.number(heart.count)}
+            </AppText>
+            <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19 }}>
+              ·
             </AppText>
           </View>
         ) : null}
-        {item.isOwn && item.status === "PENDING" ? (
-          <AppText variant="caption" tone="muted">
-            {t("mobile.gratitude.pendingHint", "Only you can see this until a moderator approves it.")}
+        <Pressable
+          onPress={openAuthor}
+          disabled={anonymous}
+          accessibilityRole={anonymous ? "text" : "link"}
+          accessibilityLabel={anonymous ? t("mobile.gratitude.sharedAnonymously", "Shared anonymously") : t("mobile.gratitude.openProfile", "Open {name}'s profile", { name })}
+          hitSlop={6}
+        >
+          <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19 }}>
+            {shownName}
+            {item.isOwn ? " (" + t("mobile.gratitude.you", "you") + ")" : ""}
           </AppText>
-        ) : null}
+        </Pressable>
+        <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19 }}>
+          · {timeAgo(item.createdAt)}
+        </AppText>
+      </View>
 
-        {/* body + photo (tap → detail) */}
-        {onPress ? (
-          <Pressable
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.gratitude.openPostBy", "Open gratitude post by {name}", { name })}
-            style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
-          >
-            {content}
-          </Pressable>
-        ) : (
-          content
-        )}
-
-        {video ? <VideoPlayer videoUrl={video.url} posterUrl={video.posterUrl} aspectRatio={videoRatio} title={t("mobile.gratitude.videoBy", "Video shared by {name}", { name })} color={a.strong} /> : null}
-
-        {tr.available ? (
-          <View style={{ flexDirection: "row" }}>
+      {/* actions: the detail page reacts and comments; the wall keeps one tap to open */}
+      {full || tr.available ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
+          {full && approved ? <ReactionButton reaction={heart.reaction} count={heart.count} onReact={(r) => void heart.react(r)} color={gold} /> : null}
+          {!full && approved && onPress && item.commentCount > 0 ? (
+            <ActionPill icon="chat-bubble-outline" label={t("mobile.gratitude.comments", "Comments")} count={item.commentCount} onPress={onPress} color={gold} />
+          ) : null}
+          {tr.available ? (
             <Button
               title={
                 tr.pending
@@ -269,39 +263,31 @@ export const GratitudeCard = memo(function GratitudeCard({ item, onPress, full, 
                       : t("mobile.feed.translate", "Translate")
               }
               icon="translate"
-              variant="ghost"
+              variant="tonal"
               size="sm"
-              color={a.text}
               loading={tr.pending}
               onPress={() => void tr.toggle()}
               accessibilityLabel={tr.showing ? t("mobile.feed.showOriginalA11y", "Show the original text") : t("mobile.feed.translatePostA11y", "Translate this post")}
             />
-          </View>
-        ) : null}
-
-        {/* actions (sibling of the tappable area) */}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm }}>
-          {approved ? (
-            <>
-              <ReactionButton reaction={heart.reaction} count={heart.count} onReact={(r) => void heart.react(r)} color={a.text} />
-              {onPress ? <ActionPill icon="chat-bubble-outline" label={t("mobile.gratitude.comments", "Comments")} count={item.commentCount} onPress={onPress} color={a.text} /> : null}
-            </>
-          ) : null}
-          {item.isOwn ? (
-            <ActionPill icon="delete-outline" label={deleting ? t("mobile.gratitude.deleting", "Deleting…") : t("mobile.gratitude.delete", "Delete")} onPress={() => void remove()} color={statusColors.danger} disabled={deleting} />
           ) : null}
         </View>
-      </LinearGradient>
+      ) : null}
       <ActionSheet
         visible={menu}
         title={t("mobile.gratitude.detailTitle", "Gratitude")}
         onClose={() => setMenu(false)}
-        actions={[
-          { label: t("mobile.feed.reportThisPost", "Report this post"), icon: "flag", onPress: () => setReporting(true) },
-          ...(canBlock ? [{ label: t("mobile.chat.blockAuthor", "Block {name}", { name }), hint: t("mobile.feed.blockHint", "You won't see each other's posts"), icon: "block" as const, destructive: true, onPress: () => void blockAuthor() }] : []),
-        ]}
+        actions={
+          item.isOwn
+            ? [{ label: deleting ? t("mobile.gratitude.deleting", "Deleting…") : t("mobile.gratitude.delete", "Delete"), icon: "delete-outline" as const, destructive: true, onPress: () => void remove() }]
+            : [
+                { label: t("mobile.feed.reportThisPost", "Report this post"), icon: "flag" as const, onPress: () => setReporting(true) },
+                ...(canBlock ? [{ label: t("mobile.chat.blockAuthor", "Block {name}", { name }), hint: t("mobile.feed.blockHint", "You won't see each other's posts"), icon: "block" as const, destructive: true, onPress: () => void blockAuthor() }] : []),
+              ]
+        }
       />
-      <ReportSheet visible={reporting} title={t("mobile.feed.reportThisPost", "Report this post")} onClose={() => setReporting(false)} onSubmit={(b) => sendReport("GRATITUDE_POST", item.id, b)} />
+      {item.isOwn ? null : (
+        <ReportSheet visible={reporting} title={t("mobile.feed.reportThisPost", "Report this post")} onClose={() => setReporting(false)} onSubmit={(b) => sendReport("GRATITUDE_POST", item.id, b)} />
+      )}
     </View>
   );
 });

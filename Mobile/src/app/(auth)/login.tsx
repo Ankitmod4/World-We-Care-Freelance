@@ -1,20 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link } from "expo-router";
+import { router } from "expo-router";
 import { Pressable, View } from "react-native";
-import { AuthShell, FormError, makeLoginSchema, useLogin, type LoginForm } from "@/features/auth";
-import { errorMessage } from "@/lib/api";
+import { AuthBanner, AuthField, AuthLinkLine, AuthShell, makeLoginSchema, useLogin, type LoginForm } from "@/features/auth";
+import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { AppText, Button, Divider, GradientButton, Icon, TextField } from "@/ui";
+import { AppText, GradientButton } from "@/ui";
 
 export default function LoginScreen() {
-  const { spacing } = useTheme();
+  const { spacing, gold } = useTheme();
   const t = useT();
   const login = useLogin();
   const schema = useMemo(() => makeLoginSchema(t), [t]);
-  const [showPassword, setShowPassword] = useState(false);
   const { control, handleSubmit, formState } = useForm<LoginForm>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
@@ -22,21 +21,35 @@ export default function LoginScreen() {
 
   // On success the session status changes and the root gate moves the user on.
   const onSubmit = () => void handleSubmit((form) => login.mutate(form))();
+  // 401: the pair doesn't match. Say so once, at the top, and outline both fields.
+  const mismatch = isApiError(login.error) && login.error.status === 401;
+  const banner = login.isError ? (
+    <AuthBanner
+      icon="lock-outline"
+      message={mismatch ? t("mobile.auth.loginMismatchNoReset", "That email and password don't match. Check them and try again.") : errorMessage(login.error)}
+    />
+  ) : null;
 
   return (
-    <AuthShell title={t("mobile.auth.loginTitle", "Welcome back")} subtitle={t("mobile.auth.loginSubtitle", "Sign in to keep showing up for each other.")}>
+    <AuthShell
+      title={t("mobile.auth.welcomeBackTitle", "Welcome")}
+      titleAccent={t("mobile.auth.welcomeBackAccent", "back.")}
+      subtitle={t("mobile.auth.loginLede", "Good to see you. The community missed you.")}
+      banner={banner}
+    >
       <Controller
         control={control}
         name="email"
         render={({ field }) => (
-          <TextField
+          <AuthField
             label={t("mobile.auth.email", "Email")}
+            icon="mail-outline"
             placeholder={t("mobile.auth.emailPlaceholder", "you@example.com")}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={formState.errors.email?.message}
-            leading={<Icon name="mail-outline" size={20} />}
+            invalid={mismatch}
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
@@ -45,63 +58,45 @@ export default function LoginScreen() {
           />
         )}
       />
-
-      <View style={{ gap: spacing.sm }}>
-        <Controller
-          control={control}
-          name="password"
-          render={({ field }) => (
-            <TextField
-              label={t("mobile.auth.password", "Password")}
-              placeholder={t("mobile.auth.passwordPlaceholder", "Your password")}
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-              error={formState.errors.password?.message}
-              leading={<Icon name="lock-outline" size={20} />}
-              trailing={
-                <Pressable
-                  onPress={() => setShowPassword((v) => !v)}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? t("mobile.auth.hidePassword", "Hide password") : t("mobile.auth.showPassword", "Show password")}
-                  hitSlop={spacing.md}
-                  style={{ padding: spacing.xs }}
-                >
-                  <Icon name={showPassword ? "visibility-off" : "visibility"} size={20} />
-                </Pressable>
-              }
-              secureTextEntry={!showPassword}
-              autoComplete="current-password"
-              textContentType="password"
-              returnKeyType="go"
-              onSubmitEditing={onSubmit}
-            />
-          )}
-        />
-        <View style={{ alignItems: "flex-end" }}>
-          <Link href="/forgot-password" accessibilityRole="link" style={{ minHeight: 44, paddingVertical: spacing.sm }}>
-            <AppText variant="label" tone="brand">
-              {t("mobile.auth.forgotLink", "Forgot your password?")}
-            </AppText>
-          </Link>
-        </View>
+      <Controller
+        control={control}
+        name="password"
+        render={({ field }) => (
+          <AuthField
+            label={t("mobile.auth.password", "Password")}
+            icon="lock-outline"
+            placeholder={t("mobile.auth.passwordPlaceholder", "Your password")}
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={formState.errors.password?.message}
+            invalid={mismatch}
+            revealable
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={onSubmit}
+          />
+        )}
+      />
+      {/* ON STANDBY (Dec 2026): password reset needs email, which isn't set up yet. Restore when the client approves email.
+      <View style={{ alignItems: "flex-end", marginTop: -spacing.xs }}>
+        <Pressable onPress={() => router.push("/forgot-password")} accessibilityRole="link" hitSlop={spacing.sm} style={{ paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.xs }}>
+          <AppText style={{ fontSize: 12.5, lineHeight: 17, color: gold }}>{t("mobile.auth.forgotShort", "Forgot password?")}</AppText>
+        </Pressable>
       </View>
+      */}
 
-      {login.isError ? <FormError message={errorMessage(login.error)} /> : null}
+      <GradientButton title={t("mobile.auth.logIn", "Log in")} loading={login.isPending} onPress={onSubmit} />
 
-      <GradientButton title={t("mobile.auth.signIn", "Sign in")} loading={login.isPending} onPress={onSubmit} />
+      <AuthLinkLine text={t("mobile.auth.newHereShort", "New here?")} link={t("mobile.auth.createAnAccount", "Create an account")} onPress={() => router.push("/signup")} />
 
-      <Divider label={t("mobile.auth.newHere", "New to World We Care?")} />
-
-      <Link href="/signup" asChild>
-        <Button title={t("mobile.auth.createAccount", "Create an account")} variant="secondary" />
-      </Link>
-
-      <Link href="/admin" accessibilityRole="link" style={{ alignSelf: "center", paddingVertical: spacing.sm }}>
-        <AppText variant="caption" tone="muted">
+      <Pressable onPress={() => router.push("/admin")} accessibilityRole="link" style={{ alignSelf: "center", paddingVertical: spacing.md, marginTop: spacing.xl }}>
+        <AppText tone="subtle" style={{ fontSize: 12.5, lineHeight: 17 }}>
           {t("mobile.auth.staffAdmin", "Staff? Open the admin console")}
         </AppText>
-      </Link>
+      </Pressable>
     </AuthShell>
   );
 }

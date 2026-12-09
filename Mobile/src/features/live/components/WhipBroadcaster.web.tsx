@@ -10,12 +10,13 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "r
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { AppText, Icon, type IconName } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Icon, type IconName } from "@/ui";
 import { confirmGoLive, liveApi, NO_VIDEO_MESSAGE } from "../api";
 import { canSendH264, capHeight, getLocalMedia, publish, StreamError, type StreamHandle } from "../whip";
 import type { WhipBroadcasterProps } from "./broadcaster-types";
 import { LivePill, MediaPill, RecordingPill, ViewerPill } from "./LiveBadges";
+import { ReadyRow } from "./StageParts";
 
 export type { BroadcasterHandle, WhipBroadcasterProps } from "./broadcaster-types";
 
@@ -23,7 +24,6 @@ type Phase = "opening" | "preview" | "starting" | "live" | "error";
 
 function CircleButton({ icon, label, onPress, pressed, disabled }: { icon: IconName; label: string; onPress: () => void; pressed?: boolean; disabled?: boolean }) {
   const { colors, radius } = useTheme();
-  const a = useArea("live");
   return (
     <Pressable
       onPress={onPress}
@@ -31,16 +31,15 @@ function CircleButton({ icon, label, onPress, pressed, disabled }: { icon: IconN
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!pressed, disabled: !!disabled }}
-      style={({ pressed: p }) => ({ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? a.strong : colors.onHeroSoft, opacity: disabled ? 0.5 : 1, transform: [{ scale: p ? 0.94 : 1 }] })}
+      style={({ pressed: p }) => ({ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.danger : colors.onHeroSoft, opacity: disabled ? 0.5 : 1, transform: [{ scale: p ? 0.94 : 1 }] })}
     >
       <Icon name={icon} size={22} color={colors.onHero} />
     </Pressable>
   );
 }
 
-export function WhipBroadcaster({ stream, viewers, recording, onLive, overlay, ref }: WhipBroadcasterProps) {
+export function WhipBroadcaster({ stream, viewers, recording, onLive, overlay, note, ref }: WhipBroadcasterProps) {
   const { colors, spacing, radius } = useTheme();
-  const a = useArea("live");
   const t = useT();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const mediaRef = useRef<MediaStream | null>(null);
@@ -157,9 +156,9 @@ export function WhipBroadcaster({ stream, viewers, recording, onLive, overlay, r
   const resuming = stream.status === "LIVE" && !liveNow;
 
   return (
-    <View style={{ gap: spacing.sm }}>
-      <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.text }}>
-        <video ref={attach} autoPlay playsInline muted aria-label={t("mobile.live.cameraPreview", "Your camera preview")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", opacity: camOn ? 1 : 0, background: colors.text }} />
+    <View style={{ gap: spacing.md }}>
+      <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: radius.card, overflow: "hidden", backgroundColor: "#0b0a14" }}>
+        <video ref={attach} autoPlay playsInline muted aria-label={t("mobile.live.cameraPreview", "Your camera preview")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", opacity: camOn ? 1 : 0, background: "#0b0a14" }} />
 
         {!camOn || phase === "opening" || phase === "error" ? (
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: spacing.sm }}>
@@ -178,10 +177,10 @@ export function WhipBroadcaster({ stream, viewers, recording, onLive, overlay, r
           </View>
         ) : null}
 
-        <View pointerEvents="none" style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+        <View pointerEvents="none" style={{ position: "absolute", top: spacing.sm + 2, left: spacing.sm + 2, right: spacing.sm + 2, flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
           {liveNow ? (
             <>
-              <LivePill small />
+              <LivePill small since={stream.startedAt} />
               <ViewerPill count={viewers ?? 0} />
               {recording ? <RecordingPill /> : null}
             </>
@@ -190,39 +189,43 @@ export function WhipBroadcaster({ stream, viewers, recording, onLive, overlay, r
           )}
         </View>
 
-        {overlay ? (
+        {overlay && liveNow ? (
           <View pointerEvents="none" style={{ position: "absolute", left: spacing.sm, right: spacing.sm, bottom: 64 }}>
             {overlay}
           </View>
         ) : null}
 
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: spacing.sm, alignItems: "center" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs + spacing.xxs, padding: spacing.xs + spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.scrim }}>
-            <CircleButton icon={micOn ? "mic" : "mic-off"} label={micOn ? t("mobile.live.micMute", "Mute your microphone") : t("mobile.live.micUnmute", "Unmute your microphone")} pressed={!micOn} onPress={toggleMic} disabled={phase === "error" || phase === "opening"} />
-            <CircleButton icon={camOn ? "videocam" : "videocam-off"} label={camOn ? t("mobile.live.camOff", "Turn your camera off") : t("mobile.live.camOn", "Turn your camera on")} pressed={!camOn} onPress={toggleCam} disabled={phase === "error" || phase === "opening"} />
-            {phase === "error" ? (
-              <Pressable onPress={() => void openCamera()} accessibilityRole="button" accessibilityLabel={t("mobile.live.tryCameraAgain", "Try the camera again")} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: colors.onHeroSoft }}>
-                <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.onHero }}>{t("mobile.live.tryAgain", "Try again")}</AppText>
-              </Pressable>
-            ) : !liveNow && stream.status !== "ENDED" ? (
-              <Pressable
-                onPress={() => void goLive()}
-                disabled={phase !== "preview"}
-                accessibilityRole="button"
-                accessibilityLabel={resuming ? t("mobile.live.reconnectA11y", "Reconnect your camera to the broadcast") : t("mobile.live.goLive", "Go live")}
-                accessibilityState={{ disabled: phase !== "preview", busy: phase === "starting" }}
-                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: a.strong, opacity: phase !== "preview" ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
-              >
-                {phase === "starting" ? <ActivityIndicator size="small" color={colors.onHero} /> : <Icon name="sensors" size={18} color={colors.onHero} />}
-                <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.onHero }}>{phase === "starting" ? t("mobile.live.connecting", "Connecting…") : resuming ? t("mobile.live.reconnect", "Reconnect") : t("mobile.live.goLive", "Go live")}</AppText>
-              </Pressable>
-            ) : null}
+        {phase !== "error" && phase !== "opening" ? (
+          <View style={{ position: "absolute", left: 0, right: 0, bottom: spacing.sm, alignItems: "center" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs + spacing.xxs, padding: spacing.xs + spacing.xxs, borderRadius: radius.pill, backgroundColor: "rgba(20,18,30,0.6)" }}>
+              <CircleButton icon={micOn ? "mic" : "mic-off"} label={micOn ? t("mobile.live.micMute", "Mute your microphone") : t("mobile.live.micUnmute", "Unmute your microphone")} pressed={!micOn} onPress={toggleMic} />
+              <CircleButton icon={camOn ? "videocam" : "videocam-off"} label={camOn ? t("mobile.live.camOff", "Turn your camera off") : t("mobile.live.camOn", "Turn your camera on")} pressed={!camOn} onPress={toggleCam} />
+            </View>
           </View>
-        </View>
+        ) : null}
       </View>
 
+      {!liveNow && stream.status !== "ENDED" ? (
+        <View style={{ gap: spacing.md }}>
+          {phase === "error" ? (note ? <AppText variant="caption" tone="muted" style={{ fontSize: 14, lineHeight: 20 }}>{note}</AppText> : null) : <ReadyRow micOn={micOn} hasMic={phase === "preview" || phase === "starting"} note={note} />}
+          {phase === "error" ? (
+            <Button title={t("mobile.live.tryAgain", "Try again")} variant="secondary" icon="refresh" onPress={() => void openCamera()} accessibilityLabel={t("mobile.live.tryCameraAgain", "Try the camera again")} />
+          ) : (
+            <Button
+              title={resuming ? t("mobile.live.reconnect", "Reconnect") : t("mobile.live.goLive", "Go live")}
+              icon="videocam"
+              loading={phase === "starting"}
+              loadingTitle={t("mobile.live.connecting", "Connecting…")}
+              disabled={phase !== "preview"}
+              onPress={() => void goLive()}
+              accessibilityLabel={resuming ? t("mobile.live.reconnectA11y", "Reconnect your camera to the broadcast") : t("mobile.live.goLive", "Go live")}
+            />
+          )}
+        </View>
+      ) : null}
+
       {error ? (
-        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.dangerSoft }}>
+        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.dangerSoft }}>
           <Icon name="error-outline" size={18} color={colors.danger} />
           <AppText variant="caption" style={{ flex: 1, color: colors.dangerInk }}>
             {error}

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { IconButton } from "./Bits";
+import { useCardLook } from "./Card";
 import { Skeleton, SkeletonCard } from "./Motion";
 import { usePageGutter } from "./Page";
 
@@ -46,14 +47,12 @@ export function pageLayout(route: string): PageLayout {
 }
 
 function Card({ children, row = false }: { children: ReactNode; row?: boolean }) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing } = useTheme();
+  const look = useCardLook();
   return (
     <View
       style={{
-        backgroundColor: colors.surface,
-        borderColor: colors.border,
-        borderWidth: 1,
-        borderRadius: radius.card,
+        ...look,
         padding: spacing.md,
         gap: spacing.md,
         flexDirection: row ? "row" : "column",

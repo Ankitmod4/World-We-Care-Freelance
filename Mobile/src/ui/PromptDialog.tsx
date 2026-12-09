@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, TextInput, View } from "react-native";
 import { create } from "zustand";
 import { useT } from "@/lib/i18n";
-import { statusColors, useTheme } from "@/theme";
+import { fonts, statusColors, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
+import { useFieldLook } from "./TextField";
 
 export interface PromptOptions {
   title: string;
@@ -51,7 +52,8 @@ export function promptText(o: PromptOptions): Promise<string | null> {
 
 /** Mounted once in AppProviders. */
 export function PromptHost() {
-  const { colors, spacing, radius, typography } = useTheme();
+  const { colors, spacing, radius, typography, scheme } = useTheme();
+  const field = useFieldLook(false);
   const t = useT();
   const { open, done } = usePromptStore();
   const [text, setText] = useState("");
@@ -71,7 +73,7 @@ export function PromptHost() {
         <Pressable
           onPress={() => undefined}
           accessible={false}
-          style={{ width: "100%", maxWidth: 460, backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.md }}
+          style={{ width: "100%", maxWidth: 460, backgroundColor: scheme === "dark" ? "#1c1a33" : colors.surface, borderWidth: 1, borderColor: scheme === "dark" ? "rgba(255,255,255,0.08)" : colors.border, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.md }}
         >
           <AppText variant="section" accessibilityRole="header">
             {open.title}
@@ -89,14 +91,13 @@ export function PromptHost() {
             accessibilityHint={open.maxLength ? t("mobile.ui.promptMaxA11y", "Up to {max} characters", { max: t.number(open.maxLength) }) : undefined}
             style={[
               typography.body,
+              field,
               {
                 minHeight: open.multiline === false ? 48 : 96,
                 textAlignVertical: "top",
                 color: colors.text,
-                backgroundColor: colors.surfaceMuted,
-                borderRadius: radius.lg,
-                borderWidth: 1.5,
-                borderColor: colors.border,
+                fontFamily: fonts.regular,
+                fontWeight: "normal",
                 padding: spacing.md,
               },
             ]}

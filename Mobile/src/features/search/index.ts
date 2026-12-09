@@ -1,2 +1,2 @@
 export * from "./search";
-export { SearchHitRow, QuickSearchPanel, TopSearchField } from "./components/QuickSearch";
+export { SearchHitRow, QuickSearchPanel, TopSearchField, openSearchHit } from "./components/QuickSearch";

@@ -4,11 +4,12 @@
  * DELETE /api/user/payouts/[id] (optimistic).
  */
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import {
   METHOD_META,
   money,
+  moneyShort,
   parseAmountToCents,
   PayoutRowItem,
   percentFromBp,
@@ -17,17 +18,18 @@ import {
   usePayoutsOverview,
   useRequestPayout,
 } from "@/features/money";
+import { GoldLabel, TileRow } from "@/features/money/components/CauseKit";
+import { METHOD_ICON } from "@/features/money/components/Rows";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { statusColors, useArea, useTheme, useTintedFill } from "@/theme";
-import { AppText, Button, Card, Emoji, EmptyState, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, SectionHeader, StatTile, TextField, toast } from "@/ui";
+import { fonts, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Card, EmptyState, ErrorView, Icon, Page, PageSkeleton, toast } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
-function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: boolean; onPress: () => void }) {
-  const a = useArea("money");
-  const { colors, spacing, radius } = useTheme();
-  const tinted = useTintedFill();
+function MethodOption({ m, selected, onPress, divider }: { m: PM.PayoutMethod; selected: boolean; onPress: () => void; divider?: boolean }) {
+  const tones = useStatusColors();
+  const { colors } = useTheme();
   const t = useT();
   const meta = METHOD_META[m.type];
   const a11yParts = [
@@ -42,38 +44,21 @@ function MethodOption({ m, selected, onPress }: { m: PM.PayoutMethod; selected: 
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: !m.readable }}
       accessibilityLabel={a11yParts.filter(Boolean).join(", ")}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.md,
-        minHeight: 56,
-        padding: spacing.md,
-        borderRadius: radius.lg,
-        borderWidth: 1.5,
-        borderColor: selected ? a.strong : colors.border,
-        backgroundColor: selected ? tinted(a.color, "12") : colors.surface,
-        opacity: m.readable ? 1 : 0.6,
-        transform: [{ scale: pressed ? 0.985 : 1 }],
-      })}
+      style={({ pressed }) => ({ opacity: !m.readable ? 0.55 : pressed ? 0.75 : 1 })}
     >
-      <Emoji size="md">{meta.emoji}</Emoji>
-      <View style={{ flex: 1 }}>
-        <AppText variant="label">
-          {m.label ?? m.typeLabel}
-          {m.isDefault ? t("mobile.money.defaultSuffix", " · Default") : ""}
-        </AppText>
-        <AppText variant="caption" tone={m.readable ? "muted" : "danger"}>
-          {m.readable ? m.displayHint : t("mobile.money.methodUnreadableShort", "Can't be read — remove and add it again")}
-        </AppText>
-      </View>
-      <Icon name={selected ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={selected ? a.text : colors.textMuted} />
+      <TileRow
+        icon={METHOD_ICON[m.type]}
+        title={`${m.label ?? t.msg(meta.label)} · ${m.displayHint}`}
+        sub={m.readable ? (m.label ? t.msg(meta.label) : m.isDefault ? t("mobile.money.defaultMethod", "Default method") : null) : t("mobile.money.methodUnreadableShort", "Can't be read — remove and add it again")}
+        trailing={selected ? <Icon name="check" size={22} color={tones.text.success} /> : <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.border }} />}
+        divider={divider}
+      />
     </Pressable>
   );
 }
 
 export default function WithdrawScreen() {
-  const a = useArea("money");
-  const { spacing } = useTheme();
+  const { spacing, colors, scheme } = useTheme();
   const t = useT();
   const q = usePayoutsOverview();
   const request = useRequestPayout();
@@ -90,10 +75,16 @@ export default function WithdrawScreen() {
     setMethodId(pick?.id ?? null);
   }, [methods, methodId]);
 
-  if (q.isPending) return <LoadingView />;
+  if (q.isPending) {
+    return (
+      <Page area="money" title={t("mobile.money.withdrawTitle", "Withdraw")} close>
+        <PageSkeleton layout="detail" />
+      </Page>
+    );
+  }
   if (!q.data) {
     return (
-      <Page area="money" title={t("mobile.money.withdrawTitle", "Withdraw")} back>
+      <Page area="money" title={t("mobile.money.withdrawTitle", "Withdraw")} close>
         <ErrorView error={q.error} onRetry={() => void q.refetch()} />
       </Page>
     );
@@ -101,6 +92,7 @@ export default function WithdrawScreen() {
 
   const { balance, limits, payouts } = q.data;
   const cur = limits.currency || balance.currency;
+  const usd = cur.toLowerCase() === "usd";
   const cents = parseAmountToCents(amount);
   const { feeCents, netCents } = splitFee(cents ?? 0, limits.feeBasisPoints);
   const readable = q.data.methods.filter((m) => m.readable);
@@ -162,39 +154,35 @@ export default function WithdrawScreen() {
     if (ok) cancel.mutate(row.id);
   };
 
-  return (
-    <Page
-      area="money"
-      title={t("mobile.money.withdrawTitle", "Withdraw")}
-      subtitle={t("mobile.money.withdrawSubtitle", "Move donations you've received to your own account.")}
-      back
-      refreshing={q.isRefetching}
-      onRefresh={() => void q.refetch()}
-    >
-      <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-        <StatTile emoji="💚" value={money(balance.availableCents, balance.currency)} label={t("mobile.money.available", "Available")} color={a.color} />
-        <StatTile emoji="⏳" value={money(balance.onHoldCents, balance.currency)} label={t("mobile.money.onHold", "On hold")} color={statusColors.warning} />
-      </View>
+  const amountError = amount.trim() && problem && problem !== needMethod ? problem : null;
+  const shown = amount || String(Math.round(balance.availableCents / 100));
+  // Web/Android inputs don't size to their text: keep the "$" snug against the figure.
+  const inputWidth = Math.max(44, Math.ceil(shown.length * 31 + 6));
+  const bigText = { fontFamily: fonts.display, fontWeight: "700" as const, fontSize: 60, lineHeight: 70, color: colors.text };
 
+  return (
+    <Page area="money" title={t("mobile.money.withdrawTitle", "Withdraw")} close refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       {!limits.enabled ? (
-        <Card color={statusColors.warning} tinted>
+        <Card>
           <AppText variant="cardTitle" accessibilityRole="alert">
             {t("mobile.money.payoutsPaused", "Payouts are paused")}
           </AppText>
           <AppText tone="muted">{t("mobile.money.payoutsPausedMessage", "Withdrawals aren't switched on at the moment. Your balance is safe and will be here when they are.")}</AppText>
+          <AppText variant="caption" tone="muted">
+            {t("mobile.money.availableNow", "Available now: {amount}", { amount: money(balance.availableCents, balance.currency) })}
+          </AppText>
         </Card>
       ) : readable.length === 0 ? (
         <EmptyState
           emoji="🏦"
           title={t("mobile.money.addMethodFirst", "Add a payout method first")}
           message={t("mobile.money.addMethodFirstMessage", "Tell us where to send your money — PayPal, a bank account and more.")}
-          color={a.color}
           actionLabel={t("mobile.money.addMethod", "Add a method")}
           onAction={() => router.push("/money/methods")}
         />
       ) : tooLow ? (
         <EmptyState
-          emoji="🌱"
+          emoji="💳"
           title={t("mobile.money.notEnough", "Not quite enough yet")}
           message={
             balance.onHoldCents
@@ -208,106 +196,100 @@ export default function WithdrawScreen() {
                   available: money(balance.availableCents, cur),
                 })
           }
-          color={a.color}
         />
       ) : (
         <>
-          <FormSection
-            step={1}
-            title={t("mobile.money.howMuch", "How much?")}
-            hint={t("mobile.money.amountRange", "Between {min} and {max}.", { min: money(limits.minCents, cur), max: money(balance.availableCents, cur) })}
-            color={a.strong}
-          >
-            <TextField
-              label={t("mobile.money.amountLabel", "Amount ({currency})", { currency: cur.toUpperCase() })}
-              value={amount}
-              onChangeText={(v) => {
-                setAmount(v.replace(/[^\d.,]/g, ""));
-                setServerError(null);
-              }}
-              keyboardType="decimal-pad"
-              placeholder={(limits.minCents / 100).toFixed(2)}
-              maxLength={12}
-              error={amount.trim() && problem && problem !== needMethod ? problem : undefined}
-              trailing={
-                <Pressable
-                  onPress={() => setAmount((balance.availableCents / 100).toFixed(2))}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("mobile.money.useMaxA11y", "Use the full available amount, {amount}", { amount: money(balance.availableCents, cur) })}
-                  hitSlop={spacing.sm}
-                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs }}
-                >
-                  <AppText variant="label" style={{ color: a.text }}>
-                    {t("mobile.money.max", "Max")}
-                  </AppText>
-                </Pressable>
-              }
-            />
-          </FormSection>
+          {/* Big centred amount, like the design's "$600". */}
+          <View style={{ alignItems: "center", gap: spacing.xs }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", maxWidth: "100%" }}>
+              {usd ? <AppText style={bigText}>$</AppText> : null}
+              <TextInput
+                value={amount}
+                onChangeText={(v) => {
+                  setAmount(v.replace(/[^\d.,]/g, ""));
+                  setServerError(null);
+                }}
+                keyboardType="decimal-pad"
+                placeholder={String(Math.round(balance.availableCents / 100))}
+                placeholderTextColor={colors.textSubtle}
+                maxLength={12}
+                accessibilityLabel={t("mobile.money.amountLabel", "Amount ({currency})", { currency: cur.toUpperCase() })}
+                accessibilityHint={amountError ?? undefined}
+                style={[bigText, { width: inputWidth, maxWidth: 260, padding: 0, textAlign: usd ? "left" : "center", outlineStyle: "none" } as object]}
+              />
+              {usd ? null : <AppText style={[bigText, { fontSize: 22, lineHeight: 30, marginLeft: 6 }]}>{cur.toUpperCase()}</AppText>}
+            </View>
+            <AppText tone="muted" align="center" style={{ fontSize: 14, lineHeight: 20 }}>
+              {t("mobile.money.amountRange", "Between {min} and {max}.", { min: moneyShort(limits.minCents, cur), max: money(balance.availableCents, cur) }).replace(/\.$/, "")}
+            </AppText>
+            <Pressable
+              onPress={() => setAmount((balance.availableCents / 100).toFixed(2))}
+              accessibilityRole="button"
+              accessibilityLabel={t("mobile.money.useMaxA11y", "Use the full available amount, {amount}", { amount: money(balance.availableCents, cur) })}
+              hitSlop={spacing.sm}
+              style={{ minHeight: 32, justifyContent: "center" }}
+            >
+              <AppText variant="label" style={{ color: scheme === "dark" ? "#E9C67A" : colors.accentInk }}>
+                {t("mobile.money.useAll", "Withdraw it all")}
+              </AppText>
+            </Pressable>
+            {amountError ? (
+              <AppText variant="caption" tone="danger" align="center" accessibilityRole="alert">
+                {amountError}
+              </AppText>
+            ) : null}
+          </View>
 
-          <FormSection step={2} title={t("mobile.money.payTo", "Pay to")} color={a.strong}>
-            <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
-              {q.data.methods.map((m) => (
-                <MethodOption key={m.id} m={m} selected={m.id === methodId} onPress={() => setMethodId(m.id)} />
+          <Card padding={spacing.xs} style={{ paddingHorizontal: spacing.lg, gap: 0 }}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("mobile.money.payTo", "Pay to")}>
+              {q.data.methods.map((m, i) => (
+                <MethodOption key={m.id} m={m} selected={m.id === methodId} onPress={() => setMethodId(m.id)} divider={i < q.data.methods.length - 1} />
               ))}
             </View>
-            <Button title={t("mobile.money.manageMethods", "Manage methods")} icon="tune" variant="ghost" size="sm" color={a.text} textColor={a.text} onPress={() => router.push("/money/methods")} />
-          </FormSection>
+          </Card>
 
-          <Card color={a.second} tinted padding={spacing.lg}>
-            <AppText variant="cardTitle">{t("mobile.money.breakdown", "Breakdown")}</AppText>
-            {[
-              [t("mobile.money.withdrawal", "Withdrawal"), money(cents ?? 0, cur)],
-              [t("mobile.money.feeWithPercent", "Fee ({percent})", { percent: percentFromBp(limits.feeBasisPoints) }), `−${money(feeCents, cur)}`],
-            ].map(([k, v]) => (
-              <View key={k} style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <AppText tone="muted">{k}</AppText>
-                <AppText variant="label" style={{ fontVariant: ["tabular-nums"] }}>
-                  {v}
-                </AppText>
-              </View>
-            ))}
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }} accessible accessibilityLabel={t("mobile.money.youReceiveA11y", "You receive {amount}", { amount: money(Math.max(0, netCents), cur) })}>
-              <AppText variant="label">{t("mobile.money.youReceiveLabel", "You receive")}</AppText>
-              <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>{money(Math.max(0, netCents), cur)}</AppText>
-            </View>
-            <AppText variant="caption" tone="muted">
+          <View style={{ gap: spacing.xs }}>
+            <AppText tone="muted" align="center" style={{ fontSize: 13.5, lineHeight: 19 }} accessibilityLabel={t("mobile.money.youReceiveA11y", "You receive {amount}", { amount: money(Math.max(0, netCents), cur) })}>
+              {t("mobile.money.feeLine", "Fee {fee} ({percent}) · you receive {net}", {
+                fee: money(feeCents, cur),
+                percent: percentFromBp(limits.feeBasisPoints),
+                net: money(Math.max(0, netCents), cur),
+              })}
+            </AppText>
+            <AppText variant="caption" tone="muted" align="center">
               {t.plural("mobile.money.holdNote", limits.holdDays, {
                 one: "New gifts are held for {count} day before they can be withdrawn. Our team reviews each request and sends it by hand.",
                 other: "New gifts are held for {count} days before they can be withdrawn. Our team reviews each request and sends it by hand.",
               })}
             </AppText>
-          </Card>
+          </View>
 
           {serverError ? (
             <AppText variant="caption" tone="danger" align="center" accessibilityRole="alert">
               {serverError}
             </AppText>
           ) : null}
-          <GradientButton
-            title={cents && !problem ? t("mobile.money.requestAmountPayout", "Request {amount} payout", { amount: money(netCents, cur) }) : t("mobile.money.requestPayout", "Request payout")}
-            icon="send"
+          <Button
+            title={cents && !problem ? t("mobile.money.withdrawAmount", "Withdraw {amount}", { amount: moneyShort(cents, cur) }) : t("mobile.money.withdrawTitle", "Withdraw")}
             loading={request.isPending}
-            loadingTitle={t("mobile.money.requesting", "Requesting…")}
             disabled={!!problem}
-            gradient={[a.strong, a.deep]}
             onPress={() => void submit()}
             accessibilityHint={problem ?? undefined}
           />
+          <Button title={t("mobile.money.manageMethods", "Manage methods")} icon="tune" variant="ghost" size="sm" onPress={() => router.push("/money/methods")} />
         </>
       )}
 
-      <View style={{ gap: spacing.md }}>
-        <SectionHeader emoji="📨" title={t("mobile.money.yourRequests", "Your requests")} />
+      <View style={{ gap: spacing.xs }}>
+        <GoldLabel>{t("mobile.money.yourRequests", "Your requests")}</GoldLabel>
         {payouts.length ? (
-          payouts.map((p) => <PayoutRowItem key={p.id} row={p} onCancel={(r) => void onCancel(r)} cancelling={cancel.isPending && cancel.variables === p.id} />)
+          payouts.map((p, i) => (
+            <PayoutRowItem key={p.id} row={p} onCancel={(r) => void onCancel(r)} cancelling={cancel.isPending && cancel.variables === p.id} divider={i < payouts.length - 1} />
+          ))
         ) : (
-          <EmptyState
-            emoji="📭"
-            title={t("mobile.money.noWithdrawals", "No withdrawals yet")}
-            message={t("mobile.money.noWithdrawalsMessage", "Requests you make show here with their status.")}
-            color={a.color}
-          />
+          <AppText tone="muted" style={{ fontSize: 14, lineHeight: 20, paddingVertical: spacing.sm }}>
+            {t("mobile.money.noWithdrawalsMessage", "Requests you make show here with their status.")}
+          </AppText>
         )}
       </View>
     </Page>

@@ -1,17 +1,27 @@
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { queryKeys } from "@/lib/api";
 import { authApi } from "../api/auth-api";
 import type { LoginForm, SignupForm } from "../schemas/auth-schemas";
 import { useSession } from "../store/session-store";
+
+/**
+ * Signed in but the email isn't confirmed yet: open "Check your email". The
+ * auth gate hides the sign-in pages on its own, but doesn't pick this page.
+ */
+function toVerifyIfNeeded<S extends string>(status: S): S {
+  if (status === "unverified") setTimeout(() => router.replace("/verify-email"), 0);
+  return status;
+}
 
 export function useLogin() {
   const afterSignIn = useSession((s) => s.afterSignIn);
   return useMutation({
     mutationFn: async (form: LoginForm) => {
       await authApi.login({ email: form.email.trim().toLowerCase(), password: form.password });
-      return afterSignIn();
+      return toVerifyIfNeeded(await afterSignIn());
     },
   });
 }
@@ -51,7 +61,7 @@ export function useSignup() {
         captchaToken,
         captchaAnswer: form.captchaAnswer.trim(),
       });
-      await afterSignIn();
+      toVerifyIfNeeded(await afterSignIn());
       return res;
     },
   });

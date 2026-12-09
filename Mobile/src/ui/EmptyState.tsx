@@ -1,53 +1,47 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { alpha, useTheme, useTintedFill } from "@/theme";
+import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
-import { IconBadge } from "./IconBadge";
+import { useCardLook } from "./Card";
+import { Emoji } from "./Emoji";
 
 export interface EmptyStateProps {
   emoji: string;
   title: string;
   /** One warm line: why it's empty, or who can act when the viewer can't. */
   message?: string;
-  /** Area colour for the dashed border and wash. */
-  color: string;
+  /** Kept for older call sites; empty states are always gold on glass. */
+  color?: string;
   actionLabel?: string;
   onAction?: () => void;
-  /** Extra content under the action, e.g. one-tap opener pills for empty chats (§9). */
+  /** A second, quieter action under the first ("Browse chat rooms"). */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
+  /** Extra content under the action, e.g. one-tap opener pills for empty chats. */
   children?: ReactNode;
 }
 
-/** Dashed, warm empty state with one next step (Design.md §9). */
-export function EmptyState({ emoji, title, message, color, actionLabel, onAction, children }: EmptyStateProps) {
-  const { spacing, radius, typography, tint } = useTheme();
-  const tintedFill = useTintedFill();
+/** Empty state from the designs: glass card, gold line icon, serif title, one muted line, gold button. */
+export function EmptyState({ emoji, title, message, color, actionLabel, onAction, secondaryLabel, onSecondary, children }: EmptyStateProps) {
+  const { spacing, typography, gold } = useTheme();
+  const card = useCardLook();
+  void color;
   return (
-    <View
-      style={{
-        alignItems: "center",
-        gap: spacing.sm,
-        paddingVertical: spacing.xxl,
-        paddingHorizontal: spacing.lg + spacing.xs,
-        borderRadius: radius.card,
-        borderWidth: 1,
-        borderStyle: "dashed",
-        borderColor: alpha(color, tint.dashed),
-        backgroundColor: tintedFill(color, tint.empty),
-      }}
-    >
-      <IconBadge emoji={emoji} color={color} />
-      <AppText style={typography.emptyTitle} align="center" accessibilityRole="header">
+    <View style={[card, { alignItems: "center", gap: spacing.sm, paddingTop: spacing.xxl + spacing.xs, paddingBottom: spacing.xxl, paddingHorizontal: spacing.xl }]}>
+      <Emoji size={34} color={gold}>
+        {emoji}
+      </Emoji>
+      <AppText style={[typography.emptyTitle, { marginTop: spacing.xs }]} align="center" accessibilityRole="header">
         {title}
       </AppText>
       {message ? (
-        <AppText tone="muted" align="center">
+        <AppText tone="muted" align="center" style={{ fontSize: 14.5, lineHeight: 21 }}>
           {message}
         </AppText>
       ) : null}
-      {actionLabel && onAction ? (
-        <Button title={actionLabel} variant="tonal" color={color} size="sm" onPress={onAction} style={{ marginTop: spacing.xs }} />
-      ) : null}
+      {actionLabel && onAction ? <Button title={actionLabel} onPress={onAction} style={{ marginTop: spacing.md, alignSelf: "stretch" }} /> : null}
+      {secondaryLabel && onSecondary ? <Button title={secondaryLabel} variant="secondary" onPress={onSecondary} style={{ alignSelf: "stretch" }} /> : null}
       {children}
     </View>
   );

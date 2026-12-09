@@ -1,6 +1,6 @@
 export * from "./api";
 export * from "./hooks";
-export { LivePill, MediaPill, ViewerPill, RecordingPill, StreamStatusPill } from "./components/LiveBadges";
+export { LivePill, LIVE_RED, MediaPill, ViewerPill, RecordingPill, StreamStatusPill } from "./components/LiveBadges";
 export { LiveCard, StreamThumb, streamPalette, type LiveCardProps } from "./components/LiveCard";
 export { LivePlayer, type LivePlayerProps } from "./components/LivePlayer";
 export { WhipBroadcaster, type BroadcasterHandle, type WhipBroadcasterProps } from "./components/WhipBroadcaster";

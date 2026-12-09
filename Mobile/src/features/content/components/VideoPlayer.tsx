@@ -19,23 +19,25 @@ import * as WebBrowser from "expo-web-browser";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
-import { AppText, Icon } from "@/ui";
+import { AppText, fallbackArt } from "@/ui";
+import { PlayCircle, PosterTrack } from "./video-chrome";
 import { useMediaBackdrop, videoSource, type VideoPlayerProps } from "./video-source";
 
 export { videoSource, useMediaBackdrop, type VideoPlayerProps } from "./video-source";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 9, title, color, paused = false }: VideoPlayerProps) {
+export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 9, title, color, paused = false, durationSec, rounded, fallback }: VideoPlayerProps) {
   const { colors, radius, spacing } = useTheme();
   const t = useT();
   const backdrop = useMediaBackdrop();
   const [started, setStarted] = useState(false);
   const src = videoSource(videoUrl, embedUrl);
-  const poster = mediaUrl(posterUrl) ?? src.embed?.thumbnail;
+  const poster = mediaUrl(posterUrl) ?? src.embed?.thumbnail ?? (fallback ? fallbackArt(fallback) : undefined);
   const external = src.file ? null : src.embed?.src ?? src.link;
   const ratio = Math.max(9 / 16, Math.min(aspectRatio, 21 / 9));
-  const box = { width: "100%" as const, aspectRatio: ratio, maxHeight: 560, borderRadius: radius.lg, overflow: "hidden" as const };
+  const box = { width: "100%" as const, aspectRatio: ratio, maxHeight: 560, borderRadius: rounded ?? radius.lg, overflow: "hidden" as const };
+  const chrome = durationSec !== undefined;
 
   if (src.file && started) {
     return (
@@ -58,10 +60,9 @@ export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 
       style={[box, { backgroundColor: colors.surfaceMuted }]}
     >
       {poster ? <Image source={poster} style={FILL} contentFit="cover" /> : <LinearGradient colors={[color, colors.text]} style={FILL} />}
+      {chrome && (src.file || src.embed) ? <PosterTrack durationSec={durationSec} /> : null}
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm }}>
-        <View style={{ width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", backgroundColor: colors.glassOnMedia }}>
-          <Icon name="play-arrow" size={40} color={colors.onHero} />
-        </View>
+        <PlayCircle size={chrome ? 62 : 68} />
         {src.embed ? (
           <AppText variant="caption" style={{ color: colors.onHero, fontWeight: "700" }}>
             {t("mobile.media.playOn", "Play on {provider}", { provider: src.embed.provider })}

@@ -17,7 +17,7 @@ function emailField(t: TFunction) {
   return z
     .string()
     .trim()
-    .min(1, t("mobile.auth.emailRequired", "We need an email to reach you."))
+    .min(1, t("mobile.auth.emailAddPlease", "Please add your email so we can confirm it's you."))
     .max(200, t("mobile.auth.emailTooLong", "That email is too long."))
     .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, t("mobile.auth.emailInvalid", "That doesn't look like an email address."));
 }
@@ -26,7 +26,7 @@ function passwordField(t: TFunction) {
   return z
     .string()
     .min(1, t("mobile.auth.passwordChoose", "Choose a password."))
-    .min(MIN_PASSWORD, t("mobile.auth.minChars", "At least {min} characters.", { min: MIN_PASSWORD }))
+    .min(MIN_PASSWORD, t("mobile.auth.passwordUseAtLeast", "Use at least {min} characters.", { min: MIN_PASSWORD }))
     .max(MAX_PASSWORD, t("mobile.auth.maxChars", "{max} characters at most.", { max: MAX_PASSWORD }));
 }
 

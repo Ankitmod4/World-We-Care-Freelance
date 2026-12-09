@@ -4,7 +4,7 @@
  * picture choice cards (§6), small action pill (§5).
  */
 import { Pressable, View } from "react-native";
-import { alpha, hitSlopFor, mix, readableText, statusColors, usePageColor, useTheme } from "@/theme";
+import { alpha, hitSlopFor, statusColors, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 import { Icon, type IconName } from "./Icon";
@@ -22,30 +22,29 @@ export interface DateTileProps {
   onMedia?: boolean;
 }
 
-export function DateTile({ month, day, weekday, color, size = 56, onMedia }: DateTileProps) {
-  const { colors, radius, typography } = useTheme();
+export function DateTile({ month, day, weekday, color, size = 50, onMedia }: DateTileProps) {
+  const { scheme, gold } = useTheme();
+  void color;
+  const dark = scheme === "dark";
+  const small = weekday ?? month;
   return (
     <View
       accessible
       accessibilityLabel={[weekday, day, month].filter(Boolean).join(" ")}
       style={{
         width: size,
-        borderRadius: radius.tile,
-        overflow: "hidden",
-        backgroundColor: onMedia ? colors.scrim : colors.surface,
-        borderWidth: onMedia ? 0 : 1,
-        borderColor: colors.border,
+        height: size,
+        borderRadius: Math.round(size * 0.28),
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: onMedia ? "rgba(20,18,45,0.78)" : dark ? "#3a2f60" : "#e6dcff",
+        backgroundImage: onMedia ? undefined : dark ? "linear-gradient(135deg, #383060, #3f2d60)" : "linear-gradient(135deg, #e4ddff, #ecdbff)",
       }}
     >
-      <View style={{ backgroundColor: color, paddingVertical: 2, alignItems: "center" }}>
-        <AppText style={[typography.pill, { letterSpacing: 0.8, color: colors.onHero, textTransform: "uppercase" }]}>{month}</AppText>
-      </View>
-      <View style={{ alignItems: "center", paddingTop: 2, paddingBottom: 4 }}>
-        <AppText style={{ fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.48), fontWeight: "700", fontVariant: ["tabular-nums"], color: onMedia ? colors.onHero : colors.text }}>{day}</AppText>
-        {weekday ? (
-          <AppText style={[typography.pill, { letterSpacing: 0.6, color: onMedia ? colors.onHeroMuted : colors.textMuted, textTransform: "uppercase" }]}>{weekday}</AppText>
-        ) : null}
-      </View>
+      <AppText style={{ fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.42), fontWeight: "600", fontVariant: ["tabular-nums"], color: onMedia ? "#F0CB82" : gold }}>{day}</AppText>
+      {small ? (
+        <AppText style={{ fontSize: 10, lineHeight: 12, fontWeight: "500", letterSpacing: 0.5, color: onMedia ? "#F0CB82" : gold, textTransform: "uppercase" }}>{small}</AppText>
+      ) : null}
     </View>
   );
 }
@@ -62,18 +61,27 @@ export interface ProgressBarProps {
 }
 
 export function ProgressBar({ value, color, height = 6, accessibilityLabel }: ProgressBarProps) {
-  const { colors, radius } = useTheme();
+  const { colors, radius, scheme, gradients } = useTheme();
   const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
-  const fill = color ?? (v < 0.7 ? statusColors.success : v <= 0.9 ? statusColors.warning : statusColors.danger);
+  // Gold, like the designs; only a warning colour passed on purpose changes it.
+  const warn = color === statusColors.danger || color === statusColors.warning ? color : null;
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}
-      style={{ height, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt, overflow: "hidden" }}
+      style={{ height, borderRadius: radius.pill, backgroundColor: scheme === "dark" ? "rgba(255,255,255,0.08)" : colors.surfaceAlt, overflow: "hidden" }}
     >
-      <View style={{ width: `${v * 100}%`, height: "100%", borderRadius: radius.pill, backgroundColor: fill }} />
+      <View
+        style={{
+          width: `${v * 100}%`,
+          height: "100%",
+          borderRadius: radius.pill,
+          backgroundColor: warn ?? gradients.gold[1],
+          backgroundImage: warn ? undefined : `linear-gradient(90deg, ${gradients.gold[0]}, ${gradients.gold[1]})`,
+        }}
+      />
     </View>
   );
 }
@@ -140,7 +148,8 @@ export interface PictureChoiceProps<T extends string> {
 }
 
 export function PictureChoice<T extends string>({ options, value, onChange, color, accessibilityLabel }: PictureChoiceProps<T>) {
-  const { colors, spacing, radius, scheme, motion, tint } = useTheme();
+  const { colors, spacing, radius, scheme, motion, gold } = useTheme();
+  void color;
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
       {options.map((o) => {
@@ -159,16 +168,16 @@ export function PictureChoice<T extends string>({ options, value, onChange, colo
               gap: spacing.xs,
               padding: spacing.md,
               borderRadius: radius.lg,
-              borderWidth: on ? 2 : 1,
-              borderColor: on ? color : colors.border,
-              backgroundColor: on ? alpha(color, tint.washStrong) : colors.surface,
+              borderWidth: 1,
+              borderColor: on ? alpha(colors.accent, scheme === "dark" ? "aa" : "dd") : scheme === "dark" ? "rgba(255,255,255,0.1)" : colors.border,
+              backgroundColor: on ? alpha(colors.accent, scheme === "dark" ? "12" : "14") : scheme === "dark" ? "rgba(255,255,255,0.045)" : colors.surface,
               transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
             })}
           >
-            <Emoji size="lg" color={on ? readableText(color, scheme) : colors.textMuted}>
+            <Emoji size="lg" color={gold}>
               {o.emoji}
             </Emoji>
-            <AppText variant="cardTitle" style={on ? { color: readableText(color, scheme) } : undefined}>
+            <AppText variant="cardTitle">
               {o.title}
             </AppText>
             {o.hint ? (
@@ -185,12 +194,12 @@ export function PictureChoice<T extends string>({ options, value, onChange, colo
                   width: 22,
                   height: 22,
                   borderRadius: 11,
-                  backgroundColor: color,
+                  backgroundColor: colors.accent,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Icon name="check" size={14} color={colors.onHero} />
+                <Icon name="check" size={14} color={colors.onAccent} />
               </View>
             ) : null}
           </Pressable>
@@ -214,9 +223,9 @@ export interface PillButtonProps {
 const PILL_HEIGHT = 32;
 
 export function PillButton({ label, icon, color, onPress, disabled, accessibilityLabel }: PillButtonProps) {
-  const { colors, spacing, radius, scheme, typography, motion, tint } = useTheme();
-  const fg = readableText(color, scheme);
-  const colored = usePageColor();
+  const { colors, spacing, radius, scheme, typography, motion, gold } = useTheme();
+  void color;
+  const dark = scheme === "dark";
   return (
     <Pressable
       onPress={onPress}
@@ -233,13 +242,15 @@ export function PillButton({ label, icon, color, onPress, disabled, accessibilit
         minHeight: PILL_HEIGHT,
         paddingHorizontal: spacing.md,
         borderRadius: radius.pill,
-        backgroundColor: colored ? mix(colors.surface, color, 0.18) : alpha(color, tint.action),
+        borderWidth: 1,
+        borderColor: dark ? "rgba(255,255,255,0.1)" : colors.border,
+        backgroundColor: dark ? "rgba(255,255,255,0.05)" : colors.surface,
         opacity: disabled ? motion.disabledOpacity : 1,
         transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
       })}
     >
-      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
-      <AppText style={[typography.chip, { color: colored ? colors.text : fg }]}>{label}</AppText>
+      {icon ? <Icon name={icon} size={16} color={gold} /> : null}
+      <AppText style={[typography.chip, { color: dark ? "#d6d2ee" : colors.text }]}>{label}</AppText>
     </Pressable>
   );
 }

@@ -6,8 +6,7 @@
  */
 import { router } from "expo-router";
 import { useT } from "@/lib/i18n";
-import { useArea } from "@/theme";
-import { Button, GradientButton } from "@/ui";
+import { Button } from "@/ui";
 import { useDonationsConfig } from "../hooks";
 import { donateHref, type DonateTarget } from "../recipient";
 
@@ -21,7 +20,6 @@ export interface DonateButtonProps extends DonateTarget {
 }
 
 export function DonateButton({ when = true, variant = "gradient", title: titleProp, ...target }: DonateButtonProps) {
-  const a = useArea("money");
   const t = useT();
   const { config } = useDonationsConfig();
   if (!when || !config.enabled) return null;
@@ -31,7 +29,7 @@ export function DonateButton({ when = true, variant = "gradient", title: titlePr
   const go = () => router.push(donateHref(target));
 
   if (variant === "tonal") {
-    return <Button title={title} icon="volunteer-activism" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={go} accessibilityLabel={label} />;
+    return <Button title={title} icon="favorite-border" variant="tonal" size="sm" onPress={go} accessibilityLabel={label} />;
   }
-  return <GradientButton title={title} icon="volunteer-activism" gradient={[a.strong, a.deep]} onPress={go} accessibilityLabel={label} accessibilityHint={t("mobile.money.donateHint", "Opens the donation form")} />;
+  return <Button title={title} icon="favorite-border" onPress={go} accessibilityLabel={label} accessibilityHint={t("mobile.money.donateHint", "Opens the donation form")} />;
 }

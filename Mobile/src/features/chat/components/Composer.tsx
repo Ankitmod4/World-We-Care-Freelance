@@ -5,16 +5,16 @@
  * from the roster and a slow-mode countdown.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
+import { SendButton, useComposerLook } from "@/features/messages/components/Composer";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { pickImage, uploadImage } from "@/features/media";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, hitSlopFor, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Emoji, Icon, toast } from "@/ui";
+import { alpha, fonts, hitSlopFor, useTheme } from "@/theme";
+import { AppText, Avatar, Emoji, Icon, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { CHAT_BODY_MAX, CHAT_MAX_ATTACHMENTS } from "../api";
 import { displayName } from "../format";
@@ -40,10 +40,10 @@ export interface ComposerProps {
 const SLOW_RE = /wait (\d+)s/i;
 
 export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, fill }: ComposerProps) {
-  const { colors, spacing, radius, typography } = useTheme();
+  const { colors, spacing, radius, gold } = useTheme();
   const t = useT();
-  const a = useArea("chat");
   const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   const [text, setText] = useState("");
   const [anon, setAnon] = useState(false);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -68,6 +68,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
   const over = trimmed.length > CHAT_BODY_MAX;
   const uploading = photos.some((p) => !p.url);
   const ready = (trimmed.length > 0 || photos.some((p) => p.url)) && !over && !uploading && wait === 0;
+  const look = useComposerLook(over);
 
   // "@ali" at the end of the text → roster suggestions.
   const mentionQuery = /(?:^|\s)@([^\s@]{0,30})$/.exec(text)?.[1];
@@ -130,7 +131,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
       : t("mobile.chat.sendMessage", "Send message");
 
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.ground, paddingTop: spacing.sm, paddingBottom: insets.bottom + spacing.sm, paddingHorizontal: spacing.md, gap: spacing.sm }}>
+    <View style={{ paddingTop: spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.md), paddingHorizontal: gutter, gap: spacing.sm }}>
       {suggestions.length ? (
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
           {suggestions.map((m) => (
@@ -139,10 +140,10 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
               onPress={() => pickMention(m)}
               accessibilityRole="button"
               accessibilityLabel={t("mobile.chat.mentionA11y", "Mention {name}", { name: m.userName })}
-              style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: alpha(a.color, "55"), backgroundColor: alpha(a.color, "12") }}
+              style={{ ...look, flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill }}
             >
-              <Avatar uri={m.userAvatar} name={m.userName} size={24} color={a.strong} />
-              <AppText variant="label" style={{ color: a.text }}>
+              <Avatar uri={m.userAvatar} name={m.userName} size={24} />
+              <AppText variant="label" style={{ color: colors.text }}>
                 @{m.userName}
               </AppText>
             </Pressable>
@@ -151,9 +152,9 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
       ) : null}
 
       {replyTo ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: spacing.sm, borderLeftWidth: 3, borderLeftColor: a.color, backgroundColor: alpha(a.color, "12"), borderRadius: radius.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: spacing.sm, borderLeftWidth: 3, borderLeftColor: gold, backgroundColor: alpha(gold, "14"), borderRadius: radius.sm }}>
           <View style={{ flex: 1, paddingVertical: spacing.xs }}>
-            <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
+            <AppText variant="caption" style={{ fontWeight: "700", color: gold }}>
               {t("mobile.chat.replyingTo", "Replying to {name}", { name: displayName(replyTo) })}
             </AppText>
             <AppText variant="caption" tone="muted" numberOfLines={1}>
@@ -190,16 +191,17 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
         </View>
       ) : null}
 
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.xs }}>
+      <View style={[look, { flexDirection: "row", alignItems: "flex-end", minHeight: 54, paddingLeft: spacing.xs, paddingRight: 7, paddingVertical: 7, gap: 2 }]}>
         <Pressable
           onPress={() => void addPhoto()}
           disabled={photos.length >= CHAT_MAX_ATTACHMENTS}
           accessibilityRole="button"
           accessibilityLabel={t("mobile.chat.addPhotoA11y", "Add a photo, {count} of {max}", { count: t.number(photos.length), max: t.number(CHAT_MAX_ATTACHMENTS) })}
           accessibilityState={{ disabled: photos.length >= CHAT_MAX_ATTACHMENTS }}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: photos.length >= CHAT_MAX_ATTACHMENTS ? 0.4 : 1 }}
+          hitSlop={hitSlopFor(38)}
+          style={({ pressed }) => ({ width: 38, height: 38, alignItems: "center", justifyContent: "center", opacity: photos.length >= CHAT_MAX_ATTACHMENTS ? 0.4 : pressed ? 0.6 : 1 })}
         >
-          <Icon name="add-photo-alternate" size={24} color={a.text} />
+          <Icon name="add-photo-alternate" size={21} color={colors.textMuted} />
         </Pressable>
         {room.allowAnonymous ? (
           <Pressable
@@ -207,58 +209,34 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
             accessibilityRole="switch"
             accessibilityState={{ checked: anon }}
             accessibilityLabel={t("mobile.chat.postAnonymously", "Post anonymously")}
-            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: anon ? alpha(a.color, "26") : "transparent" }}
+            hitSlop={hitSlopFor(38)}
+            style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 19, backgroundColor: anon ? alpha(gold, "26") : "transparent" }}
           >
-            <Emoji size="md" style={{ opacity: anon ? 1 : 0.55 }}>🕶️</Emoji>
+            <Emoji size={19} color={anon ? gold : colors.textMuted}>🕶️</Emoji>
           </Pressable>
         ) : null}
         <TextInput
           value={text}
           onChangeText={setText}
           multiline
+          numberOfLines={Platform.OS === "web" ? 1 : undefined}
           placeholder={
             anon
               ? t("mobile.chat.placeholderAnon", "Write anonymously…")
               : room.tier === "PUBLIC"
-                ? t("mobile.chat.placeholderPublic", "Say something kind…")
+                ? t("mobile.chat.placeholderKind", "Write something kind...")
                 : t("mobile.chat.placeholderCalm", "Share gently…")
           }
-          placeholderTextColor={colors.textSubtle}
+          placeholderTextColor={colors.textMuted}
           accessibilityLabel={t("mobile.chat.messageInput", "Message")}
           accessibilityHint={anon ? t("mobile.chat.postingAnonymously", "Posting anonymously") : undefined}
-          style={[
-            typography.body,
-            {
-              flex: 1,
-              minHeight: 44,
-              maxHeight: 132,
-              paddingHorizontal: spacing.md,
-              paddingTop: 10,
-              paddingBottom: 10,
-              borderRadius: radius.xl,
-              borderWidth: 1,
-              borderColor: over ? colors.danger : anon ? alpha(a.color, "66") : colors.border,
-              backgroundColor: colors.surface,
-              color: colors.text,
-            },
-          ]}
+          style={{ flex: 1, minWidth: 0, minHeight: 38, maxHeight: 132, paddingHorizontal: spacing.xs, paddingTop: 9, paddingBottom: 9, color: colors.text, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20 }}
         />
-        <Pressable
-          onPress={submit}
-          disabled={!ready}
-          accessibilityRole="button"
-          accessibilityLabel={sendLabel}
-          accessibilityState={{ disabled: !ready }}
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, overflow: "hidden", opacity: ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.94 : 1 }] })}
-        >
-          <LinearGradient colors={[a.strong, a.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-            {wait ? (
-              <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.onHero, fontVariant: ["tabular-nums"] }}>{wait}</AppText>
-            ) : (
-              <Icon name="send" size={20} color={colors.onHero} />
-            )}
-          </LinearGradient>
-        </Pressable>
+        <SendButton onPress={submit} disabled={!ready} label={sendLabel}>
+          {wait ? (
+            <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: "#ffffff", fontVariant: ["tabular-nums"] }}>{wait}</AppText>
+          ) : undefined}
+        </SendButton>
       </View>
 
       {slow || anon || trimmed.length > CHAT_BODY_MAX - 200 ? (

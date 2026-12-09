@@ -12,7 +12,7 @@ import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, statusColors, useStatusColors, useTheme } from "@/theme";
-import { AppText, Button, Icon } from "@/ui";
+import { AppText, Button, Icon, IconTile, useCardLook } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
 type Phase =
@@ -43,7 +43,8 @@ function converting(t: TFunction, s: number | null) {
 }
 
 export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color, textColor }: GratitudeVideoFieldProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gold } = useTheme();
+  const card = useCardLook();
   const statusText = useStatusColors().text;
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -130,7 +131,11 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
     }
   };
 
-  const box = { borderRadius: radius.lg, overflow: "hidden" as const, borderWidth: 1.5, borderColor: alpha(color, "66"), backgroundColor: alpha(color, "0F") };
+  // Glass box like the rest of the forms; `color` / `textColor` are kept for older call sites.
+  void color;
+  void textColor;
+  const accent = gold;
+  const box = { ...card, borderRadius: radius.lg + 2, overflow: "hidden" as const };
 
   if (phase.kind === "idle") {
     return (
@@ -140,9 +145,7 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
         accessibilityLabel={t("mobile.media.addVideo", "Add a video")}
         style={({ pressed }) => [box, { borderStyle: "dashed", aspectRatio: 16 / 9, maxHeight: 240, alignItems: "center", justifyContent: "center", gap: spacing.xs, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha(color, "26") }}>
-          <Icon name="videocam" size={22} color={textColor} />
-        </View>
+        <IconTile icon="videocam" />
         <AppText variant="label">{t("mobile.media.addVideo", "Add a video")}</AppText>
         <AppText variant="caption" tone="muted" align="center">
           {t("mobile.media.addVideoHint", "We convert it so it plays on every device.")}
@@ -183,7 +186,6 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
             title={t("mobile.media.tryAnotherVideo", "Try another video")}
             icon="refresh"
             size="sm"
-            color={color}
             onPress={() => {
               reset();
               void choose();
@@ -203,12 +205,12 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
   return (
     <View style={[box, { padding: spacing.md, gap: spacing.sm }]} accessibilityLiveRegion="polite">
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <Icon name={phase.kind === "uploading" ? "cloud-upload" : "movie"} size={20} color={textColor} />
+        <Icon name={phase.kind === "uploading" ? "cloud-upload" : "movie"} size={20} color={accent} />
         <AppText variant="label" style={{ flex: 1 }}>
           {label}
         </AppText>
         {phase.kind === "processing" || sent !== null ? (
-          <AppText variant="caption" style={{ color: textColor, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+          <AppText variant="caption" style={{ color: accent, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
             {phase.kind === "processing" ? percent : sent}%
           </AppText>
         ) : null}
@@ -217,9 +219,9 @@ export function GratitudeVideoField({ onChange, onBusyChange, isCommitted, color
         accessibilityRole="progressbar"
         accessibilityLabel={label}
         accessibilityValue={phase.kind === "processing" ? { min: 0, max: 100, now: percent } : sent !== null ? { min: 0, max: 100, now: sent } : undefined}
-        style={{ height: 8, borderRadius: radius.pill, backgroundColor: alpha(color, "26"), overflow: "hidden" }}
+        style={{ height: 8, borderRadius: radius.pill, backgroundColor: alpha(colors.accent, "26"), overflow: "hidden" }}
       >
-        <View style={{ height: 8, width: phase.kind === "uploading" ? (sent !== null ? `${Math.max(4, sent)}%` : "35%") : `${Math.max(4, percent)}%`, borderRadius: radius.pill, backgroundColor: color }} />
+        <View style={{ height: 8, width: phase.kind === "uploading" ? (sent !== null ? `${Math.max(4, sent)}%` : "35%") : `${Math.max(4, percent)}%`, borderRadius: radius.pill, backgroundColor: accent }} />
       </View>
       <AppText variant="caption" tone="muted">
         {phase.kind === "uploading" ? t("mobile.media.sendingFile", "Sending {name} — keep the app open.", { name: phase.name }) : converting(t, st?.etaSeconds ?? null)}

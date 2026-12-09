@@ -16,7 +16,14 @@ export {
 } from "./hooks/use-auth";
 export * from "./schemas/auth-schemas";
 export { CountryPicker } from "./components/CountryPicker";
-export { AuthShell, type AuthShellProps } from "./components/AuthShell";
-export { AuthHero } from "./components/AuthHero";
+export { AuthShell, AuthLinkLine, AUTH_MAX_WIDTH, useAuthGutter, type AuthShellProps } from "./components/AuthShell";
+export { AuthField, type AuthFieldProps } from "./components/AuthField";
+export { AuthBanner } from "./components/AuthBanner";
 export { FormError } from "./components/FormError";
+export { HumanCheck } from "./components/HumanCheck";
+export { GuidelinesCheck } from "./components/GuidelinesCheck";
+export { LanguagePill } from "./components/LanguagePill";
+export { PasswordChecks } from "./components/PasswordChecks";
+export { WelcomeOrbit } from "./components/WelcomeOrbit";
 export { PasswordStrengthMeter } from "./components/PasswordStrengthMeter";
+export { canOpenMail, openMail } from "./lib/open-mail";

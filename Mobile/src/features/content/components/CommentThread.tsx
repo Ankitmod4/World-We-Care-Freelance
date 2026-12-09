@@ -8,8 +8,8 @@ import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, useTheme, useTintedFill } from "@/theme";
-import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, RichText, TextField, toast } from "@/ui";
+import { alpha, useTheme } from "@/theme";
+import { AppText, Avatar, Button, Checkbox, ErrorView, GroupHeading, Icon, LoadingView, RichText, TextField, toast } from "@/ui";
 import type { Content as C, Feed as F } from "@/types/api-types";
 import { useOptimisticReaction, type ReactionState } from "../hooks";
 import { ReactionButton } from "./Reactions";
@@ -144,16 +144,15 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo 
         <View style={{ flex: 1, minWidth: 160 }}>
           <Checkbox checked={anon} onChange={setAnon} label={t("mobile.content.postAnonymously", "Post anonymously")} />
         </View>
-        {onDone ? <Button title={t("mobile.common.cancel", "Cancel")} variant="ghost" size="sm" color={color} onPress={onDone} /> : null}
-        <Button title={parentId ? t("mobile.content.reply", "Reply") : t("mobile.content.post", "Post")} icon="send" size="sm" color={color} loading={busy} disabled={!trimmed} onPress={() => void send()} />
+        {onDone ? <Button title={t("mobile.common.cancel", "Cancel")} variant="ghost" size="sm" onPress={onDone} /> : null}
+        <Button title={parentId ? t("mobile.content.reply", "Reply") : t("mobile.content.post", "Post")} icon="send" size="sm" loading={busy} disabled={!trimmed} onPress={() => void send()} />
       </View>
     </View>
   );
 }
 
 const CommentRow = memo(function CommentRow({ c, reply, props, onReply, onReport }: { c: ThreadComment; reply: boolean; props: CommentThreadProps; onReply?: () => void; onReport?: (id: string) => void }) {
-  const { colors, spacing, radius } = useTheme();
-  const tinted = useTintedFill();
+  const { colors, spacing, gold } = useTheme();
   const t = useT();
   const r = useOptimisticReaction({ reaction: c.myReaction, count: c.likeCount }, (type) => props.onReact(c.id, type));
   const name = c.isAnonymous ? t("mobile.content.anonymousMember", "Anonymous member") : c.authorName;
@@ -177,29 +176,31 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply, onReport
   };
 
   return (
-    <View style={{ flexDirection: "row", gap: spacing.sm, marginLeft: reply ? spacing.xl : 0 }}>
-      <Avatar uri={c.isAnonymous ? undefined : mediaUrl(c.authorAvatar)} name={name} size={reply ? 30 : 36} />
-      <View style={{ flex: 1, gap: spacing.xs }}>
-        <View style={{ padding: spacing.md, borderRadius: radius.lg, backgroundColor: c.isOwn ? tinted(props.color, "12") : colors.surfaceMuted, gap: spacing.xxs }}>
-          <AppText variant="label">
-            {name}
-            <AppText variant="caption" tone="muted">
-              {"  "}
-              {timeAgo(c.createdAt)}
-              {c.isOwn ? " · " + t("mobile.content.you", "you") : ""}
-            </AppText>
+    <View style={{ flexDirection: "row", gap: spacing.md, marginLeft: reply ? spacing.xxl : 0 }}>
+      <Avatar uri={c.isAnonymous ? undefined : mediaUrl(c.authorAvatar)} name={name} size={reply ? 30 : 38} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>
+          {name}
+          <AppText variant="caption" tone="subtle">
+            {"  "}
+            {timeAgo(c.createdAt)}
           </AppText>
-          {props.translateKind ? <TranslatableBody id={c.id} body={c.body} kind={props.translateKind} color={props.color} /> : <RichText text={c.body} selectable />}
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.xs, flexWrap: "wrap" }}>
-          <ReactionButton reaction={r.reaction} count={r.count} onReact={(type) => void r.react(type)} color={props.color} compact />
+          {c.isOwn ? (
+            <AppText variant="caption" style={{ color: gold }}>
+              {" · " + t("mobile.content.you", "you")}
+            </AppText>
+          ) : null}
+        </AppText>
+        {props.translateKind ? <TranslatableBody id={c.id} body={c.body} kind={props.translateKind} color={gold} /> : <RichText text={c.body} selectable />}
+        <View style={{ flexDirection: "row", alignItems: "center", columnGap: spacing.xs, rowGap: spacing.xs, flexWrap: "wrap", marginTop: spacing.xs }}>
+          <ReactionButton reaction={r.reaction} count={r.count} onReact={(type) => void r.react(type)} color={gold} compact />
           {onReply ? (
             <Button
               title={t("mobile.content.reply", "Reply")}
               icon="reply"
               variant="ghost"
               size="sm"
-              color={colors.textMuted}
+              textColor={colors.textMuted}
               onPress={onReply}
               accessibilityLabel={t("mobile.content.replyToA11y", "Reply to {name}", { name })}
             />
@@ -220,7 +221,7 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply, onReport
               icon="outlined-flag"
               variant="ghost"
               size="sm"
-              color={colors.textMuted}
+              textColor={colors.textMuted}
               onPress={() => onReport(c.id)}
               accessibilityLabel={t("mobile.content.reportCommentA11y", "Report {name}'s comment", { name })}
               accessibilityHint={t("mobile.content.reportCommentHint", "Private — the author isn't told who reported")}
@@ -234,7 +235,7 @@ const CommentRow = memo(function CommentRow({ c, reply, props, onReply, onReport
 
 /** Comments with one level of replies, a composer, react / reply / delete-own / report others'. */
 export function CommentThread(props: CommentThreadProps) {
-  const { spacing } = useTheme();
+  const { spacing, gold } = useTheme();
   const t = useT();
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
@@ -245,18 +246,19 @@ export function CommentThread(props: CommentThreadProps) {
   const repliesOf = (id: string) => all.filter((c) => c.parentId === id);
 
   return (
-    <View style={{ gap: spacing.md }}>
-      <GroupHeading label={t("mobile.content.comments", "Comments")} count={all.length} color={props.color} />
-      <Composer onPost={props.onPost} color={props.color} max={max} parentId={null} />
+    <View style={{ gap: spacing.lg }}>
+      <GroupHeading label={t("mobile.content.comments", "Comments")} count={all.length} />
       {props.isPending ? (
         <LoadingView />
       ) : props.error ? (
         <ErrorView error={props.error} onRetry={props.onRetry} />
       ) : roots.length === 0 ? (
-        <EmptyState emoji="💬" title={t("mobile.content.noComments", "No comments yet")} message={t("mobile.content.noCommentsHint", "Be the first to say something kind.")} color={props.color} />
+        <AppText tone="muted" style={{ marginTop: -spacing.sm }}>
+          {t("mobile.content.noCommentsLine", "No comments yet. Be the first to say something kind.")}
+        </AppText>
       ) : (
         roots.map((c) => (
-          <View key={c.id} style={{ gap: spacing.sm }}>
+          <View key={c.id} style={{ gap: spacing.md }}>
             <CommentRow c={c} reply={false} props={props} onReply={() => setReplyTo(replyTo === c.id ? null : c.id)} onReport={onReport} />
             {repliesOf(c.id).map((r) => (
               <CommentRow key={r.id} c={r} reply props={props} onReport={onReport} />
@@ -265,7 +267,7 @@ export function CommentThread(props: CommentThreadProps) {
               <View style={{ marginLeft: spacing.xl }}>
                 <Composer
                   onPost={props.onPost}
-                  color={props.color}
+                  color={gold}
                   max={max}
                   parentId={c.id}
                   onDone={() => setReplyTo(null)}
@@ -277,6 +279,7 @@ export function CommentThread(props: CommentThreadProps) {
           </View>
         ))
       )}
+      <Composer onPost={props.onPost} color={gold} max={max} parentId={null} />
       {props.onReport ? (
         <ReportSheet
           visible={reporting !== null}

@@ -16,7 +16,7 @@ export const searchApi = {
 
 /** One entry per kind, in the order results are shown: label, icon, colour area and its list screen. Translate the label with `t.msg`. */
 export const SEARCH_KINDS: readonly { kind: Account.AccountSearchKind; label: Msg; emoji: string; area: AreaName; browse: string }[] = [
-  { kind: "member", label: msg("mobile.search.kindMembers", "People"), emoji: "🙂", area: "social", browse: "/members" },
+  { kind: "member", label: msg("mobile.search.kindMembers2", "Members"), emoji: "🙂", area: "social", browse: "/members" },
   { kind: "room", label: msg("mobile.search.kindRooms", "Chat rooms"), emoji: "💬", area: "chat", browse: "/chatrooms" },
   { kind: "place", label: msg("mobile.search.kindPlaces", "Places"), emoji: "📍", area: "places", browse: "/places" },
   { kind: "event", label: msg("mobile.search.kindEvents", "Events"), emoji: "📅", area: "events", browse: "/events" },

@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { CountryPicker } from "@/features/auth";
 import { useSavePreferences, useSettings } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Checkbox, ErrorView, GradientButton, LoadingView, Page, StickyBar, toast } from "@/ui";
+import { useTheme } from "@/theme";
+import { SettingsCard, SettingsRow } from "@/features/profile";
+import { AppText, Button, Card, ErrorView, GroupHeading, LoadingView, Page, Toggle, toast } from "@/ui";
 
 export default function PreferencesScreen() {
   const { spacing } = useTheme();
   const t = useT();
-  const a = useArea("social");
   const settings = useSettings();
   const save = useSavePreferences();
   const s = settings.data?.settings;
@@ -41,14 +42,10 @@ export default function PreferencesScreen() {
 
   return (
     <Page
-      area="social"
+      area="profile"
+      back
       title={t("mobile.settings.preferencesTitle", "Preferences")}
       subtitle={t("mobile.settings.preferencesSubtitle", "How you show up in the community.")}
-      footer={
-        <StickyBar status={changed ? t("mobile.settings.readyToSave", "Ready to save") : t("mobile.settings.noChanges", "No changes yet")} statusTone={changed ? "success" : "muted"}>
-          <GradientButton title={t("mobile.settings.savePreferences", "Save preferences")} loadingTitle={t("mobile.settings.saving", "Saving…")} loading={save.isPending} disabled={!changed} gradient={[a.strong, a.deep]} onPress={submit} />
-        </StickyBar>
-      }
     >
       {settings.isError && !s ? (
         <ErrorView error={settings.error} onRetry={() => settings.refetch()} />
@@ -62,19 +59,23 @@ export default function PreferencesScreen() {
               {t("mobile.settings.countryHint", "Shown on your posts and used for local rooms, events and places.")}
             </AppText>
             <CountryPicker value={countryId} onChange={setCountryId} />
-            {countryId ? <Button title={t("mobile.settings.noCountry", "Don't show a country")} variant="ghost" size="sm" color={a.text} onPress={() => setCountryId("")} style={{ alignSelf: "flex-start" }} /> : null}
+            {countryId ? <Button title={t("mobile.settings.noCountry", "Don't show a country")} variant="ghost" size="sm" onPress={() => setCountryId("")} style={{ alignSelf: "flex-start" }} /> : null}
           </Card>
-          <Card padding={spacing.lg}>
-            <AppText variant="cardTitle">{t("mobile.settings.posting", "Posting")}</AppText>
-            <Checkbox
-              checked={anonymous}
-              onChange={setAnonymous}
-              label={t("mobile.settings.postAnonymously", "Post anonymously by default")}
+          <GroupHeading label={t("mobile.settings.posting", "Posting")} />
+          <SettingsCard>
+            <SettingsRow
+              title={t("mobile.settings.postAnonymously", "Post anonymously by default")}
+              subtitle={t("mobile.settings.postAnonymouslyHint", "You can still switch it for each post. Anonymous posts don't show your name or photo.")}
+              trailing={<Toggle value={anonymous} onValueChange={setAnonymous} accessibilityLabel={t("mobile.settings.postAnonymously", "Post anonymously by default")} />}
+              last
             />
-            <AppText variant="caption" tone="muted">
-              {t("mobile.settings.postAnonymouslyHint", "You can still switch it for each post. Anonymous posts don't show your name or photo.")}
+          </SettingsCard>
+          <View style={{ gap: spacing.sm }}>
+            <Button title={t("mobile.settings.savePreferences", "Save preferences")} variant="primary" loading={save.isPending} disabled={!changed} onPress={submit} />
+            <AppText tone={changed ? "default" : "muted"} align="center" style={{ fontSize: 13, lineHeight: 18 }} accessibilityLiveRegion="polite">
+              {changed ? t("mobile.settings.readyToSave", "Ready to save") : t("mobile.settings.noChanges", "No changes yet")}
             </AppText>
-          </Card>
+          </View>
         </>
       )}
     </Page>

@@ -1,5 +1,6 @@
 import { Pressable, View } from "react-native";
-import { usePageColor, useSoftLook, useTheme } from "@/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 
@@ -27,25 +28,13 @@ export interface SegmentedControlProps<T extends string> {
  * labels are never cut.
  */
 export function SegmentedControl<T extends string>({ options, value, onChange, color, accessibilityLabel }: SegmentedControlProps<T>) {
-  const { colors, spacing, radius } = useTheme();
-  // A soft tint on coloured pages, so the page's main button stays the strongest thing on it.
-  const soft = useSoftLook()(color);
-  const on = usePageColor() ? soft : { fill: color, text: colors.onHero };
+  const { colors, spacing, radius, scheme, gradients } = useTheme();
+  void color;
+  const dark = scheme === "dark";
+  const on = { text: "#ffffff" };
+  // The designs show these as a row of chips: glass, the chosen one in Aurora.
   return (
-    <View
-      accessibilityRole="tablist"
-      accessibilityLabel={accessibilityLabel}
-      style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
-        padding: 3,
-        gap: 3,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-      }}
-    >
+    <View accessibilityRole="tablist" accessibilityLabel={accessibilityLabel} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -58,24 +47,27 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
             // 38pt option + the track's 3pt padding on each side = a 44pt target.
             hitSlop={{ top: 3, bottom: 3 }}
             style={{
-              flexGrow: 1,
-              minHeight: 38,
+              minHeight: 36,
               alignItems: "center",
               justifyContent: "center",
               flexDirection: "row",
               gap: spacing.xs,
               borderRadius: radius.pill,
-              backgroundColor: active ? on.fill : "transparent",
-              paddingHorizontal: spacing.sm,
+              overflow: "hidden",
+              borderWidth: active ? 0 : 1,
+              borderColor: dark ? "rgba(255,255,255,0.1)" : colors.border,
+              backgroundColor: active ? "transparent" : dark ? "rgba(255,255,255,0.05)" : colors.surface,
+              paddingHorizontal: spacing.md + 2,
             }}
           >
+            {active ? <LinearGradient colors={[gradients.aurora[0], gradients.aurora[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", inset: 0 }} /> : null}
             {o.emoji ? (
               <Emoji size={15} color={active ? on.text : colors.textMuted}>
                 {o.emoji}
               </Emoji>
             ) : null}
             <AppText
-              style={{ flexShrink: 1, textAlign: "center", fontSize: 13, lineHeight: 18, fontWeight: active ? "700" : "600", color: active ? on.text : colors.textMuted }}
+              style={{ flexShrink: 1, textAlign: "center", fontSize: 13.5, lineHeight: 18, fontWeight: "500", color: active ? on.text : dark ? "#b9b5d6" : colors.textMuted }}
             >
               {o.label}
             </AppText>

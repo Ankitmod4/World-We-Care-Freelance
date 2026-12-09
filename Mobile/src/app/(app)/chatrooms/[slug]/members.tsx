@@ -6,28 +6,29 @@
  * Room moderators also see pending join requests (CRISIS / CAVALRY rooms):
  * GET …/requests, POST …/requests/[userId] { action: approve | decline }.
  */
-import { useMemo } from "react";
-import { Pressable, View } from "react-native";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { isLockedError, memberCount, roomTitle, useChatMembers, useChatRoom, useDecideJoinRequest, useJoinRequests, useJoinRoom, useLeaveRoom } from "@/features/chat";
 import { useSession } from "@/features/auth";
+import { InboxRow, RowDivider } from "@/features/messages";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, PageList, StatusPill, toast } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, EmptyState, ErrorView, GroupHeading, PageList, SearchField, SkeletonRow, toast } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 type Row =
-  | { kind: "heading"; key: string; label: string; count: number }
-  | { kind: "member"; key: string; m: M.ChatMember }
-  | { kind: "request"; key: string; q: M.ChatJoinRequest };
+  | { kind: "heading"; key: string; label: string; count?: number }
+  | { kind: "member"; key: string; m: M.ChatMember; last: boolean }
+  | { kind: "request"; key: string; q: M.ChatJoinRequest; last: boolean };
 
 export default function RoomMembers() {
   const { slug: raw } = useLocalSearchParams<{ slug: string }>();
   const slug = typeof raw === "string" ? raw : "";
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const t = useT();
-  const a = useArea("chat");
+  const [q, setQ] = useState("");
   const me = useSession((s) => s.user);
   const room = useChatRoom(slug);
   const r = room.data;
@@ -38,25 +39,23 @@ export default function RoomMembers() {
   const decide = useDecideJoinRequest(slug);
 
   const rows = useMemo<Row[]>(() => {
-    const list = members.data ?? [];
-    const mods = list.filter((m) => m.role === "MODERATOR");
-    const rest = list.filter((m) => m.role !== "MODERATOR");
+    const needle = q.trim().toLowerCase();
+    const match = (name: string) => !needle || name.toLowerCase().includes(needle);
+    const all = members.data ?? [];
+    // Moderators first (the API sorts them last).
+    const list = [...all.filter((m) => m.role === "MODERATOR"), ...all.filter((m) => m.role !== "MODERATOR")].filter((m) => match(m.userName));
     const out: Row[] = [];
-    const pending = requests.data ?? [];
+    const pending = (requests.data ?? []).filter((x) => match(x.userName));
     if (pending.length) {
       out.push({ kind: "heading", key: "h-req", label: t("mobile.chat.joinRequests", "Join requests"), count: pending.length });
-      pending.forEach((q) => out.push({ kind: "request", key: `req-${q.userId}`, q }));
+      pending.forEach((x, i) => out.push({ kind: "request", key: `req-${x.userId}`, q: x, last: i === pending.length - 1 }));
     }
-    if (mods.length) {
-      out.push({ kind: "heading", key: "h-mod", label: t("mobile.chat.moderators", "Moderators"), count: mods.length });
-      mods.forEach((m) => out.push({ kind: "member", key: m.userId, m }));
-    }
-    if (rest.length) {
-      out.push({ kind: "heading", key: "h-mem", label: t("mobile.chat.members", "Members"), count: rest.length });
-      rest.forEach((m) => out.push({ kind: "member", key: m.userId, m }));
+    if (all.length) {
+      out.push({ kind: "heading", key: "h-mem", label: memberCount(t, r?.memberCount ?? all.length) });
+      list.forEach((m, i) => out.push({ kind: "member", key: m.userId, m, last: i === list.length - 1 }));
     }
     return out;
-  }, [members.data, requests.data, t]);
+  }, [members.data, requests.data, t, q, r?.memberCount]);
 
   const onLeave = async () => {
     if (!r) return;
@@ -82,29 +81,34 @@ export default function RoomMembers() {
   const locked = !!r && (!r.canRead || isLockedError(members.error));
 
   const intro =
+    r?.canRead && !locked && (members.data?.length ?? 0) > 0 ? (
+      <SearchField value={q} onChangeText={setQ} label={t("mobile.chat.searchThisRoom", "Search this room")} placeholder={t("mobile.chat.searchThisRoom", "Search this room")} />
+    ) : null;
+
+  const footer =
     r?.isMember ? (
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
+      <View style={{ gap: spacing.sm, paddingTop: spacing.xl }}>
+        <AppText variant="caption" tone="muted" align="center">
           {r.isModerator ? t("mobile.chat.youAreModerator", "You're a moderator here") : t("mobile.chat.youAreMember", "You're a member of this room.")}
         </AppText>
         <Button
           title={t("mobile.chat.leaveRoom", "Leave room")}
           icon="logout"
           variant="danger"
-          size="sm"
           loading={leave.isPending}
           loadingTitle={t("mobile.chat.leaving", "Leaving…")}
           onPress={() => void onLeave()}
         />
       </View>
-    ) : null;
+    ) : undefined;
 
   return (
     <PageList<Row>
       area="chat"
-      title={t("mobile.chat.whosHereTitle", "Who's here")}
-      subtitle={r ? `${roomTitle(r)} · ${memberCount(t, r.memberCount)}` : undefined}
+      title={t("mobile.chat.roomMembersTitle", "Room members")}
+      subtitle={r ? roomTitle(r) : undefined}
       intro={intro}
+      ListFooterComponent={footer}
       data={locked ? [] : rows}
       keyExtractor={(x) => x.key}
       refreshing={members.isRefetching}
@@ -118,91 +122,94 @@ export default function RoomMembers() {
       }
       renderItem={({ item }) =>
         item.kind === "request" ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingVertical: spacing.xs }}>
-            <Avatar uri={item.q.userAvatar} name={item.q.userName} size={40} color={a.strong} />
-            <AppText variant="label" style={{ flex: 1 }}>
-              {item.q.userName}
-            </AppText>
-            <Button
-              title={t("mobile.chat.approve", "Approve")}
-              icon="check"
-              size="sm"
-              color={a.strong}
-              disabled={decide.isPending}
-              accessibilityLabel={t("mobile.chat.approveRequestA11y", "Approve {name}'s request to join", { name: item.q.userName })}
-              onPress={() => decide.mutate({ userId: item.q.userId, action: "approve" })}
-            />
-            <Button
-              title={t("mobile.chat.decline", "Decline")}
-              size="sm"
-              variant="tonal"
-              color={a.color}
-              textColor={a.text}
-              disabled={decide.isPending}
-              accessibilityLabel={t("mobile.chat.declineRequestA11y", "Decline {name}'s request to join", { name: item.q.userName })}
-              onPress={() =>
-                void confirmAction({
-                  title: t("mobile.chat.declineConfirmTitle", "Decline {name}?", { name: item.q.userName }),
-                  message: t("mobile.chat.declineConfirmMessage", "They'll be told, and can ask again later."),
-                  confirmText: t("mobile.chat.decline", "Decline"),
-                  destructive: true,
-                }).then(
-                  (ok) => ok && decide.mutate({ userId: item.q.userId, action: "decline" }),
-                )
+          <View>
+            <InboxRow
+              avatarName={item.q.userName}
+              avatarUri={item.q.userAvatar}
+              title={item.q.userName}
+              subtitle={t("mobile.chat.wantsToJoin", "Wants to join")}
+              accessibilityLabel={t("mobile.chat.wantsToJoinA11y", "{name} wants to join", { name: item.q.userName })}
+              right={
+                <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.xs }}>
+                  <Button
+                    title={t("mobile.chat.approve", "Approve")}
+                    size="sm"
+                    variant="aurora"
+                    disabled={decide.isPending}
+                    accessibilityLabel={t("mobile.chat.approveRequestA11y", "Approve {name}'s request to join", { name: item.q.userName })}
+                    onPress={() => decide.mutate({ userId: item.q.userId, action: "approve" })}
+                  />
+                  <Button
+                    title={t("mobile.chat.decline", "Decline")}
+                    size="sm"
+                    variant="secondary"
+                    disabled={decide.isPending}
+                    accessibilityLabel={t("mobile.chat.declineRequestA11y", "Decline {name}'s request to join", { name: item.q.userName })}
+                    onPress={() =>
+                      void confirmAction({
+                        title: t("mobile.chat.declineConfirmTitle", "Decline {name}?", { name: item.q.userName }),
+                        message: t("mobile.chat.declineConfirmMessage", "They'll be told, and can ask again later."),
+                        confirmText: t("mobile.chat.decline", "Decline"),
+                        destructive: true,
+                      }).then(
+                        (ok) => ok && decide.mutate({ userId: item.q.userId, action: "decline" }),
+                      )
+                    }
+                  />
+                </View>
               }
             />
+            {item.last ? null : <RowDivider />}
           </View>
         ) : item.kind === "heading" ? (
-          <View style={{ paddingTop: spacing.md, paddingBottom: spacing.xs }}>
-            <GroupHeading label={item.label} count={item.count} color={a.text} />
+          <View style={{ paddingTop: spacing.sm, paddingBottom: spacing.xxs }}>
+            <GroupHeading label={item.label} count={item.count} />
           </View>
         ) : (
-          <Pressable
-            onPress={() => router.push({ pathname: "/u/[id]", params: { id: item.m.userId } })}
-            accessibilityRole="button"
-            accessibilityLabel={
-              item.m.role === "MODERATOR"
-                ? item.m.userId === me?.id
-                  ? t("mobile.chat.memberA11yModYou", "{name}, moderator, you. Open profile", { name: item.m.userName })
-                  : t("mobile.chat.memberA11yMod", "{name}, moderator. Open profile", { name: item.m.userName })
-                : item.m.userId === me?.id
-                  ? t("mobile.chat.memberA11yYou", "{name}, you. Open profile", { name: item.m.userName })
-                  : t("mobile.chat.memberA11y", "{name}. Open profile", { name: item.m.userName })
-            }
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingVertical: spacing.xs, opacity: pressed ? 0.7 : 1 })}
-          >
-            <Avatar uri={item.m.userAvatar} name={item.m.userName} size={40} color={a.strong} ringColor={item.m.role === "MODERATOR" ? a.color : undefined} />
-            <View style={{ flex: 1, gap: spacing.xxs }}>
-              <AppText variant="label">
-                {item.m.userId === me?.id ? t("mobile.chat.nameYou", "{name} (you)", { name: item.m.userName }) : item.m.userName}
-              </AppText>
-              {item.m.role === "MODERATOR" ? <StatusPill emoji="🛡️" label={t("mobile.chat.moderatorPill", "Moderator")} color={a.text} /> : null}
-            </View>
-            <Icon name="chevron-right" size={20} color={colors.textSubtle} />
-          </Pressable>
+          <View>
+            <InboxRow
+              avatarName={item.m.userName}
+              avatarUri={item.m.userAvatar}
+              title={item.m.userId === me?.id ? t("mobile.chat.nameYou", "{name} (you)", { name: item.m.userName }) : item.m.userName}
+              subtitle={item.m.role === "MODERATOR" ? t("mobile.chat.moderatorLine", "Moderator · Keeps the room safe") : t("mobile.chat.memberLine", "Member")}
+              onPress={() => router.push({ pathname: "/u/[id]", params: { id: item.m.userId } })}
+              accessibilityLabel={
+                item.m.role === "MODERATOR"
+                  ? item.m.userId === me?.id
+                    ? t("mobile.chat.memberA11yModYou", "{name}, moderator, you. Open profile", { name: item.m.userName })
+                    : t("mobile.chat.memberA11yMod", "{name}, moderator. Open profile", { name: item.m.userName })
+                  : item.m.userId === me?.id
+                    ? t("mobile.chat.memberA11yYou", "{name}, you. Open profile", { name: item.m.userName })
+                    : t("mobile.chat.memberA11y", "{name}. Open profile", { name: item.m.userName })
+              }
+            />
+            {item.last ? null : <RowDivider />}
+          </View>
         )
       }
       ListEmptyComponent={
         room.isPending || (r?.canRead && members.isPending) ? (
-          <LoadingView />
+          <View style={{ gap: spacing.sm }}>
+            <SkeletonRow />
+            <SkeletonRow />
+            <SkeletonRow />
+          </View>
         ) : room.isError ? (
           <ErrorView error={room.error} onRetry={() => void room.refetch()} />
         ) : locked ? (
           r?.banned ? (
-            <EmptyState emoji="🔒" title={t("mobile.chat.membersPrivate", "Members are private")} message={t("mobile.chat.cantJoin", "You can't join this room.")} color={a.color} />
+            <EmptyState emoji="🔒" title={t("mobile.chat.membersPrivate", "Members are private")} message={t("mobile.chat.cantJoin", "You can't join this room.")} />
           ) : r?.requestPending ? (
             <EmptyState
               emoji="⏳"
               title={t("mobile.chat.requestPendingTitle", "Request sent — pending")}
               message={t("mobile.chat.requestPendingMembers", "A moderator will review your request. You'll see who's here once you're in.")}
-              color={a.color}
             />
           ) : (
             <EmptyState
               emoji="🔒"
               title={t("mobile.chat.joinToSee", "Join to see who's here")}
               message={t("mobile.chat.joinToSeeHint", "Only members can see the roster of this room.")}
-              color={a.color}
               actionLabel={join.isPending ? t("mobile.chat.sending", "Sending…") : r?.joinNeedsApproval ? t("mobile.chat.requestToJoin", "Request to join") : t("mobile.chat.joinRoom", "Join room")}
               onAction={() => join.mutate()}
             />
@@ -214,7 +221,6 @@ export default function RoomMembers() {
             emoji="🌱"
             title={t("mobile.chat.noMembers", "No members yet")}
             message={t("mobile.chat.noMembersHint", "Be the first — say hello in the room.")}
-            color={a.color}
             actionLabel={t("mobile.chat.backToRoom", "Back to the room")}
             onAction={() => router.back()}
           />

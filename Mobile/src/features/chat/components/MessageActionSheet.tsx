@@ -2,8 +2,8 @@
 import { Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
-import { alpha, reactionColors, useArea, useTheme } from "@/theme";
-import { AppText, Emoji, Icon, type IconName } from "@/ui";
+import { alpha, reactionColors, useTheme } from "@/theme";
+import { AppText, Emoji, Icon, IconTile, type IconName } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { CHAT_REACTIONS } from "../api";
 
@@ -29,9 +29,8 @@ export interface MessageActionSheetProps {
 }
 
 export function MessageActionSheet({ visible, preview, reactions, onReact, actions, onClose }: MessageActionSheetProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gold, scheme } = useTheme();
   const t = useT();
-  const a = useArea("chat");
   const insets = useSafeAreaInsets();
 
   const run = (fn: () => void) => {
@@ -62,9 +61,13 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
           backgroundColor: pressed ? colors.surfaceHover : "transparent",
         })}
       >
-        <View style={{ width: 36, height: 36, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: x.destructive ? colors.dangerSoft : alpha(colors.textMuted, "1F") }}>
-          <Icon name={x.icon} size={20} color={tint} />
-        </View>
+        {x.destructive ? (
+          <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.dangerSoft }}>
+            <Icon name={x.icon} size={19} color={tint} />
+          </View>
+        ) : (
+          <IconTile icon={x.icon} size={38} />
+        )}
         <View style={{ flex: 1 }}>
           <AppText variant="label" style={{ color: tint }}>
             {x.label}
@@ -86,8 +89,8 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
         style={{
           maxHeight: "80%",
           backgroundColor: colors.surface,
-          borderTopLeftRadius: radius.xl,
-          borderTopRightRadius: radius.xl,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
           paddingTop: spacing.md,
           paddingBottom: insets.bottom + spacing.lg,
           paddingHorizontal: spacing.lg,
@@ -116,8 +119,8 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
                       alignItems: "center",
                       justifyContent: "center",
                       borderWidth: 1.5,
-                      borderColor: mine ? a.color : colors.border,
-                      backgroundColor: mine ? alpha(a.color, "1F") : colors.surfaceMuted,
+                      borderColor: mine ? gold : scheme === "dark" ? "rgba(255,255,255,0.1)" : colors.border,
+                      backgroundColor: mine ? alpha(gold, "1F") : scheme === "dark" ? "rgba(255,255,255,0.05)" : colors.surfaceMuted,
                       transform: [{ scale: pressed ? 0.92 : 1 }],
                     })}
                   >
@@ -129,7 +132,7 @@ export function MessageActionSheet({ visible, preview, reactions, onReact, actio
           ) : null}
           {own.map(row)}
           {mod.length ? (
-            <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase", marginTop: spacing.sm, marginLeft: spacing.xs }}>
+            <AppText variant="micro" style={{ color: gold, textTransform: "uppercase", marginTop: spacing.sm, marginLeft: spacing.xs }}>
               {t("mobile.chat.moderatorTools", "Moderator tools")}
             </AppText>
           ) : null}

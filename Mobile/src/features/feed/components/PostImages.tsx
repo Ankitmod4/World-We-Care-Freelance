@@ -39,7 +39,7 @@ function Thumb({ image, useThumb }: { image: PostImage; useThumb: boolean }) {
 }
 
 export const PostImageGrid = memo(function PostImageGrid({ images }: { images: PostImage[] }) {
-  const { spacing, radius } = useTheme();
+  const { spacing } = useTheme();
   const t = useT();
   const [viewer, setViewer] = useState<number | null>(null);
   const list = images.slice(0, 6);
@@ -48,7 +48,7 @@ export const PostImageGrid = memo(function PostImageGrid({ images }: { images: P
 
   let index = 0;
   return (
-    <View style={{ gap: spacing.xs, borderRadius: radius.lg, overflow: "hidden" }}>
+    <View style={{ gap: spacing.xs, borderRadius: 18, overflow: "hidden" }}>
       {layout.map((count, row) => {
         const cells = list.slice(index, index + count).map((img, j) => ({ img, at: index + j }));
         index += count;

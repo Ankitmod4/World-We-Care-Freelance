@@ -6,7 +6,7 @@
 import { Pressable, View } from "react-native";
 import { defaultTranslateLocale, useLocales, useTranslateLocale } from "@/features/feed";
 import { needsRestartForDirection, pickDefaultLocale, useAppLocales, useI18n, useT } from "@/lib/i18n";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
+import { alpha, statusColors, useTheme } from "@/theme";
 import { AppText, Card, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, toast } from "@/ui";
 
 interface Option {
@@ -44,9 +44,8 @@ function OptionList({ options, color }: { options: Option[]; color: string }) {
 }
 
 export default function LanguageScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, gold } = useTheme();
   const t = useT();
-  const a = useArea("search");
 
   /* ── app language ── */
   const appLocales = useAppLocales();
@@ -96,7 +95,7 @@ export default function LanguageScreen() {
 
   return (
     <Page
-      area="search"
+      area="profile"
       back
       title={t("mobile.language.title", "Language")}
       subtitle={t("mobile.language.subtitle", "The app's language, and the language posts are translated into.")}
@@ -107,13 +106,13 @@ export default function LanguageScreen() {
       }}
     >
       <View style={{ gap: spacing.sm }}>
-        <GroupHeading label={t("mobile.language.appHeading", "App language")} color={a.text} />
+        <GroupHeading label={t("mobile.language.appHeading", "App language")} />
         {appLocales.isPending ? (
           <LoadingView />
         ) : appLocales.isError ? (
           <ErrorView error={appLocales.error} onRetry={() => appLocales.refetch()} />
         ) : (
-          <OptionList options={appOptions} color={a.color} />
+          <OptionList options={appOptions} color={gold} />
         )}
         {needsRestartForDirection(direction) ? (
           <Card color={statusColors.warning} tinted>
@@ -130,7 +129,7 @@ export default function LanguageScreen() {
       </View>
 
       <View style={{ gap: spacing.sm }}>
-        <GroupHeading label={t("mobile.language.translateHeading", "Translate posts into")} color={a.text} />
+        <GroupHeading label={t("mobile.language.translateHeading", "Translate posts into")} />
         <AppText variant="caption" tone="muted">
           {t("mobile.language.translateHint", "Tap Translate on a post or comment to read it in this language.")}
         </AppText>
@@ -143,10 +142,9 @@ export default function LanguageScreen() {
             emoji="🌐"
             title={t("mobile.language.noneTitle", "No other languages yet")}
             message={t("mobile.language.noneMessage", "The team hasn't switched on any translation languages.")}
-            color={a.color}
           />
         ) : (
-          <OptionList options={translateOptions} color={a.color} />
+          <OptionList options={translateOptions} color={gold} />
         )}
       </View>
     </Page>

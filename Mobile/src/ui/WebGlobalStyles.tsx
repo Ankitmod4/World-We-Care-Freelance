@@ -24,7 +24,7 @@ export function WebGlobalStyles() {
       document.head.appendChild(tag);
     }
     tag.textContent = `
-      input, textarea { outline: none !important; background-color: transparent; }
+      input, textarea { outline: none !important; background-color: transparent; font-family: Inter_400Regular, system-ui, sans-serif; }
       input:-webkit-autofill,
       input:-webkit-autofill:hover,
       input:-webkit-autofill:focus,

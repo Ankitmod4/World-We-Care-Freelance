@@ -5,81 +5,87 @@
  * Details are write-only: the server returns only a masked hint.
  */
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { MethodForm, METHOD_META, usePayoutMethods, usePayoutsOverview, useRemovePayoutMethod, useSetDefaultMethod } from "@/features/money";
+import { TileRow } from "@/features/money/components/CauseKit";
+import { dayMonth, METHOD_ICON } from "@/features/money/components/Rows";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Emoji, EmptyState, ErrorView, LoadingView, Page, SectionHeader, StatusPill } from "@/ui";
+import { useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Card, EmptyState, ErrorView, Icon, Page, PageSkeleton, StatusPill } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 const MAX_METHODS = 5;
 
-function MethodCard({ m, onDefault, onRemove, removing }: { m: PM.PayoutMethod; onDefault: () => void; onRemove: () => void; removing: boolean }) {
-  const a = useArea("money");
-  const { spacing, radius } = useTheme();
+/** One method inside the list card. Tapping it opens "Make default" / "Remove". */
+function MethodRow({ m, open, onToggle, onDefault, onRemove, removing, divider }: { m: PM.PayoutMethod; open: boolean; onToggle: () => void; onDefault: () => void; onRemove: () => void; removing: boolean; divider: boolean }) {
+  const { colors, spacing, scheme } = useTheme();
+  const tones = useStatusColors();
   const t = useT();
   const meta = METHOD_META[m.type];
   const name = m.label ?? m.typeLabel;
   const a11yVars = { name, type: m.typeLabel, hint: m.displayHint };
+  const sub = [m.label ? t.msg(meta.label) : null, t("mobile.money.addedOn", "added {date}", { date: dayMonth(m.createdAt) })].filter(Boolean).join(" · ");
   return (
-    <Card color={m.readable ? undefined : statusColors.danger} tinted={!m.readable}>
-      <View
-        style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
-        accessible
+    <View style={{ borderBottomWidth: divider ? 1 : 0, borderBottomColor: scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border, paddingBottom: open ? spacing.md : 0 }}>
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
         accessibilityLabel={
           m.isDefault
             ? t("mobile.money.methodCardDefaultA11y", "{name}, {type}, {hint}, default method", a11yVars)
             : t("mobile.money.methodCardA11y", "{name}, {type}, {hint}", a11yVars)
         }
+        accessibilityHint={t("mobile.money.methodRowHint", "Shows options for this method")}
+        style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
       >
-        <View style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: alpha(a.color, "1F"), alignItems: "center", justifyContent: "center" }}>
-          <Emoji size={22}>{meta.emoji}</Emoji>
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="cardTitle">
-            {m.label ?? m.typeLabel}
-          </AppText>
-          <AppText variant="caption" tone="muted">
-            {m.displayHint}
-          </AppText>
-        </View>
-        {m.isDefault ? <StatusPill label={t("mobile.money.default", "Default")} color={a.text} /> : null}
-      </View>
+        <TileRow
+          icon={METHOD_ICON[m.type]}
+          title={`${m.label ?? t.msg(meta.label)} · ${m.displayHint}`}
+          sub={sub}
+          trailing={
+            m.isDefault ? (
+              <StatusPill label={t("mobile.money.default", "Default")} color={tones.fill.success} />
+            ) : (
+              <Icon name={open ? "expand-less" : "chevron-right"} size={18} color={colors.textMuted} />
+            )
+          }
+        />
+      </Pressable>
       {!m.readable ? (
-        <AppText variant="caption" tone="danger" accessibilityRole="alert">
+        <AppText variant="caption" tone="danger" accessibilityRole="alert" style={{ paddingBottom: spacing.sm }}>
           {t("mobile.money.methodUnreadable", "We can't read these details any more. Remove this method and add it again before using it.")}
         </AppText>
       ) : null}
-      <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, flexWrap: "wrap" }}>
-        {!m.isDefault && m.readable ? (
+      {open ? (
+        <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
+          {!m.isDefault && m.readable ? (
+            <Button
+              title={t("mobile.money.makeDefault", "Make default")}
+              icon="star-outline"
+              variant="secondary"
+              size="sm"
+              onPress={onDefault}
+              accessibilityLabel={t("mobile.money.makeDefaultA11y", "Make {name} your default method", { name })}
+            />
+          ) : null}
           <Button
-            title={t("mobile.money.makeDefault", "Make default")}
-            icon="star-outline"
-            variant="tonal"
+            title={t("mobile.money.remove", "Remove")}
+            icon="delete-outline"
+            variant="danger"
             size="sm"
-            color={a.color}
-            textColor={a.text}
-            onPress={onDefault}
-            accessibilityLabel={t("mobile.money.makeDefaultA11y", "Make {name} your default method", { name })}
+            loading={removing}
+            onPress={onRemove}
+            accessibilityLabel={t("mobile.money.removeA11y", "Remove {name}", { name })}
           />
-        ) : null}
-        <Button
-          title={t("mobile.money.remove", "Remove")}
-          icon="delete-outline"
-          variant="danger"
-          size="sm"
-          loading={removing}
-          onPress={onRemove}
-          accessibilityLabel={t("mobile.money.removeA11y", "Remove {name}", { name })}
-        />
-      </View>
-    </Card>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 export default function PayoutMethodsScreen() {
-  const a = useArea("money");
   const { spacing } = useTheme();
   const t = useT();
   const list = usePayoutMethods();
@@ -87,13 +93,20 @@ export default function PayoutMethodsScreen() {
   const setDefault = useSetDefaultMethod();
   const remove = useRemovePayoutMethod();
   const [adding, setAdding] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const refresh = () => {
     void list.refetch();
     void overview.refetch();
   };
 
-  if (list.isPending) return <LoadingView />;
+  if (list.isPending) {
+    return (
+      <Page area="money" title={t("mobile.money.methodsTitle", "Payout methods")} back>
+        <PageSkeleton layout="detail" />
+      </Page>
+    );
+  }
   if (!list.data) {
     return (
       <Page area="money" title={t("mobile.money.methodsTitle", "Payout methods")} back>
@@ -123,34 +136,55 @@ export default function PayoutMethodsScreen() {
     <Page
       area="money"
       title={t("mobile.money.methodsTitle", "Payout methods")}
-      subtitle={t("mobile.money.methodsSubtitle", "Where we send your withdrawals.")}
       back
       refreshing={list.isRefetching || overview.isRefetching}
       onRefresh={refresh}
       action={!adding && !full && allowed.length ? { label: t("mobile.money.add", "Add"), icon: "add", onPress: () => setAdding(true) } : undefined}
     >
+      <AppText tone="muted" style={{ marginTop: -spacing.xs, fontSize: 14.5, lineHeight: 21 }}>
+        {t("mobile.money.methodsIntro", "Where your campaign money is sent. We only ever show the last four digits.")}
+      </AppText>
+
       {adding ? (
         <View style={{ gap: spacing.sm }}>
           <MethodForm allowed={allowed} onDone={() => setAdding(false)} />
-          <Button title={t("mobile.common.cancel", "Cancel")} variant="ghost" color={a.text} textColor={a.text} onPress={() => setAdding(false)} />
+          <Button title={t("mobile.common.cancel", "Cancel")} variant="ghost" onPress={() => setAdding(false)} />
         </View>
       ) : null}
 
-      <View style={{ gap: spacing.md }}>
-        <SectionHeader title={t("mobile.money.savedCount", "Saved · {count}/{max}", { count: t.number(methods.length), max: t.number(MAX_METHODS) })} />
+      {methods.length ? (
+        <Card padding={spacing.xs} style={{ paddingHorizontal: spacing.lg, gap: 0 }}>
+          {methods.map((m, i) => (
+            <MethodRow
+              key={m.id}
+              m={m}
+              open={openId === m.id}
+              onToggle={() => setOpenId((cur) => (cur === m.id ? null : m.id))}
+              onDefault={() => {
+                setDefault.mutate(m.id);
+                setOpenId(null);
+              }}
+              onRemove={() => void onRemove(m)}
+              removing={remove.isPending && remove.variables === m.id}
+              divider={i < methods.length - 1}
+            />
+          ))}
+        </Card>
+      ) : !adding ? (
+        <EmptyState
+          emoji="🏦"
+          title={t("mobile.money.noMethods", "No payout methods yet")}
+          message={t("mobile.money.noMethodsMessage", "Add PayPal, a bank account or another way to get paid. Your first one becomes the default.")}
+          actionLabel={allowed.length ? t("mobile.money.addMethod", "Add a method") : undefined}
+          onAction={allowed.length ? () => setAdding(true) : undefined}
+        />
+      ) : null}
+
+      <View style={{ gap: spacing.sm }}>
         {methods.length ? (
-          methods.map((m) => (
-            <MethodCard key={m.id} m={m} onDefault={() => setDefault.mutate(m.id)} onRemove={() => void onRemove(m)} removing={remove.isPending && remove.variables === m.id} />
-          ))
-        ) : !adding ? (
-          <EmptyState
-            emoji="🏦"
-            title={t("mobile.money.noMethods", "No payout methods yet")}
-            message={t("mobile.money.noMethodsMessage", "Add PayPal, a bank account or another way to get paid. Your first one becomes the default.")}
-            color={a.color}
-            actionLabel={allowed.length ? t("mobile.money.addMethod", "Add a method") : undefined}
-            onAction={allowed.length ? () => setAdding(true) : undefined}
-          />
+          <AppText variant="caption" tone="muted" align="center">
+            {t("mobile.money.savedCount", "Saved · {count}/{max}", { count: t.number(methods.length), max: t.number(MAX_METHODS) })}
+          </AppText>
         ) : null}
         {full ? (
           <AppText variant="caption" tone="muted" align="center">

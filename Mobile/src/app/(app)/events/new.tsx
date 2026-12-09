@@ -2,7 +2,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { GalleryField, ImageField, type GalleryImage } from "@/features/admin";
+import { GalleryField, type GalleryImage } from "@/features/admin";
+import { PhotoPick, ResultState } from "@/features/money/components/CauseKit";
 import { CountryPicker, useSession } from "@/features/auth";
 import { contentKeys, eventsApi, useEventCategories } from "@/features/content";
 import { deviceTimeZone, isValidTimeZone, zonedInputToIso, zonedReadable } from "@/features/content/components/EventZone";
@@ -10,26 +11,8 @@ import { EditGate, type Editing } from "@/features/submissions";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useTheme, useTintedFill } from "@/theme";
-import {
-  AppText,
-  Button,
-  Card,
-  dateToWallInput,
-  DateTimeField,
-  FormSection,
-  GradientButton,
-  Icon,
-  LedeInput,
-  Page,
-  SegmentedControl,
-  SelectField,
-  StickyBar,
-  TextField,
-  TitleInput,
-  wallInputToDate,
-  IconBadge,
-} from "@/ui";
+import { statusColors, useTheme } from "@/theme";
+import { AppText, Button, Card, Chip, dateToWallInput, DateTimeField, Icon, Page, SectionHeader, SelectField, TextField, wallInputToDate } from "@/ui";
 import type { Content } from "@/types/api-types";
 
 const TITLE_MAX = 200;
@@ -123,12 +106,12 @@ function validate(t: TFunction, f: Form, startsIso: string | null, endsIso: stri
 }
 
 function VerifyCard() {
-  const { spacing } = useTheme();
+  const { spacing, colors } = useTheme();
   const t = useT();
   return (
     <Card color={statusColors.warning} tinted padding={spacing.lg}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <Icon name="mark-email-unread" size={24} color={statusColors.warning} />
+        <Icon name="mark-email-unread" size={24} color={colors.warning} />
         <AppText variant="cardTitle" style={{ flex: 1 }}>
           {t("mobile.events.verifyTitle", "Verify your email first")}
         </AppText>
@@ -140,7 +123,6 @@ function VerifyCard() {
         <Button
           title={t("mobile.events.verifyButton", "Verify my email")}
           icon="mark-email-read"
-          color={statusColors.warning}
           onPress={() => router.push("/verify-email")}
           accessibilityLabel={t("mobile.events.verifyButton", "Verify my email")}
         />
@@ -150,44 +132,22 @@ function VerifyCard() {
 }
 
 function Success({ title }: { title: string }) {
-  const { spacing, radius } = useTheme();
-  const tinted = useTintedFill();
   const t = useT();
-  const a = useArea("events");
   return (
-    <Page area="events" title={t("mobile.events.sentTitle", "Sent for review")} subtitle={t("mobile.events.sentSubtitle", "Thanks for bringing people together.")} back onBack={() => router.back()}>
-      <View
-        style={{
-          alignItems: "center",
-          gap: spacing.md,
-          paddingVertical: spacing.xxl,
-          paddingHorizontal: spacing.xl,
-          borderRadius: radius.xl,
-          borderWidth: 1,
-          borderColor: alpha(a.color, "55"),
-          backgroundColor: tinted(a.color, "14"),
-        }}
-      >
-        <IconBadge emoji="🎉" color={a.color} size={88} />
-        <AppText variant="heading" align="center" accessibilityRole="header">
-          {t("mobile.events.sentHeading", "“{title}” is with our moderators", { title })}
-        </AppText>
-        <AppText tone="muted" align="center">
-          {t("mobile.events.sentMessage", "We'll notify you as soon as it's approved — then it appears on the calendar with its own chat room. You can follow its status in My events.")}
-        </AppText>
-      </View>
-      <View style={{ gap: spacing.sm }}>
-        <GradientButton title={t("mobile.events.goToMine", "Go to My events")} icon="confirmation-number" gradient={[a.strong, a.deep]} onPress={() => router.replace("/events/mine")} />
-        <Button title={t("mobile.events.backToEvents", "Back to events")} variant="secondary" color={a.color} onPress={() => (router.canGoBack() ? router.back() : router.replace("/events"))} />
-      </View>
-    </Page>
+    <ResultState
+      icon="event-available"
+      title={t("mobile.events.sentTitle", "Sent for review")}
+      message={t("mobile.events.sentMessageTitled", "“{title}” is with our moderators. We'll notify you as soon as it's approved — then it appears on the calendar with its own chat room.", { title })}
+    >
+      <Button title={t("mobile.events.goToMine", "Go to My events")} onPress={() => router.replace("/events/mine")} />
+      <Button title={t("mobile.events.backToEvents", "Back to events")} variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace("/events"))} />
+    </ResultState>
   );
 }
 
 function EventForm({ edit }: { edit: Editing<Content.CreateEventRequest> | null }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const t = useT();
-  const a = useArea("events");
   const qc = useQueryClient();
   const cats = useEventCategories();
   const unverified = useSession((s) => s.status === "unverified" || (!!s.user && !s.user.emailVerifiedAt));
@@ -278,75 +238,117 @@ function EventForm({ edit }: { edit: Editing<Content.CreateEventRequest> | null 
         : t("mobile.events.statusIntro", "Fill in the steps — it goes to a moderator first.");
   const tone = serverError || (showVerify && touched) ? "danger" : !blocker ? "success" : touched ? "danger" : "muted";
 
+  const placeField = online ? (
+    <TextField
+      label={t("mobile.events.joinLinkLabel", "Join link")}
+      value={f.joinUrl}
+      onChangeText={(v) => set("joinUrl", v)}
+      placeholder="https://meet.example.com/abc"
+      autoCapitalize="none"
+      autoCorrect={false}
+      keyboardType="url"
+      leading={<Icon name="videocam" size={22} color={colors.textMuted} />}
+      hint={t("mobile.events.joinLinkHint", "Only members who RSVP see this link.")}
+    />
+  ) : (
+    <>
+      <TextField
+        label={t("mobile.events.whereLabel", "Where")}
+        value={f.venueName}
+        onChangeText={(v) => set("venueName", v)}
+        placeholder={t("mobile.events.venuePlaceholder", "Community hall")}
+        leading={<Icon name="place" size={22} color={colors.textMuted} />}
+      />
+      <TextField
+        label={t("mobile.events.addressLabel", "Address")}
+        value={f.addressLine}
+        onChangeText={(v) => set("addressLine", v)}
+        placeholder={t("mobile.events.addressPlaceholder", "12 High Street, near gate 2")}
+        hint={t("mobile.events.venueHint", "A venue or an address is needed.")}
+      />
+    </>
+  );
+
   return (
     <Page
       area="events"
       title={edit?.title ?? t("mobile.events.newTitle", "Host an event")}
-      subtitle={edit?.subtitle ?? t("mobile.events.newSubtitle", "A moderator reviews every event before it goes on the calendar.")}
+      subtitle={edit?.subtitle}
       back
+      close
       onBack={() => void leave()}
       refreshing={cats.isRefetching}
       onRefresh={() => void cats.refetch()}
-      footer={
-        <StickyBar status={status} statusTone={tone}>
-          <GradientButton title={edit?.button ?? t("mobile.events.sendForReview", "Send for review")} loadingTitle={t("mobile.events.sending", "Sending…")} icon="send" loading={submit.isPending} disabled={!!blocker || showVerify} gradient={[a.strong, a.deep]} onPress={send} />
-        </StickyBar>
-      }
     >
+      {edit ? null : (
+        <AppText tone="muted" style={{ marginTop: -spacing.xs }}>
+          {t("mobile.events.reviewIntro", "Our team checks every event before it goes live, usually within a day.")}
+        </AppText>
+      )}
       {showVerify ? <VerifyCard /> : null}
       {serverError ? (
-        <Card color={statusColors.danger} tinted>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-            <Icon name="error-outline" size={20} color={statusColors.danger} />
-            <AppText style={{ flex: 1, color: statusColors.danger, fontWeight: "600" }}>{serverError}</AppText>
-          </View>
-        </Card>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: 14, backgroundColor: colors.dangerSoft }} accessibilityRole="alert">
+          <Icon name="error-outline" size={20} color={colors.danger} />
+          <AppText style={{ flex: 1, color: colors.danger, fontWeight: "600" }}>{serverError}</AppText>
+        </View>
       ) : null}
 
-      {timeAndPlace ? null : (
-      <FormSection step={1} title={t("mobile.events.stepBasics", "The basics")} color={a.strong}>
-        <TitleInput label={t("mobile.events.titleLabel", "Title")} placeholder={t("mobile.events.titlePlaceholder", "Beach clean-up at Juhu")} value={f.title} onChangeText={(v) => set("title", v)} maxLength={TITLE_MAX} color={a.color} />
-        <LedeInput label={t("mobile.events.summaryLabel", "Summary")} placeholder={t("mobile.events.summaryPlaceholder", "One line for the calendar card (optional)")} value={f.summary} onChangeText={(v) => set("summary", v)} maxLength={SUMMARY_MAX} color={a.color} />
-        <SelectField
-          label={t("mobile.events.categoryLabel", "Category")}
-          value={f.categoryId}
-          options={(cats.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emoji, hint: c.description }))}
-          onChange={(v) => set("categoryId", v)}
-          placeholder={cats.isPending ? t("mobile.events.loading", "Loading…") : t("mobile.events.categoryPlaceholder", "What kind of event is it?")}
-          error={cats.isError ? t("mobile.events.categoriesError", "Couldn't load categories — pull down to retry.") : undefined}
-        />
-      </FormSection>
-      )}
+      {timeAndPlace ? null : <PhotoPick value={f.coverUrl} onChange={(u) => set("coverUrl", u)} label={t("mobile.events.coverLabel", "Cover photo")} />}
 
-      <FormSection step={timeAndPlace ? 1 : 2} title={t("mobile.events.stepWhen", "When")} hint={t("mobile.events.stepWhenHint", "Enter the local time where the event happens.")} color={a.strong}>
-        <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-          <View style={{ flex: 1, minWidth: 200 }}>
-            <DateTimeField
-              label={t("mobile.events.startsLabel", "Starts")}
-              mode="datetime"
-              value={wallInputToDate(f.startsAt, pickerZone)}
-              onChange={(d) => set("startsAt", d ? dateToWallInput(d, pickerZone) : "")}
-              timeZone={pickerZone}
-              minimumDate={new Date()}
-              color={a.strong}
-              hint={startsIso ? zonedReadable(startsIso, f.timezone) : undefined}
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 200 }}>
-            <DateTimeField
-              label={t("mobile.events.endsLabel", "Ends (optional)")}
-              mode="datetime"
-              value={wallInputToDate(f.endsAt, pickerZone)}
-              onChange={(d) => set("endsAt", d ? dateToWallInput(d, pickerZone) : "")}
-              timeZone={pickerZone}
-              minimumDate={startsIso ? new Date(startsIso) : new Date()}
-              color={a.strong}
-              clearable
-              hint={endsIso ? zonedReadable(endsIso, f.timezone) : undefined}
-              error={endsIso && startsIso && endsIso <= startsIso ? t("mobile.events.errEndBeforeStart", "It has to end after it starts.") : undefined}
-            />
-          </View>
+      <View style={{ gap: spacing.md }}>
+        {timeAndPlace ? null : (
+          <TextField
+            label={t("mobile.events.nameLabel", "Event name")}
+            value={f.title}
+            onChangeText={(v) => set("title", v)}
+            maxLength={TITLE_MAX}
+            placeholder={t("mobile.events.titlePlaceholder", "Beach clean-up at Juhu")}
+          />
+        )}
+        <DateTimeField
+          label={t("mobile.events.dateTimeLabel", "Date & time")}
+          mode="datetime"
+          value={wallInputToDate(f.startsAt, pickerZone)}
+          onChange={(d) => set("startsAt", d ? dateToWallInput(d, pickerZone) : "")}
+          timeZone={pickerZone}
+          minimumDate={new Date()}
+          color={colors.brand}
+          hint={startsIso ? zonedReadable(startsIso, f.timezone) : undefined}
+        />
+        <DateTimeField
+          label={t("mobile.events.endsLabel", "Ends (optional)")}
+          mode="datetime"
+          value={wallInputToDate(f.endsAt, pickerZone)}
+          onChange={(d) => set("endsAt", d ? dateToWallInput(d, pickerZone) : "")}
+          timeZone={pickerZone}
+          minimumDate={startsIso ? new Date(startsIso) : new Date()}
+          color={colors.brand}
+          clearable
+          hint={endsIso ? zonedReadable(endsIso, f.timezone) : undefined}
+          error={endsIso && startsIso && endsIso <= startsIso ? t("mobile.events.errEndBeforeStart", "It has to end after it starts.") : undefined}
+        />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.events.modeA11y", "Where the event happens")}>
+          <Chip label={t("mobile.events.modeInPerson", "In person")} active={!online} onPress={() => set("mode", "inPerson")} />
+          <Chip label={t("mobile.events.modeOnline", "Online")} active={online} onPress={() => set("mode", "online")} />
         </View>
+        {placeField}
+        <TextField label={t("mobile.events.cityLabel", "City (optional)")} value={f.city} onChangeText={(v) => set("city", v)} placeholder={t("mobile.events.cityPlaceholder", "Mumbai")} />
+        {timeAndPlace ? null : (
+          <>
+            <CountryPicker value={f.countryId} onChange={(id) => set("countryId", id)} />
+            {f.countryId ? (
+              <View style={{ flexDirection: "row" }}>
+                <Button
+                  title={t("mobile.events.clearCountry", "Clear country")}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => set("countryId", "")}
+                  accessibilityLabel={t("mobile.events.clearCountryA11y", "Clear the country")}
+                />
+              </View>
+            ) : null}
+          </>
+        )}
         <TextField
           label={t("mobile.events.timezoneLabel", "Timezone")}
           value={f.timezone}
@@ -357,96 +359,63 @@ function EventForm({ edit }: { edit: Editing<Content.CreateEventRequest> | null 
           hint={t("mobile.events.timezoneHint", "Members see times in this zone. This device is {zone}.", { zone: deviceTimeZone })}
           error={f.timezone.trim() && !tzOk ? t("mobile.events.timezoneError", "Unknown timezone — try a name like Asia/Kolkata.") : undefined}
         />
-      </FormSection>
-
-      <FormSection step={timeAndPlace ? 2 : 3} title={t("mobile.events.stepWhere", "Where")} color={a.strong}>
-        <SegmentedControl<Form["mode"]>
-          options={[
-            { value: "inPerson", emoji: "📍", label: t("mobile.events.modeInPerson", "In person") },
-            { value: "online", emoji: "💻", label: t("mobile.events.modeOnline", "Online") },
-          ]}
-          value={f.mode}
-          onChange={(m) => set("mode", m)}
-          color={a.strong}
-          accessibilityLabel={t("mobile.events.modeA11y", "Where the event happens")}
-        />
-        {online ? (
-          <TextField
-            label={t("mobile.events.joinLinkLabel", "Join link")}
-            value={f.joinUrl}
-            onChangeText={(v) => set("joinUrl", v)}
-            placeholder="https://meet.example.com/abc"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            hint={t("mobile.events.joinLinkHint", "Only members who RSVP see this link.")}
-          />
-        ) : (
-          <>
-            <TextField
-              label={t("mobile.events.venueLabel", "Venue")}
-              value={f.venueName}
-              onChangeText={(v) => set("venueName", v)}
-              placeholder={t("mobile.events.venuePlaceholder", "Community hall")}
-              hint={t("mobile.events.venueHint", "A venue or an address is needed.")}
-            />
-            <TextField
-              label={t("mobile.events.addressLabel", "Address")}
-              value={f.addressLine}
-              onChangeText={(v) => set("addressLine", v)}
-              placeholder={t("mobile.events.addressPlaceholder", "12 High Street, near gate 2")}
-            />
-          </>
-        )}
-        <TextField label={t("mobile.events.cityLabel", "City (optional)")} value={f.city} onChangeText={(v) => set("city", v)} placeholder={t("mobile.events.cityPlaceholder", "Mumbai")} />
-        {timeAndPlace ? null : (
-          <>
-        <CountryPicker value={f.countryId} onChange={(id) => set("countryId", id)} />
-        {f.countryId ? (
-          <View style={{ flexDirection: "row" }}>
-            <Button
-              title={t("mobile.events.clearCountry", "Clear country")}
-              variant="ghost"
-              size="sm"
-              color={a.color}
-              textColor={a.text}
-              onPress={() => set("countryId", "")}
-              accessibilityLabel={t("mobile.events.clearCountryA11y", "Clear the country")}
-            />
-          </View>
-        ) : null}
-          </>
-        )}
-      </FormSection>
+      </View>
 
       {timeAndPlace ? null : (
-      <FormSection step={4} title={t("mobile.events.stepDetails", "Details")} color={a.strong}>
-        <TextField
-          label={t("mobile.events.descriptionLabel", "Description")}
-          value={f.description}
-          onChangeText={(v) => set("description", v)}
-          multiline
-          placeholder={t("mobile.events.descriptionPlaceholder", "What happens, who it's for, what to bring… (Markdown works: **bold**, - lists)")}
-          style={{ minHeight: 160, textAlignVertical: "top", paddingVertical: spacing.md }}
-        />
-        <TextField
-          label={t("mobile.events.capacityLabel", "Capacity (optional)")}
-          value={f.capacity}
-          onChangeText={(v) => set("capacity", v.replace(/[^\d]/g, ""))}
-          keyboardType="number-pad"
-          placeholder={t("mobile.events.capacityPlaceholder", "No limit")}
-          hint={t("mobile.events.capacityHint", "RSVPs close when it's full.")}
-        />
-        <ImageField
-          label={t("mobile.events.coverLabel", "Cover photo")}
-          value={f.coverUrl}
-          onChange={(u) => set("coverUrl", u)}
-          color={a.color}
-          hint={t("mobile.events.coverHint", "Optional — otherwise it gets an illustrated card.")}
-        />
-        <GalleryField value={f.photos} onChange={(p) => set("photos", p)} color={a.color} max={PHOTOS_MAX} />
-      </FormSection>
+        <View style={{ gap: spacing.md }}>
+          <SectionHeader title={t("mobile.events.stepDetails", "Details")} />
+          <SelectField
+            label={t("mobile.events.categoryLabel", "Category")}
+            value={f.categoryId}
+            options={(cats.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emoji, hint: c.description }))}
+            onChange={(v) => set("categoryId", v)}
+            placeholder={cats.isPending ? t("mobile.events.loading", "Loading…") : t("mobile.events.categoryPlaceholder", "What kind of event is it?")}
+            error={cats.isError ? t("mobile.events.categoriesError", "Couldn't load categories — pull down to retry.") : undefined}
+          />
+          <TextField
+            label={t("mobile.events.descriptionLabel", "Description")}
+            value={f.description}
+            onChangeText={(v) => set("description", v)}
+            multiline
+            placeholder={t("mobile.events.descriptionPlaceholder", "What happens, who it's for, what to bring… (Markdown works: **bold**, - lists)")}
+            style={{ minHeight: 140, textAlignVertical: "top" }}
+          />
+          <TextField
+            label={t("mobile.events.summaryLabel", "Summary")}
+            value={f.summary}
+            onChangeText={(v) => set("summary", v)}
+            maxLength={SUMMARY_MAX}
+            multiline
+            placeholder={t("mobile.events.summaryPlaceholder", "One line for the calendar card (optional)")}
+            style={{ minHeight: 48, textAlignVertical: "top" }}
+          />
+          <TextField
+            label={t("mobile.events.capacityLabel", "Capacity (optional)")}
+            value={f.capacity}
+            onChangeText={(v) => set("capacity", v.replace(/[^\d]/g, ""))}
+            keyboardType="number-pad"
+            placeholder={t("mobile.events.capacityPlaceholder", "No limit")}
+            hint={t("mobile.events.capacityHint", "RSVPs close when it's full.")}
+          />
+          <GalleryField value={f.photos} onChange={(p) => set("photos", p)} color={colors.accent} max={PHOTOS_MAX} />
+        </View>
       )}
+
+      <View style={{ gap: spacing.sm }}>
+        {touched || edit || serverError || showVerify ? (
+          <AppText variant="caption" tone={tone === "danger" ? "danger" : "muted"} style={tone === "success" ? { color: colors.success } : undefined} align="center" accessibilityLiveRegion="polite">
+            {status}
+          </AppText>
+        ) : null}
+        <Button
+          title={edit?.button ?? t("mobile.events.sendForReview", "Send for review")}
+          loadingTitle={t("mobile.events.sending", "Sending…")}
+          loading={submit.isPending}
+          disabled={!!blocker || showVerify}
+          onPress={send}
+          accessibilityHint={blocker ?? undefined}
+        />
+      </View>
     </Page>
   );
 }

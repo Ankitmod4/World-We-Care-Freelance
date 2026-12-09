@@ -37,7 +37,7 @@ export function PlacesMap(props: PlacesMapProps) {
 }
 
 function NativePlacesMap({ places, metaFor, user, showUserDot, showDistance, height, onOpen }: PlacesMapProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gradients } = useTheme();
   const t = useT();
   const ref = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
@@ -84,7 +84,7 @@ function NativePlacesMap({ places, metaFor, user, showUserDot, showDistance, hei
   };
 
   return (
-    <View style={{ height, borderRadius: radius.xl - 2, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted }}>
+    <View style={{ height, borderRadius: radius.card, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted }}>
       <MapView
         ref={ref}
         style={{ flex: 1 }}
@@ -108,7 +108,7 @@ function NativePlacesMap({ places, metaFor, user, showUserDot, showDistance, hei
               key={p.id}
               identifier={p.id}
               coordinate={{ latitude: p.latitude, longitude: p.longitude }}
-              pinColor={meta.color}
+              pinColor={gradients.gold[1]}
               tracksViewChanges={false}
               accessibilityLabel={`${p.name}, ${meta.label}`}
               onPress={() => setSelectedId(p.id)}

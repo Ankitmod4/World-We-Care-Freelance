@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { AuthShell, useConfirmEmailChangeLink, useSession } from "@/features/auth";
+import { useConfirmEmailChangeLink, useSession } from "@/features/auth";
 import { errorMessage, queryClient } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { useTheme } from "@/theme";
-import { AppText, GradientButton, Icon } from "@/ui";
+import { pageArea, useTheme } from "@/theme";
+import { AppText, Button, ColoredPage } from "@/ui";
+import { StatusLayout, StatusTile } from "@/ui/StateViews";
 
 const TOKEN_RE = /^[a-f0-9]{64}$/;
 
@@ -15,7 +16,7 @@ const TOKEN_RE = /^[a-f0-9]{64}$/;
  * so it is sent exactly once per mount.
  */
 export default function VerifyEmailChangeScreen() {
-  const { colors, spacing, radius } = useTheme();
+  const { colors } = useTheme();
   const t = useT();
   const { token = "" } = useLocalSearchParams<{ token?: string }>();
   const clean = token.trim().toLowerCase();
@@ -40,42 +41,52 @@ export default function VerifyEmailChangeScreen() {
 
   const signedOut = status === "signedOut";
   const goOn = () => router.replace(signedOut ? "/login" : "/settings");
+  const doneLabel = signedOut ? t("mobile.auth.logIn", "Log in") : t("mobile.auth.backToSettings", "Back to settings");
 
+  let body;
   if (!valid || confirm.isError) {
-    return (
-      <AuthShell
-        title={t("mobile.auth.linkDidntWorkTitle", "That link didn't work")}
-        subtitle={confirm.isError ? errorMessage(confirm.error) : t("mobile.auth.emailChangeLinkIncomplete", "It looks incomplete. Email-change links last an hour and work once.")}
+    body = (
+      <StatusLayout
         onBack={goOn}
+        art={<StatusTile icon="link-off" />}
+        title={t("mobile.auth.linkDidntWorkTitle", "That link didn't work")}
+        message={`${confirm.isError ? errorMessage(confirm.error) : t("mobile.auth.emailChangeLinkIncomplete", "It looks incomplete. Email-change links last an hour and work once.")} ${t("mobile.auth.emailChangeAskNew", "Ask for a new one from Settings → Email.")}`}
       >
-        <AppText tone="muted">{t("mobile.auth.emailChangeAskNew", "Ask for a new one from Settings → Email.")}</AppText>
-        <GradientButton title={signedOut ? t("mobile.auth.signIn", "Sign in") : t("mobile.auth.backToSettings", "Back to settings")} onPress={goOn} />
-      </AuthShell>
+        <Button title={doneLabel} variant="aurora" onPress={goOn} />
+      </StatusLayout>
+    );
+  } else if (!confirm.isSuccess) {
+    body = (
+      <StatusLayout
+        art={<ActivityIndicator color={colors.accent} size="large" accessibilityLabel={t("mobile.auth.updatingA11y", "Updating")} />}
+        title={t("mobile.auth.updatingEmail", "Updating your email…")}
+        message={t("mobile.auth.justASecond", "Just a second.")}
+      />
+    );
+  } else {
+    body = (
+      <StatusLayout
+        art={<StatusTile icon="check" tone="success" />}
+        title={t("mobile.auth.emailChangeConfirmed", "Email change confirmed")}
+        message={
+          <>
+            {t("mobile.auth.emailChangeDone", "All set. From now on we'll write to {email}. Your old address no longer works for logging in.")
+              .split(/(\{email\})/)
+              .map((part, i) =>
+                part === "{email}" ? (
+                  <AppText key={i} style={{ color: colors.text, fontWeight: "700", fontSize: 14, lineHeight: 18.5 }}>
+                    {confirm.data.email}
+                  </AppText>
+                ) : (
+                  part
+                ),
+              )}
+          </>
+        }
+      >
+        <Button title={doneLabel} variant="aurora" onPress={goOn} />
+      </StatusLayout>
     );
   }
-
-  if (!confirm.isSuccess) {
-    return (
-      <AuthShell title={t("mobile.auth.updatingEmail", "Updating your email…")} subtitle={t("mobile.auth.justASecond", "Just a second.")}>
-        <View style={{ alignItems: "center", paddingVertical: spacing.xl }} accessibilityLabel={t("mobile.auth.updatingA11y", "Updating")} accessibilityRole="progressbar">
-          <ActivityIndicator color={colors.brand} size="large" />
-        </View>
-      </AuthShell>
-    );
-  }
-
-  return (
-    <AuthShell title={t("mobile.auth.emailUpdatedTitle", "Email updated")} subtitle={t("mobile.auth.emailUpdatedSubtitle", "Use the new address from now on.")}>
-      <View style={{ flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
-        <Icon name="mark-email-read" size={24} color={colors.success} />
-        <View style={{ flex: 1, gap: spacing.xxs }}>
-          <AppText variant="label">{confirm.data.email}</AppText>
-          <AppText tone="muted" variant="caption">
-            {t("mobile.auth.emailUpdatedVerified", "It's already verified — you confirmed it by opening this link.")}
-          </AppText>
-        </View>
-      </View>
-      <GradientButton title={signedOut ? t("mobile.auth.signIn", "Sign in") : t("mobile.auth.backToSettings", "Back to settings")} onPress={goOn} />
-    </AuthShell>
-  );
+  return <ColoredPage area={pageArea("index")}>{body}</ColoredPage>;
 }

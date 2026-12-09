@@ -55,27 +55,32 @@ import { useBlock } from "@/features/social";
 import { errorMessage } from "@/lib/api";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
-import { AppText, Button, Chip, Emoji, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingMore, LoadingView, PageHeader, promptText, StatusPill, toast, usePageGutter } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Chip, EmptyState, ErrorView, Icon, IconButton, LoadingMore, PageHeader, promptText, SkeletonRow, StatusPill, toast, useCardLook, usePageGutter } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 const ROOM_FIELDS = ["description"] as const;
+/** Someone who wrote within this window counts as active now. */
+const ACTIVE_MS = 15 * 60_000;
 
 export default function ChatRoomScreen() {
   const { slug: raw } = useLocalSearchParams<{ slug: string }>();
   const slug = typeof raw === "string" ? raw : "";
-  const ground = usePageGround();
   const t = useT();
+  const gutter = usePageGutter();
   const room = useChatRoom(slug);
 
   if (room.data) return <Room room={room.data} />;
   return (
-    <View style={{ flex: 1, backgroundColor: ground }}>
+    <View style={{ flex: 1, backgroundColor: "transparent" }}>
       <PageHeader area="chat" title={t("mobile.chat.roomFallbackTitle", "Chat room")} />
       {room.isError ? (
         <ErrorView error={room.error} onRetry={() => void room.refetch()} />
       ) : (
-        <LoadingView />
+        <View style={{ paddingHorizontal: gutter, paddingTop: 16, gap: 8 }}>
+          <SkeletonRow />
+          <SkeletonRow />
+        </View>
       )}
     </View>
   );
@@ -95,11 +100,9 @@ const OPENERS: Record<"calm" | "open", readonly Msg[]> = {
 };
 
 function Room({ room }: { room: M.ChatRoomDetail }) {
-  const { colors, spacing, radius } = useTheme();
-  const tinted = useTintedFill();
-  const ground = usePageGround();
+  const { colors, spacing, gold } = useTheme();
+  const card = useCardLook();
   const t = useT();
-  const a = useArea("chat");
   const gutter = usePageGutter();
   const tiers = useTierStyles();
   const tier = tiers[room.tier];
@@ -158,7 +161,8 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   );
   const canReact = room.canRead && !room.banned;
   const showComposer = room.canRead && room.canPost;
-  const showHelp = calm;
+  // The designs put "I need help now" in every room; it asks before alerting anyone.
+  const showHelp = room.canRead || calm;
 
   /* ── panic ── */
   const firePanic = useCallback(() => {
@@ -339,12 +343,10 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
 
   const renderRow = ({ item }: { item: TimelineRow }) =>
     item.kind === "day" ? (
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.md }} accessibilityRole="header">
-        <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-        <AppText variant="micro" tone="muted" style={{ textTransform: "uppercase" }}>
+      <View style={{ alignItems: "center", marginTop: spacing.md, marginBottom: spacing.xxs }} accessibilityRole="header">
+        <AppText tone="muted" align="center" style={{ fontSize: 13, lineHeight: 18 }}>
           {item.label}
         </AppText>
-        <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
       </View>
     ) : (
       <MessageBubble
@@ -362,6 +364,13 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     );
 
   const tint = roomColor(room.color, tier.color);
+  // "Active now": people who wrote in the last 15 minutes, plus you (you're here).
+  const activeNow = useMemo(() => {
+    const since = Date.now() - ACTIVE_MS;
+    const ids = new Set<string>();
+    for (const m of tl.messages) if (!m.isOwn && m.authorId && new Date(m.createdAt).getTime() >= since) ids.add(m.authorId);
+    return ids.size + 1;
+  }, [tl.messages]);
   const loaded = !!tl.query.data;
 
   /* ── body ── */
@@ -372,30 +381,25 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: spacing.xxl, gap: spacing.lg }}>
         <View style={{ alignItems: "center", gap: spacing.sm, paddingTop: spacing.md }}>
           <RoomEmoji emoji={room.emoji} color={tint} size={72} />
-          {room.tier !== "PUBLIC" ? (
-            <View>
-              <StatusPill emoji={tier.emoji} label={tier.label} color={tier.color} />
-            </View>
-          ) : null}
           {room.description ? (
             <>
               <AppText align="center" tone="muted">
                 {roomTr.pick("description", room.description)}
               </AppText>
               <View style={{ alignSelf: "center" }}>
-                <TranslateToggle tr={roomTr} color={a.text} />
+                <TranslateToggle tr={roomTr} color={gold} />
               </View>
             </>
           ) : null}
         </View>
         {rules.length ? (
-          <View style={{ padding: spacing.md, gap: spacing.sm, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: tinted(a.color, "0D") }}>
-            <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
+          <View style={[card, { padding: spacing.lg, gap: spacing.sm }]}>
+            <AppText variant="micro" style={{ color: gold, textTransform: "uppercase" }}>
               {t("mobile.chat.roomRules", "Room rules")}
             </AppText>
             {rules.map((r) => (
               <View key={r} style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
-                <Icon name="check-circle" size={18} color={a.text} />
+                <Icon name="check-circle" size={18} color={gold} />
                 <AppText style={{ flex: 1 }}>{r}</AppText>
               </View>
             ))}
@@ -413,9 +417,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
             />
             <Button
               title={t("mobile.chat.cancelRequest", "Cancel request")}
-              variant="tonal"
-              color={a.color}
-              textColor={a.text}
+              variant="secondary"
               loading={cancelRequest.isPending}
               accessibilityLabel={t("mobile.chat.cancelRequestA11y", "Cancel your request to join this room")}
               onPress={() =>
@@ -439,12 +441,10 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
                   ? t("mobile.chat.joinCalmHint", "Members only, so it stays a safe space. Joining is instant.")
                   : t("mobile.chat.joinOpenHint", "Join to read and post. It's instant.")}
             </AppText>
-            <GradientButton
+            <Button
               title={room.joinNeedsApproval ? t("mobile.chat.requestToJoin", "Request to join") : t("mobile.chat.joinRoom", "Join room")}
               loadingTitle={room.joinNeedsApproval ? t("mobile.chat.sending", "Sending…") : t("mobile.chat.joining", "Joining…")}
               loading={join.isPending}
-              icon="group-add"
-              gradient={[a.strong, a.deep]}
               onPress={() => join.mutate()}
             />
           </View>
@@ -454,7 +454,13 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   } else if (tl.query.isError && !loaded) {
     body = <ErrorView error={tl.query.error} onRetry={() => void tl.query.refetch()} />;
   } else if (!loaded) {
-    body = <LoadingView />;
+    body = (
+      <View style={{ paddingHorizontal: gutter, paddingTop: spacing.md, gap: spacing.sm }}>
+        <SkeletonRow />
+        <SkeletonRow />
+        <SkeletonRow />
+      </View>
+    );
   } else if (!rows.length) {
     body = (
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: gutter, paddingBottom: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
@@ -462,13 +468,12 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
           emoji="👋"
           title={t("mobile.chat.sayHello", "Say hello")}
           message={showComposer ? t("mobile.chat.quietHint", "It's quiet in here. Start the conversation — pick an opener or write your own.") : t("mobile.chat.noMessages", "No messages yet.")}
-          color={a.color}
         >
           {showComposer ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: spacing.xs }}>
               {OPENERS[calm ? "calm" : "open"].map((o) => {
                 const text = t.msg(o);
-                return <Chip key={o.key} label={text} color={a.color} textColor={a.text} onPress={() => setFill((f) => ({ text, n: (f?.n ?? 0) + 1 }))} />;
+                return <Chip key={o.key} label={text} onPress={() => setFill((f) => ({ text, n: (f?.n ?? 0) + 1 }))} />;
               })}
             </View>
           ) : null}
@@ -527,7 +532,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
       );
     } else {
       footer = (
-        <View style={{ paddingHorizontal: gutter, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ paddingHorizontal: gutter, paddingVertical: spacing.md }}>
           <Notice
             icon={room.banned ? "block" : "lock-outline"}
             text={
@@ -545,94 +550,82 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
 
   const sheetActions = target ? actionsFor(target) : [];
   const memberLabel = memberCount(t, room.memberCount);
-  const subtitle = [
-    memberLabel,
-    room.tier !== "PUBLIC" ? tier.label : null,
-    room.slowModeSeconds > 0 ? t("mobile.chat.slowMode", "{seconds}s slow mode", { seconds: t.number(room.slowModeSeconds) }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "transparent" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <PageHeader
         area="chat"
         title={roomTitle(room)}
-        subtitle={subtitle}
         right={
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-            <View>
-              <IconButton
-                icon="groups"
-                label={
-                  room.pendingRequests
-                    ? t.plural(
-                        "mobile.chat.whosHereRequestsA11y",
-                        room.pendingRequests,
-                        { one: "Who's here, {members}. {count} join request waiting", other: "Who's here, {members}. {count} join requests waiting" },
-                        { members: memberLabel },
-                      )
-                    : t("mobile.chat.whosHereA11y", "Who's here, {members}", { members: memberLabel })
-                }
-                tone="glass"
-                onPress={() => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } })}
-              />
-              {room.pendingRequests ? (
-                <View pointerEvents="none" style={{ position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: statusColors.warning }}>
-                  <AppText variant="pill" style={{ color: colors.onHero }}>{room.pendingRequests > 99 ? "99+" : room.pendingRequests}</AppText>
-                </View>
-              ) : null}
-            </View>
-            <IconButton icon="more-vert" label={t("mobile.chat.roomMenuA11y", "Room menu: rules, crisis help, leave")} tone="glass" onPress={() => setMenuOpen(true)} />
-          </View>
+          <IconButton
+            icon="more-horiz"
+            badge={room.pendingRequests || undefined}
+            label={
+              room.pendingRequests
+                ? t.plural(
+                    "mobile.chat.roomMenuRequestsA11y",
+                    room.pendingRequests,
+                    { one: "Room menu: rules, who's here, crisis help. {count} join request waiting", other: "Room menu: rules, who's here, crisis help. {count} join requests waiting" },
+                  )
+                : t("mobile.chat.roomMenuA11y", "Room menu: rules, crisis help, leave")
+            }
+            tone="glass"
+            onPress={() => setMenuOpen(true)}
+          />
         }
       >
-        {showHelp || (room.canRead && room.pinned.length) || (room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost) || (tl.live.supported && loaded && !tl.live.connected) ? (
-          <View style={{ gap: spacing.sm }}>
-            {showHelp ? (
-              <Pressable
-                onPress={() => void askForHelp()}
-                accessibilityRole="button"
-                accessibilityLabel={t("mobile.chat.needHelpNow", "I need help now")}
-                accessibilityHint={t("mobile.chat.needHelpNowHint", "Alerts the room's moderators and shows crisis lines")}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: spacing.sm,
-                  minHeight: 44,
-                  paddingHorizontal: spacing.md,
-                  borderRadius: radius.pill,
-                  borderWidth: 1,
-                  borderColor: alpha(statusColors.danger, "40"),
-                  backgroundColor: alpha(statusColors.danger, pressed ? "1F" : "12"),
-                })}
+        <View style={{ gap: spacing.md, marginTop: -spacing.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: spacing.md, rowGap: spacing.xs }}>
+            {room.canRead && loaded ? (
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.successSoft }}
+                accessible
+                accessibilityLabel={t.plural("mobile.chat.activeNowA11y", activeNow, { one: "{count} person active now", other: "{count} people active now" })}
               >
-                <Emoji size="sm">🫶</Emoji>
-                <AppText variant="label" style={{ flex: 1, color: colors.text }}>
-                  {t("mobile.chat.needHelpNow", "I need help now")}
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success }} />
+                <AppText style={{ fontSize: 13, lineHeight: 17, fontWeight: "700", color: colors.success }}>
+                  {t.plural("mobile.chat.activeNow", activeNow, { one: "{count} active now", other: "{count} active now" })}
                 </AppText>
-                <AppText variant="caption" tone="muted">
-                  {help.result ? t("mobile.chat.helpOnTheWay", "Help is on the way") : t("mobile.chat.talkToSomeone", "Talk to someone")}
-                </AppText>
-                <Icon name="chevron-right" size={18} />
-              </Pressable>
-            ) : null}
-            {room.canRead ? <PinnedBar pinned={room.pinned} /> : null}
-            {room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, paddingLeft: spacing.md, borderRadius: radius.lg, backgroundColor: tinted(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
-                <AppText variant="caption" style={{ flex: 1 }}>
-                  {t("mobile.chat.guestBanner", "You're reading as a guest. Join to keep it in “Your rooms” — or just say hello.")}
-                </AppText>
-                <Button title={t("mobile.chat.join", "Join")} size="sm" variant="tonal" color={a.color} textColor={a.text} loading={join.isPending} onPress={() => join.mutate()} />
               </View>
             ) : null}
-            {tl.live.supported && loaded && !tl.live.connected ? (
-              <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
-                {t("mobile.chat.reconnecting", "Reconnecting…")}
+            <Pressable
+              onPress={() => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } })}
+              accessibilityRole="link"
+              accessibilityLabel={t("mobile.chat.whosHereA11y", "Who's here, {members}", { members: memberLabel })}
+              hitSlop={8}
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+            >
+              <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19 }}>
+                {[memberLabel, room.slowModeSeconds > 0 ? t("mobile.chat.slowMode", "{seconds}s slow mode", { seconds: t.number(room.slowModeSeconds) }) : null].filter(Boolean).join(" · ")}
               </AppText>
-            ) : null}
+            </Pressable>
+            {room.tier !== "PUBLIC" ? <StatusPill label={tier.label} color={tier.color} /> : null}
           </View>
-        ) : null}
+          {showHelp ? (
+            <Button
+              title={help.result ? t("mobile.chat.helpOnTheWay", "Help is on the way") : t("mobile.chat.needHelpNow", "I need help now")}
+              icon="phone"
+              variant="danger"
+              accessibilityLabel={t("mobile.chat.needHelpNow", "I need help now")}
+              accessibilityHint={t("mobile.chat.needHelpNowHint", "Alerts the room's moderators and shows crisis lines")}
+              onPress={() => void askForHelp()}
+            />
+          ) : null}
+          {room.canRead ? <PinnedBar pinned={room.pinned} /> : null}
+          {room.tier === "PUBLIC" && !room.isMember && !room.banned && room.canPost ? (
+            <View style={[card, { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm, padding: spacing.md, borderRadius: 16 }]}>
+              <AppText variant="caption" tone="muted" style={{ flex: 1, minWidth: 160 }}>
+                {t("mobile.chat.guestBanner", "You're reading as a guest. Join to keep it in “Your rooms” — or just say hello.")}
+              </AppText>
+              <Button title={t("mobile.chat.join", "Join")} size="sm" variant="secondary" loading={join.isPending} onPress={() => join.mutate()} />
+            </View>
+          ) : null}
+          {tl.live.supported && loaded && !tl.live.connected ? (
+            <AppText variant="caption" tone="muted" align="center" accessibilityLiveRegion="polite">
+              {t("mobile.chat.reconnecting", "Reconnecting…")}
+            </AppText>
+          ) : null}
+        </View>
       </PageHeader>
 
       <View style={{ flex: 1 }}>{body}</View>
@@ -667,10 +660,11 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
 }
 
 function Notice({ icon, text }: { icon: "block" | "lock-outline" | "inventory-2" | "hourglass-empty"; text: string }) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, gold } = useTheme();
+  const card = useCardLook();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border }}>
-      <Icon name={icon} size={20} />
+    <View style={[card, { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: 16 }]}>
+      <Icon name={icon} size={20} color={gold} />
       <AppText variant="label" tone="muted" style={{ flex: 1 }}>
         {text}
       </AppText>

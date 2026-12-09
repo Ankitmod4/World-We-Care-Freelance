@@ -1,18 +1,18 @@
 import { memo } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
-import { ReflectionCard, useDeleteJournalEntry, useJournal, useShareJournalEntry } from "@/features/journal";
+import { ReflectionCard, useDailyReflection, useDeleteJournalEntry, useJournal, useShareJournalEntry } from "@/features/journal";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { chooseAction, confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SectionHeader, StatusPill, toast } from "@/ui";
+import { fonts, statusColors, useTheme } from "@/theme";
+import { AppText, Button, EmptyState, ErrorView, GroupHeading, LoadingMore, LoadingView, PageList, StatusPill, toast, useCardLook } from "@/ui";
 import type { Account } from "@/types/api-types";
 
 const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJournalEntry }) {
-  const { colors, spacing } = useTheme();
-  const a = useArea("journal");
+  const { colors, spacing, gold } = useTheme();
+  const card = useCardLook();
   const t = useT();
   const remove = useDeleteJournalEntry();
   const share = useShareJournalEntry();
@@ -66,75 +66,72 @@ const EntryCard = memo(function EntryCard({ entry }: { entry: Account.AccountJou
     );
   };
 
+  const when = t.date(entry.createdAt, { weekday: "long", day: "numeric", month: "long" });
   return (
-    <Card color={a.color} style={{ backgroundColor: colors.surface }}>
-      {entry.question ? (
-        <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.sm }}>
-          <AppText variant="caption" style={{ color: a.text, fontStyle: "italic" }}>
-            {entry.question.body}
+    <View style={[card, { padding: spacing.lg - 2, gap: spacing.sm }]}>
+      <Pressable
+        onPress={() => router.push({ pathname: "/journal/entry", params: { id: entry.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={t("mobile.journal.openEntryA11y", "Entry from {date}. Open to edit", { date: when })}
+        style={({ pressed }) => ({ gap: spacing.sm, opacity: pressed ? 0.8 : 1 })}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
+          <AppText style={{ flex: 1, color: gold, fontSize: 11.5, lineHeight: 15, fontWeight: "600", letterSpacing: 1.4, textTransform: "uppercase" }}>
+            {when}
+            {entry.updatedAt !== entry.createdAt ? t("mobile.journal.editedSuffix", " · edited") : ""}
           </AppText>
+          {entry.sharedPostId ? <StatusPill label={t("mobile.journal.sharedPill", "Shared")} color={statusColors.success} /> : null}
         </View>
-      ) : null}
-      <AppText numberOfLines={8}>{entry.body}</AppText>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-        <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-          {timeAgo(entry.createdAt)}
-          {entry.updatedAt !== entry.createdAt ? t("mobile.journal.editedSuffix", " · edited") : ""}
+        {entry.question ? (
+          <AppText style={{ fontFamily: fonts.displayItalic, fontStyle: "italic", fontSize: 16, lineHeight: 22, color: colors.textMuted }}>{entry.question.body}</AppText>
+        ) : null}
+        <AppText numberOfLines={6} style={{ fontSize: 15, lineHeight: 22 }}>
+          {entry.body}
         </AppText>
-        {entry.sharedPostId ? <StatusPill label={t("mobile.journal.sharedPill", "Shared")} color={statusColors.success} /> : null}
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: 1, borderTopColor: alpha(a.color, "22"), paddingTop: spacing.sm }}>
-        <Button
-          title={t("mobile.journal.edit", "Edit")}
-          icon="edit"
-          variant="tonal"
-          size="sm"
-          color={a.color}
-          textColor={a.text}
-          onPress={() => router.push({ pathname: "/journal/entry", params: { id: entry.id } })}
-        />
+        <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 16 }}>
+          {timeAgo(entry.createdAt)}
+        </AppText>
+      </Pressable>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs }}>
         {entry.sharedPostId ? (
           <Button
             title={t("mobile.journal.viewPost", "View post")}
             icon="open-in-new"
             variant="tonal"
             size="sm"
-            color={a.color}
-            textColor={a.text}
             onPress={() => router.push({ pathname: "/post/[id]", params: { id: entry.sharedPostId ?? "" } })}
           />
         ) : (
-          <Button title={t("mobile.journal.share", "Share")} icon="ios-share" variant="tonal" size="sm" color={a.color} textColor={a.text} disabled={share.isPending} onPress={() => void onShare()} />
+          <Button title={t("mobile.journal.share", "Share")} icon="ios-share" variant="tonal" size="sm" disabled={share.isPending} onPress={() => void onShare()} />
         )}
+        <Button title={t("mobile.journal.edit", "Edit")} icon="edit" variant="secondary" size="sm" onPress={() => router.push({ pathname: "/journal/entry", params: { id: entry.id } })} />
         <Button title={t("mobile.journal.delete", "Delete")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={remove.isPending} onPress={() => void onDelete()} />
       </View>
-    </Card>
+    </View>
   );
 });
 
 export default function JournalScreen() {
   const { spacing } = useTheme();
-  const a = useArea("journal");
   const t = useT();
   const journal = useJournal();
+  const reflection = useDailyReflection();
+  // With no question today the reflection card already offers "Write an entry".
+  const promptShown = !!reflection.data && !reflection.data.question;
 
   return (
     <PageList
       area="journal"
-      title={t("mobile.journal.title", "Your journal")}
-      subtitle={
-        journal.total
-          ? t.plural("mobile.journal.totalEntries", journal.total, {
-              one: "{count} private entry · only you can see them",
-              other: "{count} private entries · only you can see them",
-            })
-          : t("mobile.journal.subtitleEmpty", "Private. Only you can see it.")
-      }
-      action={{ label: t("mobile.journal.write", "Write"), icon: "edit", onPress: () => router.push("/journal/entry") }}
+      title={t("mobile.journal.titleShort", "Journal")}
+      action={{ label: t("mobile.journal.write", "Write"), icon: "add", onPress: () => router.push("/journal/entry") }}
       intro={
-        <View style={{ gap: spacing.lg }}>
+        <View style={{ gap: spacing.lg + 4 }}>
           <ReflectionCard />
-          <SectionHeader emoji="✍️" title={t("mobile.journal.entriesHeading", "Entries")} />
+          {journal.entries.length ? (
+            <GroupHeading
+              label={t.plural("mobile.journal.entriesCount", journal.total, { one: "{count} private entry", other: "{count} private entries" })}
+            />
+          ) : null}
         </View>
       }
       data={journal.entries}
@@ -146,12 +143,11 @@ export default function JournalScreen() {
           <LoadingView />
         ) : journal.isError ? (
           <ErrorView error={journal.error} onRetry={() => journal.refetch()} />
-        ) : (
+        ) : promptShown ? undefined : (
           <EmptyState
             emoji="📓"
             title={t("mobile.journal.emptyTitle", "Your journal is private")}
             message={t("mobile.journal.emptyMessage", "Only you can see it. Write whatever's on your mind.")}
-            color={a.color}
             actionLabel={t("mobile.journal.writeFirstEntry", "Write your first entry")}
             onAction={() => router.push("/journal/entry")}
           />

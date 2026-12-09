@@ -1,7 +1,8 @@
 /**
- * Go live — set up a stream (POST /api/user/live). Creates it IDLE; the
- * camera starts in the studio. If the member can't stream, the server's
- * reason (blockedReason from /live/mine) is shown instead of the form.
+ * Create a stream (design): Title, CATEGORY chips, WHO CAN WATCH chips and
+ * the gold button (POST /api/user/live). Creates it IDLE; the camera starts
+ * in the studio. If the member can't stream, the server's reason
+ * (blockedReason from /live/mine) is shown instead of the form.
  */
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -11,20 +12,19 @@ import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { LIVE_SUMMARY_MAX, LIVE_TITLE_MAX, liveApi, liveKeys, useLiveCategories, useMyStreams } from "@/features/live";
-import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
-import { AppText, Button, EmptyState, ErrorView, FormSection, GradientButton, Icon, LedeInput, LoadingView, Page, SegmentedControl, SelectField, StickyBar, TitleInput, toast } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Chip, EmptyState, ErrorView, Icon, LoadingView, Page, SectionHeader, TextField, toast, useCardLook } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 const VISIBILITY = [
-  { value: "PUBLIC", emoji: "🌍", label: msg("mobile.live.visibilityPublic", "Public") },
-  { value: "UNLISTED", emoji: "🔗", label: msg("mobile.live.visibilityUnlisted", "Unlisted") },
+  { value: "PUBLIC", label: msg("mobile.live.visibilityEveryone", "Everyone") },
+  { value: "UNLISTED", label: msg("mobile.live.visibilityLinkOnly", "Link only") },
 ] as const;
 
 export default function GoLiveScreen() {
-  const { colors, spacing, radius } = useTheme();
-  const tinted = useTintedFill();
+  const { colors, spacing, gold } = useTheme();
+  const card = useCardLook();
   const t = useT();
-  const a = useArea("live");
   const qc = useQueryClient();
   const mine = useMyStreams();
   const cats = useLiveCategories();
@@ -84,20 +84,18 @@ export default function GoLiveScreen() {
     else router.replace("/live");
   };
 
-  const header = { area: "live" as const, title: t("mobile.live.newTitle", "Go live"), back: true, onBack: () => void leave() };
-
-  const setupSubtitle = t("mobile.live.newSubtitleShort", "Set up your broadcast.");
+  const header = { area: "live" as const, title: t("mobile.live.createTitle", "Create a stream"), back: true, close: true, onBack: () => void leave() };
 
   if (mine.isPending) {
     return (
-      <Page {...header} subtitle={setupSubtitle}>
+      <Page {...header}>
         <LoadingView />
       </Page>
     );
   }
   if (mine.isError) {
     return (
-      <Page {...header} subtitle={setupSubtitle} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
+      <Page {...header} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
         <ErrorView error={mine.error} onRetry={() => void mine.refetch()} />
       </Page>
     );
@@ -107,12 +105,11 @@ export default function GoLiveScreen() {
   if (blocked) {
     const broadcasting = /already broadcasting|at the limit/i.test(blocked);
     return (
-      <Page {...header} subtitle={setupSubtitle} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
+      <Page {...header} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
         <EmptyState
           emoji={broadcasting ? "📡" : "🔒"}
           title={broadcasting ? t("mobile.live.alreadyOnAir", "You're already on air") : t("mobile.live.cantGoLive", "You can't go live just now")}
           message={t.server(blocked)}
-          color={a.color}
           actionLabel={broadcasting ? t("mobile.live.goToMyStreams", "Go to my streams") : t("mobile.live.backToLive", "Back to Live")}
           onAction={() => router.replace(broadcasting ? "/live/mine" : "/live")}
         />
@@ -126,68 +123,94 @@ export default function GoLiveScreen() {
   }
 
   const noCategories = cats.isSuccess && cats.data.length === 0;
+  const status = serverError ?? (dirty ? blocker : null);
 
   return (
-    <Page
-      {...header}
-      subtitle={t("mobile.live.newSubtitle", "Set it up here, then check your camera in the studio before anyone can see you.")}
-      refreshing={cats.isRefetching}
-      onRefresh={() => void cats.refetch()}
-      footer={
-        <StickyBar status={serverError ?? blocker ?? t("mobile.live.readyStatus", "Ready — next stop, your studio")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
-          <GradientButton title={t("mobile.live.continueToStudio", "Continue to studio")} icon="arrow-forward" loading={create.isPending} loadingTitle={t("mobile.live.settingUp", "Setting up…")} disabled={!!blocker || noCategories} gradient={[a.strong, a.deep]} onPress={submit} />
-        </StickyBar>
-      }
-    >
+    <Page {...header} refreshing={cats.isRefetching} onRefresh={() => void cats.refetch()}>
       {idle.length ? (
-        <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: tinted(a.color, "12"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
-          <Icon name="info-outline" size={18} color={a.text} />
+        <View style={{ ...card, flexDirection: "row", gap: spacing.sm + 2, padding: spacing.md + 2 }}>
+          <Icon name="info-outline" size={18} color={gold} />
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <AppText variant="caption" style={{ color: colors.text }}>
+            <AppText variant="caption" style={{ color: colors.text, fontSize: 14, lineHeight: 20 }}>
               {t("mobile.live.idleExists", "You already have a stream that hasn't started (“{title}”). Setting up a new one replaces it.", { title: idle[0]?.title ?? "" })}
             </AppText>
-            <Button title={t("mobile.live.openThatOne", "Open that one instead")} size="sm" variant="ghost" color={a.strong} onPress={() => router.replace(`/live/studio/${idle[0]?.slug ?? ""}`)} style={{ alignSelf: "flex-start" }} />
+            <Button title={t("mobile.live.openThatOne", "Open that one instead")} size="sm" variant="ghost" onPress={() => router.replace(`/live/studio/${idle[0]?.slug ?? ""}`)} style={{ alignSelf: "flex-start", paddingHorizontal: 0 }} />
           </View>
         </View>
       ) : null}
 
-      <FormSection step={1} title={t("mobile.live.stepAbout", "What's it about?")} color={a.strong}>
-        <TitleInput label={t("mobile.live.fieldTitle", "Title")} placeholder={t("mobile.live.fieldTitlePlaceholder", "Morning meditation")} value={title} onChangeText={setTitle} maxLength={LIVE_TITLE_MAX} color={a.color} />
-        <SelectField
-          label={t("mobile.live.fieldCategory", "Category")}
-          value={categoryId}
-          options={(cats.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emoji, hint: c.description }))}
-          onChange={setCategoryId}
-          placeholder={cats.isPending ? t("mobile.live.loading", "Loading…") : noCategories ? t("mobile.live.noCategoriesYet", "No categories yet") : t("mobile.live.chooseCategory", "Choose a category")}
-          error={
-            cats.isError
-              ? t("mobile.live.categoriesLoadFailed", "Couldn't load the categories. Pull to refresh.")
-              : noCategories
-                ? t("mobile.live.noCategoriesHint", "There are no live categories yet, so streams can't be set up. The team needs to add one first.")
-                : undefined
-          }
-          disabled={!cats.data?.length}
+      <View style={{ gap: spacing.md }}>
+        <TextField label={t("mobile.live.fieldTitle", "Title")} placeholder={t("mobile.live.fieldTitlePlaceholder", "Morning meditation")} value={title} onChangeText={setTitle} maxLength={LIVE_TITLE_MAX} returnKeyType="next" />
+        <TextField
+          label={t("mobile.live.fieldSummaryOptional", "Summary (optional)")}
+          placeholder={t("mobile.live.summaryHint", "20 minutes, all welcome")}
+          value={summary}
+          onChangeText={setSummary}
+          maxLength={LIVE_SUMMARY_MAX}
+          multiline
         />
-        <LedeInput label={t("mobile.live.fieldSummary", "Summary")} placeholder={t("mobile.live.fieldSummaryPlaceholder", "20 minutes, all welcome (optional)")} value={summary} onChangeText={setSummary} maxLength={LIVE_SUMMARY_MAX} color={a.color} />
-      </FormSection>
+      </View>
 
-      <FormSection step={2} title={t("mobile.live.stepVisibility", "Who can find it?")} color={a.strong}>
-        <SegmentedControl
-          options={VISIBILITY.map((o) => ({ value: o.value, label: t.msg(o.label) }))}
-          value={visibility}
-          onChange={(v) => {
-            setVisibilityTouched(true);
-            setVisibility(v);
-          }}
-          color={a.strong}
-          accessibilityLabel={t("mobile.live.visibility", "Visibility")}
-        />
+      <View style={{ gap: spacing.sm + 2 }}>
+        <SectionHeader title={t("mobile.live.fieldCategory", "Category")} />
+        {cats.isPending ? (
+          <LoadingView />
+        ) : cats.isError ? (
+          <AppText variant="caption" style={{ color: colors.danger }}>
+            {t("mobile.live.categoriesLoadFailed", "Couldn't load the categories. Pull to refresh.")}
+          </AppText>
+        ) : noCategories ? (
+          <AppText variant="caption" tone="muted">
+            {t("mobile.live.noCategoriesHint", "There are no live categories yet, so streams can't be set up. The team needs to add one first.")}
+          </AppText>
+        ) : (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.live.fieldCategory", "Category")}>
+            {(cats.data ?? []).map((c) => (
+              <Chip key={c.id} label={c.name} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={{ gap: spacing.sm + 2 }}>
+        <SectionHeader title={t("mobile.live.whoCanWatch", "Who can watch")} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.live.visibility", "Visibility")}>
+          {VISIBILITY.map((o) => (
+            <Chip
+              key={o.value}
+              label={t.msg(o.label)}
+              active={visibility === o.value}
+              onPress={() => {
+                setVisibilityTouched(true);
+                setVisibility(o.value);
+              }}
+            />
+          ))}
+        </View>
         <AppText variant="caption" tone="muted">
           {visibility === "PUBLIC"
             ? t("mobile.live.visibilityPublicHint", "Public: listed on Live while you're broadcasting.")
             : t("mobile.live.visibilityUnlistedHint", "Unlisted: only people with the link can watch. It never shows on Live.")}
         </AppText>
-      </FormSection>
+      </View>
+
+      <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
+        {status ? (
+          <AppText variant="caption" align="center" style={{ color: colors.danger, fontWeight: "600" }} accessibilityLiveRegion="polite">
+            {status}
+          </AppText>
+        ) : null}
+        <Button
+          title={t("mobile.live.continueToStudio", "Continue to studio")}
+          loading={create.isPending}
+          loadingTitle={t("mobile.live.settingUp", "Setting up…")}
+          disabled={!!blocker || noCategories}
+          onPress={submit}
+        />
+        <AppText variant="caption" tone="muted" align="center">
+          {t("mobile.live.newSubtitle", "Set it up here, then check your camera in the studio before anyone can see you.")}
+        </AppText>
+      </View>
     </Page>
   );
 }

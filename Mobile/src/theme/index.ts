@@ -4,11 +4,11 @@ import {
   areas,
   elevation,
   emojiSize,
+  goldInk,
+  gradients,
   motion,
   palettes,
   radius,
-  readableText,
-  shade,
   spacing,
   statusColors,
   statusText,
@@ -31,8 +31,21 @@ export function useColorSchemeResolved(): ColorScheme {
 /** The single way components get colours and sizes. */
 export function useTheme() {
   const scheme = useColorSchemeResolved();
-  const page = usePageColor();
-  return { scheme, colors: page ? pagePalette(page, scheme) : palettes[scheme], spacing, radius, typography, motion, elevation, tint, emojiSize };
+  return {
+    scheme,
+    colors: palettes[scheme],
+    /** Gold / Aurora / money gradients for this scheme. */
+    gradients: gradients[scheme],
+    /** Gold for icons, section labels and links (readable on this scheme's cards). */
+    gold: goldInk[scheme],
+    spacing,
+    radius,
+    typography,
+    motion,
+    elevation,
+    tint,
+    emojiSize,
+  };
 }
 
 /**
@@ -41,12 +54,16 @@ export function useTheme() {
  */
 export function useArea(name: AreaName): AreaPalette & { text: string } {
   const scheme = useColorSchemeResolved();
-  const page = usePageColor();
-  const a = areas[name];
-  const text = scheme === "light" ? a.strong : page ? shade(a.color, -0.25) : a.color;
-  // Settings is slate, and a grey main button looks switched off: borrow the app's blue.
-  if (page && name === "settings") return { ...a, strong: areas.profile.strong, deep: areas.profile.deep, text };
-  return { ...a, text };
+  // The redesign uses one set of colours everywhere: gold icons, Aurora fills.
+  const gold = scheme === "dark" ? goldInk.dark : "#A8742A";
+  return {
+    emoji: areas[name].emoji,
+    color: gold,
+    strong: "#6748E9",
+    deep: "#924CEF",
+    second: "#C06CFF",
+    text: goldInk[scheme],
+  };
 }
 
 /**
@@ -93,16 +110,15 @@ export function usePageGround(): string {
  * comes from the icon.
  */
 export function useTileLook(color: string, bright: readonly [string, string]) {
-  const { colors, scheme } = useTheme();
-  if (!usePageColor()) {
-    return { fill: [bright[0], bright[1]] as [string, string], title: colors.onHero, body: colors.onHeroMuted, icon: colors.onHero, disc: colors.onHeroSoft, chevron: colors.onHero };
-  }
+  const { colors, gold } = useTheme();
+  void color;
+  void bright;
   return {
-    fill: [mix(colors.surface, color, scheme === "dark" ? 0.14 : 0.1), colors.surface] as [string, string],
+    fill: [colors.surface, colors.surface] as [string, string],
     title: colors.text,
     body: colors.textMuted,
-    icon: readableText(color, scheme),
-    disc: `${color}26`,
+    icon: gold,
+    disc: colors.brandSoft,
     chevron: colors.textSubtle,
   };
 }
@@ -113,17 +129,15 @@ export function useArtFill(): (gradient: readonly [string, string]) => [string, 
   const page = usePageColor();
   return ([a, b]) => {
     if (!page) return [a, b];
-    return scheme === "dark" ? [mix(palettes.dark.surface, a, 0.34), mix(palettes.dark.surface, b, 0.44)] : [mix(a, "#64748B", 0.3), mix(b, "#475569", 0.3)];
+    return scheme === "dark" ? [mix(palettes.dark.surface, a, 0.34), mix(palettes.dark.surface, b, 0.44)] : [mix(a, "#ffffff", 0.18), b];
   };
 }
 
 /** Soft tint of `color` for selected tabs and chips, and for small buttons that repeat down a list. */
 export function useSoftLook(): (color: string) => { fill: string; border: string; text: string } {
-  const { colors, scheme } = useTheme();
-  return (color) =>
-    scheme === "dark"
-      ? { fill: mix(colors.surface, color, 0.36), border: mix(colors.surface, color, 0.6), text: "#FFFFFF" }
-      : { fill: mix(colors.surface, color, 0.18), border: mix(colors.surface, color, 0.45), text: readableText(shade(color, 0.35), scheme) };
+  const { colors } = useTheme();
+  // Chosen things are Aurora with white text, whatever the area.
+  return () => ({ fill: colors.brand === "#8B7CFF" ? "#7B61F0" : colors.brand, border: "transparent", text: "#FFFFFF" });
 }
 
 /** Fill for a softly tinted panel: a see-through wash normally, solid on a coloured page. */

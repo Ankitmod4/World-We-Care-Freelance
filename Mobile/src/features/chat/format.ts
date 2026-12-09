@@ -1,5 +1,5 @@
 import { getT, msg, useT, type TFunction } from "@/lib/i18n";
-import { useArea, useStatusColors, useTheme } from "@/theme";
+import { useStatusColors, useTheme } from "@/theme";
 import type { MessagingLive as M } from "@/types/api-types";
 import { GROUP_WINDOW_MS } from "./api";
 import type { TimelineMessage } from "./hooks";
@@ -19,12 +19,11 @@ export interface TierStyle {
 
 /** Tier → label, emoji and colour (tokens only). */
 export function useTierStyles(): Record<M.ChatTier, TierStyle> {
-  const a = useArea("chat");
-  const { colors } = useTheme();
+  const { colors, gold } = useTheme();
   const status = useStatusColors();
   const t = useT();
   return {
-    PUBLIC: { label: t("mobile.chat.tierPublic", "Open room"), emoji: "💬", color: a.text, text: a.text, calm: false },
+    PUBLIC: { label: t("mobile.chat.tierPublic", "Open room"), emoji: "💬", color: gold, text: gold, calm: false },
     SUPPORT: { label: t("mobile.chat.tierSupport", "Support"), emoji: "🌿", color: colors.brand, text: colors.brand, calm: true },
     CRISIS: { label: t("mobile.chat.tierCrisis", "Crisis support"), emoji: "🫶", color: status.fill.danger, text: status.text.danger, calm: true },
     CAVALRY: { label: t("mobile.chat.tierCavalry", "Cavalry"), emoji: "🛡️", color: status.fill.gold, text: status.text.gold, calm: false },

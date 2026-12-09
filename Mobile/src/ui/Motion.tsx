@@ -6,6 +6,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Animated, Platform, View, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
 import { useReducedMotion, useTheme } from "@/theme";
+import { useCardLook } from "./Card";
 
 const nativeDriver = Platform.OS !== "web";
 
@@ -89,12 +90,13 @@ export function Skeleton({ width = "100%", height = 12, rounded, style }: Skelet
 
 /** A card-shaped skeleton: art block, then two text bars. */
 export function SkeletonCard({ artHeight = 120 }: { artHeight?: number }) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, radius } = useTheme();
+  const card = useCardLook();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: spacing.md, gap: spacing.sm }}
+      style={{ ...card, padding: spacing.md, gap: spacing.sm }}
     >
       <Skeleton height={artHeight} rounded={radius.tile} />
       <Skeleton width="70%" height={14} />

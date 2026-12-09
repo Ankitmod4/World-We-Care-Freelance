@@ -4,13 +4,13 @@ import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, EmptyState, ErrorView, LoadingView, PageList, toast } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Avatar, Button, EmptyState, ErrorView, LoadingView, PageList, toast, useCardLook } from "@/ui";
 
 export default function BlockedMembersScreen() {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
+  const card = useCardLook();
   const t = useT();
-  const a = useArea("social");
   const blocks = useBlocks();
   const block = useBlock();
 
@@ -26,7 +26,8 @@ export default function BlockedMembersScreen() {
 
   return (
     <PageList
-      area="social"
+      area="profile"
+      back
       title={t("mobile.settings.blockedTitle", "Blocked members")}
       subtitle={t("mobile.settings.blockedSubtitle", "They can't see your posts or message you, and you won't see theirs.")}
       data={blocks.data ?? []}
@@ -34,28 +35,28 @@ export default function BlockedMembersScreen() {
       renderItem={({ item }) => {
         const name = item.displayName || t("mobile.settings.unknownMember", "Unknown member");
         return (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm }}>
-            <Avatar uri={item.avatarUrl} name={name} size={44} color={a.color} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="cardTitle">
+          <View style={[card, { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }]}>
+            <Avatar uri={item.avatarUrl} name={name} size={44} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText style={{ fontSize: 15.5, lineHeight: 21, fontWeight: "700" }} numberOfLines={1}>
                 {name}
               </AppText>
-              <AppText variant="caption" tone="muted">
+              <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
                 {t("mobile.settings.blockedAgo", "Blocked {time}", { time: timeAgo(item.createdAt) })}
               </AppText>
             </View>
-            <Button title={t("mobile.settings.unblock", "Unblock")} variant="secondary" size="sm" color={a.color} disabled={block.isPending} onPress={() => void unblock(item.userId, name)} />
+            <Button title={t("mobile.settings.unblock", "Unblock")} variant="secondary" size="sm" disabled={block.isPending} onPress={() => void unblock(item.userId, name)} />
           </View>
         );
       }}
-      ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.borderSoft }} />}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.sm + 2 }} />}
       ListEmptyComponent={
         blocks.isPending ? (
           <LoadingView />
         ) : blocks.isError ? (
           <ErrorView error={blocks.error} onRetry={() => blocks.refetch()} />
         ) : (
-          <EmptyState emoji="🕊️" title={t("mobile.settings.blockedEmptyTitle", "You haven't blocked anyone")} message={t("mobile.settings.blockedEmptyMessage", "You can block someone from their profile if you ever need to.")} color={a.color} />
+          <EmptyState emoji="🕊️" title={t("mobile.settings.blockedEmptyTitle", "You haven't blocked anyone")} message={t("mobile.settings.blockedEmptyMessage", "You can block someone from their profile if you ever need to.")} />
         )
       }
       refreshing={blocks.isRefetching}

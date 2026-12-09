@@ -1,27 +1,20 @@
 import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, router } from "expo-router";
-import { View } from "react-native";
-import {
-  AuthShell,
-  FormError,
-  makeForgotPasswordSchema,
-  useForgotPassword,
-  type ForgotPasswordForm,
-} from "@/features/auth";
+import { router } from "expo-router";
+import { AuthField, AuthLinkLine, AuthShell, FormError, makeForgotPasswordSchema, useForgotPassword, type ForgotPasswordForm } from "@/features/auth";
+import { StatusLayout, StatusTile } from "@/ui/StateViews";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { useTheme } from "@/theme";
-import { AppText, Button, GradientButton, Icon, TextField } from "@/ui";
+import { pageArea, useTheme } from "@/theme";
+import { AppText, Button, ColoredPage, GradientButton } from "@/ui";
 
 /**
- * The reset link in the email opens the web page /reset-password?token=…
- * (see docs/features/account.md → Reset password). Handling it in-app needs
- * universal links / app links, which is a later step.
+ * The reset link in the email opens /reset-password?token=… (the web page,
+ * or this app once app links are set up; see docs/features/account.md).
  */
 export default function ForgotPasswordScreen() {
-  const { colors, spacing, radius } = useTheme();
+  const { colors } = useTheme();
   const t = useT();
   const forgot = useForgotPassword();
   const schema = useMemo(() => makeForgotPasswordSchema(t), [t]);
@@ -34,55 +27,60 @@ export default function ForgotPasswordScreen() {
   const onSubmit = () => void handleSubmit((f) => forgot.mutate(f.email))();
 
   if (forgot.isSuccess) {
+    const email = getValues("email").trim().toLowerCase();
     return (
-      <AuthShell title={t("mobile.auth.checkEmailTitle", "Check your email")} onBack={goBack}>
-        <View
-          style={{
-            flexDirection: "row",
-            gap: spacing.md,
-            backgroundColor: colors.brandTint,
-            borderRadius: radius.lg,
-            padding: spacing.lg,
-          }}
-        >
-          <Icon name="mark-email-read" size={24} color={colors.brand} />
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            {/* The server never says whether the account exists, so show its message as-is. */}
-            <AppText>{forgot.data.message}</AppText>
-            <AppText variant="caption" tone="muted">
-              {t("mobile.auth.sentTo", "Sent to {email}", { email: getValues("email").trim().toLowerCase() })}
+      <ColoredPage area={pageArea("index")}>
+        <StatusLayout
+          onBack={goBack}
+          art={<StatusTile icon="mail-outline" />}
+          title={t("mobile.auth.checkEmailTitle", "Check your email")}
+          message={
+            <>
+              {/* The server never says whether the account exists, so this only says where it was sent. */}
+              {t("mobile.auth.resetSentTo", "If there's an account for {email}, we sent it a link to choose a new password.")
+                .split(/(\{email\})/)
+                .map((part, i) =>
+                  part === "{email}" ? (
+                    <AppText key={i} style={{ color: colors.text, fontWeight: "700", fontSize: 14, lineHeight: 18.5 }}>
+                      {email}
+                    </AppText>
+                  ) : (
+                    part
+                  ),
+                )}
+            </>
+          }
+          footer={
+            <AppText tone="muted" align="center" style={{ fontSize: 13, lineHeight: 18 }}>
+              {t("mobile.auth.resetLinkHint", "Nothing yet? Look in spam or promotions. The link lasts 10 minutes.")}
             </AppText>
-          </View>
-        </View>
-
-        <AppText variant="caption" tone="muted">
-          {t("mobile.auth.resetLinkBrowserHint", "The link opens in your browser. Once you've chosen a new password, come back here and sign in.")}
-        </AppText>
-
-        <GradientButton title={t("mobile.auth.backToSignIn", "Back to sign in")} onPress={() => router.replace("/login")} />
-        <Button title={t("mobile.auth.sendAgain", "Didn't get it? Send again")} variant="ghost" onPress={() => forgot.reset()} />
-      </AuthShell>
+          }
+        >
+          <GradientButton title={t("mobile.auth.backToLogIn", "Back to log in")} onPress={() => router.replace("/login")} />
+          <Button title={t("mobile.auth.sendAgain", "Didn't get it? Send again")} variant="secondary" onPress={() => forgot.reset()} />
+        </StatusLayout>
+      </ColoredPage>
     );
   }
 
   return (
     <AuthShell
       title={t("mobile.auth.forgotTitle", "Forgot your password?")}
-      subtitle={t("mobile.auth.forgotSubtitle", "No worries. Enter the email you signed up with and we'll send you a reset link.")}
+      subtitle={t("mobile.auth.forgotLede", "It happens. Enter your email and we'll send a link to choose a new one.")}
       onBack={goBack}
     >
       <Controller
         control={control}
         name="email"
         render={({ field }) => (
-          <TextField
+          <AuthField
             label={t("mobile.auth.email", "Email")}
+            icon="mail-outline"
             placeholder={t("mobile.auth.emailPlaceholder", "you@example.com")}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={formState.errors.email?.message}
-            leading={<Icon name="mail-outline" size={20} />}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
@@ -97,16 +95,7 @@ export default function ForgotPasswordScreen() {
 
       <GradientButton title={t("mobile.auth.sendResetLink", "Send reset link")} loading={forgot.isPending} onPress={onSubmit} />
 
-      <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.xs }}>
-        <AppText variant="caption" tone="muted">
-          {t("mobile.auth.rememberedIt", "Remembered it?")}
-        </AppText>
-        <Link href="/login" replace accessibilityRole="link" style={{ paddingVertical: spacing.sm }}>
-          <AppText variant="label" tone="brand">
-            {t("mobile.auth.signIn", "Sign in")}
-          </AppText>
-        </Link>
-      </View>
+      <AuthLinkLine text={t("mobile.auth.rememberedIt", "Remembered it?")} link={t("mobile.auth.logIn", "Log in")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/login"))} />
     </AuthShell>
   );
 }

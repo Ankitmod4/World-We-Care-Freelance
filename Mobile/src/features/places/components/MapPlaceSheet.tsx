@@ -5,16 +5,15 @@
  */
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
-import { AppText, Button, Emoji, Icon, type IconName } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Emoji, Icon, IconTile, useCardLook, type IconName } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { canLocate, distanceText, isMappable, openDirections, openResultsMap } from "../format";
 import type { PlaceTypeMeta } from "./PlaceCard";
 
 /** 44pt round button floating over a map. */
 export function MapRoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  const { colors } = useTheme();
-  const a = useArea("places");
+  const { colors, gold } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -32,7 +31,7 @@ export function MapRoundButton({ icon, label, onPress }: { icon: IconName; label
         transform: [{ scale: pressed ? 0.92 : 1 }],
       })}
     >
-      <Icon name={icon} size={22} color={a.text} />
+      <Icon name={icon} size={22} color={gold} />
     </Pressable>
   );
 }
@@ -47,31 +46,28 @@ export interface MapPlaceSheetProps {
 
 /** The card that slides over the bottom of the map for the tapped pin. */
 export function MapPlaceSheet({ place: p, meta, showDistance, onOpen, onClose }: MapPlaceSheetProps) {
-  const { colors, spacing, radius } = useTheme();
-  const a = useArea("places");
+  const { colors, spacing, radius, scheme } = useTheme();
   const t = useT();
   const dist = showDistance ? distanceText(p.distanceKm) : null;
   const where = [meta.label, p.city, dist ? t("mobile.places.distanceAway", "{distance} away", { distance: dist }) : null].filter((x): x is string => !!x).join(" · ");
+  const dark = scheme === "dark";
   return (
     <View
       accessibilityLabel={`${p.name}, ${where}`}
       style={{
         gap: spacing.sm,
         padding: spacing.md,
-        borderRadius: radius.xl - 2,
+        borderRadius: radius.card,
         borderWidth: 1,
-        borderColor: alpha(meta.color, "55"),
-        backgroundColor: colors.surface,
+        borderColor: dark ? "rgba(255,255,255,0.1)" : colors.border,
+        backgroundColor: dark ? "rgba(24,20,48,0.96)" : colors.surface,
+        boxShadow: "0 10px 30px -12px rgba(0,0,0,0.45)",
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: alpha(meta.color, "26") }}>
-          <Emoji size="md">{meta.emoji}</Emoji>
-        </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        <IconTile icon="place" size={42} />
         <View style={{ flex: 1 }}>
-          <AppText variant="cardTitle">
-            {p.name}
-          </AppText>
+          <AppText style={{ fontSize: 16, lineHeight: 21, fontWeight: "700", color: colors.text }}>{p.name}</AppText>
           <AppText variant="caption" tone="muted">
             {where}
           </AppText>
@@ -81,35 +77,31 @@ export function MapPlaceSheet({ place: p, meta, showDistance, onOpen, onClose }:
           accessibilityRole="button"
           accessibilityLabel={t("mobile.places.closePlaceCard", "Close this place card")}
           hitSlop={4}
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surfaceHover : "transparent" })}
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
         >
           <Icon name="close" size={20} color={colors.textMuted} />
         </Pressable>
       </View>
       {p.summary ? (
-        <AppText variant="caption">
+        <AppText variant="caption" tone="muted">
           {p.summary}
         </AppText>
       ) : null}
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button
-          title={t("mobile.places.viewDetails", "View details")}
-          icon="chevron-right"
-          color={a.strong}
-          onPress={onOpen}
-          style={{ flex: 1 }}
-          accessibilityLabel={t("mobile.places.openDetailsFor", "Open details for {name}", { name: p.name })}
-        />
+      <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
+        <View style={{ flexGrow: 1, flexBasis: 120 }}>
+          <Button title={t("mobile.places.viewDetails", "View details")} size="sm" onPress={onOpen} accessibilityLabel={t("mobile.places.openDetailsFor", "Open details for {name}", { name: p.name })} />
+        </View>
         {canLocate(p) ? (
-          <Button
-            title={t("mobile.places.directions", "Directions")}
-            icon="directions"
-            variant="tonal"
-            color={a.color}
-            textColor={a.text}
-            onPress={() => void openDirections(p)}
-            accessibilityLabel={t("mobile.places.directionsTo", "Directions to {name}", { name: p.name })}
-          />
+          <View style={{ flexGrow: 1, flexBasis: 120 }}>
+            <Button
+              title={t("mobile.places.directions", "Directions")}
+              icon="place"
+              variant="secondary"
+              size="sm"
+              onPress={() => void openDirections(p)}
+              accessibilityLabel={t("mobile.places.directionsTo", "Directions to {name}", { name: p.name })}
+            />
+          </View>
         ) : null}
       </View>
     </View>
@@ -118,9 +110,8 @@ export function MapPlaceSheet({ place: p, meta, showDistance, onOpen, onClose }:
 
 /** Shown where a map can't be drawn (e.g. an Android build without a Maps key). */
 export function MapFallback({ places, height, message }: { places: readonly PM.PlaceCard[]; height: number; message: string }) {
-  const { spacing, radius } = useTheme();
-  const tinted = useTintedFill();
-  const a = useArea("places");
+  const { spacing, gold } = useTheme();
+  const card = useCardLook();
   const t = useT();
   const pins = places.filter(isMappable);
   return (
@@ -131,13 +122,12 @@ export function MapFallback({ places, height, message }: { places: readonly PM.P
         justifyContent: "center",
         gap: spacing.md,
         padding: spacing.xl,
-        borderRadius: radius.xl - 2,
-        borderWidth: 1,
-        borderColor: alpha(a.color, "40"),
-        backgroundColor: tinted(a.color, "0A"),
+        ...card,
       }}
     >
-      <Emoji size="xl">🗺️</Emoji>
+      <Emoji size="xl" color={gold}>
+        🗺️
+      </Emoji>
       <AppText variant="cardTitle" align="center">
         {pins.length
           ? t.plural("mobile.places.pinCount", pins.length, { one: "{count} place with a map pin", other: "{count} places with a map pin" })
@@ -150,7 +140,6 @@ export function MapFallback({ places, height, message }: { places: readonly PM.P
         <Button
           title={t("mobile.places.openInMaps", "Open in Maps")}
           icon="map"
-          color={a.strong}
           onPress={() => openResultsMap(pins)}
           accessibilityLabel={t("mobile.places.openResultsInMapsA11y", "Open these results in your maps app")}
         />

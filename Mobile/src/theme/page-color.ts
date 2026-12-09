@@ -1,12 +1,10 @@
 /**
- * Coloured pages: the page's own colours fill the whole background, softly.
- * On top of it colour has a job: solid for the page's main action, a soft tint
- * for what's selected (`useSoftLook`), and icons. Cards and text stay neutral.
- *
- * To go back to plain backgrounds, set `COLORED_PAGES` to false.
+ * Every page draws the Midnight / Pearl background (soft glows, see
+ * ui/PageBackground) behind neutral glass cards. The area per route is kept
+ * so pages can still be told apart; it no longer changes colours.
  */
 import { createContext, useContext } from "react";
-import { areas, palettes, shade, type AreaName, type ColorScheme, type ThemeColors } from "./tokens";
+import { palettes, type AreaName, type ColorScheme, type ThemeColors } from "./tokens";
 
 const COLORED_PAGES: boolean = true;
 
@@ -102,36 +100,8 @@ export function mix(base: string, color: string, amount: number): string {
   return `#${ch(16)}${ch(8)}${ch(0)}`;
 }
 
-const cache = new Map<string, ThemeColors>();
-
-/** The theme's colours with surfaces and borders tinted for a coloured page. */
+/** The theme's colours for a page. The redesign keeps every page on the same palette. */
 export function pagePalette(area: AreaName, scheme: ColorScheme): ThemeColors {
-  const key = `${area}.${scheme}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const base = palettes[scheme];
-  const { color } = areas[area];
-  const dark = scheme === "dark";
-  // Dark pages stay neutral: tinting every surface, border and text with the
-  // page's colour made whole screens one colour (client, Dec 2026).
-  if (dark) return base;
-  const surface = dark ? mix(base.surface, color, 0.035) : base.surface;
-  const well = dark ? shade(surface, -0.055) : mix(base.surface, color, 0.02);
-  const ground = mix(base.ground, color, dark ? 0.05 : 0.03);
-  const made: ThemeColors = {
-    ...base,
-    surface,
-    surfaceMuted: well,
-    surfaceAlt: well,
-    surfaceHover: dark ? shade(surface, -0.1) : mix(base.surface, color, 0.05),
-    border: dark ? shade(surface, -0.06) : shade(base.surface, 0.1),
-    borderSoft: dark ? shade(surface, -0.05) : shade(base.surface, 0.06),
-    borderStrong: dark ? shade(surface, -0.18) : shade(base.surface, 0.22),
-    ground,
-    bg: ground,
-    textMuted: dark ? base.textMuted : "#51607a",
-    textSubtle: dark ? base.textSubtle : "#64748b",
-  };
-  cache.set(key, made);
-  return made;
+  void area;
+  return palettes[scheme];
 }

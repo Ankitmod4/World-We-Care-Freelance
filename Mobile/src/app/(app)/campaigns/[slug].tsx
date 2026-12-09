@@ -1,24 +1,24 @@
-import { useCallback } from "react";
-import { Pressable, Share, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { useCallback, type ReactNode } from "react";
+import { Share, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
 import { env } from "@/config/env";
-import { campaignsApi, compact, contentKeys, Cover, eventWhen, longDate, useCampaign, useOptimisticToggle } from "@/features/content";
-import { campaignStatusMeta } from "@/features/content/components/CampaignCard";
+import { campaignsApi, compact, contentKeys, eventWhen, longDate, useCampaign, useOptimisticToggle } from "@/features/content";
+import { campaignMeta } from "@/features/content/components/CampaignCard";
+import { BigStatCard, DetailScroll, PhotoHero, TileRow } from "@/features/money/components/CauseKit";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
 import { useSession } from "@/features/auth";
 import { editHref } from "@/features/submissions";
 import { ReportButton } from "@/features/feed/components/ReportButton";
 import { TranslateToggle, useTranslatedFields } from "@/features/feed";
-import { DonateButton, money } from "@/features/money";
+import { DonateButton, money, useDonationsConfig } from "@/features/money";
 import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openWebPath } from "@/lib/utils/web-path";
-import { alpha, areas, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Emoji, Button, Card, EmptyState, ErrorView, GradientButton, Icon, IconButton, LoadingView, Markdown, Page, SectionHeader, StatusPill, usePageGutter, type IconName } from "@/ui";
+import { alpha, statusColors, statusTextFor, useTheme } from "@/theme";
+import { AppText, Button, Card, EmptyState, ErrorView, Icon, IconButton, Markdown, Page, PageSkeleton, SectionHeader, StatusPill, useCardLook, usePageGutter, type IconName } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 const CAMPAIGN_FIELDS = ["title", "summary", "body"] as const;
@@ -35,57 +35,15 @@ function openCta(url: string) {
   else if (u.startsWith("/")) openWebPath(u);
 }
 
-/** Tappable row linking to another screen (article, event, petition, chat). */
-function LinkRow({ icon, color, title, sub, onPress, label }: { icon: IconName; color: string; title: string; sub?: string; onPress: () => void; label: string }) {
-  const { colors, spacing, radius } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="link"
-      accessibilityLabel={label}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.md,
-        minHeight: 56,
-        padding: spacing.md,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: pressed ? alpha(color, "AA") : colors.border,
-        backgroundColor: colors.surface,
-        transform: [{ scale: pressed ? 0.985 : 1 }],
-      })}
-    >
-      <View style={{ width: 36, height: 36, borderRadius: radius.md, backgroundColor: alpha(color, "1F"), alignItems: "center", justifyContent: "center" }}>
-        <Icon name={icon} size={20} color={color} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <AppText variant="label">
-          {title}
-        </AppText>
-        {sub ? (
-          <AppText variant="caption" tone="muted">
-            {sub}
-          </AppText>
-        ) : null}
-      </View>
-      <Icon name="chevron-right" size={22} />
-    </Pressable>
-  );
-}
-
 function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.CampaignDetail; refreshing: boolean; onRefresh: () => void }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, typography } = useTheme();
   const t = useT();
-  const a = useArea("campaigns");
   const gutter = usePageGutter();
-  const statusText = useStatusColors().text;
   const qc = useQueryClient();
   const me = useSession((s) => s.user);
   const published = c.status === "PUBLISHED";
-  const status = campaignStatusMeta(c.status, c.finished);
   const tr = useTranslatedFields("campaign", c.id, CAMPAIGN_FIELDS);
-  const emoji = c.emoji ?? c.category?.emoji ?? a.emoji;
+  const canDonate = useDonationsConfig().config.enabled && !c.finished;
 
   const invalidate = useCallback(() => void qc.invalidateQueries({ queryKey: contentKeys.campaigns.all }), [qc]);
   const send = useCallback(async (want: boolean) => {
@@ -105,225 +63,224 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   const ctaUrl = c.ctaUrl?.trim() ?? "";
   const ctaOk = /^https?:\/\//i.test(ctaUrl) || ctaUrl.startsWith("/");
   const photos = (c.photos ?? []).filter((p) => p.url !== c.coverUrl);
+  const kindLabel = [t("mobile.campaigns.kind", "Campaign"), c.category?.name].filter(Boolean).join(" · ");
+  const by = typeof c.submitterNameSnapshot === "string" && c.submitterNameSnapshot ? t("mobile.campaigns.byName", "by {name}", { name: c.submitterNameSnapshot }) : null;
+  const statLine = [campaignMeta(c, support.count), by].filter(Boolean).join(" · ");
   const editButton = (
     <View style={{ flexDirection: "row" }}>
-      <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push(editHref("campaign", c.id))} />
+      <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" onPress={() => router.push(editHref("campaign", c.id))} />
     </View>
   );
 
   return (
-    <Page
-      area="campaigns"
-      title={t("mobile.campaigns.detailTitle", "Campaign")}
-      subtitle={c.category ? `${c.category.name}` : undefined}
-      back
-      right={published ? <IconButton icon="share" label={t("mobile.campaigns.shareThis", "Share this campaign")} tone="glass" onPress={() => shareCampaign(c)} /> : undefined}
+    <DetailScroll
+      accessibilityLabel={c.title}
+      right={published ? <IconButton icon="ios-share" label={t("mobile.campaigns.shareThis", "Share this campaign")} tone="glass" onPress={() => shareCampaign(c)} /> : undefined}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
       {c.status === "PENDING" ? (
-        <Card color={statusColors.warning} tinted>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-            <Icon name="hourglass-top" size={20} color={statusText.warning} />
-            <AppText variant="cardTitle" style={{ flex: 1 }}>
-              {t("mobile.campaigns.bannerPendingTitle", "In review")}
-            </AppText>
-          </View>
+        <Notice icon="hourglass-top" color={statusColors.warning} title={t("mobile.campaigns.bannerPendingTitle", "In review")}>
           <AppText tone="muted">
             {t("mobile.campaigns.bannerPendingMessage", "Only you can see this for now. Our team will review it and may add dates, a call to action and related stories before it goes live.")}
           </AppText>
           {c.reviewNote ? <AppText tone="muted">{t("mobile.campaigns.note", "Note: {note}", { note: c.reviewNote })}</AppText> : null}
           {editButton}
-        </Card>
+        </Notice>
       ) : null}
       {c.status === "REJECTED" ? (
-        <Card color={statusColors.danger} tinted>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
-            <Icon name="error-outline" size={20} color={statusText.danger} />
-            <AppText variant="cardTitle" style={{ flex: 1 }}>
-              {t("mobile.campaigns.statusRejected", "Not approved")}
-            </AppText>
-          </View>
+        <Notice icon="error-outline" color={statusColors.danger} title={t("mobile.campaigns.statusRejected", "Not approved")}>
           <AppText tone="muted">{c.reviewNote ? t("mobile.campaigns.reason", "Reason: {note}", { note: c.reviewNote }) : t("mobile.campaigns.rejectedNoReason", "Our team didn't approve this campaign.")}</AppText>
           {editButton}
-        </Card>
+        </Notice>
       ) : null}
 
-      {/* Hero */}
-      <Cover uri={c.coverUrl} emoji={emoji} palette={{ color: a.color, deep: a.deep }} aspectRatio={16 / 10} alt={c.title}>
-        {c.coverUrl ? (
-          <LinearGradient colors={[alpha(colors.text, "00"), colors.scrim]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%" }} pointerEvents="none" />
-        ) : null}
-        <View style={{ position: "absolute", top: spacing.md, right: spacing.md, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-          <StatusPill label={status.label} color={status.color} />
-        </View>
-        {c.coverUrl && c.emoji ? (
-          <View style={{ position: "absolute", bottom: spacing.md, left: spacing.md, width: 52, height: 52, borderRadius: 26, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" }}>
-            <Emoji size={28}>
-              {c.emoji}
-            </Emoji>
+      <PhotoHero uri={c.coverUrl} fallbackId={c.id} label={kindLabel} alt={c.title}>
+        {c.finished ? (
+          <View style={{ position: "absolute", top: spacing.sm + 2, right: spacing.sm + 2, borderRadius: 999, backgroundColor: colors.surface }}>
+            <StatusPill label={t("mobile.campaigns.statusFinished", "Finished")} color={statusColors.neutral} />
           </View>
         ) : null}
-      </Cover>
+      </PhotoHero>
 
-      <View style={{ gap: spacing.sm }}>
-        <AppText variant="title" accessibilityRole="header">
+      <View style={{ gap: spacing.xs, marginTop: -spacing.xs }}>
+        <AppText style={[typography.page, { fontSize: 25, lineHeight: 31 }]} accessibilityRole="header">
           {tr.pick("title", c.title)}
         </AppText>
-        <TranslateToggle tr={tr} color={a.text} />
-        {c.summary ? (
-          <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-            <AppText variant="lede" tone="muted">
-              {tr.pick("summary", c.summary)}
-            </AppText>
-          </View>
-        ) : null}
-        {dates.length ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-            <Icon name="event" size={16} color={a.text} />
-            <AppText variant="caption" tone="muted">
-              {dates.join(" · ")}
-            </AppText>
-          </View>
-        ) : published && c.publishedAt ? (
-          <AppText variant="caption" tone="muted">
-            {t("mobile.campaigns.launched", "Launched {time}", { time: timeAgo(c.publishedAt) })}
-          </AppText>
-        ) : null}
+        <TranslateToggle tr={tr} color={colors.accentInk} />
       </View>
 
-      {/* Support + CTA */}
+      {c.raised ? (
+        <BigStatCard
+          value={money(c.raised.cents, c.raised.currency, c.raised.cents % 100 === 0)}
+          label={t.plural("mobile.campaigns.raisedFrom", c.raised.donations, { one: "raised from {count} gift", other: "raised from {count} gifts" })}
+          footer={statLine}
+          accessibilityLabel={[
+            t.plural("mobile.campaigns.raised", c.raised.donations, { one: "{amount} raised from {count} donation", other: "{amount} raised from {count} donations" }, { amount: money(c.raised.cents, c.raised.currency) }),
+            statLine,
+          ].join(". ")}
+        />
+      ) : (
+        <BigStatCard
+          value={compact(support.count)}
+          label={t.plural("mobile.campaigns.supporterWord", support.count, { one: "supporter", other: "supporters" })}
+          footer={[c.finished || !c.endsAt ? null : campaignMeta(c, support.count).split(" · ")[1], by].filter(Boolean).join(" · ") || null}
+          accessibilityLabel={statLine}
+        />
+      )}
+
+      {c.summary ? (
+        <AppText tone="muted" style={{ fontSize: 15.5, lineHeight: 22 }}>
+          {tr.pick("summary", c.summary)}
+        </AppText>
+      ) : null}
+
       {published ? (
-        <Card padding={spacing.lg} color={a.color} tinted style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <Emoji size={30}>
-              {support.on ? "💖" : "🤝"}
-            </Emoji>
-            <View
-              style={{ flex: 1 }}
-              accessible
-              accessibilityLabel={t.plural("mobile.campaigns.supportersCount", support.count, { one: "{count} supporter", other: "{count} supporters" })}
-            >
-              <AppText variant="stat" style={{ color: a.text, fontVariant: ["tabular-nums"] }}>
-                {compact(support.count)}
-              </AppText>
-              <AppText variant="caption" tone="muted">
-                {support.on
-                  ? support.count > 1
-                    ? t.plural("mobile.campaigns.youAndOthers", support.count - 1, { one: "You and {count} other support this", other: "You and {count} others support this" }, { count: compact(support.count - 1) })
-                    : t("mobile.campaigns.firstSupporter", "You're the first supporter")
-                  : t.plural("mobile.campaigns.supporterWord", support.count, { one: "supporter", other: "supporters" })}
-              </AppText>
-            </View>
-          </View>
-          <GradientButton
+        <View style={{ gap: spacing.md }}>
+          <DonateButton kind="campaign" id={c.id} name={c.title} slug={c.slug} when={!c.finished} title={t("mobile.campaigns.donateTo", "Donate to this campaign")} />
+          <Button
             title={support.on ? t("mobile.campaigns.supportingPill", "Supporting") : t("mobile.campaigns.iSupport", "I support this")}
-            icon={support.on ? "favorite" : "favorite-border"}
-            gradient={support.on ? [areas.progress.strong, areas.progress.deep] : [a.strong, a.deep]}
+            icon={support.on ? "check" : "favorite-border"}
+            variant={support.on ? "tonal" : canDonate ? "secondary" : "primary"}
             onPress={() => void support.toggle()}
             disabled={support.pending}
             accessibilityState={{ selected: support.on, busy: support.pending }}
             accessibilityLabel={support.on ? t("mobile.campaigns.supportingA11y", "Supporting. Tap to stop supporting") : t("mobile.campaigns.supportA11y", "Support this campaign")}
           />
-          {c.raised ? (
-            <AppText variant="label">
-              {t.plural("mobile.campaigns.raised", c.raised.donations, {
-                one: "{amount} raised from {count} donation",
-                other: "{amount} raised from {count} donations",
-              }, { amount: money(c.raised.cents, c.raised.currency) })}
+          {support.on ? (
+            <AppText variant="caption" tone="muted" align="center" style={{ marginTop: -spacing.xs }}>
+              {support.count > 1
+                ? t.plural("mobile.campaigns.youAndOthers", support.count - 1, { one: "You and {count} other support this", other: "You and {count} others support this" }, { count: compact(support.count - 1) })
+                : t("mobile.campaigns.firstSupporter", "You're the first supporter")}
             </AppText>
           ) : null}
-          <DonateButton kind="campaign" id={c.id} name={c.title} slug={c.slug} when={published} />
           {ctaUrl && ctaOk ? (
-            <Button title={c.callToAction?.trim() || t("mobile.campaigns.takeAction", "Take action")} icon="open-in-new" variant="secondary" color={a.color} textColor={a.text} onPress={() => openCta(ctaUrl)} />
+            <Button title={c.callToAction?.trim() || t("mobile.campaigns.takeAction", "Take action")} icon="open-in-new" variant="secondary" onPress={() => openCta(ctaUrl)} />
           ) : c.callToAction ? (
-            <AppText variant="label" style={{ color: a.text }}>
+            <AppText variant="label" style={{ color: colors.accentInk }}>
               {c.callToAction}
             </AppText>
           ) : null}
-        </Card>
+        </View>
+      ) : null}
+
+      {dates.length ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+          <Icon name="event" size={16} color={colors.accentInk} />
+          <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
+            {dates.join(" · ")}
+          </AppText>
+        </View>
+      ) : published && c.publishedAt ? (
+        <AppText variant="caption" tone="muted">
+          {t("mobile.campaigns.launched", "Launched {time}", { time: timeAgo(c.publishedAt) })}
+        </AppText>
       ) : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader emoji="📖" title={t("mobile.campaigns.storyHeading", "The story")} />
-        <Markdown text={tr.pick("body", c.body)} color={a.text} />
+        <SectionHeader title={t("mobile.campaigns.storyHeading", "The story")} />
+        <Markdown text={tr.pick("body", c.body)} color={colors.accentInk} />
       </View>
 
       <PhotoStrip photos={photos} gutter={gutter} />
 
       {c.petition ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader emoji="✍️" title={t("mobile.campaigns.signPetition", "Sign the petition")} />
-          <LinkRow
-            icon="draw"
-            color={areas.petitions.strong}
-            title={c.petition.title}
-            sub={t.plural("mobile.petitions.signaturesCount", c.petition.signatureCount, { one: "{count} signature", other: "{count} signatures" })}
-            label={t("mobile.campaigns.petitionLinkA11y", "Petition: {title}. Open to sign", { title: c.petition.title })}
-            onPress={() => c.petition && router.push(`/petitions/${c.petition.slug}`)}
-          />
+          <SectionHeader title={t("mobile.campaigns.signPetition", "Sign the petition")} />
+          <Card padding={spacing.md} style={{ gap: 0 }}>
+            <TileRow
+              icon="draw"
+              title={c.petition.title}
+              sub={t.plural("mobile.petitions.signaturesCount", c.petition.signatureCount, { one: "{count} signature", other: "{count} signatures" })}
+              accessibilityLabel={t("mobile.campaigns.petitionLinkA11y", "Petition: {title}. Open to sign", { title: c.petition.title })}
+              onPress={() => c.petition && router.push(`/petitions/${c.petition.slug}`)}
+            />
+          </Card>
         </View>
       ) : null}
 
       {c.articles.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader emoji="📰" title={t("mobile.campaigns.readHeading", "Read")} />
-          {c.articles.map((x) => (
-            <LinkRow
-              key={x.id}
-              icon="article"
-              color={areas.articles.strong}
-              title={x.title}
-              sub={x.excerpt ?? undefined}
-              label={t("mobile.campaigns.articleLinkA11y", "Article: {title}", { title: x.title })} onPress={() => router.push(`/articles/${x.slug}`)} />
-          ))}
+          <SectionHeader title={t("mobile.campaigns.readHeading", "Read")} />
+          <Card padding={spacing.md} style={{ gap: 0 }}>
+            {c.articles.map((x, i) => (
+              <TileRow
+                key={x.id}
+                icon="article"
+                title={x.title}
+                sub={x.excerpt}
+                divider={i < c.articles.length - 1}
+                accessibilityLabel={t("mobile.campaigns.articleLinkA11y", "Article: {title}", { title: x.title })}
+                onPress={() => router.push(`/articles/${x.slug}`)}
+              />
+            ))}
+          </Card>
         </View>
       ) : null}
 
       {c.events.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader emoji="📅" title={t("mobile.campaigns.joinHeading", "Join")} />
-          {c.events.map((x) => (
-            <LinkRow
-              key={x.id}
-              icon={x.isOnline ? "videocam" : "place"}
-              color={areas.events.strong}
-              title={x.title}
-              sub={[eventWhen(x.startsAt), x.isOnline ? t("mobile.events.online", "Online") : x.city].filter(Boolean).join(" · ")}
-              label={t("mobile.campaigns.eventLinkA11y", "Event: {title}", { title: x.title })}
-              onPress={() => router.push(`/events/${x.slug}`)}
-            />
-          ))}
+          <SectionHeader title={t("mobile.campaigns.joinHeading", "Join")} />
+          <Card padding={spacing.md} style={{ gap: 0 }}>
+            {c.events.map((x, i) => (
+              <TileRow
+                key={x.id}
+                icon={x.isOnline ? "videocam" : "place"}
+                title={x.title}
+                sub={[eventWhen(x.startsAt), x.isOnline ? t("mobile.events.online", "Online") : x.city].filter(Boolean).join(" · ")}
+                divider={i < c.events.length - 1}
+                accessibilityLabel={t("mobile.campaigns.eventLinkA11y", "Event: {title}", { title: x.title })}
+                onPress={() => router.push(`/events/${x.slug}`)}
+              />
+            ))}
+          </Card>
         </View>
       ) : null}
 
       {c.room ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader emoji="💬" title={t("mobile.campaigns.talkHeading", "Talk about it")} />
-          <LinkRow
-            icon="forum"
-            color={areas.social.strong}
-            title={t("mobile.campaigns.joinChat", "Join the chat · {name}", { name: c.room.name })}
-            sub={t("mobile.campaigns.joinChatHint", "Meet others working on this")}
-            label={t("mobile.campaigns.joinChatA11y", "Join the chat room {name}", { name: c.room.name })}
-            onPress={() => c.room && openWebPath(`/chatrooms/${c.room.slug}`)}
-          />
+          <SectionHeader title={t("mobile.campaigns.talkHeading", "Talk about it")} />
+          <Card padding={spacing.md} style={{ gap: 0 }}>
+            <TileRow
+              icon="forum"
+              title={t("mobile.campaigns.joinChat", "Join the chat · {name}", { name: c.room.name })}
+              sub={t("mobile.campaigns.joinChatHint", "Meet others working on this")}
+              accessibilityLabel={t("mobile.campaigns.joinChatA11y", "Join the chat room {name}", { name: c.room.name })}
+              onPress={() => c.room && openWebPath(`/chatrooms/${c.room.slug}`)}
+            />
+          </Card>
         </View>
       ) : null}
 
-      {published ? <Button title={t("mobile.campaigns.shareThis", "Share this campaign")} icon="share" variant="tonal" color={a.color} textColor={a.text} onPress={() => shareCampaign(c)} /> : null}
+      {published ? <Button title={t("mobile.campaigns.shareThis", "Share this campaign")} icon="ios-share" variant="tonal" onPress={() => shareCampaign(c)} /> : null}
       {published && c.submittedByUserId !== me?.id ? <ReportButton kind="CAMPAIGN" id={c.id} /> : null}
-    </Page>
+    </DetailScroll>
+  );
+}
+
+/** Tinted notice card (in review / not approved). */
+function Notice({ icon, color, title, children }: { icon: IconName; color: string; title: string; children: ReactNode }) {
+  const { spacing, scheme } = useTheme();
+  const card = useCardLook();
+  return (
+    <View style={{ ...card, padding: spacing.lg, gap: spacing.sm, borderColor: alpha(color, scheme === "dark" ? "55" : "66") }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
+        <Icon name={icon} size={20} color={statusTextFor(color, scheme)} />
+        <AppText variant="cardTitle" style={{ flex: 1 }}>
+          {title}
+        </AppText>
+      </View>
+      {children}
+    </View>
   );
 }
 
 export default function CampaignDetailScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const t = useT();
-  const a = useArea("campaigns");
   const q = useCampaign(slug);
 
-  if (q.isPending) return <LoadingView />;
+  if (q.isPending) return <PageSkeleton layout="detail" />;
   if (!q.data) {
     return (
       <Page area="campaigns" title={t("mobile.campaigns.detailTitle", "Campaign")} back>
@@ -332,7 +289,6 @@ export default function CampaignDetailScreen() {
             emoji="📣"
             title={t("mobile.campaigns.missingTitle", "This campaign isn't here")}
             message={t("mobile.campaigns.missingMessage", "It may still be in review, archived, or the link is wrong.")}
-            color={a.color}
             actionLabel={t("mobile.campaigns.browse", "Browse campaigns")}
             onAction={() => router.replace("/campaigns")}
           />

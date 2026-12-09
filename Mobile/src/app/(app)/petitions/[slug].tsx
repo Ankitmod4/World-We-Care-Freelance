@@ -1,38 +1,38 @@
 import { useCallback, useState } from "react";
-import { Share, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { env } from "@/config/env";
-import { contentKeys, longDate, petitionsApi, ReactionButton, useOptimisticReaction, usePetition, VideoPlayer, Cover } from "@/features/content";
-import { PetitionProgress, petitionState } from "@/features/content/components/PetitionCard";
+import { contentKeys, longDate, petitionsApi, ReactionButton, useOptimisticReaction, usePetition, VideoPlayer } from "@/features/content";
+import { petitionState } from "@/features/content/components/PetitionCard";
 import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
 import { ReportButton } from "@/features/feed/components/ReportButton";
 import { TranslateToggle, useTranslatedFields } from "@/features/feed";
+import { BigStatCard, DetailScroll, PhotoHero, SwitchCard, TileRow } from "@/features/money/components/CauseKit";
 import { editHref } from "@/features/submissions";
 import { errorMessage, isApiError } from "@/lib/api";
 import { getT, useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, statusTextFor, useArea, useStatusColors, useTheme } from "@/theme";
+import { alpha, statusColors, statusTextFor, useStatusColors, useTheme } from "@/theme";
 import {
   AppText,
   Avatar,
   Button,
   Card,
-  Checkbox,
   EmptyState,
   ErrorView,
-  GradientButton,
   Icon,
   IconButton,
-  LoadingView,
   Markdown,
   Page,
+  PageSkeleton,
   SectionHeader,
-  StatusPill,
   TextField,
   toast,
+  useCardLook,
   usePageGutter,
+  type IconName,
 } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
@@ -64,10 +64,20 @@ function progressCopy(t: TFunction, p: C.PetitionDetail): string {
   return t.plural("mobile.petitions.progressSoFar", n, { one: "{count} person has signed so far", other: "{count} people have signed so far" });
 }
 
-function Banner({ icon, color, title, message }: { icon: "hourglass-top" | "error-outline" | "lock-outline" | "event-busy"; color: string; title: string; message?: string }) {
+/** "Priya, Tomás and 7,840 others" from the newest named signers. */
+function signersLine(t: TFunction, data: C.PetitionDetailResponse): string | null {
+  const names = data.signatures.slice(0, 2).map((s) => s.name.split(/\s+/)[0] ?? s.name);
+  if (!names.length) return null;
+  const others = Math.max(0, data.petition.signatureCount - names.length);
+  if (others > 0) return t.plural("mobile.petitions.namesAndOthers", others, { one: "{names} and {count} other", other: "{names} and {count} others" }, { names: names.join(", "), count: t.number(others) });
+  return names.length === 2 ? t("mobile.petitions.twoNames", "{first} and {second}", { first: names[0] ?? "", second: names[1] ?? "" }) : (names[0] ?? null);
+}
+
+function Banner({ icon, color, title, message }: { icon: IconName; color: string; title: string; message?: string }) {
   const { spacing, scheme } = useTheme();
+  const card = useCardLook();
   return (
-    <Card color={color} tinted>
+    <View style={{ ...card, padding: spacing.lg, gap: spacing.xs, borderColor: alpha(color, scheme === "dark" ? "55" : "66") }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
         <Icon name={icon} size={20} color={statusTextFor(color, scheme)} />
         <AppText variant="cardTitle" style={{ flex: 1 }}>
@@ -75,24 +85,32 @@ function Banner({ icon, color, title, message }: { icon: "hourglass-top" | "erro
         </AppText>
       </View>
       {message ? <AppText tone="muted">{message}</AppText> : null}
-    </Card>
+    </View>
   );
 }
 
-function SignPanel({ petition: p, onSend, busy }: { petition: C.PetitionDetail; onSend: (b: C.SignPetitionRequest) => void; busy: boolean }) {
-  const { spacing } = useTheme();
+/** "Sign petition" sheet (✕ header): photo, "N to go", show-my-name switch, optional comment. */
+function SignView({ petition: p, onClose, onSend, busy }: { petition: C.PetitionDetail; onClose: () => void; onSend: (b: C.SignPetitionRequest) => void; busy: boolean }) {
+  const { spacing, typography } = useTheme();
   const t = useT();
-  const a = useArea("petitions");
-  const [open, setOpen] = useState(false);
   const [comment, setComment] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
+  const [showName, setShowName] = useState(true);
+  const left = p.goal ? p.goal - p.signatureCount : 0;
 
-  if (!open) {
-    return <GradientButton title={t("mobile.petitions.signThis", "Sign this petition")} icon="draw" gradient={[a.strong, a.deep]} onPress={() => setOpen(true)} />;
-  }
   return (
-    <Card color={a.color} tinted padding={spacing.lg}>
-      <AppText variant="cardTitle">{t("mobile.petitions.addYourName", "Add your name")}</AppText>
+    <Page area="petitions" title={t("mobile.petitions.signTitle", "Sign petition")} back close onBack={onClose}>
+      <PhotoHero uri={p.coverUrl ?? p.video?.posterUrl ?? p.photos[0]?.url} fallbackId={p.id} aspectRatio={3.24} alt={p.title} />
+      <View style={{ gap: spacing.xxs }}>
+        <AppText style={[typography.page, { fontSize: 26, lineHeight: 32 }]} accessibilityRole="header">
+          {left > 0 ? t("mobile.petitions.toGo", "{count} to go", { count: t.number(left) }) : t("mobile.petitions.addYourName", "Add your name")}
+        </AppText>
+        <AppText tone="muted">{p.title}</AppText>
+      </View>
+      <SwitchCard
+        label={showName ? t("mobile.petitions.nameShown", "Your name is shown to the starter") : t("mobile.petitions.nameHidden", "You're counted, but your name is hidden")}
+        value={showName}
+        onValueChange={setShowName}
+      />
       <TextField
         label={t("mobile.petitions.signCommentLabel", "Why are you signing? (optional)")}
         value={comment}
@@ -101,30 +119,21 @@ function SignPanel({ petition: p, onSend, busy }: { petition: C.PetitionDetail; 
         multiline
         placeholder={t("mobile.petitions.signCommentPlaceholder", "A line about why this matters to you")}
         hint={`${t.number(comment.length)}/${t.number(COMMENT_MAX)}`}
-        style={{ minHeight: 80, textAlignVertical: "top", paddingVertical: spacing.sm }}
+        style={{ minHeight: 72, textAlignVertical: "top" }}
       />
-      <Checkbox checked={anonymous} onChange={setAnonymous} label={t("mobile.petitions.signAnonymously", "Sign anonymously — count me, but don't show my name")} />
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button title={t("mobile.common.cancel", "Cancel")} variant="ghost" color={a.text} disabled={busy} onPress={() => setOpen(false)} />
-        <View style={{ flex: 1 }}>
-          <GradientButton
-            title={t("mobile.petitions.sign", "Sign")}
-            icon="check"
-            loading={busy}
-            loadingTitle={t("mobile.petitions.signing", "Signing…")}
-            gradient={[a.strong, a.deep]}
-            onPress={() => onSend({ comment: comment.trim() || null, anonymous: anonymous || undefined })}
-          />
-        </View>
-      </View>
-    </Card>
+      <Button
+        title={t("mobile.petitions.signTitle", "Sign petition")}
+        loading={busy}
+        loadingTitle={t("mobile.petitions.signing", "Signing…")}
+        onPress={() => onSend({ comment: comment.trim() || null, anonymous: showName ? undefined : true })}
+      />
+    </Page>
   );
 }
 
 function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailResponse; onRefresh: () => void; refreshing: boolean }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, typography, radius } = useTheme();
   const t = useT();
-  const a = useArea("petitions");
   const gutter = usePageGutter();
   const statusText = useStatusColors().text;
   const qc = useQueryClient();
@@ -133,6 +142,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
   const state = petitionState(p);
   const tr = useTranslatedFields("petition", p.id, PETITION_FIELDS);
   const visible = p.status === "APPROVED" || p.status === "CLOSED";
+  const [signing, setSigning] = useState(false);
 
   const invalidate = useCallback(() => void qc.invalidateQueries({ queryKey: contentKeys.petitions.all }), [qc]);
 
@@ -144,6 +154,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
       );
       const tt = getT();
       toast(r.signed ? tt("mobile.petitions.signed", "Signed — thank you for adding your voice!") : tt("mobile.petitions.withdrawn", "Your signature was withdrawn."), "success");
+      setSigning(false);
       invalidate();
     },
     onError: (err) => {
@@ -196,16 +207,22 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
     }
   };
 
+  if (signing && p.open && !p.hasSigned) {
+    return <SignView petition={p} busy={sign.isPending} onClose={() => setSigning(false)} onSend={(b) => sign.mutate({ ...b, signed: true })} />;
+  }
+
   const photos = p.photos.filter((x) => x.url !== p.coverUrl);
-  const startedBy = t("mobile.petitions.startedBy", "Started by {name} · {time}", { time: timeAgo(p.createdAt) }).split("{name}");
+  const kindLabel = [t("mobile.petitions.kind", "Petition"), p.category?.name].filter(Boolean).join(" · ");
+  const pct = p.goal ? Math.min(1, p.signatureCount / p.goal) : null;
+  const statLabel = p.goal
+    ? t("mobile.petitions.signedOfGoal", "signed · Goal {goal}", { goal: t.number(p.goal) })
+    : t.plural("mobile.petitions.signedWord", p.signatureCount, { one: "signed", other: "signed" });
+  const names = signersLine(t, data);
 
   return (
-    <Page
-      area="petitions"
-      title={t("mobile.petitions.detailTitle", "Petition")}
-      subtitle={p.category ? `${p.category.name}` : undefined}
-      back
-      right={visible ? <IconButton icon="share" label={t("mobile.petitions.shareThis", "Share this petition")} tone="glass" onPress={() => sharePetition(p)} /> : undefined}
+    <DetailScroll
+      accessibilityLabel={p.title}
+      right={visible ? <IconButton icon="ios-share" label={t("mobile.petitions.shareThis", "Share this petition")} tone="glass" onPress={() => sharePetition(p)} /> : undefined}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -227,7 +244,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
       ) : null}
       {p.isMine && (p.status === "PENDING" || p.status === "REJECTED") ? (
         <View style={{ flexDirection: "row" }}>
-          <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push(editHref("petition", p.id))} />
+          <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" onPress={() => router.push(editHref("petition", p.id))} />
         </View>
       ) : null}
       {p.status === "CLOSED" ? (
@@ -254,121 +271,116 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
             posterUrl={p.video.posterUrl ?? p.coverUrl}
             aspectRatio={p.video.width && p.video.height ? p.video.width / p.video.height : undefined}
             title={p.title}
-            color={a.color}
+            color={colors.accent}
           />
         ) : (
-          <Cover uri={p.coverUrl} emoji={p.category?.emoji ?? a.emoji} palette={a} alt={p.title} />
+          <PhotoHero uri={p.coverUrl} fallbackId={p.id} label={kindLabel} alt={p.title} />
         )}
         <PhotoStrip photos={photos} gutter={gutter} />
       </View>
 
-      <View style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
-          <StatusPill label={state.label} color={state.color} />
-          {p.isMine ? <StatusPill label={t("mobile.petitions.yours", "Yours")} color={a.color} /> : null}
-        </View>
-        <AppText variant="title" accessibilityRole="header">
+      <View style={{ gap: spacing.sm, marginTop: -spacing.xs }}>
+        <AppText style={[typography.page, { fontSize: 25, lineHeight: 31 }]} accessibilityRole="header">
           {tr.pick("title", p.title)}
         </AppText>
-        <TranslateToggle tr={tr} color={a.text} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(a.color, "1F") }}>
-          <View style={{ width: 36, height: 36, borderRadius: radius.md, backgroundColor: alpha(a.color, "33"), alignItems: "center", justifyContent: "center" }}>
-            <Icon name="account-balance" size={20} color={a.text} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
-              {t("mobile.petitions.addressedTo", "Addressed to")}
-            </AppText>
-            <AppText style={{ fontWeight: "700" }}>{p.target}</AppText>
-          </View>
-        </View>
-        {p.summary ? (
-          <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-            <AppText variant="lede" tone="muted">
-              {tr.pick("summary", p.summary)}
-            </AppText>
-          </View>
-        ) : null}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Avatar uri={p.creatorAvatar} name={p.creatorName} size={28} color={a.color} ringColor={a.color} />
-          <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-            {startedBy[0]}
-            <AppText variant="caption" style={{ fontWeight: "700" }}>
-              {p.creatorName}
-            </AppText>
-            {startedBy.slice(1).join(p.creatorName)}
+        <TranslateToggle tr={tr} color={colors.accentInk} />
+        <Pressable
+          disabled={!p.creatorUserId}
+          onPress={() => p.creatorUserId && router.push(`/u/${p.creatorUserId}`)}
+          accessibilityRole={p.creatorUserId ? "button" : "text"}
+          accessibilityLabel={t("mobile.petitions.startedByA11y", "Started by {name}, {time}", { name: p.creatorName, time: timeAgo(p.createdAt) })}
+          style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: spacing.md, rowGap: 2 }}
+        >
+          <AppText tone="muted" style={{ fontSize: 15 }}>
+            {t("mobile.petitions.startedByLabel", "Started by")}
           </AppText>
-        </View>
+          <AppText style={{ fontSize: 16, fontWeight: "600" }}>{p.creatorName}</AppText>
+        </Pressable>
       </View>
 
-      {/* Progress + sign */}
-      <Card padding={spacing.lg} style={{ gap: spacing.md }}>
-        <PetitionProgress count={p.signatureCount} goal={p.goal} large />
-        <AppText variant="label" style={{ color: a.text }}>
-          {progressCopy(t, p)}
+      <BigStatCard
+        value={t.number(p.signatureCount)}
+        label={statLabel}
+        progress={pct === null ? null : Math.max(pct, p.signatureCount > 0 ? 0.03 : 0)}
+        footer={names ?? progressCopy(t, p)}
+        accessibilityLabel={[
+          p.goal
+            ? t("mobile.petitions.progressOfGoal", "{count} of {goal} signatures", { count: t.number(p.signatureCount), goal: t.number(p.goal) })
+            : t.plural("mobile.petitions.signaturesCount", p.signatureCount, { one: "{count} signature", other: "{count} signatures" }),
+          names,
+        ]
+          .filter(Boolean)
+          .join(". ")}
+      />
+
+      {p.hasSigned ? (
+        <View style={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 50, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
+            <Icon name="check" size={20} color={statusText.success} />
+            <AppText style={{ fontWeight: "600", fontSize: 15, color: statusText.success }}>{t("mobile.petitions.youSigned", "You signed")}</AppText>
+          </View>
+          <Button title={t("mobile.petitions.withdrawMine", "Withdraw my signature")} variant="ghost" textColor={colors.textMuted} loading={sign.isPending} onPress={() => void withdraw()} />
+        </View>
+      ) : p.open ? (
+        <Button title={t("mobile.petitions.signTitle", "Sign petition")} icon="favorite-border" onPress={() => setSigning(true)} />
+      ) : visible ? (
+        <AppText variant="caption" tone="muted">
+          {t("mobile.petitions.notTaking", "This petition isn't taking signatures any more.")}
         </AppText>
-        {p.open && p.closesAt ? (
-          <AppText variant="caption" tone="muted">
-            {t("mobile.petitions.closesOn", "{state} · closes {date}", { state: state.label, date: longDate(p.closesAt) })}
-          </AppText>
-        ) : null}
+      ) : null}
+      {p.open && p.closesAt ? (
+        <AppText variant="caption" tone="muted" align="center" style={{ marginTop: -spacing.sm }}>
+          {t("mobile.petitions.closesOn", "{state} · closes {date}", { state: state.label, date: longDate(p.closesAt) })}
+        </AppText>
+      ) : null}
 
-        {p.hasSigned ? (
-          <View style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(statusColors.success, "1F") }}>
-              <Icon name="check-circle" size={22} color={statusText.success} />
-              <AppText style={{ flex: 1, fontWeight: "700", color: statusText.success }}>{t("mobile.petitions.youSigned", "You signed")}</AppText>
-            </View>
-            <Button title={t("mobile.petitions.withdrawMine", "Withdraw my signature")} icon="undo" variant="ghost" color={colors.textMuted} loading={sign.isPending} onPress={() => void withdraw()} />
-          </View>
-        ) : p.open ? (
-          <SignPanel petition={p} busy={sign.isPending} onSend={(b) => sign.mutate({ ...b, signed: true })} />
-        ) : visible ? (
-          <AppText variant="caption" tone="muted">
-            {t("mobile.petitions.notTaking", "This petition isn't taking signatures any more.")}
-          </AppText>
-        ) : null}
-
-        {visible ? (
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, flexWrap: "wrap" }}>
-            <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(type) => void reaction.react(type)} color={a.text} />
-            <Button title={t("mobile.petitions.share", "Share")} icon="share" variant="tonal" color={a.color} textColor={a.text} onPress={() => sharePetition(p)} />
-          </View>
-        ) : null}
+      <Card padding={spacing.md} style={{ gap: 0 }}>
+        <TileRow icon="account-balance" title={p.target} sub={t("mobile.petitions.addressedTo", "Addressed to")} />
       </Card>
 
-      {p.isMine && p.status === "APPROVED" ? (
-        <Card color={a.color} tinted padding={spacing.lg}>
+      {p.summary ? (
+        <AppText variant="lede" tone="muted">
+          {tr.pick("summary", p.summary)}
+        </AppText>
+      ) : null}
+
+      <View style={{ gap: spacing.md }}>
+        <SectionHeader title={t("mobile.petitions.whyItMatters", "Why it matters")} />
+        <Markdown text={tr.pick("body", p.body)} color={colors.accentInk} />
+      </View>
+
+      {visible ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, flexWrap: "wrap" }}>
+          <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(type) => void reaction.react(type)} color={colors.accentInk} />
+          <Button title={t("mobile.petitions.share", "Share")} icon="ios-share" variant="tonal" size="sm" onPress={() => sharePetition(p)} />
+        </View>
+      ) : null}
+
+      {p.isMine && p.status === "APPROVED" && p.open ? (
+        <Card padding={spacing.lg}>
           <AppText variant="cardTitle">{t("mobile.petitions.ownerTitle", "Your petition")}</AppText>
           <AppText variant="caption" tone="muted">
             {t("mobile.petitions.ownerHint", "Closing stops new signatures for good. Everything collected so far stays on the page.")}
           </AppText>
-          <View style={{ flexDirection: "row" }}>
-            <Button title={t("mobile.petitions.closePetition", "Close petition")} icon="lock-outline" variant="danger" loading={close.isPending} onPress={() => void closePetition()} />
-          </View>
+          <Button title={t("mobile.petitions.closePetition", "Close petition")} variant="secondary" loading={close.isPending} onPress={() => void closePetition()} style={{ minHeight: 42, borderRadius: 14 }} />
         </Card>
       ) : null}
 
-      <View style={{ gap: spacing.md }}>
-        <SectionHeader emoji="💬" title={t("mobile.petitions.whyItMatters", "Why it matters")} />
-        <Markdown text={tr.pick("body", p.body)} color={a.text} />
-      </View>
-
       {visible ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader emoji="✍️" title={t("mobile.petitions.recentSigners", "Recent signers")} />
+          <SectionHeader title={t("mobile.petitions.recentSigners", "Recent signers")} />
           {data.signatures.length === 0 ? (
             <AppText tone="muted">
               {p.signatureCount > 0 ? t("mobile.petitions.allAnonymous", "Everyone so far signed anonymously.") : t("mobile.petitions.noSigners", "No one has signed yet — you could be first.")}
             </AppText>
           ) : (
-            <Card padding={spacing.md} style={{ gap: spacing.md }}>
+            <Card padding={spacing.lg} style={{ gap: spacing.md }}>
               {data.signatures.map((s, i) => (
                 <View
                   key={`${s.userId}-${s.createdAt}`}
                   style={{ flexDirection: "row", gap: spacing.md, paddingTop: i ? spacing.md : 0, borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSoft }}
                 >
-                  <Avatar uri={s.avatar} name={s.name} size={36} color={a.color} />
+                  <Avatar uri={s.avatar} name={s.name} size={36} />
                   <View style={{ flex: 1, gap: spacing.xxs }}>
                     <AppText variant="label">
                       {s.name}{" "}
@@ -391,17 +403,16 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
       ) : null}
 
       {visible && !p.isMine ? <ReportButton kind="PETITION" id={p.id} /> : null}
-    </Page>
+    </DetailScroll>
   );
 }
 
 export default function PetitionDetailScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const t = useT();
-  const a = useArea("petitions");
   const q = usePetition(slug);
 
-  if (q.isPending) return <LoadingView />;
+  if (q.isPending) return <PageSkeleton layout="detail" />;
   if (!q.data) {
     return (
       <Page area="petitions" title={t("mobile.petitions.detailTitle", "Petition")} back>
@@ -410,7 +421,6 @@ export default function PetitionDetailScreen() {
             emoji="📜"
             title={t("mobile.petitions.missingTitle", "This petition isn't here")}
             message={t("mobile.petitions.missingMessage", "It may still be waiting for review, or the link is wrong.")}
-            color={a.color}
             actionLabel={t("mobile.petitions.browse", "Browse petitions")}
             onAction={() => router.replace("/petitions")}
           />

@@ -14,8 +14,8 @@ export interface IconProps {
 }
 
 /**
- * The app's single icon family: Phosphor duotone, a soft line over a light tint
- * of the same colour, so every icon takes on the theme. Decorative by default;
+ * The app's single icon family: Phosphor line drawings (the outline of the
+ * duotone set), so every icon takes on the theme. Decorative by default;
  * give the wrapping pressable the accessibility label.
  */
 export function Icon({ name, size = 22, color }: IconProps) {
@@ -30,7 +30,6 @@ export function IconShape({ id, size, color, style }: { id: string; size: number
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden pointerEvents="none" style={[{ width: size, height: size }, style]}>
       <Svg width={size} height={size} viewBox="0 0 256 256">
-        {shape[1] ? <Path d={shape[1]} fill={color} opacity={0.22} /> : null}
         <Path d={shape[0]} fill={color} />
       </Svg>
     </View>

@@ -1,10 +1,11 @@
 import { TextInput, View, type TextInputProps } from "react-native";
-import { useTheme } from "@/theme";
+import { fonts, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 
 /** Big borderless input for the important text: title 22 bold with one bottom border (Design.md §10). */
-export function TitleInput({ label, error, color, ...rest }: TextInputProps & { label: string; error?: string; color: string }) {
+export function TitleInput({ label, error, color, ...rest }: TextInputProps & { label: string; error?: string; color?: string }) {
   const { colors, spacing } = useTheme();
+  void color;
   return (
     <View style={{ gap: spacing.xs }}>
       <TextInput
@@ -12,13 +13,13 @@ export function TitleInput({ label, error, color, ...rest }: TextInputProps & { 
         placeholderTextColor={colors.textSubtle}
         multiline
         style={{
-          fontSize: 22,
-          lineHeight: 28,
-          fontWeight: "700",
+          fontSize: 24,
+          lineHeight: 30,
+          fontFamily: fonts.display,
           color: colors.text,
           paddingVertical: spacing.sm,
-          borderBottomWidth: 2,
-          borderBottomColor: error ? colors.danger : color,
+          borderBottomWidth: 1,
+          borderBottomColor: error ? colors.danger : colors.borderStrong,
         }}
         {...rest}
       />
@@ -32,15 +33,16 @@ export function TitleInput({ label, error, color, ...rest }: TextInputProps & { 
 }
 
 /** Lede / summary: italic, muted, with a 3px coloured bar on its left (Design.md §10). */
-export function LedeInput({ label, color, ...rest }: TextInputProps & { label: string; color: string }) {
+export function LedeInput({ label, color, ...rest }: TextInputProps & { label: string; color?: string }) {
   const { colors, spacing } = useTheme();
+  void color;
   return (
-    <View style={{ borderLeftWidth: 3, borderLeftColor: color, paddingLeft: spacing.md }}>
+    <View style={{ borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: spacing.md }}>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.textSubtle}
         multiline
-        style={{ fontSize: 17, lineHeight: 25, fontStyle: "italic", color: colors.textMuted, minHeight: 50, textAlignVertical: "top" }}
+        style={{ fontSize: 18, lineHeight: 26, fontFamily: fonts.displayItalic, color: colors.textMuted, minHeight: 50, textAlignVertical: "top" }}
         {...rest}
       />
     </View>

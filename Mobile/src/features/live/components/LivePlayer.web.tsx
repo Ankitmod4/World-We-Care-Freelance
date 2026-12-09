@@ -39,22 +39,22 @@ function openPlayer(slug: string) {
   window.open(`${env.apiUrl}${liveWebPath(slug)}`, "_blank", "noopener");
 }
 
-export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerProps) {
+export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError, rounded }: LivePlayerProps) {
   const [unsupported, setUnsupported] = useState(false);
   const t = useT();
 
-  if (stream.status !== "LIVE") return <StreamThumb stream={stream}>{idleOrEndedNote(stream)}</StreamThumb>;
+  if (stream.status !== "LIVE") return <StreamThumb stream={stream} rounded={rounded}>{idleOrEndedNote(stream)}</StreamThumb>;
   if (!watchUrl || unsupported) {
     return (
-      <StreamThumb stream={stream} viewers={viewers}>
+      <StreamThumb stream={stream} viewers={viewers} rounded={rounded} stage>
         <WatchButton label={t("mobile.live.openPlayer", "Open the player")} onPress={() => openPlayer(stream.slug)} />
       </StreamThumb>
     );
   }
-  return <LiveVideo stream={stream} watchUrl={watchUrl} viewers={viewers} onPlaybackError={onPlaybackError} onUnsupported={() => setUnsupported(true)} />;
+  return <LiveVideo stream={stream} watchUrl={watchUrl} viewers={viewers} rounded={rounded} onPlaybackError={onPlaybackError} onUnsupported={() => setUnsupported(true)} />;
 }
 
-function LiveVideo({ stream, watchUrl, viewers, onPlaybackError, onUnsupported }: LivePlayerProps & { watchUrl: string; onUnsupported: () => void }) {
+function LiveVideo({ stream, watchUrl, viewers, rounded, onPlaybackError, onUnsupported }: LivePlayerProps & { watchUrl: string; onUnsupported: () => void }) {
   const { radius, spacing } = useTheme();
   const t = useT();
   const backdrop = useMediaBackdrop();
@@ -115,7 +115,7 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError, onUnsupported }
   }, [muted]);
 
   return (
-    <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: radius.lg, overflow: "hidden", backgroundColor: backdrop }}>
+    <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: rounded ?? radius.card, overflow: "hidden", backgroundColor: backdrop }}>
       <video
         ref={ref}
         autoPlay
@@ -132,12 +132,13 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError, onUnsupported }
         style={{ width: "100%", height: "100%", objectFit: "contain", background: backdrop }}
       />
       <LivePhaseOverlay phase={retry.phase} />
-      <View pointerEvents="none" style={{ position: "absolute", top: spacing.sm, left: spacing.sm, flexDirection: "row", gap: spacing.xs }}>
-        <LivePill small />
-        <ViewerPill count={viewers ?? stream.viewerCount} />
+      <View pointerEvents="none" style={{ position: "absolute", top: spacing.md, left: spacing.md, right: spacing.md, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
+        <LivePill small since={stream.startedAt} />
         {stream.recording ? <RecordingPill /> : null}
+        <View style={{ flex: 1 }} />
+        <ViewerPill count={viewers ?? stream.viewerCount} />
       </View>
-      <View style={{ position: "absolute", top: spacing.sm, right: spacing.sm }}>
+      <View style={{ position: "absolute", bottom: spacing.md, right: spacing.md }}>
         <MediaControl icon={muted ? "volume-off" : "volume-up"} label={muted ? t("mobile.live.unmute", "Unmute") : t("mobile.live.mute", "Mute")} onPress={() => setMuted((m) => !m)} />
       </View>
     </View>

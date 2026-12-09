@@ -1,10 +1,9 @@
 /**
- * Page skeleton (Design.md §4): a header with a colour wash that fades into the
- * page and scrolls with the content, then the content, then an optional sticky
- * bottom bar. Content is centred with a max width so tablets / desktop web stay
+ * Page skeleton: a header (glass back square, serif title) that scrolls with
+ * the content, then the content, then an optional sticky bottom bar. Content is centred with a max width so tablets / desktop web stay
  * readable (responsive).
  */
-import { useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
   FlatList,
   Keyboard,
@@ -16,16 +15,30 @@ import {
   useWindowDimensions,
   type FlatListProps,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
 import { router, useCanGoBack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { alpha, hitSlopFor, useArea, usePageColor, useTheme, type AreaName } from "@/theme";
+import { useArea, useTheme, type AreaName } from "@/theme";
 import { AppText } from "./AppText";
 import { IconButton } from "./Bits";
+import { Button } from "./Button";
 import { IconTint } from "./Emoji";
-import { Icon, type IconName } from "./Icon";
+import type { IconName } from "./Icon";
 import { PullRefresh } from "./PullRefresh";
+
+/**
+ * Room to leave under a page's content for the floating tab bar (0 on pages
+ * without it). Set per route in (app)/_layout; custom lists add it to their
+ * bottom padding with `useBottomSpace()`.
+ */
+export const BottomBarSpace = createContext(0);
+
+/** Bottom padding for scrolling content: the tab bar when it shows, else the safe area. */
+export function useBottomSpace(): number {
+  const bar = useContext(BottomBarSpace);
+  const insets = useSafeAreaInsets();
+  return Math.max(bar, insets.bottom);
+}
 
 /** Max width of page content on wide screens. */
 export const CONTENT_MAX_WIDTH = 720;
@@ -54,109 +67,86 @@ export interface HeaderAction {
 
 export interface PageHeaderProps {
   area: AreaName;
-  /** Sentence case ("Your journal"). */
+  /** Sentence case ("Your journal"). Drawn in the serif. */
   title: string;
   subtitle?: string;
-  /** Show the back circle. Defaults to "if there is somewhere to go back to". */
+  /** Small line above the title ("Tuesday 9 December"). */
+  kicker?: string;
+  /** Show the back square. Defaults to "if there is somewhere to go back to". */
   back?: boolean;
   onBack?: () => void;
-  /** One gradient pill on the right ("+ Write"). */
+  /** Close (✕) instead of back (‹), for sheets and forms. */
+  close?: boolean;
+  /** One header action: a square glass icon button when it has an icon, else a small gold button. */
   action?: HeaderAction;
-  /** Extra element on the right (e.g. an IconButton). */
+  /** Extra element on the right (e.g. IconButtons). */
   right?: ReactNode;
-  /** Controls inside the wash, under the title: search, filters. */
+  /** Controls under the title: search, filters. */
   children?: ReactNode;
 }
 
 /** Rough width of the longest word, so the title never has to break inside one. */
 function longestWord(text: string, fontSize: number, fontScale: number): number {
-  return Math.max(...text.split(/\s+/).map((w) => w.length)) * fontSize * 0.62 * fontScale;
+  return Math.max(...text.split(/\s+/).map((w) => w.length)) * fontSize * 0.55 * fontScale;
 }
 
-export function PageHeader({ area, title, subtitle, back, onBack, action, right, children }: PageHeaderProps) {
-  const { colors, spacing, radius, typography, motion, tint, scheme } = useTheme();
+/** Header from the designs: glass square back button, serif title, square icon buttons on the right. */
+export function PageHeader({ title, subtitle, kicker, back, onBack, close, action, right, children }: PageHeaderProps) {
+  const { spacing, typography } = useTheme();
   const t = useT();
-  const a = useArea(area);
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
-  const colored = usePageColor();
   const canGoBack = useCanGoBack();
   const showBack = back ?? canGoBack;
   const { width, fontScale } = useWindowDimensions();
   const hasActions = !!(right || action);
+  const big = !showBack;
+  const titleStyle = big ? { ...typography.page, fontSize: 25, lineHeight: 31 } : typography.page;
   // On narrow screens or with large text the actions drop to their own row instead of squeezing the title.
   const backWidth = showBack ? 36 + spacing.md : 0;
-  const titleMin = Math.min(longestWord(title, typography.page.fontSize, fontScale), width - gutter * 2 - backWidth);
-  const subtitleText = subtitle ? (
-    <AppText variant="caption" tone="muted">
-      {subtitle}
-    </AppText>
-  ) : null;
+  const titleMin = Math.min(longestWord(title, titleStyle.fontSize, fontScale), width - gutter * 2 - backWidth);
 
   return (
-    <View style={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.lg, paddingHorizontal: gutter }}>
-      {/* On a coloured page the colours already fill the whole background. */}
-      {colored ? null : (
-        <LinearGradient
-          colors={[alpha(a.color, tint.border), alpha(a.second, tint.pill), alpha(colors.ground, "00")]}
-          locations={[0, 0.6, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.7, y: 1 }}
-          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-          pointerEvents="none"
-        />
-      )}
-      <View style={{ gap: spacing.md }}>
-        <View style={{ gap: spacing.xs }}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.md, rowGap: spacing.sm, minHeight: hasActions ? 36 : 44 }}>
-            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: titleMin + backWidth, flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-              {showBack ? (
-                <IconButton
-                  icon="arrow-back"
-                  label={t("mobile.ui.goBack", "Go back")}
-                  tone="glass"
-                  onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
-                />
-              ) : null}
-              <View style={{ flex: 1 }}>
-                <AppText style={typography.page} accessibilityRole="header">
-                  {title}
-                </AppText>
-                {hasActions ? null : subtitleText}
-              </View>
-            </View>
-            {hasActions ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, maxWidth: "100%" }}>
-                {right}
-                {action ? (
-                  <Pressable
-                    onPress={action.onPress}
-                    accessibilityRole="button"
-                    accessibilityLabel={action.label}
-                    hitSlop={hitSlopFor(36)}
-                    style={({ pressed }) => ({
-                      borderRadius: radius.pill,
-                      overflow: "hidden",
-                      transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
-                      // Dark: a soft glow in the page's colour and a glossy top edge.
-                      ...(scheme === "dark" ? { boxShadow: `0 8px 22px -8px ${a.color}b3, inset 0 1px 0 rgba(255,255,255,0.28)` } : null),
-                    })}
-                  >
-                    <LinearGradient
-                      colors={[a.strong, a.deep]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: 14, paddingVertical: 9 }}
-                    >
-                      {action.icon ? <Icon name={action.icon} size={16} color={colors.onHero} /> : null}
-                      <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.onHero }}>{action.label}</AppText>
-                    </LinearGradient>
-                  </Pressable>
-                ) : null}
-              </View>
+    <View style={{ paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xs, paddingHorizontal: gutter }}>
+      <View style={{ gap: spacing.lg }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.md, rowGap: spacing.sm, minHeight: 40 }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: titleMin + backWidth, flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            {showBack ? (
+              <IconButton
+                icon={close ? "close" : "chevron-left"}
+                label={close ? t("mobile.ui.close", "Close") : t("mobile.ui.goBack", "Go back")}
+                tone="glass"
+                onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
+              />
             ) : null}
+            <View style={{ flex: 1 }}>
+              {kicker ? (
+                <AppText variant="body" tone="muted" style={{ fontSize: 14, lineHeight: 18 }}>
+                  {kicker}
+                </AppText>
+              ) : null}
+              <AppText style={titleStyle} accessibilityRole="header">
+                {title}
+              </AppText>
+              {subtitle ? (
+                <AppText variant="caption" tone="muted">
+                  {subtitle}
+                </AppText>
+              ) : null}
+            </View>
           </View>
-          {hasActions ? subtitleText : null}
+          {hasActions ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, maxWidth: "100%" }}>
+              {right}
+              {action ? (
+                action.icon ? (
+                  <IconButton icon={action.icon} label={action.label} tone="glass" onPress={action.onPress} />
+                ) : (
+                  <Button title={action.label} size="sm" onPress={action.onPress} />
+                )
+              ) : null}
+            </View>
+          ) : null}
         </View>
         {children}
       </View>
@@ -174,7 +164,7 @@ export interface StickyBarProps {
 
 export function StickyBar({ status, statusTone = "muted", children }: StickyBarProps) {
   const { colors, spacing } = useTheme();
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomSpace();
   const gutter = usePageGutter();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
@@ -194,11 +184,9 @@ export function StickyBar({ status, statusTone = "muted", children }: StickyBarP
   return (
     <View
       style={{
-        backgroundColor: colors.ground,
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
         paddingTop: spacing.md,
-        paddingBottom: insets.bottom + spacing.md,
+        // Above the floating tab bar on pages that show it.
+        paddingBottom: bottom + spacing.md,
         paddingHorizontal: gutter,
         gap: spacing.sm,
       }}
@@ -225,24 +213,23 @@ export interface PageProps extends PageHeaderProps {
 }
 
 export function Page({ controls, children, refreshing, onRefresh, footer, ...header }: PageProps) {
-  const { colors, spacing } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { spacing } = useTheme();
+  const bottom = useBottomSpace();
   const gutter = usePageGutter();
   const a = useArea(header.area);
-  const colored = usePageColor();
 
   return (
     <IconTint.Provider value={a.text}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colored ? "transparent" : colors.ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "transparent" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: (footer ? 0 : insets.bottom) + spacing.xxl }}
+          contentContainerStyle={{ paddingBottom: (footer ? 0 : bottom) + spacing.xl }}
           refreshControl={
             onRefresh ? <PullRefresh refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined
           }
         >
           <PageHeader {...header}>{controls}</PageHeader>
-          <View style={{ paddingHorizontal: gutter, paddingTop: spacing.lg, gap: spacing.xl }}>{children}</View>
+          <View style={{ paddingHorizontal: gutter, paddingTop: spacing.lg, gap: spacing.lg }}>{children}</View>
         </ScrollView>
         {footer}
       </KeyboardAvoidingView>
@@ -264,8 +251,10 @@ export function PageList<T>({
   area,
   title,
   subtitle,
+  kicker,
   back,
   onBack,
+  close,
   action,
   right,
   controls,
@@ -274,27 +263,26 @@ export function PageList<T>({
   onRefresh,
   ...list
 }: PageListProps<T>) {
-  const { colors, spacing } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { spacing } = useTheme();
+  const bottom = useBottomSpace();
   const gutter = usePageGutter();
   const a = useArea(area);
-  const colored = usePageColor();
 
   return (
     <IconTint.Provider value={a.text}>
-      <View style={{ flex: 1, backgroundColor: colored ? "transparent" : colors.ground }}>
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <FlatList
           keyboardShouldPersistTaps="handled"
           {...list}
           ListHeaderComponent={
             <View style={{ marginHorizontal: -gutter, gap: spacing.lg, paddingBottom: spacing.lg }}>
-              <PageHeader area={area} title={title} subtitle={subtitle} back={back} onBack={onBack} action={action} right={right}>
+              <PageHeader area={area} title={title} subtitle={subtitle} kicker={kicker} back={back} onBack={onBack} close={close} action={action} right={right}>
                 {controls}
               </PageHeader>
               {intro ? <View style={{ paddingHorizontal: gutter, gap: spacing.lg }}>{intro}</View> : null}
             </View>
           }
-          contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.xxl, flexGrow: 1 }}
+          contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: bottom + spacing.xl, flexGrow: 1 }}
           refreshControl={
             onRefresh ? <PullRefresh refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined
           }

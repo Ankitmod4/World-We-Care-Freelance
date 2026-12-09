@@ -2,10 +2,10 @@
  * Settings → App → "Push notifications": shows the OS permission state and
  * this device's opt-in, with "Open settings" when the OS has said no.
  */
-import { ActivityIndicator, Switch, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { areas, useTheme } from "@/theme";
-import { AppText, Button, ListRow } from "@/ui";
+import { AppText, Button, ListRow, Toggle } from "@/ui";
 import { usePushStatus } from "../push";
 
 export function PushSettingRow() {
@@ -41,15 +41,10 @@ export function PushSettingRow() {
     trailing = null;
   } else {
     trailing = (
-      <Switch
+      <Toggle
         value={push.enabled}
         onValueChange={(on) => void push.setEnabled(on)}
-        accessibilityRole="switch"
         accessibilityLabel={t("mobile.notifications.pushTitle", "Push notifications")}
-        accessibilityState={{ checked: push.enabled }}
-        trackColor={{ false: colors.border, true: tint.strong }}
-        thumbColor={colors.onHero}
-        ios_backgroundColor={colors.border}
       />
     );
   }

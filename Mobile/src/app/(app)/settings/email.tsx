@@ -7,15 +7,14 @@ import { useCancelEmailChange, useChangeEmail, useSettings } from "@/features/se
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Button, Card, ErrorView, GradientButton, Icon, LoadingView, Page, TextField, toast } from "@/ui";
+import { alpha, statusColors, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Card, ErrorView, Icon, LoadingView, Page, TextField, toast } from "@/ui";
 
 export default function ChangeEmailScreen() {
   const { spacing } = useTheme();
   const statusText = useStatusColors().text;
   const t = useT();
   const schema = useMemo(() => makeEmailChangeSchema(t), [t]);
-  const a = useArea("profile");
   const settings = useSettings();
   const change = useChangeEmail();
   const cancel = useCancelEmailChange();
@@ -50,7 +49,7 @@ export default function ChangeEmailScreen() {
   };
 
   return (
-    <Page area="profile" title={t("mobile.settings.emailTitle", "Email")} subtitle={t("mobile.settings.emailSubtitle", "Where we send links and receipts.")}>
+    <Page area="profile" back title={t("mobile.settings.emailTitle", "Email")} subtitle={t("mobile.settings.emailSubtitle", "Where we send links and receipts.")}>
       {settings.isError && !s ? (
         <ErrorView error={settings.error} onRetry={() => settings.refetch()} />
       ) : !s ? (
@@ -118,7 +117,7 @@ export default function ChangeEmailScreen() {
               )}
             />
             {change.isError ? <FormError message={errorMessage(change.error)} /> : null}
-            <GradientButton title={t("mobile.settings.sendConfirmLink", "Send confirmation link")} loadingTitle={t("mobile.settings.sending", "Sending…")} loading={change.isPending} gradient={[a.strong, a.deep]} onPress={() => void submit()} />
+            <Button title={t("mobile.settings.sendConfirmLink", "Send confirmation link")} variant="primary" loading={change.isPending} onPress={() => void submit()} />
           </Card>
         </>
       )}

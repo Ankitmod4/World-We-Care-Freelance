@@ -5,7 +5,7 @@
  * optional anonymous. New entries are PENDING until a moderator approves them.
  */
 import { useCallback, useRef, useState } from "react";
-import { Switch, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { router, usePreventRemove } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImageField } from "@/features/admin";
@@ -16,18 +16,20 @@ import { useAnonymousSwitch } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, useArea, useTheme, useTintedFill } from "@/theme";
-import { Emoji, AppText, FormSection, GradientButton, Page, SegmentedControl, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { fonts, useTheme } from "@/theme";
+import { AppText, Button, Chip, GroupHeading, Icon, Page, SegmentedControl, Toggle, toast, useCardLook, useFieldLook } from "@/ui";
 import type { Feed as F } from "@/types/api-types";
 
 const BODY_MAX = 1000;
 type MediaKind = "photo" | "video";
 
 export default function NewGratitudeScreen() {
-  const { colors, spacing, radius } = useTheme();
-  const tinted = useTintedFill();
+  const { colors, spacing, gold } = useTheme();
+  const card = useCardLook();
+  const [focused, setFocused] = useState(false);
+  const [showMedia, setShowMedia] = useState(false);
+  const field = useFieldLook(focused);
   const t = useT();
-  const a = useArea("gratitude");
   const qc = useQueryClient();
   const cats = useGratitudeCategories();
 
@@ -129,63 +131,77 @@ export default function NewGratitudeScreen() {
 
   const onBusy = useCallback((b: boolean) => setVideoBusy(b), []);
   const isCommitted = useCallback(() => sharedRef.current, []);
-  const status = serverError ?? blocker ?? t("mobile.post.ready", "Ready to share");
+
+  const counter = `${t.number(body.length)} / ${t.number(BODY_MAX)}`;
 
   return (
-    <Page
-      area="gratitude"
-      title={t("mobile.gratitude.newTitle", "Share gratitude")}
-      subtitle={t("mobile.gratitude.newSubtitle", "What lifted you today? Big or small, it counts.")}
-      back
-      onBack={leave}
-      footer={
-        <StickyBar status={status} statusTone={serverError ? "danger" : blocker ? (dirty && trimmed ? "danger" : "muted") : "success"}>
-          <GradientButton title={t("mobile.gratitude.share", "Share")} icon="send" loading={create.isPending} loadingTitle={t("mobile.post.sharing", "Sharing…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
-        </StickyBar>
-      }
-    >
-      <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: tinted(a.color, "14"), borderWidth: 1, borderColor: alpha(a.color, "40") }}>
-        <Emoji size={18}>🛡️</Emoji>
-        <AppText variant="caption" style={{ flex: 1 }}>
-          {t(
-            "mobile.gratitude.reviewNotice",
-            "Every post is reviewed by a moderator before it appears on the wall. You'll see it straight away marked \"Waiting for review\", and we'll let you know when it's approved.",
-          )}
-        </AppText>
-      </View>
+    <Page area="gratitude" title={t("mobile.gratitude.newTitleShort", "New gratitude")} back close onBack={leave}>
+      <AppText display style={{ fontSize: 27, lineHeight: 33, marginTop: -spacing.xs }}>
+        {t("mobile.gratitude.question", "What made today a little better?")}
+      </AppText>
 
-      <FormSection step={1} title={t("mobile.gratitude.stepBody", "Your gratitude")} color={a.strong}>
-        <TextField
-          label={t("mobile.gratitude.bodyLabel", "What are you grateful for?")}
+      <View style={[field, { paddingHorizontal: spacing.lg - 2, paddingTop: spacing.md + 2, paddingBottom: spacing.md, gap: spacing.sm }]}>
+        <TextInput
           value={body}
           onChangeText={(v) => setBody(v.slice(0, BODY_MAX))}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           multiline
           autoFocus
           placeholder={t("mobile.gratitude.bodyPlaceholder", "Grateful for my morning walk and the friend who joined me…")}
-          hint={t("mobile.gratitude.bodyHint", "{count}/{max} · **bold** and *italic* work", { count: t.number(trimmed.length), max: t.number(BODY_MAX) })}
-          style={{ minHeight: 150, textAlignVertical: "top", paddingVertical: spacing.md }}
+          placeholderTextColor={colors.textSubtle}
+          accessibilityLabel={t("mobile.gratitude.bodyLabel", "What are you grateful for?")}
+          accessibilityHint={t("mobile.gratitude.formatHint", "**bold** and *italic* work")}
+          style={{ minHeight: 76, color: colors.text, fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 22, textAlignVertical: "top", padding: 0 }}
         />
-        {needsCategory || cats.isPending || cats.isError ? (
-          <SelectField
-            label={t("mobile.gratitude.category", "Category")}
-            value={categoryId}
-            options={categories.map((c) => ({ value: c.id, label: c.name, emoji: c.emoji }))}
-            onChange={setCategoryId}
-            placeholder={cats.isPending ? t("mobile.gratitude.loading", "Loading…") : t("mobile.gratitude.chooseCategory", "Choose a category")}
-            error={cats.isError ? t("mobile.gratitude.categoriesError", "Couldn't load the categories. Go back and try again.") : undefined}
-          />
-        ) : null}
-      </FormSection>
+        <AppText tone="muted" align="right" style={{ fontSize: 13, lineHeight: 17, fontVariant: ["tabular-nums"] }}>
+          {counter}
+        </AppText>
+      </View>
 
-      <FormSection step={2} title={t("mobile.gratitude.stepMedia", "Add a photo or video")} hint={t("mobile.gratitude.stepMediaHint", "Optional — one photo or one video.")} color={a.strong}>
+      {needsCategory || cats.isPending || cats.isError ? (
+        <View style={{ gap: spacing.sm + 2 }}>
+          <GroupHeading label={t("mobile.gratitude.pickCategory", "Pick a category")} />
+          {cats.isError ? (
+            <AppText style={{ color: colors.danger, fontSize: 13.5, lineHeight: 18 }}>{t("mobile.gratitude.categoriesError", "Couldn't load the categories. Go back and try again.")}</AppText>
+          ) : cats.isPending ? (
+            <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 18 }}>
+              {t("mobile.gratitude.loading", "Loading…")}
+            </AppText>
+          ) : (
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("mobile.gratitude.category", "Category")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              {categories.map((c) => (
+                <Chip key={c.id} label={c.name} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+              ))}
+            </View>
+          )}
+        </View>
+      ) : null}
+
+      {!showMedia ? (
+        <Pressable
+          onPress={() => setShowMedia(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.gratitude.addMediaOptional", "Add a photo or video · optional")}
+          style={({ pressed }) => [card, { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg - 2, opacity: pressed ? 0.8 : 1 }]}
+        >
+          <Icon name="add-photo-alternate" size={22} color={gold} />
+          <AppText style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "600" }}>{t("mobile.gratitude.addMedia", "Add a photo or video")}</AppText>
+          <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+            {t("mobile.gratitude.optional", "Optional")}
+          </AppText>
+        </Pressable>
+      ) : (
+      <View style={{ gap: spacing.sm + 2 }}>
+        <GroupHeading label={t("mobile.gratitude.addMediaOptional", "Add a photo or video · optional")} />
         <SegmentedControl<MediaKind>
           options={[
-            { value: "photo", emoji: "📷", label: t("mobile.gratitude.mediaPhoto", "Photo") },
-            { value: "video", emoji: "🎬", label: t("mobile.gratitude.mediaVideo", "Video") },
+            { value: "photo", label: t("mobile.gratitude.mediaPhoto", "Photo") },
+            { value: "video", label: t("mobile.gratitude.mediaVideo", "Video") },
           ]}
           value={media}
           onChange={(k) => void switchMedia(k)}
-          color={a.strong}
+          color={colors.brand}
           accessibilityLabel={t("mobile.gratitude.mediaA11y", "Attach a photo or a video")}
         />
         {media === "photo" ? (
@@ -193,34 +209,30 @@ export default function NewGratitudeScreen() {
             label={t("mobile.gratitude.photo", "Photo")}
             value={imageUrl}
             onChange={setImageUrl}
-            color={a.color}
+            color={gold}
             aspect={[4, 3]}
             hint={t("mobile.gratitude.photoHint", "JPEG, PNG, WebP or GIF up to 8 MB.")}
           />
         ) : (
-          <GratitudeVideoField key={videoKey} onChange={setVideoId} onBusyChange={onBusy} isCommitted={isCommitted} color={a.strong} textColor={a.text} />
+          <GratitudeVideoField key={videoKey} onChange={setVideoId} onBusyChange={onBusy} isCommitted={isCommitted} color={gold} textColor={gold} />
         )}
-      </FormSection>
+      </View>
+      )}
 
-      <FormSection step={3} title={t("mobile.gratitude.stepWho", "Who it's from")} color={a.strong}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
-          <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText variant="label">{t("mobile.gratitude.shareAnonymously", "Share anonymously")}</AppText>
-            <AppText variant="caption" tone="muted">
-              {anonymous ? t("mobile.gratitude.anonOn", "Shown as “Anonymous” — no name or photo.") : t("mobile.gratitude.anonOff", "Your name and photo are shown.")}
-            </AppText>
-          </View>
-          <Switch
-            value={anonymous}
-            onValueChange={setAnonymous}
-            accessibilityRole="switch"
-            accessibilityLabel={t("mobile.gratitude.shareAnonymously", "Share anonymously")}
-            trackColor={{ false: colors.border, true: a.strong }}
-            thumbColor={colors.onHero}
-            ios_backgroundColor={colors.border}
-          />
+      <View style={[card, { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md + 2, paddingHorizontal: spacing.lg - 2 }]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText style={{ fontSize: 15.5, lineHeight: 21, fontWeight: "700" }}>{t("mobile.gratitude.shareAnonymously", "Share anonymously")}</AppText>
+          <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+            {anonymous ? t("mobile.gratitude.anonOn", "Shown as “Anonymous” — no name or photo.") : t("mobile.gratitude.anonOff", "Your name and photo are shown.")}
+          </AppText>
         </View>
-      </FormSection>
+        <Toggle value={anonymous} onValueChange={setAnonymous} accessibilityLabel={t("mobile.gratitude.shareAnonymously", "Share anonymously")} />
+      </View>
+
+      <Button title={t("mobile.gratitude.addToWall", "Add to the wall")} loading={create.isPending} loadingTitle={t("mobile.post.sharing", "Sharing…")} disabled={!!blocker} onPress={submit} />
+      <AppText align="center" style={{ fontSize: 13, lineHeight: 18, marginTop: -spacing.sm, color: serverError ? colors.danger : colors.textMuted }} accessibilityLiveRegion="polite">
+        {serverError ?? (blocker && trimmed ? blocker : t("mobile.gratitude.reviewShort", "A moderator reviews every post before it appears on the wall."))}
+      </AppText>
     </Page>
   );
 }

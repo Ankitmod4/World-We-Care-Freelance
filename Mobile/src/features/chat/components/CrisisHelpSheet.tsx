@@ -7,8 +7,8 @@
 import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getT, msg, useT } from "@/lib/i18n";
-import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Button, Emoji, GradientButton, Icon, toast } from "@/ui";
+import { useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Emoji, Icon, IconTile, toast, useCardLook } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 const STEPS = [
@@ -36,10 +36,10 @@ async function open(url: string) {
 }
 
 export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: CrisisHelpSheetProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, gold, scheme } = useTheme();
+  const card = useCardLook();
   const status = useStatusColors();
   const t = useT();
-  const a = useArea("chat");
   const insets = useSafeAreaInsets();
   const inRoom = !!onRetry;
   const hotline = result?.hotline;
@@ -49,7 +49,7 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("mobile.chat.closeHelp", "Close help")} />
-      <View style={{ maxHeight: "92%", backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingBottom: insets.bottom + spacing.md }}>
+      <View style={{ maxHeight: "92%", backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: insets.bottom + spacing.md }}>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
           <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
           <View style={{ gap: spacing.xs }}>
@@ -73,15 +73,15 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
               </AppText>
             ) : (
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                <ActivityIndicator color={a.color} />
+                <ActivityIndicator color={gold} />
                 <AppText tone="muted">{t("mobile.chat.alerting", "Letting the moderators know…")}</AppText>
               </View>
             )}
           </View>
 
-          <View style={{ padding: spacing.lg, gap: spacing.md, borderRadius: radius.xl, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "12") }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-              <Icon name="support-agent" size={24} color={a.text} />
+          <View style={[card, { padding: spacing.lg, gap: spacing.md }]}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+              <IconTile icon="support-agent" size={40} />
               <AppText variant="cardTitle" style={{ flex: 1 }}>
                 {hotline?.name ?? t("mobile.chat.hotlineName", "988 Suicide & Crisis Lifeline")}
               </AppText>
@@ -89,23 +89,22 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
             <AppText>{hotline?.detail ?? t("mobile.chat.hotlineDetail", "Call or text 988 — free, confidential, 24/7.")}</AppText>
             {us || !hotline ? (
               <View style={{ gap: spacing.sm }}>
-                <GradientButton
+                <Button
                   title={t("mobile.chat.call988", "Call 988")}
                   icon="call"
-                  gradient={[a.strong, a.deep]}
                   onPress={() => void open("tel:988")}
                   accessibilityLabel={t("mobile.chat.call988A11y", "Call 988, the Suicide and Crisis Lifeline")}
                 />
-                <Button title={t("mobile.chat.text988", "Text 988")} icon="sms" variant="secondary" color={a.color} onPress={() => void open("sms:988")} accessibilityLabel={t("mobile.chat.text988", "Text 988")} />
+                <Button title={t("mobile.chat.text988", "Text 988")} icon="sms" variant="secondary" onPress={() => void open("sms:988")} accessibilityLabel={t("mobile.chat.text988", "Text 988")} />
               </View>
             ) : null}
             <AppText variant="caption" tone="muted">
               {t("mobile.chat.outsideUs", "Outside the US? Call your local emergency number, or find a free helpline in your country at findahelpline.com.")}
             </AppText>
-            <Button title={t("mobile.chat.findHelpline", "Find a helpline")} icon="public" variant="ghost" size="sm" color={a.text} onPress={() => void open("https://findahelpline.com")} />
+            <Button title={t("mobile.chat.findHelpline", "Find a helpline")} icon="public" variant="ghost" size="sm" onPress={() => void open("https://findahelpline.com")} />
           </View>
 
-          <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(status.fill.danger, "14") }}>
+          <View style={{ flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: scheme === "dark" ? "rgba(255,122,144,0.3)" : "#f5c2cf", backgroundColor: colors.dangerSoft }}>
             <Icon name="emergency" size={20} color={status.text.danger} />
             <AppText variant="label" style={{ flex: 1, color: colors.text }}>
               {hotline?.emergency ?? t("mobile.chat.emergencyNote", "If you're in immediate danger, call your local emergency number.")}
@@ -113,21 +112,21 @@ export function CrisisHelpSheet({ visible, result, error, onRetry, onClose }: Cr
           </View>
 
           <View style={{ gap: spacing.sm }}>
-            <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
+            <AppText variant="micro" style={{ color: gold, textTransform: "uppercase" }}>
               {t("mobile.chat.rightNowGently", "Right now, gently")}
             </AppText>
             {(inRoom ? STEPS : STEPS.slice(0, -1)).map((s) => (
               <View key={s.emoji} style={{ flexDirection: "row", gap: spacing.md, alignItems: "flex-start" }}>
-                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: alpha(a.color, "1F"), alignItems: "center", justifyContent: "center" }}>
-                  <Emoji size={18}>{s.emoji}</Emoji>
+                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: scheme === "dark" ? "#2f2a55" : "#ece6fd", alignItems: "center", justifyContent: "center" }}>
+                  <Emoji size={18} color={gold}>{s.emoji}</Emoji>
                 </View>
                 <AppText style={{ flex: 1, paddingTop: spacing.xs }}>{t.msg(s.text)}</AppText>
               </View>
             ))}
           </View>
 
-          {error && onRetry ? <Button title={t("mobile.chat.tryAlertingAgain", "Try alerting again")} variant="secondary" color={a.color} onPress={onRetry} /> : null}
-          <Button title={inRoom ? t("mobile.chat.stayingInRoom", "I'm staying in the room") : t("mobile.chat.close", "Close")} variant="ghost" color={a.text} onPress={onClose} />
+          {error && onRetry ? <Button title={t("mobile.chat.tryAlertingAgain", "Try alerting again")} variant="secondary" onPress={onRetry} /> : null}
+          <Button title={inRoom ? t("mobile.chat.stayingInRoom", "I'm staying in the room") : t("mobile.chat.close", "Close")} variant="ghost" onPress={onClose} />
         </ScrollView>
       </View>
     </Modal>

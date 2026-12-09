@@ -6,12 +6,12 @@ import { useDebounced } from "@/features/search";
 import { useSettings } from "@/features/settings";
 import { followReasonText, PersonRow, useFollowSuggestions, useMembers } from "@/features/social";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { Card, Chip, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SearchField, SectionHeader } from "@/ui";
+import { useTheme } from "@/theme";
+import { Card, Chip, EmptyState, ErrorView, LoadingMore, PageList, SearchField, SectionHeader, SkeletonRow } from "@/ui";
 
 export default function MembersScreen() {
-  const { colors, spacing } = useTheme();
-  const a = useArea("social");
+  const { colors, spacing, scheme } = useTheme();
+  const hairline = scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border;
   const t = useT();
   const [q, setQ] = useState("");
   // "" = everyone; otherwise a country id (GET /api/user/members?country=).
@@ -39,14 +39,11 @@ export default function MembersScreen() {
         <View style={{ gap: spacing.sm }}>
           <SearchField value={q} onChangeText={setQ} label={t("mobile.social.searchMembers", "Search members")} placeholder={t("mobile.social.searchByName", "Search by name")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            <Chip label={t("mobile.social.everyone", "Everyone")} color={a.color} activeColor={a.strong} textColor={a.text} active={!country} onPress={() => setCountry("")} />
+            <Chip label={t("mobile.social.everyone", "Everyone")} active={!country} onPress={() => setCountry("")} />
             {myCountry ? (
               <Chip
                 label={countryLabel(myCountry, t.locale)}
                 emoji={myCountry.emojiFlag ?? "📍"}
-                color={a.color}
-                activeColor={a.strong}
-                textColor={a.text}
                 active={nearMe}
                 onPress={() => setCountry(myCountry.id)}
               />
@@ -58,9 +55,6 @@ export default function MembersScreen() {
                 <Chip
                   label={chosenCountry && !nearMe ? countryLabel(chosenCountry, t.locale) : t("mobile.social.otherCountry", "Other country…")}
                   emoji={chosenCountry && !nearMe ? (chosenCountry.emojiFlag ?? "📍") : "🌍"}
-                  color={a.color}
-                  activeColor={a.strong}
-                  textColor={a.text}
                   active={!!country && !nearMe}
                   onPress={open}
                 />
@@ -72,15 +66,17 @@ export default function MembersScreen() {
       intro={
         !filtered && people.length ? (
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader emoji="✨" title={t("mobile.social.whoToFollow", "Who to follow")} />
-            <Card color={a.color} tinted>
+            <SectionHeader title={t("mobile.social.whoToFollow", "Who to follow")} />
+            <Card padding={spacing.lg} style={{ paddingVertical: spacing.xs, gap: 0 }}>
               {people.map((p, i) => (
-                <View key={p.id} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.borderSoft } : undefined}>
+                <View key={p.id} style={i > 0 ? { borderTopWidth: 1, borderTopColor: hairline } : undefined}>
                   <PersonRow id={p.id} name={p.displayName} avatarUrl={p.avatarUrl} subtitle={followReasonText(p.reason, t)} following={false} />
                 </View>
               ))}
             </Card>
-            <SectionHeader emoji="🌍" title={t("mobile.social.everyoneHeading", "Everyone")} />
+            <View style={{ paddingTop: spacing.sm }}>
+              <SectionHeader title={t("mobile.social.everyoneHeading", "Everyone")} />
+            </View>
           </View>
         ) : null
       }
@@ -96,10 +92,14 @@ export default function MembersScreen() {
           following={item.isFollowing}
         />
       )}
-      ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.borderSoft }} />}
+      ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: hairline }} />}
       ListEmptyComponent={
         members.isPending ? (
-          <LoadingView />
+          <View style={{ gap: spacing.md }}>
+            <SkeletonRow />
+            <SkeletonRow />
+            <SkeletonRow />
+          </View>
         ) : members.isError ? (
           <ErrorView error={members.error} onRetry={() => members.refetch()} />
         ) : (
@@ -107,7 +107,6 @@ export default function MembersScreen() {
             emoji="🔍"
             title={q.trim() ? t("mobile.social.nobodyCalled", "Nobody called “{query}”", { query: q.trim() }) : t("mobile.social.noMembers", "No members here yet")}
             message={filtered ? t("mobile.social.noMembersFiltered", "Try another name or look everywhere.") : t("mobile.social.noMembersMessage", "Check back soon — the community is growing.")}
-            color={a.color}
             actionLabel={filtered ? t("mobile.social.clearFilters", "Clear filters") : undefined}
             onAction={
               filtered

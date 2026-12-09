@@ -7,6 +7,7 @@ import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 import { Icon } from "./Icon";
 import { SearchField } from "./SearchField";
+import { useFieldLook } from "./TextField";
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -48,13 +49,14 @@ export function SelectField<T extends string>({
   disabled,
   trigger,
 }: SelectFieldProps<T>) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gold } = useTheme();
   const t = useT();
   const placeholder = placeholderProp ?? t("mobile.ui.choose", "Choose…");
   const clearLabel = clearLabelProp ?? t("mobile.ui.none", "None");
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  const field = useFieldLook(open, !!error);
   const [q, setQ] = useState("");
   const selected = options.find((o) => o.value === value);
   const wide = width >= 640;
@@ -75,9 +77,6 @@ export function SelectField<T extends string>({
         trigger(() => setOpen(true))
       ) : (
         <>
-          <AppText variant="fieldLabel" tone="muted">
-            {label}
-          </AppText>
           <Pressable
             disabled={disabled}
             onPress={() => setOpen(true)}
@@ -86,31 +85,34 @@ export function SelectField<T extends string>({
             accessibilityHint={error ?? hint}
             accessibilityState={{ disabled: !!disabled, expanded: open }}
             style={{
-              minHeight: 52,
               flexDirection: "row",
               alignItems: "center",
-              gap: spacing.sm,
-              paddingHorizontal: spacing.md,
+              gap: spacing.md,
+              minHeight: 56,
+              paddingHorizontal: spacing.lg,
               paddingVertical: spacing.sm,
-              borderWidth: 1.5,
-              borderRadius: radius.lg,
-              borderColor: error ? colors.danger : colors.border,
-              backgroundColor: colors.surfaceMuted,
+              ...field,
               opacity: disabled ? 0.55 : 1,
             }}
           >
             {selected?.emoji ? <Emoji size="md">{selected.emoji}</Emoji> : null}
-            <AppText style={{ flex: 1 }} tone={selected ? "default" : "subtle"}>
-              {selected?.label ?? placeholder}
-            </AppText>
-            <Icon name="expand-more" size={22} />
+            {/* The label sits inside the box, above the value, like TextField. */}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="fieldLabel" tone="muted" numberOfLines={1} style={{ letterSpacing: 0.3 }}>
+                {label}
+              </AppText>
+              <AppText style={{ fontSize: 16, lineHeight: 22, fontWeight: selected ? "600" : "400" }} tone={selected ? "default" : "subtle"}>
+                {selected?.label ?? placeholder}
+              </AppText>
+            </View>
+            <Icon name="expand-more" size={20} color={colors.textMuted} />
           </Pressable>
           {error ? (
-            <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite">
+            <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite" style={{ paddingHorizontal: spacing.md }}>
               {error}
             </AppText>
           ) : hint ? (
-            <AppText variant="caption" tone="muted">
+            <AppText variant="caption" tone="muted" style={{ paddingHorizontal: spacing.md }}>
               {hint}
             </AppText>
           ) : null}
@@ -192,7 +194,7 @@ export function SelectField<T extends string>({
                         </AppText>
                       ) : null}
                     </View>
-                    {active ? <Icon name="check" size={20} color={colors.brand} /> : null}
+                    {active ? <Icon name="check" size={20} color={gold} /> : null}
                   </Pressable>
                 );
               }}

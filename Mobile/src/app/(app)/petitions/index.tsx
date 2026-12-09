@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { CategoryFilter, usePetitionCategories, usePetitions } from "@/features/content";
+import { usePetitionCategories, usePetitions } from "@/features/content";
 import { CountryFilter } from "@/features/content/components/CountryFilter";
 import { PetitionCard } from "@/features/content/components/PetitionCard";
+import { ChipRow } from "@/features/money/components/CauseKit";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, GroupHeading, IconButton, LoadingMore, LoadingView, PageList, SegmentedControl } from "@/ui";
+import { useTheme } from "@/theme";
+import { Chip, EmptyState, ErrorView, GroupHeading, LoadingMore, PageList, SkeletonCard } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
 type Scope = "open" | "all";
@@ -16,7 +17,6 @@ type Row = { kind: "heading"; key: string; label: string; count: number } | { ki
 export default function PetitionsScreen() {
   const { spacing } = useTheme();
   const t = useT();
-  const a = useArea("petitions");
   const [scope, setScope] = useState<Scope>("open");
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
@@ -25,7 +25,7 @@ export default function PetitionsScreen() {
   const cats = usePetitionCategories(countryId);
   const list = usePetitions({ category, open: scope === "open", countryId });
 
-  // "All" splits what has loaded into an Open and a Closed section (like the website).
+  // "Closed too" splits what has loaded into an Open and a Closed section (like the website).
   const rows = useMemo<Row[]>(() => {
     const card = (p: C.PetitionCard): Row => ({ kind: "petition", key: p.id, petition: p });
     if (scope === "open") return list.petitions.map(card);
@@ -39,34 +39,28 @@ export default function PetitionsScreen() {
 
   // Hide empty categories while showing open petitions (Design.md §6); keep the selected one visible.
   const options = useMemo(
-    () =>
-      (cats.data ?? [])
-        .filter((c) => scope === "all" || c.openCount > 0 || c.slug === category)
-        .map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: scope === "open" ? c.openCount : undefined })),
+    () => (cats.data ?? []).filter((c) => scope === "all" || c.openCount > 0 || c.slug === category),
     [cats.data, scope, category],
   );
-  const openTotal = (cats.data ?? []).reduce((n, c) => n + c.openCount, 0);
   const catName = cats.data?.find((c) => c.slug === category)?.name;
 
   const controls = (
-    <View style={{ gap: spacing.md }}>
-      <SegmentedControl<Scope>
-        options={[
-          { value: "open", label: t("mobile.petitions.statusOpen", "Open"), count: cats.data ? openTotal : undefined },
-          { value: "all", label: t("mobile.petitions.scopeAll", "All") },
-        ]}
-        value={scope}
-        onChange={setScope}
-        color={a.strong}
-        accessibilityLabel={t("mobile.petitions.scopeA11y", "Which petitions to show")}
-      />
+    <ChipRow accessibilityLabel={t("mobile.petitions.filtersA11y", "Filter petitions")}>
+      <Chip label={t("mobile.petitions.scopeAll", "All")} active={!category} onPress={() => setCategory("")} />
+      <Chip label={t("mobile.petitions.mine", "Mine")} onPress={() => router.push("/petitions/mine")} />
+      {options.map((c) => (
+        <Chip key={c.slug} label={c.name} active={category === c.slug} onPress={() => setCategory(category === c.slug ? "" : c.slug)} />
+      ))}
       <CountryFilter value={countryId} onChange={setCountryId} />
-      <CategoryFilter options={options} value={category} onChange={setCategory} />
-    </View>
+      <Chip label={t("mobile.petitions.closedToo", "Closed too")} highlight active={scope === "all"} onPress={() => setScope(scope === "all" ? "open" : "all")} />
+    </ChipRow>
   );
 
   const empty = list.isPending ? (
-    <LoadingView />
+    <View style={{ gap: spacing.md }}>
+      <SkeletonCard />
+      <SkeletonCard />
+    </View>
   ) : list.isError ? (
     <ErrorView error={list.error} onRetry={() => void list.refetch()} />
   ) : category || countryId ? (
@@ -74,7 +68,6 @@ export default function PetitionsScreen() {
       emoji="🔍"
       title={catName ? t("mobile.petitions.emptyCategory", "Nothing in {name} yet", { name: catName }) : category ? t("mobile.petitions.emptyThisCategory", "Nothing in this category yet") : t("mobile.petitions.emptyCountry", "Nothing in this country yet")}
       message={scope === "open" ? t("mobile.petitions.emptyCategoryOpen", "No open petitions here right now.") : t("mobile.petitions.emptyCategoryAll", "No petitions here yet.")}
-      color={a.color}
       actionLabel={t("mobile.petitions.clearFilters", "Clear filters")}
       onAction={() => {
         setCategory("");
@@ -86,7 +79,6 @@ export default function PetitionsScreen() {
       emoji="📜"
       title={scope === "open" ? t("mobile.petitions.emptyOpenTitle", "No open petitions right now") : t("mobile.petitions.emptyAllTitle", "No petitions yet")}
       message={t("mobile.petitions.emptyMessage", "Something you want changed? Start the first one and gather support.")}
-      color={a.color}
       actionLabel={t("mobile.petitions.startPetition", "Start a petition")}
       onAction={() => router.push("/petitions/new")}
     />
@@ -96,16 +88,14 @@ export default function PetitionsScreen() {
     <PageList
       area="petitions"
       title={t("mobile.petitions.title", "Petitions")}
-      subtitle={t("mobile.petitions.subtitle", "Ask for change together — every signature counts.")}
-      action={{ label: t("mobile.petitions.start", "Start"), icon: "add", onPress: () => router.push("/petitions/new") }}
-      right={<IconButton icon="person-outline" label={t("mobile.petitions.myPetitions", "My petitions")} tone="glass" onPress={() => router.push("/petitions/mine")} />}
+      action={{ label: t("mobile.petitions.startPetition", "Start a petition"), icon: "add", onPress: () => router.push("/petitions/new") }}
       controls={controls}
       data={rows}
       keyExtractor={(r) => r.key}
       renderItem={({ item }) =>
         item.kind === "heading" ? (
-          <View style={{ paddingTop: spacing.sm }}>
-            <GroupHeading label={item.label} count={item.count} color={a.text} />
+          <View style={{ paddingTop: spacing.xs }}>
+            <GroupHeading label={item.label} count={item.count} />
           </View>
         ) : (
           <PetitionCard petition={item.petition} onPress={() => router.push(`/petitions/${item.petition.slug}`)} />

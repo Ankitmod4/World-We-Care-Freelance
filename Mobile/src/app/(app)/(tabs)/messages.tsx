@@ -1,29 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { router, Tabs, useFocusEffect } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/features/auth";
-import { ChatRoomsCard, ConversationRow, dmKeys, useDmConversations, useDmUnreadCounts } from "@/features/messages";
+import { RoomCard, useChatRooms } from "@/features/chat";
+import { ConversationRow, dmKeys, MessagesEmpty, RowDivider, useDmConversations, useDmUnreadCounts } from "@/features/messages";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, LoadingView, PageList, SegmentedControl } from "@/ui";
+import { Button, EmptyState, ErrorView, PageList, SegmentedControl, SkeletonRow } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
 
-type Box = ML.DmBox;
+type Box = "primary" | "rooms" | "requests";
+type Row = { kind: "dm"; key: string; c: ML.DmConversationSummary } | { kind: "room"; key: string; room: ML.ChatRoomSummary };
 
-/** Inbox: Chats | Requests, conversation rows, new-message action, chat rooms shortcut. */
+/** Inbox: Chats (1:1 + your rooms) | Rooms | Requests, divided rows, "+" for a new message. */
 export default function MessagesScreen() {
-  const { spacing } = useTheme();
   const t = useT();
-  const a = useArea("messages");
   const qc = useQueryClient();
   const meId = useSession((s) => s.user?.id);
   const [box, setBox] = useState<Box>("primary");
 
   const primary = useDmConversations("primary");
   const requests = useDmConversations("requests");
+  const rooms = useChatRooms();
   const unread = useDmUnreadCounts();
-  const list = box === "primary" ? primary : requests;
 
   // Lists are not polled (each row costs a count query); refresh them when you come back…
   useFocusEffect(
@@ -40,66 +39,89 @@ export default function MessagesScreen() {
     lastBadge.current = badgeKey;
   }, [badgeKey, qc]);
 
+  const myRooms = useMemo(() => (rooms.data ?? []).filter((r) => r.isMember), [rooms.data]);
   const requestCount = requests.data?.length ?? unread.data?.requests ?? 0;
   const chatUnread = unread.data?.inbox ?? 0;
+  const roomUnread = myRooms.reduce((s, r) => s + (r.unread > 0 ? 1 : 0), 0);
+
+  const rows = useMemo<Row[]>(() => {
+    const dms = (box === "requests" ? requests.data : primary.data) ?? [];
+    const dmRows: Row[] = dms.map((c) => ({ kind: "dm", key: c.id, c }));
+    const roomRows: Row[] = myRooms.map((room) => ({ kind: "room", key: `room-${room.id}`, room }));
+    if (box === "requests") return dmRows;
+    if (box === "rooms") return roomRows;
+    return [...dmRows, ...roomRows];
+  }, [box, primary.data, requests.data, myRooms]);
+
+  const list = box === "requests" ? requests : box === "rooms" ? rooms : primary;
+  const pending = list.isPending || (box === "primary" && rooms.isPending);
 
   const openThread = useCallback((c: ML.DmConversationSummary) => {
     router.push({ pathname: "/messages/[userId]", params: { userId: c.otherId, name: c.otherName } });
   }, []);
 
-  const subtitle =
-    chatUnread > 0
-      ? t.plural("mobile.messages.inboxUnread", chatUnread, { one: "{count} chat with new messages", other: "{count} chats with new messages" })
-      : requestCount > 0
-        ? t.plural("mobile.messages.requestsWaiting", requestCount, { one: "{count} message request waiting", other: "{count} message requests waiting" })
-        : t("mobile.messages.inboxSubtitle", "Private 1:1 conversations");
-
   return (
     <>
       <Tabs.Screen options={{ headerShown: false }} />
-      <PageList
+      <PageList<Row>
         area="messages"
         title={t("mobile.messages.title", "Messages")}
-        subtitle={subtitle}
         back={false}
-        action={{ label: t("mobile.messages.new", "New"), icon: "edit", onPress: () => router.push("/messages/new") }}
+        action={{ label: t("mobile.messages.newMessage", "New message"), icon: "add", onPress: () => router.push("/messages/new") }}
         controls={
           <SegmentedControl<Box>
             accessibilityLabel={t("mobile.messages.boxesA11y", "Message boxes")}
-            color={a.strong}
+            color=""
             value={box}
             onChange={setBox}
             options={[
               { value: "primary", label: t("mobile.messages.boxChats", "Chats"), count: chatUnread > 0 ? chatUnread : undefined },
+              { value: "rooms", label: t("mobile.messages.boxRooms", "Rooms"), count: roomUnread > 0 ? roomUnread : undefined },
               { value: "requests", label: t("mobile.messages.boxRequests", "Requests"), count: requestCount > 0 ? requestCount : undefined },
             ]}
           />
         }
-        intro={<ChatRoomsCard />}
-        data={list.data ?? []}
-        keyExtractor={(c) => c.id}
-        renderItem={({ item }) => <ConversationRow conversation={item} meId={meId} onPress={openThread} />}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+        data={pending ? [] : rows}
+        keyExtractor={(r) => r.key}
+        renderItem={({ item }) =>
+          item.kind === "dm" ? (
+            <ConversationRow conversation={item.c} meId={meId} onPress={openThread} />
+          ) : (
+            <RoomCard room={item.room} showDot={false} onPress={() => router.push({ pathname: "/chatrooms/[slug]", params: { slug: item.room.slug } })} />
+          )
+        }
+        ItemSeparatorComponent={RowDivider}
+        ListFooterComponent={
+          box === "rooms" && !pending && rows.length > 0 ? (
+            <View style={{ paddingTop: 16 }}>
+              <Button title={t("mobile.messages.browseRooms", "Browse chat rooms")} variant="secondary" onPress={() => router.push("/chatrooms")} />
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
-          list.isPending ? (
-            <LoadingView />
+          pending ? (
+            <View style={{ gap: 8 }}>
+              <SkeletonRow />
+              <SkeletonRow />
+              <SkeletonRow />
+            </View>
           ) : list.isError ? (
             <ErrorView error={list.error} onRetry={() => void list.refetch()} />
           ) : box === "primary" ? (
+            <MessagesEmpty onStart={() => router.push("/messages/new")} onBrowse={() => router.push("/chatrooms")} />
+          ) : box === "rooms" ? (
             <EmptyState
-              emoji="💌"
-              title={t("mobile.messages.emptyTitle", "No messages yet")}
-              message={t("mobile.messages.emptyMessage", "Say hi to someone from the community — a kind word goes a long way.")}
-              color={a.color}
-              actionLabel={t("mobile.messages.emptyAction", "Start a conversation")}
-              onAction={() => router.push("/messages/new")}
+              emoji="👥"
+              title={t("mobile.messages.roomsEmptyTitle", "No rooms yet")}
+              message={t("mobile.messages.roomsEmptyMessage", "Join a room to talk it through with people who get it.")}
+              actionLabel={t("mobile.messages.browseRooms", "Browse chat rooms")}
+              onAction={() => router.push("/chatrooms")}
             />
           ) : (
             <EmptyState
               emoji="📭"
               title={t("mobile.messages.requestsEmptyTitle", "No message requests")}
               message={t("mobile.messages.requestsEmptyMessage", "When someone you don't follow writes to you, it waits here until you accept.")}
-              color={a.color}
             />
           )
         }
@@ -107,6 +129,7 @@ export default function MessagesScreen() {
         onRefresh={() => {
           void list.refetch();
           void unread.refetch();
+          if (box === "primary") void rooms.refetch();
         }}
       />
     </>

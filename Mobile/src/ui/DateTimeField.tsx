@@ -8,6 +8,7 @@ import { IconButton } from "./Bits";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { SegmentedControl } from "./SegmentedControl";
+import { useFieldLook } from "./TextField";
 import { dayKey, daysInMonth, fromWall, isValidTimeZone, toWall, wallKey, type WallTime } from "./date-wall";
 
 export type DateTimeMode = "date" | "time" | "datetime";
@@ -152,6 +153,7 @@ export function DateTimeField({
 
   /* ── Sheet state ── */
   const [open, setOpen] = useState(false);
+  const field = useFieldLook(open, !!error);
   const [draft, setDraft] = useState<WallTime>(() => toWall(new Date(), zone));
   const [view, setView] = useState({ y: draft.y, mo: draft.mo });
 
@@ -234,18 +236,12 @@ export function DateTimeField({
 
   return (
     <View style={{ gap: spacing.xs + spacing.xxs }}>
-      <AppText variant="fieldLabel" tone="muted">
-        {label}
-      </AppText>
       <View
         style={{
-          minHeight: 52,
+          minHeight: 56,
           flexDirection: "row",
           alignItems: "center",
-          borderWidth: 1.5,
-          borderRadius: radius.lg,
-          borderColor: error ? colors.danger : open ? colors.brand : colors.border,
-          backgroundColor: colors.surfaceMuted,
+          ...field,
           opacity: disabled ? 0.55 : 1,
         }}
       >
@@ -256,13 +252,19 @@ export function DateTimeField({
           accessibilityLabel={`${label}: ${display ?? placeholder}`}
           accessibilityHint={error ?? hint}
           accessibilityState={{ disabled: !!disabled, expanded: open }}
-          style={{ flex: 1, minHeight: 49, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}
+          style={{ flex: 1, minHeight: 54, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}
         >
-          <Icon name={mode === "time" ? "schedule" : "event"} size={20} />
-          <AppText style={{ flex: 1 }} tone={display ? "default" : "subtle"}>
-            {display ?? placeholder}
-          </AppText>
-          {!(clearable && valid) ? <Icon name="expand-more" size={22} /> : null}
+          <Icon name={mode === "time" ? "schedule" : "event"} size={20} color={colors.textMuted} />
+          {/* The label sits inside the box, above the value, like TextField. */}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText variant="fieldLabel" tone="muted" numberOfLines={1} style={{ letterSpacing: 0.3 }}>
+              {label}
+            </AppText>
+            <AppText style={{ fontSize: 16, lineHeight: 22, fontWeight: display ? "600" : "400" }} tone={display ? "default" : "subtle"}>
+              {display ?? placeholder}
+            </AppText>
+          </View>
+          {!(clearable && valid) ? <Icon name="expand-more" size={20} color={colors.textMuted} /> : null}
         </Pressable>
         {clearable && valid && !disabled ? (
           <Pressable

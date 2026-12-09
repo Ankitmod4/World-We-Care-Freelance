@@ -1,153 +1,318 @@
 /**
- * Discover: the way into the content module (content.md) — magazine, video
- * library, events, chat rooms, town heroes, petitions and campaigns — with a
- * live preview of each.
+ * Discover: the way into everything beyond the feed. Two layouts, picked by
+ * DISCOVER_LAYOUT below:
+ *  - "sections" (now): search, the EXPLORE grid, READ, WATCH & TALK, then
+ *    what's on right now: live streams, events on now and coming up, open
+ *    petitions, running campaigns and the newest magazine articles. A section is left out when it has nothing.
+ *  - "spotlight" (the PDF design, Dec 9): search, one photo card for what's
+ *    happening (a live stream, else the next event), then the two grids.
  */
 import { memo, useState } from "react";
-import { Pressable, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { router, type Href } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { chatKeys } from "@/features/chat";
-import { compact, contentKeys, MiniCard, Rail, useArticles, useCampaigns, useLibraryThemes } from "@/features/content";
-import { ChatRoomsRail, EventsRail, HeroesRail, PetitionsRail } from "@/features/feed";
-import { heroesKeys } from "@/features/heroes";
-import { msg, useT, type Msg } from "@/lib/i18n";
-import { areas, useTheme, useTileLook, type AreaName } from "@/theme";
-import { AppText, Icon, type IconName, Page } from "@/ui";
+import { Pressable, View, useWindowDimensions } from "react-native";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import { eventWhen, useEvents } from "@/features/content";
+import { CampaignsRail, EventsRail, LiveNowRail, MagazineRail, PetitionsRail } from "@/features/feed";
+import { LivePill, useLiveBrowse } from "@/features/live";
+import { destination, EXPLORE_HREFS, MORE_HREFS, type Destination } from "@/features/menu/destinations";
+import { useNotifications } from "@/features/notifications";
+import { useT } from "@/lib/i18n";
+import { mediaUrl } from "@/lib/utils/media";
+import { alpha, useTheme } from "@/theme";
+import { AppText, ART, Emoji, fallbackArt, GroupHeading, Icon, IconButton, Page, useCardLook, useFieldLook } from "@/ui";
 
-interface Tile {
-  area: AreaName;
-  title: Msg;
-  blurb: Msg;
-  icon: IconName;
-  href: Href;
-}
+type DiscoverLayout = "sections" | "spotlight";
+/** Switch back to the PDF's spotlight card on top by setting this to "spotlight". */
+const DISCOVER_LAYOUT = "sections" as DiscoverLayout;
 
-const TILES: readonly Tile[] = [
-  { area: "gratitude", title: msg("mobile.discover.tileGratitude", "Gratitude wall"), blurb: msg("mobile.discover.tileGratitudeBlurb", "Share what lifts you"), icon: "volunteer-activism", href: "/gratitude" },
-  { area: "articles", title: msg("mobile.discover.tileArticles", "Magazine"), blurb: msg("mobile.discover.tileArticlesBlurb", "Stories & ideas"), icon: "auto-stories", href: "/articles" },
-  { area: "library", title: msg("mobile.discover.tileLibrary", "Video library"), blurb: msg("mobile.discover.tileLibraryBlurb", "Short, kind clips"), icon: "smart-display", href: "/library" },
-  { area: "events", title: msg("mobile.discover.tileEvents", "Events"), blurb: msg("mobile.discover.tileEventsBlurb", "Meet up, online or near"), icon: "event", href: "/events" },
-  { area: "live", title: msg("mobile.discover.tileLive", "Live now"), blurb: msg("mobile.discover.tileLiveBlurb", "Watch & go live"), icon: "live-tv", href: "/live" },
-  { area: "chat", title: msg("mobile.discover.tileChat", "Chat rooms"), blurb: msg("mobile.discover.tileChatBlurb", "Talk it through together"), icon: "forum", href: "/chatrooms" },
-  { area: "petitions", title: msg("mobile.discover.tilePetitions", "Petitions"), blurb: msg("mobile.discover.tilePetitionsBlurb", "Sign for change"), icon: "how-to-vote", href: "/petitions" },
-  { area: "campaigns", title: msg("mobile.discover.tileCampaigns", "Campaigns"), blurb: msg("mobile.discover.tileCampaignsBlurb", "Causes to back"), icon: "campaign", href: "/campaigns" },
-  { area: "places", title: msg("mobile.discover.tilePlaces", "Places"), blurb: msg("mobile.discover.tilePlacesBlurb", "Support near you"), icon: "place", href: "/places" },
-  { area: "heroes", title: msg("mobile.discover.tileHeroes", "Town heroes"), blurb: msg("mobile.discover.tileHeroesBlurb", "Celebrate local kindness"), icon: "emoji-people", href: "/town-heroes" },
-];
-
-const AreaTile = memo(function AreaTile({ tile }: { tile: Tile }) {
-  const { spacing, radius } = useTheme();
+/* ── EXPLORE tile: glass pill-card, gold line icon, label ── */
+const ExploreTile = memo(function ExploreTile({ d }: { d: Destination }) {
+  const { colors, spacing, gold, motion } = useTheme();
+  const card = useCardLook();
   const t = useT();
-  const a = areas[tile.area];
-  const title = t.msg(tile.title);
-  const blurb = t.msg(tile.blurb);
-  const look = useTileLook(a.color, [a.color, a.deep]);
+  const title = t.msg(d.title);
   return (
     <Pressable
-      onPress={() => router.push(tile.href)}
+      onPress={() => router.push(d.href)}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${blurb}`}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: "46%", minWidth: 150, transform: [{ scale: pressed ? 0.97 : 1 }] })}
+      accessibilityLabel={title}
+      accessibilityHint={t.msg(d.hint)}
+      style={({ pressed }) => ({
+        ...card,
+        flexGrow: 1,
+        flexBasis: "40%",
+        minWidth: 136,
+        minHeight: 48,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm + 2,
+        paddingHorizontal: spacing.md + 2,
+        paddingVertical: spacing.md,
+        borderRadius: 18,
+        transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
+      })}
     >
-      <LinearGradient colors={look.fill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexGrow: 1, borderRadius: radius.xl, padding: spacing.md, minHeight: 112, gap: spacing.xs, overflow: "hidden" }}>
-        {/* The same icon again, large and faint, as decoration. */}
-        <View style={{ position: "absolute", right: -14, top: -10, opacity: 0.12 }} pointerEvents="none">
-          <Icon name={tile.icon} size={92} color={look.icon} />
-        </View>
-        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: look.disc }}>
-          <Icon name={tile.icon} size={22} color={look.icon} />
-        </View>
-        <AppText variant="cardTitle" style={{ color: look.title }}>
-          {title}
-        </AppText>
-        <AppText variant="caption" style={{ color: look.body }}>
-          {blurb}
-        </AppText>
-      </LinearGradient>
+      {d.glyph ? (
+        <Emoji size={20} color={gold}>
+          {d.glyph}
+        </Emoji>
+      ) : (
+        <Icon name={d.icon} size={22} color={gold} />
+      )}
+      <AppText style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "700", color: colors.text }}>{title}</AppText>
     </Pressable>
   );
 });
+
+function TileGrid({ hrefs }: { hrefs: readonly string[] }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
+      {hrefs.map((h) => {
+        const d = destination(h);
+        return d ? <ExploreTile key={h} d={d} /> : null;
+      })}
+    </View>
+  );
+}
+
+/* ── The photo card: live now › next event › "Live" ── */
+interface Spotlight {
+  key: string;
+  live: boolean;
+  /** Small pill text when it isn't live ("Coming up"). */
+  kicker?: string;
+  title: string;
+  meta: string;
+  image: string | number;
+  cta: string;
+  a11y: string;
+  onPress: () => void;
+}
+
+function useSpotlight(): { spot: Spotlight; loading: boolean; refetch: () => Promise<unknown> } {
+  const t = useT();
+  const live = useLiveBrowse("");
+  const events = useEvents({ category: "", q: "", past: false, countryId: "" });
+  const streams = (live.data?.streams ?? []).filter((s) => s.status === "LIVE").sort((a, b) => b.viewerCount - a.viewerCount);
+  const top = streams[0];
+  const next = events.events[0];
+  const refetch = () => Promise.allSettled([live.refetch(), events.refetch()]);
+  const loading = live.isPending && events.isPending;
+
+  if (top) {
+    const watching = t.plural("mobile.discover.watching", top.viewerCount, { one: "{count} watching", other: "{count} watching" });
+    const meta = [watching, top.category?.name].filter(Boolean).join(" · ");
+    return {
+      loading,
+      refetch,
+      spot: {
+        key: top.id,
+        live: true,
+        title: top.title,
+        meta,
+        image: ART.circleNight,
+        cta: t("mobile.discover.join", "Join"),
+        a11y: t("mobile.discover.liveA11y", "Live now: {title}. {meta}. Join", { title: top.title, meta }),
+        onPress: () => router.push(`/live/${top.slug}`),
+      },
+    };
+  }
+  if (next) {
+    const where = next.isOnline ? t("mobile.discover.online", "Online") : (next.city ?? next.venueName ?? t("mobile.discover.inPerson", "In person"));
+    const meta = `${eventWhen(next.startsAt, next.timezone)} · ${where}`;
+    return {
+      loading,
+      refetch,
+      spot: {
+        key: next.id,
+        live: false,
+        kicker: t("mobile.discover.comingUp", "Coming up"),
+        title: next.title,
+        meta,
+        image: mediaUrl(next.coverUrl) ?? fallbackArt(next.id),
+        cta: t("mobile.discover.see", "See"),
+        a11y: t("mobile.discover.nextEventA11y", "Coming up: {title}. {meta}. Open the event", { title: next.title, meta }),
+        onPress: () => router.push(`/events/${next.slug}`),
+      },
+    };
+  }
+  return {
+    loading,
+    refetch,
+    spot: {
+      key: "live",
+      live: false,
+      kicker: t("mobile.discover.liveKicker", "Live"),
+      title: t("mobile.discover.nobodyLive", "Nobody's live right now"),
+      meta: t("mobile.discover.nobodyLiveHint", "Start a stream, or see who's on next"),
+      image: ART.circleNight,
+      cta: t("mobile.discover.open", "Open"),
+      a11y: t("mobile.discover.openLiveA11y", "Nobody's live right now. Open Live"),
+      onPress: () => router.push("/live"),
+    },
+  };
+}
+
+function SpotlightCard({ spot }: { spot: Spotlight }) {
+  const { colors, spacing, radius, gold, motion, scheme } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <Pressable
+      onPress={spot.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={spot.a11y}
+      style={({ pressed }) => ({
+        borderRadius: radius.card,
+        overflow: "hidden",
+        minHeight: 170 * Math.max(1, fontScale * 0.9),
+        justifyContent: "space-between",
+        backgroundColor: scheme === "dark" ? "#1c1838" : "#2a2546",
+        transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
+      })}
+    >
+      <Image source={spot.image} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={150} accessibilityElementsHidden />
+      <LinearGradient
+        colors={["rgba(10,8,30,0)", "rgba(10,8,30,0.35)", "rgba(10,8,30,0.88)"]}
+        locations={[0.3, 0.55, 1]}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        pointerEvents="none"
+      />
+      <View style={{ padding: spacing.md, flexDirection: "row" }}>
+        {spot.live ? (
+          <LivePill />
+        ) : spot.kicker ? (
+          <View style={{ paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: "rgba(20,16,40,0.62)" }}>
+            <AppText variant="pill" style={{ color: "#ffffff", letterSpacing: 0.8, textTransform: "uppercase" }}>
+              {spot.kicker}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.md, paddingHorizontal: spacing.md + 2, paddingBottom: spacing.md + 2, paddingTop: spacing.xl }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: "700", color: "#ffffff" }}>{spot.title}</AppText>
+          <AppText style={{ fontSize: 13.5, lineHeight: 18, color: "rgba(255,255,255,0.82)" }}>{spot.meta}</AppText>
+        </View>
+        <View
+          style={{
+            minHeight: 32,
+            paddingHorizontal: spacing.lg - 2,
+            borderRadius: radius.pill,
+            borderWidth: 1,
+            borderColor: alpha(colors.accent, "aa"),
+            backgroundColor: "rgba(60,48,30,0.55)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "500", color: scheme === "dark" ? gold : colors.accent }}>{spot.cta}</AppText>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+/** The search box: opens Search (it isn't a field itself). */
+function SearchEntry() {
+  const { colors, spacing, motion } = useTheme();
+  const look = useFieldLook(false);
+  const t = useT();
+  const placeholder = t("mobile.discover.searchPlaceholder", "Search people, posts, events, places…");
+  return (
+    <Pressable
+      onPress={() => router.push("/search")}
+      accessibilityRole="search"
+      accessibilityLabel={t("mobile.discover.searchA11y", "Search people, posts, events and places")}
+      style={({ pressed }) => ({
+        ...look,
+        borderRadius: 18,
+        minHeight: 52,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm + 2,
+        paddingHorizontal: spacing.md + 2,
+        paddingVertical: spacing.sm,
+        transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
+      })}
+    >
+      <Icon name="search" size={20} color={colors.textMuted} />
+      <AppText style={{ flex: 1, fontSize: 14.5, lineHeight: 20, color: colors.textMuted }}>{placeholder}</AppText>
+    </Pressable>
+  );
+}
+
+/** Old layout's top block: search, then the spotlight photo card. */
+function SpotlightTop() {
+  const { spacing } = useTheme();
+  const { spot } = useSpotlight();
+  return (
+    <View style={{ gap: spacing.md - 1, marginTop: -spacing.xs }}>
+      <SearchEntry />
+      <SpotlightCard key={spot.key} spot={spot} />
+    </View>
+  );
+}
+
+/** What's on now. Each rail renders nothing until it has items. */
+function NowSections() {
+  const { spacing } = useTheme();
+  const style = { marginTop: spacing.xs };
+  return (
+    <>
+      <LiveNowRail style={style} />
+      <EventsRail style={style} />
+      <PetitionsRail style={style} />
+      <CampaignsRail style={style} />
+      <MagazineRail style={style} />
+    </>
+  );
+}
 
 export default function DiscoverScreen() {
   const { spacing } = useTheme();
   const t = useT();
   const qc = useQueryClient();
-  const articles = useArticles("", "");
-  const campaigns = useCampaigns({ category: "", live: true, countryId: "" });
-  const themes = useLibraryThemes();
-  // The events / rooms / heroes / petitions rails own their queries: refresh them by key.
-  const [refreshingRails, setRefreshingRails] = useState(false);
-
-  const refreshing = refreshingRails || articles.isRefetching || campaigns.isRefetching || themes.isRefetching;
+  const notes = useNotifications();
+  const sections = DISCOVER_LAYOUT === "sections";
+  // Local flag: the queries poll in the background, which must not show the pull spinner.
+  const [refreshing, setRefreshing] = useState(false);
   const refresh = () => {
-    void articles.refetch();
-    void campaigns.refetch();
-    void themes.refetch();
-    setRefreshingRails(true);
-    void Promise.allSettled(
-      [contentKeys.events.all, contentKeys.petitions.all, chatKeys.roomsAll, heroesKeys.all].map((queryKey) => qc.refetchQueries({ queryKey, type: "active" })),
-    ).finally(() => setRefreshingRails(false));
+    setRefreshing(true);
+    // Everything this screen shows (live, petitions, campaigns, magazine, badge).
+    void qc.refetchQueries({ type: "active" }).finally(() => setRefreshing(false));
   };
 
   return (
-    <Page area="discover" title={t("mobile.discover.title", "Discover")} subtitle={t("mobile.discover.subtitle", "Stories, clips, meetups and causes from the community.")} refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
-        {TILES.map((tile) => (
-          <AreaTile key={tile.area} tile={tile} />
-        ))}
+    <Page
+      area="discover"
+      title={t("mobile.discover.title", "Discover")}
+      back={false}
+      right={<IconButton icon="notifications-none" label={t("mobile.discover.notifications", "Notifications")} tone="glass" badge={notes.unread || undefined} onPress={() => router.push("/notifications")} />}
+      refreshing={refreshing}
+      onRefresh={refresh}
+    >
+      {sections ? (
+        <View style={{ marginTop: -spacing.xs }}>
+          <SearchEntry />
+        </View>
+      ) : (
+        <SpotlightTop />
+      )}
+
+      <View style={{ gap: spacing.md }}>
+        <GroupHeading label={t("mobile.discover.explore", "Explore")} />
+        <TileGrid hrefs={EXPLORE_HREFS} />
       </View>
 
-      <EventsRail showLoading empty={t("mobile.discover.eventsEmpty", "No upcoming events yet — host the first one!")} />
+      <View style={{ gap: spacing.md, paddingTop: spacing.xs }}>
+        <GroupHeading label={t("mobile.discover.readWatchTalk", "Read, watch & talk")} />
+        <TileGrid hrefs={MORE_HREFS} />
+      </View>
 
-      <Rail title={t("mobile.discover.freshReads", "Fresh reads")} area="articles" href="/articles" loading={articles.isPending} error={articles.isError} onRetry={() => void articles.refetch()} empty={t("mobile.discover.articlesEmpty", "New articles land here soon.")}>
-        {articles.articles.slice(0, 8).map((x) => (
-          <MiniCard
-            key={x.id}
-            title={x.title}
-            meta={[x.category?.name, x.readMinutes ? t("mobile.content.minRead", "{min} min read", { min: x.readMinutes }) : null].filter(Boolean).join(" · ")}
-            uri={x.coverUrl}
-            emoji="📰"
-            area="articles"
-            onPress={() => router.push(`/articles/${x.slug}`)}
-          />
-        ))}
-      </Rail>
-
-      <Rail title={t("mobile.discover.videoThemes", "Video themes")} area="library" href="/library" loading={themes.isPending} error={themes.isError} onRetry={() => void themes.refetch()} empty={t("mobile.discover.libraryEmpty", "The library is being filled with clips.")}>
-        {(themes.data ?? []).slice(0, 8).map((th) => (
-          <MiniCard
-            key={th.id}
-            title={th.name}
-            meta={`${t.plural("mobile.library.clipsCount", th.clipCount, { one: "{count} clip", other: "{count} clips" })} · ${t.plural("mobile.library.followersCount", th.followerCount, { one: "{count} follower", other: "{count} followers" }, { count: compact(th.followerCount) })}`}
-            uri={th.coverUrl}
-            emoji={th.emoji ?? "🎬"}
-            area="library"
-            onPress={() => router.push(`/library/${th.slug}`)}
-          />
-        ))}
-      </Rail>
-
-      <ChatRoomsRail showLoading empty={t("mobile.discover.roomsEmpty", "No chat rooms open yet — check back soon.")} />
-
-      <HeroesRail showLoading empty={t("mobile.discover.heroesEmpty", "Nobody nominated yet. Know someone who quietly makes things better?")} />
-
-      <PetitionsRail showLoading empty={t("mobile.discover.petitionsEmpty", "No open petitions — start one for a cause you care about.")} />
-
-      <Rail title={t("mobile.discover.liveCampaigns", "Live campaigns")} area="campaigns" href="/campaigns" loading={campaigns.isPending} error={campaigns.isError} onRetry={() => void campaigns.refetch()} empty={t("mobile.discover.campaignsEmpty", "No live campaigns right now.")}>
-        {campaigns.campaigns.slice(0, 8).map((c) => (
-          <MiniCard
-            key={c.id}
-            title={`${c.title}`}
-            meta={[t.plural("mobile.campaigns.supportersCount", c.supporterCount, { one: "{count} supporter", other: "{count} supporters" }, { count: compact(c.supporterCount) }), c.category?.name].filter(Boolean).join(" · ")}
-            uri={c.coverUrl}
-            emoji={c.emoji ?? c.category?.emoji ?? "📣"}
-            area="campaigns"
-            onPress={() => router.push(`/campaigns/${c.slug}`)}
-          />
-        ))}
-      </Rail>
+      {sections ? <NowSections /> : null}
     </Page>
   );
 }

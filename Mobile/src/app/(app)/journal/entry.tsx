@@ -1,16 +1,16 @@
+/** Write or edit a private journal entry (p37): the day as the title, then the page itself. */
 import { useState } from "react";
-import { TextInput } from "react-native";
+import { TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { JOURNAL_MAX, useJournalEntry, useSaveJournalEntry } from "@/features/journal";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { useArea, useTheme } from "@/theme";
-import { AppText, Card, GradientButton, Page, StickyBar, toast } from "@/ui";
+import { fonts, useTheme } from "@/theme";
+import { AppText, Button, Icon, Page, StickyBar, toast } from "@/ui";
 
 export default function JournalEntryScreen() {
-  const { colors, spacing, typography } = useTheme();
-  const a = useArea("journal");
+  const { colors, spacing } = useTheme();
   const t = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const entry = useJournalEntry(id);
@@ -45,55 +45,57 @@ export default function JournalEntryScreen() {
     router.back();
   };
 
+  const day = t.date(entry?.createdAt ?? new Date(), { weekday: "long", day: "numeric", month: "long" });
+  const status =
+    trimmed.length > 0 && blocker
+      ? blocker
+      : changed
+        ? t.plural("mobile.journal.privateChars", trimmed.length, { one: "Private · {count} character, not saved yet", other: "Private · {count} characters, not saved yet" })
+        : id
+          ? t("mobile.journal.privateSavedPlain", "Private · saved")
+          : t("mobile.journal.privateOnlyYou", "Private · only you can see this");
+
   return (
     <Page
       area="journal"
-      title={id ? t("mobile.journal.editTitle", "Edit entry") : t("mobile.journal.newTitle", "New entry")}
-      subtitle={t("mobile.journal.entrySubtitle", "Private. Only you can see this.")}
+      title={day}
       back
+      close
       onBack={() => void leave()}
       footer={
-        <StickyBar
-          status={
-            blocker ??
-            (changed
-              ? t.plural("mobile.journal.readyToSave", trimmed.length, {
-                  one: "{count} character · ready to save",
-                  other: "{count} characters · ready to save",
-                })
-              : t("mobile.journal.noChanges", "No changes yet"))
-          }
-          statusTone={blocker && trimmed.length > 0 ? "danger" : changed && !blocker ? "success" : "muted"}
-        >
-          <GradientButton
+        <StickyBar>
+          <Button
             title={id ? t("mobile.journal.saveChanges", "Save changes") : t("mobile.journal.saveEntry", "Save entry")}
             loadingTitle={t("mobile.journal.saving", "Saving…")}
             loading={save.isPending}
             disabled={!!blocker || !changed}
-            gradient={[a.strong, a.deep]}
             onPress={submit}
           />
         </StickyBar>
       }
     >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: -spacing.sm }} accessibilityLiveRegion="polite">
+        <Icon name="lock-outline" size={16} color={colors.textMuted} />
+        <AppText tone="muted" style={{ flex: 1, fontSize: 13.5, lineHeight: 18, color: trimmed.length > 0 && blocker ? colors.danger : colors.textMuted }}>
+          {status}
+        </AppText>
+      </View>
       {entry?.question ? (
-        <AppText style={{ fontStyle: "italic", color: a.text, borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
+        <AppText display style={{ fontSize: 26, lineHeight: 31 }}>
           {entry.question.body}
         </AppText>
       ) : null}
-      <Card padding={spacing.lg} style={{ backgroundColor: colors.surface }}>
-        <TextInput
-          value={body}
-          onChangeText={setBody}
-          multiline
-          autoFocus={!id}
-          maxLength={JOURNAL_MAX}
-          placeholder={t("mobile.journal.entryPlaceholder", "What's on your mind today?")}
-          placeholderTextColor={colors.textSubtle}
-          accessibilityLabel={t("mobile.journal.entryA11y", "Journal entry")}
-          style={[typography.lede, { minHeight: 260, fontStyle: "normal", color: colors.text, textAlignVertical: "top" }]}
-        />
-      </Card>
+      <TextInput
+        value={body}
+        onChangeText={setBody}
+        multiline
+        autoFocus={!id}
+        maxLength={JOURNAL_MAX}
+        placeholder={t("mobile.journal.entryPlaceholder", "What's on your mind today?")}
+        placeholderTextColor={colors.textSubtle}
+        accessibilityLabel={t("mobile.journal.entryA11y", "Journal entry")}
+        style={{ minHeight: 320, color: colors.text, fontFamily: fonts.regular, fontSize: 16, lineHeight: 26, textAlignVertical: "top", padding: 0 }}
+      />
     </Page>
   );
 }

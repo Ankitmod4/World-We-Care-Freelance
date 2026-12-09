@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionSheet, type SheetAction } from "@/features/feed/components/ActionSheet";
@@ -16,7 +15,7 @@ import {
   dayLabel,
   MessageBubble,
   PendingRequestNotice,
-  RequestBanner,
+  RequestView,
   ThreadOpeners,
   TypingBubble,
   useAcceptDm,
@@ -25,11 +24,13 @@ import {
   useDmThread,
   type PendingDm,
 } from "@/features/messages";
+import { useConfirmBlock } from "@/features/social";
 import { isApiError } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, useArea, usePageColor, usePageGround, useTheme } from "@/theme";
-import { AppText, Avatar, EmptyState, ErrorView, IconButton, LoadingMore, LoadingView, toast, usePageGutter } from "@/ui";
+import { timeAgo } from "@/lib/utils/time-ago";
+import { hitSlopFor, useTheme } from "@/theme";
+import { AppText, Avatar, EmptyState, ErrorView, Icon, IconButton, LoadingMore, SkeletonRow, toast, usePageGutter } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
 
 /** Consecutive bubbles from one sender within this window are visually joined. */
@@ -84,11 +85,12 @@ function buildRows(messages: ML.DmMessage[], pending: PendingDm[], otherLastRead
   return rows.reverse();
 }
 
+/** Someone counts as "Active now" when they wrote or read within this window. */
+const ACTIVE_MS = 5 * 60_000;
+
 export default function DmThreadScreen() {
   const { spacing } = useTheme();
-  const ground = usePageGround();
   const t = useT();
-  const a = useArea("messages");
   const { userId = "", name: nameParam } = useLocalSearchParams<{ userId: string; name?: string }>();
   const dm = useDmThread(userId);
   const accept = useAcceptDm(userId);
@@ -97,6 +99,8 @@ export default function DmThreadScreen() {
   const [text, setText] = useState("");
   const [menuFor, setMenuFor] = useState<ML.DmMessage | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
+  const [threadMenu, setThreadMenu] = useState(false);
+  const { confirmBlock } = useConfirmBlock();
 
   const thread = dm.thread;
   const other = thread?.other;
@@ -105,6 +109,12 @@ export default function DmThreadScreen() {
 
   const rows = useMemo(() => buildRows(dm.messages, dm.pending, thread?.otherLastReadAt ?? null, t), [dm.messages, dm.pending, thread?.otherLastReadAt, t]);
   const theyReplied = dm.messages.some((m) => !m.isOwn);
+  // Last sign of life we know of: their newest message or when they last read the chat.
+  const lastSeen = useMemo(() => {
+    let at = thread?.otherLastReadAt ?? null;
+    for (const m of dm.messages) if (!m.isOwn && (!at || m.createdAt > at)) at = m.createdAt;
+    return at;
+  }, [dm.messages, thread?.otherLastReadAt]);
 
   const onChangeText = useCallback(
     (v: string) => {
@@ -135,6 +145,16 @@ export default function DmThreadScreen() {
     decline.mutate({ conversationId });
     if (router.canGoBack()) router.back();
     else router.replace("/messages");
+  };
+
+  const leaveThread = () => (router.canGoBack() ? router.back() : router.replace("/messages"));
+
+  const onBlock = async () => {
+    const ok = await confirmBlock(userId, name);
+    if (!ok) return;
+    // A request from someone you block also leaves your requests.
+    if (thread?.isRequest && dm.conversationId) decline.mutate({ conversationId: dm.conversationId });
+    leaveThread();
   };
 
   const onDelete = async (m: ML.DmMessage) => {
@@ -205,7 +225,12 @@ export default function DmThreadScreen() {
   const gutter = usePageGutter();
   let body: ReactNode;
   if (dm.query.isPending) {
-    body = <LoadingView />;
+    body = (
+      <View style={{ paddingHorizontal: gutter, paddingTop: spacing.lg, gap: spacing.sm }}>
+        <SkeletonRow />
+        <SkeletonRow />
+      </View>
+    );
   } else if (!thread) {
     body = (
       <View style={{ flex: 1, paddingHorizontal: gutter, justifyContent: "center" }}>
@@ -214,7 +239,6 @@ export default function DmThreadScreen() {
             emoji="🔍"
             title={t("mobile.messages.notFoundTitle", "This member isn't available")}
             message={t("mobile.messages.notFoundMessage", "The account may have been closed, or the link is wrong.")}
-            color={a.color}
             actionLabel={t("mobile.messages.goBack", "Go back")}
             onAction={() => router.back()} />
         ) : (
@@ -226,7 +250,7 @@ export default function DmThreadScreen() {
     body = (
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: gutter }} keyboardShouldPersistTaps="handled">
         {thread.blocked ? (
-          <EmptyState emoji="🚫" title={t("mobile.messages.blockedEmptyTitle", "No messages")} message={t("mobile.messages.blockedEmptyMessage", "You can't message this member.")} color={a.color} />
+          <EmptyState emoji="🚫" title={t("mobile.messages.blockedEmptyTitle", "No messages")} message={t("mobile.messages.blockedEmptyMessage", "You can't message this member.")} />
         ) : (
           <ThreadOpeners name={name.split(" ")[0] ?? name} onPick={setText} />
         )}
@@ -257,70 +281,115 @@ export default function DmThreadScreen() {
     );
   }
 
-  return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ThreadHeader userId={userId} name={name} avatar={other?.avatar ?? null} typing={dm.otherTyping} />
-      {thread?.isRequest && dm.conversationId ? (
-        <RequestBanner
-          name={name}
-          busy={accept.isPending || decline.isPending}
-          onAccept={() => {
-            if (dm.conversationId) accept.mutate({ conversationId: dm.conversationId });
-          }}
-          onDecline={() => void onDecline()}
-        />
-      ) : null}
-      {thread && !thread.blocked && !thread.isRequest && !theyReplied && (dm.messages.length > 0 || dm.pending.length > 0) ? <PendingRequestNotice name={name} /> : null}
-      <View style={{ flex: 1 }}>{body}</View>
-      {thread ? thread.blocked ? <BlockedNotice /> : <Composer value={text} onChangeText={onChangeText} onSend={onSend} otherName={name.split(" ")[0] ?? name} /> : null}
+  const threadActions: SheetAction[] = [
+    { label: t("mobile.messages.viewProfile", "View profile"), icon: "person-outline", onPress: () => router.push(`/u/${userId}`) },
+    ...(thread && !thread.blocked ? [{ label: t("mobile.messages.blockName", "Block {name}", { name }), icon: "block" as const, destructive: true, onPress: () => void onBlock() }] : []),
+  ];
+
+  const sheets = (
+    <>
       <ActionSheet visible={!!menuFor} title={t("mobile.messages.sheetTitle", "Message")} actions={menuActions} onClose={() => setMenuFor(null)} />
+      <ActionSheet visible={threadMenu} title={name} actions={threadActions} onClose={() => setThreadMenu(false)} />
       <ReportSheet
         visible={!!reportId}
         title={t("mobile.feed.reportThisMessage", "Report this message")}
         onClose={() => setReportId(null)}
         onSubmit={(b) => sendReport("DIRECT_MESSAGE", reportId ?? "", b)}
       />
+    </>
+  );
+
+  // An incoming request gets its own page: who they are, their note, Accept / Decline / Block.
+  if (thread?.isRequest && dm.conversationId) {
+    return (
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
+        <RequestView
+          userId={userId}
+          name={name}
+          avatar={other?.avatar ?? null}
+          messages={dm.messages}
+          busy={accept.isPending || decline.isPending}
+          onAccept={() => {
+            if (dm.conversationId) accept.mutate({ conversationId: dm.conversationId });
+          }}
+          onDecline={() => void onDecline()}
+          onBlock={() => void onBlock()}
+        />
+        {sheets}
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "transparent" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ThreadHeader userId={userId} name={name} avatar={other?.avatar ?? null} typing={dm.otherTyping} lastSeen={lastSeen} onMenu={() => setThreadMenu(true)} />
+      {thread && !thread.blocked && !thread.isRequest && !theyReplied && (dm.messages.length > 0 || dm.pending.length > 0) ? <PendingRequestNotice name={name} /> : null}
+      <View style={{ flex: 1 }}>{body}</View>
+      {thread ? thread.blocked ? <BlockedNotice /> : <Composer value={text} onChangeText={onChangeText} onSend={onSend} otherName={name.split(" ")[0] ?? name} /> : null}
+      {sheets}
     </KeyboardAvoidingView>
   );
 }
 
-function ThreadHeader({ userId, name, avatar, typing }: { userId: string; name: string; avatar: string | null; typing: boolean }) {
-  const { colors, spacing, typography } = useTheme();
-  const colored = usePageColor();
+function ThreadHeader({
+  userId,
+  name,
+  avatar,
+  typing,
+  lastSeen,
+  onMenu,
+}: {
+  userId: string;
+  name: string;
+  avatar: string | null;
+  typing: boolean;
+  lastSeen: string | null;
+  onMenu: () => void;
+}) {
+  const { colors, spacing } = useTheme();
   const t = useT();
-  const a = useArea("messages");
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
+  const active = typing || (!!lastSeen && Date.now() - new Date(lastSeen).getTime() < ACTIVE_MS);
+  const status = typing
+    ? t("mobile.messages.typingShort", "typing…")
+    : active
+      ? t("mobile.messages.activeNow", "Active now")
+      : lastSeen
+        ? t("mobile.messages.activeAgo", "Active {time} ago", { time: timeAgo(lastSeen) })
+        : null;
   return (
-    <View style={{ paddingTop: insets.top + spacing.sm, paddingBottom: spacing.md, paddingHorizontal: gutter }}>
-      {colored ? null : (
-        <LinearGradient
-          colors={[alpha(a.color, "40"), alpha(a.second, "1F"), alpha(colors.ground, "00")]}
-          locations={[0, 0.6, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.7, y: 1 }}
-          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-          pointerEvents="none"
-        />
-      )}
+    <View style={{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.sm, paddingHorizontal: gutter }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
-        <IconButton icon="arrow-back" label={t("mobile.messages.goBack", "Go back")} tone="glass" onPress={() => (router.canGoBack() ? router.back() : router.replace("/messages"))} />
+        <IconButton icon="chevron-left" label={t("mobile.messages.goBack", "Go back")} tone="glass" onPress={() => (router.canGoBack() ? router.back() : router.replace("/messages"))} />
         <Pressable
           onPress={() => router.push(`/u/${userId}`)}
           accessibilityRole="button"
-          accessibilityLabel={t("mobile.messages.profileA11y", "{name}'s profile", { name })}
+          accessibilityLabel={[t("mobile.messages.profileA11y", "{name}'s profile", { name }), status].filter(Boolean).join(", ")}
           accessibilityHint={t("mobile.messages.profileHint", "Opens their profile")}
-          style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, opacity: pressed ? 0.7 : 1 })}
         >
-          <Avatar uri={avatar} name={name} size={40} color={a.color} ringColor={alpha(a.color, "88")} />
-          <View style={{ flex: 1 }}>
-            <AppText style={[typography.section]} accessibilityRole="header">
+          <Avatar uri={avatar} name={name} size={40} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText style={{ fontSize: 16.5, lineHeight: 22, fontWeight: "700" }} accessibilityRole="header">
               {name}
             </AppText>
-            <AppText variant="caption" style={{ color: typing ? a.text : colors.textMuted, fontWeight: typing ? "700" : "400" }}>
-              {typing ? t("mobile.messages.typingShort", "typing…") : t("mobile.messages.tapProfile", "Tap to view profile")}
-            </AppText>
+            {status ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }} accessibilityLiveRegion="polite">
+                {active ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success }} /> : null}
+                <AppText style={{ flexShrink: 1, fontSize: 13.5, lineHeight: 18, color: active ? colors.success : colors.textMuted }}>{status}</AppText>
+              </View>
+            ) : null}
           </View>
+        </Pressable>
+        <Pressable
+          onPress={onMenu}
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.messages.threadMenuA11y", "More options")}
+          hitSlop={hitSlopFor(32)}
+          style={({ pressed }) => ({ width: 32, height: 32, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+        >
+          <Icon name="more-horiz" size={22} color={colors.text} />
         </Pressable>
       </View>
     </View>

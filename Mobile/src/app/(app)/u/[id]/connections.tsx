@@ -1,71 +1,137 @@
-import { useState } from "react";
-import { View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { usePublicProfile } from "@/features/profile";
-import { PersonRow, useFollowers, useFollowing } from "@/features/social";
+/** Followers / following of a member (yours or someone else's), with a name search. */
+import { memo, useEffect, useMemo, useState } from "react";
+import { Pressable, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCompact, usePublicProfile } from "@/features/profile";
+import { useFollow, useFollowers, useFollowing } from "@/features/social";
+import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { EmptyState, ErrorView, LoadingView, PageList, SegmentedControl } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Avatar, Button, EmptyState, ErrorView, LoadingView, PageList, SearchField, SegmentedControl, toast } from "@/ui";
+import type { Account } from "@/types/api-types";
 
 type Tab = "followers" | "following";
 
-export default function ConnectionsScreen() {
+/** One person: avatar, name, a muted line, and Follow (Aurora) / Following (glass). */
+const PersonLine = memo(function PersonLine({ user, followsYou }: { user: Account.AccountFollowListUser; followsYou: boolean }) {
   const { spacing } = useTheme();
-  const a = useArea("social");
   const t = useT();
+  const follow = useFollow();
+  const [on, setOn] = useState(user.isFollowing);
+  useEffect(() => setOn(user.isFollowing), [user.isFollowing]);
+
+  const toggle = () => {
+    const next = !on;
+    setOn(next);
+    follow.mutate(
+      { userId: user.id, follow: next },
+      {
+        onError: (e) => {
+          setOn(!next);
+          toast(errorMessage(e), "error");
+        },
+      },
+    );
+  };
+
+  const line = [user.bio?.split("\n")[0], followsYou ? t("mobile.social.followsYouLower", "follows you") : null].filter(Boolean).join(" · ");
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md - 1 }}>
+      <Pressable
+        onPress={() => router.push({ pathname: "/u/[id]", params: { id: user.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={t("mobile.social.profileA11y", "{name}'s profile", { name: user.displayName })}
+        style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, opacity: pressed ? 0.7 : 1 })}
+      >
+        <Avatar uri={user.avatarUrl} name={user.displayName} size={42} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <AppText style={{ fontSize: 15.5, lineHeight: 20, fontWeight: "700" }}>{user.displayName}</AppText>
+          {line ? (
+            <AppText tone="muted" numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 18 }}>
+              {line}
+            </AppText>
+          ) : null}
+        </View>
+      </Pressable>
+      {user.isSelf ? null : (
+        <Button
+          title={on ? t("mobile.social.following", "Following") : t("mobile.social.follow", "Follow")}
+          variant={on ? "secondary" : "aurora"}
+          size="sm"
+          disabled={follow.isPending}
+          onPress={toggle}
+          accessibilityLabel={on ? t("mobile.social.unfollowA11y", "Unfollow {name}", { name: user.displayName }) : t("mobile.social.followA11y", "Follow {name}", { name: user.displayName })}
+          style={{ minWidth: 86 }}
+        />
+      )}
+    </View>
+  );
+});
+
+export default function ConnectionsScreen() {
+  const { colors, scheme } = useTheme();
+  const t = useT();
+  const compact = useCompact();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const id = params.id ?? "";
   const [tab, setTab] = useState<Tab>(params.tab === "following" ? "following" : "followers");
+  const [q, setQ] = useState("");
   const profile = usePublicProfile(id);
   const followers = useFollowers(id);
   const following = useFollowing(id);
   const list = tab === "followers" ? followers : following;
+  const isSelf = profile.data?.isSelf ?? false;
 
   const p = profile.data?.profile;
-  const title = profile.data?.isSelf
-    ? t("mobile.social.yourPeople", "Your people")
-    : p
-      ? t("mobile.social.theirPeople", "{name}'s people", { name: p.displayName.split(" ")[0] ?? "" })
-      : t("mobile.social.people", "People");
+  const needle = q.trim().toLowerCase();
+  const data = useMemo(() => (list.data ?? []).filter((u) => !needle || u.displayName.toLowerCase().includes(needle)), [list.data, needle]);
 
   return (
     <PageList
       area="social"
-      title={title}
-      subtitle={p ? t("mobile.social.connectionsSubtitle", "{followers} followers · {following} following", { followers: p.followerCount, following: p.followingCount }) : undefined}
+      title={p?.displayName ?? t("mobile.social.people", "People")}
+      back
       controls={
-        <SegmentedControl<Tab>
-          options={[
-            { value: "followers", label: t("mobile.social.followers", "Followers"), count: p?.followerCount },
-            { value: "following", label: t("mobile.social.following", "Following"), count: p?.followingCount },
-          ]}
-          value={tab}
-          onChange={setTab}
-          color={a.strong}
-          accessibilityLabel={t("mobile.social.followersOrFollowing", "Followers or following")}
-        />
+        <View style={{ gap: 14 }}>
+          <SegmentedControl<Tab>
+            options={[
+              { value: "followers", label: p ? `${t("mobile.social.followers", "Followers")} ${compact(p.followerCount)}` : t("mobile.social.followers", "Followers") },
+              { value: "following", label: p ? `${t("mobile.social.following", "Following")} ${compact(p.followingCount)}` : t("mobile.social.following", "Following") },
+            ]}
+            value={tab}
+            onChange={setTab}
+            color={colors.brand}
+            accessibilityLabel={t("mobile.social.followersOrFollowing", "Followers or following")}
+          />
+          <SearchField
+            value={q}
+            onChangeText={setQ}
+            label={tab === "followers" ? t("mobile.social.searchFollowers", "Search followers") : t("mobile.social.searchFollowing", "Search following")}
+            placeholder={tab === "followers" ? t("mobile.social.searchFollowers", "Search followers") : t("mobile.social.searchFollowing", "Search following")}
+          />
+        </View>
       }
-      data={list.data ?? []}
+      data={data}
       keyExtractor={(u) => u.id}
-      renderItem={({ item }) => (
-        <PersonRow id={item.id} name={item.displayName} avatarUrl={item.avatarUrl} subtitle={item.bio} following={item.isSelf ? undefined : item.isFollowing} />
-      )}
-      ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
+      renderItem={({ item }) => <PersonLine user={item} followsYou={isSelf && tab === "followers"} />}
+      ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border }} />}
       ListEmptyComponent={
         list.isPending ? (
           <LoadingView />
         ) : list.isError ? (
           <ErrorView error={list.error} onRetry={() => list.refetch()} />
+        ) : needle ? (
+          <EmptyState emoji="🔎" title={t("mobile.social.noMatchTitle", "Nobody by that name")} message={t("mobile.social.noMatchMessage", "Check the spelling, or clear the search.")} actionLabel={t("mobile.social.clearSearch", "Clear search")} onAction={() => setQ("")} />
         ) : (
           <EmptyState
             emoji={tab === "followers" ? "🌱" : "👣"}
             title={tab === "followers" ? t("mobile.social.noFollowers", "No followers yet") : t("mobile.social.noFollowing", "Not following anyone yet")}
             message={tab === "followers" ? t("mobile.social.noFollowersMessage", "When people follow, they'll show up here.") : t("mobile.social.noFollowingMessage", "Find people in the members directory.")}
-            color={a.color}
+            actionLabel={isSelf ? t("mobile.social.findPeople", "Find people") : undefined}
+            onAction={isSelf ? () => router.push("/members") : undefined}
           />
         )
       }
-      ListFooterComponent={(list.data?.length ?? 0) >= 200 ? <View style={{ height: spacing.lg }} /> : undefined}
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
     />

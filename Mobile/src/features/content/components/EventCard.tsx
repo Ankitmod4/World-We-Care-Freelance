@@ -3,14 +3,13 @@
  * row card used by the calendar, "My events" and the Discover hub.
  */
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { getT, useT } from "@/lib/i18n";
-import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Card, DateTile, Icon, StatusPill } from "@/ui";
+import { statusColors, useTheme } from "@/theme";
+import { AppText, Card, DateTile, StatusPill } from "@/ui";
 import type { Content } from "@/types/api-types";
 import { compact, dateBadge, eventWhen } from "../format";
-import { Cover } from "./Cover";
-import { eventIsPast, zonedWeekday } from "./EventZone";
+import { eventIsPast, zonedShortTime, zonedWeekday } from "./EventZone";
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
@@ -40,12 +39,12 @@ export interface EventDateBadgeProps {
   onMedia?: boolean;
 }
 
-/** Date tile (`<DateTile>`): coloured month band, big day number, tiny weekday — in the event's zone. */
+/** Date tile (`<DateTile>`): violet tile, gold day number and weekday — in the event's zone. */
 export function EventDateBadge({ iso, timezone, size = 60, onMedia }: EventDateBadgeProps) {
-  const a = useArea("events");
+  const { gold } = useTheme();
   const { month, day } = dateBadge(iso, timezone);
   const weekday = zonedWeekday(iso, timezone);
-  return <DateTile month={month} day={day} weekday={weekday} color={a.strong} size={size} onMedia={onMedia} />;
+  return <DateTile month={month} day={day} weekday={weekday} color={gold} size={size} onMedia={onMedia} />;
 }
 
 /** The fields an agenda row needs — shared by EventCard and MyHostedEvent. */
@@ -63,74 +62,63 @@ export interface EventRowProps {
   footer?: ReactNode;
 }
 
-/** Event card: wide cover with the date on it, then pills, title, when, where and who's going. */
+/** Event card from the designs: date tile, title, "9 AM · Nyali Beach"; status pills and a footer when given. */
 export function EventRow({ event, onPress, pills, footer }: EventRowProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing } = useTheme();
   const t = useT();
-  const a = useArea("events");
-  const catColor = eventCategoryColor(event.category, a.color);
   const full = eventIsFull(event);
   const past = eventIsPast(event.startsAt, event.endsAt);
   const when = eventWhen(event.startsAt, event.timezone, event.endsAt);
-  const place = eventPlace(event);
+  const place = event.isOnline ? t("mobile.events.online", "Online") : event.venueName || event.city || t("mobile.events.venueTba", "Venue to be announced");
+  const line = `${zonedShortTime(event.startsAt, event.timezone)} · ${place}`;
   const going = event.capacity
     ? t("mobile.events.goingWithPlaces", "{count} going · {places} places", { count: compact(event.rsvpCount), places: t.number(event.capacity) })
     : t("mobile.events.going", "{count} going", { count: compact(event.rsvpCount) });
+  const cancelled = event.status === "CANCELLED";
+  const showFull = full && !cancelled && !past;
   const spoken = [
     event.title,
     when,
-    place,
+    eventPlace(event),
     going,
-    event.status === "CANCELLED" ? t("mobile.events.cancelled", "Cancelled") : null,
+    cancelled ? t("mobile.events.cancelled", "Cancelled") : showFull ? t("mobile.events.full", "Full") : null,
     onPress ? t("mobile.events.opensEvent", "Opens the event") : null,
   ]
     .filter(Boolean)
     .join(". ");
 
-  const line = (icon: "schedule" | "place" | "videocam" | "groups", text: string) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-      <Icon name={icon} size={15} color={a.text} />
-      <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-        {text}
-      </AppText>
-    </View>
-  );
-  const cancelled = event.status === "CANCELLED";
-  const showFull = full && !cancelled && !past;
-
-  return (
-    <Card onPress={onPress} color={a.color} accessibilityLabel={spoken} padding={0} style={{ overflow: "hidden", gap: 0 }}>
-      <Cover uri={event.coverUrl} emoji={event.category?.emoji ?? a.emoji} palette={a} aspectRatio={16 / 8} rounded={0} alt={event.title} thumb>
-        <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", alignItems: "flex-start", gap: spacing.xs }}>
-          <EventDateBadge iso={event.startsAt} timezone={event.timezone} size={52} onMedia />
-          <View style={{ flex: 1 }} />
-          {cancelled || showFull ? (
-            <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
-              {cancelled ? (
-                <StatusPill label={t("mobile.events.cancelled", "Cancelled")} color={statusColors.danger} />
-              ) : (
-                <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} />
-              )}
-            </View>
-          ) : null}
-        </View>
-      </Cover>
-
-      <View style={{ padding: spacing.md, gap: spacing.xs }}>
-        {pills || event.category ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.xxs }}>
+  const body = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md + 2 }}>
+      <EventDateBadge iso={event.startsAt} timezone={event.timezone} size={46} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText style={[{ fontSize: 16.5, lineHeight: 22, fontWeight: "600" }, cancelled ? { textDecorationLine: "line-through", color: colors.textMuted } : null]}>{event.title}</AppText>
+        <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19 }}>
+          {line}
+        </AppText>
+        {pills || cancelled || showFull ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs }}>
             {pills}
-            {event.category ? <StatusPill emoji={event.category.emoji} label={event.category.name} color={catColor} /> : null}
+            {cancelled ? <StatusPill label={t("mobile.events.cancelled", "Cancelled")} color={statusColors.danger} /> : null}
+            {showFull ? <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} /> : null}
           </View>
         ) : null}
-        <AppText variant="cardTitle" style={cancelled ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>
-          {event.title}
-        </AppText>
-        {line("schedule", when)}
-        {line(event.isOnline ? "videocam" : "place", place)}
-        {line("groups", going)}
-        {footer}
       </View>
+    </View>
+  );
+
+  if (footer) {
+    return (
+      <Card padding={spacing.md + 2} style={{ gap: spacing.md }}>
+        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={spoken} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+          {body}
+        </Pressable>
+        {footer}
+      </Card>
+    );
+  }
+  return (
+    <Card onPress={onPress} accessibilityLabel={spoken} padding={spacing.md + 2}>
+      {body}
     </Card>
   );
 }

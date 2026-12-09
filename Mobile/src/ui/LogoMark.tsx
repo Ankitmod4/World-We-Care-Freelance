@@ -1,16 +1,25 @@
 import { View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/theme";
+import { Icon } from "./Icon";
 
-/** The World We Care mark (site-header-app.tsx `Logo`). */
+/**
+ * The World We Care app icon from the designs: a gold rounded square that
+ * turns violet in the bottom corner, with a dark line heart.
+ */
 export function LogoMark({ size = 28 }: { size?: number }) {
   const { colors } = useTheme();
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
-      <Svg width={size} height={size} viewBox="0 0 32 32" fill="none">
-        <Circle cx="16" cy="16" r="14" fill={colors.brand} />
-        <Path d="M10 20c1.2-2.8 3.4-4.5 6-4.5s4.8 1.7 6 4.5M13 12.5a3 3 0 116 0" stroke={colors.onHero} strokeWidth={2} strokeLinecap="round" />
-      </Svg>
+      <LinearGradient
+        colors={["#F4D68F", "#E2B864", "#D9AC55", "#9C82F0"]}
+        locations={[0, 0.42, 0.62, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ width: size, height: size, borderRadius: Math.round(size * 0.29), alignItems: "center", justifyContent: "center" }}
+      >
+        <Icon name="favorite-border" size={Math.round(size * 0.46)} color={colors.onAccent} />
+      </LinearGradient>
     </View>
   );
 }

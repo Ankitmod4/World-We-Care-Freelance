@@ -46,10 +46,10 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#f8fafc",
+          "backgroundColor": "#F6F3FC",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#0b0d14"
+            "backgroundColor": "#0B0A1E"
           }
         }
       ],

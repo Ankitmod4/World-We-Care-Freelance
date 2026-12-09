@@ -279,6 +279,14 @@ Things a deploy can't fix yet. Remove each line once it's fixed in the code.
   ON DUPLICATE KEY UPDATE value = VALUES(value), updatedAt = NOW();
   ```
 - **Expired sign-up and reset links are never cleared from the database.** Harmless, but the table grows.
+- **Email confirmation and password reset are on standby (9 Dec 2026)** until the client approves email.
+  - New accounts are marked confirmed when they sign up, and no confirmation email is sent. See `src/app/api/user/auth/signup/route.ts`, the lines marked `ON STANDBY`.
+  - The app's "Forgot password?" link is commented out in `Mobile/src/app/(auth)/login.tsx`. The website's reset pages are unchanged.
+  - To turn email back on:
+    1. Set up Resend (section 6).
+    2. In the signup route, remove `emailVerifiedAt` and the `setVerifiedCookie` call, then restore the commented-out email block and its two imports.
+    3. Uncomment the app link.
+  - Accounts created during standby stay confirmed without ever having confirmed their address.
 
 ---
 

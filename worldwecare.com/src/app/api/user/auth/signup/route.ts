@@ -39,13 +39,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
-import { setUserCookie } from "@/lib/user-auth";
+import { setUserCookie, setVerifiedCookie } from "@/lib/user-auth";
 import { logUserActivity } from "@/lib/user-activity";
-import { sendConfirmationEmail } from "@/lib/verification";
+// ON STANDBY (Dec 2026): confirmation emails are off until the client approves email.
+// import { sendConfirmationEmail } from "@/lib/verification";
 import { createForAllAdmins } from "@/lib/admin-notifications";
 import { spend, verifyChallenge } from "@/lib/captcha";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { appBaseUrl } from "@/lib/app-url";
+// import { appBaseUrl } from "@/lib/app-url";
 import {
   countryError,
   emailError,
@@ -187,6 +188,10 @@ export async function POST(request: NextRequest) {
         // Recorded at the moment of acceptance, so "which version did
         // they agree to" is answerable from the timestamp alone.
         termsAcceptedAt: new Date(),
+        // ON STANDBY (Dec 2026): email isn't set up yet, so new accounts
+        // count as confirmed straight away. When email goes live, delete
+        // this line and turn the confirmation email back on below.
+        emailVerifiedAt: new Date(),
       },
       select: { id: true },
     });
@@ -218,19 +223,22 @@ export async function POST(request: NextRequest) {
     actionUrl: `/admin/users/${user.id}`,
   });
 
-  // Sign the user in immediately — waiting for verification would
-  // create a dead-end on the signup page. They can browse; the
-  // banner reminds them to verify.
+  // Sign the user in immediately. The account is already confirmed
+  // (see emailVerifiedAt above), so they get the full app at once.
   await setUserCookie(user.id);
+  await setVerifiedCookie(user.id);
 
-  // Fire the confirmation email. Best-effort — failures land in
-  // the email log but we don't block signup on them (the user can
-  // re-request from the banner).
-  const appUrl = appBaseUrl(request);
-  const confirmResult = await sendConfirmationEmail(
-    { id: user.id, email, displayName },
-    appUrl,
-  );
+  // ON STANDBY (Dec 2026): the confirmation email is off until the
+  // client approves email. To turn it back on, restore this block and
+  // the two imports at the top, and remove `emailVerifiedAt` above
+  // and the setVerifiedCookie call.
+  //
+  // const appUrl = appBaseUrl(request);
+  // const confirmResult = await sendConfirmationEmail(
+  //   { id: user.id, email, displayName },
+  //   appUrl,
+  // );
+  const confirmResult = { ok: false as const, error: "Confirmation email is switched off for now." };
 
   return NextResponse.json({
     ok: true,

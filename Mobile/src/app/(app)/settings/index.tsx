@@ -1,33 +1,68 @@
+/**
+ * Settings (p47): appearance tiles right on the page, then the main card
+ * (language, translation, email, password, notifications, daily digest), then
+ * everything else the account needs (privacy, your data, about, sign out,
+ * deactivate / delete).
+ */
 import { useState } from "react";
 import { Linking, View } from "react-native";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useSession } from "@/features/auth";
-import { PushSettingRow } from "@/features/notifications";
-import { settingsApi, useSettings } from "@/features/settings";
+import { defaultTranslateLocale, useLocales, useTranslateLocale } from "@/features/feed";
+import { AppearanceTiles, SettingsCard, SettingsRow } from "@/features/profile";
+import { settingsApi, useDigest, useLocalAccountPrefs, useSaveAppearance, useSaveDigest, useSettings } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
-import { msg, useT } from "@/lib/i18n";
+import { pickDefaultLocale, useAppLocales, useI18n, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
-import { areas, statusColors, useArea, useTheme, useThemeStore } from "@/theme";
-import { AppText, Button, Card, ErrorView, GroupHeading, ListRow, LoadingView, Page, StatusPill, toast } from "@/ui";
-
-/** Constants hold `msg(key, English)`; `t.msg()` translates at render time (see docs/i18n.md). */
-const MODE_LABEL = {
-  light: msg("mobile.settings.modeLight", "Light"),
-  dark: msg("mobile.settings.modeDark", "Dark"),
-  system: msg("mobile.settings.modeSystem", "Match my device"),
-} as const;
+import { statusColors, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
+import { AppText, Button, ErrorView, GroupHeading, LoadingView, Page, StatusPill, Toggle, toast } from "@/ui";
 
 export default function SettingsScreen() {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const t = useT();
-  const a = useArea("settings");
   const settings = useSettings();
   const signOut = useSession((s) => s.signOut);
   const mode = useThemeStore((s) => s.mode);
+  const setMode = useThemeStore((s) => s.setMode);
+  const saveAppearance = useSaveAppearance();
+
+  /* language names */
+  const appLocales = useAppLocales();
+  const chosenApp = useI18n((s) => s.chosen);
+  const enabled = appLocales.data ?? [];
+  const appLang = enabled.find((l) => l.code === (chosenApp ?? pickDefaultLocale(enabled)));
+  const locales = useLocales();
+  const chosenTranslate = useTranslateLocale((s) => s.locale);
+  const translateCode = chosenTranslate ?? defaultTranslateLocale(locales.data ?? []);
+  const translateLang = (locales.data ?? []).find((l) => l.code === translateCode);
+
+  /* daily digest switch (the time is chosen on its own page) */
+  const digest = useDigest();
+  const saveDigest = useSaveDigest();
+  const [prefs, setPrefs] = useLocalAccountPrefs();
+  const digestOn = digest.data?.settings.digestEnabled ?? prefs.digestEnabled;
+  const digestHour = digest.data?.settings.digestHour ?? prefs.digestHour;
 
   const s = settings.data?.settings;
   const blockedCount = settings.data?.blocked.length ?? 0;
+
+  const chooseMode = (m: AppearanceMode) => {
+    setMode(m);
+    saveAppearance.mutate(
+      { appearanceMode: m },
+      { onError: (e) => toast(t("mobile.settings.savedDeviceOnly", "Saved on this device only. {error}", { error: errorMessage(e) }), "error") },
+    );
+  };
+
+  const toggleDigest = (on: boolean) =>
+    saveDigest.mutate(
+      { digestEnabled: on, digestHour, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      {
+        onSuccess: (r) => setPrefs({ digestEnabled: r.settings.digestEnabled, digestHour: r.settings.digestHour }),
+        onError: (e) => toast(errorMessage(e), "error"),
+      },
+    );
 
   const confirmSignOut = async () => {
     const ok = await confirmAction({
@@ -39,118 +74,102 @@ export default function SettingsScreen() {
     if (ok) await signOut();
   };
 
-  const divider = { borderTopWidth: 1, borderTopColor: colors.borderSoft } as const;
+  const digestTime = (() => {
+    const d = new Date();
+    d.setHours(digestHour, 0, 0, 0);
+    try {
+      return d.toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit" });
+    } catch {
+      return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    }
+  })();
 
   return (
-    <Page area="settings" title={t("mobile.settings.title", "Settings")} subtitle={s?.email} refreshing={settings.isRefetching} onRefresh={() => void settings.refetch()}>
+    <Page area="settings" title={t("mobile.settings.title", "Settings")} refreshing={settings.isRefetching} onRefresh={() => void settings.refetch()}>
+      <View style={{ gap: spacing.sm + 2, marginTop: -spacing.sm }}>
+        <GroupHeading label={t("mobile.settings.appearance", "Appearance")} />
+        <AppearanceTiles value={mode} onChange={chooseMode} />
+      </View>
+
       {settings.isPending ? (
         <LoadingView />
       ) : settings.isError || !s ? (
         <ErrorView error={settings.error} onRetry={() => settings.refetch()} />
       ) : (
         <>
-          <View style={{ gap: spacing.sm }}>
-            <GroupHeading label={t("mobile.settings.groupAccount", "Account")} color={a.text} />
-            <Card padding={spacing.sm}>
-              <ListRow
-                title={t("mobile.settings.email", "Email")}
-                subtitle={s.pendingEmail ? t("mobile.settings.emailPending", "{email} · waiting to confirm {pending}", { email: s.email, pending: s.pendingEmail }) : s.email}
-                icon="alternate-email"
-                color={areas.profile.color}
-                trailing={s.pendingEmail ? <StatusPill label={t("mobile.settings.pending", "Pending")} color={statusColors.warning} /> : undefined}
-                onPress={() => router.push("/settings/email")}
-              />
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.password", "Password")} subtitle={t("mobile.settings.passwordHint", "Change it and sign out other devices")} icon="lock-outline" color={areas.profile.color} onPress={() => router.push("/settings/password")} />
-              </View>
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.profile", "Profile")} subtitle={t("mobile.settings.profileHint", "Name, photo, bio and location")} icon="badge" color={areas.profile.color} onPress={() => router.push("/profile-edit")} />
-              </View>
-            </Card>
-          </View>
+          <SettingsCard>
+            <SettingsRow title={t("mobile.settings.appLanguage", "App language")} value={appLang?.nativeName ?? t("mobile.language.english", "English")} onPress={() => router.push("/settings/language")} />
+            <SettingsRow
+              title={t("mobile.settings.translatePosts", "Translate posts into")}
+              value={translateLang?.nativeName}
+              onPress={() => router.push("/settings/language")}
+            />
+            <SettingsRow
+              title={t("mobile.settings.email", "Email")}
+              value={s.email}
+              valueTone="muted"
+              trailing={s.pendingEmail ? <StatusPill label={t("mobile.settings.pending", "Pending")} color={statusColors.warning} /> : undefined}
+              subtitle={s.pendingEmail ? t("mobile.settings.emailPendingShort", "Waiting to confirm {pending}", { pending: s.pendingEmail }) : undefined}
+              onPress={() => router.push("/settings/email")}
+            />
+            <SettingsRow title={t("mobile.settings.password", "Password")} onPress={() => router.push("/settings/password")} />
+            <SettingsRow title={t("mobile.settings.notifications", "Notifications")} onPress={() => router.push("/settings/notifications" as Href)} />
+            <SettingsRow
+              title={t("mobile.settings.digest", "Daily digest email")}
+              subtitle={digestOn ? t("mobile.settings.digestAt", "Every day at {time} · change", { time: digestTime }) : undefined}
+              onPress={() => router.push("/settings/digest")}
+              trailing={<Toggle value={digestOn} onValueChange={toggleDigest} disabled={saveDigest.isPending || digest.isLoading} accessibilityLabel={t("mobile.settings.digest", "Daily digest email")} />}
+              last
+            />
+          </SettingsCard>
 
-          <View style={{ gap: spacing.sm }}>
-            <GroupHeading label={t("mobile.settings.groupPrivacy", "Privacy & safety")} color={a.text} />
-            <Card padding={spacing.sm}>
-              <ListRow
+          <View style={{ gap: spacing.sm + 2 }}>
+            <GroupHeading label={t("mobile.settings.groupPrivacy", "Privacy & safety")} />
+            <SettingsCard>
+              <SettingsRow title={t("mobile.settings.profile", "Profile")} subtitle={t("mobile.settings.profileHint", "Name, photo, bio and location")} onPress={() => router.push("/profile-edit")} />
+              <SettingsRow
                 title={t("mobile.settings.preferences", "Preferences")}
-                subtitle={
-                  s.anonymousByDefault
-                    ? t("mobile.settings.postingAnonymous", "Posting anonymously by default")
-                    : t("mobile.settings.postingNamed", "Posting with my name by default")
-                }
-                icon="visibility-off"
-                color={areas.social.color}
+                subtitle={s.anonymousByDefault ? t("mobile.settings.postingAnonymous", "Posting anonymously by default") : t("mobile.settings.postingNamed", "Posting with my name by default")}
                 onPress={() => router.push("/settings/preferences")}
               />
-              <View style={divider}>
-                <ListRow
-                  title={t("mobile.settings.blocked", "Blocked members")}
-                  subtitle={
-                    blockedCount
-                      ? t.plural("mobile.settings.blockedCount", blockedCount, { one: "{count} blocked", other: "{count} blocked" })
-                      : t("mobile.settings.blockedNone", "Nobody blocked")
-                  }
-                  icon="block"
-                  color={areas.social.color}
-                  onPress={() => router.push("/settings/blocked")}
-                />
-              </View>
-              <View style={divider}>
-                <DownloadDataRow />
-              </View>
-            </Card>
+              <SettingsRow
+                title={t("mobile.settings.blocked", "Blocked members")}
+                value={blockedCount ? t.number(blockedCount) : undefined}
+                valueTone="muted"
+                chevron
+                onPress={() => router.push("/settings/blocked")}
+              />
+              <DownloadDataRow />
+            </SettingsCard>
           </View>
 
-          <View style={{ gap: spacing.sm }}>
-            <GroupHeading label={t("mobile.settings.groupApp", "App")} color={a.text} />
-            <Card padding={spacing.sm}>
-              <ListRow title={t("mobile.settings.appearance", "Appearance")} subtitle={t.msg(MODE_LABEL[mode])} icon="palette" color={areas.journal.color} onPress={() => router.push("/settings/appearance")} />
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.language", "Language")} subtitle={t("mobile.settings.languageHint", "App language and translating posts")} icon="translate" color={areas.search.color} onPress={() => router.push("/settings/language")} />
-              </View>
-              <View style={divider}>
-                <PushSettingRow />
-              </View>
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.digest", "Daily digest email")} subtitle={t("mobile.settings.digestHint", "A morning note with today's reflection")} icon="mark-email-unread" color={areas.notifications.color} onPress={() => router.push("/settings/digest")} />
-              </View>
-            </Card>
+          <View style={{ gap: spacing.sm + 2 }}>
+            <GroupHeading label={t("mobile.settings.groupAbout", "About")} />
+            <SettingsCard>
+              <SettingsRow title={t("mobile.settings.websiteLook", "Website colours")} subtitle={t("mobile.settings.websiteLookHint", "Theme and colour strength on worldwecare.com")} onPress={() => router.push("/settings/appearance")} />
+              <SettingsRow title={t("mobile.settings.help", "Help and support")} subtitle={t("mobile.settings.helpHint", "Urgent help lines and common questions")} onPress={() => openOnWeb("/help")} />
+              <SettingsRow title={t("mobile.settings.contact", "Contact us")} onPress={() => openOnWeb("/contact")} />
+              <SettingsRow title={t("mobile.settings.terms", "Terms")} onPress={() => openOnWeb("/terms")} />
+              <SettingsRow title={t("mobile.settings.privacy", "Privacy policy")} onPress={() => openOnWeb("/privacy")} />
+              <SettingsRow title={t("mobile.settings.admin", "Admin console")} subtitle={t("mobile.settings.adminHint", "For the World We Care team (separate sign-in)")} onPress={() => router.push("/admin")} last />
+            </SettingsCard>
           </View>
 
-          <View style={{ gap: spacing.sm }}>
-            <GroupHeading label={t("mobile.settings.groupAbout", "About")} color={a.text} />
-            <Card padding={spacing.sm}>
-              <ListRow title={t("mobile.settings.terms", "Terms")} icon="description" color={a.color} trailing={undefined} onPress={() => openOnWeb("/terms")} />
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.privacy", "Privacy policy")} icon="privacy-tip" color={a.color} onPress={() => openOnWeb("/privacy")} />
-              </View>
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.contact", "Contact us")} icon="support-agent" color={a.color} onPress={() => openOnWeb("/contact")} />
-              </View>
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.help", "Help and support")} subtitle={t("mobile.settings.helpHint", "Urgent help lines and common questions")} icon="sos" color={a.color} onPress={() => openOnWeb("/help")} />
-              </View>
-              <View style={divider}>
-                <ListRow title={t("mobile.settings.admin", "Admin console")} subtitle={t("mobile.settings.adminHint", "For the World We Care team (separate sign-in)")} icon="admin-panel-settings" color={areas.admin.color} onPress={() => router.push("/admin")} />
-              </View>
-            </Card>
-            <AppText variant="caption" tone="muted" align="center">
-              {t("mobile.settings.memberSince", "Member since {date}", { date: t.date(s.createdAt, { month: "long", year: "numeric" }) })}
-            </AppText>
-          </View>
+          <Button title={t("mobile.settings.signOut", "Sign out")} variant="secondary" onPress={() => void confirmSignOut()} />
 
-          <Button title={t("mobile.settings.signOut", "Sign out")} icon="logout" variant="secondary" color={a.color} onPress={() => void confirmSignOut()} />
+          <SettingsCard>
+            <SettingsRow
+              title={t("mobile.settings.dangerButton", "Deactivate or delete account")}
+              subtitle={t("mobile.settings.dangerHint", "Pause or permanently delete your account.")}
+              destructive
+              onPress={() => router.push("/settings/danger")}
+              last
+            />
+          </SettingsCard>
 
-          <Card color={statusColors.danger} tinted>
-            <AppText variant="cardTitle" style={{ color: colors.danger }}>
-              {t("mobile.settings.dangerZone", "Danger zone")}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {t("mobile.settings.dangerHint", "Pause or permanently delete your account.")}
-            </AppText>
-            <Button title={t("mobile.settings.dangerButton", "Deactivate or delete account")} variant="danger" onPress={() => router.push("/settings/danger")} />
-          </Card>
+          <AppText variant="caption" tone="muted" align="center">
+            {t("mobile.settings.memberSince", "Member since {date}", { date: t.date(s.createdAt, { month: "long", year: "numeric" }) })}
+          </AppText>
         </>
       )}
     </Page>
@@ -175,12 +194,11 @@ function DownloadDataRow() {
     }
   };
   return (
-    <ListRow
-      title={t("mobile.settings.downloadData", "Download your data")}
+    <SettingsRow
+      title={busy ? t("mobile.settings.preparing", "Preparing…") : t("mobile.settings.downloadData", "Download your data")}
       subtitle={t("mobile.settings.downloadDataHint", "Everything you've written and done here, as a file")}
-      icon="archive"
-      color={areas.profile.color}
       onPress={() => void download()}
+      last
     />
   );
 }

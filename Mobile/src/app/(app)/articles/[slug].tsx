@@ -1,4 +1,8 @@
-/** Article reader: cover, byline, video, markdown body, gallery, reactions, related and comments. */
+/**
+ * Article reader (design: gold "CATEGORY · N MIN READ", serif title, author
+ * row with Translate, drop cap). Then cover, video, the rest of the body,
+ * gallery, reactions, related reads and comments.
+ */
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, View, type ScrollViewInstance } from "react-native";
 import { Image } from "expo-image";
@@ -8,32 +12,45 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { env } from "@/config/env";
 import { useSession } from "@/features/auth";
-import { ActionPill, articlesApi, CommentThread, contentKeys, Cover, longDate, ReactionButton, useArticle, useOptimisticReaction, useOptimisticToggle, VideoPlayer, type ThreadComment } from "@/features/content";
-import { ArticleRailCard } from "@/features/content/components/ArticleCard";
+import { ActionPill, articlesApi, CommentThread, compact, contentKeys, Cover, ReactionButton, useArticle, useOptimisticReaction, useOptimisticToggle, VideoPlayer, type ThreadComment } from "@/features/content";
+import { ArticleRailCard, articleKicker } from "@/features/content/components/ArticleCard";
+import { useTranslatedFields } from "@/features/feed/hooks/use-feed";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { useArea, usePageGround, useTheme } from "@/theme";
-import { AppText, Avatar, Emoji, EmptyState, ErrorView, LoadingView, Markdown, PageHeader, PullRefresh, SectionHeader, StatusPill, toast, usePageGutter } from "@/ui";
+import { useArea, useTheme } from "@/theme";
+import { AppText, Avatar, Button, EmptyState, ErrorView, IconButton, LoadingView, Markdown, PullRefresh, SectionHeader, toast, useBottomSpace, usePageGutter } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 
-/** Page-like scroll (wash header + centred content) that exposes its ScrollView for "jump to comments". */
-function ReaderScroll({ children, scrollRef, contentY, refreshing, onRefresh }: { children: ReactNode; scrollRef?: RefObject<ScrollViewInstance | null>; contentY?: RefObject<number>; refreshing?: boolean; onRefresh?: () => void }) {
+/** Header row from the design: glass back square, then square bookmark / share buttons on the right. */
+function ReaderTop({ right }: { right?: ReactNode }) {
   const { spacing } = useTheme();
-  const ground = usePageGround();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
-  const a = useArea("articles");
-  const t = useT();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, paddingTop: insets.top + spacing.lg, paddingBottom: spacing.md, paddingHorizontal: gutter }}>
+      <IconButton icon="chevron-left" label={t("mobile.ui.goBack", "Go back")} tone="glass" onPress={() => (router.canGoBack() ? router.back() : router.replace("/articles"))} />
+      <View style={{ flex: 1 }} />
+      {right}
+    </View>
+  );
+}
+
+/** Scrolling reader that exposes its ScrollView for "jump to comments". */
+function ReaderScroll({ children, right, scrollRef, contentY, refreshing, onRefresh }: { children: ReactNode; right?: ReactNode; scrollRef?: RefObject<ScrollViewInstance | null>; contentY?: RefObject<number>; refreshing?: boolean; onRefresh?: () => void }) {
+  const { spacing, gold, colors } = useTheme();
+  const bottom = useBottomSpace();
+  const gutter = usePageGutter();
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "transparent" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
-        refreshControl={onRefresh ? <PullRefresh refreshing={!!refreshing} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
+        contentContainerStyle={{ paddingBottom: bottom + spacing.xxl }}
+        refreshControl={onRefresh ? <PullRefresh refreshing={!!refreshing} onRefresh={onRefresh} tintColor={gold} colors={[colors.brand]} /> : undefined}
       >
-        <PageHeader area="articles" title={t("mobile.articles.title", "Magazine")} back />
+        <ReaderTop right={right} />
         <View
           style={{ paddingHorizontal: gutter, gap: spacing.xl }}
           onLayout={(e) => {
@@ -47,6 +64,36 @@ function ReaderScroll({ children, scrollRef, contentY, refreshing, onRefresh }: 
   );
 }
 
+/** Characters that mean the opening paragraph is styled markdown, not plain prose. */
+const MARKUP = /[*_~`[\]!<>#|=]|^\s*([-+]|\d+\.)\s/;
+
+/**
+ * Splits off the opening paragraph when it is plain prose, so it can start
+ * with the design's gold serif initial. Anything with markup keeps the
+ * normal markdown rendering.
+ */
+function splitLead(body: string): { lead: string | null; rest: string } {
+  const trimmed = body.replace(/^\s+/, "");
+  const cut = trimmed.search(/\n\s*\n/);
+  const first = (cut === -1 ? trimmed : trimmed.slice(0, cut)).trim();
+  if (!first || first.length < 40 || MARKUP.test(first) || !/^[\p{L}]/u.test(first)) return { lead: null, rest: body };
+  return { lead: first.replace(/\s*\n\s*/g, " "), rest: cut === -1 ? "" : trimmed.slice(cut).trim() };
+}
+
+/** Opening paragraph with a large gold serif initial. */
+function LeadParagraph({ text }: { text: string }) {
+  const { gold } = useTheme();
+  const initial = Array.from(text)[0] ?? "";
+  return (
+    <AppText selectable style={{ fontSize: 16.5, lineHeight: 25 }}>
+      <AppText display style={{ fontSize: 50, lineHeight: 52, color: gold }}>
+        {initial}
+      </AppText>
+      {text.slice(initial.length)}
+    </AppText>
+  );
+}
+
 /** Uploaded files play as files; anything else is a provider URL (YouTube, Vimeo…). */
 const isUploadedVideo = (url: string) => url.startsWith("/") || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 
@@ -56,7 +103,7 @@ function Gallery({ photos, title }: { photos: { url: string; alt?: string | null
   const t = useT();
   return (
     <View style={{ gap: spacing.md }}>
-      <SectionHeader emoji="📸" title={t("mobile.articles.photos", "Photos")} />
+      <SectionHeader title={t("mobile.articles.photos", "Photos")} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
         {photos.map((p, i) => {
           const src = mediaUrl(p.url);
@@ -83,7 +130,7 @@ function Gallery({ photos, title }: { photos: { url: string; alt?: string | null
 }
 
 function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse; refreshing: boolean; onRefresh: () => void }) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, radius, gold } = useTheme();
   const t = useT();
   const a = useArea("articles");
   const gutter = usePageGutter();
@@ -154,15 +201,20 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
   };
 
   const author = article.authorNameSnapshot ?? "World We Care";
+  const tr = useTranslatedFields("article", article.id, ["title", "excerpt", "body"]);
+  const title = tr.pick("title", article.title);
+  const excerpt = tr.pick("excerpt", article.excerpt);
+  const body = tr.pick("body", article.body);
+  const kicker = articleKicker(t, article);
   const byline = [
-    article.publishedAt ? longDate(article.publishedAt) : null,
-    article.readMinutes ? t("mobile.content.minRead", "{min} min read", { min: article.readMinutes }) : null,
-    t.plural("mobile.articles.viewsCount", article.viewCount, { one: "{count} view", other: "{count} views" }),
+    article.publishedAt ? t.date(article.publishedAt, { day: "numeric", month: "short" }) : null,
+    t.plural("mobile.articles.viewsCount", article.viewCount, { one: "{count} view", other: "{count} views" }, { count: compact(article.viewCount) }),
   ]
     .filter(Boolean)
     .join(" · ");
   const photos = (article.photos ?? []).filter((p) => !!p.url);
   const video = article.videoUrl;
+  const { lead, rest } = useMemo(() => splitLead(body), [body]);
 
   return (
     <ReaderScroll
@@ -173,55 +225,84 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
         onRefresh();
         void comments.refetch();
       }}
+      right={
+        <>
+          <IconButton
+            icon={save.on ? "bookmark" : "bookmark-border"}
+            label={save.on ? t("mobile.articles.unsaveA11y", "Saved. Tap to remove {title} from Saved", { title: article.title }) : t("mobile.articles.saveA11y", "Save {title} for later", { title: article.title })}
+            selected={save.on}
+            color={save.on ? gold : undefined}
+            tone="glass"
+            onPress={() => void save.toggle()}
+          />
+          <IconButton icon="ios-share" label={t("mobile.content.share", "Share")} tone="glass" onPress={() => void share()} />
+        </>
+      }
     >
       <View style={{ gap: spacing.md }}>
-        <Cover uri={article.coverUrl} emoji="📰" palette={a} aspectRatio={16 / 9} alt={article.coverAlt} />
-        {article.category ? <StatusPill label={article.category.name} color={a.text} /> : null}
-        <AppText variant="title" accessibilityRole="header" selectable>
-          {article.title}
-        </AppText>
-        {article.excerpt ? (
-          <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-            <AppText variant="lede" tone="muted">
-              {article.excerpt}
+        <View style={{ gap: spacing.xs }}>
+          {kicker ? (
+            <AppText variant="group" style={{ fontSize: 12, lineHeight: 16, color: gold, textTransform: "uppercase" }}>
+              {kicker}
             </AppText>
+          ) : null}
+          <AppText variant="title" accessibilityRole="header" selectable style={{ fontSize: 31, lineHeight: 34 }}>
+            {title}
+          </AppText>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: spacing.md, rowGap: spacing.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, flexGrow: 1, flexShrink: 1, flexBasis: 180 }}>
+            <Avatar uri={article.authorAvatarSnapshot} name={author} size={40} />
+            <View style={{ flex: 1 }}>
+              <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700" }}>{author}</AppText>
+              <AppText variant="caption" tone="muted">
+                {byline}
+              </AppText>
+            </View>
           </View>
-        ) : null}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Avatar uri={article.authorAvatarSnapshot} name={author} size={40} ringColor={a.color} color={a.color} />
-          <View style={{ flex: 1 }}>
-            <AppText variant="label" style={{ fontWeight: "700" }}>
-              {author}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {byline}
-            </AppText>
-          </View>
+          {tr.available ? (
+            <Button
+              title={tr.pending ? t("mobile.content.translating", "Translating…") : tr.showing ? t("mobile.articles.showOriginal", "Show original") : t("mobile.content.translate", "Translate")}
+              variant="tonal"
+              size="sm"
+              loading={tr.pending}
+              loadingTitle={t("mobile.content.translating", "Translating…")}
+              onPress={() => void tr.toggle()}
+              accessibilityLabel={
+                tr.showing
+                  ? t("mobile.articles.translatedShowOriginalA11y", "Translated to {language}. Show the original", { language: tr.localeName })
+                  : t("mobile.articles.translateA11y", "Translate this article to {language}", { language: tr.localeName })
+              }
+            />
+          ) : null}
         </View>
       </View>
 
+      {lead ? <LeadParagraph text={lead} /> : null}
+
+      {article.coverUrl ? <Cover uri={article.coverUrl} emoji="📰" palette={a} aspectRatio={16 / 9} rounded={radius.card} alt={article.coverAlt} /> : null}
+
+      {excerpt && !lead ? (
+        <AppText variant="lede" tone="muted">
+          {excerpt}
+        </AppText>
+      ) : null}
+
       {video ? <VideoPlayer videoUrl={isUploadedVideo(video) ? video : null} embedUrl={isUploadedVideo(video) ? null : video} posterUrl={article.coverUrl} title={article.title} color={a.color} /> : null}
 
-      <Markdown text={article.body} color={a.text} />
-
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-        <Emoji size="md">{a.emoji}</Emoji>
-        <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-      </View>
+      {rest ? <Markdown text={rest} color={gold} /> : null}
 
       {photos.length ? <Gallery photos={photos} title={article.title} /> : null}
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm }}>
-        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(type) => void reaction.react(type)} color={a.text} />
-        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? t("mobile.content.saved", "Saved") : t("mobile.content.save", "Save")} active={save.on} onPress={() => void save.toggle()} color={a.text} />
-        <ActionPill icon="chat-bubble-outline" label={t("mobile.content.comments", "Comments")} count={commentCount} onPress={() => scrollRef.current?.scrollTo({ y: contentY.current + commentsY - 12, animated: true })} color={a.text} />
-        <ActionPill icon="ios-share" label={t("mobile.content.share", "Share")} onPress={() => void share()} color={a.text} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(type) => void reaction.react(type)} color={gold} />
+        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? t("mobile.content.saved", "Saved") : t("mobile.content.save", "Save")} active={save.on} onPress={() => void save.toggle()} color={gold} />
+        <ActionPill icon="chat-bubble-outline" label={t("mobile.content.comments", "Comments")} count={commentCount} onPress={() => scrollRef.current?.scrollTo({ y: contentY.current + commentsY - 12, animated: true })} color={gold} />
       </View>
 
       {related.length ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader emoji="✨" title={t("mobile.articles.related", "Related reads")} actionLabel={t("mobile.articles.allStories", "All stories")} onAction={() => router.push("/articles")} color={a.text} />
+          <SectionHeader title={t("mobile.articles.related", "Related reads")} actionLabel={t("mobile.articles.allStories", "All stories")} onAction={() => router.push("/articles")} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
             {related.map((r) => (
               <ArticleRailCard key={r.id} article={r} onPress={() => router.push({ pathname: "/articles/[slug]", params: { slug: r.slug } })} />
@@ -236,7 +317,7 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
           isPending={comments.isPending}
           error={comments.error}
           onRetry={() => void comments.refetch()}
-          color={a.text}
+          color={gold}
           max={4000}
           translateKind="articleComment"
           onPost={async (body, isAnonymous, parentId) => {
@@ -277,7 +358,6 @@ function Reader({ data, refreshing, onRefresh }: { data: C.ArticleDetailResponse
 export default function ArticleScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const t = useT();
-  const a = useArea("articles");
   const q = useArticle(slug);
 
   if (q.data) return <Reader key={q.data.article.id} data={q.data} refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />;
@@ -291,7 +371,6 @@ export default function ArticleScreen() {
           emoji="📭"
           title={t("mobile.articles.missingTitle", "This story isn't here")}
           message={t("mobile.articles.missingMessage", "It may have been unpublished or the link is wrong.")}
-          color={a.color}
           actionLabel={t("mobile.articles.backToMagazine", "Back to the magazine")}
           onAction={() => (router.canGoBack() ? router.back() : router.replace("/articles"))}
         />

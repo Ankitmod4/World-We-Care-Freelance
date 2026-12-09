@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
 import { Animated, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { useArea, useReducedMotion, useTheme } from "@/theme";
+import { useReducedMotion, useTheme } from "@/theme";
 import { AppText } from "@/ui";
+import { useBubbleLook } from "./MessageBubble";
 
 /** "Ben is typing…" with three softly fading dots (still when Reduce Motion is on). */
 export function TypingBubble({ name }: { name: string }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing } = useTheme();
+  const look = useBubbleLook();
   const t = useT();
-  const a = useArea("messages");
   const reduce = useReducedMotion();
   const dots = useRef([new Animated.Value(0.3), new Animated.Value(0.3), new Animated.Value(0.3)]).current;
 
@@ -33,7 +34,7 @@ export function TypingBubble({ name }: { name: string }) {
   }, [reduce, dots]);
 
   return (
-    <View style={{ alignItems: "flex-start", marginTop: spacing.sm }} accessibilityLiveRegion="polite" accessibilityLabel={t("mobile.messages.typingA11y", "{name} is typing", { name })}>
+    <View style={{ alignItems: "flex-start", marginTop: spacing.md }} accessibilityLiveRegion="polite" accessibilityLabel={t("mobile.messages.typingA11y", "{name} is typing", { name })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <View
           style={{
@@ -41,18 +42,16 @@ export function TypingBubble({ name }: { name: string }) {
             gap: 5,
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.md,
-            borderRadius: radius.xl - 2,
-            borderBottomLeftRadius: spacing.xs + 2,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
+            ...look.received,
+            borderRadius: 20,
+            borderBottomLeftRadius: 6,
           }}
         >
           {dots.map((d, i) => (
-            <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: a.color, opacity: d }} />
+            <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.textMuted, opacity: d }} />
           ))}
         </View>
-        <AppText variant="caption" tone="subtle" numberOfLines={1}>
+        <AppText variant="caption" tone="subtle" style={{ flexShrink: 1 }}>
           {t("mobile.messages.typing", "{name} is typing…", { name })}
         </AppText>
       </View>

@@ -2,8 +2,8 @@
 import { Modal, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
-import { alpha, useTheme } from "@/theme";
-import { AppText, Icon, type IconName } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, IconTile, type IconName } from "@/ui";
 
 export interface SheetAction {
   label: string;
@@ -58,9 +58,7 @@ export function ActionSheet({ visible, title, actions, onClose }: { visible: boo
                 backgroundColor: pressed ? colors.surfaceHover : "transparent",
               })}
             >
-              <View style={{ width: 36, height: 36, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: a.destructive ? colors.dangerSoft : alpha(colors.textMuted, "1F") }}>
-                <Icon name={a.icon} size={20} color={tint} />
-              </View>
+              <IconTile icon={a.icon} size={38} color={a.destructive ? colors.danger : undefined} />
               <View style={{ flex: 1 }}>
                 <AppText variant="label" style={{ color: tint }}>
                   {a.label}

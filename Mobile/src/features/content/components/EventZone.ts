@@ -120,3 +120,24 @@ export function zoneLabel(timeZone: string, at: string): string {
     return timeZone;
   }
 }
+
+/** Short start time in the zone: "9 AM", "6:30 PM" (minutes only when not on the hour). */
+export function zonedShortTime(iso: string, timeZone?: string | null): string {
+  const tz = timeZone && isValidTimeZone(timeZone) ? timeZone.trim() : undefined;
+  const d = new Date(iso);
+  const minute = Number(new Intl.DateTimeFormat("en-US", { minute: "numeric", timeZone: tz }).format(d));
+  return new Intl.DateTimeFormat(appLocale(), { hour: "numeric", ...(minute ? { minute: "2-digit" } : {}), timeZone: tz }).format(d);
+}
+
+/** "Sunday 14 December · 9:00 – 12:00" in the zone (end time only when it ends the same day). */
+export function zonedLongWhen(startsAt: string, endsAt: string | null, timeZone?: string | null): string {
+  const tz = timeZone && isValidTimeZone(timeZone) ? timeZone.trim() : undefined;
+  const s = new Date(startsAt);
+  const dayFmt = new Intl.DateTimeFormat(appLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: tz });
+  const timeFmt = new Intl.DateTimeFormat(appLocale(), { hour: "numeric", minute: "2-digit", timeZone: tz });
+  const day = dayFmt.format(s);
+  if (!endsAt) return `${day} · ${timeFmt.format(s)}`;
+  const e = new Date(endsAt);
+  const endDay = dayFmt.format(e);
+  return endDay === day ? `${day} · ${timeFmt.format(s)} – ${timeFmt.format(e)}` : `${day} ${timeFmt.format(s)} – ${endDay} ${timeFmt.format(e)}`;
+}

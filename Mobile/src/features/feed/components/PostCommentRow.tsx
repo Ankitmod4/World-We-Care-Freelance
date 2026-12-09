@@ -5,16 +5,17 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { router } from "expo-router";
-import { ReactionButton, useOptimisticReaction, type ReactionState } from "@/features/content";
+import { useOptimisticReaction, type ReactionState } from "@/features/content";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { hitSlopFor, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Icon, RichText } from "@/ui";
+import { hitSlopFor, useTheme } from "@/theme";
+import { AppText, Avatar, Icon, RichText, useCardLook } from "@/ui";
 import type { Content as C, Feed } from "@/types/api-types";
 import { feedApi } from "../api/feed-api";
 import { useTranslation } from "../hooks/use-feed";
 import { ActionSheet } from "./ActionSheet";
 import { EditTextSheet } from "./EditTextSheet";
+import { ReactionPills, TextPill } from "./ReactionPills";
 
 /** Same limit as the server (comments.ts COMMENT_BODY_MAX). */
 const COMMENT_BODY_MAX = 2000;
@@ -32,8 +33,8 @@ export interface PostCommentRowProps {
 }
 
 export const PostCommentRow = memo(function PostCommentRow({ comment, pending, onDelete, onEdit, onReacted }: PostCommentRowProps) {
-  const { colors, spacing, radius } = useTheme();
-  const a = useArea("feed");
+  const { colors, spacing, radius, scheme, gold } = useTheme();
+  const card = useCardLook();
   const t = useT();
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -64,10 +65,10 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
         accessibilityLabel={canOpen ? t("mobile.feed.authorOpenProfileA11y", "{name}. Open profile", { name }) : name}
         style={{ width: 44, minHeight: 44, alignItems: "center" }}
       >
-        <Avatar uri={anonymous ? null : comment.authorAvatar} name={anonymous ? null : comment.authorName} anonymous={anonymous} size={36} color={a.color} />
+        <Avatar uri={anonymous ? null : comment.authorAvatar} name={anonymous ? null : comment.authorName} anonymous={anonymous} size={36} />
       </Pressable>
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, borderTopLeftRadius: radius.sm, padding: spacing.md, gap: spacing.xs }}>
+        <View style={{ ...card, borderRadius: 18, borderTopLeftRadius: radius.sm, padding: spacing.md, gap: spacing.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <AppText variant="label" style={{ flexShrink: 1 }}>
               {name}
@@ -83,42 +84,36 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
           <RichText text={tr.text ?? comment.body} selectable />
         </View>
         {!pending ? (
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, flexWrap: "wrap" }}>
-            <ReactionButton compact reaction={reaction.reaction} count={reaction.count} onReact={(r) => void reaction.react(r)} color={a.color} />
-            {tr.available ? (
+          <ReactionPills
+            reaction={reaction.reaction}
+            count={reaction.count}
+            onReact={(r) => void reaction.react(r)}
+            trailing={
               <Pressable
-                onPress={() => void tr.toggle()}
-                disabled={tr.pending}
+                onPress={() => setMenu(true)}
                 accessibilityRole="button"
+                accessibilityLabel={t("mobile.feed.commentMoreOptions", "More options for this comment")}
+                hitSlop={hitSlopFor(32)}
+                style={{ width: 36, height: 32, alignItems: "center", justifyContent: "center" }}
+              >
+                <Icon name="more-horiz" size={20} color={scheme === "dark" ? "#b9b5d6" : colors.textMuted} />
+              </Pressable>
+            }
+          >
+            {tr.available ? (
+              <TextPill
+                label={tr.pending ? t("mobile.feed.translating", "Translating…") : tr.showing ? t("mobile.feed.showOriginal", "Show original") : t("mobile.feed.translate", "Translate")}
+                disabled={tr.pending}
+                icon={tr.pending ? <ActivityIndicator size="small" color={gold} /> : <Icon name="translate" size={14} color={gold} />}
+                onPress={() => void tr.toggle()}
                 accessibilityLabel={
                   tr.showing
                     ? t("mobile.feed.translatedShowOriginalA11y", "Translated to {language}. Show original", { language: tr.localeName })
                     : t("mobile.feed.translateTo", "Translate to {language}", { language: tr.localeName })
                 }
-                hitSlop={{ top: hitSlopFor(32), bottom: hitSlopFor(32), left: spacing.xxs, right: spacing.xxs }}
-                style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 32, paddingHorizontal: spacing.xs }}
-              >
-                {tr.pending ? <ActivityIndicator size="small" color={a.color} /> : <Icon name="translate" size={14} color={a.text} />}
-                <AppText variant="caption" style={{ color: a.text, fontWeight: "600" }}>
-                  {tr.pending
-                    ? t("mobile.feed.translating", "Translating…")
-                    : tr.showing
-                      ? t("mobile.feed.translatedShowOriginal", "Translated to {language} · Show original", { language: tr.localeName })
-                      : t("mobile.feed.translate", "Translate")}
-                </AppText>
-              </Pressable>
+              />
             ) : null}
-            <View style={{ flex: 1 }} />
-            <Pressable
-              onPress={() => setMenu(true)}
-              accessibilityRole="button"
-              accessibilityLabel={t("mobile.feed.commentMoreOptions", "More options for this comment")}
-              hitSlop={6}
-              style={{ width: 44, height: 32, alignItems: "center", justifyContent: "center" }}
-            >
-              <Icon name="more-horiz" size={20} color={colors.textMuted} />
-            </Pressable>
-          </View>
+          </ReactionPills>
         ) : null}
       </View>
       <ActionSheet

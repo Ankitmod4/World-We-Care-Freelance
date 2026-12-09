@@ -1,104 +1,122 @@
 /**
- * Design tokens. Light mode mirrors the web app's default "Sky" theme
- * (worldwecare.com/src/lib/theming.ts) so both apps look like one product;
- * dark mode is the app's own "Graphite" palette.
+ * Design tokens: the "Midnight" (dark) and "Pearl" (light) looks from the
+ * WorldWeCare screen designs (Dec 2026). Gold is the main action colour,
+ * Aurora (violet) marks what's chosen, Mint means good, Soft alert means stop.
  * Components read colours from `useTheme()`, never from hex literals.
  */
 const sky = {
   light: {
-    brand: "#1777b8",
-    brandHover: "#005f9e",
+    // Aurora: selected chips, switches, secondary buttons, links in text.
+    brand: "#6748E9",
+    brandHover: "#5536d6",
     onBrand: "#ffffff",
-    brandSoft: "#d6efff",
-    brandTint: "#edf8ff",
-    brandInk: "#005189",
-    accent: "#c47131",
-    onAccent: "#ffffff",
-    accentSoft: "#ffe7d2",
-    accentInk: "#863f00",
+    brandSoft: "#ece6fd",
+    brandTint: "#f4f0ff",
+    brandInk: "#4b2fc4",
+    // Gold: main buttons, tab highlight, icons in tiles, section labels.
+    accent: "#E2B866",
+    onAccent: "#1b1530",
+    accentSoft: "#fbf1dc",
+    accentInk: "#946319",
     surface: "#ffffff",
-    surfaceMuted: "#f8fafc",
-    surfaceHover: "#f1f5f9",
-    border: "#e2e8f0",
-    borderSoft: "#f1f5f9",
-    borderStrong: "#c8d2df",
-    text: "#0f172a",
-    textMuted: "#64748b",
-    textSubtle: "#7e8da3",
-    ground: "#f8fafc",
-    success: "#1f7a4d",
-    successSoft: "#e3f4ea",
-    warning: "#96650a",
-    warningSoft: "#fbeed6",
-    danger: "#c4342f",
+    surfaceMuted: "#faf8fe",
+    surfaceHover: "#f3effb",
+    border: "#ece8f5",
+    borderSoft: "#f3f0f9",
+    borderStrong: "#ddd7ec",
+    text: "#1b1440",
+    textMuted: "#6c6690",
+    textSubtle: "#77729a",
+    ground: "#F6F3FC",
+    success: "#0f7f5c",
+    successSoft: "#ddf6ec",
+    warning: "#9a5b0c",
+    warningSoft: "#fcefd9",
+    danger: "#c42d55",
     onDanger: "#ffffff",
-    dangerSoft: "#fbe6e4",
-    dangerInk: "#9c2621",
-    // Hero / brand gradient (auth header, primary gradient button). Blue-600 → teal-700: white text passes AA (5.2 / 5.5).
-    heroStart: "#2563eb",
-    heroEnd: "#0f766e",
+    dangerSoft: "#fde6ec",
+    dangerInk: "#a8213f",
+    heroStart: "#6748E9",
+    heroEnd: "#924CEF",
     onHero: "#ffffff",
     onHeroMuted: "rgba(255,255,255,0.86)",
     onHeroSoft: "rgba(255,255,255,0.2)",
-    // Floating circle buttons on header washes (Design.md §4) and on photos.
-    glass: "rgba(255,255,255,0.75)",
+    glass: "#ffffff",
     glassOnMedia: "rgba(0,0,0,0.32)",
     scrim: "rgba(0,0,0,0.55)",
-    /** Bottom of a photo scrim (Design.md §4: transparent → rgba(0,0,0,0.85–0.9)). */
     scrimStrong: "rgba(0,0,0,0.88)",
-    /** Design.md role aliases: `bg` = page ground, `surfaceAlt` = wells / tracks. */
-    bg: "#f8fafc",
-    surfaceAlt: "#f8fafc",
-    /** Keyboard focus ring (web). */
-    focusRing: "#1777b8",
-    /** Shadow colour, only used with `elevation`. */
-    shadow: "#0f172a",
+    bg: "#F6F3FC",
+    surfaceAlt: "#f1edf9",
+    focusRing: "#6748E9",
+    shadow: "#3b2a7a",
   },
-  // "Graphite": neutral charcoal greys, blue and amber highlights, so each
-  // page's coloured icons stand out (client's choice, Dec 2026).
   dark: {
-    brand: "#4da3ff",
-    brandHover: "#79baff",
-    onBrand: "#06101c",
-    brandSoft: "#16314f",
-    brandTint: "#14202e",
-    brandInk: "#a8d1ff",
-    accent: "#ffb547",
-    onAccent: "#1c1204",
-    accentSoft: "#3d2c10",
-    accentInk: "#ffd593",
-    surface: "#1c1c1f",
-    surfaceMuted: "#242428",
-    surfaceHover: "#2c2c31",
-    border: "#2e2e34",
-    borderSoft: "#242428",
-    borderStrong: "#46464f",
-    text: "#f4f4f5",
-    textMuted: "#b4b4bd",
-    textSubtle: "#9a9aa4",
-    ground: "#111113",
-    success: "#4ade80",
-    successSoft: "#14301f",
-    warning: "#fbbf24",
-    warningSoft: "#382b0d",
-    danger: "#ff6b6b",
-    onDanger: "#1a0606",
-    dangerSoft: "#3d1717",
-    dangerInk: "#ffaaaa",
-    heroStart: "#2563eb",
-    heroEnd: "#7c3aed",
-    bg: "#111113",
-    surfaceAlt: "#242428",
-    focusRing: "#a8d1ff",
+    brand: "#8B7CFF",
+    brandHover: "#a294ff",
+    onBrand: "#ffffff",
+    brandSoft: "#2f2a55",
+    brandTint: "#1f1c3a",
+    brandInk: "#c3baff",
+    accent: "#F0CB82",
+    onAccent: "#1b1530",
+    accentSoft: "#3a3020",
+    accentInk: "#F0CB82",
+    surface: "#1b1a30",
+    surfaceMuted: "#222137",
+    surfaceHover: "#28263f",
+    border: "#2c2a45",
+    borderSoft: "#242238",
+    borderStrong: "#3a3858",
+    text: "#f4f1ff",
+    textMuted: "#a39fc8",
+    textSubtle: "#8b87ad",
+    ground: "#0B0A1E",
+    success: "#5FE3B0",
+    successSoft: "#173a35",
+    warning: "#F3B95F",
+    warningSoft: "#3a2c18",
+    danger: "#FF7A90",
+    onDanger: "#1b0a12",
+    dangerSoft: "#301a34",
+    dangerInk: "#ffb3c0",
+    heroStart: "#927aff",
+    heroEnd: "#ba6eff",
     onHero: "#ffffff",
-    onHeroMuted: "rgba(255,255,255,0.88)",
+    onHeroMuted: "rgba(255,255,255,0.86)",
     onHeroSoft: "rgba(255,255,255,0.2)",
-    glass: "rgba(255,255,255,0.08)",
+    glass: "rgba(255,255,255,0.06)",
     glassOnMedia: "rgba(0,0,0,0.32)",
     scrim: "rgba(0,0,0,0.6)",
     scrimStrong: "rgba(0,0,0,0.9)",
+    bg: "#0B0A1E",
+    surfaceAlt: "#26243d",
+    focusRing: "#c3baff",
     shadow: "#000000",
   },
+} as const;
+
+/**
+ * Gradients from the designs:
+ *  - gold:   main buttons and the + button (dark text, `colors.onAccent`)
+ *  - aurora: chosen chips, sent messages, secondary buttons (white text)
+ *  - money:  the balance card
+ */
+export const gradients = {
+  light: { gold: ["#f2d187", "#dcae54"], aurora: ["#6748e9", "#924cef"], money: ["#543bd9", "#b96fde"], orchid: ["#c06cff", "#f07ad0"] },
+  dark: { gold: ["#f2d187", "#dcae54"], aurora: ["#927aff", "#ba6eff"], money: ["#543bd9", "#b96fde"], orchid: ["#c06cff", "#f07ad0"] },
+} as const satisfies Record<"light" | "dark", Record<string, readonly [string, string]>>;
+
+/** Gold used for icons, section labels and links: bright on Midnight, a deeper bronze on Pearl. */
+export const goldInk = { light: "#946319", dark: "#F0CB82" } as const;
+
+/** Font families (loaded in app/_layout). Inter for text, Cardo for titles and big numbers. */
+export const fonts = {
+  regular: "Inter_400Regular",
+  medium: "Inter_500Medium",
+  semibold: "Inter_600SemiBold",
+  bold: "Inter_700Bold",
+  display: "Cardo_700Bold",
+  displayItalic: "Cardo_400Regular_Italic",
 } as const;
 
 export type ColorScheme = "light" | "dark";
@@ -109,11 +127,10 @@ export const palettes: Record<ColorScheme, ThemeColors> = sky;
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 
 /**
- * Corner radii (Design.md §3): pill 999 (pills, chips, segmented controls),
- * lg 14 (buttons, inputs, stat tiles), card 18 (cards, empty states; 16–22),
- * tile 12 (small tiles, thumbnails, swatches, date tiles).
+ * Corner radii: pill 999 (chips, pills), lg 14 (buttons, inputs), card 20
+ * (cards), tile 12 (icon tiles, thumbnails, date tiles), md 10 (square header buttons).
  */
-export const radius = { sm: 6, md: 10, tile: 12, lg: 14, card: 18, xl: 20, xxl: 28, pill: 999 } as const;
+export const radius = { sm: 6, md: 10, tile: 12, lg: 14, card: 20, xl: 22, xxl: 28, pill: 999 } as const;
 
 /** Minimum touch target (Design.md §14). Use `hitSlopFor(size)` on smaller controls. */
 export const MIN_TOUCH = 44;
@@ -176,43 +193,46 @@ export const tint = {
 } as const;
 
 export const typography = {
-  title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
-  /** Page title (Design.md §3): 24/30 bold. */
-  page: { fontSize: 24, lineHeight: 30, fontWeight: "700" },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: "600" },
-  /** Section title: 18/23 bold. */
-  section: { fontSize: 18, lineHeight: 23, fontWeight: "700" },
-  /** Card title: 16/21 bold. */
-  cardTitle: { fontSize: 16, lineHeight: 21, fontWeight: "700" },
-  body: { fontSize: 16, lineHeight: 23, fontWeight: "400" },
-  label: { fontSize: 14, lineHeight: 19, fontWeight: "600" },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: "400" },
-  /** Micro label: 11 bold, used UPPERCASE with letter spacing. */
-  micro: { fontSize: 11, lineHeight: 14, fontWeight: "700", letterSpacing: 0.7 },
-  /** Hero title on a photo / gradient (22–27 bold white; never truncate). */
-  hero: { fontSize: 24, lineHeight: 30, fontWeight: "700" },
-  /** Empty-state title: 17 bold. */
-  emptyTitle: { fontSize: 17, lineHeight: 22, fontWeight: "700" },
-  /** Stat value (16–22 bold); add fontVariant ["tabular-nums"]. */
-  stat: { fontSize: 18, lineHeight: 22, fontWeight: "700" },
-  /** Lede / summary / pull quote: 17 italic. */
-  lede: { fontSize: 17, lineHeight: 25, fontWeight: "400", fontStyle: "italic" },
-  /** Form field label: 13 semibold, shown muted. */
-  fieldLabel: { fontSize: 13, lineHeight: 18, fontWeight: "600" },
-  /** Chip / small action pill label: 13 bold. */
-  chip: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
-  /** Status / badge pill label: 11 bold. */
-  pill: { fontSize: 11, lineHeight: 14, fontWeight: "700" },
-  /** Divided group heading: 12 bold, UPPERCASE, letter-spaced. */
-  group: { fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: 0.7 },
+  /** Big serif title (welcome, sign in). */
+  title: { fontSize: 30, lineHeight: 36, fontWeight: "700", fontFamily: fonts.display },
+  /** Page title (Cardo 24). */
+  page: { fontSize: 23, lineHeight: 29, fontWeight: "700", fontFamily: fonts.display },
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: "700", fontFamily: fonts.display },
+  /** Section title (Cardo 19). Small gold uppercase labels use `group`. */
+  section: { fontSize: 19, lineHeight: 24, fontWeight: "700", fontFamily: fonts.display },
+  /** Card title: Inter 16 semibold. */
+  cardTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  body: { fontSize: 14.5, lineHeight: 21, fontWeight: "400" },
+  label: { fontSize: 13.5, lineHeight: 18, fontWeight: "600" },
+  caption: { fontSize: 12.5, lineHeight: 17, fontWeight: "400" },
+  /** Micro label: 11, used UPPERCASE with letter spacing. */
+  micro: { fontSize: 11, lineHeight: 14, fontWeight: "600", letterSpacing: 1.1 },
+  /** Hero title on a photo / gradient (serif, never truncate). */
+  hero: { fontSize: 26, lineHeight: 32, fontWeight: "700", fontFamily: fonts.display },
+  /** Empty-state title: serif 21. */
+  emptyTitle: { fontSize: 21, lineHeight: 27, fontWeight: "700", fontFamily: fonts.display },
+  /** Stat value: serif; add fontVariant ["tabular-nums"]. */
+  stat: { fontSize: 24, lineHeight: 28, fontWeight: "700", fontFamily: fonts.display },
+  /** Lede / summary / pull quote: serif italic. */
+  lede: { fontSize: 18, lineHeight: 26, fontWeight: "400", fontStyle: "italic", fontFamily: fonts.displayItalic },
+  /** Form field label (floating, inside the field): 12 medium, muted. */
+  fieldLabel: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
+  /** Chip label: 13 medium. */
+  chip: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
+  /** Status / badge pill label: 11 semibold. */
+  pill: { fontSize: 11, lineHeight: 14, fontWeight: "600" },
+  /** Section label: 11 semibold, UPPERCASE, letter-spaced, gold. */
+  group: { fontSize: 11, lineHeight: 15, fontWeight: "600", letterSpacing: 1.4 },
 } as const;
 
 /**
- * Feature-area palettes (Design.md §2), in World We Care colours.
- *  - color:  vivid tone for washes, chips, icons and tints (+ alpha suffixes)
- *  - strong: fill behind white text (≥ 4.5:1 with white)
- *  - deep:   end of the button gradient
- *  - second: second colour of the header wash
+ * Feature areas. The redesign gives every area the same colours (gold icons,
+ * Aurora fills); `useArea` swaps in the scheme's exact shades. Kept per area
+ * so a page can still be told apart in code.
+ *  - color:  icon / tint colour (gold)
+ *  - strong: fill behind white text (Aurora)
+ *  - deep:   end of the Aurora gradient
+ *  - second: Orchid
  */
 export interface AreaPalette {
   color: string;
@@ -223,35 +243,35 @@ export interface AreaPalette {
 }
 
 export const areas = {
-  profile: { color: "#0EA5E9", strong: "#0369A1", deep: "#075985", second: "#8B5CF6", emoji: "🙂" },
-  social: { color: "#8B5CF6", strong: "#7C3AED", deep: "#5B21B6", second: "#EC4899", emoji: "🤝" },
-  notifications: { color: "#F59E0B", strong: "#B45309", deep: "#92400E", second: "#FB7185", emoji: "🔔" },
-  progress: { color: "#22C55E", strong: "#15803D", deep: "#166534", second: "#14B8A6", emoji: "🌱" },
-  journal: { color: "#6366F1", strong: "#4F46E5", deep: "#3730A3", second: "#F59E0B", emoji: "📓" },
-  saved: { color: "#F43F5E", strong: "#E11D48", deep: "#9F1239", second: "#8B5CF6", emoji: "🔖" },
-  search: { color: "#06B6D4", strong: "#0E7490", deep: "#155E75", second: "#6366F1", emoji: "🔎" },
-  settings: { color: "#64748B", strong: "#475569", deep: "#334155", second: "#0EA5E9", emoji: "⚙️" },
-  danger: { color: "#EF4444", strong: "#DC2626", deep: "#991B1B", second: "#F97316", emoji: "⚠️" },
+  profile: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🙂" },
+  social: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🤝" },
+  notifications: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🔔" },
+  progress: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🌱" },
+  journal: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📓" },
+  saved: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🔖" },
+  search: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🔎" },
+  settings: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "⚙️" },
+  danger: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "⚠️" },
   // Admin console + catalog areas (admin-content.md)
-  admin: { color: "#6366F1", strong: "#4338CA", deep: "#312E81", second: "#0EA5E9", emoji: "🛠️" },
-  events: { color: "#14B8A6", strong: "#0F766E", deep: "#115E59", second: "#FB7185", emoji: "📅" },
-  live: { color: "#FB7185", strong: "#E11D48", deep: "#9F1239", second: "#8B5CF6", emoji: "🎥" },
-  places: { color: "#22C55E", strong: "#15803D", deep: "#166534", second: "#0EA5E9", emoji: "📍" },
-  campaigns: { color: "#2F7BF6", strong: "#1D4ED8", deep: "#1E3A8A", second: "#F97316", emoji: "📣" },
-  petitions: { color: "#F59E0B", strong: "#B45309", deep: "#78350F", second: "#EF4444", emoji: "📜" },
+  admin: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🛠️" },
+  events: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📅" },
+  live: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🎥" },
+  places: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📍" },
+  campaigns: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📣" },
+  petitions: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📜" },
   // Member content (content.md)
-  articles: { color: "#3B82F6", strong: "#1D4ED8", deep: "#1E3A8A", second: "#14B8A6", emoji: "📰" },
-  library: { color: "#A855F7", strong: "#7E22CE", deep: "#581C87", second: "#F43F5E", emoji: "🎬" },
-  discover: { color: "#F97316", strong: "#C2410C", deep: "#9A3412", second: "#EC4899", emoji: "🧭" },
+  articles: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📰" },
+  library: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🎬" },
+  discover: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🧭" },
   // Community feed (feed.md)
-  feed: { color: "#0EA5E9", strong: "#0369A1", deep: "#0C4A6E", second: "#22C55E", emoji: "💬" },
-  gratitude: { color: "#EAB308", strong: "#A16207", deep: "#713F12", second: "#F97316", emoji: "💛" },
+  feed: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "💬" },
+  gratitude: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "💛" },
   // Messaging & live (messaging-live.md)
-  chat: { color: "#10B981", strong: "#047857", deep: "#064E3B", second: "#0EA5E9", emoji: "💬" },
-  messages: { color: "#6366F1", strong: "#4338CA", deep: "#312E81", second: "#EC4899", emoji: "✉️" },
+  chat: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "💬" },
+  messages: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "✉️" },
   // Places & money (places-money.md)
-  heroes: { color: "#F97316", strong: "#C2410C", deep: "#7C2D12", second: "#EAB308", emoji: "🦸" },
-  money: { color: "#16A34A", strong: "#15803D", deep: "#14532D", second: "#0EA5E9", emoji: "💚" },
+  heroes: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🦸" },
+  money: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "💚" },
 } as const satisfies Record<string, AreaPalette>;
 
 export type AreaName = keyof typeof areas;
@@ -293,11 +313,11 @@ export type ThemeSwatchId = keyof typeof themeSwatches;
 
 /** Status colours (Design.md §2), shown as text/dots on a "22" tint. */
 export const statusColors = {
-  success: "#16A34A",
-  warning: "#D97706",
-  danger: "#DC2626",
-  neutral: "#64748B",
-  gold: "#B45309",
+  success: "#2FBF8A",
+  warning: "#E9A64B",
+  danger: "#F0567A",
+  neutral: "#8B87AD",
+  gold: "#DCAE54",
 } as const;
 
 /**
@@ -306,8 +326,8 @@ export const statusColors = {
  * tints; use these for status *text* (`useStatusColors().text`).
  */
 export const statusText = {
-  light: { success: "#15803D", warning: "#B45309", danger: "#B91C1C", neutral: "#475569", gold: "#B45309" },
-  dark: { success: "#4ADE80", warning: "#FBBF24", danger: "#F87171", neutral: "#94A3B8", gold: "#FBBF24" },
+  light: { success: "#0f7f5c", warning: "#9a5b0c", danger: "#c42d55", neutral: "#6c6690", gold: "#946319" },
+  dark: { success: "#5FE3B0", warning: "#F3B95F", danger: "#FF7A90", neutral: "#a39fc8", gold: "#F0CB82" },
 } as const satisfies Record<ColorScheme, Record<keyof typeof statusColors, string>>;
 
 /** Readable status text colour for a status fill (other colours pass through). */
@@ -328,14 +348,14 @@ export interface CategoryLook {
 }
 
 export const categoryPalette: readonly CategoryLook[] = [
-  { color: "#DC2626", gradient: ["#FCA5A5", "#B91C1C"], emoji: "❤️" },
-  { color: "#D97706", gradient: ["#FCD34D", "#B45309"], emoji: "🌻" },
-  { color: "#16A34A", gradient: ["#86EFAC", "#15803D"], emoji: "🌱" },
-  { color: "#DB2777", gradient: ["#F9A8D4", "#9D174D"], emoji: "🌸" },
-  { color: "#0284C7", gradient: ["#7DD3FC", "#0369A1"], emoji: "💧" },
-  { color: "#EA580C", gradient: ["#FDBA74", "#C2410C"], emoji: "🔥" },
-  { color: "#0D9488", gradient: ["#5EEAD4", "#0F766E"], emoji: "🌊" },
-  { color: "#7C3AED", gradient: ["#C4B5FD", "#5B21B6"], emoji: "✨" },
+  { color: "#7C5CFF", gradient: ["#a78bfa", "#5b3fd6"], emoji: "✨" },
+  { color: "#D06CFF", gradient: ["#f07ad0", "#9a46d8"], emoji: "🌸" },
+  { color: "#2FBF9F", gradient: ["#5fe3b0", "#1f8f7a"], emoji: "🌱" },
+  { color: "#F06292", gradient: ["#f8a5b5", "#c43f6e"], emoji: "❤️" },
+  { color: "#E9A64B", gradient: ["#f3c77a", "#b97a26"], emoji: "🌻" },
+  { color: "#6366F1", gradient: ["#a5b4fc", "#4338ca"], emoji: "💧" },
+  { color: "#C06CFF", gradient: ["#d8a8ff", "#7b3fd0"], emoji: "🔥" },
+  { color: "#3FA7D6", gradient: ["#8fd3f0", "#2a6fa8"], emoji: "🌊" },
 ];
 
 /** Stable 32-bit string hash (FNV-1a). */

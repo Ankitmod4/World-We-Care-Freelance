@@ -1,12 +1,14 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback } from "react";
 import { Linking, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
-import { compact, contentKeys, Cover, eventsApi, eventWhen, useEvent, useOptimisticToggle } from "@/features/content";
-import { EventDateBadge, eventCategoryColor, eventIsFull } from "@/features/content/components/EventCard";
-import { eventIsPast, zoneLabel } from "@/features/content/components/EventZone";
+import { compact, contentKeys, eventsApi, eventWhen, useEvent, useOptimisticToggle } from "@/features/content";
+import { eventIsFull } from "@/features/content/components/EventCard";
+import { deviceTimeZone, eventIsPast, zonedLongWhen, zoneLabel } from "@/features/content/components/EventZone";
+import { useCountryName } from "@/features/content/components/PetitionCard";
+import { DetailScroll, PhotoHero, TileRow } from "@/features/money/components/CauseKit";
 import { env } from "@/config/env";
 import { useSession } from "@/features/auth";
 import { ReportButton } from "@/features/feed/components/ReportButton";
@@ -16,55 +18,11 @@ import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { openWebPath } from "@/lib/utils/web-path";
-import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
-import {
-  AppText,
-  Emoji,
-  Avatar,
-  Button,
-  Card,
-  EmptyState,
-  ErrorView,
-  GradientButton,
-  Icon,
-  IconButton,
-  LoadingView,
-  Markdown,
-  Page,
-  ProgressBar,
-  SectionHeader,
-  StatusPill,
-  StickyBar,
-  usePageGutter,
-  type IconName,
-} from "@/ui";
+import { alpha, statusColors, useStatusColors, useTheme } from "@/theme";
+import { AppText, Avatar, Button, Card, EmptyState, ErrorView, Icon, IconButton, Markdown, Page, PageSkeleton, ProgressBar, SectionHeader, StatusPill, usePageGutter } from "@/ui";
 import type { Content } from "@/types/api-types";
 
 const EVENT_FIELDS = ["title", "summary", "description"] as const;
-
-/** Essentials row (Design.md §11): tinted icon square, bold value, muted sub-line. */
-function Essential({ icon, value, sub, children }: { icon: IconName; value: string; sub?: string; children?: ReactNode }) {
-  const { spacing, radius } = useTheme();
-  const a = useArea("events");
-  return (
-    <View style={{ flexDirection: "row", gap: spacing.md }}>
-      <View style={{ width: 36, height: 36, borderRadius: radius.md, backgroundColor: alpha(a.color, "1F"), alignItems: "center", justifyContent: "center" }}>
-        <Icon name={icon} size={20} color={a.text} />
-      </View>
-      <View style={{ flex: 1, gap: spacing.xxs }}>
-        <AppText variant="label" style={{ fontWeight: "700" }}>
-          {value}
-        </AppText>
-        {sub ? (
-          <AppText variant="caption" tone="muted">
-            {sub}
-          </AppText>
-        ) : null}
-        {children}
-      </View>
-    </View>
-  );
-}
 
 const calendarStamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
 
@@ -85,7 +43,6 @@ function CapacityBar({ count, capacity }: { count: number; capacity: number }) {
 function AttendeeStack({ attendees, total }: { attendees: Content.EventAttendee[]; total: number }) {
   const { colors, spacing, radius } = useTheme();
   const t = useT();
-  const a = useArea("events");
   const shown = attendees.slice(0, 6);
   const names = attendees.slice(0, 2).map((x) => x.name.split(/\s+/)[0] ?? x.name);
   const others = Math.max(0, total - names.length);
@@ -102,7 +59,7 @@ function AttendeeStack({ attendees, total }: { attendees: Content.EventAttendee[
       <View style={{ flexDirection: "row" }}>
         {shown.map((x, i) => (
           <View key={x.userId} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.ground }}>
-            <Avatar uri={x.avatar} name={x.name} size={32} color={a.text} />
+            <Avatar uri={x.avatar} name={x.name} size={32} />
           </View>
         ))}
       </View>
@@ -114,15 +71,14 @@ function AttendeeStack({ attendees, total }: { attendees: Content.EventAttendee[
 }
 
 function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventDetailResponse; refreshing: boolean; onRefresh: () => void }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, typography, gold } = useTheme();
   const statusText = useStatusColors().text;
   const gutter = usePageGutter();
   const t = useT();
-  const a = useArea("events");
   const qc = useQueryClient();
   const { event: e, attendees } = data;
   const me = useSession((s) => s.user);
-  const catColor = eventCategoryColor(e.category, a.color);
+  const countryName = useCountryName(e.countryId);
   const cancelled = e.status === "CANCELLED";
   const past = eventIsPast(e.startsAt, e.endsAt);
   const tr = useTranslatedFields("event", e.id, EVENT_FIELDS);
@@ -180,49 +136,21 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
           : e.capacity
             ? t.plural("mobile.events.placesLeft", Math.max(0, e.capacity - rsvp.count), { one: "{count} place left", other: "{count} places left" })
             : t("mobile.events.statusLetHostKnow", "Let the host know you're coming.");
-
-  const footer = (
-    <StickyBar status={status} statusTone={rsvp.on && !blocked ? "success" : cancelled ? "danger" : "muted"}>
-      {rsvp.on ? (
-        <Button
-          title={t("mobile.events.imGoing", "I'm going")}
-          icon="event-available"
-          variant="secondary"
-          color={a.color}
-          textColor={a.text}
-          disabled={cancelled || past || rsvp.pending}
-          onPress={() => void rsvp.toggle()}
-          accessibilityLabel={t("mobile.events.imGoingA11y", "You're going. Tap to cancel your RSVP")}
-          accessibilityState={{ selected: true, disabled: cancelled || past }}
-        />
-      ) : (
-        <GradientButton
-          title={full ? t("mobile.events.full", "Full") : t("mobile.events.rsvpButton", "RSVP · {count} going", { count: compact(rsvp.count) })}
-          icon="event"
-          gradient={[a.strong, a.deep]}
-          disabled={blocked || rsvp.pending}
-          onPress={() => void rsvp.toggle()}
-          accessibilityLabel={full ? t("mobile.events.fullA11y", "The event is full") : t("mobile.events.rsvpA11y", "RSVP, I'm going")}
-        />
-      )}
-    </StickyBar>
-  );
+  const label = [e.category?.name ?? (e.isOnline ? t("mobile.events.online", "Online") : t("mobile.events.kind", "Event")), countryName].filter(Boolean).join(" · ");
+  const when = zonedLongWhen(e.startsAt, e.endsAt, e.timezone);
+  const otherZone = e.timezone !== deviceTimeZone;
 
   return (
-    <Page
-      area="events"
-      title={tr.pick("title", e.title)}
-      subtitle={e.hostNameSnapshot ? t("mobile.events.hostedBy", "Hosted by {name}", { name: e.hostNameSnapshot }) : undefined}
-      back
-      right={<IconButton icon="share" label={t("mobile.events.shareEvent", "Share this event")} tone="glass" onPress={share} />}
-      footer={footer}
+    <DetailScroll
+      accessibilityLabel={e.title}
+      right={<IconButton icon="ios-share" label={t("mobile.events.shareEvent", "Share this event")} tone="glass" onPress={share} />}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
       {cancelled ? (
         <View
           accessibilityRole="alert"
-          style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: alpha(statusColors.danger, "1F"), borderWidth: 1, borderColor: alpha(statusColors.danger, "55") }}
+          style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: alpha(statusColors.danger, "55") }}
         >
           <Icon name="event-busy" size={22} color={statusText.danger} />
           <View style={{ flex: 1 }}>
@@ -236,42 +164,36 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
         </View>
       ) : null}
 
-      <Cover uri={e.coverUrl} emoji={e.category?.emoji ?? a.emoji} palette={a} aspectRatio={16 / 10} rounded={radius.xl} alt={e.title}>
-        <View style={{ position: "absolute", top: spacing.md, left: spacing.md }}>
-          <EventDateBadge iso={e.startsAt} timezone={e.timezone} size={64} />
-        </View>
-      </Cover>
+      <PhotoHero uri={e.coverUrl} fallbackId={e.id} label={label} aspectRatio={1.9} alt={e.title} />
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        {e.category ? <StatusPill emoji={e.category.emoji} label={e.category.name} color={catColor} /> : null}
-        {e.isOnline ? <StatusPill label={t("mobile.events.online", "Online")} color={a.text} /> : null}
-        {past && !cancelled ? <StatusPill label={t("mobile.events.ended", "Ended")} color={statusColors.neutral} /> : null}
-        {full && !cancelled && !past ? <StatusPill label={t("mobile.events.full", "Full")} color={statusColors.warning} /> : null}
-        {rsvp.on ? <StatusPill label={t("mobile.events.youreGoing", "You're going")} color={statusColors.success} /> : null}
+      <View style={{ gap: spacing.sm, marginTop: -spacing.xs }}>
+        <AppText style={[typography.page, { fontSize: 25, lineHeight: 31 }]} accessibilityRole="header">
+          {tr.pick("title", e.title)}
+        </AppText>
+        <AppText tone="muted" style={{ fontSize: 14.5, lineHeight: 21 }}>
+          {when}
+          {cancelled || past ? null : (
+            <>
+              {" · "}
+              <AppText style={{ fontSize: 14.5, lineHeight: 21, color: gold }} onPress={addToCalendar} accessibilityRole="link">
+                {t("mobile.events.addToCalendarLink", "add to calendar")}
+              </AppText>
+            </>
+          )}
+        </AppText>
+        {otherZone ? (
+          <AppText variant="caption" tone="subtle">
+            {t("mobile.events.timesIn", "Times in {zone}", { zone: zoneLabel(e.timezone, e.startsAt) })}
+          </AppText>
+        ) : null}
+        <TranslateToggle tr={tr} color={colors.accentInk} />
       </View>
 
-      <TranslateToggle tr={tr} color={a.text} />
-
-      {e.summary ? (
-        <View style={{ borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.md }}>
-          <AppText variant="lede" tone="muted">
-            {tr.pick("summary", e.summary)}
-          </AppText>
-        </View>
-      ) : null}
-
-      <Card padding={spacing.lg} style={{ gap: spacing.lg }}>
-        <Essential icon="schedule" value={eventWhen(e.startsAt, e.timezone, e.endsAt)} sub={t("mobile.events.timesIn", "Times in {zone}", { zone: zoneLabel(e.timezone, e.startsAt) })}>
-          {cancelled || past ? null : (
-            <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
-              <Button title={t("mobile.events.addToCalendar", "Add to calendar")} icon="event" size="sm" variant="tonal" color={a.color} textColor={a.text} onPress={addToCalendar} />
-            </View>
-          )}
-        </Essential>
+      <Card padding={spacing.md + 2} style={{ gap: 0 }}>
         {e.isOnline ? (
-          <Essential
+          <TileRow
             icon="videocam"
-            value={t("mobile.events.onlineEvent", "Online event")}
+            title={t("mobile.events.onlineEvent", "Online event")}
             sub={
               rsvp.on
                 ? e.joinUrl
@@ -281,75 +203,89 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
                     : t("mobile.events.joinLinkMissing", "The host hasn't added a link yet.")
                 : t("mobile.events.rsvpForLink", "RSVP to get the join link.")
             }
-          >
-            {rsvp.on && e.joinUrl && !cancelled ? (
-              <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
-                <Button
-                  title={t("mobile.events.joinOnline", "Join online")}
-                  icon="open-in-new"
-                  size="sm"
-                  variant="tonal"
-                  color={a.color}
-                  textColor={a.text}
-                  onPress={joinOnline}
-                  accessibilityLabel={t("mobile.events.joinOnlineA11y", "Join the event online")}
-                />
-              </View>
-            ) : null}
-          </Essential>
+            onPress={rsvp.on && e.joinUrl && !cancelled ? joinOnline : undefined}
+            accessibilityLabel={rsvp.on && e.joinUrl ? t("mobile.events.joinOnlineA11y", "Join the event online") : undefined}
+          />
         ) : (
-          <Essential icon="place" value={e.venueName ?? e.addressLine ?? t("mobile.events.venueTba", "Venue to be announced")} sub={[e.venueName ? e.addressLine : null, e.city].filter(Boolean).join(", ") || undefined}>
-            {address ? (
-              <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
-                <Button
-                  title={t("mobile.events.openInMaps", "Open in maps")}
-                  icon="map"
-                  size="sm"
-                  variant="tonal"
-                  color={a.color}
-                  textColor={a.text}
-                  onPress={openMaps}
-                  accessibilityLabel={t("mobile.events.openInMapsA11y", "Open {address} in maps", { address })}
-                />
-              </View>
-            ) : null}
-          </Essential>
+          <TileRow
+            icon="place"
+            title={e.venueName ?? e.addressLine ?? t("mobile.events.venueTba", "Venue to be announced")}
+            sub={[e.venueName ? e.addressLine : null, e.city].filter(Boolean).join(", ") || undefined}
+            onPress={address ? openMaps : undefined}
+            accessibilityLabel={address ? t("mobile.events.openInMapsA11y", "Open {address} in maps", { address }) : undefined}
+          />
         )}
-        <Essential
-          icon="groups"
-          value={
-            e.capacity
-              ? t("mobile.events.placesTaken", "{count} of {capacity} places taken", { count: compact(rsvp.count), capacity: t.number(e.capacity) })
-              : t("mobile.events.going", "{count} going", { count: compact(rsvp.count) })
-          }
-          sub={e.capacity ? undefined : t("mobile.events.noLimit", "No limit on places")}
-        >
-          {e.capacity ? (
-            <View style={{ marginTop: spacing.xs }}>
-              <CapacityBar count={rsvp.count} capacity={e.capacity} />
-            </View>
-          ) : null}
-        </Essential>
       </Card>
 
-      {e.room ? (
-        <Card color={a.color} tinted onPress={() => openWebPath(`/chatrooms/${e.room?.slug ?? ""}`)} accessibilityLabel={t("mobile.events.joinChatA11y", "Join the chat: {name}", { name: e.room.name })}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <Emoji size="lg">
-              💬
-            </Emoji>
-            <View style={{ flex: 1 }}>
-              <AppText variant="cardTitle">{t("mobile.events.joinChat", "Join the chat")}</AppText>
-              <AppText variant="caption" tone="muted">
-                {t("mobile.events.chatHint", "{name} · say hi before you meet", { name: e.room.name })}
-              </AppText>
+      {blocked ? (
+        <View style={{ gap: spacing.sm }}>
+          {rsvp.on && !cancelled ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 50, borderRadius: radius.lg, backgroundColor: colors.successSoft }}>
+              <Icon name="check" size={20} color={statusText.success} />
+              <AppText style={{ fontWeight: "600", fontSize: 15, color: statusText.success }}>{t("mobile.events.youWent", "You were going")}</AppText>
             </View>
-            <Icon name="chevron-right" size={24} color={a.text} />
+          ) : null}
+          <AppText tone={cancelled ? "danger" : "muted"} align="center" accessibilityLiveRegion="polite">
+            {status}
+          </AppText>
+        </View>
+      ) : (
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", gap: spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                title={t("mobile.events.goingButton", "Going")}
+                icon={rsvp.on ? "check" : undefined}
+                onPress={rsvp.on ? undefined : () => void rsvp.toggle()}
+                disabled={rsvp.pending}
+                accessibilityLabel={rsvp.on ? t("mobile.events.youreGoing", "You're going") : t("mobile.events.rsvpA11y", "RSVP, I'm going")}
+                accessibilityState={{ selected: rsvp.on }}
+              />
+            </View>
+            {rsvp.on ? (
+              <View style={{ flex: 1 }}>
+                <Button
+                  title={t("mobile.events.notGoing", "Not going")}
+                  variant="secondary"
+                  onPress={() => void rsvp.toggle()}
+                  disabled={rsvp.pending}
+                  accessibilityLabel={t("mobile.events.imGoingA11y", "You're going. Tap to cancel your RSVP")}
+                />
+              </View>
+            ) : null}
           </View>
+          <AppText variant="caption" tone="muted" align="center" accessibilityLiveRegion="polite">
+            {[t("mobile.events.going", "{count} going", { count: compact(rsvp.count) }), status].join(" · ")}
+          </AppText>
+        </View>
+      )}
+
+      {e.summary ? (
+        <AppText variant="lede" tone="muted">
+          {tr.pick("summary", e.summary)}
+        </AppText>
+      ) : null}
+
+      {e.capacity ? (
+        <Card padding={spacing.lg} style={{ gap: spacing.sm }}>
+          <AppText variant="label">{t("mobile.events.placesTaken", "{count} of {capacity} places taken", { count: compact(rsvp.count), capacity: t.number(e.capacity) })}</AppText>
+          <CapacityBar count={rsvp.count} capacity={e.capacity} />
         </Card>
       ) : null}
 
-      <DonateButton kind="event" id={e.id} name={e.title} slug={e.slug} when={e.status === "APPROVED" && !past} />
+      {e.room ? (
+        <Card padding={spacing.md + 2} style={{ gap: 0 }}>
+          <TileRow
+            icon="forum"
+            title={t("mobile.events.joinChat", "Join the chat")}
+            sub={t("mobile.events.chatHint", "{name} · say hi before you meet", { name: e.room.name })}
+            onPress={() => openWebPath(`/chatrooms/${e.room?.slug ?? ""}`)}
+            accessibilityLabel={t("mobile.events.joinChatA11y", "Join the chat: {name}", { name: e.room.name })}
+          />
+        </Card>
+      ) : null}
+
+      <DonateButton kind="event" id={e.id} name={e.title} slug={e.slug} when={e.status === "APPROVED" && !past} variant="tonal" />
 
       {e.hostNameSnapshot ? (
         <Pressable
@@ -361,21 +297,19 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
               ? t("mobile.events.hostedByOpensA11y", "Hosted by {name}. Opens their profile", { name: e.hostNameSnapshot })
               : t("mobile.events.hostedBy", "Hosted by {name}", { name: e.hostNameSnapshot })
           }
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, opacity: pressed ? 0.8 : 1 })}
         >
-          <Avatar uri={e.hostAvatarSnapshot} name={e.hostNameSnapshot} size={44} ringColor={a.color} color={a.text} />
+          <Avatar uri={e.hostAvatarSnapshot} name={e.hostNameSnapshot} size={44} />
           <View style={{ flex: 1 }}>
-            <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
-              {t("mobile.events.yourHost", "Your host")}
-            </AppText>
+            <AppText style={[typography.group, { color: gold, textTransform: "uppercase" }]}>{t("mobile.events.yourHost", "Your host")}</AppText>
             <AppText variant="cardTitle">{e.hostNameSnapshot}</AppText>
           </View>
-          {e.hostUserId ? <Icon name="chevron-right" size={22} /> : null}
+          {e.hostUserId ? <Icon name="chevron-right" size={18} color={colors.textMuted} /> : null}
         </Pressable>
       ) : null}
 
       <View style={{ gap: spacing.md }}>
-        <SectionHeader emoji="🙋" title={t("mobile.events.whosGoing", "Who's going · {count}", { count: compact(rsvp.count) })} />
+        <SectionHeader title={t("mobile.events.whosGoing", "Who's going · {count}", { count: compact(rsvp.count) })} />
         {attendees.length ? (
           <>
             <AttendeeStack attendees={attendees} total={rsvp.count} />
@@ -388,11 +322,11 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
                   accessibilityLabel={t("mobile.events.opensProfileA11y", "{name}. Opens their profile", { name: p.name })}
                   style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, paddingVertical: spacing.xxs, opacity: pressed ? 0.7 : 1 })}
                 >
-                  <Avatar uri={p.avatar} name={p.name} size={36} color={a.text} />
+                  <Avatar uri={p.avatar} name={p.name} size={36} />
                   <AppText variant="label" style={{ flex: 1 }}>
                     {p.name}
                   </AppText>
-                  {p.userId === e.hostUserId ? <StatusPill label={t("mobile.events.hostPill", "Host")} color={a.text} /> : null}
+                  {p.userId === e.hostUserId ? <StatusPill label={t("mobile.events.hostPill", "Host")} color={statusColors.gold} /> : null}
                 </Pressable>
               ))}
             </View>
@@ -409,14 +343,14 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
 
       {e.description.trim() ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader emoji="📝" title={t("mobile.events.about", "About this event")} />
-          <Markdown text={tr.pick("description", e.description)} color={a.text} />
+          <SectionHeader title={t("mobile.events.about", "About this event")} />
+          <Markdown text={tr.pick("description", e.description)} color={colors.accentInk} />
         </View>
       ) : null}
 
       {e.photos?.length ? (
         <View style={{ gap: spacing.md }}>
-          <SectionHeader emoji="📸" title={t("mobile.events.photosCount", "Photos · {count}", { count: e.photos.length })} />
+          <SectionHeader title={t("mobile.events.photosCount", "Photos · {count}", { count: e.photos.length })} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: spacing.md, paddingHorizontal: gutter }}>
             {e.photos.map((p, i) => {
               const src = mediaUrl(p.url);
@@ -437,17 +371,16 @@ function EventDetailView({ data, refreshing, onRefresh }: { data: Content.EventD
       ) : null}
 
       {me && me.id !== e.hostUserId ? <ReportButton kind="EVENT" id={e.id} /> : null}
-    </Page>
+    </DetailScroll>
   );
 }
 
 export default function EventDetailScreen() {
   const t = useT();
-  const a = useArea("events");
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const q = useEvent(slug);
 
-  if (q.isPending) return <LoadingView />;
+  if (q.isPending) return <PageSkeleton layout="detail" />;
   if (q.isError) {
     if (isApiError(q.error) && q.error.status === 404) {
       return (
@@ -456,7 +389,6 @@ export default function EventDetailScreen() {
             emoji="📅"
             title={t("mobile.events.missingTitle", "This event isn't here")}
             message={t("mobile.events.missingMessage", "It may still be waiting for review, or it was removed.")}
-            color={a.color}
             actionLabel={t("mobile.events.browseEvents", "Browse events")}
             onAction={() => router.replace("/events")}
           />

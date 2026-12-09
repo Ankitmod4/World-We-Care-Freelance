@@ -2,20 +2,18 @@ import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCountries } from "@/features/auth";
-import { CategoryFilter } from "@/features/content";
-import { HeroCard, HeroTile, useHeroCategories, useHeroes, useHeroHighlights } from "@/features/heroes";
+import { HeroCard, useHeroCategories, useHeroes } from "@/features/heroes";
 import { countryLabel, useDebounced } from "@/features/places";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { AppText, Button, EmptyState, ErrorView, LoadingMore, LoadingView, PageList, SearchField, SectionHeader, SelectField, usePageGutter } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Chip, EmptyState, ErrorView, IconButton, LoadingMore, PageList, SearchField, SelectField, SkeletonCard, usePageGutter } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 export default function TownHeroesScreen() {
   const { spacing } = useTheme();
   const gutter = usePageGutter();
   const t = useT();
-  const a = useArea("heroes");
   // Opened from a website category link (/<area>/category/<slug>) → preselect it.
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(linkedCategory ?? "");
@@ -32,10 +30,10 @@ export default function TownHeroesScreen() {
     [countries.data, t.locale],
   );
   const cats = useHeroCategories(countryId);
-  const highlights = useHeroHighlights(countryId);
   const list = useHeroes({ category, q, countryId });
   const filtered = !!(category || q || countryId);
-  const showStrip = !filtered && (highlights.data?.length ?? 0) > 0;
+  const countryName = countryOptions.find((c) => c.value === countryId)?.label;
+  const [searching, setSearching] = useState(false);
 
   const clear = () => {
     setCategory("");
@@ -43,55 +41,55 @@ export default function TownHeroesScreen() {
     setCountryId("");
   };
 
-  const controls = (
+  const controls = searching ? (
     <View style={{ gap: spacing.md }}>
-      <SearchField value={search} onChangeText={setSearch} label={t("mobile.heroes.searchLabel", "Search town heroes")} placeholder={t("mobile.heroes.searchPlaceholder", "Search by name or town")} returnKeyType="search" />
-      <CategoryFilter
-        options={(cats.data ?? []).map((c) => ({ slug: c.slug, name: c.name, emoji: c.emoji, count: c.publicCount || undefined }))}
-        value={category}
-        onChange={setCategory}
+      <SearchField value={search} onChangeText={setSearch} label={t("mobile.heroes.searchLabel", "Search town heroes")} placeholder={t("mobile.heroes.searchPlaceholder", "Search by name or town")} returnKeyType="search" autoFocus={!search} />
+      <SelectField
+        label={t("mobile.heroes.country", "Country")}
+        value={countryId}
+        options={countryOptions}
+        onChange={setCountryId}
+        onClear={() => setCountryId("")}
+        clearLabel={t("mobile.heroes.everywhere", "Everywhere")}
+        placeholder={countries.isPending ? t("mobile.heroes.loading", "Loading…") : t("mobile.heroes.everywhere", "Everywhere")}
+        searchable
       />
     </View>
-  );
+  ) : undefined;
 
   const intro = (
-    <View style={{ gap: spacing.lg }}>
-      {showStrip ? (
-        <View style={{ gap: spacing.sm }}>
-          <SectionHeader emoji="✨" title={t("mobile.heroes.spotlight", "Spotlight")} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.md }}>
-            {(highlights.data ?? []).map((h) => (
-              <HeroTile key={h.id} hero={h} onPress={() => router.push(`/town-heroes/${h.slug}`)} />
-            ))}
-          </ScrollView>
+    <View style={{ gap: spacing.md, marginTop: searching ? 0 : -spacing.xs }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -gutter }}
+        contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.sm, alignItems: "center", paddingVertical: spacing.xxs }}
+        accessibilityRole="tablist"
+        accessibilityLabel={t("mobile.heroes.categoriesA11y", "What they do")}
+      >
+        <Chip label={t("mobile.heroes.all", "All")} active={!category} onPress={() => setCategory("")} />
+        {(cats.data ?? [])
+          .filter((c) => c.publicCount > 0 || c.slug === category)
+          .map((c) => (
+            <Chip key={c.slug} label={c.name} active={c.slug === category} onPress={() => setCategory(c.slug === category ? "" : c.slug)} />
+          ))}
+      </ScrollView>
+      {filtered ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
+            {countryName ? t("mobile.heroes.showingIn", "Showing heroes in {country}", { country: countryName }) : q ? t("mobile.heroes.resultsFor", "Results for “{q}”", { q }) : t("mobile.heroes.results", "Results")}
+          </AppText>
+          <Button title={t("mobile.heroes.clear", "Clear")} icon="close" variant="ghost" size="sm" onPress={clear} accessibilityLabel={t("mobile.heroes.clearFilters", "Clear filters")} />
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-end", flexWrap: "wrap" }}>
-        <View style={{ flex: 1, minWidth: 200 }}>
-          <SelectField
-            label={t("mobile.heroes.country", "Country")}
-            value={countryId}
-            options={countryOptions}
-            onChange={setCountryId}
-            onClear={() => setCountryId("")}
-            clearLabel={t("mobile.heroes.everywhere", "Everywhere")}
-            placeholder={countries.isPending ? t("mobile.heroes.loading", "Loading…") : t("mobile.heroes.everywhere", "Everywhere")}
-            searchable
-          />
-        </View>
-        {filtered ? <Button title={t("mobile.heroes.clear", "Clear")} icon="close" variant="ghost" size="sm" color={a.text} onPress={clear} accessibilityLabel={t("mobile.heroes.clearFilters", "Clear filters")} /> : null}
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
-          {filtered ? t("mobile.heroes.results", "Results") : t("mobile.heroes.wall", "The wall")}
-        </AppText>
-        <Button title={t("mobile.heroes.nominate", "Nominate")} icon="volunteer-activism" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push("/town-heroes/new")} />
-      </View>
     </View>
   );
 
   const empty = list.isPending ? (
-    <LoadingView />
+    <View style={{ gap: spacing.md }}>
+      <SkeletonCard />
+      <SkeletonCard />
+    </View>
   ) : list.isError ? (
     <ErrorView error={list.error} onRetry={() => void list.refetch()} />
   ) : filtered ? (
@@ -99,7 +97,6 @@ export default function TownHeroesScreen() {
       emoji="🔍"
       title={q ? t("mobile.heroes.noResultsFor", "No heroes for “{q}”", { q }) : t("mobile.heroes.noResults", "No heroes here yet")}
       message={t("mobile.heroes.noResultsHint", "Try another category or search — or nominate someone you know.")}
-      color={a.color}
       actionLabel={t("mobile.heroes.clearFilters", "Clear filters")}
       onAction={clear}
     />
@@ -108,7 +105,6 @@ export default function TownHeroesScreen() {
       emoji="🦸"
       title={t("mobile.heroes.emptyTitle", "No town heroes yet")}
       message={t("mobile.heroes.emptyMessage", "Know someone who quietly makes your town better? Tell us about them.")}
-      color={a.color}
       actionLabel={t("mobile.heroes.nominateSomeone", "Nominate someone")}
       onAction={() => router.push("/town-heroes/new")}
     />
@@ -118,8 +114,19 @@ export default function TownHeroesScreen() {
     <PageList<PM.TownHero>
       area="heroes"
       title={t("mobile.heroes.title", "Town heroes")}
-      subtitle={t("mobile.heroes.subtitle", "The neighbours who make a difference — nominated by people who noticed.")}
-      back
+      back={false}
+      right={
+        <IconButton
+          icon={searching ? "close" : "search"}
+          label={searching ? t("mobile.heroes.closeSearch", "Close search") : t("mobile.heroes.searchLabel", "Search town heroes")}
+          tone="glass"
+          selected={searching}
+          onPress={() => {
+            if (searching) setSearch("");
+            setSearching((x) => !x);
+          }}
+        />
+      }
       action={{ label: t("mobile.heroes.nominate", "Nominate"), icon: "add", onPress: () => router.push("/town-heroes/new") }}
       controls={controls}
       intro={intro}
@@ -137,7 +144,6 @@ export default function TownHeroesScreen() {
       onRefresh={() => {
         void list.refetch();
         void cats.refetch();
-        void highlights.refetch();
       }}
     />
   );

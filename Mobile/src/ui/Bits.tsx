@@ -4,7 +4,8 @@
  */
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, hitSlopFor, readableText, statusTextFor, usePageColor, useStatusColors, useTheme } from "@/theme";
+import { alpha, hitSlopFor, readableText, statusTextFor, useStatusColors, useTheme } from "@/theme";
+import { useCardLook } from "./Card";
 import { AppText } from "./AppText";
 import { Emoji } from "./Emoji";
 import { Icon, type IconName } from "./Icon";
@@ -21,11 +22,13 @@ export interface StatTileProps {
 }
 
 export function StatTile({ emoji, value, label, color, onPress, delta }: StatTileProps) {
-  const { colors, scheme, spacing, radius, typography, motion, tint } = useTheme();
+  const { colors, spacing, typography, motion } = useTheme();
   const status = useStatusColors();
-  const colored = usePageColor();
+  const card = useCardLook();
   const t = useT();
   const { fontScale } = useWindowDimensions();
+  void color;
+  void emoji;
   const deltaText = delta && delta > 0 ? `+${t.number(delta)}` : null;
   return (
     <Pressable
@@ -34,34 +37,30 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityLabel={deltaText ? `${value} ${label}, ${deltaText}` : `${value} ${label}`}
       style={({ pressed }) => ({
+        ...card,
         flexGrow: 1,
         flexShrink: 1,
         flexBasis: 0,
         // Larger text settings get wider tiles, so the row drops to two (or one) instead of splitting words.
         minWidth: Math.round(92 * Math.max(1, fontScale)),
         minHeight: onPress ? 44 : undefined,
-        gap: spacing.xs,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm + spacing.xxs,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colored ? colors.border : alpha(color, tint.border),
-        backgroundColor: colors.surface,
+        gap: 2,
+        alignItems: "center",
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.md + 2,
+        borderRadius: 18,
         transform: [{ scale: pressed ? motion.pressScale.button : 1 }],
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-        <Emoji size={18} color={colored ? readableText(color, scheme) : color}>
-          {emoji}
-        </Emoji>
-        <AppText style={[typography.stat, { flexShrink: 1, fontVariant: ["tabular-nums"] }]}>{value}</AppText>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: spacing.xs }}>
+        <AppText style={[typography.stat, { fontVariant: ["tabular-nums"], color: colors.text }]}>{value}</AppText>
         {deltaText ? (
           <AppText variant="pill" style={{ color: status.text.success, fontVariant: ["tabular-nums"] }}>
             {deltaText}
           </AppText>
         ) : null}
       </View>
-      <AppText variant="micro" tone="muted" style={{ fontWeight: "600", letterSpacing: 0 }}>
+      <AppText variant="caption" tone="muted" align="center" style={{ fontSize: 12.5 }}>
         {label}
       </AppText>
     </Pressable>
@@ -70,7 +69,7 @@ export function StatTile({ emoji, value, label, color, onPress, delta }: StatTil
 
 /* ── Status pill (§7): tinted background, dot (or a category icon), 11 bold label ── */
 export function StatusPill({ label, color, emoji }: { label: string; color: string; emoji?: string | null }) {
-  const { spacing, radius, scheme, typography, tint } = useTheme();
+  const { spacing, radius, scheme, typography } = useTheme();
   // statusColors.* fills are swapped for their readable text variant (AA in both schemes).
   const text = readableText(statusTextFor(color, scheme), scheme);
   return (
@@ -80,21 +79,19 @@ export function StatusPill({ label, color, emoji }: { label: string; color: stri
         alignItems: "center",
         alignSelf: "flex-start",
         maxWidth: "100%",
-        gap: spacing.xs + spacing.xxs,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 3,
+        gap: spacing.xs,
+        paddingHorizontal: spacing.sm + 2,
+        paddingVertical: 4,
         borderRadius: radius.pill,
-        backgroundColor: alpha(color, tint.status),
+        backgroundColor: alpha(color, scheme === "dark" ? "26" : "22"),
       }}
     >
       {emoji ? (
         <Emoji size={13} color={text}>
           {emoji}
         </Emoji>
-      ) : (
-        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
-      )}
-      <AppText style={[typography.pill, { color: text, flexShrink: 1 }]}>{label}</AppText>
+      ) : null}
+      <AppText style={[typography.pill, { fontSize: 12, lineHeight: 16, color: text, flexShrink: 1 }]}>{label}</AppText>
     </View>
   );
 }
@@ -111,21 +108,22 @@ export interface SectionHeaderProps {
 }
 
 export function SectionHeader({ title, actionLabel, onAction, color, emoji }: SectionHeaderProps) {
-  const { colors, spacing } = useTheme();
+  const { spacing, gold, typography } = useTheme();
+  void color;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
       {emoji ? (
-        <Emoji size={20} color={color}>
+        <Emoji size={14} color={gold}>
           {emoji}
         </Emoji>
       ) : null}
-      <AppText variant="section" accessibilityRole="header" style={{ flex: 1 }}>
+      <AppText accessibilityRole="header" style={[typography.group, { flex: 1, color: gold, textTransform: "uppercase" }]}>
         {title}
       </AppText>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="link" accessibilityLabel={actionLabel} hitSlop={spacing.md} style={{ paddingVertical: spacing.xs }}>
-          <AppText variant="label" style={{ color: color ?? colors.brand, fontWeight: "700" }}>
-            {actionLabel} ›
+          <AppText variant="label" style={{ color: gold, fontWeight: "600", fontSize: 13 }}>
+            {actionLabel}
           </AppText>
         </Pressable>
       ) : null}
@@ -133,51 +131,49 @@ export function SectionHeader({ title, actionLabel, onAction, color, emoji }: Se
   );
 }
 
-/* ── Divided group heading (§8): UPPERCASE 12 label in the colour, rule, muted count ── */
-export function GroupHeading({ label, count, color, emoji }: { label: string; count?: number; color: string; emoji?: string | null }) {
-  const { colors, spacing } = useTheme();
-  const colored = usePageColor();
+/* ── Group heading: small gold UPPERCASE label, muted count ── */
+export function GroupHeading({ label, count, color, emoji }: { label: string; count?: number; color?: string; emoji?: string | null }) {
+  const { spacing, gold, typography } = useTheme();
+  void color;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="header">
       {emoji ? (
-        <Emoji size={14} color={color}>
+        <Emoji size={14} color={gold}>
           {emoji}
         </Emoji>
       ) : null}
-      <AppText variant="group" style={{ color: colored ? colors.textMuted : color, textTransform: "uppercase", flexShrink: 1 }}>
-        {label}
+      <AppText style={[typography.group, { color: gold, textTransform: "uppercase", flexShrink: 1 }]}>
+        {count !== undefined ? `${label} · ${count}` : label}
       </AppText>
-      <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-      {count !== undefined ? (
-        <AppText variant="caption" tone="muted">
-          {count}
-        </AppText>
-      ) : null}
     </View>
   );
 }
 
-/* ── Icon-only circle (§5): 36px, 1px border on surface, ≥44 touch area ── */
+/* ── Icon-only square (header buttons): 38px glass, rounded 12, ≥44 touch area ── */
 export interface IconButtonProps {
   icon: IconName;
   label: string;
   onPress: () => void;
   color?: string;
-  /** "plain" sits on surface; "glass" sits on a header wash; "media" sits on a photo / video. */
+  /** "plain"/"glass" sit on the page; "media" sits on a photo / video. */
   tone?: "plain" | "glass" | "media";
   badge?: number;
   disabled?: boolean;
   /** Toggle buttons (mute, follow…): exposes the selected state. */
   selected?: boolean;
+  /** Round instead of square (on photos and players). */
+  round?: boolean;
 }
 
 const ICON_BUTTON = 36;
 
-export function IconButton({ icon, label, onPress, color, tone = "plain", badge, disabled, selected }: IconButtonProps) {
-  const { colors, radius, motion } = useTheme();
+export function IconButton({ icon, label, onPress, color, tone = "plain", badge, disabled, selected, round }: IconButtonProps) {
+  const { colors, motion, scheme } = useTheme();
   const t = useT();
-  const bg = { plain: colors.surface, glass: colors.glass, media: colors.glassOnMedia }[tone];
-  const fg = color ?? (tone === "media" ? colors.onHero : colors.text);
+  const dark = scheme === "dark";
+  const media = tone === "media";
+  const bg = media ? colors.glassOnMedia : dark ? "rgba(255,255,255,0.06)" : colors.surface;
+  const fg = color ?? (media ? colors.onHero : colors.text);
   return (
     <Pressable
       onPress={onPress}
@@ -189,35 +185,34 @@ export function IconButton({ icon, label, onPress, color, tone = "plain", badge,
       style={({ pressed }) => ({
         width: ICON_BUTTON,
         height: ICON_BUTTON,
-        borderRadius: radius.pill,
+        borderRadius: round || media ? ICON_BUTTON / 2 : 12,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: bg,
-        borderWidth: tone === "plain" ? 1 : 0,
-        borderColor: colors.border,
+        borderWidth: media ? 0 : 1,
+        borderColor: dark ? "rgba(255,255,255,0.1)" : colors.border,
+        ...(dark || media ? null : { boxShadow: "0 4px 14px -8px rgba(59,42,122,0.25)" }),
         opacity: disabled ? motion.disabledOpacity : 1,
         transform: [{ scale: pressed ? motion.pressScale.icon : 1 }],
       })}
     >
-      <Icon name={icon} size={20} color={fg} />
+      <Icon name={icon} size={19} color={fg} />
       {badge ? (
         <View
           style={{
             position: "absolute",
-            top: -3,
-            right: -3,
-            minWidth: 18,
-            height: 18,
+            top: -6,
+            right: -6,
+            minWidth: 19,
+            height: 19,
             paddingHorizontal: 4,
-            borderRadius: 9,
-            backgroundColor: colors.danger,
+            borderRadius: 10,
+            backgroundColor: dark ? colors.accent : "#B1802C",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <AppText style={{ fontSize: 11, lineHeight: 13, fontWeight: "700", color: colors.onDanger }}>
-            {badge > 99 ? "99+" : badge}
-          </AppText>
+          <AppText style={{ fontSize: 11, lineHeight: 13, fontWeight: "700", color: colors.onAccent }}>{badge > 99 ? "99+" : badge}</AppText>
         </View>
       ) : null}
     </Pressable>

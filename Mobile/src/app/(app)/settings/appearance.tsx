@@ -2,24 +2,17 @@ import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { THEMES, TONES, useAppearance, useLocalAccountPrefs, useSaveAppearance } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
-import { msg, useT } from "@/lib/i18n";
-import { useArea, useTheme, useThemeStore, useTintedFill, type AppearanceMode } from "@/theme";
-import { AppText, Button, Card, Chip, Icon, LoadingView, Page, SegmentedControl, toast, useTileMinWidth } from "@/ui";
+import { AppearanceTiles } from "@/features/profile";
+import { useT } from "@/lib/i18n";
+import { useTheme, useThemeStore, useTintedFill, type AppearanceMode } from "@/theme";
+import { AppText, Button, Card, Chip, GroupHeading, Icon, LoadingView, Page, toast, useTileMinWidth } from "@/ui";
 import type { Account } from "@/types/api-types";
 
-const MODES = [
-  { value: "dark", emoji: "🌙", label: msg("mobile.settings.modeDarkOption", "Dark") },
-  { value: "light", emoji: "☀️", label: msg("mobile.settings.modeLightOption", "Light") },
-  { value: "system", emoji: "📱", label: msg("mobile.settings.modeDeviceOption", "Device") },
-] as const;
-
 export default function AppearanceScreen() {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gold } = useTheme();
   const tinted = useTintedFill();
   const tileMin = useTileMinWidth(108);
   const t = useT();
-  const modes = MODES.map((m) => ({ value: m.value as AppearanceMode, label: t.msg(m.label) }));
-  const a = useArea("journal");
   const mode = useThemeStore((s) => s.mode);
   const setMode = useThemeStore((s) => s.setMode);
   const [prefs, setPrefs] = useLocalAccountPrefs();
@@ -59,7 +52,7 @@ export default function AppearanceScreen() {
   };
 
   return (
-    <Page area="journal" title={t("mobile.settings.appearanceTitle", "Appearance")} subtitle={t("mobile.settings.appearanceSubtitle", "Make it feel like yours.")} refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
+    <Page area="profile" back title={t("mobile.settings.appearanceTitle", "Appearance")} subtitle={t("mobile.settings.appearanceSubtitle", "Make it feel like yours.")} refreshing={server.isRefetching} onRefresh={() => void server.refetch()}>
       {server.isLoading ? (
         <LoadingView />
       ) : server.isError ? (
@@ -67,18 +60,19 @@ export default function AppearanceScreen() {
           <AppText variant="caption" tone="muted">
             {t("mobile.settings.appearanceLoadFailed", "Couldn't load your saved choices, so this shows what this device remembers. {error}", { error: errorMessage(server.error) })}
           </AppText>
-          <Button title={t("mobile.settings.tryAgain", "Try again")} variant="secondary" size="sm" color={a.strong} onPress={() => void server.refetch()} />
+          <Button title={t("mobile.settings.tryAgain", "Try again")} variant="secondary" size="sm" onPress={() => void server.refetch()} />
         </Card>
       ) : null}
 
-      <Card padding={spacing.lg}>
-        <AppText variant="cardTitle">{t("mobile.settings.lightOrDark", "Light or dark")}</AppText>
-        <SegmentedControl options={modes} value={mode} onChange={chooseMode} color={a.strong} accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")} />
-        <AppText variant="caption" tone="muted">
-          {t("mobile.settings.modeDeviceHint", "\"Device\" follows your phone or computer setting.")}
+      <View style={{ gap: spacing.sm + 2 }}>
+        <GroupHeading label={t("mobile.settings.lightOrDark", "Light or dark")} />
+        <AppearanceTiles value={mode} onChange={chooseMode} />
+        <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+          {t("mobile.settings.modeMatchHint", "\"Match phone\" follows your phone or computer setting.")}
         </AppText>
-      </Card>
+      </View>
 
+      <GroupHeading label={t("mobile.settings.websiteHeading", "On the website")} />
       <Card padding={spacing.lg}>
         <AppText variant="cardTitle">{t("mobile.settings.websiteTheme", "Website colour theme")}</AppText>
         <AppText variant="caption" tone="muted">
@@ -102,8 +96,8 @@ export default function AppearanceScreen() {
                   gap: spacing.xs,
                   borderRadius: radius.lg,
                   borderWidth: active ? 2 : 1,
-                  borderColor: active ? th.swatch : colors.border,
-                  backgroundColor: active ? tinted(th.swatch, "14") : colors.surface,
+                  borderColor: active ? gold : colors.border,
+                  backgroundColor: active ? tinted(gold, "14") : colors.surface,
                 }}
               >
                 <View style={{ height: 28, borderRadius: radius.md, backgroundColor: th.swatch }} />
@@ -111,7 +105,7 @@ export default function AppearanceScreen() {
                   <AppText variant="label" style={{ flex: 1 }}>
                     {t.msg(th.name)}
                   </AppText>
-                  {active ? <Icon name="check-circle" size={16} color={th.swatch} /> : null}
+                  {active ? <Icon name="check-circle" size={16} color={gold} /> : null}
                 </View>
                 <AppText variant="caption" tone="muted">
                   {t.msg(th.blurb)}
@@ -129,9 +123,6 @@ export default function AppearanceScreen() {
             <Chip
               key={tn.value}
               label={t.msg(tn.label)}
-              color={a.color}
-              activeColor={a.strong}
-              textColor={a.text}
               active={tone === tn.value}
               onPress={() => chooseTone(tn.value)}
             />

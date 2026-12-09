@@ -14,5 +14,7 @@ export interface WhipBroadcasterProps {
   onLive: (ticket: L.LiveBroadcastTicket) => void;
   /** Shown over the bottom of the stage (latest chat lines). */
   overlay?: ReactNode;
+  /** Muted line under "Ready when you are" (who will see it, guidelines). */
+  note?: string;
   ref?: Ref<BroadcasterHandle>;
 }

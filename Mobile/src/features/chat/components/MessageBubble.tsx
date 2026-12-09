@@ -5,10 +5,12 @@
  */
 import { Fragment, memo } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import { useBubbleLook } from "@/features/messages/components/MessageBubble";
 import { PostImageGrid } from "@/features/feed/components/PostImages";
 import { useT } from "@/lib/i18n";
-import { alpha, reactionColors, useArea, useTheme } from "@/theme";
+import { alpha, reactionColors, useTheme } from "@/theme";
 import { AppText, Avatar, Emoji, Icon } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { clockTime, displayName } from "../format";
@@ -18,7 +20,7 @@ export interface MessageBubbleProps {
   m: TimelineMessage;
   first: boolean;
   last: boolean;
-  /** Support / crisis rooms: quieter own bubbles. */
+  /** Support / crisis rooms (kept for callers; every own bubble is Aurora now). */
   calm: boolean;
   canReact: boolean;
   onLongPress: (m: TimelineMessage) => void;
@@ -30,12 +32,13 @@ export interface MessageBubbleProps {
 }
 
 const AVATAR = 32;
+const TEXT = { fontSize: 14.5, lineHeight: 20 } as const;
 
 /** Bold @mentions inside the body. */
 function Body({ text, color, mentionColor }: { text: string; color: string; mentionColor: string }) {
   const parts = text.split(/(@[^\s@]+(?: [A-Z][^\s@]*)?)/g);
   return (
-    <AppText selectable style={{ color }}>
+    <AppText selectable style={[TEXT, { color }]}>
       {parts.map((p, i) =>
         p.startsWith("@") ? (
           <AppText key={i} style={{ color: mentionColor, fontWeight: "700" }}>
@@ -54,10 +57,11 @@ function isReaction(e: string): e is M.ChatReactionEmoji {
 }
 
 export const MessageBubble = memo(function MessageBubble({ m, first, last, calm, canReact, onLongPress, onReact, onRetry, onDiscard, translation }: MessageBubbleProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gradients, gold } = useTheme();
+  const look = useBubbleLook();
   const t = useT();
-  const a = useArea("chat");
   const { width } = useWindowDimensions();
+  void calm;
   const own = m.isOwn;
   const name = displayName(m);
   const maxW = Math.min(width * 0.78, 520);
@@ -65,16 +69,16 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
   const failed = m.local?.status === "failed";
   const profileId = !m.isAnonymous && !own && m.authorId ? m.authorId : null;
 
-  const solid = own && !calm;
-  const bg = own ? (solid ? a.strong : alpha(a.color, "1F")) : colors.surface;
-  const fg = solid ? colors.onHero : colors.text;
-  const border = own ? (solid ? a.strong : alpha(a.color, "40")) : colors.border;
-  const mention = solid ? colors.onHero : a.text;
+  // Sent: Aurora gradient, white text. Received: glass, with the author's name inside.
+  const solid = own;
+  const fg = solid ? "#ffffff" : colors.text;
+  const mention = solid ? "#ffffff" : gold;
 
-  const r = radius.xl - 2;
+  const r = 20;
+  const tuck = 6;
   const corners = own
-    ? { borderTopRightRadius: first ? r : radius.sm, borderBottomRightRadius: last ? r : radius.sm }
-    : { borderTopLeftRadius: first ? r : radius.sm, borderBottomLeftRadius: last ? r : radius.sm };
+    ? { borderTopRightRadius: first ? r : tuck, borderBottomRightRadius: tuck }
+    : { borderTopLeftRadius: first ? r : tuck, borderBottomLeftRadius: tuck };
 
   const openProfile = () => profileId && router.push({ pathname: "/u/[id]", params: { id: profileId } });
 
@@ -91,28 +95,22 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
     .join(", ");
 
   return (
-    <View style={{ flexDirection: own ? "row-reverse" : "row", gap: spacing.sm, marginTop: first ? spacing.md : spacing.xxs }}>
+    <View style={{ flexDirection: own ? "row-reverse" : "row", gap: spacing.md, marginTop: first ? spacing.md : 4 }}>
       {!own ? (
         <View style={{ width: AVATAR }}>
           {first ? (
             profileId ? (
               <Pressable onPress={openProfile} accessibilityRole="button" accessibilityLabel={t("mobile.chat.openProfileA11y", "Open {name}'s profile", { name })} hitSlop={6}>
-                <Avatar uri={m.authorAvatar} name={name} size={AVATAR} color={a.strong} />
+                <Avatar uri={m.authorAvatar} name={name} size={AVATAR} />
               </Pressable>
             ) : (
-              <Avatar anonymous={m.isAnonymous} uri={m.isAnonymous ? null : m.authorAvatar} name={name} size={AVATAR} color={a.strong} />
+              <Avatar anonymous={m.isAnonymous} uri={m.isAnonymous ? null : m.authorAvatar} name={name} size={AVATAR} />
             )
           ) : null}
         </View>
       ) : null}
 
       <View style={{ maxWidth: maxW, alignItems: own ? "flex-end" : "flex-start", gap: spacing.xxs, flexShrink: 1 }}>
-        {first && !own ? (
-          <AppText variant="caption" style={{ fontWeight: "700", color: m.isAnonymous ? colors.textMuted : a.text, marginLeft: spacing.xs }}>
-            {name}
-          </AppText>
-        ) : null}
-
         <Pressable
           onLongPress={() => onLongPress(m)}
           delayLongPress={300}
@@ -122,30 +120,36 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
           accessibilityActions={[{ name: "longpress", label: t("mobile.chat.messageOptions", "Message options") }]}
           onAccessibilityAction={(e) => e.nativeEvent.actionName === "longpress" && onLongPress(m)}
           style={({ pressed }) => ({
-            backgroundColor: bg,
-            borderWidth: 1,
-            borderColor: failed ? colors.danger : border,
+            ...(solid ? { backgroundColor: gradients.aurora[0] } : { ...look.received, backgroundColor: pressed ? look.receivedPressed : look.received.backgroundColor }),
+            ...(failed ? { borderWidth: 1, borderColor: colors.danger } : null),
             borderRadius: r,
             ...corners,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
-            gap: spacing.sm,
+            overflow: "hidden",
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            gap: spacing.xs + 2,
             opacity: sending ? 0.7 : 1,
             transform: [{ scale: pressed ? 0.985 : 1 }],
           })}
         >
+          {solid ? (
+            <LinearGradient colors={[gradients.aurora[0], gradients.aurora[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          ) : null}
+          {first && !own ? (
+            <AppText style={{ fontSize: 14.5, lineHeight: 19, fontWeight: "700", color: m.isAnonymous ? colors.textMuted : colors.text }}>{name}</AppText>
+          ) : null}
           {m.replyTo ? (
             <View
               style={{
                 borderLeftWidth: 3,
-                borderLeftColor: solid ? colors.onHeroMuted : a.color,
+                borderLeftColor: solid ? colors.onHeroMuted : gold,
                 paddingLeft: spacing.sm,
                 paddingVertical: spacing.xxs,
-                backgroundColor: solid ? colors.onHeroSoft : alpha(a.color, "12"),
+                backgroundColor: solid ? colors.onHeroSoft : alpha(gold, "14"),
                 borderRadius: radius.sm,
               }}
             >
-              <AppText variant="caption" style={{ fontWeight: "700", color: solid ? colors.onHero : a.text }}>
+              <AppText variant="caption" style={{ fontWeight: "700", color: solid ? colors.onHero : gold }}>
                 ↩ {m.replyTo.authorName}
               </AppText>
               <AppText variant="caption" numberOfLines={2} style={{ color: solid ? colors.onHeroMuted : colors.textMuted }}>
@@ -192,15 +196,15 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
                     gap: spacing.xxs,
                     minHeight: 28,
                     paddingHorizontal: spacing.sm,
+                    ...look.received,
                     borderRadius: radius.pill,
-                    borderWidth: 1,
-                    borderColor: re.mine ? a.color : colors.border,
-                    backgroundColor: re.mine ? alpha(a.color, "1F") : colors.surface,
+                    borderColor: re.mine ? gold : look.received.borderColor,
+                    backgroundColor: re.mine ? alpha(gold, "1F") : look.received.backgroundColor,
                     transform: [{ scale: pressed ? 0.94 : 1 }],
                   })}
                 >
                   <Emoji size={14} color={reactionColors[re.emoji]}>{re.emoji}</Emoji>
-                  <AppText variant="caption" style={{ fontWeight: "700", color: re.mine ? a.text : colors.textMuted, fontVariant: ["tabular-nums"] }}>
+                  <AppText variant="caption" style={{ fontWeight: "700", color: re.mine ? gold : colors.textMuted, fontVariant: ["tabular-nums"] }}>
                     {t.number(re.count)}
                   </AppText>
                 </Pressable>
@@ -216,7 +220,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
               {m.local.error ?? t("mobile.chat.notSent", "Not sent.")}
             </AppText>
             <Pressable onPress={() => onRetry(m.id)} accessibilityRole="button" accessibilityLabel={t("mobile.chat.retrySending", "Retry sending")} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: spacing.sm }}>
-              <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
+              <AppText variant="caption" style={{ fontWeight: "700", color: gold }}>
                 {t("mobile.chat.retry", "Retry")}
               </AppText>
             </Pressable>
@@ -228,7 +232,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
           </View>
         ) : last || sending || m.edited || m.isPinned || m.pending ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.xs }}>
-            {m.isPinned ? <Icon name="push-pin" size={12} color={a.text} /> : null}
+            {m.isPinned ? <Icon name="push-pin" size={12} color={gold} /> : null}
             {own && m.isAnonymous ? (
               <AppText variant="micro" tone="muted" style={{ letterSpacing: 0 }}>
                 {t("mobile.chat.anonymousTag", "anonymous ·")}

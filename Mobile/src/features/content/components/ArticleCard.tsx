@@ -1,6 +1,8 @@
 /**
- * Magazine cards (Design.md §7): the featured hero, the list card and the
- * narrow rail card used for "Related".
+ * Magazine cards from the designs: the featured photo card, the LATEST row
+ * (thumbnail, gold category, title, "9 min · 1.2k reads") and the narrow
+ * rail card used for "Related reads". Stories without a cover get a steady
+ * scene photo (`fallbackArt`) so they still look like photo cards.
  */
 import { memo, useCallback } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
@@ -8,9 +10,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
-import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusText, useArea, usePageColor, useTheme, useTintedFill } from "@/theme";
-import { AppText, Emoji, Avatar, Card, Icon, StatusPill } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Icon } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { articlesApi } from "../api";
 import { compact } from "../format";
@@ -18,12 +19,8 @@ import { contentKeys, useOptimisticToggle } from "../hooks";
 import { Cover } from "./Cover";
 
 const EMOJI = "📰";
-
-function metaLine(t: TFunction, a: C.ArticleCard): string {
-  return [a.readMinutes ? t("mobile.content.minRead", "{min} min read", { min: a.readMinutes }) : null, a.publishedAt ? t.date(a.publishedAt, { day: "numeric", month: "short" }) : null]
-    .filter(Boolean)
-    .join(" · ");
-}
+/** Gold that reads on photos in both schemes. */
+const PHOTO_GOLD = "#F0CB82";
 
 function spokenLabel(t: TFunction, a: C.ArticleCard): string {
   return [
@@ -31,30 +28,31 @@ function spokenLabel(t: TFunction, a: C.ArticleCard): string {
     a.category?.name,
     a.authorNameSnapshot ? t("mobile.content.byAuthor", "by {name}", { name: a.authorNameSnapshot }) : null,
     a.readMinutes ? t("mobile.content.minuteReadA11y", "{min} minute read", { min: a.readMinutes }) : null,
-    t.plural("mobile.content.reactionsCount", a.likeCount, { one: "{count} reaction", other: "{count} reactions" }),
+    t.plural("mobile.articles.readsCount", a.viewCount, { one: "{count} read", other: "{count} reads" }, { count: compact(a.viewCount) }),
   ]
     .filter(Boolean)
     .join(". ");
 }
 
-/** Small icon + number pair. */
-function Stat({ icon, value, color }: { icon: "favorite" | "chat-bubble-outline" | "visibility"; value: number; color: string }) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs + 1 }}>
-      <Icon name={icon} size={14} color={color} />
-      <AppText variant="caption" style={{ color, fontWeight: "600" }}>
-        {compact(value)}
-      </AppText>
-    </View>
-  );
+/** "RECOVERY · 6 MIN READ" — the gold kicker over titles. */
+export function articleKicker(t: TFunction, a: Pick<C.ArticleCard, "category" | "readMinutes">): string {
+  return [a.category?.name, a.readMinutes ? t("mobile.content.minRead", "{min} min read", { min: a.readMinutes }) : null].filter(Boolean).join(" · ");
 }
 
-/** 44pt bookmark toggle for list cards (optimistic; keeps Saved and the reader in sync). */
+/** "9 min · 1.2k reads" */
+function rowMeta(t: TFunction, a: C.ArticleCard): string {
+  return [
+    a.readMinutes ? t("mobile.articles.minShort", "{min} min", { min: a.readMinutes }) : null,
+    t.plural("mobile.articles.readsCount", a.viewCount, { one: "{count} read", other: "{count} reads" }, { count: compact(a.viewCount) }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** 44pt bookmark toggle beside a row (optimistic; keeps Saved and the reader in sync). */
 function ArticleSaveButton({ article }: { article: C.ArticleCard }) {
-  const { colors } = useTheme();
+  const { colors, gold } = useTheme();
   const t = useT();
-  const a = useArea("articles");
   const qc = useQueryClient();
   const send = useCallback(async () => {
     const r = await articlesApi.save(article.id);
@@ -69,195 +67,102 @@ function ArticleSaveButton({ article }: { article: C.ArticleCard }) {
       accessibilityRole="button"
       accessibilityState={{ selected: save.on, busy: save.pending }}
       accessibilityLabel={save.on ? t("mobile.articles.unsaveA11y", "Saved. Tap to remove {title} from Saved", { title: article.title }) : t("mobile.articles.saveA11y", "Save {title} for later", { title: article.title })}
-      style={({ pressed }) => ({ width: 44, height: 44, marginVertical: -10, marginRight: -10, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: pressed ? alpha(a.color, "22") : "transparent" })}
+      style={({ pressed }) => ({ width: 44, height: 44, marginRight: -10, alignItems: "center", justifyContent: "center", borderRadius: 22, opacity: pressed ? 0.6 : 1 })}
     >
-      <Icon name={save.on ? "bookmark" : "bookmark-border"} size={20} color={save.on ? a.text : colors.textMuted} />
+      <Icon name={save.on ? "bookmark" : "bookmark-border"} size={20} color={save.on ? gold : colors.textSubtle} />
     </Pressable>
   );
 }
 
-/** Full-width featured story: photo (or art) with a scrim, ★ Featured pill and white text. */
+/** Full-width featured story: photo with a dark scrim, "Featured" badge, gold kicker, serif title, byline. */
 export const ArticleHeroCard = memo(function ArticleHeroCard({ article, onPress }: { article: C.ArticleCard; onPress: () => void }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, motion } = useTheme();
   const t = useT();
-  const a = useArea("articles");
+  const kicker = articleKicker(t, article);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.content.featuredA11y", "Featured. {label}", { label: spokenLabel(t, article) })}
       accessibilityHint={t("mobile.content.opensArticle", "Opens the article")}
-      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
     >
-      <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={null} rounded={radius.xl} alt={article.coverAlt} style={{ minHeight: 328, justifyContent: "flex-end" }}>
+      <Cover uri={article.coverUrl} fallback={article.id} emoji={EMOJI} palette={{ color: colors.brand, deep: colors.brand }} aspectRatio={null} rounded={radius.card} alt={article.coverAlt} style={{ minHeight: 190, justifyContent: "flex-end" }}>
         <LinearGradient
-          colors={["transparent", colors.scrim]}
-          locations={[0.25, 1]}
+          colors={["rgba(10,8,24,0)", "rgba(10,8,24,0.55)", "rgba(10,8,24,0.88)"]}
+          locations={[0.2, 0.55, 1]}
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
           pointerEvents="none"
         />
-        <View style={{ position: "absolute", top: spacing.md, left: spacing.md, paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.onHero }}>
-          {/* The pill is always white, so the light-scheme gold is the readable one. */}
-          <AppText variant="pill" style={{ color: statusText.light.gold }}>
-            {t("mobile.content.featured", "Featured")}
-          </AppText>
+        <View style={{ position: "absolute", top: spacing.sm + 2, left: spacing.sm + 2, paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: "rgba(40,34,40,0.62)" }}>
+          <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.onHero }}>{t("mobile.content.featured", "Featured")}</AppText>
         </View>
         {/* In normal flow, so a long title makes the card taller instead of being cut off. */}
-        <View style={{ padding: spacing.lg, paddingTop: spacing.xxxl + spacing.md, gap: spacing.sm }}>
-          {article.category ? (
-            <View style={{ alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: a.strong }}>
-              <AppText variant="pill" style={{ color: colors.onHero }}>
-                {article.category.name}
-              </AppText>
-            </View>
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: 72, gap: 2 }}>
+          {kicker ? (
+            <AppText style={{ fontSize: 11, lineHeight: 15, fontWeight: "600", letterSpacing: 1.6, textTransform: "uppercase", color: PHOTO_GOLD }}>{kicker}</AppText>
           ) : null}
-          <AppText variant="hero" style={{ color: colors.onHero }}>
+          <AppText display style={{ fontSize: 24, lineHeight: 27, color: colors.onHero }}>
             {article.title}
           </AppText>
-          {article.excerpt ? (
-            <AppText style={{ color: colors.onHeroMuted }}>
-              {article.excerpt}
-            </AppText>
-          ) : null}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-            <Avatar uri={article.authorAvatarSnapshot} name={article.authorNameSnapshot ?? "World We Care"} size={26} color={a.color} />
-            <AppText variant="caption" style={{ color: colors.onHero, fontWeight: "700", flexShrink: 1 }}>
-              {article.authorNameSnapshot ?? "World We Care"}
-            </AppText>
-            {article.readMinutes ? (
-              <AppText variant="caption" style={{ color: colors.onHeroMuted }}>
-                · {t("mobile.content.minRead", "{min} min read", { min: article.readMinutes })}
-              </AppText>
-            ) : null}
-            <Stat icon="favorite" value={article.likeCount} color={colors.onHero} />
-          </View>
+          <AppText style={{ fontSize: 13, lineHeight: 18, color: colors.onHeroMuted, marginTop: spacing.xs }}>
+            {t("mobile.articles.byAuthor", "By {name}", { name: article.authorNameSnapshot ?? "World We Care" })}
+          </AppText>
         </View>
       </Cover>
     </Pressable>
   );
 });
 
-/** List card: square thumbnail, category, title, excerpt and a meta row. */
+/** LATEST row: rounded thumbnail, gold category, title, "9 min · 1.2k reads"; bookmark beside it. */
 export const ArticleCard = memo(function ArticleCard({ article, onPress }: { article: C.ArticleCard; onPress: () => void }) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, gold, motion } = useTheme();
   const t = useT();
-  const a = useArea("articles");
-  const meta = metaLine(t, article);
   const { width, fontScale } = useWindowDimensions();
+  const thumb = width / fontScale < 330 ? 56 : 66;
   return (
-    <Card onPress={onPress} accessibilityLabel={spokenLabel(t, article)} color={a.color}>
-      <View style={{ flexDirection: "row", gap: spacing.md }}>
-        <Cover uri={article.coverUrl} emoji={EMOJI} palette={{ color: a.second, deep: a.deep }} size={width / fontScale < 320 ? 64 : 96} rounded={radius.md} alt={article.coverAlt} />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          {article.category ? <StatusPill label={article.category.name} color={a.text} /> : null}
-          <AppText variant="cardTitle">
-            {article.title}
-          </AppText>
-          {article.excerpt ? (
-            <AppText variant="caption" tone="muted">
-              {article.excerpt}
-            </AppText>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.md }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={spokenLabel(t, article)}
+        accessibilityHint={t("mobile.content.opensArticle", "Opens the article")}
+        style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
+      >
+        <Cover uri={article.coverUrl} fallback={article.id} emoji={EMOJI} palette={{ color: gold, deep: gold }} size={thumb} rounded={16} alt={article.coverAlt} />
+        <View style={{ flex: 1, gap: 1 }}>
+          {article.category ? (
+            <AppText style={{ fontSize: 11, lineHeight: 15, fontWeight: "600", letterSpacing: 1.4, textTransform: "uppercase", color: gold }}>{article.category.name}</AppText>
           ) : null}
-        </View>
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <Avatar uri={article.authorAvatarSnapshot} name={article.authorNameSnapshot ?? "World We Care"} size={22} color={a.color} />
-        <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-          <AppText variant="caption" style={{ fontWeight: "700", color: colors.text }}>
-            {article.authorNameSnapshot ?? "World We Care"}
+          <AppText style={{ fontSize: 15.5, lineHeight: 20, fontWeight: "700" }}>{article.title}</AppText>
+          <AppText variant="caption" tone="muted">
+            {rowMeta(t, article)}
           </AppText>
-          {meta ? ` · ${meta}` : ""}
-        </AppText>
-        <Stat icon="favorite" value={article.likeCount} color={a.text} />
-        <Stat icon="chat-bubble-outline" value={article.commentCount} color={colors.textMuted} />
-        {article.saved !== undefined ? <ArticleSaveButton article={article} /> : null}
-      </View>
-    </Card>
+        </View>
+      </Pressable>
+      {article.saved !== undefined ? <ArticleSaveButton article={article} /> : null}
+    </View>
   );
 });
 
-/** Narrow card for horizontal rails ("Related"). */
+/** Narrow photo card for horizontal rails ("Related reads"). */
 export const ArticleRailCard = memo(function ArticleRailCard({ article, onPress, width = 220 }: { article: C.ArticleCard; onPress: () => void; width?: number }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gold, motion } = useTheme();
   const t = useT();
-  const a = useArea("articles");
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={spokenLabel(t, article)}
-      style={({ pressed }) => ({ width, gap: spacing.sm, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+      style={({ pressed }) => ({ width, gap: spacing.xs, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
     >
-      <Cover uri={article.coverUrl} emoji={EMOJI} palette={a} aspectRatio={3 / 2} rounded={radius.lg + 2} alt={article.coverAlt} thumb>
-        {article.category ? (
-          <View style={{ position: "absolute", left: spacing.sm, bottom: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText variant="pill" style={{ color: a.text }}>
-              {article.category.name}
-            </AppText>
-          </View>
-        ) : null}
-      </Cover>
-      <AppText variant="cardTitle">
-        {article.title}
-      </AppText>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        {article.readMinutes ? (
-          <AppText variant="caption" tone="muted">
-            {t("mobile.content.minRead", "{min} min read", { min: article.readMinutes })}
-          </AppText>
-        ) : null}
-        <Stat icon="favorite" value={article.likeCount} color={a.text} />
-      </View>
-    </Pressable>
-  );
-});
-
-const HEX = /^#(?:[0-9a-f]{3}){1,2}$/i;
-
-/** Category tile (web /articles grid): emoji, name, description, count and freshness. Empty categories included. */
-export const ArticleCategoryTile = memo(function ArticleCategoryTile({ tile, onPress, width = 200 }: { tile: C.ArticleCategoryTile; onPress: () => void; width?: number }) {
-  const { colors, spacing, radius } = useTheme();
-  const tinted = useTintedFill();
-  const colored = usePageColor();
-  const t = useT();
-  const a = useArea("articles");
-  const tint = tile.color && HEX.test(tile.color) ? tile.color : a.color;
-  const count = t.plural("mobile.articles.tileCount", tile.count, { one: "{count} story", other: "{count} stories" });
-  const fresh = tile.latestAt ? t("mobile.articles.tileUpdated", "updated {time}", { time: timeAgo(tile.latestAt) }) : t("mobile.articles.tileNothingYet", "Nothing yet");
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[tile.name, tile.description, count, fresh].filter(Boolean).join(". ")}
-      accessibilityHint={t("mobile.articles.tileHint", "Shows the stories in this category")}
-      style={({ pressed }) => ({
-        width,
-        minHeight: 132,
-        padding: spacing.md,
-        gap: spacing.xs,
-        borderRadius: radius.lg + 2,
-        borderWidth: 1,
-        borderColor: colored ? colors.border : alpha(tint, "55"),
-        backgroundColor: tinted(tint, "14"),
-        transform: [{ scale: pressed ? 0.98 : 1 }],
-      })}
-    >
-      <Emoji size="lg">
-        {tile.emoji ?? EMOJI}
-      </Emoji>
-      <AppText variant="cardTitle">
-        {tile.name}
-      </AppText>
-      {tile.description ? (
-        <AppText variant="caption" tone="muted">
-          {tile.description}
-        </AppText>
+      <Cover uri={article.coverUrl} fallback={article.id} emoji={EMOJI} palette={{ color: colors.brand, deep: colors.brand }} aspectRatio={3 / 2} rounded={radius.card - 4} alt={article.coverAlt} thumb />
+      {article.category ? (
+        <AppText style={{ fontSize: 11, lineHeight: 15, fontWeight: "600", letterSpacing: 1.4, textTransform: "uppercase", color: gold, marginTop: spacing.xs }}>{article.category.name}</AppText>
       ) : null}
-      <AppText variant="caption" style={{ marginTop: "auto", color: colors.textMuted }}>
-        <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
-          {count}
-        </AppText>
-        {` · ${fresh}`}
+      <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700" }}>{article.title}</AppText>
+      <AppText variant="caption" tone="muted">
+        {rowMeta(t, article)}
       </AppText>
     </Pressable>
   );

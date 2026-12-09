@@ -1,24 +1,30 @@
 import { router, Stack } from "expo-router";
+import { useSession } from "@/features/auth";
 import { useT } from "@/lib/i18n";
 import { pageArea, useTheme } from "@/theme";
-import { ColoredPage, EmptyState, Screen } from "@/ui";
+import { AppText, Button, ColoredPage } from "@/ui";
+import { StatusLayout } from "@/ui/StateViews";
 
+/** "We couldn't find that": a gold serif question mark, then home or search. */
 export default function NotFound() {
   const t = useT();
-  const { colors, spacing } = useTheme();
+  const { gold } = useTheme();
+  const signedIn = useSession((s) => s.status === "signedIn");
   return (
     <ColoredPage area={pageArea("index")}>
-      <Screen contentStyle={{ justifyContent: "center", padding: spacing.lg }}>
-        <Stack.Screen options={{ title: t("mobile.auth.notFoundTitle", "Not found") }} />
-        <EmptyState
-          emoji="🧭"
-          title={t("mobile.auth.notFoundMessage", "This screen doesn't exist.")}
-          message={t("mobile.auth.notFoundHint", "The link may be old, or the page has moved.")}
-          color={colors.brand}
-          actionLabel={t("mobile.auth.goHome", "Go home")}
-          onAction={() => router.replace("/")}
-        />
-      </Screen>
+      <Stack.Screen options={{ title: t("mobile.auth.notFoundTitle", "Not found") }} />
+      <StatusLayout
+        art={
+          <AppText display accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 76, lineHeight: 70, paddingTop: 8, color: gold }}>
+            ?
+          </AppText>
+        }
+        title={t("mobile.auth.notFoundHeading", "We couldn't find that")}
+        message={t("mobile.auth.notFoundLede", "It may have been moved or removed by its owner. Let's get you somewhere useful.")}
+      >
+        <Button title={t("mobile.auth.goToHome", "Go to home")} onPress={() => router.replace("/")} />
+        {signedIn ? <Button title={t("mobile.auth.searchInstead", "Search instead")} variant="secondary" onPress={() => router.replace("/search")} /> : null}
+      </StatusLayout>
     </ColoredPage>
   );
 }

@@ -1,27 +1,39 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View, useWindowDimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { pageArea, usePageColor, usePageGround, useTheme } from "@/theme";
-import { AppText, ColoredPage } from "@/ui";
-import { AuthHero } from "./AuthHero";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/lib/i18n";
+import { pageArea, usePageColor, useTheme } from "@/theme";
+import { AppText, ColoredPage, IconButton } from "@/ui";
 
-/** Width at which the auth screens switch from full-bleed to a centred card. */
-const WIDE_BREAKPOINT = 640;
-const CARD_MAX_WIDTH = 440;
+/** Column width on tablets / desktop web. */
+export const AUTH_MAX_WIDTH = 440;
+
+/** Side padding of the signed-out pages (18 in the designs), centring the column on wide screens. */
+export function useAuthGutter(): number {
+  const { width } = useWindowDimensions();
+  return Math.max(18, (width - AUTH_MAX_WIDTH) / 2);
+}
 
 export interface AuthShellProps {
   title: string;
+  /** Second line of the title, in gold ("back." under "Welcome"). Makes the title big. */
+  titleAccent?: string;
   subtitle?: string;
-  /** Shows a back button on the header. */
+  /** Shows the glass back square. */
   onBack?: () => void;
-  /** Smaller header for long forms (sign up). */
+  /** Small serif title beside the back square ("Join"). */
+  headerTitle?: string;
+  /** Alert shown in place of the subtitle ("Two fields need a look."). */
+  banner?: ReactNode;
+  /** Kept for older call sites; the header is the same everywhere now. */
   compactHero?: boolean;
   children: ReactNode;
 }
 
 /**
- * Layout for signed-out screens: gradient brand header + a rounded form card
- * that overlaps it. Phones: full-bleed. Tablets / desktop web: a centred card.
+ * Layout for signed-out forms (Join, Log in, Forgot password, Choose a new
+ * password): glass back square, serif title, muted line, then the form, on
+ * the Midnight / Pearl background. One centred column on wide screens.
  */
 export function AuthShell(props: AuthShellProps) {
   // The staff sign-in already sits on a coloured page.
@@ -33,69 +45,73 @@ export function AuthShell(props: AuthShellProps) {
   );
 }
 
-function Shell({ title, subtitle, onBack, compactHero = false, children }: AuthShellProps) {
-  const { colors, spacing, radius } = useTheme();
-  const ground = usePageGround();
+function Shell({ title, titleAccent, subtitle, onBack, headerTitle, banner, children }: AuthShellProps) {
+  const { spacing, gold } = useTheme();
+  const t = useT();
+  const insets = useSafeAreaInsets();
+  const gutter = useAuthGutter();
   const { width, height } = useWindowDimensions();
-  const wide = width >= WIDE_BREAKPOINT;
-  const compact = compactHero || height < 720;
-
-  const card = (
-    <View
-      style={{
-        width: "100%",
-        maxWidth: wide ? CARD_MAX_WIDTH : undefined,
-        flexGrow: wide ? 0 : 1,
-        backgroundColor: colors.surface,
-        borderRadius: wide ? radius.xxl : 0,
-        borderWidth: wide ? 1 : 0,
-        borderColor: colors.border,
-        overflow: "hidden",
-      }}
-    >
-      <AuthHero compact={compact} underStatusBar={!wide} minHeight={wide || compactHero ? undefined : Math.round(height * 0.36)} onBack={onBack} />
-      <View
-        style={{
-          flexGrow: 1,
-          marginTop: -radius.xxl,
-          backgroundColor: colors.surface,
-          borderTopLeftRadius: radius.xxl,
-          borderTopRightRadius: radius.xxl,
-          paddingHorizontal: spacing.xl,
-          paddingTop: spacing.xl,
-          paddingBottom: spacing.xxl,
-          gap: spacing.lg,
-        }}
-      >
-        <View style={{ gap: spacing.xs }}>
-          <AppText variant="title" accessibilityRole="header">
-            {title}
-          </AppText>
-          {subtitle ? <AppText tone="muted">{subtitle}</AppText> : null}
-        </View>
-        {children}
-      </View>
-    </View>
-  );
+  // Tablets / desktop web: the column sits in the middle of the screen.
+  const centred = width >= 600 && height >= 700;
+  const big = !!titleAccent;
+  const titleStyle = big ? { fontSize: 33, lineHeight: 35 } : { fontSize: 23, lineHeight: 28 };
 
   return (
-    <SafeAreaView
-      edges={wide ? ["top", "bottom"] : ["bottom"]}
-      style={{ flex: 1, backgroundColor: wide ? ground : colors.surface }}
-    >
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            flexGrow: 1,
-            alignItems: "center",
-            justifyContent: wide ? "center" : "flex-start",
-            padding: wide ? spacing.xl : 0,
-          }}
-        >
-          {card}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "transparent" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: centred ? "center" : "flex-start", paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxl, paddingHorizontal: gutter }}
+      >
+        {onBack ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md + 2, minHeight: 38 }}>
+            <IconButton icon="chevron-left" tone="glass" label={t("mobile.auth.goBack", "Go back")} onPress={onBack} />
+            {headerTitle ? (
+              <AppText display style={{ flex: 1, fontSize: 20, lineHeight: 25 }}>
+                {headerTitle}
+              </AppText>
+            ) : null}
+          </View>
+        ) : (
+          // No back square (Log in): the title starts where it would have been.
+          <View style={{ height: 38 + spacing.sm }} />
+        )}
+
+        <View style={{ marginTop: onBack && headerTitle ? spacing.sm : spacing.lg + 4, gap: spacing.sm - 2, marginBottom: spacing.lg + 2 }}>
+          <AppText display accessibilityRole="header" style={titleStyle}>
+            {title}
+            {titleAccent ? (
+              <AppText display style={[titleStyle, { color: gold }]}>
+                {"\n"}
+                {titleAccent}
+              </AppText>
+            ) : null}
+          </AppText>
+          {banner ? (
+            <View style={{ marginTop: spacing.sm + 2 }}>{banner}</View>
+          ) : subtitle ? (
+            <AppText tone="muted" style={{ fontSize: 14, lineHeight: 18, letterSpacing: -0.1, marginTop: big ? spacing.xs + 2 : 0 }}>
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
+
+        <View style={{ gap: spacing.md - 1 }}>{children}</View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** "New here? Create an account": muted words + a gold link, centred, wraps on small screens. */
+export function AuthLinkLine({ text, link, onPress }: { text: string; link: string; onPress: () => void }) {
+  const { gold, spacing } = useTheme();
+  return (
+    <View style={{ paddingVertical: spacing.xs, alignItems: "center" }}>
+      <AppText tone="muted" align="center" style={{ fontSize: 13, lineHeight: 18 }}>
+        {text}{" "}
+        <AppText onPress={onPress} accessibilityRole="link" style={{ fontSize: 13, lineHeight: 18, color: gold }}>
+          {link}
+        </AppText>
+      </AppText>
+    </View>
   );
 }

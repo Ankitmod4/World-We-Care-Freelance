@@ -12,9 +12,9 @@ export {
   type PendingDm,
 } from "./hooks";
 export { dayKey, dayLabel, clockTime, copyText, copyLabel } from "./format";
-export { ConversationRow, type ConversationRowProps } from "./components/ConversationRow";
-export { ChatRoomsCard } from "./components/ChatRoomsCard";
+export { ConversationRow, InboxRow, RowDivider, UnreadCount, useHairline, type ConversationRowProps, type InboxRowProps } from "./components/ConversationRow";
+export { MessagesEmpty } from "./components/MessagesEmpty";
 export { MessageBubble, DayDivider, type BubbleContent, type MessageBubbleProps } from "./components/MessageBubble";
 export { TypingBubble } from "./components/TypingBubble";
 export { Composer, type ComposerProps } from "./components/Composer";
-export { RequestBanner, PendingRequestNotice, BlockedNotice, ThreadOpeners } from "./components/ThreadNotices";
+export { RequestView, PendingRequestNotice, BlockedNotice, ThreadOpeners } from "./components/ThreadNotices";

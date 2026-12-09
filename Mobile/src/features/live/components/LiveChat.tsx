@@ -9,9 +9,8 @@ import { memo, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Emoji, ErrorView, Icon, LoadingView, PullRefresh } from "@/ui";
+import { alpha, fonts, useTheme } from "@/theme";
+import { AppText, Avatar, ErrorView, Icon, LoadingView, PullRefresh, useCardLook } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 import { ReportSheet } from "@/features/feed";
 import { sendReport } from "@/features/feed/components/ReportButton";
@@ -20,9 +19,9 @@ import type { LiveChatItem, useLiveChat } from "../hooks";
 
 type Chat = ReturnType<typeof useLiveChat>;
 
+/** One chat line from the design: avatar, bold name, then the message in the muted colour. */
 const ChatRow = memo(function ChatRow({ c, onRemove, onReport, ownerUserId }: { c: LiveChatItem; onRemove: (c: LiveChatItem) => void; onReport?: (c: LiveChatItem) => void; ownerUserId: string | null }) {
-  const { colors, spacing, radius } = useTheme();
-  const a = useArea("live");
+  const { colors, spacing, radius, gold } = useTheme();
   const t = useT();
   const host = !!c.authorUserId && c.authorUserId === ownerUserId;
   const removable = c.canRemove && !c.pending;
@@ -34,28 +33,31 @@ const ChatRow = memo(function ChatRow({ c, onRemove, onReport, ownerUserId }: { 
       accessibilityRole="text"
       accessibilityLabel={host ? t("mobile.live.chatRowHostA11y", "{name}, host: {body}", { name: c.authorName, body: c.body }) : t("mobile.live.chatRowA11y", "{name}: {body}", { name: c.authorName, body: c.body })}
       accessibilityHint={removable ? t("mobile.live.longPressRemove", "Long-press to remove") : reportable ? t("mobile.live.longPressReport", "Long-press to report") : undefined}
-      style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", paddingVertical: spacing.xs + spacing.xxs, opacity: c.pending ? 0.6 : 1 }}
+      style={{ flexDirection: "row", gap: spacing.md - 2, alignItems: "center", paddingVertical: spacing.xs + 2, opacity: c.pending ? 0.6 : 1 }}
     >
-      <Avatar uri={c.authorAvatar} name={c.authorName} size={28} ringColor={host ? a.strong : undefined} />
-      <View style={{ flex: 1, gap: 1 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" }}>
-          <AppText variant="label" style={{ color: host ? a.text : colors.text, flexShrink: 1 }}>
-            {c.authorName}
-          </AppText>
+      <Avatar uri={c.authorAvatar} name={c.authorName} size={30} />
+      <View style={{ flex: 1 }}>
+        <AppText style={{ fontSize: 15, lineHeight: 21, color: colors.textMuted }}>
+          <AppText style={{ fontSize: 15, lineHeight: 21, fontWeight: "700", color: colors.text }}>{c.authorName}</AppText>
           {host ? (
-            <View style={{ paddingHorizontal: spacing.xs + spacing.xxs, borderRadius: radius.pill, backgroundColor: alpha(a.color, "22") }}>
-              <AppText variant="pill" style={{ color: a.text }}>{t("mobile.live.hostBadge", "HOST")}</AppText>
-            </View>
+            <AppText style={{ fontSize: 11, lineHeight: 21, fontWeight: "700", letterSpacing: 0.8, color: gold }}>
+              {"  "}
+              {t("mobile.live.hostBadge", "HOST")}
+            </AppText>
           ) : null}
-          <AppText variant="caption" tone="subtle">
-            {c.pending ? t("mobile.live.sending", "Sending…") : timeAgo(c.createdAt)}
-          </AppText>
-        </View>
-        <AppText style={{ fontSize: 15, lineHeight: 21, color: colors.text }}>{c.body}</AppText>
+          {" "}
+          {c.body}
+          {c.pending ? (
+            <AppText variant="caption" tone="subtle">
+              {"  "}
+              {t("mobile.live.sending", "Sending…")}
+            </AppText>
+          ) : null}
+        </AppText>
       </View>
       {removable ? (
-        <Pressable onPress={() => onRemove(c)} accessibilityRole="button" accessibilityLabel={t("mobile.live.removeCommentBy", "Remove comment by {name}", { name: c.authorName })} hitSlop={spacing.sm} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="delete-outline" size={18} color={colors.textMuted} />
+        <Pressable onPress={() => onRemove(c)} accessibilityRole="button" accessibilityLabel={t("mobile.live.removeCommentBy", "Remove comment by {name}", { name: c.authorName })} hitSlop={spacing.sm} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.pill }}>
+          <Icon name="delete-outline" size={18} color={colors.textSubtle} />
         </Pressable>
       ) : null}
     </Pressable>
@@ -71,8 +73,8 @@ export interface LiveChatProps {
 }
 
 export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
-  const { colors, spacing, radius } = useTheme();
-  const a = useArea("live");
+  const { colors, spacing, radius, gold, scheme } = useTheme();
+  const card = useCardLook();
   const t = useT();
   const list = useRef<FlatList<LiveChatItem>>(null);
   const [text, setText] = useState("");
@@ -114,14 +116,14 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
   const left = LIVE_COMMENT_MAX - text.length;
 
   return (
-    <View style={[{ flex: 1, minHeight: 260, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" }, style]}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <AppText variant="cardTitle" accessibilityRole="header" style={{ flex: 1 }}>
+    <View style={[{ ...card, flex: 1, minHeight: 260, overflow: "hidden" }, style]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md + 2, paddingTop: spacing.md, paddingBottom: spacing.xs }}>
+        <AppText variant="group" accessibilityRole="header" style={{ flex: 1, color: gold, textTransform: "uppercase" }}>
           {t("mobile.live.chatTitle", "Live chat")}
         </AppText>
         {chat.realtime ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }} accessible accessibilityLabel={t("mobile.live.updatingLive", "Updating live")}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: a.strong }} />
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success }} />
             <AppText variant="caption" tone="muted">
               {t("mobile.live.live", "Live")}
             </AppText>
@@ -134,10 +136,11 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
         data={chat.items}
         keyExtractor={(c) => c.id}
         renderItem={({ item }) => <ChatRow c={item} onRemove={(c) => void remove(c)} onReport={setReporting} ownerUserId={stream.ownerUserId} />}
-        contentContainerStyle={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexGrow: 1 }}
+        contentContainerStyle={{ paddingHorizontal: spacing.md + 2, paddingVertical: spacing.xs, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-        refreshControl={onRefresh ? <PullRefresh refreshing={chat.isRefetching} onRefresh={onRefresh} tintColor={a.color} colors={[a.strong]} /> : undefined}
+        refreshControl={onRefresh ? <PullRefresh refreshing={chat.isRefetching} onRefresh={onRefresh} tintColor={gold} colors={[colors.brand]} /> : undefined}
         ListEmptyComponent={
           chat.isPending ? (
             <LoadingView />
@@ -145,7 +148,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
             <ErrorView error={chat.error} onRetry={() => void chat.refetch()} />
           ) : (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xs, padding: spacing.lg }}>
-              <Emoji size="xl">👋</Emoji>
+              <Icon name="chat-bubble-outline" size={28} color={gold} />
               <AppText variant="label" align="center">
                 {ended
                   ? t("mobile.live.chatEmptyEnded", "Nobody chatted during this one")
@@ -166,7 +169,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
       />
 
       {chat.canPost && !ended ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, padding: spacing.sm, gap: spacing.xxs }}>
+        <View style={{ padding: spacing.sm + 2, paddingTop: spacing.xs, gap: spacing.xxs }}>
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.sm }}>
             <TextInput
               value={text}
@@ -179,7 +182,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
               blurOnSubmit
               onSubmitEditing={() => void send()}
               accessibilityLabel={t("mobile.live.writeComment", "Write a comment")}
-              style={{ flex: 1, minHeight: 44, maxHeight: 110, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + spacing.xxs, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted, color: colors.text, fontSize: 15 }}
+              style={{ flex: 1, minHeight: 44, maxHeight: 110, paddingHorizontal: spacing.md + 2, paddingVertical: spacing.sm + spacing.xxs, borderRadius: radius.xl, borderWidth: 1, borderColor: scheme === "dark" ? "rgba(255,255,255,0.1)" : colors.border, backgroundColor: scheme === "dark" ? "rgba(255,255,255,0.05)" : colors.surfaceMuted, color: colors.text, fontSize: 15, fontFamily: fonts.regular }}
             />
             <Pressable
               onPress={() => void send()}
@@ -187,9 +190,9 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
               accessibilityRole="button"
               accessibilityLabel={t("mobile.live.sendComment", "Send comment")}
               accessibilityState={{ disabled: !text.trim() || sending }}
-              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? a.strong : alpha(a.color, "33"), transform: [{ scale: pressed ? 0.94 : 1 }] })}
+              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? colors.accent : alpha(colors.accent, "33"), transform: [{ scale: pressed ? 0.94 : 1 }] })}
             >
-              <Icon name="send" size={20} color={colors.onHero} />
+              <Icon name="send" size={20} color={text.trim() ? colors.onAccent : colors.textMuted} />
             </Pressable>
           </View>
           {left <= 100 ? (
@@ -199,7 +202,7 @@ export function LiveChat({ chat, stream, onRefresh, style }: LiveChatProps) {
           ) : null}
         </View>
       ) : closedNote ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, padding: spacing.md }}>
+        <View style={{ padding: spacing.md }}>
           <AppText variant="caption" tone="muted" align="center">
             {closedNote}
           </AppText>
@@ -223,7 +226,7 @@ export function ChatOverlay({ items }: { items: readonly L.LiveComment[] }) {
   return (
     <View style={{ gap: spacing.xs, alignItems: "flex-start" }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {last.map((c) => (
-        <View key={c.id} style={{ maxWidth: "80%", paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs + 1, borderRadius: radius.md, backgroundColor: colors.scrim }}>
+        <View key={c.id} style={{ maxWidth: "85%", paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.xxs + 1, borderRadius: radius.md, backgroundColor: "rgba(20,18,30,0.6)" }}>
           <AppText numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, color: colors.onHero }}>
             <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.onHeroMuted }}>{c.authorName} </AppText>
             {c.body}

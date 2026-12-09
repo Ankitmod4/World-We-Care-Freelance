@@ -8,11 +8,12 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { errorMessage } from "@/lib/api";
 import { useT, type TFunction } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { Emoji, AppText, FormSection, GradientButton, SegmentedControl, TextField, toast, type TextFieldProps } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Card, Chip, Icon, TextField, toast, type TextFieldProps } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { METHOD_META } from "../format";
 import { useAddPayoutMethod } from "../hooks";
+import { METHOD_ICON } from "./Rows";
 
 interface Fields {
   label: string;
@@ -101,8 +102,7 @@ export interface MethodFormProps {
 }
 
 export function MethodForm({ allowed, onDone }: MethodFormProps) {
-  const a = useArea("money");
-  const { spacing } = useTheme();
+  const { spacing, typography, gold } = useTheme();
   const t = useT();
   const add = useAddPayoutMethod();
   const [type, setType] = useState<PM.PayoutMethodType>(allowed[0] ?? "PAYPAL");
@@ -142,26 +142,33 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
   );
 
   return (
-    <FormSection
-      title={t("mobile.money.addMethodTitle", "Add a payout method")}
-      hint={t("mobile.money.addMethodHint", "Details are encrypted and never shown again — only a masked hint.")}
-      color={a.strong}
-    >
+    <Card padding={spacing.lg} style={{ gap: spacing.md }}>
+      <View style={{ gap: spacing.xxs }}>
+        <AppText style={typography.title} accessibilityRole="header">
+          {t("mobile.money.addMethodTitle", "Add a payout method")}
+        </AppText>
+        <AppText tone="muted" style={{ fontSize: 14, lineHeight: 20 }}>
+          {t("mobile.money.addMethodHint", "Details are encrypted and never shown again — only a masked hint.")}
+        </AppText>
+      </View>
       {allowed.length > 1 ? (
-        <SegmentedControl
-          options={allowed.map((m) => ({ value: m, label: t.msg(METHOD_META[m].label) }))}
-          value={type}
-          onChange={(v) => {
-            setType(v);
-            setTried(false);
-            setServerError(null);
-          }}
-          color={a.strong}
-          accessibilityLabel={t("mobile.money.methodTypeA11y", "Payout method type")}
-        />
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("mobile.money.methodTypeA11y", "Payout method type")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {allowed.map((m) => (
+            <Chip
+              key={m}
+              label={t.msg(METHOD_META[m].label)}
+              active={type === m}
+              onPress={() => {
+                setType(m);
+                setTried(false);
+                setServerError(null);
+              }}
+            />
+          ))}
+        </View>
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Emoji size={18}>{METHOD_META[type].emoji}</Emoji>
+          <Icon name={METHOD_ICON[type]} size={18} color={gold} />
           <AppText variant="label">{methodLabel}</AppText>
         </View>
       )}
@@ -178,16 +185,10 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
       {type === "BANK" ? (
         <View style={{ gap: spacing.md }}>
           {field("accountName", t("mobile.money.accountHolderName", "Account holder name"), { maxLength: 120, autoComplete: "name" })}
-          <SegmentedControl
-            options={[
-              { value: "local", label: t("mobile.money.accountNumber", "Account number") },
-              { value: "iban", label: "IBAN" },
-            ]}
-            value={route}
-            onChange={setRoute}
-            color={a.strong}
-            accessibilityLabel={t("mobile.money.accountRouteA11y", "How to identify the account")}
-          />
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("mobile.money.accountRouteA11y", "How to identify the account")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            <Chip label={t("mobile.money.accountNumber", "Account number")} active={route === "local"} onPress={() => setRoute("local")} />
+            <Chip label="IBAN" active={route === "iban"} onPress={() => setRoute("iban")} />
+          </View>
           {route === "local" ? (
             <>
               {field("accountNumber", t("mobile.money.accountNumber", "Account number"), { keyboardType: "number-pad", maxLength: 64 })}
@@ -220,7 +221,7 @@ export function MethodForm({ allowed, onDone }: MethodFormProps) {
         </AppText>
       ) : null}
 
-      <GradientButton title={t("mobile.money.saveMethod", "Save method")} icon="lock" loading={add.isPending} loadingTitle={t("mobile.money.saving", "Saving…")} gradient={[a.strong, a.deep]} onPress={submit} />
-    </FormSection>
+      <Button title={t("mobile.money.saveMethod", "Save method")} icon="lock" loading={add.isPending} onPress={submit} />
+    </Card>
   );
 }

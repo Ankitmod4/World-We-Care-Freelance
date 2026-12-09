@@ -3,8 +3,9 @@ import { View } from "react-native";
 import { useDigest, useLocalAccountPrefs, useSaveDigest } from "@/features/settings";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Checkbox, Chip, ErrorView, GradientButton, LoadingView, Page, StickyBar, toast } from "@/ui";
+import { useTheme } from "@/theme";
+import { SettingsCard, SettingsRow } from "@/features/profile";
+import { AppText, Button, Card, Chip, ErrorView, LoadingView, Page, Toggle, toast } from "@/ui";
 
 const PRESET_HOURS: readonly number[] = [6, 7, 8, 9, 12, 18, 20];
 const ALL_HOURS: readonly number[] = Array.from({ length: 24 }, (_, h) => h);
@@ -23,7 +24,6 @@ function hourLabel(h: number, locale: string): string {
 export default function DigestScreen() {
   const { spacing } = useTheme();
   const t = useT();
-  const a = useArea("notifications");
   const [prefs, setPrefs] = useLocalAccountPrefs();
   const server = useDigest();
   const save = useSaveDigest();
@@ -65,22 +65,14 @@ export default function DigestScreen() {
       },
     );
 
-  const ready = !server.isLoading && !server.isError;
-
   return (
     <Page
-      area="notifications"
+      area="profile"
+      back
       title={t("mobile.settings.digestTitle", "Daily digest")}
       subtitle={t("mobile.settings.digestSubtitle", "One gentle email a day.")}
       refreshing={server.isRefetching}
       onRefresh={() => void server.refetch()}
-      footer={
-        ready ? (
-          <StickyBar status={changed ? t("mobile.settings.readyToSave", "Ready to save") : t("mobile.settings.noChanges", "No changes yet")} statusTone={changed ? "success" : "muted"}>
-            <GradientButton title={t("mobile.settings.saveDigest", "Save digest")} loadingTitle={t("mobile.settings.saving", "Saving…")} loading={save.isPending} disabled={!changed} gradient={[a.strong, a.deep]} onPress={submit} />
-          </StickyBar>
-        ) : undefined
-      }
     >
       {server.isLoading ? (
         <LoadingView />
@@ -88,26 +80,28 @@ export default function DigestScreen() {
         <ErrorView error={server.error} onRetry={() => void server.refetch()} />
       ) : (
         <>
-          <Card padding={spacing.lg}>
-            <Checkbox checked={on} onChange={setEnabled} label={t("mobile.settings.digestSendMe", "Send me the daily digest")} />
-            <AppText variant="caption" tone="muted">
-              {t("mobile.settings.digestExplain", "Today's quote and question, a note about your streak, and one thing to try.")}
-            </AppText>
-          </Card>
+          <SettingsCard>
+            <SettingsRow
+              title={t("mobile.settings.digestSendMe", "Send me the daily digest")}
+              subtitle={t("mobile.settings.digestExplain", "Today's quote and question, a note about your streak, and one thing to try.")}
+              trailing={<Toggle value={on} onValueChange={setEnabled} accessibilityLabel={t("mobile.settings.digestSendMe", "Send me the daily digest")} />}
+              last
+            />
+          </SettingsCard>
 
           {on ? (
             <Card padding={spacing.lg}>
               <AppText variant="cardTitle">{t("mobile.settings.digestWhen", "When should it arrive?")}</AppText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
                 {hours.map((h) => (
-                  <Chip key={h} label={hourLabel(h, t.locale)} color={a.color} activeColor={a.strong} textColor={a.text} active={at === h} onPress={() => setHour(h)} />
+                  <Chip key={h} label={hourLabel(h, t.locale)} active={at === h} onPress={() => setHour(h)} />
                 ))}
               </View>
               <Button
                 title={allHours ? t("mobile.settings.digestFewerHours", "Show fewer times") : t("mobile.settings.digestAllHours", "Show every hour")}
                 variant="ghost"
                 size="sm"
-                color={a.text}
+               
                 onPress={() => setAllHours((v) => !v)}
                 style={{ alignSelf: "flex-start" }}
               />
@@ -122,6 +116,12 @@ export default function DigestScreen() {
               {t("mobile.settings.timezoneMismatch", "Saved with time zone {saved}. Saving here switches it to {timezone}.", { saved: saved.timezone, timezone })}
             </AppText>
           ) : null}
+          <View style={{ gap: spacing.sm }}>
+            <Button title={t("mobile.settings.saveDigest", "Save digest")} variant="primary" loading={save.isPending} disabled={!changed} onPress={submit} />
+            <AppText tone={changed ? "default" : "muted"} align="center" style={{ fontSize: 13, lineHeight: 18 }} accessibilityLiveRegion="polite">
+              {changed ? t("mobile.settings.readyToSave", "Ready to save") : t("mobile.settings.noChanges", "No changes yet")}
+            </AppText>
+          </View>
         </>
       )}
     </Page>

@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { GalleryField, ImageField, type GalleryImage } from "@/features/admin";
+import { GalleryField, type GalleryImage } from "@/features/admin";
 import { CountryPicker } from "@/features/auth";
 import { contentKeys, petitionsApi, usePetitionCategories } from "@/features/content";
 import { GratitudeVideoField } from "@/features/feed/components/GratitudeVideoField";
@@ -11,7 +11,8 @@ import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useArea, useTheme } from "@/theme";
-import { AppText, Button, DateTimeField, FormSection, GradientButton, LedeInput, Page, SelectField, StickyBar, TextField, TitleInput, dateToWallDay, toast } from "@/ui";
+import { AppText, Button, DateTimeField, Page, SectionHeader, SelectField, TextField, dateToWallDay, toast } from "@/ui";
+import { PhotoPick } from "@/features/money/components/CauseKit";
 import type { Content as C } from "@/types/api-types";
 
 const TITLE = { min: 6, max: 200 };
@@ -137,20 +138,29 @@ function PetitionForm({ edit }: { edit: Editing<C.CreatePetitionRequest> | null 
     else router.replace("/petitions");
   };
 
+  const status = serverError ?? (blocker && dirty ? blocker : null);
+
   return (
-    <Page
-      area="petitions"
-      title={edit?.title ?? t("mobile.petitions.newTitle", "Start a petition")}
-      subtitle={edit?.subtitle ?? t("mobile.petitions.newSubtitle", "Ask for a change and gather support. A moderator reviews it before it goes live.")}
-      back
-      onBack={() => void leave()}
-      footer={
-        <StickyBar status={serverError ?? blocker ?? t("mobile.petitions.ready", "Ready to send for review")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
-          <GradientButton title={edit?.button ?? t("mobile.petitions.sendForReview", "Send for review")} icon="send" loading={create.isPending} loadingTitle={t("mobile.petitions.sending", "Sending…")} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={submit} />
-        </StickyBar>
-      }
-    >
-      <FormSection step={1} title={t("mobile.petitions.stepAbout", "What's it about?")} color={a.strong}>
+    <Page area="petitions" title={edit?.title ?? t("mobile.petitions.newTitle", "Start a petition")} subtitle={edit?.subtitle} back close onBack={() => void leave()}>
+      <PhotoPick value={coverUrl} onChange={setCoverUrl} label={t("mobile.petitions.coverLabel", "Cover photo")} />
+      <View style={{ gap: spacing.md }}>
+        <TextField
+          label={t("mobile.petitions.changeLabel", "What do you want to change?")}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={TITLE.max}
+          placeholder={t("mobile.petitions.titlePlaceholder", "A safe crossing near Green Park school")}
+        />
+        <TextField
+          label={t("mobile.petitions.goalShortLabel", "Goal")}
+          value={goal}
+          onChangeText={(v) => setGoal(v.replace(/[^\d]/g, ""))}
+          keyboardType="number-pad"
+          placeholder={t("mobile.petitions.goalPlaceholder", "500 signatures (optional)")}
+          maxLength={7}
+          error={goalError}
+          trailing={goal ? <AppText tone="muted">{t.plural("mobile.petitions.signatureWord", Number(goal) || 0, { one: "signature", other: "signatures" })}</AppText> : undefined}
+        />
         <SelectField
           label={t("mobile.petitions.categoryLabel", "Category")}
           value={categoryId}
@@ -167,11 +177,6 @@ function PetitionForm({ edit }: { edit: Editing<C.CreatePetitionRequest> | null 
           placeholder={t("mobile.petitions.targetPlaceholder", "e.g. City Roads Department")}
           hint={t("mobile.petitions.targetHint", "The person or body who can make the change.")}
         />
-      </FormSection>
-
-      <FormSection step={2} title={t("mobile.petitions.stepAsk", "Your ask")} hint={t("mobile.petitions.stepAskHint", "Markdown works in the body: **bold**, lists, links.")} color={a.strong}>
-        <TitleInput label={t("mobile.petitions.titleLabel", "Title")} placeholder={t("mobile.petitions.titlePlaceholder", "A safe crossing near Green Park school")} value={title} onChangeText={setTitle} maxLength={TITLE.max} color={a.color} />
-        <LedeInput label={t("mobile.petitions.summaryLabel", "Summary")} placeholder={t("mobile.petitions.summaryPlaceholder", "One or two lines for cards (optional)")} value={summary} onChangeText={setSummary} maxLength={SUMMARY_MAX} color={a.color} />
         <TextField
           label={t("mobile.petitions.bodyLabel", "Why it matters")}
           value={body}
@@ -183,54 +188,68 @@ function PetitionForm({ edit }: { edit: Editing<C.CreatePetitionRequest> | null 
               ? t("mobile.petitions.bodyMinHint", "{count}/{min} characters minimum", { count: t.number(v.body.length), min: BODY_MIN })
               : t.plural("mobile.petitions.bodyCount", v.body.length, { one: "{count} character", other: "{count} characters" })
           }
-          style={{ minHeight: 180, textAlignVertical: "top", paddingVertical: spacing.md }}
+          style={{ minHeight: 140, textAlignVertical: "top" }}
         />
-      </FormSection>
-
-      <FormSection step={3} title={t("mobile.petitions.stepGoal", "Goal & deadline")} hint={t("mobile.petitions.stepGoalHint", "Both are optional.")} color={a.strong}>
-        <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-          <View style={{ flex: 1, minWidth: 160 }}>
-            <TextField label={t("mobile.petitions.goalLabel", "Signature goal")} value={goal} onChangeText={(v) => setGoal(v.replace(/[^\d]/g, ""))} keyboardType="number-pad" placeholder="500" maxLength={7} error={goalError} />
-          </View>
-          <View style={{ flex: 1, minWidth: 160 }}>
-            <DateTimeField
-              label={t("mobile.petitions.closesLabel", "Closes on")}
-              mode="date"
-              value={closesDate}
-              onChange={(d) => setCloses(d ? dateToWallDay(d) : "")}
-              minimumDate={new Date()}
-              color={a.strong}
-              clearable
-              placeholder={t("mobile.petitions.closesPlaceholder", "Pick a date")}
-              error={closesError}
-              hint={closes ? undefined : t("mobile.petitions.closesHint", "Leave empty to keep it open.")}
-            />
-          </View>
-        </View>
+        <TextField
+          label={t("mobile.petitions.summaryLabel", "Summary")}
+          value={summary}
+          onChangeText={setSummary}
+          maxLength={SUMMARY_MAX}
+          multiline
+          placeholder={t("mobile.petitions.summaryPlaceholder", "One or two lines for cards (optional)")}
+          style={{ minHeight: 48, textAlignVertical: "top" }}
+        />
+        <DateTimeField
+          label={t("mobile.petitions.closesLabel", "Closes on")}
+          mode="date"
+          value={closesDate}
+          onChange={(d) => setCloses(d ? dateToWallDay(d) : "")}
+          minimumDate={new Date()}
+          color={a.strong}
+          clearable
+          placeholder={t("mobile.petitions.closesPlaceholder", "Pick a date")}
+          error={closesError}
+          hint={closes ? undefined : t("mobile.petitions.closesHint", "Leave empty to keep it open.")}
+        />
         <CountryPicker value={countryId} onChange={setCountryId} />
         {countryId ? (
           <View style={{ flexDirection: "row" }}>
-            <Button title={t("mobile.petitions.anyCountry", "Any country")} icon="public" variant="ghost" size="sm" color={a.text} onPress={() => setCountryId("")} />
+            <Button title={t("mobile.petitions.anyCountry", "Any country")} icon="public" variant="ghost" size="sm" onPress={() => setCountryId("")} />
           </View>
         ) : (
           <AppText variant="caption" tone="muted">
             {t("mobile.petitions.countryHint", "Optional — leave empty if it isn't about one country.")}
           </AppText>
         )}
-      </FormSection>
+      </View>
 
-      <FormSection step={4} title={t("mobile.petitions.stepMedia", "Photos & video")} hint={t("mobile.petitions.stepMediaHint", "Optional. A short video can make the case better than words.")} color={a.strong}>
-        <ImageField
-          label={t("mobile.petitions.coverLabel", "Cover photo")}
-          value={coverUrl}
-          onChange={setCoverUrl}
-          color={a.color}
-          hint={t("mobile.petitions.coverHint", "Optional — otherwise it gets an illustrated card.")}
-        />
+      <View style={{ gap: spacing.md }}>
+        <SectionHeader title={t("mobile.petitions.stepMedia", "Photos & video")} />
         <GalleryField value={photos} onChange={setPhotos} color={a.color} max={PHOTOS_MAX} />
         <AppText variant="label">{was?.videoAssetId ? t("mobile.petitions.videoReplaceLabel", "Replace your video (optional)") : t("mobile.petitions.videoLabel", "Video (optional)")}</AppText>
         <GratitudeVideoField onChange={setVideoId} onBusyChange={setVideoBusy} isCommitted={isCommitted} color={a.color} textColor={a.text} />
-      </FormSection>
+      </View>
+
+      <View style={{ gap: spacing.sm }}>
+        {status ? (
+          <AppText variant="caption" tone={serverError ? "danger" : "muted"} align="center" accessibilityLiveRegion="polite">
+            {status}
+          </AppText>
+        ) : null}
+        <Button
+          title={edit?.button ?? t("mobile.petitions.sendForReview", "Send for review")}
+          loading={create.isPending}
+          loadingTitle={t("mobile.petitions.sending", "Sending…")}
+          disabled={!!blocker}
+          onPress={submit}
+          accessibilityHint={blocker ?? undefined}
+        />
+        {blocker && !dirty ? (
+          <AppText variant="caption" tone="muted" align="center">
+            {t("mobile.petitions.reviewNote", "A moderator reviews every petition before it goes live.")}
+          </AppText>
+        ) : null}
+      </View>
     </Page>
   );
 }

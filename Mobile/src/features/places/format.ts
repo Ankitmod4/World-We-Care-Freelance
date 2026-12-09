@@ -296,3 +296,36 @@ export function countryLabel(c: { code?: string | null; name: string }, locale: 
     return c.name;
   }
 }
+
+/* ── short hours summary ("Mon–Fri 09:00–19:00", "Sat 09:00–13:00 · Sun closed") ── */
+
+/**
+ * The week as a few short lines, Monday first: days with the same hours are
+ * grouped into ranges. Days without a row are left out. Empty when no hours
+ * are listed.
+ */
+export function hoursSummary(raw: readonly PM.PlaceOpeningHour[] | null | undefined): string[] {
+  const t = getT();
+  const rows = cleanHours(raw);
+  if (!rows.length) return [];
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const textFor = (day: number) => {
+    const h = rows.find((r) => r.day === day);
+    if (!h) return null;
+    if (h.closed) return t("mobile.places.closedLower", "closed");
+    return isValidTime(h.opens) && isValidTime(h.closes) ? `${tidyTime(h.opens)}–${tidyTime(h.closes)}` : null;
+  };
+  const short = (day: number) => {
+    const m = DAY_SHORT[day];
+    return m ? t.msg(m) : "";
+  };
+  const groups: { from: number; to: number; text: string }[] = [];
+  for (const day of order) {
+    const text = textFor(day);
+    if (!text) continue;
+    const last = groups[groups.length - 1];
+    if (last && last.text === text && order.indexOf(day) === order.indexOf(last.to) + 1) last.to = day;
+    else groups.push({ from: day, to: day, text });
+  }
+  return groups.map((g) => `${g.from === g.to ? short(g.from) : `${short(g.from)}–${short(g.to)}`} ${g.text}`);
+}

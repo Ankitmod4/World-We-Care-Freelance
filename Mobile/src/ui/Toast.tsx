@@ -32,7 +32,7 @@ export function toast(message: string, tone: ToastTone = "info") {
 
 /** Renders the current toast. Mounted once in AppProviders. Fades + rises in (still with Reduce Motion). */
 export function ToastHost() {
-  const { colors, spacing, radius, motion, elevation } = useTheme();
+  const { colors, spacing, radius, motion, elevation, scheme, gold } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const { message, tone, key, hide } = useToastStore();
@@ -59,12 +59,12 @@ export function ToastHost() {
   if (!message) return null;
 
   const icon = { success: "check-circle", error: "error-outline", info: "info-outline" } as const;
-  const tint = { success: colors.success, error: colors.danger, info: colors.brand }[tone];
+  const tint = { success: colors.success, error: colors.danger, info: gold }[tone];
 
   return (
     <View
       pointerEvents="none"
-      style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: insets.bottom + 72, alignItems: "center" }}
+      style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: insets.bottom + 96, alignItems: "center" }}
     >
       <Animated.View
         accessibilityLiveRegion="polite"
@@ -76,10 +76,10 @@ export function ToastHost() {
           gap: spacing.sm,
           paddingHorizontal: spacing.lg,
           paddingVertical: spacing.md,
-          borderRadius: radius.lg,
-          backgroundColor: colors.surface,
+          borderRadius: radius.lg + 2,
+          backgroundColor: scheme === "dark" ? "#22203c" : colors.surface,
           borderWidth: 1,
-          borderColor: colors.borderStrong,
+          borderColor: scheme === "dark" ? "rgba(255,255,255,0.1)" : colors.border,
           shadowColor: colors.shadow,
           ...elevation.lg,
           opacity: enter,

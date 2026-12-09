@@ -18,8 +18,8 @@ import { GratitudeCard, patchGratitudeEntry } from "@/features/feed/components/G
 import { feedKeys, useGratitudeComments, useGratitudeEntry } from "@/features/feed/hooks/use-feed";
 import { ApiError, isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
-import { useArea, useTheme } from "@/theme";
-import { AppText, EmptyState, ErrorView, LoadingView, Page } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, EmptyState, ErrorView, LoadingView, Page, useCardLook } from "@/ui";
 
 const COMMENT_MAX = 4000;
 
@@ -27,9 +27,9 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace("/grat
 
 export default function GratitudeDetailScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, gold } = useTheme();
+  const card = useCardLook();
   const t = useT();
-  const a = useArea("gratitude");
   const qc = useQueryClient();
   const entry = useGratitudeEntry(id);
   const approved = entry.data?.status === "APPROVED";
@@ -66,7 +66,6 @@ export default function GratitudeDetailScreen() {
             emoji="🍃"
             title={t("mobile.gratitude.missingTitle", "This gratitude post isn't here")}
             message={t("mobile.gratitude.missingMessage", "It may have been deleted, or it's still waiting for review.")}
-            color={a.color}
             actionLabel={t("mobile.gratitude.backToWall", "Back to the wall")}
             onAction={goBack}
           />
@@ -84,7 +83,6 @@ export default function GratitudeDetailScreen() {
     <Page
       area="gratitude"
       title={t("mobile.gratitude.detailHeading", "Gratitude")}
-      subtitle={item.category?.name ?? t("mobile.gratitude.fromWall", "From the gratitude wall")}
       back
       refreshing={entry.isRefetching || comments.isRefetching}
       onRefresh={() => {
@@ -102,7 +100,7 @@ export default function GratitudeDetailScreen() {
           isPending={comments.isPending}
           error={comments.error}
           onRetry={() => void comments.refetch()}
-          color={a.text}
+          color={gold}
           max={COMMENT_MAX}
           onPost={async (body, isAnonymous, parentId) => {
             const r = await gratitudeApi.comment(id, { body, isAnonymous, parentId: parentId ?? undefined });
@@ -133,8 +131,8 @@ export default function GratitudeDetailScreen() {
           }}
         />
       ) : (
-        <View style={{ padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, gap: spacing.xs }}>
-          <AppText variant="label" style={{ fontWeight: "700" }}>
+        <View style={[card, { padding: spacing.lg - 2, gap: spacing.xs }]}>
+          <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700" }}>
             {t("mobile.gratitude.commentsAfterApproval", "Comments open once it's approved")}
           </AppText>
           <AppText variant="caption" tone="muted">

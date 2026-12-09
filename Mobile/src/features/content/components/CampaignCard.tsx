@@ -5,13 +5,13 @@
 import { useCallback } from "react";
 import { Pressable, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
+import { PhotoHero } from "@/features/money/components/CauseKit";
 import { getT, useT } from "@/lib/i18n";
-import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Emoji, Button, Card, Icon, StatusPill } from "@/ui";
+import { statusColors, useTheme } from "@/theme";
+import { AppText, Button, Card, StatusPill } from "@/ui";
 import type { Content as C } from "@/types/api-types";
 import { campaignsApi } from "../api";
-import { Cover } from "./Cover";
-import { compact } from "../format";
+import { compact, daysLeft } from "../format";
 import { contentKeys, useOptimisticToggle } from "../hooks";
 
 /** Status pill label and colour for a campaign status. */
@@ -33,6 +33,21 @@ export function campaignStatusMeta(status: C.CampaignStatus, finished = false): 
   }
 }
 
+/** "82 supporters · 18 days left" (or "· ended"). */
+export function campaignMeta(c: Pick<C.CampaignCard, "endsAt" | "finished">, supporters: number): string {
+  const t = getT();
+  const people = t.plural("mobile.campaigns.supportersCount", supporters, { one: "{count} supporter", other: "{count} supporters" }, { count: compact(supporters) });
+  const d = daysLeft(c.endsAt);
+  const when = c.finished
+    ? t("mobile.campaigns.ended", "ended")
+    : d === null
+      ? null
+      : d <= 0
+        ? t("mobile.campaigns.lastDay", "last day")
+        : t.plural("mobile.campaigns.daysLeft", d, { one: "{count} day left", other: "{count} days left" });
+  return [people, when].filter(Boolean).join(" · ");
+}
+
 export interface CampaignCardProps {
   campaign: C.CampaignCard;
   onPress?: () => void;
@@ -40,10 +55,10 @@ export interface CampaignCardProps {
   showSupport?: boolean;
 }
 
+/** Glass card: photo, gold category label, title, "82 supporters · 18 days left". */
 export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCardProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing, gold, typography } = useTheme();
   const t = useT();
-  const a = useArea("campaigns");
   const qc = useQueryClient();
   const send = useCallback(async (want: boolean) => {
     const r = await campaignsApi.support(c.id, want);
@@ -56,104 +71,60 @@ export function CampaignCard({ campaign: c, onPress, showSupport }: CampaignCard
   }, [qc, c.slug]);
   const support = useOptimisticToggle({ on: c.supporting, count: c.supporterCount }, send, settled);
   const canSupport = !!showSupport && c.status === "PUBLISHED";
-  const emoji = c.emoji ?? c.category?.emoji ?? a.emoji;
-  const linked = [
-    c._count.articles ? t.plural("mobile.campaigns.articlesCount", c._count.articles, { one: "{count} article", other: "{count} articles" }) : null,
-    c._count.events ? t.plural("mobile.campaigns.eventsCount", c._count.events, { one: "{count} event", other: "{count} events" }) : null,
-  ].filter((x): x is string => !!x);
+  const showStatus = c.finished || c.status !== "PUBLISHED";
+  const status = campaignStatusMeta(c.status, c.finished);
+  const meta = campaignMeta(c, support.count);
   const spoken = [
     c.title,
-    t.plural("mobile.campaigns.supportersCount", support.count, { one: "{count} supporter", other: "{count} supporters" }),
+    c.category?.name,
+    meta,
     support.on ? t("mobile.campaigns.youSupportA11y", "You support this") : null,
-    c.finished ? t("mobile.campaigns.statusFinished", "Finished") : null,
+    showStatus ? status.label : null,
   ]
     .filter(Boolean)
     .join(". ");
 
   const body = (
-    <>
-      <Cover uri={c.coverUrl} emoji={emoji} palette={{ color: a.color, deep: a.deep }} aspectRatio={16 / 8} rounded={0} alt={c.title} thumb>
-        <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" }}>
-          {c.category ? (
-            <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
-              <AppText variant="pill" style={{ color: colors.onHero }}>
-                {c.category.name}
-              </AppText>
-            </View>
-          ) : null}
-          <View style={{ flex: 1 }} />
-          {support.on ? (
-            <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
-              <StatusPill emoji="✓" label={t("mobile.campaigns.supportingPill", "Supporting")} color={a.color} />
-            </View>
-          ) : null}
-          {c.finished || c.status !== "PUBLISHED" ? (
-            <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
-              <StatusPill {...campaignStatusMeta(c.status, c.finished)} />
-            </View>
-          ) : null}
+    <View style={{ gap: spacing.md }}>
+      <PhotoHero uri={c.coverUrl} fallbackId={c.id} aspectRatio={3.25} radius={16} alt={c.title} thumb />
+      <View style={{ gap: spacing.xs }}>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm }}>
+          {c.category ? <AppText style={[typography.group, { fontSize: 11.5, color: gold, textTransform: "uppercase" }]}>{c.category.name}</AppText> : null}
+          {showStatus ? <StatusPill label={status.label} color={status.color} /> : null}
+          {support.on ? <StatusPill label={t("mobile.campaigns.supportingPill", "Supporting")} color={statusColors.success} /> : null}
         </View>
-        {c.coverUrl && c.emoji ? (
-          <View style={{ position: "absolute", bottom: -1, left: spacing.md, width: 40, height: 40, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
-            <Emoji size={22}>
-              {c.emoji}
-            </Emoji>
-          </View>
-        ) : null}
-      </Cover>
-
-      <View style={{ padding: spacing.md, gap: spacing.sm }}>
-        <AppText variant="cardTitle">
-          {c.title}
+        <AppText style={{ fontSize: 16.5, lineHeight: 22, fontWeight: "600" }}>{c.title}</AppText>
+        <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19 }}>
+          {meta}
         </AppText>
-        {c.summary ? (
-          <AppText variant="caption" tone="muted">
-            {c.summary}
-          </AppText>
-        ) : null}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, flexWrap: "wrap" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-            <Icon name="favorite" size={15} color={a.text} />
-            <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
-              {t.plural("mobile.campaigns.supportersCount", support.count, { one: "{count} supporter", other: "{count} supporters" }, { count: compact(support.count) })}
-            </AppText>
-          </View>
-          {linked.length ? (
-            <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-              {linked.join(" · ")}
-            </AppText>
-          ) : null}
-        </View>
       </View>
-    </>
+    </View>
   );
 
   // The Support button can't live inside the card's own button (nested buttons are
   // invalid on web and confuse screen readers), so the card body is its own pressable.
   if (canSupport)
     return (
-      <Card color={a.color} padding={0} style={{ overflow: "hidden", gap: 0 }}>
-        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={spoken}>
+      <Card padding={spacing.md + 2} style={{ gap: spacing.md }}>
+        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={spoken} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
           {body}
         </Pressable>
-        <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md, alignItems: "flex-start" }}>
-            <Button
-              title={support.on ? t("mobile.campaigns.supportingPill", "Supporting") : t("mobile.campaigns.support", "Support")}
-              icon={support.on ? "favorite" : "favorite-border"}
-              size="sm"
-              variant={support.on ? "tonal" : "primary"}
-              color={a.strong}
-              textColor={support.on ? a.text : undefined}
-              onPress={() => void support.toggle()}
-              accessibilityLabel={support.on ? t("mobile.campaigns.supportingCardA11y", "Supporting {title}. Tap to stop supporting", { title: c.title }) : t("mobile.campaigns.supportCardA11y", "Support {title}", { title: c.title })}
-              accessibilityState={{ selected: support.on, busy: support.pending }}
-            />
+        <View style={{ alignItems: "flex-start" }}>
+          <Button
+            title={support.on ? t("mobile.campaigns.supportingPill", "Supporting") : t("mobile.campaigns.support", "Support")}
+            icon={support.on ? "favorite" : "favorite-border"}
+            size="sm"
+            variant="tonal"
+            onPress={() => void support.toggle()}
+            accessibilityLabel={support.on ? t("mobile.campaigns.supportingCardA11y", "Supporting {title}. Tap to stop supporting", { title: c.title }) : t("mobile.campaigns.supportCardA11y", "Support {title}", { title: c.title })}
+            accessibilityState={{ selected: support.on, busy: support.pending }}
+          />
         </View>
       </Card>
     );
 
   return (
-    <Card onPress={onPress} color={a.color} padding={0} style={{ overflow: "hidden", gap: 0 }} accessibilityLabel={spoken}>
+    <Card onPress={onPress} padding={spacing.md + 2} accessibilityLabel={spoken}>
       {body}
     </Card>
   );

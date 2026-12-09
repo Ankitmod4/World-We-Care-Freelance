@@ -32,7 +32,8 @@ function useOffline() {
 }
 
 export function OfflineFrame({ children }: { children: ReactNode }) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, scheme, gold } = useTheme();
+  const dark = scheme === "dark";
   const t = useT();
   const insets = useSafeAreaInsets();
   const offline = useOffline();
@@ -54,13 +55,13 @@ export function OfflineFrame({ children }: { children: ReactNode }) {
             paddingTop: spacing.sm,
             paddingBottom: spacing.sm + insets.bottom,
             paddingHorizontal: spacing.lg,
-            backgroundColor: colors.surfaceMuted,
+            backgroundColor: dark ? "#16142c" : colors.surface,
             borderTopWidth: 1,
-            borderTopColor: colors.border,
+            borderTopColor: dark ? "rgba(255,255,255,0.08)" : colors.border,
           }}
         >
-          <Icon name="wifi-off" size={18} color={colors.text} />
-          <AppText variant="label" style={{ flexShrink: 1 }}>
+          <Icon name="wifi-off" size={18} color={gold} />
+          <AppText variant="label" style={{ flexShrink: 1, fontWeight: "500" }}>
             {t("mobile.ui.offline", "You're offline. Check your connection.")}
           </AppText>
         </View>

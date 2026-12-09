@@ -6,7 +6,14 @@
  * moves the user to the branch that is now allowed. No manual redirects needed.
  */
 import { useEffect } from "react";
-import { Stack } from "expo-router";
+import { Cardo_400Regular_Italic } from "@expo-google-fonts/cardo/400Regular_Italic";
+import { Cardo_700Bold } from "@expo-google-fonts/cardo/700Bold";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
+import { useFonts } from "expo-font";
+import { router, Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useSession } from "@/features/auth";
 import { queryClient, setNeedsVerificationHandler } from "@/lib/api";
@@ -57,16 +64,31 @@ function RootNavigator() {
   const { colors } = useTheme();
   const status = useSession((s) => s.status);
   const refresh = useSession((s) => s.refresh);
+  // Inter for text, Cardo for titles. A font that fails to load falls back to the system font.
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Cardo_700Bold, Cardo_400Regular_Italic });
+  const fontsReady = fontsLoaded || !!fontError;
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   useEffect(() => {
-    if (status !== "loading") void SplashScreen.hideAsync();
-  }, [status]);
+    if (status !== "loading" && fontsReady) void SplashScreen.hideAsync();
+  }, [status, fontsReady]);
 
-  if (status === "loading") return null; // native splash is still visible
+  // An unconfirmed member lands on "Check your email". Left alone, the router
+  // picks the first open screen, which was the staff console. Emailed links
+  // keep their page. Runs when the status changes, so /admin stays reachable.
+  const segments = useSegments() as string[];
+  const here = segments[0] ?? "";
+  useEffect(() => {
+    if (status !== "unverified" || !fontsReady) return;
+    if (["verify-email", "verify", "verify-email-change", "reset-password"].includes(here)) return;
+    router.replace("/verify-email");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the status changes
+  }, [status, fontsReady]);
+
+  if (status === "loading" || !fontsReady) return null; // native splash is still visible
   if (status === "offline") return <CantConnect retry={refresh} />;
 
   return (

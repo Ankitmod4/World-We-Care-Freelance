@@ -1,10 +1,11 @@
-import { memo } from "react";
+import { Fragment, memo, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
-import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Icon, RichText } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Icon } from "@/ui";
 import { clockTime } from "../format";
 
 export interface BubbleContent {
@@ -33,7 +34,66 @@ export interface MessageBubbleProps {
   otherName: string;
 }
 
-/** One chat bubble. Own messages sit on the right in the area tint; theirs on the left on surface. */
+/** Received bubbles are glass; sent ones carry the Aurora gradient. */
+export function useBubbleLook() {
+  const { colors, scheme } = useTheme();
+  const dark = scheme === "dark";
+  return {
+    received: dark
+      ? { backgroundColor: "rgba(255,255,255,0.055)", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" }
+      : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, boxShadow: "0 4px 14px -10px rgba(59,42,122,0.25)" },
+    receivedPressed: dark ? "rgba(255,255,255,0.09)" : colors.surfaceHover,
+  };
+}
+
+const RULES: { re: RegExp; style: object }[] = [
+  { re: /\*\*([^*]+)\*\*|__([^_]+)__/, style: { fontWeight: "700" } },
+  { re: /~~([^~]+)~~/, style: { textDecorationLine: "line-through", opacity: 0.8 } },
+  { re: /\*([^*\n]+)\*|_([^_\n]+)_/, style: { fontStyle: "italic" } },
+];
+
+/** **bold**, *italic*, ~~strike~~ and line breaks, in one colour (white on Aurora). */
+function inline(text: string, key: string, color: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let rest = text;
+  let i = 0;
+  let guard = 0;
+  while (rest.length && guard++ < 2000) {
+    let best: { start: number; m: RegExpExecArray; style: object } | null = null;
+    for (const r of RULES) {
+      const m = r.re.exec(rest);
+      if (m && (best === null || m.index < best.start)) best = { start: m.index, m, style: r.style };
+    }
+    if (!best) {
+      out.push(rest);
+      break;
+    }
+    if (best.start > 0) out.push(rest.slice(0, best.start));
+    const k = `${key}-${i++}`;
+    out.push(
+      <AppText key={k} style={[best.style, { color }]}>
+        {inline(best.m[1] ?? best.m[2] ?? "", k, color)}
+      </AppText>,
+    );
+    rest = rest.slice(best.start + best.m[0].length);
+  }
+  return out;
+}
+
+export function BubbleText({ text, color }: { text: string; color: string }) {
+  return (
+    <AppText style={{ color, fontSize: 14.5, lineHeight: 20 }}>
+      {text.split("\n").map((line, n, all) => (
+        <Fragment key={n}>
+          {inline(line, `l${n}`, color)}
+          {n < all.length - 1 ? "\n" : null}
+        </Fragment>
+      ))}
+    </AppText>
+  );
+}
+
+/** One chat bubble. Own messages sit on the right in Aurora; theirs on the left in glass. */
 export const MessageBubble = memo(function MessageBubble({
   content,
   own,
@@ -47,17 +107,18 @@ export const MessageBubble = memo(function MessageBubble({
   onLongPress,
   otherName,
 }: MessageBubbleProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, gradients, gold } = useTheme();
+  const look = useBubbleLook();
   const t = useT();
-  const a = useArea("messages");
-  const big = radius.xl - 2;
-  const small = spacing.xs + 2;
+  const big = 20;
+  const small = 6;
   const time = clockTime(content.createdAt, t);
   const src = content.image ? (content.image.startsWith("/") || /^https?:/i.test(content.image) ? mediaUrl(content.image) : content.image) : undefined;
 
+  // The corner nearest the sender is tucked in, like the designs.
   const corners = own
-    ? { borderTopLeftRadius: big, borderBottomLeftRadius: big, borderTopRightRadius: joinedAbove ? small : big, borderBottomRightRadius: joinedBelow ? small : big }
-    : { borderTopRightRadius: big, borderBottomRightRadius: big, borderTopLeftRadius: joinedAbove ? small : big, borderBottomLeftRadius: joinedBelow ? small : big };
+    ? { borderTopLeftRadius: big, borderBottomLeftRadius: big, borderTopRightRadius: joinedAbove ? small : big, borderBottomRightRadius: small }
+    : { borderTopRightRadius: big, borderBottomRightRadius: big, borderTopLeftRadius: joinedAbove ? small : big, borderBottomLeftRadius: small };
 
   const who = own ? t("mobile.messages.you", "You") : otherName;
   const spoken = content.deleted
@@ -71,8 +132,10 @@ export const MessageBubble = memo(function MessageBubble({
         .filter(Boolean)
         .join(", ");
 
+  const solid = own && !content.deleted;
+
   return (
-    <View style={{ alignItems: own ? "flex-end" : "flex-start", marginTop: joinedAbove ? 2 : spacing.sm }}>
+    <View style={{ alignItems: own ? "flex-end" : "flex-start", marginTop: joinedAbove ? 4 : spacing.md }}>
       <Pressable
         onLongPress={onLongPress}
         delayLongPress={300}
@@ -90,15 +153,19 @@ export const MessageBubble = memo(function MessageBubble({
           justifyContent: "center",
           overflow: "hidden",
           ...corners,
-          borderWidth: 1,
-          borderColor: content.deleted ? colors.border : own ? alpha(a.color, "40") : colors.border,
-          borderStyle: content.deleted ? "dashed" : "solid",
-          backgroundColor: content.deleted ? "transparent" : own ? alpha(a.color, pressed ? "33" : "1F") : pressed ? colors.surfaceHover : colors.surface,
-          opacity: sending ? 0.7 : 1,
+          ...(content.deleted
+            ? { borderWidth: 1, borderColor: colors.border, borderStyle: "dashed" as const, backgroundColor: "transparent" }
+            : solid
+              ? { backgroundColor: gradients.aurora[0] }
+              : { ...look.received, backgroundColor: pressed ? look.receivedPressed : look.received.backgroundColor }),
+          opacity: sending ? 0.7 : pressed && solid ? 0.9 : 1,
         })}
       >
+        {solid ? (
+          <LinearGradient colors={[gradients.aurora[0], gradients.aurora[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        ) : null}
         {content.deleted ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
             <Icon name="block" size={14} color={colors.textSubtle} />
             <AppText variant="caption" style={{ fontStyle: "italic", color: colors.textSubtle }}>
               {t("mobile.messages.deleted", "This message was deleted")}
@@ -109,15 +176,15 @@ export const MessageBubble = memo(function MessageBubble({
             {src ? (
               <Image
                 source={src}
-                style={{ width: 220, height: 220, backgroundColor: colors.surfaceMuted }}
+                style={{ width: 220, maxWidth: "100%", aspectRatio: 1, backgroundColor: colors.surfaceMuted }}
                 contentFit="cover"
                 transition={150}
                 accessibilityIgnoresInvertColors
               />
             ) : null}
             {content.body ? (
-              <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
-                <RichText text={content.body} />
+              <View style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
+                <BubbleText text={content.body} color={own ? "#ffffff" : colors.text} />
               </View>
             ) : null}
           </>
@@ -125,9 +192,9 @@ export const MessageBubble = memo(function MessageBubble({
       </Pressable>
 
       {failed ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs }}>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.xs, marginTop: spacing.xxs }}>
           <Icon name="error-outline" size={14} color={colors.danger} />
-          <AppText variant="caption" tone="danger" style={{ maxWidth: 200 }}>
+          <AppText variant="caption" tone="danger" style={{ flexShrink: 1 }}>
             {failed}
           </AppText>
           {onRetry ? (
@@ -138,7 +205,7 @@ export const MessageBubble = memo(function MessageBubble({
               hitSlop={spacing.sm}
               style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.xs }}
             >
-              <AppText variant="caption" style={{ color: a.text, fontWeight: "700" }}>
+              <AppText variant="caption" style={{ color: gold, fontWeight: "700" }}>
                 {t("mobile.messages.retry", "Retry")}
               </AppText>
             </Pressable>
@@ -159,13 +226,13 @@ export const MessageBubble = memo(function MessageBubble({
         </View>
       ) : sending ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs }}>
-          <ActivityIndicator size="small" color={a.color} />
+          <ActivityIndicator size="small" color={colors.textMuted} />
           <AppText variant="caption" tone="subtle">
             {t("mobile.messages.sending", "Sending…")}
           </AppText>
         </View>
       ) : !joinedBelow || receipt ? (
-        <AppText variant="caption" tone="subtle" style={{ marginTop: spacing.xxs, fontSize: 11, lineHeight: 14 }}>
+        <AppText tone="subtle" style={{ marginTop: 4, marginHorizontal: 4, fontSize: 11, lineHeight: 14 }}>
           {[!joinedBelow ? time : null, receipt].filter(Boolean).join(" · ")}
         </AppText>
       ) : null}
@@ -173,17 +240,14 @@ export const MessageBubble = memo(function MessageBubble({
   );
 });
 
-/** Divided day heading between bubbles ("TODAY ─────"). */
+/** Centred muted day line between bubbles ("Today"). */
 export function DayDivider({ label }: { label: string }) {
-  const { colors, spacing } = useTheme();
-  const a = useArea("messages");
+  const { spacing } = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.xs }} accessibilityRole="header">
-      <View style={{ flex: 1, height: 1, backgroundColor: colors.borderSoft }} />
-      <AppText variant="micro" style={{ color: a.text, textTransform: "uppercase" }}>
+    <View style={{ alignItems: "center", marginTop: spacing.md, marginBottom: spacing.xxs }} accessibilityRole="header">
+      <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
         {label}
       </AppText>
-      <View style={{ flex: 1, height: 1, backgroundColor: colors.borderSoft }} />
     </View>
   );
 }

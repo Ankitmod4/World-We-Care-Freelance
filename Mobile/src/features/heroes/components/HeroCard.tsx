@@ -1,30 +1,48 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Cover } from "@/features/content";
+import { Image } from "expo-image";
 import { safeHex } from "@/features/places";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Emoji, Icon, StatusPill } from "@/ui";
+import { mediaUrl } from "@/lib/utils/media";
+import { alpha, hitSlopFor, useArea, useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Emoji, fallbackArt, Icon, StatusPill, useCardLook } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 import { useHeroHeart } from "../hooks";
 
-/** The category's colour as "#RRGGBB" (area colour when missing/invalid). */
+/** The category's colour as "#RRGGBB" (area colour when missing/invalid). Kept for older call sites. */
 export function useCategoryColor(c: PM.TownHeroCategoryRef | { color: string | null }) {
   const a = useArea("heroes");
   return safeHex(c.color, a.color);
 }
 
-/** Coloured category tag: emoji + name on a tint. */
+/** The hero's photo, or a steady scene picture when there is none. */
+export const heroPhoto = (h: Pick<PM.TownHero, "id" | "photoUrl">): string | number => mediaUrl(h.photoUrl) ?? fallbackArt(h.id);
+
+/** Category tag: gold icon + name on a glass pill. */
 export function CategoryTag({ category }: { category: PM.TownHeroCategoryRef }) {
-  const { colors, spacing, radius } = useTheme();
-  const c = useCategoryColor(category);
+  const { colors, spacing, radius, gold, scheme } = useTheme();
+  const dark = scheme === "dark";
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: alpha(c, "22"), borderWidth: 1, borderColor: alpha(c, "55") }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        gap: spacing.xs + 1,
+        paddingHorizontal: spacing.sm + 2,
+        paddingVertical: 4,
+        borderRadius: radius.pill,
+        backgroundColor: dark ? "rgba(255,255,255,0.06)" : colors.surface,
+        borderWidth: 1,
+        borderColor: dark ? "rgba(255,255,255,0.1)" : colors.border,
+      }}
+    >
       {category.emoji ? (
-        <Emoji size="xs">{category.emoji}</Emoji>
+        <Emoji size={13} color={gold}>
+          {category.emoji}
+        </Emoji>
       ) : null}
-      <AppText variant="pill" style={{ color: colors.text }}>{category.name}</AppText>
+      <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "600", color: colors.text }}>{category.name}</AppText>
     </View>
   );
 }
@@ -38,54 +56,72 @@ export function HeroStatusPill({ status }: { status: PM.TownHeroStatus }) {
   return null;
 }
 
-/** 44pt heart pill with count. Only APPROVED heroes can be hearted. */
-export function HeartButton({ hero, large }: { hero: PM.TownHero; large?: boolean }) {
+/** Small dark pill over a photo ("Featured", "Town hero · Kindness"). */
+export function PhotoPill({ label, gold: isGold }: { label: string; gold?: boolean }) {
   const { colors, spacing, radius } = useTheme();
-  const { fill } = useStatusColors();
-  const a = useArea("heroes");
+  return (
+    <View style={{ alignSelf: "flex-start", paddingHorizontal: spacing.sm + 2, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: "rgba(20,16,40,0.66)" }}>
+      <AppText style={{ fontSize: 12.5, lineHeight: 16, fontWeight: "700", color: isGold ? colors.accent : "#ffffff" }}>{label}</AppText>
+    </View>
+  );
+}
+
+/**
+ * Hearts for a hero. Default: the gold-outline count pill from the cards
+ * ("♥ 1,482"). `large`: the page's gold "Send a heart" button. Only APPROVED
+ * heroes can be hearted; tapping again takes the heart back.
+ */
+export function HeartButton({ hero, large }: { hero: PM.TownHero; large?: boolean }) {
+  const { colors, spacing, radius, gold, scheme, motion } = useTheme();
   const t = useT();
   const heart = useHeroHeart(hero);
   const can = hero.status === "APPROVED";
   const hearts = t.plural("mobile.heroes.heartCount", heart.count, { one: "{count} heart", other: "{count} hearts" });
-  const count = t.number(heart.count);
+  const a11y = can
+    ? heart.on
+      ? t("mobile.heroes.heartOnA11y", "You cheered for {name}. {hearts}", { name: hero.heroName, hearts })
+      : t("mobile.heroes.heartOffA11y", "Cheer for {name}. {hearts}", { name: hero.heroName, hearts })
+    : t("mobile.heroes.heartLockedA11y", "{hearts}. Hearts open once approved", { hearts });
+
+  if (large) {
+    return (
+      <Button
+        title={heart.on ? t("mobile.heroes.heartSent", "Heart sent") : t("mobile.heroes.sendAHeart", "Send a heart")}
+        icon={heart.on ? "favorite" : "favorite-border"}
+        variant={heart.on ? "tonal" : "primary"}
+        disabled={!can || heart.pending}
+        onPress={() => void heart.toggle()}
+        accessibilityLabel={a11y}
+        accessibilityState={{ selected: heart.on, disabled: !can || heart.pending }}
+      />
+    );
+  }
+
+  const dark = scheme === "dark";
   return (
     <Pressable
       onPress={() => void heart.toggle()}
       disabled={!can || heart.pending}
       accessibilityRole="button"
       accessibilityState={{ selected: heart.on, disabled: !can || heart.pending }}
-      accessibilityLabel={
-        can
-          ? heart.on
-            ? t("mobile.heroes.heartOnA11y", "You cheered for {name}. {hearts}", { name: hero.heroName, hearts })
-            : t("mobile.heroes.heartOffA11y", "Cheer for {name}. {hearts}", { name: hero.heroName, hearts })
-          : t("mobile.heroes.heartLockedA11y", "{hearts}. Hearts open once approved", { hearts })
-      }
+      accessibilityLabel={a11y}
+      hitSlop={hitSlopFor(34)}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: spacing.xs,
-        minHeight: 44,
-        minWidth: 44,
-        paddingHorizontal: large ? spacing.lg : spacing.md,
+        gap: spacing.xs + 2,
+        minHeight: 34,
+        paddingHorizontal: spacing.md + 2,
         borderRadius: radius.pill,
-        backgroundColor: heart.on ? alpha(fill.danger, "1F") : colors.surfaceMuted,
         borderWidth: 1,
-        borderColor: heart.on ? alpha(fill.danger, "55") : colors.border,
+        borderColor: alpha(colors.accent, heart.on ? "cc" : dark ? "88" : "aa"),
+        backgroundColor: heart.on ? alpha(colors.accent, dark ? "26" : "22") : dark ? "rgba(240,203,130,0.08)" : alpha(colors.accent, "14"),
         opacity: can ? 1 : 0.6,
-        transform: [{ scale: pressed ? 0.94 : 1 }],
+        transform: [{ scale: pressed ? motion.pressScale.pill : 1 }],
       })}
     >
-      <Emoji size={large ? "md" : "sm"}>{heart.on ? "❤️" : "🤍"}</Emoji>
-      <AppText variant="label" style={{ color: heart.on ? a.text : colors.textMuted, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
-        {large
-          ? heart.on
-            ? t("mobile.heroes.thanksSent", "Thank you sent · {count}", { count })
-            : heart.count
-              ? t("mobile.heroes.sayThanksCount", "Say thanks · {count}", { count })
-              : t("mobile.heroes.sayThanks", "Say thanks")
-          : count}
-      </AppText>
+      <Icon name={heart.on || hero.heartCount > 0 ? "favorite" : "favorite-border"} size={15} color={gold} />
+      <AppText style={{ fontSize: 14.5, lineHeight: 18, fontWeight: "500", color: gold, fontVariant: ["tabular-nums"] }}>{t.number(heart.count)}</AppText>
     </Pressable>
   );
 }
@@ -95,15 +131,16 @@ export interface HeroCardProps {
   onPress: () => void;
 }
 
-/** Wall card: photo (or category art), Featured ribbon, own-status badge, category, name, town, summary, heart. */
+/** Wall card from the design: glass card, photo inset, name, "what they do · town", heart pill. */
 export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardProps) {
-  const { colors, spacing, radius } = useTheme();
-  const status = useStatusColors();
+  const { colors, spacing, radius, scheme } = useTheme();
+  const card = useCardLook();
   const t = useT();
   const where = h.town ? t("mobile.heroes.nameInTown", "{name}, {town}", { name: h.heroName, town: h.town }) : h.heroName;
   // Separate whole sentences, joined like before: "Name, Town. Category. Featured. Your nomination, pending review. Read their story"
   const cardA11y = [
     t("mobile.heroes.cardWhatA11y", "{where}. {category}.", { where, category: h.category.name }),
+    h.summary ? `${h.summary.replace(/\.\s*$/, "")}.` : null,
     h.isFeatured ? t("mobile.heroes.featuredA11y", "Featured.") : null,
     h.status === "PENDING" ? t("mobile.heroes.ownPendingA11y", "Your nomination, pending review.") : null,
     h.status === "REJECTED" ? t("mobile.heroes.ownRejectedA11y", "Your nomination, not approved.") : null,
@@ -111,78 +148,51 @@ export const HeroCard = memo(function HeroCard({ hero: h, onPress }: HeroCardPro
   ]
     .filter(Boolean)
     .join(" ");
-  const a = useArea("heroes");
-  const c = useCategoryColor(h.category);
+  const line = [h.summary?.trim() || h.category.name, h.town].filter(Boolean).join(" · ");
+
   return (
-    <View style={{ borderRadius: radius.xl - 2, borderWidth: 1, borderColor: h.isFeatured ? alpha(status.fill.gold, "66") : alpha(c, "40"), backgroundColor: colors.surface, overflow: "hidden" }}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={cardA11y}
-        style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
-      >
-        <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={16 / 10} rounded={0} alt={h.photoAlt || h.heroName} thumb>
-          {h.photoUrl ? <LinearGradient colors={[alpha(colors.text, "00"), colors.scrim]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%" }} pointerEvents="none" /> : null}
-          <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
-            {h.isFeatured ? (
-              <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-                <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "Featured")}</AppText>
-              </View>
-            ) : null}
-            {h.isOwn && h.status !== "APPROVED" ? (
-              <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
-                <HeroStatusPill status={h.status} />
+    <View style={{ ...card, padding: spacing.md + 2, gap: spacing.md + 2 }}>
+      {/* The photo opens the story too; the text below carries the spoken label. */}
+      <Pressable onPress={onPress} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden tabIndex={-1}>
+        {({ pressed }) => (
+          <View style={{ aspectRatio: 588 / 220, minHeight: 104, maxHeight: 260, borderRadius: radius.lg, overflow: "hidden", backgroundColor: scheme === "dark" ? "#1c1838" : colors.surfaceMuted, opacity: pressed ? 0.9 : 1 }}>
+            <Image source={heroPhoto(h)} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} />
+            {h.isFeatured || (h.isOwn && h.status !== "APPROVED") ? (
+              <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
+                {h.isFeatured ? <PhotoPill label={t("mobile.heroes.featured", "Featured")} gold /> : null}
+                {h.isOwn && h.status !== "APPROVED" ? (
+                  <View style={{ borderRadius: radius.pill, backgroundColor: colors.surface }}>
+                    <HeroStatusPill status={h.status} />
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
-          <View style={{ position: "absolute", left: spacing.md, right: spacing.md, bottom: spacing.md, gap: spacing.xxs }}>
-            <AppText variant="hero" style={{ color: colors.onHero }}>{h.heroName}</AppText>
-            {h.town ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
-                <Icon name="place" size={14} color={colors.onHeroMuted} />
-                <AppText variant="caption" style={{ color: colors.onHeroMuted, fontWeight: "600" }}>
-                  {h.town}
-                </AppText>
-              </View>
-            ) : null}
-          </View>
-        </Cover>
-        <View style={{ padding: spacing.md, gap: spacing.xs }}>
-          <CategoryTag category={h.category} />
-          {h.summary ? (
-            <AppText variant="body">
-              {h.summary}
-            </AppText>
-          ) : null}
+        )}
+      </Pressable>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={cardA11y} style={({ pressed }) => ({ flex: 1, gap: 2, opacity: pressed ? 0.75 : 1 })}>
+          <AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: "700", color: colors.text }}>{h.heroName}</AppText>
+          <AppText variant="caption" tone="muted" style={{ fontSize: 13.5 }}>
+            {line}
+          </AppText>
           {h.isOwn && h.status === "REJECTED" && h.rejectionReason ? (
             <AppText variant="caption" tone="danger">
               {t("mobile.heroes.rejectionReason", "Reason: {reason}", { reason: h.rejectionReason })}
             </AppText>
           ) : null}
-        </View>
-      </Pressable>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
-        <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-          {h.isOwn
-            ? t("mobile.heroes.yourNomination", "Your nomination")
-            : h.nominatorName && !h.isAnonymous
-              ? t("mobile.heroes.nominatedBy", "Nominated by {name}", { name: h.nominatorName })
-              : t("mobile.heroes.nominatedByNeighbour", "Nominated by a neighbour")}
-        </AppText>
+        </Pressable>
         <HeartButton hero={h} />
       </View>
     </View>
   );
 });
 
-/** Compact highlight tile for the horizontal strip. */
+/** Compact highlight tile for a horizontal strip (Home / Discover rails). */
 export function HeroTile({ hero: h, onPress }: HeroCardProps) {
-  const { colors, spacing, radius } = useTheme();
-  const status = useStatusColors();
+  const { colors, spacing, radius, motion } = useTheme();
   const t = useT();
   const where = h.town ? t("mobile.heroes.nameInTown", "{name}, {town}", { name: h.heroName, town: h.town }) : h.heroName;
-  const a = useArea("heroes");
-  const c = useCategoryColor(h.category);
   return (
     <Pressable
       onPress={onPress}
@@ -192,22 +202,21 @@ export function HeroTile({ hero: h, onPress }: HeroCardProps) {
         category: h.category.name,
         hearts: t.plural("mobile.heroes.heartCount", h.heartCount, { one: "{count} heart", other: "{count} hearts" }),
       })}
-      style={({ pressed }) => ({ width: 156, gap: spacing.xs, transform: [{ scale: pressed ? 0.97 : 1 }] })}
+      style={({ pressed }) => ({ width: 156, gap: spacing.xs, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
     >
-      <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={1} rounded={radius.lg} alt={h.photoAlt || h.heroName} thumb>
+      <View style={{ aspectRatio: 1, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surfaceMuted }}>
+        <Image source={heroPhoto(h)} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} />
         {h.isFeatured ? (
-          <View style={{ position: "absolute", top: spacing.xs, left: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "Featured")}</AppText>
+          <View style={{ position: "absolute", top: spacing.xs + 2, left: spacing.xs + 2 }}>
+            <PhotoPill label={t("mobile.heroes.featured", "Featured")} gold />
           </View>
         ) : null}
-        <View style={{ position: "absolute", bottom: spacing.xs, right: spacing.xs, flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.glassOnMedia }}>
-          <Emoji size="xs">❤️</Emoji>
-          <AppText variant="pill" style={{ color: colors.onHero }}>{t.number(h.heartCount)}</AppText>
+        <View style={{ position: "absolute", bottom: spacing.xs + 2, right: spacing.xs + 2, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: "rgba(20,16,40,0.66)" }}>
+          <Icon name="favorite" size={12} color={colors.accent} />
+          <AppText style={{ fontSize: 12, lineHeight: 15, fontWeight: "600", color: "#ffffff" }}>{t.number(h.heartCount)}</AppText>
         </View>
-      </Cover>
-      <AppText variant="label">
-        {h.heroName}
-      </AppText>
+      </View>
+      <AppText style={{ fontSize: 14.5, lineHeight: 19, fontWeight: "700", color: colors.text }}>{h.heroName}</AppText>
       <AppText variant="caption" tone="muted">
         {h.town ?? h.category.name}
       </AppText>

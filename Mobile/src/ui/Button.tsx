@@ -1,17 +1,19 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from "react-native";
-import { alpha, mix, readableText, statusColors, usePageColor, useSoftLook, useTheme } from "@/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import { alpha, statusColors, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
 
 /**
- * Design.md §5:
- *  - primary:   solid fill, white text
- *  - secondary: 1.5px tinted outline (color + "55"), transparent, plain text
- *  - tonal:     small action pill look (color + "1A" fill, coloured text)
- *  - ghost:     text only
- *  - danger:    red outline (always confirm first)
+ * Buttons from the screen designs:
+ *  - primary:   gold gradient, dark label (the main action on a screen)
+ *  - aurora:    violet gradient, white label (Follow, Join, secondary actions)
+ *  - secondary: glass, plain label (Log in, Decline, Cancel)
+ *  - tonal:     gold outline pill, gold label (Follow on a post, Translate, Remind me)
+ *  - ghost:     gold text only (links: "Mark all read", "Change cover")
+ *  - danger:    soft-alert fill and outline (Block, End, Call emergency services)
  */
-type Variant = "primary" | "secondary" | "tonal" | "ghost" | "danger";
+type Variant = "primary" | "aurora" | "secondary" | "tonal" | "ghost" | "danger";
 
 export interface ButtonProps extends Omit<PressableProps, "children"> {
   title: string;
@@ -20,11 +22,12 @@ export interface ButtonProps extends Omit<PressableProps, "children"> {
   /** Label while busy ("Saving…"). Defaults to a spinner. */
   loadingTitle?: string;
   icon?: IconName;
-  /** Area tint (#RRGGBB). Defaults to the brand colour. */
+  /** Kept for older call sites: a red `color` turns the button into `danger`. Other colours are ignored. */
   color?: string;
-  /** Text colour for tonal/ghost/secondary when `color` is too light to read. */
+  /** Overrides the label colour for tonal / ghost / secondary. */
   textColor?: string;
-  size?: "md" | "sm";
+  /** md 50 high; sm 36 pill; xs 30 pill (Follow on a post). */
+  size?: "md" | "sm" | "xs";
 }
 
 export function Button({
@@ -40,43 +43,55 @@ export function Button({
   style,
   ...rest
 }: ButtonProps) {
-  const { colors, radius, spacing, scheme, motion } = useTheme();
+  const { colors, radius, spacing, scheme, motion, gradients, gold } = useTheme();
   const isDisabled = disabled || loading;
-  const tint = color ?? colors.brand;
-  // Coloured labels (tonal / ghost) must stay readable even when `color` is a pale area tone.
-  const tintText = color ? readableText(color, scheme) : colors.brand;
+  const small = size !== "md";
+  const tiny = size === "xs";
+  const red = [colors.danger, statusColors.danger, "#EF4444", "#DC2626"].includes(color ?? textColor ?? "");
+  const kind: Variant = red && variant !== "ghost" ? "danger" : variant;
+  const dark = scheme === "dark";
 
-  const small = size === "sm";
-  // Coloured pages: small main buttons repeat down lists, so they get a soft tint;
-  // the rest are neutral with a coloured icon. Warnings keep their colour throughout.
-  const warning = variant === "danger" || [colors.danger, statusColors.danger].includes(textColor ?? color ?? "");
-  const colored = !!usePageColor() && !warning;
-  const soft = useSoftLook()(tint);
-  const softPrimary = colored && small && variant === "primary";
-
+  const fg = {
+    primary: colors.onAccent,
+    aurora: "#ffffff",
+    secondary: textColor ?? colors.text,
+    tonal: textColor ?? gold,
+    ghost: red ? colors.danger : (textColor ?? gold),
+    danger: colors.danger,
+  }[kind];
   const bg = {
-    primary: softPrimary ? soft.fill : tint,
-    secondary: "transparent",
-    tonal: colored ? mix(colors.surface, tint, 0.18) : alpha(tint, "1A"),
+    primary: "transparent",
+    aurora: "transparent",
+    secondary: colors.glass,
+    tonal: alpha(colors.accent, dark ? "14" : "1F"),
     ghost: "transparent",
-    danger: "transparent",
-  }[variant];
+    danger: colors.dangerSoft,
+  }[kind];
   const border = {
     primary: "transparent",
-    secondary: colored ? colors.borderStrong : alpha(tint, "55"),
-    tonal: "transparent",
+    aurora: "transparent",
+    secondary: dark ? "rgba(255,255,255,0.1)" : colors.border,
+    tonal: alpha(colors.accent, dark ? "66" : "99"),
     ghost: "transparent",
-    danger: alpha(colors.danger, "88"),
-  }[variant];
-  const fg = {
-    primary: softPrimary ? soft.text : color ? colors.onHero : colors.onBrand,
-    secondary: textColor ?? colors.text,
-    tonal: textColor ?? tintText,
-    ghost: textColor ?? tintText,
-    danger: colors.danger,
-  }[variant];
+    danger: alpha(colors.danger, dark ? "55" : "40"),
+  }[kind];
+  const gradient = kind === "primary" ? gradients.gold : kind === "aurora" ? gradients.aurora : null;
+  const height = tiny ? 30 : small ? 34 : 48;
+  const r = small ? radius.pill : radius.lg;
 
-  const label = colored && icon && variant !== "primary" ? colors.text : fg;
+  const content =
+    loading && !loadingTitle ? (
+      <ActivityIndicator color={fg} />
+    ) : (
+      <View style={styles.row}>
+        {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
+        <AppText style={{ color: fg, fontWeight: "600", fontSize: tiny ? 12.5 : small ? 13 : 15, lineHeight: small ? 17 : 20, flexShrink: 1, textAlign: "center" }}>
+          {loading && loadingTitle ? loadingTitle : title}
+        </AppText>
+      </View>
+    );
+
+  const pad = { paddingHorizontal: tiny ? spacing.md : small ? spacing.md + 2 : spacing.lg, paddingVertical: tiny ? 0 : spacing.xs };
 
   return (
     <Pressable
@@ -88,31 +103,28 @@ export function Button({
       style={(state) => [
         styles.base,
         {
-          minHeight: small ? 36 : 48,
+          minHeight: height,
           backgroundColor: bg,
-          // Dark theme: main buttons glow softly in their own colour, with a glossy top edge.
-          ...(scheme === "dark" && variant === "primary" && !softPrimary && !isDisabled ? { boxShadow: `0 8px 22px -8px ${tint}cc, inset 0 1px 0 rgba(255,255,255,0.28)` } : null),
           borderColor: border,
-          borderWidth: variant === "secondary" || variant === "danger" ? 1.5 : 0,
-          borderRadius: small ? radius.pill : radius.lg,
-          paddingHorizontal: small ? spacing.md : spacing.lg,
-          paddingVertical: spacing.xs,
-          opacity: isDisabled ? motion.disabledOpacity : 1,
+          borderWidth: gradient || kind === "ghost" ? 0 : 1,
+          borderRadius: r,
+          // A waiting gold button stays clearly gold: faded, not muddied by the dark page behind it.
+          opacity: isDisabled ? (gradient && dark ? 0.72 : motion.disabledOpacity) : 1,
           transform: [{ scale: state.pressed && !isDisabled ? motion.pressScale.button : 1 }],
+          ...(gradient ? { overflow: "hidden" as const } : pad),
+          ...(kind === "primary" && !isDisabled && !small ? { boxShadow: `0 8px 24px -10px ${dark ? "rgba(240,203,130,0.55)" : "rgba(196,150,60,0.45)"}` } : null),
+          ...(kind === "aurora" && !isDisabled && !small ? { boxShadow: "0 8px 24px -10px rgba(139,124,255,0.55)" } : null),
         },
         typeof style === "function" ? style(state) : style,
       ]}
       {...rest}
     >
-      {loading && !loadingTitle ? (
-        <ActivityIndicator color={fg} />
+      {gradient ? (
+        <LinearGradient colors={[gradient[0], gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.fill, pad, { minHeight: height }]}>
+          {content}
+        </LinearGradient>
       ) : (
-        <View style={styles.row}>
-          {icon ? <Icon name={icon} size={small ? 16 : 18} color={variant === "secondary" && colored ? tintText : fg} /> : null}
-          <AppText variant="label" style={{ color: label, fontWeight: "700", fontSize: small ? 13 : 15, flexShrink: 1, textAlign: "center" }}>
-            {loading && loadingTitle ? loadingTitle : title}
-          </AppText>
-        </View>
+        content
       )}
     </Pressable>
   );
@@ -120,5 +132,6 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: { alignItems: "center", justifyContent: "center" },
+  fill: { alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: "100%" },
 });

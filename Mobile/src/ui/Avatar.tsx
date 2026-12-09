@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
 import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
-import { alpha, useTheme } from "@/theme";
+import { hashString, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
 
@@ -25,16 +25,33 @@ function initials(name: string): string {
   return (first + last).toUpperCase() || "?";
 }
 
-/** Round avatar: photo → initials on a tinted disc → anonymous glyph. Decorative for screen readers. */
+/** Avatar discs from the designs: pink, violet, teal, orchid, amber. */
+export const AVATAR_GRADIENTS: readonly (readonly [string, string])[] = [
+  ["#7c5cff", "#a78bfa"],
+  ["#2fbf9f", "#5fe3b0"],
+  ["#d06cff", "#f07ad0"],
+  ["#e9a64b", "#f3c77a"],
+  ["#f06292", "#f8a5b5"],
+];
+
+/** The same name always gets the same disc. */
+export function avatarGradient(name?: string | null): readonly [string, string] {
+  return AVATAR_GRADIENTS[hashString((name ?? "").trim().toLowerCase()) % AVATAR_GRADIENTS.length]!;
+}
+
+/** Round avatar: photo → white initials on a gradient disc → anonymous glyph. Decorative for screen readers. */
 export function Avatar({ uri, name, size = 40, ringColor, anonymous = false, color }: AvatarProps) {
   const { colors } = useTheme();
-  const tint = color ?? colors.brand;
+  void color;
+  const [from, to] = anonymous || !name ? (["#6a5acd", "#8b7cff"] as const) : avatarGradient(name);
   // The small "-thumb" upload first; the full image if it has none (older uploads).
   const [failed, setFailed] = useState<string | null>(null);
   const full = anonymous ? undefined : mediaUrl(uri);
   const thumb = anonymous || failed === uri ? undefined : mediaThumbUrl(uri);
   const src = thumb ?? full;
   const ring = ringColor ? 2 : 0;
+  // A lighter rim of the disc's own colour, like the designs.
+  const rim = Math.max(1.5, Math.round(size * 0.04));
 
   return (
     <View
@@ -65,15 +82,18 @@ export function Avatar({ uri, name, size = 40, ringColor, anonymous = false, col
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: alpha(tint, "26"),
+            backgroundColor: from,
+            backgroundImage: `linear-gradient(135deg, ${from}, ${to})`,
+            borderWidth: rim,
+            borderColor: `${to}cc`,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
           {anonymous || !name ? (
-            <Icon name="person" size={size * 0.55} color={tint} />
+            <Icon name="person" size={size * 0.5} color="#ffffff" />
           ) : (
-            <AppText style={{ fontSize: size * 0.38, lineHeight: size * 0.48, fontWeight: "700", color: tint }}>
+            <AppText style={{ fontSize: size * 0.34, lineHeight: size * 0.44, fontWeight: "600", color: "#ffffff" }}>
               {initials(name)}
             </AppText>
           )}

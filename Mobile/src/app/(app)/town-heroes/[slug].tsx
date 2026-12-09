@@ -1,16 +1,16 @@
-import { Share, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { Share, View, useWindowDimensions } from "react-native";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { env } from "@/config/env";
-import { Cover, longDate } from "@/features/content";
+import { longDate } from "@/features/content";
 import { ReportButton } from "@/features/feed/components/ReportButton";
 import { TranslateToggle, useTranslatedFields } from "@/features/feed";
-import { CategoryTag, HeartButton, useCategoryColor, useHero } from "@/features/heroes";
+import { heroPhoto, PhotoPill, useHero, useHeroHeart } from "@/features/heroes";
 import { editHref } from "@/features/submissions";
 import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
-import { alpha, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, Icon, IconButton, LoadingView, Markdown, Page } from "@/ui";
+import { useStatusColors, useTheme } from "@/theme";
+import { AppText, Button, Card, CONTENT_MAX_WIDTH, EmptyState, ErrorView, GroupHeading, Icon, IconButton, Markdown, Page, PageSkeleton, usePageGutter } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 const HERO_FIELDS = ["heroName", "town", "summary", "body"] as const;
@@ -27,31 +27,62 @@ function shareHero(h: HeroDetail) {
 }
 
 function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refreshing: boolean; onRefresh: () => void }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, gold, typography } = useTheme();
   const status = useStatusColors();
   const t = useT();
-  const a = useArea("heroes");
-  const c = useCategoryColor(h.category);
+  const { width } = useWindowDimensions();
+  const gutter = usePageGutter();
   const approved = h.status === "APPROVED";
   const tr = useTranslatedFields("townHero", h.id, HERO_FIELDS);
+  const heart = useHeroHeart(h);
+  const contentWidth = Math.min(width, CONTENT_MAX_WIDTH + gutter * 2) - gutter * 2;
+  const photoHeight = Math.round(Math.min(380, contentWidth / 1.7));
+
+  const nominated =
+    h.isAnonymous || !h.nominatorName
+      ? h.isOwn
+        ? t("mobile.heroes.nominatedByYouHidden", "Nominated by you (your name is hidden from readers)")
+        : t("mobile.heroes.nominatedByNeighbour", "Nominated by a neighbour")
+      : h.isOwn
+        ? t("mobile.heroes.nominatedByYou", "Nominated by you")
+        : t("mobile.heroes.nominatedBy", "Nominated by {name}", { name: h.nominatorName });
+  const meta = [h.town ? tr.pick("town", h.town) : null, nominated, h.approvedAt ? t("mobile.heroes.onWallSinceShort", "on the wall since {date}", { date: longDate(h.approvedAt) }) : null]
+    .filter(Boolean)
+    .join(" · ");
+  const hearts = t.plural("mobile.heroes.heartCount", heart.count, { one: "{count} heart", other: "{count} hearts" });
   const editButton = (
     <View style={{ flexDirection: "row" }}>
-      <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" color={a.color} textColor={a.text} onPress={() => router.push(editHref("hero", h.id))} />
+      <Button title={t("mobile.submissions.edit", "Edit")} icon="edit" variant="tonal" size="sm" onPress={() => router.push(editHref("hero", h.id))} />
     </View>
   );
+  const story = h.body?.trim() ? <Markdown text={tr.pick("body", h.body)} color={gold} /> : null;
+  const sendHeart = approved ? (
+    <Button
+      title={heart.on ? t("mobile.heroes.heartSent", "Heart sent") : t("mobile.heroes.sendAHeart", "Send a heart")}
+      icon={heart.on ? "favorite" : "favorite-border"}
+      variant={heart.on ? "tonal" : "primary"}
+      disabled={heart.pending}
+      onPress={() => void heart.toggle()}
+      accessibilityLabel={
+        heart.on
+          ? t("mobile.heroes.heartOnA11y", "You cheered for {name}. {hearts}", { name: h.heroName, hearts })
+          : t("mobile.heroes.heartOffA11y", "Cheer for {name}. {hearts}", { name: h.heroName, hearts })
+      }
+      accessibilityState={{ selected: heart.on, disabled: heart.pending }}
+    />
+  ) : null;
 
   return (
     <Page
       area="heroes"
-      title={t("mobile.heroes.detailTitle", "Town hero")}
-      subtitle={`${h.category.name}`}
+      title=""
       back
-      right={approved ? <IconButton icon="share" label={t("mobile.heroes.share", "Share this hero")} tone="glass" onPress={() => shareHero(h)} /> : undefined}
+      right={approved ? <IconButton icon="ios-share" label={t("mobile.heroes.share", "Share this hero")} tone="glass" onPress={() => shareHero(h)} /> : undefined}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
       {h.isOwn && h.status === "PENDING" ? (
-        <Card color={status.fill.warning} tinted>
+        <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
             <Icon name="hourglass-top" size={20} color={status.text.warning} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
@@ -63,7 +94,7 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
         </Card>
       ) : null}
       {h.isOwn && h.status === "REJECTED" ? (
-        <Card color={status.fill.danger} tinted>
+        <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityRole="alert">
             <Icon name="error-outline" size={20} color={status.text.danger} />
             <AppText variant="cardTitle" style={{ flex: 1 }}>
@@ -77,58 +108,52 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
         </Card>
       ) : null}
 
-      <Cover uri={h.photoUrl} emoji={h.category.emoji ?? a.emoji} palette={{ color: c, deep: a.deep }} aspectRatio={4 / 3} alt={h.photoAlt || h.heroName}>
-        <LinearGradient colors={[alpha(colors.text, "00"), colors.scrim]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "50%" }} pointerEvents="none" />
-        {h.isFeatured ? (
-          <View style={{ position: "absolute", top: spacing.md, left: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.surface }}>
-            <AppText variant="pill" style={{ color: status.text.gold }}>{t("mobile.heroes.featured", "Featured")}</AppText>
+      <View style={{ gap: spacing.lg, marginTop: -spacing.xs }}>
+        <View style={{ height: photoHeight, borderRadius: radius.card, overflow: "hidden", backgroundColor: colors.surfaceMuted }}>
+          <Image source={heroPhoto(h)} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} accessibilityLabel={h.photoAlt || h.heroName} />
+          <View style={{ position: "absolute", top: spacing.md, left: spacing.md, right: spacing.md, flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+            <PhotoPill label={t("mobile.heroes.townHeroCategory", "Town hero · {category}", { category: h.category.name })} />
+            {h.isFeatured ? <PhotoPill label={t("mobile.heroes.featured", "Featured")} gold /> : null}
           </View>
-        ) : null}
-        <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.xxs }}>
-          <AppText variant="hero" style={{ color: colors.onHero }} accessibilityRole="header">
+        </View>
+
+        <View style={{ gap: spacing.xs }}>
+          <AppText variant="title" style={{ fontSize: 32, lineHeight: 38 }} accessibilityRole="header">
             {tr.pick("heroName", h.heroName)}
           </AppText>
-          {h.town ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
-              <Icon name="place" size={16} color={colors.onHeroMuted} />
-              <AppText style={{ color: colors.onHeroMuted, fontWeight: "600" }}>{tr.pick("town", h.town)}</AppText>
-            </View>
-          ) : null}
+          <AppText tone="muted" style={{ fontSize: 14.5, lineHeight: 20 }}>
+            {meta}
+          </AppText>
+          <TranslateToggle tr={tr} color={gold} />
         </View>
-      </Cover>
 
-      <View style={{ gap: spacing.sm }}>
-        <CategoryTag category={h.category} />
-        <TranslateToggle tr={tr} color={a.text} />
+        <Card padding={spacing.lg} style={{ flexDirection: "row", alignItems: "baseline", gap: spacing.md, paddingVertical: spacing.lg + 2 }}>
+          <AppText accessibilityLabel={hearts} style={[typography.stat, { fontSize: 34, lineHeight: 40, color: gold, fontVariant: ["tabular-nums"] }]}>
+            {t.number(heart.count)}
+          </AppText>
+          <AppText tone="muted" style={{ fontSize: 15.5 }} accessibilityElementsHidden importantForAccessibility="no">
+            {t.plural("mobile.heroes.heartsWord", heart.count, { one: "heart", other: "hearts" })}
+          </AppText>
+        </Card>
+
         {h.summary ? (
-          <View style={{ borderLeftWidth: 3, borderLeftColor: c, paddingLeft: spacing.md }}>
-            <AppText style={{ fontStyle: "italic" }} tone="muted">
-              {tr.pick("summary", h.summary)}
-            </AppText>
-          </View>
-        ) : null}
-        <AppText variant="caption" tone="muted">
-          {h.isAnonymous || !h.nominatorName
-            ? h.isOwn
-              ? t("mobile.heroes.nominatedByYouHidden", "Nominated by you (your name is hidden from readers)")
-              : t("mobile.heroes.nominatedByNeighbour", "Nominated by a neighbour")
-            : h.isOwn
-              ? t("mobile.heroes.nominatedByYou", "Nominated by you")
-              : t("mobile.heroes.nominatedBy", "Nominated by {name}", { name: h.nominatorName })}
-          {h.approvedAt ? t("mobile.heroes.onWallSince", " · on the wall since {date}", { date: longDate(h.approvedAt) }) : ""}
-        </AppText>
+          <AppText tone="muted" style={{ fontSize: 15.5, lineHeight: 23 }}>
+            {tr.pick("summary", h.summary)}
+          </AppText>
+        ) : (
+          story
+        )}
+
+        {sendHeart}
       </View>
 
-      <Markdown text={tr.pick("body", h.body)} color={a.text} />
-
-      {approved ? (
-        <Card color={a.color} tinted padding={spacing.lg} style={{ alignItems: "center", gap: spacing.md }}>
-          <AppText variant="cardTitle" align="center">
-            {t("mobile.heroes.madeYourDay", "Did {name} make your day?", { name: h.heroName.split(" ")[0] ?? h.heroName })}
-          </AppText>
-          <HeartButton hero={h} large />
-        </Card>
+      {h.summary && story ? (
+        <View style={{ gap: spacing.sm }}>
+          <GroupHeading label={t("mobile.heroes.theirStory", "Their story")} />
+          {story}
+        </View>
       ) : null}
+
       {approved && !h.isOwn ? <ReportButton kind="TOWN_HERO" id={h.id} /> : null}
     </Page>
   );
@@ -137,22 +162,19 @@ function HeroView({ hero: h, refreshing, onRefresh }: { hero: HeroDetail; refres
 export default function TownHeroDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const t = useT();
-  const a = useArea("heroes");
   const hero = useHero(slug ?? "");
 
   if (hero.data) return <HeroView hero={hero.data} refreshing={hero.isRefetching} onRefresh={() => void hero.refetch()} />;
 
+  if (hero.isPending) return <PageSkeleton layout="detail" />;
   const notFound = isApiError(hero.error) && hero.error.status === 404;
   return (
     <Page area="heroes" title={t("mobile.heroes.detailTitle", "Town hero")} back>
-      {hero.isPending ? (
-        <LoadingView />
-      ) : notFound ? (
+      {notFound ? (
         <EmptyState
           emoji="🧭"
           title={t("mobile.heroes.notFoundTitle", "We can't find that hero")}
           message={t("mobile.heroes.notFoundMessage", "The story may have been removed, or it's still waiting for review.")}
-          color={a.color}
           actionLabel={t("mobile.heroes.seeAll", "See all town heroes")}
           onAction={() => router.replace("/town-heroes")}
         />

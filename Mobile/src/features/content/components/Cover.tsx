@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { useT } from "@/lib/i18n";
 import { mediaThumbUrl, mediaUrl } from "@/lib/utils/media";
 import { useTheme, type AreaPalette } from "@/theme";
-import { AppText, ArtCover, Emoji, Icon, IconButton, SelectField } from "@/ui";
+import { AppText, ArtCover, Chip, Emoji, Icon, IconButton, SelectField, fallbackArt, usePageGutter } from "@/ui";
 
 export interface CoverProps {
   uri: string | null | undefined;
@@ -25,11 +25,17 @@ export interface CoverProps {
   thumb?: boolean;
   /** Art only: icon in the corner, clear of an overlay in the middle (e.g. a play button). */
   cornerEmoji?: boolean;
+  /**
+   * Seed for a bundled scene photo (`fallbackArt`) shown when there is no
+   * picture, so cards look like the design's photo cards. Omit to keep the
+   * gradient + icon art.
+   */
+  fallback?: string | number | null;
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded, alt, thumb, cornerEmoji, children, style }: CoverProps) {
+export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded, alt, thumb, cornerEmoji, fallback, children, style }: CoverProps) {
   const { radius } = useTheme();
   const useThumb = thumb ?? size !== undefined;
   // Remember which URL failed so a new `uri` gets a fresh try at its thumbnail.
@@ -37,6 +43,15 @@ export function Cover({ uri, emoji, palette, aspectRatio = 16 / 9, size, rounded
   const full = mediaUrl(uri);
   const small = useThumb && failed !== uri ? mediaThumbUrl(uri) : undefined;
   const src = small ?? full;
+
+  if (!src && fallback != null) {
+    return (
+      <View style={[{ overflow: "hidden", borderRadius: rounded ?? radius.lg }, size ? { width: size, height: size } : { width: "100%", aspectRatio: aspectRatio ?? undefined }, style]}>
+        <Image source={fallbackArt(fallback)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
+        {children}
+      </View>
+    );
+  }
 
   if (!src) {
     return (
@@ -120,5 +135,30 @@ export function CategoryFilter({ options, value, onChange }: { options: Category
         </View>
       )}
     />
+  );
+}
+
+/**
+ * The designs' filter row: "All" / "For you" then one glass chip per
+ * category (Aurora when chosen), scrolling sideways to the screen edge.
+ * `value` is the category slug ("" = all).
+ */
+export function CategoryChips({ options, value, onChange, allLabel, accessibilityLabel }: { options: CategoryOption[]; value: string; onChange: (slug: string) => void; allLabel?: string; accessibilityLabel?: string }) {
+  const { spacing } = useTheme();
+  const gutter = usePageGutter();
+  const t = useT();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel={accessibilityLabel ?? t("mobile.content.categories", "Categories")}
+      style={{ marginHorizontal: -gutter, flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.sm, alignItems: "center" }}
+    >
+      <Chip label={allLabel ?? t("mobile.content.all", "All")} active={!value} onPress={() => onChange("")} />
+      {options.map((c) => (
+        <Chip key={c.slug} label={c.name} active={value === c.slug} onPress={() => onChange(value === c.slug ? "" : c.slug)} />
+      ))}
+    </ScrollView>
   );
 }

@@ -2,14 +2,14 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Icon } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Icon, useCardLook } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 
 export function PinnedBar({ pinned }: { pinned: M.ChatPinnedPreview[] }) {
-  const { spacing, radius } = useTheme();
+  const { spacing, gold, colors } = useTheme();
+  const card = useCardLook();
   const t = useT();
-  const a = useArea("chat");
   const [i, setI] = useState(0);
   if (!pinned.length) return null;
   const at = i % pinned.length;
@@ -28,22 +28,21 @@ export function PinnedBar({ pinned }: { pinned: M.ChatPinnedPreview[] }) {
           : t("mobile.chat.pinnedA11y", "Pinned {index} of {total}: {name}: {body}", { index: t.number(at + 1), total: t.number(pinned.length), name: p.authorName, body: p.body })
       }
       style={({ pressed }) => ({
+        ...card,
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
         minHeight: 44,
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: alpha(a.color, "40"),
-        backgroundColor: alpha(a.color, pressed ? "1F" : "12"),
+        borderRadius: 16,
+        ...(pressed ? { borderColor: colors.borderStrong } : null),
       })}
     >
-      <Icon name="push-pin" size={16} color={a.text} />
+      <Icon name="push-pin" size={16} color={gold} />
       <View style={{ flex: 1 }}>
         <AppText variant="caption" numberOfLines={2}>
-          <AppText variant="caption" style={{ fontWeight: "700", color: a.text }}>
+          <AppText variant="caption" style={{ fontWeight: "700", color: colors.text }}>
             {p.authorName}:{" "}
           </AppText>
           {p.body}

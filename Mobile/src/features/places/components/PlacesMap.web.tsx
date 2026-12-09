@@ -5,10 +5,10 @@
  * place and the same bottom card as native. Never imports react-native-maps.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, useTheme } from "@/theme";
-import { AppText, Button, Emoji } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Chip, Emoji, useCardLook, usePageGutter } from "@/ui";
 import { boundsOf, isMappable, openResultsMap, osmEmbedUrl } from "../format";
 import { MapPlaceSheet } from "./MapPlaceSheet";
 import type { PlacesMapProps } from "./PlacesMap.types";
@@ -16,8 +16,9 @@ import type { PlacesMapProps } from "./PlacesMap.types";
 export type { PlacesMapProps } from "./PlacesMap.types";
 
 export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen }: PlacesMapProps) {
-  const { colors, spacing, radius } = useTheme();
-  const a = useArea("places");
+  const { colors, spacing, radius, gold } = useTheme();
+  const card = useCardLook();
+  const gutter = usePageGutter();
   const t = useT();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -42,8 +43,10 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
 
   if (!src) {
     return (
-      <View style={{ minHeight: 220, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.xl, borderRadius: radius.xl - 2, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: alpha(a.color, "0A") }}>
-        <Emoji size="xl">🗺️</Emoji>
+      <View style={{ ...card, minHeight: 220, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.xl }}>
+        <Emoji size="xl" color={gold}>
+          🗺️
+        </Emoji>
         <AppText variant="cardTitle" align="center">
           {t("mobile.places.noPinsTitle", "No map pins here yet")}
         </AppText>
@@ -56,7 +59,7 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
 
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={{ height, borderRadius: radius.xl - 2, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted }}>
+      <View style={{ height, borderRadius: radius.card, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted }}>
         <iframe
           key={src}
           src={src}
@@ -77,45 +80,18 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
       </View>
 
       {pins.length ? (
-        <View style={{ gap: spacing.xs }}>
+        <View style={{ gap: spacing.sm }}>
           <AppText variant="caption" tone="muted">
             {pins.length === 1
               ? t("mobile.places.tapPinOne", "Tap the place to show it on the map:")
               : t("mobile.places.tapPinMany", "Tap a place to show it on the map ({count} pins):", { count: t.number(pins.length) })}
           </AppText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingVertical: spacing.xxs }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.sm, paddingVertical: spacing.xxs }}>
             {pins.map((p) => {
-              const meta = metaFor(p.type);
               const active = p.id === selectedId;
-              return (
-                <Pressable
-                  key={p.id}
-                  onPress={() => setSelectedId(active ? null : p.id)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={t("mobile.places.showNameOnMapA11y", "Show {name} on the map", { name: p.name })}
-                  style={({ pressed }) => ({
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: spacing.xs,
-                    minHeight: 44,
-                    maxWidth: 240,
-                    paddingHorizontal: spacing.md,
-                    borderRadius: radius.pill,
-                    borderWidth: 1,
-                    borderColor: active ? meta.color : alpha(meta.color, "55"),
-                    backgroundColor: active ? alpha(meta.color, "33") : alpha(meta.color, "12"),
-                    transform: [{ scale: pressed ? 0.97 : 1 }],
-                  })}
-                >
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: meta.color }} />
-                  <AppText variant="caption" numberOfLines={1} style={{ fontWeight: "700", flexShrink: 1 }}>
-                    {p.name}
-                  </AppText>
-                </Pressable>
-              );
+              return <Chip key={p.id} label={p.name} dot active={active} onPress={() => setSelectedId(active ? null : p.id)} />;
             })}
-          </View>
+          </ScrollView>
         </View>
       ) : null}
 
@@ -125,8 +101,7 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
             title={t("mobile.places.showAll", "Show all")}
             icon="zoom-out-map"
             variant="tonal"
-            color={a.color}
-            textColor={a.text}
+            size="sm"
             onPress={() => setSelectedId(null)}
             accessibilityLabel={t("mobile.places.showAllOnMapA11y", "Show all results on the map")}
           />
@@ -135,7 +110,7 @@ export function PlacesMap({ places, metaFor, user, showDistance, height, onOpen 
           title={t("mobile.places.openInOsm", "Open in OpenStreetMap")}
           icon="open-in-new"
           variant="secondary"
-          color={a.color}
+          size="sm"
           onPress={() => openResultsMap(pins)}
           accessibilityLabel={t("mobile.places.openInOsmA11y", "Open these results in OpenStreetMap")}
         />

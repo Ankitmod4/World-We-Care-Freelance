@@ -1,15 +1,22 @@
-/** Web: inline <video> for uploads, a sandboxed iframe for whitelisted embeds. */
-import { useEffect, useRef } from "react";
+/**
+ * Web: inline <video> for uploads, a sandboxed iframe for whitelisted embeds.
+ * With `durationSec` given, an upload first shows the design's poster (play
+ * circle + progress track) and the <video> loads and plays on the first tap.
+ */
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
+import { Image } from "expo-image";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { useTheme } from "@/theme";
-import { AppText, Icon } from "@/ui";
+import { AppText, Icon, fallbackArt } from "@/ui";
+import { PlayCircle, PosterTrack } from "./video-chrome";
 import { type VideoPlayerProps, useMediaBackdrop, videoSource } from "./video-source";
 
 export { videoSource, useMediaBackdrop, type VideoPlayerProps } from "./video-source";
 
-export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 9, title, paused = false }: VideoPlayerProps) {
+export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 9, title, paused = false, durationSec, rounded, fallback }: VideoPlayerProps) {
+  const [started, setStarted] = useState(durationSec === undefined);
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = videoRef.current;
@@ -20,12 +27,30 @@ export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 
   const backdrop = useMediaBackdrop();
   const src = videoSource(videoUrl, embedUrl);
   const ratio = src.embed?.kind === "audio" ? undefined : Math.max(9 / 16, Math.min(aspectRatio, 21 / 9));
-  const box = { width: "100%" as const, aspectRatio: ratio, height: src.embed?.kind === "audio" ? src.embed.height : undefined, maxHeight: 560, borderRadius: radius.lg, overflow: "hidden" as const, backgroundColor: backdrop };
+  const box = { width: "100%" as const, aspectRatio: ratio, height: src.embed?.kind === "audio" ? src.embed.height : undefined, maxHeight: 560, borderRadius: rounded ?? radius.lg, overflow: "hidden" as const, backgroundColor: backdrop };
+  const poster = mediaUrl(posterUrl);
+  const cover = poster ?? src.embed?.thumbnail ?? (fallback ? fallbackArt(fallback) : null);
+  const playable = !!src.file || (!!src.embed && src.embed.kind !== "audio");
+
+  if (playable && !started) {
+    return (
+      <Pressable
+        onPress={() => setStarted(true)}
+        accessibilityRole="button"
+        accessibilityLabel={src.embed ? t("mobile.media.playOnA11y", "Play {title} on {provider}", { title, provider: src.embed.provider }) : t("mobile.media.playA11y", "Play {title}", { title })}
+        style={[box, { alignItems: "center", justifyContent: "center" }]}
+      >
+        {cover ? <Image source={cover} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+        <PosterTrack durationSec={durationSec} />
+        <PlayCircle />
+      </Pressable>
+    );
+  }
 
   if (src.file) {
     return (
       <View style={box}>
-        <video ref={videoRef} src={src.file} poster={mediaUrl(posterUrl)} controls playsInline preload="metadata" aria-label={title} style={{ width: "100%", height: "100%", objectFit: "contain", background: backdrop }} />
+        <video ref={videoRef} src={src.file} poster={poster} controls playsInline autoPlay={durationSec !== undefined} preload="metadata" aria-label={title} style={{ width: "100%", height: "100%", objectFit: "contain", background: backdrop }} />
       </View>
     );
   }
@@ -33,7 +58,7 @@ export function VideoPlayer({ videoUrl, embedUrl, posterUrl, aspectRatio = 16 / 
     return (
       <View style={box}>
         <iframe
-          src={src.embed.src}
+          src={durationSec !== undefined ? `${src.embed.src}${src.embed.src.includes("?") ? "&" : "?"}autoplay=1` : src.embed.src}
           title={src.embed.title}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen

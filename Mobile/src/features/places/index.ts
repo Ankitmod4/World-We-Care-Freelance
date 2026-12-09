@@ -1,7 +1,9 @@
 export * from "./api";
 export * from "./hooks";
 export * from "./format";
-export { PlaceCard, TypePill, DonorPill, BadgePill, type PlaceCardProps, type PlaceTypeMeta } from "./components/PlaceCard";
+export { PlaceCard, PlaceDivider, PlaceRowsSkeleton, TypePill, DonorPill, BadgePill, type PlaceCardProps, type PlaceTypeMeta } from "./components/PlaceCard";
+export { MapPreview } from "./components/MapPreview";
+export { PhotoDrop, type PhotoDropProps } from "./components/PhotoDrop";
 export { PlaceTypeTiles, type PlaceTypeTilesProps } from "./components/PlaceTypeTiles";
 export { HoursTable, OpenBadge } from "./components/HoursTable";
 export { ReportPlaceSheet, type ReportPlaceSheetProps } from "./components/ReportPlaceSheet";
@@ -9,3 +11,4 @@ export * from "./location";
 export { PlacesMap, type PlacesMapProps } from "./components/PlacesMap";
 export { PlaceMiniMap, type PlaceMiniMapProps } from "./components/PlaceMiniMap";
 export { ViewToggle, NearMeChip, RadiusPills, LocationNotice, type DirectoryView } from "./components/NearMeControls";
+export { ChoiceChips, MoreDetails } from "./components/FormBits";

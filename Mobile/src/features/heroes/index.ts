@@ -1,3 +1,3 @@
 export * from "./api";
 export * from "./hooks";
-export { HeroCard, HeroTile, HeartButton, CategoryTag, HeroStatusPill, useCategoryColor, type HeroCardProps } from "./components/HeroCard";
+export { HeroCard, HeroTile, HeartButton, CategoryTag, HeroStatusPill, PhotoPill, heroPhoto, useCategoryColor, type HeroCardProps } from "./components/HeroCard";

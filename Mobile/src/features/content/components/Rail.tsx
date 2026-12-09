@@ -11,7 +11,7 @@ import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from "rea
 import { router, type Href } from "expo-router";
 import { useT } from "@/lib/i18n";
 import { useArea, useTheme, useTintedFill, type AreaName } from "@/theme";
-import { AppText, SectionHeader, Skeleton, usePageGutter } from "@/ui";
+import { AppText, SectionHeader, Skeleton, useCardLook, usePageGutter } from "@/ui";
 import { Cover } from "./Cover";
 
 export const MINI_CARD_WIDTH = 220;
@@ -23,22 +23,30 @@ export interface MiniCardProps {
   emoji: string;
   area: AreaName;
   badge?: { top: string; bottom: string };
+  /** Glass pill with a red dot ("Now") for something happening right now; replaces `badge`. */
+  now?: string;
   onPress: () => void;
 }
 
 /** Horizontal preview card used by every rail. */
-export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, badge, onPress }: MiniCardProps) {
-  const { colors, spacing, radius } = useTheme();
+export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, badge, now, onPress }: MiniCardProps) {
+  const { colors, spacing, radius, motion } = useTheme();
   const a = useArea(area);
+  const look = useCardLook();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${meta}`}
-      style={({ pressed }) => ({ width: MINI_CARD_WIDTH, borderRadius: radius.xl - 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: "hidden", transform: [{ scale: pressed ? 0.98 : 1 }] })}
+      style={({ pressed }) => ({ ...look, width: MINI_CARD_WIDTH, overflow: "hidden", transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
     >
-      <Cover uri={uri} emoji={emoji} palette={a} aspectRatio={16 / 10} rounded={0} thumb>
-        {badge ? (
+      <Cover uri={uri} emoji={emoji} palette={a} aspectRatio={16 / 10} rounded={0} thumb fallback={title}>
+        {now ? (
+          <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: "rgba(20,18,30,0.6)" }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#E5344F" }} />
+            <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: 0.4, color: "#ffffff" }}>{now}</AppText>
+          </View>
+        ) : badge ? (
           <View style={{ position: "absolute", top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: "center" }}>
             <AppText variant="micro" style={{ color: a.text }}>
               {badge.top}
@@ -48,10 +56,10 @@ export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, 
         ) : null}
       </Cover>
       <View style={{ padding: spacing.md, gap: spacing.xxs }}>
-        <AppText variant="label">
+        <AppText variant="label" numberOfLines={2}>
           {title}
         </AppText>
-        <AppText variant="caption" tone="muted">
+        <AppText variant="caption" tone="muted" numberOfLines={1}>
           {meta}
         </AppText>
       </View>
@@ -61,12 +69,13 @@ export const MiniCard = memo(function MiniCard({ title, meta, uri, emoji, area, 
 
 /** Placeholder the size of a MiniCard, shown while a rail's first page loads. */
 export function MiniCardSkeleton() {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing } = useTheme();
+  const look = useCardLook();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: MINI_CARD_WIDTH, borderRadius: radius.xl - 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: "hidden" }}
+      style={{ ...look, width: MINI_CARD_WIDTH, overflow: "hidden" }}
     >
       <Skeleton height={Math.round(MINI_CARD_WIDTH / (16 / 10))} rounded={0} />
       <View style={{ padding: spacing.md, gap: spacing.sm }}>

@@ -7,7 +7,7 @@
  * (confirm), share link and chat moderation (broadcaster removes any).
  */
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,19 +28,20 @@ import {
   WhipBroadcaster,
   type BroadcasterHandle,
 } from "@/features/live";
-import { alpha, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
-import { AppText, Button, Emoji, EmptyState, ErrorView, Icon, IconButton, LoadingView, toast, usePageGutter } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, EmptyState, ErrorView, Icon, IconButton, IconBadge, LoadingView, Toggle, toast, useBottomSpace, useCardLook, usePageGutter } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
+/** Design header: glass ✕ square and the stream's title in the serif. */
 function TopBar({ title, onBack }: { title: string; onBack: () => void }) {
-  const { spacing } = useTheme();
+  const { spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const t = useT();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: insets.top + spacing.sm, paddingBottom: spacing.sm, paddingHorizontal: gutter }}>
-      <IconButton icon="arrow-back" label={t("mobile.live.goBack", "Go back")} tone="glass" onPress={onBack} />
-      <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: insets.top + spacing.lg, paddingBottom: spacing.md, paddingHorizontal: gutter }}>
+      <IconButton icon="close" label={t("mobile.live.closeStudio", "Close the studio")} tone="glass" onPress={onBack} />
+      <AppText style={[typography.page, { flex: 1 }]} accessibilityRole="header">
         {title}
       </AppText>
     </View>
@@ -51,13 +52,11 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace("/live
 
 export default function StudioScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
-  const { colors, spacing, radius } = useTheme();
-  const tinted = useTintedFill();
-  const ground = usePageGround();
-  const a = useArea("live");
+  const { colors, spacing, gold } = useTheme();
+  const card = useCardLook();
   const t = useT();
   const qc = useQueryClient();
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomSpace();
   const gutter = usePageGutter();
   const { width } = useWindowDimensions();
   const stage = useRef<BroadcasterHandle>(null);
@@ -98,7 +97,7 @@ export default function StudioScreen() {
 
   if (q.isPending) {
     return (
-      <View style={{ flex: 1, backgroundColor: ground }}>
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <LoadingView />
       </View>
@@ -107,11 +106,11 @@ export default function StudioScreen() {
   if (q.isError || !s) {
     const missing = isApiError(q.error) && q.error.status === 404;
     return (
-      <View style={{ flex: 1, backgroundColor: ground }}>
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <View style={{ padding: gutter }}>
           {missing ? (
-            <EmptyState emoji="📡" title={t("mobile.live.notFound", "We couldn't find that stream")} message={t("mobile.live.studioNotFoundHint", "It may have been removed.")} color={a.color} actionLabel={t("mobile.live.myStreams", "My streams")} onAction={() => router.replace("/live/mine")} />
+            <EmptyState emoji="📡" title={t("mobile.live.notFound", "We couldn't find that stream")} message={t("mobile.live.studioNotFoundHint", "It may have been removed.")} actionLabel={t("mobile.live.myStreams", "My streams")} onAction={() => router.replace("/live/mine")} />
           ) : (
             <ErrorView error={q.error} onRetry={() => void q.refetch()} />
           )}
@@ -121,10 +120,10 @@ export default function StudioScreen() {
   }
   if (!s.isMine) {
     return (
-      <View style={{ flex: 1, backgroundColor: ground }}>
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <TopBar title={t("mobile.live.studioTitle", "Studio")} onBack={goBack} />
         <View style={{ padding: gutter }}>
-          <EmptyState emoji="🔒" title={t("mobile.live.notYourStream", "This isn't your stream")} message={t("mobile.live.notYourStreamHint", "Only the person who set it up can broadcast from the studio.")} color={a.color} actionLabel={t("mobile.live.watchInstead", "Watch instead")} onAction={() => router.replace(`/live/${s.slug}`)} />
+          <EmptyState emoji="🔒" title={t("mobile.live.notYourStream", "This isn't your stream")} message={t("mobile.live.notYourStreamHint", "Only the person who set it up can broadcast from the studio.")} actionLabel={t("mobile.live.watchInstead", "Watch instead")} onAction={() => router.replace(`/live/${s.slug}`)} />
         </View>
       </View>
     );
@@ -202,105 +201,104 @@ export default function StudioScreen() {
     void Share.share(Platform.OS === "ios" ? { url: shareUrl, message: s.title } : { title: s.title, message: t("mobile.live.shareMessage", "{title} — live on World We Care\n{url}", { title: s.title, url: shareUrl }) }).catch(() => undefined);
   };
 
+  const note = [
+    s.visibility === "PUBLIC"
+      ? t("mobile.live.studioPublic", "Public — listed on Live while you're broadcasting")
+      : t("mobile.live.studioUnlisted", "Unlisted — only people you send the link to"),
+    t("mobile.live.studioGuidelines", "Live comments follow the community guidelines; moderators can step in."),
+  ].join(". ");
+
   const controls = (
     <View style={{ gap: spacing.md }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-        <StreamStatusPill status={s.status} />
-        {s.status === "LIVE" ? (
+      {s.status === "LIVE" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
+          <StreamStatusPill status={s.status} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }} accessible accessibilityLabel={t("mobile.live.watchingCount", "{count} watching", { count: t.number(count) })}>
             <Icon name="visibility" size={16} color={colors.textMuted} />
             <AppText variant="label" style={{ fontVariant: ["tabular-nums"] }}>
               {t("mobile.live.watchingCount", "{count} watching", { count: t.number(count) })}
             </AppText>
           </View>
-        ) : null}
-        <AppText variant="caption" tone="muted" style={{ flexShrink: 1 }}>
-          {s.visibility === "PUBLIC"
-            ? t("mobile.live.studioPublic", "Public — listed on Live while you're broadcasting")
-            : t("mobile.live.studioUnlisted", "Unlisted — only people you send the link to")}
-          {ticket ? t("mobile.live.autoEndSuffix", " · ends automatically after {minutes} min", { minutes: t.number(ticket.maxDurationMin) }) : ""}
-        </AppText>
-      </View>
+          {ticket ? (
+            <AppText variant="caption" tone="muted" style={{ flexShrink: 1 }}>
+              {t("mobile.live.autoEndShort", "Ends automatically after {minutes} min", { minutes: t.number(ticket.maxDurationMin) })}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
 
       {!ended ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" }}>
-          <Pressable
-            onPress={() => void toggleRecording()}
-            disabled={recBusy}
-            accessibilityRole="switch"
-            accessibilityLabel={t("mobile.live.recordA11y", "Record this broadcast")}
-            accessibilityState={{ checked: recording, busy: recBusy }}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              minHeight: 44,
-              paddingHorizontal: spacing.md,
-              borderRadius: radius.pill,
-              borderWidth: 1.5,
-              borderColor: recording ? a.strong : alpha(a.color, "55"),
-              backgroundColor: recording ? alpha(a.color, "1F") : colors.surface,
-              transform: [{ scale: pressed ? 0.97 : 1 }],
-            })}
-          >
-            {recBusy ? <ActivityIndicator size="small" color={a.color} /> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: recording ? a.strong : colors.textSubtle }} />}
-            <AppText variant="label" style={{ color: recording ? a.text : colors.text }}>
-              {recording ? t("mobile.live.recording", "Recording") : t("mobile.live.record", "Record")}
-            </AppText>
-          </Pressable>
-          <Button title={t("mobile.live.shareLink", "Share link")} size="sm" variant="secondary" icon={Platform.OS === "web" ? "link" : "share"} onPress={share} />
-          <Button title={t("mobile.live.end", "End")} size="sm" variant="danger" icon="stop-circle" loading={ending} loadingTitle={t("mobile.live.ending", "Ending…")} onPress={() => void endBroadcast().then((ok) => ok && router.replace("/live"))} />
-        </View>
+        <>
+          <View style={{ ...card, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md + 2 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "600" }}>{recording ? t("mobile.live.recording", "Recording") : t("mobile.live.recordA11y", "Record this broadcast")}</AppText>
+              <AppText variant="caption" tone="muted">
+                {t("mobile.live.recordingNote", "Viewers see a “Recording” badge while this is on.")}
+              </AppText>
+            </View>
+            {recBusy ? <ActivityIndicator size="small" color={gold} /> : null}
+            <Toggle value={recording} onValueChange={() => void toggleRecording()} disabled={recBusy} accessibilityLabel={t("mobile.live.recordA11y", "Record this broadcast")} />
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            <View style={{ flexGrow: 1, flexBasis: 140 }}>
+              <Button title={t("mobile.live.shareLink", "Share link")} variant="secondary" icon={Platform.OS === "web" ? "link" : "share"} onPress={share} />
+            </View>
+            {s.status === "LIVE" || publishing ? (
+              <View style={{ flexGrow: 1, flexBasis: 140 }}>
+                <Button title={t("mobile.live.end", "End")} variant="danger" icon="stop-circle" loading={ending} loadingTitle={t("mobile.live.ending", "Ending…")} onPress={() => void endBroadcast().then((ok) => ok && router.replace("/live"))} />
+              </View>
+            ) : (
+              <View style={{ flexGrow: 1, flexBasis: 140 }}>
+                <Button title={t("mobile.live.endWithoutGoingLive", "Cancel stream")} variant="danger" onPress={() => void endBroadcast().then((ok) => ok && router.replace("/live"))} loading={ending} loadingTitle={t("mobile.live.ending", "Ending…")} />
+              </View>
+            )}
+          </View>
+        </>
       ) : (
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-          <Button title={t("mobile.live.setUpNew", "Set up a new stream")} size="sm" icon="add" color={a.strong} onPress={() => router.replace("/live/new")} />
+          <Button title={t("mobile.live.setUpNew", "Set up a new stream")} size="sm" icon="add" onPress={() => router.replace("/live/new")} />
           <Button title={t("mobile.live.myStreams", "My streams")} size="sm" variant="secondary" onPress={() => router.replace("/live/mine")} />
         </View>
       )}
-      {recording && !ended ? (
-        <AppText variant="caption" tone="muted">
-          {t("mobile.live.recordingNote", "Viewers see a “Recording” badge while this is on.")}
-        </AppText>
-      ) : null}
     </View>
   );
 
   const stageView = ended ? (
-    <View style={{ padding: spacing.lg, borderRadius: radius.lg, backgroundColor: tinted(a.color, "12"), alignItems: "center", gap: spacing.xs }}>
-      <Emoji size="xl">🎬</Emoji>
-      <AppText variant="cardTitle" align="center">
+    <View style={{ ...card, padding: spacing.xl, alignItems: "center", gap: spacing.sm }}>
+      <IconBadge emoji="🎬" />
+      <AppText variant="emptyTitle" align="center">
         {t("mobile.live.broadcastHasEnded", "This broadcast has ended")}
       </AppText>
-      <AppText variant="caption" tone="muted" align="center">
+      <AppText tone="muted" align="center">
         {s.viewerPeak
           ? t("mobile.live.endedPeakChat", "Peak audience: {count} watching. The chat stays readable below.", { count: t.number(s.viewerPeak) })
           : t("mobile.live.endedChat", "The chat stays readable below.")}
       </AppText>
     </View>
   ) : (
-    <WhipBroadcaster ref={stage} stream={s} viewers={count} recording={recording} onLive={onLive} overlay={<ChatOverlay items={chat.items} />} />
+    <WhipBroadcaster ref={stage} stream={s} viewers={count} recording={recording} onLive={onLive} note={note} overlay={<ChatOverlay items={chat.items} />} />
   );
 
   const wide = width >= 960;
   const title = s.title;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "transparent" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <TopBar title={title} onBack={() => void leave()} />
       {wide ? (
-        <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: spacing.xl, paddingBottom: insets.bottom + spacing.md }}>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.md }}>
+        <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: spacing.xl, paddingBottom: bottom + spacing.md }}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.lg }}>
             {stageView}
             {controls}
           </ScrollView>
           <LiveChat chat={chat} stream={s} onRefresh={refreshAll} style={{ width: 360, flex: 0 }} />
         </View>
       ) : (
-        <View style={{ flex: 1, gap: spacing.md, paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.sm }}>
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg, paddingHorizontal: gutter, paddingBottom: bottom + spacing.md }}>
           {stageView}
           {controls}
-          <LiveChat chat={chat} stream={s} onRefresh={refreshAll} style={{ minHeight: 200 }} />
-        </View>
+          <LiveChat chat={chat} stream={s} onRefresh={refreshAll} style={{ height: 360, flex: 0 }} />
+        </ScrollView>
       )}
     </KeyboardAvoidingView>
   );

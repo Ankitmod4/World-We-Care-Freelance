@@ -1,8 +1,9 @@
 /**
- * Community feed (feed.md → Feed → List posts): wash header, today's
- * reflection, composer prompt, country filter, Gratitude wall tile, then the
- * infinite list of PostCards.
+ * Home (feed.md → Feed → List posts), as designed: date + "Good morning,
+ * {name}" header with search and the bell, the check-in card, the Gratitude
+ * wall and "Having a hard day?" photo tiles, then the infinite list of posts.
  * GET /api/user/posts/feed (cursor pages, newest first, optional countryId).
+ * The country filter sits in a small label row above the posts.
  *
  * Discovery strips (events, chat rooms, town heroes, open petitions) are
  * interleaved after posts 3, 6, 8 and 10 like the web feed (feed-client.tsx);
@@ -15,115 +16,14 @@ import { FlatList, Pressable, View, type NativeScrollEvent, type NativeSynthetic
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSession } from "@/features/auth";
-import { SupportCard } from "@/features/chat/components/SupportCard";
 import { DISCOVERY_STRIPS, DiscoveryStrip, PostCard, useFeed, type DiscoveryStripKind } from "@/features/feed";
 import { CountryFilter } from "@/features/feed/components/CountryFilter";
-import { ReflectionCard } from "@/features/journal";
+import { CheckInCard, HomeHeader, HomeTiles } from "@/features/feed/components/HomeTop";
 import { useCountryFilter } from "@/lib/country-filter";
 import { useT } from "@/lib/i18n";
-import { alpha, useArea, usePageGround, useTheme, useTileLook } from "@/theme";
-import { AppText, Avatar, Button, Emoji, EmptyState, ErrorView, Icon, LoadingMore, PageHeader, PullRefresh, SkeletonPost, usePageGutter, type IconName } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, EmptyState, ErrorView, Icon, LoadingMore, PullRefresh, SkeletonPost, useBottomSpace, usePageGutter } from "@/ui";
 import type { Feed } from "@/types/api-types";
-
-function QuickButton({ icon, label, color, onPress }: { icon: IconName; label: string; color: string; onPress: () => void }) {
-  const { spacing, radius } = useTheme();
-  const t = useT();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t("mobile.feed.quickOpenComposerA11y", "{label}: open the composer", { label })}
-      style={({ pressed }) => ({
-        flexGrow: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: spacing.xs,
-        minHeight: 44,
-        paddingHorizontal: spacing.sm,
-        borderRadius: radius.pill,
-        backgroundColor: alpha(color, "1A"),
-        transform: [{ scale: pressed ? 0.97 : 1 }],
-      })}
-    >
-      <Icon name={icon} size={18} color={color} />
-      <AppText variant="label" style={{ color, fontWeight: "700" }}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
-function ComposerPrompt() {
-  const { colors, spacing, radius } = useTheme();
-  const a = useArea("feed");
-  const g = useArea("gratitude");
-  const live = useArea("live");
-  const t = useT();
-  const user = useSession((s) => s.user);
-  return (
-    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: spacing.md, gap: spacing.md }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-        <Avatar uri={user?.avatarUrl} name={user?.displayName} size={40} color={a.color} />
-        <Pressable
-          onPress={() => router.push("/post/new")}
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.feed.composerPromptA11y", "What's on your mind? Write a post")}
-          style={({ pressed }) => ({
-            flex: 1,
-            minHeight: 44,
-            justifyContent: "center",
-            paddingHorizontal: spacing.lg,
-            borderRadius: radius.pill,
-            backgroundColor: pressed ? colors.surfaceHover : colors.surfaceMuted,
-            borderWidth: 1,
-            borderColor: colors.border,
-          })}
-        >
-          <AppText tone="subtle">{t("mobile.feed.postPlaceholder", "What's on your mind?")}</AppText>
-        </Pressable>
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <QuickButton icon="photo-library" label={t("mobile.feed.quickPhoto", "Photo")} color={a.text} onPress={() => router.push({ pathname: "/post/new", params: { attach: "photo" } })} />
-        <QuickButton icon="videocam" label={t("mobile.feed.quickVideo", "Video")} color={live.text} onPress={() => router.push({ pathname: "/post/new", params: { attach: "video" } })} />
-        <QuickButton icon="emoji-emotions" label={t("mobile.feed.quickFeeling", "Feeling")} color={g.text} onPress={() => router.push("/post/new")} />
-      </View>
-    </View>
-  );
-}
-
-function GratitudeTile() {
-  const { spacing, radius } = useTheme();
-  const g = useArea("gratitude");
-  const t = useT();
-  const look = useTileLook(g.color, [g.strong, g.deep]);
-  return (
-    <Pressable
-      onPress={() => router.push("/gratitude")}
-      accessibilityRole="link"
-      accessibilityLabel={t("mobile.feed.gratitudeTileA11y", "Gratitude wall. Read and share thank-yous")}
-      style={({ pressed }) => ({ borderRadius: radius.xl, overflow: "hidden", transform: [{ scale: pressed ? 0.985 : 1 }] })}
-    >
-      <LinearGradient colors={look.fill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: look.disc }}>
-          <Emoji size={22} color={look.icon}>
-            💛
-          </Emoji>
-        </View>
-        <View style={{ flex: 1 }}>
-          <AppText variant="label" style={{ color: look.title, fontWeight: "700" }}>
-            {t("mobile.feed.gratitudeTileTitle", "Gratitude wall")}
-          </AppText>
-          <AppText variant="caption" style={{ color: look.body }}>
-            {t("mobile.feed.gratitudeTileHint", "Notice something good? Say thank you")}
-          </AppText>
-        </View>
-        <Icon name="chevron-right" size={24} color={look.chevron} />
-      </LinearGradient>
-    </Pressable>
-  );
-}
 
 const keyOf = (row: FeedRow) => row.key;
 
@@ -162,12 +62,40 @@ function EmptyFeedStrips({ countryId }: { countryId: string }) {
   );
 }
 
+/** "COMMUNITY · Everywhere ▾": the feed's country filter, as a gold label row. */
+function FeedFilterRow({ countryId, onChange }: { countryId: string; onChange: (id: string) => void }) {
+  const { spacing, gold, typography } = useTheme();
+  const t = useT();
+  return (
+    <CountryFilter
+      value={countryId}
+      onChange={onChange}
+      renderTrigger={(open, selected) => (
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingTop: spacing.xs }}>
+          <AppText accessibilityRole="header" style={[typography.group, { flex: 1, color: gold, textTransform: "uppercase" }]}>
+            {selected ? t("mobile.feed.postsFrom", "Posts from {country}", { country: selected.name }) : t("mobile.feed.community", "Community")}
+          </AppText>
+          <Pressable
+            onPress={open}
+            accessibilityRole="button"
+            accessibilityLabel={selected ? t("mobile.feed.changeCountryA11y", "Showing posts from {country}. Change country", { country: selected.name }) : t("mobile.feed.chooseCountryA11y", "Showing posts from everywhere. Choose a country")}
+            hitSlop={spacing.md}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 2, paddingVertical: spacing.xs, opacity: pressed ? 0.7 : 1 })}
+          >
+            <AppText style={{ color: gold, fontSize: 13, lineHeight: 17, fontWeight: "600" }}>{selected ? t("mobile.feed.change", "Change") : t("mobile.feed.everywhere", "Everywhere")}</AppText>
+            <Icon name="expand-more" size={16} color={gold} />
+          </Pressable>
+        </View>
+      )}
+    />
+  );
+}
+
 export default function FeedScreen() {
-  const { colors, spacing, radius } = useTheme();
-  const ground = usePageGround();
-  const a = useArea("feed");
+  const { colors, spacing, radius, gradients, gold } = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomSpace();
   const gutter = usePageGutter();
   const [countryId, setCountryId] = useCountryFilter();
   const feed = useFeed(countryId || undefined);
@@ -221,25 +149,32 @@ export default function FeedScreen() {
     <ErrorView error={feed.error} onRetry={() => void feed.refetch()} />
   ) : (
     <View>
-      <EmptyState
-        emoji="🌱"
-        title={t("mobile.feed.emptyTitle", "Be the first to share")}
-        message={
-          countryId
-            ? t("mobile.feed.emptyCountry", "No posts from this country yet. Start the conversation, or look everywhere.")
-            : t("mobile.feed.emptyMessage", "The feed is quiet right now. How are you doing today?")
-        }
-        color={a.color}
-        actionLabel={t("mobile.feed.writePost", "Write a post")}
-        onAction={() => router.push("/post/new")}
-      />
+      {countryId ? (
+        <EmptyState
+          emoji="💜"
+          title={t("mobile.feed.emptyCountryTitle", "Nothing from here yet")}
+          message={t("mobile.feed.emptyCountry", "No posts from this country yet. Start the conversation, or look everywhere.")}
+          actionLabel={t("mobile.feed.lookEverywhere", "Look everywhere")}
+          onAction={() => setCountryId("")}
+          secondaryLabel={t("mobile.feed.writePost", "Write a post")}
+          onSecondary={() => router.push("/post/new")}
+        />
+      ) : (
+        <EmptyState
+          emoji="💜"
+          title={t("mobile.feed.quietTitle", "It's quiet here for now")}
+          message={t("mobile.feed.quietMessage", "Follow a few people, or share how you're doing.")}
+          actionLabel={t("mobile.feed.findPeople", "Find people to follow")}
+          onAction={() => router.push("/members")}
+        />
+      )}
       {/* An empty feed is exactly who needs a way in: a new member, or a country filter with no posts yet. */}
       <EmptyFeedStrips countryId={countryId} />
     </View>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: ground }}>
+    <View style={{ flex: 1, backgroundColor: "transparent" }}>
       <FlatList
         ref={listRef}
         data={rows}
@@ -252,25 +187,17 @@ export default function FeedScreen() {
         scrollEventThrottle={100}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={{ marginHorizontal: -gutter, gap: spacing.lg, paddingBottom: spacing.lg }}>
-            <PageHeader
-              area="feed"
-              title={t("mobile.feed.title", "Community")}
-              subtitle={t("mobile.feed.subtitle", "Share how you're doing. Kindness only, always.")}
-              back={false}
-              action={{ label: t("mobile.feed.postAction", "Post"), icon: "add", onPress: () => router.push("/post/new") }}>
-              <CountryFilter value={countryId} onChange={setCountryId} />
-            </PageHeader>
+          <View style={{ marginHorizontal: -gutter, gap: spacing.md + 2, paddingBottom: spacing.md }}>
+            <HomeHeader />
             <View style={{ paddingHorizontal: gutter, gap: spacing.md }}>
-              <ReflectionCard />
-              <ComposerPrompt />
-              <GratitudeTile />
-              <SupportCard />
+              <CheckInCard posts={feed.posts} />
+              <HomeTiles />
+              <FeedFilterRow countryId={countryId} onChange={setCountryId} />
             </View>
           </View>
         }
         ListEmptyComponent={empty}
-        contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.xxl, flexGrow: 1 }}
+        contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: bottom + spacing.xl, flexGrow: 1 }}
         onEndReachedThreshold={0.6}
         onEndReached={() => {
           if (feed.hasNextPage && !feed.isFetchingNextPage && !feed.isFetchNextPageError) void feed.fetchNextPage();
@@ -283,7 +210,7 @@ export default function FeedScreen() {
               <AppText variant="caption" tone="muted" align="center">
                 {t("mobile.feed.loadMoreFailed", "Couldn't load more posts.")}
               </AppText>
-              <Button title={t("mobile.feed.tryAgain", "Try again")} icon="refresh" variant="ghost" size="sm" color={a.text} onPress={() => void feed.fetchNextPage()} />
+              <Button title={t("mobile.feed.tryAgain", "Try again")} icon="refresh" variant="ghost" size="sm" onPress={() => void feed.fetchNextPage()} />
             </View>
           ) : feed.posts.length > 0 && !feed.hasNextPage ? (
             <AppText variant="caption" tone="muted" align="center" style={{ paddingVertical: spacing.xl }}>
@@ -291,7 +218,7 @@ export default function FeedScreen() {
             </AppText>
           ) : undefined
         }
-        refreshControl={<PullRefresh refreshing={feed.isRefetching && !feed.isFetchingNextPage} onRefresh={() => void feed.refetch()} tintColor={a.color} colors={[a.strong]} />}
+        refreshControl={<PullRefresh refreshing={feed.isRefetching && !feed.isFetchingNextPage} onRefresh={() => void feed.refetch()} tintColor={gold} colors={[colors.brand]} />}
       />
       {fresh ? (
         <Pressable
@@ -307,9 +234,9 @@ export default function FeedScreen() {
             transform: [{ scale: pressed ? 0.97 : 1 }],
           })}
         >
-          <LinearGradient colors={[a.strong, a.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg, minHeight: 44 }}>
-            <Icon name="arrow-upward" size={18} color={colors.onHero} />
-            <AppText variant="label" style={{ color: colors.onHero, fontWeight: "700" }}>
+          <LinearGradient colors={[gradients.aurora[0], gradients.aurora[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg, minHeight: 44 }}>
+            <Icon name="arrow-upward" size={18} color="#ffffff" />
+            <AppText variant="label" style={{ color: "#ffffff", fontWeight: "700" }}>
               {t("mobile.feed.newPosts", "New posts")}
             </AppText>
           </LinearGradient>

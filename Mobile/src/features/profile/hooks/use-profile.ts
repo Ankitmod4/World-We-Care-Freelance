@@ -9,19 +9,21 @@ export function useMe() {
   return useSession((s) => s.user);
 }
 
-export function useJourneyStats() {
+export function useJourneyStats(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.profile.stats,
     queryFn: async () => (await profileApi.stats()).stats,
   });
 }
 
-export function useSidebar() {
-  return useQuery({ queryKey: queryKeys.profile.sidebar, queryFn: profileApi.sidebar });
+export function useSidebar(enabled = true) {
+  return useQuery({ queryKey: queryKeys.profile.sidebar, queryFn: profileApi.sidebar, enabled });
 }
 
-export function useMyPosts() {
+export function useMyPosts(enabled = true) {
   const q = useInfiniteQuery({
+    enabled,
     queryKey: queryKeys.profile.myPosts,
     queryFn: ({ pageParam, signal }) => profileApi.myPosts(pageParam, signal),
     initialPageParam: undefined as string | undefined,

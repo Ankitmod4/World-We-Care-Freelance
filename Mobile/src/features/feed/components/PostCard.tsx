@@ -1,32 +1,38 @@
 /**
  * One community post (feed.md → Feed → List posts). Used by the feed, the
- * post detail, profiles and Saved.
+ * post detail, profiles and Saved. Drawn like the designs' post card:
  *
- * Header (avatar, name or "Anonymous member", country, time, Featured),
- * rich-text body with "Read more", Translate, photo grid / video, a link
- * card for the first URL, then the action row: reaction picker, comments,
- * save and the overflow menu (Report and Block, or Edit / Delete for your own posts).
+ * avatar · name · "2h · Kenya · feeling proud" · gold-outline Follow · ⋯
+ * body (with "Read more"), Translate, rounded photos / video, link card,
+ * then reaction pills ("Proud of you 96", "Comments 4") with share and save
+ * icons on the right. The ⋯ menu has Report and Block, or Edit / Delete for
+ * your own posts. Share opens the Share post page.
  */
 import { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ActionPill, REACTIONS, ReactionButton, VideoPlayer, useOptimisticReaction, useOptimisticToggle, type ReactionState, type ToggleState } from "@/features/content";
-import { useConfirmBlock } from "@/features/social";
+import { VideoPlayer, REACTIONS, useOptimisticReaction, useOptimisticToggle, type ReactionState, type ToggleState } from "@/features/content";
+import { useSession } from "@/features/auth";
+import { FollowButton, useConfirmBlock, useIsFollowing } from "@/features/social";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
-import { alpha, statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Icon, RichText, StatusPill, toast } from "@/ui";
+import { alpha, hitSlopFor, statusColors, useTheme } from "@/theme";
+import { AppText, Avatar, Button, Icon, RichText, StatusPill, toast, useCardLook, type IconName } from "@/ui";
 import type { Content as C, Feed } from "@/types/api-types";
 import { feedApi } from "../api/feed-api";
+import { feelingOf, splitFeeling } from "../feelings";
+import { splitRepost } from "../repost";
 import { useTranslation } from "../hooks/use-feed";
 import { patchPost, removePostFromCache, firstUrl } from "../post-cache";
 import { ActionSheet } from "./ActionSheet";
 import { EditTextSheet } from "./EditTextSheet";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { PostImageGrid } from "./PostImages";
+import { QuotedPost } from "./QuotedPost";
+import { ReactionPills, TextPill } from "./ReactionPills";
 import { ReportSheet } from "./ReportSheet";
 
 /**
@@ -56,12 +62,15 @@ export interface PostCardProps {
   post: PostCardPost;
   /** False when the card is scrolled out of view: pauses its video. */
   visible?: boolean;
-  /** Post detail: never collapse the body, and the body isn't a link. */
+  /** Post detail: never collapse the body, the body isn't a link, every reaction shows. */
   full?: boolean;
   /** Called after the author deleted the post, or the reader blocked the author. */
   onDeleted?: () => void;
   /** Comments pill. Defaults to opening the post detail. */
   onComments?: () => void;
+  /** The ⋯ menu opened from outside (the post detail's header). Hides the card's own ⋯ when set. */
+  menuOpen?: boolean;
+  onMenuClose?: () => void;
 }
 
 const COLLAPSE_CHARS = 320;
@@ -69,13 +78,34 @@ const COLLAPSE_LINES = 6;
 
 export const toReaction = (v: string | null | undefined): C.ContentReactionType | null => REACTIONS.find((r) => r.type === v)?.type ?? null;
 
-export const PostCard = memo(function PostCard({ post, full = false, onDeleted, onComments, visible = true }: PostCardProps) {
-  const { colors, radius, spacing } = useTheme();
-  const a = useArea("feed");
+/** Bare icon with a 44pt touch area (share / save on the card). */
+function CardIcon({ icon, label, onPress, color, selected, disabled }: { icon: IconName; label: string; onPress: () => void; color: string; selected?: boolean; disabled?: boolean }) {
+  const { motion } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled: !!disabled }}
+      hitSlop={hitSlopFor(32)}
+      style={({ pressed }) => ({ width: 30, height: 32, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? motion.pressScale.icon : 1 }] })}
+    >
+      <Icon name={icon} size={20} color={color} />
+    </Pressable>
+  );
+}
+
+export const PostCard = memo(function PostCard({ post, full = false, onDeleted, onComments, visible = true, menuOpen, onMenuClose }: PostCardProps) {
+  const { colors, spacing, gold, scheme } = useTheme();
+  const card = useCardLook();
   const qc = useQueryClient();
   const t = useT();
   const [expanded, setExpanded] = useState(full);
-  const [menu, setMenu] = useState(false);
+  const [ownMenu, setOwnMenu] = useState(false);
+  const controlled = menuOpen !== undefined;
+  const menu = controlled ? menuOpen : ownMenu;
+  const closeMenu = () => (controlled ? onMenuClose?.() : setOwnMenu(false));
   const [reporting, setReporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -83,8 +113,14 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
 
   const anonymous = post.isAnonymous;
   const name = anonymous ? t("mobile.feed.anonymousMember", "Anonymous member") : post.authorName;
-  const meta = [post.countryName, timeAgo(post.createdAt), post.isEdited ? t("mobile.feed.edited", "edited") : null].filter(Boolean).join(" · ");
   const canOpenAuthor = !anonymous && !!post.authorId;
+
+  /* follow (strangers only; stays as "Following" once tapped here) */
+  const meId = useSession((s) => s.user?.id);
+  const mine = !!post.isOwn || (!!meId && post.authorId === meId);
+  const isFollowing = useIsFollowing(canOpenAuthor && !mine ? (post.authorId ?? "") : "");
+  const [followedHere, setFollowedHere] = useState(false);
+  const showFollow = canOpenAuthor && !mine && (isFollowing === false || followedHere);
 
   /* reactions + save (optimistic; every cached copy is patched after) */
   const reactionServer: ReactionState = { reaction: toReaction(post.myReaction), count: post.likeCount };
@@ -112,13 +148,29 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
   /* translation */
   const ref = useMemo(() => ({ kind: "post" as const, id: post.id, field: "body" }), [post.id]);
   const tr = useTranslation(ref);
-  const body = tr.text ?? post.body;
+  const { feeling, text: afterFeeling } = useMemo(() => splitFeeling(post.body), [post.body]);
+  // A repost ends with the original's link: show the original embedded instead.
+  const repost = useMemo(() => splitRepost(afterFeeling), [afterFeeling]);
+  const ownText = repost ? repost.text : afterFeeling;
+  const body = (tr.text ? (splitRepost(tr.text)?.text ?? tr.text) : null) ?? ownText;
+  const feelingWord = feelingOf(feeling);
+
+  const meta = [
+    timeAgo(post.createdAt),
+    repost ? t("mobile.feed.reposted", "reposted") : null,
+    post.countryName,
+    feelingWord ? t("mobile.feed.feelingMeta", "feeling {feeling}", { feeling: t.msg(feelingWord.label) }) : null,
+    post.isEdited ? t("mobile.feed.edited", "edited") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const lines = body.split("\n").length;
   const collapsible = !full && (body.length > COLLAPSE_CHARS || lines > COLLAPSE_LINES);
-  const link = useMemo(() => firstUrl(post.body), [post.body]);
+  const link = useMemo(() => (repost ? firstUrl(ownText) : firstUrl(post.body)), [repost, ownText, post.body]);
 
   const open = () => router.push(`/post/${post.id}`);
+  const share = () => router.push({ pathname: "/post/share", params: { id: post.id } });
   const openAuthor = () => {
     if (!canOpenAuthor) return;
     router.push(post.isOwn ? "/profile" : `/u/${post.authorId}`);
@@ -179,7 +231,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
           hitSlop={8}
           style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
         >
-          <AppText variant="label" style={{ color: a.text }}>
+          <AppText variant="label" style={{ color: gold }}>
             {expanded ? t("mobile.feed.showLess", "Show less") : t("mobile.feed.readMore", "Read more")}
           </AppText>
         </Pressable>
@@ -187,20 +239,33 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
     </View>
   ) : null;
 
+  const iconColor = scheme === "dark" ? "#b9b5d6" : colors.textMuted;
+  const trailing = (
+    <>
+      <CardIcon icon="ios-share" label={t("mobile.feed.sharePost", "Share post")} onPress={share} color={iconColor} />
+      <CardIcon
+        icon={save.on ? "bookmark" : "bookmark-border"}
+        label={save.on ? t("mobile.feed.savedRemoveA11y", "Saved. Remove from Saved") : t("mobile.feed.save", "Save")}
+        selected={save.on}
+        disabled={save.pending}
+        onPress={() => void save.toggle()}
+        color={save.on ? gold : iconColor}
+      />
+    </>
+  );
+
   return (
     <View
       style={{
-        backgroundColor: colors.surface,
-        borderColor: post.isFeatured ? alpha(statusColors.gold, "55") : colors.border,
-        borderWidth: 1,
-        borderRadius: radius.xl,
-        padding: spacing.md + spacing.xxs,
+        ...card,
+        ...(post.isFeatured ? { borderColor: alpha(statusColors.gold, "66") } : null),
+        padding: spacing.lg,
         gap: spacing.md,
         opacity: deleting ? 0.5 : 1,
       }}
     >
       {/* header */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Pressable
           onPress={openAuthor}
           disabled={!canOpenAuthor}
@@ -208,28 +273,31 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
           accessibilityLabel={canOpenAuthor ? t("mobile.feed.authorOpenProfileA11y", "{name}. Open profile", { name }) : name}
           style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}
         >
-          <Avatar uri={anonymous ? null : post.authorAvatar} name={anonymous ? null : post.authorName} anonymous={anonymous} size={42} color={a.color} />
-          <View style={{ flex: 1 }}>
-            <AppText variant="label">
-              {name}
-            </AppText>
+          <Avatar uri={anonymous ? null : post.authorAvatar} name={anonymous ? null : post.authorName} anonymous={anonymous} size={38} />
+          <View style={{ flex: 1, gap: 1 }}>
+            <AppText style={{ fontSize: 16, lineHeight: 21, fontWeight: "600" }}>{name}</AppText>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm, rowGap: spacing.xxs }}>
               <AppText variant="caption" tone="muted">
                 {meta}
               </AppText>
-              {post.isFeatured ? <StatusPill emoji="★" label={t("mobile.feed.featured", "Featured")} color={statusColors.gold} /> : null}
+              {post.isFeatured ? <StatusPill label={t("mobile.feed.featured", "Featured")} color={statusColors.gold} /> : null}
             </View>
           </View>
         </Pressable>
-        <Pressable
-          onPress={() => setMenu(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.feed.postMoreOptions", "More options for this post")}
-          hitSlop={6}
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surfaceHover : "transparent" })}
-        >
-          {deleting ? <ActivityIndicator color={a.color} /> : <Icon name="more-horiz" size={22} color={colors.textMuted} />}
-        </Pressable>
+        {showFollow && post.authorId ? <FollowButton userId={post.authorId} name={name} following={!!isFollowing} tone="card" onChange={setFollowedHere} /> : null}
+        {!controlled ? (
+          <Pressable
+            onPress={() => setOwnMenu(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t("mobile.feed.postMoreOptions", "More options for this post")}
+            hitSlop={hitSlopFor(28)}
+            style={({ pressed }) => ({ width: 28, height: 36, marginRight: -spacing.xs, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+          >
+            {deleting ? <ActivityIndicator color={gold} /> : <Icon name="more-horiz" size={20} color={iconColor} />}
+          </Pressable>
+        ) : deleting ? (
+          <ActivityIndicator color={gold} />
+        ) : null}
       </View>
 
       {/* body */}
@@ -244,27 +312,22 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
       ) : null}
 
       {tr.available && post.body ? (
-        <Pressable
-          onPress={() => void tr.toggle()}
-          disabled={tr.pending}
-          accessibilityRole="button"
-          accessibilityLabel={
-            tr.showing
-              ? t("mobile.feed.translatedShowOriginalA11y", "Translated to {language}. Show original", { language: tr.localeName })
-              : t("mobile.feed.translateTo", "Translate to {language}", { language: tr.localeName })
-          }
-          hitSlop={8}
-          style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, alignSelf: "flex-start", minHeight: 32 }}
-        >
-          {tr.pending ? <ActivityIndicator size="small" color={a.color} /> : <Icon name="translate" size={16} color={a.text} />}
-          <AppText variant="caption" style={{ color: a.text, fontWeight: "600" }}>
-            {tr.pending
-              ? t("mobile.feed.translating", "Translating…")
-              : tr.showing
-                ? t("mobile.feed.translatedShowOriginal", "Translated to {language} · Show original", { language: tr.localeName })
-                : t("mobile.feed.translate", "Translate")}
-          </AppText>
-        </Pressable>
+        <View style={{ flexDirection: "row" }}>
+          <Button
+            variant="tonal"
+            size="sm"
+            icon={tr.pending ? undefined : "translate"}
+            loading={tr.pending}
+            loadingTitle={t("mobile.feed.translating", "Translating…")}
+            title={tr.showing ? t("mobile.feed.showOriginal", "Show original") : t("mobile.feed.translate", "Translate")}
+            accessibilityLabel={
+              tr.showing
+                ? t("mobile.feed.translatedShowOriginalA11y", "Translated to {language}. Show original", { language: tr.localeName })
+                : t("mobile.feed.translateTo", "Translate to {language}", { language: tr.localeName })
+            }
+            onPress={() => void tr.toggle()}
+          />
+        </View>
       ) : null}
 
       {/* media */}
@@ -275,32 +338,39 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
           posterUrl={post.video.posterUrl}
           aspectRatio={post.video.width && post.video.height ? post.video.width / post.video.height : undefined}
           title={t("mobile.feed.videoFrom", "Video from {name}", { name })}
-          color={a.color}
+          color={gold}
           paused={!visible}
         />
       ) : null}
-      {link ? <LinkPreviewCard url={link} color={a.color} /> : null}
+      {link ? <LinkPreviewCard url={link} color={gold} /> : null}
+      {repost ? <QuotedPost id={repost.id} /> : null}
 
-      {/* actions */}
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, flexWrap: "wrap" }}>
-        <ReactionButton reaction={reaction.reaction} count={reaction.count} onReact={(r) => void reaction.react(r)} color={a.color} />
-        <ActionPill icon="chat-bubble-outline" label={t("mobile.feed.comments", "Comments")} count={post.commentCount} onPress={onComments ?? open} color={a.color} />
-        <View style={{ flex: 1 }} />
-        <ActionPill icon="bookmark-border" activeIcon="bookmark" label={save.on ? t("mobile.feed.saved", "Saved") : t("mobile.feed.save", "Save")} active={save.on} onPress={() => void save.toggle()} color={a.color} disabled={save.pending} />
-      </View>
+      {/* reactions, comments, share, save */}
+      <ReactionPills reaction={reaction.reaction} count={reaction.count} onReact={(r) => void reaction.react(r)} all={full} trailing={trailing}>
+        {full ? null : (
+          <TextPill
+            label={t("mobile.feed.comments", "Comments")}
+            count={post.commentCount}
+            onPress={onComments ?? open}
+            accessibilityLabel={t.plural("mobile.feed.commentsA11y", post.commentCount, { one: "{count} comment. Open comments", other: "{count} comments. Open comments" })}
+          />
+        )}
+      </ReactionPills>
 
       <ActionSheet
         visible={menu}
         title={t("mobile.feed.menuPost", "Post")}
-        onClose={() => setMenu(false)}
+        onClose={closeMenu}
         actions={
           post.isOwn
             ? [
+                { label: t("mobile.feed.sharePost", "Share post"), icon: "ios-share", onPress: share },
                 { label: t("mobile.feed.editPost", "Edit post"), hint: t("mobile.feed.editPostHint", "Change the text — photos and video stay"), icon: "edit", onPress: () => setEditing(true) },
                 { label: t("mobile.feed.deletePost", "Delete post"), hint: t("mobile.feed.deletePostHint", "Removes it for everyone"), icon: "delete-outline", destructive: true, onPress: () => void remove() },
               ]
             : [
                 ...(full ? [] : [{ label: t("mobile.feed.openPost", "Open post"), icon: "open-in-new" as const, onPress: open }]),
+                { label: t("mobile.feed.sharePost", "Share post"), icon: "ios-share" as const, onPress: share },
                 { label: t("mobile.feed.reportPost", "Report post"), hint: t("mobile.feed.reportPrivateHint", "Private — the author isn't told who reported"), icon: "flag", destructive: true, onPress: () => setReporting(true) },
                 // Anonymous posts don't say who wrote them.
                 ...(canOpenAuthor && post.authorId

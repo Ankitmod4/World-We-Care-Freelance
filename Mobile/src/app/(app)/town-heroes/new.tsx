@@ -2,15 +2,15 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ImageField } from "@/features/admin";
 import { CountryPicker } from "@/features/auth";
 import { heroesApi, heroesKeys, useHeroCategories } from "@/features/heroes";
+import { ChoiceChips, MoreDetails, PhotoDrop } from "@/features/places";
 import { EditGate, useChanged, type Editing } from "@/features/submissions";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { useArea, useTheme } from "@/theme";
-import { IconBadge, AppText, Button, Card, Checkbox, FormSection, GradientButton, Page, SelectField, StickyBar, TextField, toast } from "@/ui";
+import { useTheme } from "@/theme";
+import { AppText, Button, Card, Icon, IconBadge, Page, TextField, Toggle, toast, useCardLook } from "@/ui";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
 /** Server rules (town-heroes.ts nominateHero). */
@@ -20,20 +20,11 @@ const BODY_MIN = 20;
 function Success({ hero, onAnother }: { hero: PM.TownHero; onAnother: () => void }) {
   const { spacing } = useTheme();
   const t = useT();
-  const a = useArea("heroes");
   return (
-    <Page
-      area="heroes"
-      title={t("mobile.heroes.sentTitle", "Nomination sent")}
-      subtitle={t("mobile.heroes.sentSubtitle", "Thank you for noticing the good in your town.")}
-      back
-      onBack={() => router.replace("/town-heroes")}
-    >
-      <Card color={a.color} tinted padding={spacing.xl}>
-        <View style={{ alignItems: "center" }}>
-          <IconBadge emoji="🦸" color={a.color} size={88} />
-        </View>
-        <AppText variant="section" align="center">
+    <Page area="heroes" title={t("mobile.heroes.sentTitle", "Nomination sent")} back close onBack={() => router.replace("/town-heroes")}>
+      <Card padding={spacing.xl} style={{ alignItems: "center", gap: spacing.md }}>
+        <IconBadge emoji="🦸" size={88} />
+        <AppText variant="emptyTitle" align="center">
           {t("mobile.heroes.sentInReview", "{name} is in review", { name: hero.heroName })}
         </AppText>
         <AppText tone="muted" align="center">
@@ -43,18 +34,18 @@ function Success({ hero, onAnother }: { hero: PM.TownHero; onAnother: () => void
           )}
         </AppText>
       </Card>
-      <GradientButton title={t("mobile.heroes.seeMyNomination", "See my nomination")} icon="visibility" gradient={[a.strong, a.deep]} onPress={() => router.replace(`/town-heroes/${hero.slug}`)} />
-      <Button title={t("mobile.heroes.backToWall", "Back to the wall")} icon="groups" variant="tonal" color={a.color} textColor={a.text} onPress={() => router.replace("/town-heroes")} />
-      <Button title={t("mobile.heroes.nominateAnother", "Nominate someone else")} icon="add" variant="ghost" color={a.text} onPress={onAnother} />
+      <Button title={t("mobile.heroes.seeMyNomination", "See my nomination")} onPress={() => router.replace(`/town-heroes/${hero.slug}`)} />
+      <Button title={t("mobile.heroes.backToWall", "Back to the wall")} variant="secondary" onPress={() => router.replace("/town-heroes")} />
+      <Button title={t("mobile.heroes.nominateAnother", "Nominate someone else")} variant="ghost" onPress={onAnother} />
     </Page>
   );
 }
 
 function HeroForm({ edit }: { edit: Editing<PM.NominateTownHeroRequest> | null }) {
   const was = edit?.values;
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
+  const card = useCardLook();
   const t = useT();
-  const a = useArea("heroes");
   const qc = useQueryClient();
   const cats = useHeroCategories();
 
@@ -69,6 +60,7 @@ function HeroForm({ edit }: { edit: Editing<PM.NominateTownHeroRequest> | null }
   const [isAnonymous, setIsAnonymous] = useState(was?.isAnonymous ?? false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [sent, setSent] = useState<PM.TownHero | null>(null);
+  const [more, setMore] = useState(() => !!(was && (was.countryId || was.summary)));
 
   const trimmed = { name: heroName.trim(), body: body.trim() };
   const dirty = useChanged([heroName, categoryId, town, countryId, summary, body, photoUrl, photoAlt, isAnonymous]);
@@ -143,73 +135,46 @@ function HeroForm({ edit }: { edit: Editing<PM.NominateTownHeroRequest> | null }
 
   if (sent) return <Success hero={sent} onAnother={reset} />;
 
+  const status = serverError ?? (blocker && dirty ? blocker : null);
+
   return (
-    <Page
-      area="heroes"
-      title={edit?.title ?? t("mobile.heroes.nominateTitle", "Nominate a hero")}
-      subtitle={edit?.subtitle ?? t("mobile.heroes.nominateSubtitle", "Someone who quietly makes your town better. A moderator reads every nomination before it goes on the wall.")}
-      back
-      onBack={() => void leave()}
-      footer={
-        <StickyBar status={serverError ?? blocker ?? t("mobile.heroes.readyToSend", "Ready to send")} statusTone={serverError ? "danger" : blocker ? (dirty ? "danger" : "muted") : "success"}>
-          <GradientButton
-            title={edit?.button ?? t("mobile.heroes.sendNomination", "Send nomination")}
-            icon="send"
-            loading={nominate.isPending}
-            loadingTitle={t("mobile.heroes.sending", "Sending…")}
-            disabled={!!blocker}
-            gradient={[a.strong, a.deep]}
-            onPress={submit}
+    <Page area="heroes" title={edit?.title ?? t("mobile.heroes.nominateTitle", "Nominate a hero")} back close onBack={() => void leave()}>
+      <View style={{ gap: spacing.md, marginTop: -spacing.sm }}>
+        <AppText tone="muted" style={{ fontSize: 14.5, lineHeight: 21 }}>
+          {edit?.subtitle ?? t("mobile.heroes.nominateLead", "Our team checks every nomination before it goes live.")}
+        </AppText>
+
+        <PhotoDrop label={t("mobile.heroes.addTheirPhoto", "+ Add their photo")} value={photoUrl} onChange={setPhotoUrl} aspect={[4, 3]} />
+        {photoUrl ? (
+          <TextField
+            label={t("mobile.heroes.photoAlt", "Describe the photo")}
+            value={photoAlt}
+            onChangeText={setPhotoAlt}
+            maxLength={MAX.alt}
+            placeholder={t("mobile.heroes.photoAltPlaceholder", "e.g. Mary at the soup van")}
+            hint={t("mobile.heroes.photoAltHint", "Helps people using screen readers. Only share a photo you have permission to use.")}
           />
-        </StickyBar>
-      }
-    >
-      <FormSection step={1} title={t("mobile.heroes.stepWho", "Who are they?")} color={a.strong}>
+        ) : null}
+
         <TextField
-          label={t("mobile.heroes.theirName", "Their name")}
+          label={t("mobile.heroes.whoNominating", "Who are you nominating?")}
           value={heroName}
           onChangeText={setHeroName}
           maxLength={MAX.name}
           placeholder={t("mobile.heroes.theirNamePlaceholder", "e.g. Mary O'Connor")}
           autoCapitalize="words"
         />
-        <SelectField
-          label={t("mobile.heroes.whatTheyDo", "What they do")}
-          value={categoryId}
-          options={(cats.data ?? []).map((c) => ({ value: c.id, label: c.name, emoji: c.emoji, hint: c.description }))}
-          onChange={setCategoryId}
-          placeholder={cats.isPending ? t("mobile.heroes.loading", "Loading…") : t("mobile.heroes.chooseCategory", "Choose a category")}
-          error={
-            cats.isError
-              ? t("mobile.heroes.categoriesFailed", "Couldn't load the categories. Try again later.")
-              : !cats.isPending && !cats.data?.length
-                ? t("mobile.heroes.categoriesNone", "No categories yet — please try again later.")
-                : undefined
-          }
-        />
         <TextField
-          label={t("mobile.heroes.townOptional", "Town (optional)")}
+          label={t("mobile.heroes.where", "Where")}
           value={town}
           onChangeText={setTown}
           maxLength={MAX.town}
           placeholder={t("mobile.heroes.townPlaceholder", "e.g. Cork")}
           autoCapitalize="words"
-        />
-        <CountryPicker value={countryId} onChange={setCountryId} />
-        {countryId ? <Button title={t("mobile.heroes.noCountry", "No country")} icon="public" variant="ghost" size="sm" color={a.text} onPress={() => setCountryId("")} style={{ alignSelf: "flex-start" }} /> : null}
-      </FormSection>
-
-      <FormSection step={2} title={t("mobile.heroes.stepStory", "Their story")} hint={t("mobile.heroes.markdownHint", "Markdown works: **bold**, lists, links.")} color={a.strong}>
-        <TextField
-          label={t("mobile.heroes.summaryLabel", "One-line summary (optional)")}
-          value={summary}
-          onChangeText={setSummary}
-          maxLength={MAX.summary}
-          placeholder={t("mobile.heroes.summaryPlaceholder", "e.g. Runs the soup kitchen")}
-          hint={t("mobile.heroes.charCount", "{used}/{max}", { used: t.number(summary.length), max: t.number(MAX.summary) })}
+          leading={<Icon name="place" size={20} color={colors.textMuted} />}
         />
         <TextField
-          label={t("mobile.heroes.bodyLabel", "What do they do?")}
+          label={t("mobile.heroes.whyThem", "Why them?")}
           value={body}
           onChangeText={setBody}
           maxLength={MAX.body}
@@ -218,34 +183,62 @@ function HeroForm({ edit }: { edit: Editing<PM.NominateTownHeroRequest> | null }
           hint={
             trimmed.body.length < BODY_MIN
               ? t("mobile.heroes.bodyMinCount", "{used}/{min} characters minimum", { used: t.number(trimmed.body.length), min: t.number(BODY_MIN) })
-              : t("mobile.heroes.charCount", "{used}/{max}", { used: t.number(trimmed.body.length), max: t.number(MAX.body) })
+              : t("mobile.heroes.charCountMarkdown", "{used}/{max} · Markdown works: **bold**, lists, links.", { used: t.number(trimmed.body.length), max: t.number(MAX.body) })
           }
-          style={{ minHeight: 180, textAlignVertical: "top", paddingVertical: spacing.md }}
         />
-      </FormSection>
 
-      <FormSection step={3} title={t("mobile.heroes.stepPhoto", "A photo")} hint={t("mobile.heroes.photoSectionHint", "Optional — only share a photo you have permission to use.")} color={a.strong}>
-        <ImageField label={t("mobile.heroes.photo", "Photo")} value={photoUrl} onChange={setPhotoUrl} color={a.color} aspect={[4, 3]} hint={t("mobile.heroes.photoHint", "One picture of them doing their thing.")} />
-        {photoUrl ? (
+        {cats.isError || (!cats.isPending && !cats.data?.length) ? (
+          <AppText variant="caption" tone="danger">
+            {cats.isError ? t("mobile.heroes.categoriesFailed", "Couldn't load the categories. Try again later.") : t("mobile.heroes.categoriesNone", "No categories yet — please try again later.")}
+          </AppText>
+        ) : (
+          <ChoiceChips label={t("mobile.heroes.whatTheyDo", "What they do")} options={(cats.data ?? []).map((c) => ({ value: c.id, label: c.name }))} value={categoryId} onChange={setCategoryId} />
+        )}
+
+        <MoreDetails
+          title={t("mobile.heroes.moreDetails", "More details")}
+          hint={t("mobile.heroes.moreDetailsHint", "Country and a one-line summary")}
+          open={more}
+          onToggle={() => setMore((x) => !x)}
+        >
+          <CountryPicker value={countryId} onChange={setCountryId} />
+          {countryId ? <Button title={t("mobile.heroes.noCountry", "No country")} icon="public" variant="ghost" size="sm" onPress={() => setCountryId("")} style={{ alignSelf: "flex-start" }} /> : null}
           <TextField
-            label={t("mobile.heroes.photoAlt", "Describe the photo")}
-            value={photoAlt}
-            onChangeText={setPhotoAlt}
-            maxLength={MAX.alt}
-            placeholder={t("mobile.heroes.photoAltPlaceholder", "e.g. Mary at the soup van")}
-            hint={t("mobile.heroes.photoAltHint", "Helps people using screen readers.")}
+            label={t("mobile.heroes.summaryLabel", "One-line summary (optional)")}
+            value={summary}
+            onChangeText={setSummary}
+            maxLength={MAX.summary}
+            placeholder={t("mobile.heroes.summaryPlaceholder", "e.g. Runs the soup kitchen")}
+            hint={t("mobile.heroes.charCount", "{used}/{max}", { used: t.number(summary.length), max: t.number(MAX.summary) })}
           />
-        ) : null}
-      </FormSection>
+        </MoreDetails>
 
-      <FormSection step={4} title={t("mobile.heroes.stepYourName", "Your name")} color={a.strong}>
-        <Checkbox checked={isAnonymous} onChange={setIsAnonymous} label={t("mobile.heroes.keepNameOff", "Keep my name off it")} />
-        <AppText variant="caption" tone="muted">
-          {isAnonymous
-            ? t("mobile.heroes.anonHint", "Readers will see “Nominated by a neighbour”. Moderators still see who sent it.")
-            : t("mobile.heroes.namedHint", "Readers will see “Nominated by” with your name.")}
-        </AppText>
-      </FormSection>
+        <View style={{ ...card, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm + 2 }}>
+          <View style={{ flex: 1, gap: 1 }}>
+            <AppText variant="label">{t("mobile.heroes.keepNameOff", "Keep my name off it")}</AppText>
+            <AppText variant="caption" tone="muted">
+              {isAnonymous
+                ? t("mobile.heroes.anonHint", "Readers will see “Nominated by a neighbour”. Moderators still see who sent it.")
+                : t("mobile.heroes.namedHint", "Readers will see “Nominated by” with your name.")}
+            </AppText>
+          </View>
+          <Toggle value={isAnonymous} onValueChange={setIsAnonymous} accessibilityLabel={t("mobile.heroes.keepNameOff", "Keep my name off it")} />
+        </View>
+
+        {status ? (
+          <AppText variant="caption" align="center" style={{ color: serverError ? colors.danger : colors.textMuted, fontWeight: "600" }} accessibilityLiveRegion="polite">
+            {status}
+          </AppText>
+        ) : null}
+        <Button
+          title={edit?.button ?? t("mobile.heroes.sendForReview", "Send for review")}
+          loading={nominate.isPending}
+          loadingTitle={t("mobile.heroes.sending", "Sending…")}
+          disabled={!!blocker}
+          onPress={submit}
+          accessibilityHint={blocker ?? undefined}
+        />
+      </View>
     </Page>
   );
 }

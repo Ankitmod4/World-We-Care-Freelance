@@ -24,20 +24,20 @@ import { idleOrEndedNote, WatchButton, type LivePlayerProps } from "./StageParts
 
 export type { LivePlayerProps } from "./StageParts";
 
-export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerProps) {
+export function LivePlayer({ stream, watchUrl, viewers, onPlaybackError, rounded }: LivePlayerProps) {
   const t = useT();
-  if (stream.status !== "LIVE") return <StreamThumb stream={stream}>{idleOrEndedNote(stream)}</StreamThumb>;
+  if (stream.status !== "LIVE") return <StreamThumb stream={stream} rounded={rounded}>{idleOrEndedNote(stream)}</StreamThumb>;
   if (!watchUrl) {
     return (
-      <StreamThumb stream={stream} viewers={viewers}>
+      <StreamThumb stream={stream} viewers={viewers} rounded={rounded} stage>
         <WatchButton label={t("mobile.live.watchOnWeb", "Watch on the web")} onPress={() => openOnWeb(liveWebPath(stream.slug))} />
       </StreamThumb>
     );
   }
-  return <LiveVideo stream={stream} watchUrl={watchUrl} viewers={viewers} onPlaybackError={onPlaybackError} />;
+  return <LiveVideo stream={stream} watchUrl={watchUrl} viewers={viewers} rounded={rounded} onPlaybackError={onPlaybackError} />;
 }
 
-function LiveVideo({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerProps & { watchUrl: string }) {
+function LiveVideo({ stream, watchUrl, viewers, rounded, onPlaybackError }: LivePlayerProps & { watchUrl: string }) {
   const { radius, spacing } = useTheme();
   const t = useT();
   const backdrop = useMediaBackdrop();
@@ -99,7 +99,7 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerPro
   );
 
   return (
-    <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: radius.lg, overflow: "hidden", backgroundColor: backdrop }}>
+    <View style={{ width: "100%", aspectRatio: 16 / 9, maxHeight: 620, borderRadius: rounded ?? radius.card, overflow: "hidden", backgroundColor: backdrop }}>
       <VideoView
         ref={view}
         player={player}
@@ -111,10 +111,11 @@ function LiveVideo({ stream, watchUrl, viewers, onPlaybackError }: LivePlayerPro
         accessibilityLabel={t("mobile.live.videoA11y", "{title} — live", { title: stream.title })}
       />
       <LivePhaseOverlay phase={retry.phase} />
-      <View pointerEvents="none" style={{ position: "absolute", top: spacing.sm, left: spacing.sm, flexDirection: "row", gap: spacing.xs }}>
-        <LivePill small />
-        <ViewerPill count={viewers ?? stream.viewerCount} />
+      <View pointerEvents="none" style={{ position: "absolute", top: spacing.md, left: spacing.md, right: spacing.md, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
+        <LivePill small since={stream.startedAt} />
         {stream.recording ? <RecordingPill /> : null}
+        <View style={{ flex: 1 }} />
+        <ViewerPill count={viewers ?? stream.viewerCount} />
       </View>
       <View style={{ position: "absolute", bottom: spacing.sm, right: spacing.sm, flexDirection: "row", gap: spacing.sm }}>
         <MediaControl icon={isPlaying ? "pause" : "play-arrow"} label={isPlaying ? t("mobile.live.pause", "Pause") : t("mobile.live.play", "Play")} onPress={() => (isPlaying ? player.pause() : player.play())} />

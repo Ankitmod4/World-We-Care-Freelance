@@ -18,9 +18,9 @@ import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { DonateButton } from "@/features/money";
 import { VideoPlayer } from "@/features/content";
-import { liveWebPath, LiveChat, LivePlayer, LivePill, StreamStatusPill, useLiveChat, useLiveRecordings, useLiveStream, useLiveViewers } from "@/features/live";
-import { alpha, useArea, usePageGround, useTheme, useTintedFill } from "@/theme";
-import { AppText, Avatar, Button, Chip, EmptyState, ErrorView, IconButton, LoadingView, usePageGutter } from "@/ui";
+import { liveWebPath, LiveChat, LivePlayer, StreamStatusPill, useLiveChat, useLiveRecordings, useLiveStream, useLiveViewers } from "@/features/live";
+import { useTheme } from "@/theme";
+import { AppText, Avatar, Button, Chip, EmptyState, ErrorView, IconButton, LoadingView, useBottomSpace, useCardLook, usePageGutter } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 function shareStream(s: L.LiveStreamCard) {
@@ -28,18 +28,20 @@ function shareStream(s: L.LiveStreamCard) {
   void Share.share(Platform.OS === "ios" ? { url, message: s.title } : { title: s.title, message: getT()("mobile.live.shareMessage", "{title} — live on World We Care\n{url}", { title: s.title, url }) }).catch(() => undefined);
 }
 
+const leave = () => (router.canGoBack() ? router.back() : router.replace("/live"));
+
 function TopBar({ title, onShare }: { title: string; onShare?: () => void }) {
   const { spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const t = useT();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: insets.top + spacing.sm, paddingBottom: spacing.sm, paddingHorizontal: gutter }}>
-      <IconButton icon="arrow-back" label={t("mobile.live.goBack", "Go back")} tone="glass" onPress={() => (router.canGoBack() ? router.back() : router.replace("/live"))} />
-      <AppText variant="label" style={{ flex: 1 }} accessibilityRole="header">
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: insets.top + spacing.md, paddingBottom: spacing.md, paddingHorizontal: gutter }}>
+      <IconButton icon="chevron-left" label={t("mobile.live.goBack", "Go back")} tone="glass" onPress={leave} />
+      <AppText style={{ flex: 1, fontSize: 16, lineHeight: 21, fontWeight: "700" }} numberOfLines={1} accessibilityRole="header">
         {title}
       </AppText>
-      {onShare ? <IconButton icon="share" label={t("mobile.live.shareStream", "Share this stream")} onPress={onShare} /> : null}
+      {onShare ? <IconButton icon="ios-share" label={t("mobile.live.shareStream", "Share this stream")} tone="glass" onPress={onShare} /> : null}
     </View>
   );
 }
@@ -53,9 +55,8 @@ function formatDuration(sec: number): string {
 
 /** "Watch recording" for an ENDED broadcast: one player per recorded segment (segments are ≤ 1 h). */
 function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
-  const { spacing, radius } = useTheme();
-  const tinted = useTintedFill();
-  const a = useArea("live");
+  const { spacing } = useTheme();
+  const card = useCardLook();
   const t = useT();
   const q = useLiveRecordings(stream.slug, stream.status === "ENDED");
   const [part, setPart] = useState(0);
@@ -74,7 +75,7 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
         <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
           {t("mobile.live.recordingCheckFailed", "Couldn't check for a recording.")}
         </AppText>
-        <Button title={t("mobile.live.tryAgain", "Try again")} size="sm" variant="tonal" color={a.color} textColor={a.text} onPress={() => void q.refetch()} />
+        <Button title={t("mobile.live.tryAgain", "Try again")} size="sm" variant="tonal" onPress={() => void q.refetch()} />
       </View>
     );
   }
@@ -91,14 +92,14 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
   const current = segs[Math.min(part, segs.length - 1)];
   if (!current) return null;
   return (
-    <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: alpha(a.color, "40"), backgroundColor: tinted(a.color, "0D") }}>
+    <View style={{ ...card, gap: spacing.sm, padding: spacing.md + 2 }}>
       <AppText variant="label" accessibilityRole="header">
         {t("mobile.live.watchRecording", "Watch recording")}
       </AppText>
       {segs.length > 1 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {segs.map((sg, i) => (
-            <Chip key={sg.start} label={t("mobile.live.recordingPart", "Part {n} · {duration}", { n: t.number(i + 1), duration: formatDuration(sg.durationSec) })} color={a.color} textColor={a.text} active={i === part} onPress={() => setPart(i)} />
+            <Chip key={sg.start} label={t("mobile.live.recordingPart", "Part {n} · {duration}", { n: t.number(i + 1), duration: formatDuration(sg.durationSec) })} active={i === part} onPress={() => setPart(i)} />
           ))}
         </View>
       ) : null}
@@ -106,7 +107,7 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
           segs.length > 1
             ? t("mobile.live.recordingOfPart", "Recording of {title}, part {n}", { title: stream.title, n: t.number(part + 1) })
             : t("mobile.live.recordingOf", "Recording of {title}", { title: stream.title })
-        } color={a.strong} />
+        } color="#8B7CFF" />
       <AppText variant="caption" tone="muted">
         {t("mobile.live.recordedAgo", "{duration} · recorded {ago}", { duration: formatDuration(current.durationSec), ago: timeAgo(current.start) })}
       </AppText>
@@ -116,11 +117,9 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
 
 export default function WatchStreamScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
-  const { spacing, radius } = useTheme();
-  const ground = usePageGround();
-  const a = useArea("live");
+  const { spacing, gold, typography } = useTheme();
   const t = useT();
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomSpace();
   const gutter = usePageGutter();
   const { width } = useWindowDimensions();
   const q = useLiveStream(slug);
@@ -130,7 +129,7 @@ export default function WatchStreamScreen() {
 
   if (q.isPending) {
     return (
-      <View style={{ flex: 1, backgroundColor: ground }}>
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <TopBar title={t("mobile.live.watchTitle", "Live")} />
         <LoadingView />
       </View>
@@ -139,11 +138,11 @@ export default function WatchStreamScreen() {
   if (q.isError || !s) {
     const missing = isApiError(q.error) && q.error.status === 404;
     return (
-      <View style={{ flex: 1, backgroundColor: ground }}>
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <TopBar title={t("mobile.live.watchTitle", "Live")} />
         <View style={{ padding: gutter }}>
           {missing ? (
-            <EmptyState emoji="📡" title={t("mobile.live.notFound", "We couldn't find that stream")} message={t("mobile.live.notFoundHint", "The link may be wrong, or the stream was removed.")} color={a.color} actionLabel={t("mobile.live.seeWhosLive", "See who's live")} onAction={() => router.replace("/live")} />
+            <EmptyState emoji="📡" title={t("mobile.live.notFound", "We couldn't find that stream")} message={t("mobile.live.notFoundHint", "The link may be wrong, or the stream was removed.")} actionLabel={t("mobile.live.seeWhosLive", "See who's live")} onAction={() => router.replace("/live")} />
           ) : (
             <ErrorView error={q.error} onRetry={() => void q.refetch()} />
           )}
@@ -160,9 +159,9 @@ export default function WatchStreamScreen() {
   };
 
   const info = (
-    <View style={{ gap: spacing.sm }}>
+    <View style={{ gap: spacing.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-        {s.status === "LIVE" ? <LivePill small /> : <StreamStatusPill status={s.status} />}
+        {s.status !== "LIVE" ? <StreamStatusPill status={s.status} /> : null}
         {s.status === "LIVE" ? (
           <AppText variant="caption" tone="muted" style={{ fontVariant: ["tabular-nums"] }}>
             {s.startedAt
@@ -180,38 +179,36 @@ export default function WatchStreamScreen() {
           </AppText>
         )}
         {s.recording && s.status === "LIVE" ? (
-          <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: alpha(a.color, "1F") }} accessible accessibilityLabel={t("mobile.live.beingRecordedA11y", "This broadcast is being recorded")}>
-            <AppText variant="pill" style={{ color: a.text }}>{t("mobile.live.recordingBadge", "● Recording")}</AppText>
-          </View>
+          <AppText variant="caption" style={{ color: gold, fontWeight: "600" }} accessibilityLabel={t("mobile.live.beingRecordedA11y", "This broadcast is being recorded")}>
+            {t("mobile.live.recordingBadge", "● Recording")}
+          </AppText>
         ) : null}
       </View>
-      <AppText variant="heading">
+      <AppText style={typography.heading} accessibilityRole="header">
         {s.title}
       </AppText>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm }}>
         <Pressable
           onPress={s.ownerUserId ? () => router.push(`/u/${s.ownerUserId}`) : undefined}
           disabled={!s.ownerUserId}
           accessibilityRole="link"
           accessibilityLabel={t("mobile.live.hostA11y", "Host: {name}. Open profile", { name: s.ownerName })}
-          style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, flex: 1 }}
+          style={{ flexDirection: "row", alignItems: "center", gap: spacing.md - 2, minHeight: 44, flexGrow: 1, flexShrink: 1, flexBasis: 170 }}
         >
-          <Avatar uri={s.ownerAvatar} name={s.ownerName} size={36} ringColor={s.status === "LIVE" ? a.strong : undefined} />
+          <Avatar uri={s.ownerAvatar} name={s.ownerName} size={40} />
           <View style={{ flex: 1 }}>
-            <AppText variant="label">
-              {s.ownerName}
-            </AppText>
+            <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700" }}>{s.ownerName}</AppText>
             <AppText variant="caption" tone="muted">
               {s.category ? `${s.category.name}` : t("mobile.live.live", "Live")}
               {s.visibility === "UNLISTED" ? t("mobile.live.unlistedSuffix", " · Unlisted") : ""}
             </AppText>
           </View>
         </Pressable>
-        {s.isMine && s.status !== "ENDED" ? <Button title={t("mobile.live.studio", "Studio")} size="sm" variant="tonal" icon="tune" color={a.strong} onPress={() => router.push(`/live/studio/${s.slug}`)} /> : null}
+        {s.isMine && s.status !== "ENDED" ? <Button title={t("mobile.live.studio", "Studio")} size="sm" variant="tonal" icon="tune" onPress={() => router.push(`/live/studio/${s.slug}`)} /> : null}
         <DonateButton kind="live" id={s.id} name={s.ownerName} slug={s.slug} when={s.status === "LIVE" && !s.isMine} variant="tonal" />
       </View>
       {s.summary ? (
-        <AppText variant="caption" tone="muted" numberOfLines={wide ? 6 : 2}>
+        <AppText tone="muted" numberOfLines={wide ? 6 : 3}>
           {s.summary}
         </AppText>
       ) : null}
@@ -219,27 +216,31 @@ export default function WatchStreamScreen() {
     </View>
   );
 
-  const player = <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} />;
+  const leaveButton = !s.isMine ? <Button title={t("mobile.live.leave", "Leave")} variant="danger" onPress={leave} accessibilityLabel={t("mobile.live.leaveA11y", "Leave this stream")} /> : null;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: ground }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "transparent" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <TopBar title={s.title} onShare={() => shareStream(s)} />
       {wide ? (
-        <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: gutter > 24 ? spacing.xl : gutter, paddingBottom: insets.bottom + spacing.md }}>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.md }}>
-            {player}
+        <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: gutter > 24 ? spacing.xl : gutter, paddingBottom: bottom + spacing.md }}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.lg }}>
+            <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} />
             <RecordingCard stream={s} />
             {info}
+            {leaveButton}
           </ScrollView>
           <LiveChat chat={chat} stream={s} onRefresh={refresh} style={{ width: 360, flex: 0 }} />
         </View>
       ) : (
-        <View style={{ flex: 1, gap: spacing.md, paddingHorizontal: gutter, paddingBottom: insets.bottom + spacing.sm }}>
-          {player}
-          <RecordingCard stream={s} />
-          {info}
-          <LiveChat chat={chat} stream={s} onRefresh={refresh} />
-        </View>
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bottom + spacing.lg }}>
+          <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} rounded={0} />
+          <View style={{ gap: spacing.lg, paddingHorizontal: gutter, paddingTop: spacing.lg }}>
+            <RecordingCard stream={s} />
+            {info}
+            <LiveChat chat={chat} stream={s} onRefresh={refresh} style={{ height: 380, flex: 0 }} />
+            {leaveButton}
+          </View>
+        </ScrollView>
       )}
     </KeyboardAvoidingView>
   );
