@@ -215,7 +215,7 @@ export default function ProfileScreen() {
     const topText = top ? streakText(top, t) : null;
     head = (
       <View>
-        <ProfileCover uri={p.coverUrl} gutter={gutter} />
+        <ProfileCover uri={p.coverUrl} background={p.profileBackground} gutter={gutter} />
         <View style={{ position: "absolute", left: 0, right: 0, top: 0 }}>
           <ProfileTopBar onMedia />
         </View>

@@ -1,6 +1,6 @@
 /**
- * GET   — the saved colour theme, tone, and light/dark mode.
- * PATCH — the member's colour theme, tone, and light/dark mode.
+ * GET   — the saved colour theme, tone, light/dark mode and profile background.
+ * PATCH — the member's colour theme, tone, light/dark mode and profile background.
  *
  * Separate from /preferences because the two controls that call it
  * live outside the settings page: the mode toggle is in the header
@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
       colorThemeId: auth.colorThemeId,
       appearanceMode: auth.appearanceMode,
       brandTone: auth.brandTone,
+      profileBackground: auth.profileBackground,
     },
   });
 }
@@ -43,6 +44,7 @@ export async function PATCH(request: NextRequest) {
     colorThemeId?: unknown;
     appearanceMode?: unknown;
     brandTone?: unknown;
+    profileBackground?: unknown;
   };
 
   try {
@@ -61,6 +63,13 @@ export async function PATCH(request: NextRequest) {
             : null,
       brandTone:
         body.brandTone === undefined ? undefined : Number(body.brandTone),
+      // null (or "") clears it back to the default artwork.
+      profileBackground:
+        body.profileBackground === undefined
+          ? undefined
+          : typeof body.profileBackground === "string" && body.profileBackground
+            ? body.profileBackground
+            : null,
     });
     return NextResponse.json({ ok: true });
   } catch (err) {

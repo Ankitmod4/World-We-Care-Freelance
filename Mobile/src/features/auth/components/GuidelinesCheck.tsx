@@ -11,9 +11,10 @@ import { AppText, Icon } from "@/ui";
 export function GuidelinesCheck({ checked, onChange, error, onOpen }: { checked: boolean; onChange: (v: boolean) => void; error?: string; onOpen: (path: "/terms" | "/privacy") => void }) {
   const { colors, spacing, gradients, gold, scheme } = useTheme();
   const t = useT();
-  const link = (key: string, text: string, path: "/terms" | "/privacy", i: number) => (
+  // Callers pass already-translated text, so every key stays a literal the extractor can see.
+  const link = (text: string, path: "/terms" | "/privacy", i: number) => (
     <AppText key={i} onPress={() => onOpen(path)} accessibilityRole="link" style={{ fontSize: 12.5, lineHeight: 17, color: gold }}>
-      {t(key, text)}
+      {text}
     </AppText>
   );
   return (
@@ -41,11 +42,11 @@ export function GuidelinesCheck({ checked, onChange, error, onOpen }: { checked:
             .split(/(\{guidelines\}|\{terms\}|\{privacy\})/)
             .map((part, i) =>
               part === "{guidelines}"
-                ? link("mobile.auth.communityGuidelines", "community guidelines", "/terms", i)
+                ? link(t("mobile.auth.communityGuidelines", "community guidelines"), "/terms", i)
                 : part === "{terms}"
-                  ? link("mobile.auth.terms", "Terms", "/terms", i)
+                  ? link(t("mobile.auth.terms", "Terms"), "/terms", i)
                   : part === "{privacy}"
-                    ? link("mobile.auth.privacyPolicy", "Privacy Policy", "/privacy", i)
+                    ? link(t("mobile.auth.privacyPolicy", "Privacy Policy"), "/privacy", i)
                     : part,
             )}
         </AppText>

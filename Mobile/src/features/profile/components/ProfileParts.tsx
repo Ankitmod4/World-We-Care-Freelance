@@ -15,6 +15,7 @@ import { mediaUrl } from "@/lib/utils/media";
 import { alpha, useTheme } from "@/theme";
 import { ART, AppText, Button, IconButton, toast, useCardLook } from "@/ui";
 import { Glyph, type GlyphShape } from "./Glyph";
+import { ProfileBackgroundArt, profileBackgroundLook } from "../backgrounds";
 
 /** Height of the cover photo, fade included. */
 export const COVER_HEIGHT = 150;
@@ -22,15 +23,21 @@ export const COVER_HEIGHT = 150;
 const FADE = "linear-gradient(to bottom, #000 40%, rgba(0,0,0,0.55) 70%, transparent 100%)";
 
 /** Cover photo across the top that fades into the page; the design's food-bank shelf when there's none. */
-export function ProfileCover({ uri, gutter }: { uri: string | null; gutter: number }) {
+export function ProfileCover({ uri, gutter, background }: { uri: string | null; gutter: number; background?: string | null }) {
   const { colors } = useTheme();
   const src = mediaUrl(uri);
+  // No cover photo: the member's chosen profile background (Appearance), else the design's artwork.
+  const look = src ? undefined : profileBackgroundLook(background);
   // On the web the photo itself fades out (CSS mask), so the page's glow shows through without a seam.
   const web = Platform.OS === "web";
   const mask = web ? ({ maskImage: FADE, WebkitMaskImage: FADE } as unknown as ViewStyle) : null;
   return (
     <View style={[{ height: COVER_HEIGHT, marginHorizontal: -gutter, overflow: "hidden" }, mask]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image source={src ?? ART.cover} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
+      {look ? (
+        <ProfileBackgroundArt look={look} />
+      ) : (
+        <Image source={src ?? ART.cover} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="memory-disk" accessibilityIgnoresInvertColors />
+      )}
       {web ? null : <LinearGradient
         colors={[alpha(colors.ground, "00"), alpha(colors.ground, "99"), colors.ground]}
         locations={[0.35, 0.72, 1]}

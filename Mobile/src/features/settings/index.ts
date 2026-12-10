@@ -92,10 +92,13 @@ export function useSaveAppearance() {
                 colorThemeId: body.colorThemeId !== undefined ? body.colorThemeId : prev.appearance.colorThemeId,
                 appearanceMode: body.appearanceMode ?? prev.appearance.appearanceMode,
                 brandTone: body.brandTone ?? prev.appearance.brandTone,
+                profileBackground: body.profileBackground !== undefined ? body.profileBackground : prev.appearance.profileBackground,
               },
             }
           : prev,
       );
+      // The profile header shows the background: refresh any cached profile.
+      if (body.profileBackground !== undefined) void qc.invalidateQueries({ queryKey: ["profile"] });
     },
   });
 }

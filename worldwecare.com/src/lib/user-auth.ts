@@ -5,6 +5,7 @@
  * accidental import swap can't collapse the two sessions into one.
  */
 
+import { parseProfileBackground } from "./profile-backgrounds";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "./db";
@@ -38,6 +39,8 @@ export interface UserSession {
   appearanceMode: AppearanceMode;
   /** 0 lightest … 4 darkest; see the tone note in @/lib/theming. */
   brandTone: number;
+  /** Profile header preset (src/lib/profile-backgrounds.ts), or null. */
+  profileBackground: string | null;
 }
 
 export async function setUserCookie(userId: string): Promise<void> {
@@ -103,6 +106,7 @@ export async function getSessionUser(): Promise<UserSession | null> {
         colorThemeId: true,
         appearanceMode: true,
         brandTone: true,
+        profileBackground: true,
       },
     })
     .catch(() => null);
@@ -134,6 +138,7 @@ export async function getSessionUser(): Promise<UserSession | null> {
     // future migration leaves behind that no longer means anything.
     appearanceMode: parseAppearanceMode(row.appearanceMode),
     brandTone: parseTone(row.brandTone),
+    profileBackground: parseProfileBackground(row.profileBackground),
   };
 }
 

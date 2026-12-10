@@ -103,7 +103,7 @@ export default function WithdrawScreen() {
     if (!limits.enabled) return t("mobile.money.payoutsOff", "Payouts aren't switched on at the moment.");
     if (amount.trim() && cents === null) return t("mobile.money.withdrawAmountFormat", "Use digits with up to 2 decimals, like 25.00.");
     if (!cents || cents <= 0) return t("mobile.money.enterAmount", "Enter an amount.");
-    if (cents < limits.minCents) return t("mobile.money.withdrawMin", "The smallest withdrawal is {amount}.", { amount: money(limits.minCents, cur) });
+    if (cents < limits.minCents) return t("mobile.money.withdrawMinAmount", "The smallest withdrawal is {amount}.", { amount: money(limits.minCents, cur) });
     if (!methodId) return needMethod;
     if (netCents <= 0) return t("mobile.money.feeConsumesAll", "That amount is entirely consumed by the fee.");
     if (cents > balance.availableCents) return t("mobile.money.withdrawMax", "You can withdraw up to {amount} right now.", { amount: money(balance.availableCents, cur) });

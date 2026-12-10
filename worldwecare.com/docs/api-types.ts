@@ -340,14 +340,24 @@ export namespace Account {
   export type AccountAppearanceMode = "light" | "dark" | "system";
   /** 0 Lightest, 1 Light, 2 Default, 3 Deep, 4 Deepest */
   export type AccountBrandTone = 0 | 1 | 2 | 3 | 4;
+  /** Profile background presets (worldwecare.com/src/lib/profile-backgrounds.ts). */
+  export type AccountProfileBackgroundId =
+    | "solid:violet" | "solid:indigo" | "solid:sky" | "solid:teal" | "solid:green" | "solid:gold"
+    | "solid:amber" | "solid:coral" | "solid:rose" | "solid:berry" | "solid:plum" | "solid:slate"
+    | "gradient:aurora" | "gradient:orchid" | "gradient:sunset" | "gradient:ocean"
+    | "gradient:meadow" | "gradient:dusk" | "gradient:ember" | "gradient:blush"
+    | "pattern:dots-aurora" | "pattern:stripes-teal" | "pattern:grid-violet"
+    | "pattern:dots-ocean" | "pattern:dots-sunset" | "pattern:dots-night";
   export interface AccountAppearanceRequest {
     colorThemeId?: AccountThemeId | null;
     appearanceMode?: AccountAppearanceMode;
     brandTone?: AccountBrandTone;
+    /** null clears it (default artwork). */
+    profileBackground?: AccountProfileBackgroundId | null;
   }
   /** GET /api/user/settings/appearance. Mode is resolved (never-chosen → "dark"); tone clamped 0–4. */
   export interface AccountAppearanceResponse {
-    appearance: { colorThemeId: AccountThemeId | null; appearanceMode: AccountAppearanceMode; brandTone: AccountBrandTone };
+    appearance: { colorThemeId: AccountThemeId | null; appearanceMode: AccountAppearanceMode; brandTone: AccountBrandTone; profileBackground: AccountProfileBackgroundId | null };
   }
 
   export interface AccountDigestRequest { digestEnabled?: boolean; digestHour?: number; timezone?: string }
@@ -382,6 +392,8 @@ export namespace Account {
     email: string;
     avatarUrl: string | null;
     coverUrl: string | null;
+    /** Preset behind the header when there is no cover ("solid:violet", "gradient:aurora", …); null = default artwork. */
+    profileBackground: AccountProfileBackgroundId | null;
     bio: string | null;
     location: string | null;
     emailVerifiedAt: string | null;
@@ -407,6 +419,8 @@ export namespace Account {
     displayName: string;
     avatarUrl: string | null;
     coverUrl: string | null;
+    /** Preset behind the header when there is no cover ("solid:violet", "gradient:aurora", …); null = default artwork. */
+    profileBackground: AccountProfileBackgroundId | null;
     bio: string | null;
     location: string | null;
     createdAt: string;

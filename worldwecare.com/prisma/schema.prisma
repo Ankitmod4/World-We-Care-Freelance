@@ -130,6 +130,10 @@ model User {
   /// darkest, 2 the default. A second axis on colorThemeId rather than
   /// twelve more themes: see the tone note in src/lib/theming.ts.
   brandTone      Int     @default(2)
+  /// Preset behind the profile header when there is no cover photo
+  /// ("solid:violet", "gradient:aurora", "pattern:dots-night"…). Ids are
+  /// listed in src/lib/profile-backgrounds.ts; null = the default artwork.
+  profileBackground String? @db.VarChar(40)
 
   /// An address the member has asked to move to, not yet confirmed.
   /// It sits here — not in `email` — until they click the link sent to

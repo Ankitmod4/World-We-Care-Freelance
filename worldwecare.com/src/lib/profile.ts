@@ -9,6 +9,7 @@ import { prisma } from "./db";
 import { isBlockedBy } from "./blocks";
 import { getFollowCounts } from "./follows";
 import { maskFields } from "./banned-words";
+import { parseProfileBackground } from "./profile-backgrounds";
 
 export interface MyProfile {
   id: string;
@@ -16,6 +17,8 @@ export interface MyProfile {
   email: string;
   avatarUrl: string | null;
   coverUrl: string | null;
+  /** Preset behind the header when there's no cover (src/lib/profile-backgrounds.ts). */
+  profileBackground: string | null;
   bio: string | null;
   location: string | null;
   emailVerifiedAt: string | null;
@@ -27,7 +30,7 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
     where: { id: userId },
     select: {
       id: true, displayName: true, email: true, avatarUrl: true,
-      coverUrl: true, bio: true, location: true, emailVerifiedAt: true, createdAt: true,
+      coverUrl: true, profileBackground: true, bio: true, location: true, emailVerifiedAt: true, createdAt: true,
     },
   });
   if (!u) return null;
@@ -37,6 +40,7 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
     email: u.email,
     avatarUrl: u.avatarUrl,
     coverUrl: u.coverUrl,
+    profileBackground: parseProfileBackground(u.profileBackground),
     bio: u.bio,
     location: u.location,
     emailVerifiedAt: u.emailVerifiedAt?.toISOString() ?? null,
@@ -103,6 +107,7 @@ export interface PublicProfile {
   displayName: string;
   avatarUrl: string | null;
   coverUrl: string | null;
+  profileBackground: string | null;
   bio: string | null;
   location: string | null;
   createdAt: string;
@@ -118,7 +123,7 @@ export async function getPublicProfile(userId: string, viewerId: string | null):
   const u = await prisma.user.findUnique({
     where: { id: userId },
     select: {
-      id: true, displayName: true, avatarUrl: true, coverUrl: true,
+      id: true, displayName: true, avatarUrl: true, coverUrl: true, profileBackground: true,
       bio: true, location: true, createdAt: true, isActive: true, bannedAt: true,
     },
   });
@@ -133,6 +138,7 @@ export async function getPublicProfile(userId: string, viewerId: string | null):
     displayName: u.displayName,
     avatarUrl: u.avatarUrl,
     coverUrl: u.coverUrl,
+    profileBackground: parseProfileBackground(u.profileBackground),
     bio: u.bio,
     location: u.location,
     createdAt: u.createdAt.toISOString(),

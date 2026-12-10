@@ -24,6 +24,7 @@ import { deletePost, postImageUrls } from "./posts-write";
 import { discardVideo } from "./video-status";
 import { deleteMediaByUrls, deleteUnusedFilesOf, extractLocalImageUrls } from "./media";
 import { THEMES, parseAppearanceMode, parseTone } from "./theming";
+import { isProfileBackground } from "./profile-backgrounds";
 import { recountCounters } from "./recount";
 import { removeAllPushTokens } from "./push";
 import { refreshPreview } from "./dm";
@@ -219,12 +220,14 @@ export async function setAppearance(
     colorThemeId?: string | null;
     appearanceMode?: string | null;
     brandTone?: number | null;
+    profileBackground?: string | null;
   },
 ): Promise<void> {
   const data: {
     colorThemeId?: string | null;
     appearanceMode?: string | null;
     brandTone?: number;
+    profileBackground?: string | null;
   } = {};
 
   if (input.colorThemeId !== undefined) {
@@ -247,6 +250,14 @@ export async function setAppearance(
     // hand-rolled request can't store a step the picker has no swatch
     // for and the contrast check has never seen.
     data.brandTone = parseTone(input.brandTone);
+  }
+
+  if (input.profileBackground !== undefined) {
+    const id = input.profileBackground;
+    if (id !== null && !isProfileBackground(id)) {
+      throw new Error("That's not one of the profile backgrounds.");
+    }
+    data.profileBackground = id;
   }
 
   if (Object.keys(data).length === 0) return;

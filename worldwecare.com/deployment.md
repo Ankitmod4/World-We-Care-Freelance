@@ -345,6 +345,9 @@ All one-off steps of the releases below were done on the live server that day, e
 ### Release with commit `3c69ce6` (reports, My submissions, reminders, refunds), 5 Dec 2026
 The first release using migrations. Stripe: make sure all 13 webhook events in [section 6](#6-settings-in-the-admin-panel) are ticked; this release relies on the refund and dispute ones.
 
+### Release with profile backgrounds (app Menu and Appearance redesign), 10 Dec 2026
+`npm run db:migrate` adds one nullable column, `users.profileBackground` (migration `20261210000000_profile_background`). Nothing else to do.
+
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.
 - If a database still has `fanbase` tables, run `prisma/rename-fanbase-to-library.sql` before `npm run db:migrate`.
