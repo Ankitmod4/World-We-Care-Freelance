@@ -18,8 +18,8 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED";
-export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED";
+export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
 export type ReportTargetType = "POST" | "COMMENT";
@@ -35,7 +35,7 @@ export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
 export type ChatMemberRole = "MEMBER" | "MODERATOR";
 export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
 export type ChatMessageStatus = "PUBLISHED" | "PENDING" | "REMOVED";
-export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "SYSTEM";
+export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "SYSTEM";
 export type ConfessionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type GratitudeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -520,7 +520,7 @@ export namespace Account {
     | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED"
     | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED"
-    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "SYSTEM";
+    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "SYSTEM";
   export interface AccountNotification {
     id: string; type: AccountNotificationType; title: string; body: string | null;
     actionUrl: string | null; isRead: boolean; createdAt: string;
@@ -3160,6 +3160,10 @@ export namespace AdminCore {
       gratitude: number; heroes: number; campaigns: number; petitions: number;
       /** Verification applications waiting, in the kinds this admin reviews. Missing on older servers. */
       verifications?: number;
+      /** Confessions held for review. Absent on older servers. */
+      confessions?: number;
+      /** Open reports on the Confession Wall. Absent on older servers. */
+      confessionReports?: number;
     };
     recent: {
       signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
@@ -3270,7 +3274,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -3593,7 +3597,7 @@ export namespace AdminCore {
   export type AdminNotifType =
     | "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED"
     | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING"
-    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING";
+    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED";
   export interface AdminNotification {
     id: string;
     type: AdminNotifType;
@@ -4576,4 +4580,310 @@ export namespace Verification {
   export interface AdminDecisionRequest { decision: Decision; message?: string }
   /** POST /api/admin/verifications/[id]/notes: internal, never shown to the applicant. */
   export interface AdminNoteRequest { note: string }
+}
+
+/**
+ * Confession Wall — /api/user/confessions/*, /api/public/confession-categories,
+ * /api/admin/confessions/*, /api/admin/confession-categories/*.
+ * Rules: src/lib/confessions.ts (member), confessions-admin.ts (moderators),
+ * confession-reports.ts (reports). Docs: docs/features/confessions.md.
+ */
+export namespace Confessions {
+  export type Status = "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
+  /** Why a confession is waiting: a banned word, or approval is switched on. */
+  export type HeldReason = "WORDS" | "REVIEW";
+  export type Sort = "new" | "top" | "discussed";
+  export type ReportTarget = "CONFESSION" | "COMMENT";
+
+  export interface Category {
+    id: string;
+    name: string;
+    slug: string;
+    emoji: string | null;
+  }
+
+  /** GET /api/public/confession-categories → { categories } */
+  export interface CategoryTile extends Category {
+    description: string | null;
+    /** Live confessions in it. */
+    count: number;
+  }
+
+  export interface Item {
+    id: string;
+    /** null when anonymous. */
+    authorId: string | null;
+    /** "Anonymous" when anonymous. */
+    authorName: string;
+    authorAvatar: string | null;
+    body: string;
+    isAnonymous: boolean;
+    /** People who reacted. */
+    supportCount: number;
+    commentCount: number;
+    myReaction: Reaction | null;
+    isOwn: boolean;
+    imageUrl: string | null;
+    video: PlatformAttachedVideo | null;
+    status: Status;
+    /** Your own, while PENDING. */
+    heldReason: HeldReason | null;
+    /** Your own, when REJECTED or REMOVED. */
+    rejectionReason: string | null;
+    category: Category | null;
+    createdAt: string;
+    editedAt: string | null;
+    /** Your own, while PENDING or APPROVED. */
+    canEdit: boolean;
+  }
+
+  /** GET /api/user/confessions?cursor=&category=<slug>&q=&sort=&mine=1 */
+  export interface ListResponse {
+    items: Item[];
+    nextCursor: string | null;
+    wall: {
+      /** false when a moderator has blocked you from posting and commenting. */
+      canPost: boolean;
+      /** Every new confession waits for a moderator. */
+      requireApproval: boolean;
+    };
+  }
+
+  /** POST /api/user/confessions → 201 { item } */
+  export interface CreateRequest {
+    body: string;
+    /** Default true. */
+    isAnonymous?: boolean;
+    /** Required when the wall has categories. */
+    categoryId?: string | null;
+    imageUrl?: string | null;
+    /** A VideoAsset id from the upload flow. Photo or video, not both. */
+    videoAssetId?: string | null;
+  }
+
+  /** PATCH /api/user/confessions/[id] → { item } */
+  export interface UpdateRequest {
+    body?: string;
+    categoryId?: string | null;
+  }
+
+  /** GET /api/user/confessions/[id] / POST / PATCH → { item } */
+  export interface ItemResponse {
+    item: Item;
+  }
+
+  /** POST /api/user/confessions/[id]/react — { type? } */
+  export interface ReactResponse {
+    supportCount: number;
+    myReaction: Reaction | null;
+  }
+
+  export interface Comment {
+    id: string;
+    parentId: string | null;
+    authorId: string | null;
+    authorName: string;
+    authorAvatar: string | null;
+    body: string;
+    isAnonymous: boolean;
+    likeCount: number;
+    liked: boolean;
+    myReaction: Reaction | null;
+    isOwn: boolean;
+    createdAt: string;
+  }
+
+  /** GET /api/user/confessions/[id]/comments */
+  export interface CommentsResponse {
+    comments: Comment[];
+  }
+
+  /** POST /api/user/confessions/[id]/comments → 201 */
+  export interface AddCommentRequest {
+    body: string;
+    isAnonymous?: boolean;
+    parentId?: string | null;
+  }
+  export interface AddCommentResponse {
+    comment: Comment;
+    commentCount: number;
+  }
+
+  /** POST /api/user/confessions/comments/[commentId]/react */
+  export interface CommentReactResponse {
+    liked: boolean;
+    likeCount: number;
+    myReaction: Reaction | null;
+  }
+
+  /** POST /api/user/confessions/[id]/report, /comments/[commentId]/report */
+  export interface ReportRequest {
+    reason: ReportReason;
+    notes?: string;
+  }
+  export interface ReportResponse {
+    ok: true;
+    duplicate: boolean;
+  }
+
+  /* ── admin ── */
+
+  export type AdminStatus = Status | "REPORTED" | "ALL";
+  export type Decision = "approve" | "reject" | "remove" | "restore";
+
+  export interface AdminItem {
+    id: string;
+    body: string;
+    isAnonymous: boolean;
+    /** null when anonymous — see reveal. */
+    author: { id: string; name: string; avatar: string | null } | null;
+    imageUrl: string | null;
+    video: PlatformAttachedVideo | null;
+    status: Status;
+    heldReason: HeldReason | null;
+    rejectionReason: string | null;
+    supportCount: number;
+    commentCount: number;
+    /** Open reports on it or on its comments. */
+    openReports: number;
+    category: Category | null;
+    createdAt: string;
+    editedAt: string | null;
+    reviewedAt: string | null;
+  }
+
+  /** GET /api/admin/confessions?status=&q=&category=&page=&perPage= */
+  export interface AdminListResponse {
+    items: AdminItem[];
+    total: number;
+    page: number;
+    perPage: number;
+    totalPages: number;
+    counts: Record<AdminStatus, number>;
+  }
+
+  export interface AdminComment {
+    id: string;
+    parentId: string | null;
+    body: string;
+    isAnonymous: boolean;
+    author: { id: string; name: string } | null;
+    likeCount: number;
+    createdAt: string;
+    removedAt: string | null;
+    removedReason: string | null;
+    openReports: number;
+    /** Anonymous and reported: its author can be revealed. */
+    canReveal: boolean;
+  }
+
+  export type ReportTargetState = "LIVE" | "WAITING" | "TAKEN_DOWN" | "DELETED";
+
+  export interface Report {
+    id: string;
+    targetType: ReportTarget;
+    targetId: string;
+    confessionId: string;
+    reason: ReportReason;
+    notes: string | null;
+    status: ReportStatus;
+    reporterId: string | null;
+    reporterName: string | null;
+    /** The words when it was reported. */
+    snapshot: string;
+    isAnonymous: boolean;
+    targetState: ReportTargetState;
+    createdAt: string;
+    resolvedAt: string | null;
+    resolvedByName: string | null;
+    resolution: string | null;
+  }
+
+  export interface HistoryRow {
+    id: string;
+    action: AdminAction;
+    adminName: string | null;
+    reason: string | null;
+    commentId: string | null;
+    createdAt: string;
+  }
+
+  /** GET /api/admin/confessions/[id]; also returned by decision and comment actions. */
+  export interface AdminDetailResponse {
+    item: AdminItem;
+    comments: AdminComment[];
+    reports: Report[];
+    history: HistoryRow[];
+    authorBlocked: boolean;
+    canReveal: boolean;
+    allowedActions: Decision[];
+  }
+
+  /** POST /api/admin/confessions/[id]/decision — `remove` needs a reason. */
+  export interface DecisionRequest {
+    decision: Decision;
+    reason?: string;
+  }
+
+  /** POST /api/admin/confessions/comments/[commentId] — `remove` needs a reason. */
+  export interface CommentActionRequest {
+    action: "remove" | "restore";
+    reason?: string;
+  }
+
+  /** POST /api/admin/confessions/reveal — reported anonymous posts only; logged. */
+  export interface RevealRequest {
+    targetType: ReportTarget;
+    targetId: string;
+    /** At least 10 characters. */
+    reason: string;
+  }
+  export interface RevealResponse {
+    author: { id: string; displayName: string; email: string; isActive: boolean; banned: boolean; joinedAt: string };
+  }
+
+  /** POST /api/admin/confessions/block → { blocked } */
+  export interface BlockRequest {
+    targetType: ReportTarget;
+    targetId: string;
+    blocked: boolean;
+    /** Needed to block. */
+    reason?: string;
+  }
+
+  /** GET /api/admin/confessions/reports?status=&page=&perPage= */
+  export interface ReportListResponse {
+    items: Report[];
+    total: number;
+    page: number;
+    perPage: number;
+    totalPages: number;
+    counts: Record<ReportStatus, number>;
+  }
+
+  /** POST /api/admin/confessions/reports/[id] */
+  export interface CloseReportRequest {
+    action: "resolve" | "dismiss";
+    resolution?: string;
+    /** Resolve only: also take the reported thing down. */
+    takeDown?: boolean;
+  }
+  export interface CloseReportResponse {
+    status: ReportStatus;
+    takenDown: boolean;
+    confessionId: string;
+  }
+
+  /** GET / PUT /api/admin/confessions/settings */
+  export interface Settings {
+    requireApproval: boolean;
+  }
+
+  /** GET /api/admin/confession-categories → { categories } */
+  export interface AdminCategory extends Category {
+    description: string | null;
+    sortOrder: number;
+    isActive: boolean;
+    count: number;
+  }
 }

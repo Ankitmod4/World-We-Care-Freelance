@@ -109,6 +109,11 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/gratitude") return "/gratitude";
   const grat = p.match(/^\/gratitude\/([^/]+)$/);
   if (grat?.[1] && grat[1] !== "category") return `/gratitude/${grat[1]}`;
+  // Confession Wall (CONFESSION_UPDATE notifications): /confessions, /confessions/<id>.
+  if (p === "/confessions" || p === "/confessions/category") return "/confessions";
+  if (p === "/confessions/new") return "/confessions/new";
+  const confession = p.match(/^\/confessions\/([^/]+)$/);
+  if (confession?.[1]) return `/confessions/${confession[1]}`;
   // Content module (content.md)
   if (p === "/discover") return "/discover";
   if (p === "/articles") return "/articles";
@@ -134,7 +139,7 @@ export function appRouteFor(path: string): Href | null {
   const campaign = p.match(/^\/campaigns\/([^/]+)$/);
   if (campaign?.[1]) return `/campaigns/${campaign[1]}`;
   // Category pages → the list screen with that category preselected.
-  const cat = p.match(/^\/(articles|events|petitions|campaigns|town-heroes|gratitude|places)\/category\/([^/]+)$/);
+  const cat = p.match(/^\/(articles|events|petitions|campaigns|town-heroes|gratitude|confessions|places)\/category\/([^/]+)$/);
   if (cat?.[1] && cat[2]) return { pathname: `/${cat[1]}`, params: { category: decodeURIComponent(cat[2]) } } as Href;
   if (p === "/donate" || p === "/donate/thanks" || p === "/donate/cancelled") return "/money";
   if (p === "/" || p === "/feed") return "/";

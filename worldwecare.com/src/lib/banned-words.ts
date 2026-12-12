@@ -63,6 +63,18 @@ export async function getMasker(): Promise<Masker> {
   return (t) => (t ? t.normalize("NFC").replace(regex, (m) => "*".repeat(m.length)) : t);
 }
 
+/**
+ * Does the text contain a banned word? For places that HOLD a post for
+ * a moderator rather than only masking it (the Confession Wall).
+ * `search` ignores the regex's global lastIndex, so repeated calls are
+ * safe.
+ */
+export async function containsBannedWord(text: string): Promise<boolean> {
+  const regex = await getRegex();
+  if (!regex || !text) return false;
+  return text.normalize("NFC").search(regex) >= 0;
+}
+
 /** A copy with these text fields masked, for things masked when saved. */
 export async function maskFields<T extends object>(input: T, fields: ReadonlyArray<keyof T>): Promise<T> {
   const mask = await getMasker();

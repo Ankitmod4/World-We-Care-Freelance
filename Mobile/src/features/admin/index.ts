@@ -9,6 +9,8 @@ export { useEditForm, orNull } from "./hooks/use-edit-form";
 export { pickVideo, uploadAdminVideo, waitForVideo, discardVideo, videoStatus, type PickedVideo } from "./api/video-upload";
 export * from "./api/admin-core-api";
 export { verificationsAdmin, type VerificationListQuery, type VerificationListStatus } from "./api/verifications-api";
+export { confessionsAdmin, type ConfessionListQuery, type ConfessionReportsQuery } from "./api/confessions-api";
+export { CONFESSION_STATUS, CONFESSION_REPORTED, HELD_REASON, REPORT_TARGET, REPORT_TARGET_STATE, HISTORY_ACTION } from "./utils/confession-labels";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
 export { useAdminBell } from "./hooks/use-admin-bell";
 export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./components/OneTimeSecret";

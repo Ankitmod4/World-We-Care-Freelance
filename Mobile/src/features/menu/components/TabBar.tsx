@@ -35,6 +35,7 @@ const ROUTES: ReadonlySet<string> = new Set([
   "progress/index",
   "journal/index",
   "gratitude/index",
+  "confessions/index",
   "saved",
   "submissions",
   "settings/index",

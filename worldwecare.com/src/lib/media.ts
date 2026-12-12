@@ -325,11 +325,8 @@ export async function listOrphans(graceHours = 24): Promise<OrphanReport> {
    * (`videoAssetId`) rather than inside a JSON blob; it is queried
    * separately below.
    */
-  // `confession` is still here for the same reason the sweeper still
-  // reads the table above: the rows exist, so the VideoAssets they name
-  // are still attached, and dropping it from this list would make every
-  // confession video an orphan the day before the table goes. Remove it
-  // in the commit that drops the model.
+  // `confession` is the Confession Wall (src/lib/confessions.ts), which
+  // stores its video the same way as gratitude.
   const VIDEO_JSON_TABLES = ["post", "petition", "gratitudeEntry", "confession"] as const;
 
   const [referenced, files, clipAssets, jsonVideoRows, assets] = await Promise.all([

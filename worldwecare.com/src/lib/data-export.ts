@@ -117,6 +117,13 @@ export async function buildDataExport(userId: string) {
     clipCommentLikes: prisma.clipCommentLike.findMany({ where, take }),
     confessionSupports: prisma.confessionSupport.findMany({ where, take }),
     confessionCommentReactions: prisma.confessionCommentReaction.findMany({ where, take }),
+    // Reports they filed on the Confession Wall. Never the author field:
+    // that is someone else's identity.
+    confessionReportsFiled: prisma.confessionReport.findMany({
+      where: { reporterId: userId },
+      select: { id: true, targetType: true, targetId: true, reason: true, notes: true, status: true, createdAt: true },
+      take,
+    }),
     gratitudeHearts: prisma.gratitudeHeart.findMany({ where, take }),
     gratitudeCommentReactions: prisma.gratitudeCommentReaction.findMany({ where, take }),
     chatMessageReactions: prisma.chatMessageReaction.findMany({ where, take }),

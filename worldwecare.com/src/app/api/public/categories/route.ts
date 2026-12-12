@@ -1,5 +1,5 @@
 /**
- * GET /api/public/categories?kind=gratitude
+ * GET /api/public/categories?kind=confession|gratitude
  *
  * The active categories, for the composer's picker and the filter row.
  * Public and cacheable: they change rarely and every page load wants
@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listPublicCategories, type CategoryKind } from "@/lib/post-categories";
 
-const KINDS: CategoryKind[] = ["gratitude"];
+const KINDS: CategoryKind[] = ["confession", "gratitude"];
 
 export async function GET(request: NextRequest) {
   const raw = request.nextUrl.searchParams.get("kind");

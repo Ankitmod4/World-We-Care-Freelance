@@ -16,6 +16,7 @@
    - [Admin: Auth, Team, Users, Moderation, Settings, Money, Media](features/admin-core.md)
    - [Admin: Content & Catalog Management](features/admin-content.md)
    - [Verification: first responders, teachers, rescue organisations](features/verification.md)
+   - [Confession Wall](features/confessions.md)
 5. [Data Models](#5-data-models) → [`features/data-models.md`](features/data-models.md)
 6. [Complete API Reference](#6-complete-api-reference-quick-index)
 7. [Background Jobs, Webhooks & Scripts](#7-background-jobs-webhooks--scripts) → details in [`features/platform.md`](features/platform.md)
@@ -200,7 +201,8 @@ _Details: [features/feed.md](features/feed.md)_
 - [ ] ✅ Gratitude: Report a comment
 - [ ] ✅ Gratitude: Categories & category tiles
 - [ ] ✅ Gratitude: Entry detail (single entry)
-- [ ] ➖ Confessions wall (REMOVED: DB tables only, no API, no pages)
+- [ ] ✅ Confession Wall: post (anonymous by default), feed with search/sort/categories, edit, delete, reactions, comments, reports. See [confessions.md](features/confessions.md)
+- [ ] ✅ Confession Wall: moderation (queue, reports, take down, author reveal on reported posts, posting block, approval setting, categories)
 - [ ] ✅ Uploads: Image upload
 - [ ] ✅ Uploads: Video upload + limits
 - [ ] ✅ Uploads: Video status polling & discard
@@ -497,6 +499,20 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | PATCH | `/api/admin/chat/rooms/[id]/messages/[messageId]` | Chat: Message moderation | Admin | `community.chat` | approve \| remove \| restore \| pin \| unpin |
 | GET | `/api/admin/comment-reports` | Moderation: Comment reports queue | Admin | `community.posts` | Article / clip / gratitude comment reports by status + kind, with comment snapshot, link target and per-status counts |
 | PATCH | `/api/admin/comment-reports/[id]` | Moderation: Comment reports queue | Admin | `community.posts` | resolve \| dismiss, optional removeComment (kind's own moderation path) |
+| GET | `/api/admin/confession-categories` | Confessions: Categories | Admin | `confessions.moderate` | All confession categories with counts |
+| POST | `/api/admin/confession-categories` | Confessions: Categories | Admin | `confessions.moderate` | Create a category |
+| PATCH | `/api/admin/confession-categories/[id]` | Confessions: Categories | Admin | `confessions.moderate` | Edit / hide |
+| DELETE | `/api/admin/confession-categories/[id]` | Confessions: Categories | Admin | `confessions.moderate` | Delete; confessions under it become uncategorised |
+| GET | `/api/admin/confessions` | Confessions: Moderation queue | Admin | `confessions.moderate` | By status (PENDING, REPORTED, APPROVED, REJECTED, REMOVED, ALL), search, category; counts. No authors on anonymous ones |
+| GET | `/api/admin/confessions/[id]` | Confessions: Moderation | Admin | `confessions.moderate` | Confession, comments (incl. removed), reports, history, allowed actions |
+| POST | `/api/admin/confessions/[id]/decision` | Confessions: Moderation | Admin | `confessions.moderate` | approve / reject / remove / restore |
+| POST | `/api/admin/confessions/comments/[commentId]` | Confessions: Moderation | Admin | `confessions.moderate` | Remove / restore a comment |
+| POST | `/api/admin/confessions/reveal` | Confessions: Moderation | Admin | `confessions.moderate` | Who wrote a reported anonymous post; reason required; audited |
+| POST | `/api/admin/confessions/block` | Confessions: Moderation | Admin | `confessions.moderate` | Block / unblock a post's author from the wall |
+| GET | `/api/admin/confessions/reports` | Confessions: Reports | Admin | `confessions.moderate` | The wall's report queue by status |
+| POST | `/api/admin/confessions/reports/[id]` | Confessions: Reports | Admin | `confessions.moderate` | Resolve / dismiss, optionally take down |
+| GET | `/api/admin/confessions/settings` | Confessions: Settings | Admin | `confessions.moderate` | `{ requireApproval }` |
+| PUT | `/api/admin/confessions/settings` | Confessions: Settings | Admin | `confessions.moderate` | Hold every new confession for review, or only ones with banned words |
 | DELETE | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Delete quote/question (JSON body) |
 | GET | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Latest 60 quotes and 60 questions |
 | POST | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Create quote/question for a date |
@@ -645,7 +661,8 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/mediamtx/auth` | Live: MediaMTX auth hook | MediaMTX | none — always 401 | Always 401 empty body (anti-probing) |
 | POST | `/api/mediamtx/auth` | Live: MediaMTX auth hook | MediaMTX | MediaMTX server (IP allowlist) — not for apps | Allow/deny publish (grant token) and read (stream LIVE); empty 200/401 |
 | GET | `/api/public/campaign-categories` | Campaigns: Categories | Public | anyone | Active campaign categories with liveCount (optional countryId) |
-| GET | `/api/public/categories` | Shared: Gratitude categories | Public | anyone | Active categories for kind=gratitude (only allowed kind); cached 60s |
+| GET | `/api/public/categories` | Shared: Confession and gratitude categories | Public | anyone | Active categories for kind=confession or kind=gratitude; cached 60s |
+| GET | `/api/public/confession-categories` | Confessions: Categories | Public | anyone | Active confession categories with the number of live confessions |
 | GET | `/api/public/donations/config` | Donations: Config | Public | - | Donations enabled flag, min/max cents, currency |
 | GET | `/api/public/event-categories` | Events: Categories | Public | anyone | Active event categories with upcomingCount (optional countryId) |
 | GET | `/api/public/geo/countries` | Geography: Country list | Public | - | Active countries for pickers (cached 60s) |
@@ -696,6 +713,18 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/user/daily-reflection` | Journal: Daily reflection | Member | Verified member | Upsert answer to today's question (1-2,000 chars) |
 | GET | `/api/user/donations` | Donations: History | Member | verified member | Given + received donations and balance |
 | POST | `/api/user/donations/checkout` | Donations: Start checkout | Optional | anyone (a signed-in member must be verified) | Create PENDING donation + Stripe Checkout session; returns hosted URL |
+| GET | `/api/user/confessions` | Confessions: Wall | Member | verified member | Cursor-paged wall (live + own), ?category, ?q, ?sort=new/top/discussed, ?mine=1; `wall.canPost`, `wall.requireApproval` |
+| POST | `/api/user/confessions` | Confessions: Post | Member | verified member, not blocked from the wall | Live at once, or held PENDING (banned word / approval on); anonymous by default |
+| GET | `/api/user/confessions/[id]` | Confessions: Detail | Member | verified member | One confession (live, or own) |
+| PATCH | `/api/user/confessions/[id]` | Confessions: Edit | Member | author | Text / category while waiting or live; re-checked |
+| DELETE | `/api/user/confessions/[id]` | Confessions: Delete | Member | author | Delete own confession and its media |
+| POST | `/api/user/confessions/[id]/react` | Confessions: React | Member | verified member | Add / change / remove a reaction on a live confession |
+| GET | `/api/user/confessions/[id]/comments` | Confessions: Comments | Member | verified member | Thread, one-level replies, removed ones hidden |
+| POST | `/api/user/confessions/[id]/comments` | Confessions: Comments | Member | verified member, not blocked from the wall | Comment or reply, optionally anonymous; notifies the author |
+| POST | `/api/user/confessions/[id]/report` | Confessions: Report | Member | verified member, not own | Report to the Confession Moderators |
+| DELETE | `/api/user/confessions/comments/[commentId]` | Confessions: Comments | Member | comment author | Delete own comment; replies go too |
+| POST | `/api/user/confessions/comments/[commentId]/react` | Confessions: Comments | Member | verified member | Reaction on a comment |
+| POST | `/api/user/confessions/comments/[commentId]/report` | Confessions: Report | Member | verified member, not own | Report a comment |
 | GET | `/api/user/events` | Events: Browse calendar | Optional | anyone (signed-in must be verified) | Approved upcoming (or past=1) events, paged, filter by countryId, category slug, q |
 | POST | `/api/user/events` | Events: Submit an event | Member | verified member | Submit event; lands PENDING; admins notified |
 | POST | `/api/user/events/[id]/rsvp` | Events: RSVP | Member | member | Toggle RSVP on an APPROVED event; capacity enforced |
@@ -1294,7 +1323,7 @@ flowchart TD
 | 1 | Platform | **Digest has no scheduler** | Daily digest emails go out only if an operator adds an hourly cron for prisma/send-digests.ts. Nothing in the repo schedules it. | Add a cron/systemd timer to the deploy files (or an authenticated internal cron endpoint) and document it. |
 | 2 | Platform | **Live stream sweeper never runs** | sweepStreams() in src/lib/live-streams.ts ends over-limit and abandoned streams, but nothing calls it. LiveStream.recordingDeletedAt is never written. | Call sweepStreams from a periodic job; set recordingDeletedAt when MediaMTX retention removes a recording. |
 | 3 | Platform | **No push notifications** | UserNotification rows are only readable by polling GET /api/user/notifications. There is no device-token model and no push sending. | Add a DeviceToken model, a register endpoint, and an FCM/APNs fan-out inside createUserNotification. |
-| 4 | Platform | **Unused notification enum values** | UserNotifType.DIRECT_MESSAGE is never created (new DMs raise no notification). AdminNotifType USER_EMAIL_VERIFIED, USER_BANNED, USER_DELETED, POST_REMOVED and CONFESSION_PENDING are never created, so new confessions and gratitude posts do not alert admins. | Emit them from dm.ts, verification, users-admin and confession/gratitude create. |
+| 4 | Platform | **Unused notification enum values** | UserNotifType.DIRECT_MESSAGE is never created (new DMs raise no notification). AdminNotifType USER_EMAIL_VERIFIED, USER_BANNED, USER_DELETED and POST_REMOVED are never created, so new gratitude posts do not alert admins. (CONFESSION_PENDING is created since the Confession Wall rebuild.) | Emit them from dm.ts, verification, users-admin and confession/gratitude create. |
 | 5 | Platform | **Gratitude uses the SYSTEM type** | Gratitude moderation results and gratitude replies are sent as type SYSTEM, so a client cannot tell them apart from real system messages. | Add GRATITUDE_APPROVED/REJECTED/REPLY values. |
 | 6 | Platform | **No API for the UI translation catalogue** | UI strings and the list of enabled locales are only injected into the web root layout. There is no public endpoint a mobile app can call to get them. | Add GET /api/public/i18n/locales and GET /api/public/i18n/messages?locale=xx. |
 | 7 | Platform | **Admin reset-password email uses a placeholder link** | POST /api/admin/users/[id]/reset-password sends a resetLink of <appUrl>reset/admin-triggered, which is not a real token. | Reuse sendPasswordResetEmail() so the email carries a real token. |

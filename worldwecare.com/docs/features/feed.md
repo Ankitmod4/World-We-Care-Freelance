@@ -4,7 +4,7 @@ This module covers the member-generated content surfaces of WorldWeCare:
 
 - **Community feed**: posts with text, up to 6 images or a converted video, an anonymous flag and a country. Members can react (6 reaction types), save, report, comment, and delete their own posts and comments. Posts publish straight away (status `PUBLISHED`).
 - **Gratitude wall**: short entries (up to 1000 chars) with one photo **or** one video, an optional category (required when any active category exists) and an anonymous flag. Every entry waits for admin approval (`PENDING` → `APPROVED`/`REJECTED`). Members can react, add comments with one level of replies, and react to comments.
-- **Confessions**: **removed from the product.** The DB tables are still there, but there is no API and the page folders under `src/app/confessions/**` are empty.
+- **Confessions**: rebuilt in December 2026 as its own module. See [confessions.md](confessions.md).
 - **Uploads**: image upload (resized to WebP plus a thumbnail) and video upload (streamed, converted to H.264 MP4 by ffmpeg, with status you poll).
 - **Utilities**: Open Graph link preview, and machine translation of stored content by id.
 
@@ -34,7 +34,7 @@ Common rules (see the shared brief): auth is cookie-based (`wwc-user-session`). 
 20. [Gratitude → Report a comment](#gratitude--report-a-comment)
 21. [Gratitude → Categories & category tiles](#gratitude--categories--category-tiles)
 22. [Gratitude → Entry detail (single entry)](#gratitude--entry-detail-single-entry)
-23. [Confessions → Confession wall (removed)](#confessions--confession-wall-removed)
+23. [Confessions → Confession wall](#confessions--confession-wall)
 24. [Uploads → Image upload](#uploads--image-upload)
 25. [Uploads → Video upload + limits](#uploads--video-upload--limits)
 26. [Uploads → Video status polling & discard](#uploads--video-status-polling--discard)
@@ -777,32 +777,9 @@ Related endpoint documented in another module but used here: `GET /api/public/ca
 - **Edge cases / notes for the mobile app:** Notifications for gratitude link to `/gratitude`, not to the entry.
 - **Status:** ✅ Complete (API added for the app)
 
-## Confessions → Confession wall (removed)
-- **Description:** An anonymous-first wall where every confession was held for admin approval. **The feature has been removed from the product.** The directories `src/app/confessions/`, `src/app/confessions/[id]/` and `src/app/confessions/category/[slug]/` exist but contain **no files**. There is no API route, no lib module (`confessions.ts` does not exist) and no admin screen. Only the database tables are left, and the media sweeper still reads them so the files they reference are not deleted (`src/lib/media.ts` ~line 297: "The confession wall and the page-banner system have been removed from the product… DELETE THESE TWO QUERIES IN THE SAME COMMIT that drops `Confession`"). `src/lib/post-categories.ts` also says: "The confession wall is gone."
-- **Who can use it:** Nobody (no web page and no API).
-- **Source files:** `prisma/schema.prisma` (models `ConfessionCategory`, `Confession`, `ConfessionSupport`, `ConfessionComment`, `ConfessionCommentReaction`, enum `ConfessionStatus`), `src/lib/media.ts` (sweeper references only), empty `src/app/confessions/**` directories. Leftover comments mentioning it: `src/components/site/entry-card.tsx`, `src/components/admin/category-manager.tsx`.
-- **User flow (as the schema describes it, not currently reachable):**
-  1. A member writes a confession. It is anonymous by default (`isAnonymous` default `true`), with an optional photo **or** video and an optional category.
-  2. It is saved with status `PENDING`. An admin approves or rejects it (`rejectionReason`, `reviewedAt`, `reviewedBy`).
-  3. On the wall, the author is shown only if `isAnonymous` is false (`authorId` is always stored for accountability).
-  4. Members react ("support") once each, with any of the 6 reaction types. `supportCount` counts people.
-  5. Comments are posted straight away (banned words masked), can be anonymous, and have one level of replies. Comments can have reactions.
-- **Suggested mobile screen(s):** None until a backend exists. If it is restored: `ConfessionWall`, `ComposeConfession`, `ConfessionDetail`, mirroring the Gratitude screens.
-- **API(s):** None.
-- **Data model (for reference):**
-
-  | Model | Fields |
-  |---|---|
-  | ConfessionCategory | `id`, `name` (≤60), `slug` (unique), `description?`, `emoji?` (≤8), `sortOrder` (0), `isActive` (true), `createdAt`, `updatedAt` |
-  | Confession | `id`, `authorId`, `authorNameSnapshot`, `authorAvatarSnapshot?`, `body` (text), `imageUrl?`, `isAnonymous` (default **true**), `video` (JSON `{assetId,url,posterUrl,width,height,durationSec}`; photo OR video), `categoryId?` (SetNull), `status` (`PENDING`/`APPROVED`/`REJECTED`, default PENDING), `rejectionReason?`, `reviewedAt?`, `reviewedBy?`, `supportCount` (0), `commentCount` (0), `createdAt` |
-  | ConfessionSupport | `id`, `confessionId`, `userId`, `type` (Reaction, default LIKE), `createdAt`; unique (`confessionId`,`userId`) |
-  | ConfessionComment | `id`, `confessionId`, `authorId`, `authorNameSnapshot`, `authorAvatarSnapshot?`, `body`, `isAnonymous` (false), `likeCount` (0), `parentId?` (one level deep; replies to replies are moved to the top-level comment), `createdAt` |
-  | ConfessionCommentReaction | `commentId`, `userId`, `type` (Reaction, default LIKE), `createdAt`; primary key (`commentId`,`userId`) |
-
-- **Form fields:** None currently.
-- **Business rules:** See the model notes above. These come from the schema only; no code enforces them any more.
-- **Edge cases / notes for the mobile app:** Do **not** build a Confessions screen. Ask the product owner whether it is coming back (see Questions).
-- **Status:** ⚠️ Web-only (no API) — and the web pages are removed too; only the DB tables remain
+## Confessions → Confession wall
+- **Description:** Rebuilt as its own module. Everything about it (rules, anonymity, moderation, API, screens) is in [confessions.md](confessions.md).
+- **Status:** ✅ Complete (website, app and admin)
 
 ## Uploads → Image upload
 - **Description:** Upload one image (multipart). Raster images are resized and re-encoded to WebP with a thumbnail, and GPS and other metadata are removed. Returns the public URL to use in posts (`images[].url`) or gratitude (`imageUrl`).

@@ -54,6 +54,8 @@ export function notificationMeta(type: Account.AccountNotificationType): Notific
       return { icon: "payments", color: statusColors.success };
     case "VERIFICATION_UPDATE":
       return { icon: "verified-user", color: areas.profile.color };
+    case "CONFESSION_UPDATE":
+      return { icon: "format-quote", color: areas.journal.color };
     case "SYSTEM":
     // A type newer than this version of the app.
     default:

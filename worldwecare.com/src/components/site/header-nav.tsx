@@ -63,6 +63,8 @@ function navText(t: TFunction): Record<string, string> {
     "nav.chatrooms.blurb": t("nav.chatrooms.blurb", "Talk to people who understand"),
     "nav.gratitude": t("nav.gratitude", "Gratitude wall"),
     "nav.gratitude.blurb": t("nav.gratitude.blurb", "What people are thankful for"),
+    "confess.nav": t("confess.nav", "Confessions"),
+    "confess.nav.blurb": t("confess.nav.blurb", "Say it without your name"),
     "nav.townHeroes": t("nav.townHeroes", "Town Heroes"),
     "nav.townHeroes.blurb": t("nav.townHeroes.blurb", "People who quietly help"),
     "nav.members": t("nav.members", "Members"),
@@ -107,6 +109,7 @@ export const NAV_GROUPS: NavGroup[] = [
     children: [
       { href: "/chatrooms", key: "nav.chatrooms", icon: "chat" },
       { href: "/gratitude", key: "nav.gratitude", icon: "heart" },
+      { href: "/confessions", key: "confess.nav", icon: "confess" },
       { href: "/town-heroes", key: "nav.townHeroes", icon: "star" },
       { href: "/members", key: "nav.members", icon: "user" },
     ],

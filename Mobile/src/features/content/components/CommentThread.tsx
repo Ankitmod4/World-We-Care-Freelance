@@ -49,6 +49,8 @@ export interface CommentThreadProps {
    * comments that aren't yours get a "Report" action opening the ReportSheet.
    */
   onReport?: (commentId: string, b: F.FeedReportRequest) => Promise<F.FeedReportResponse>;
+  /** false hides the composer and the Reply buttons (e.g. a member barred from the Confession Wall). Default true. */
+  canComment?: boolean;
 }
 
 /** Comment text (**bold**, *italic*, ~~strike~~) with an optional Translate / Show original toggle. */
@@ -240,6 +242,7 @@ export function CommentThread(props: CommentThreadProps) {
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const onReport = props.onReport ? setReporting : undefined;
+  const canComment = props.canComment !== false;
   const max = props.max ?? 4000;
   const all = props.comments ?? [];
   const roots = all.filter((c) => !c.parentId || !all.some((x) => x.id === c.parentId));
@@ -259,11 +262,11 @@ export function CommentThread(props: CommentThreadProps) {
       ) : (
         roots.map((c) => (
           <View key={c.id} style={{ gap: spacing.md }}>
-            <CommentRow c={c} reply={false} props={props} onReply={() => setReplyTo(replyTo === c.id ? null : c.id)} onReport={onReport} />
+            <CommentRow c={c} reply={false} props={props} onReply={canComment ? () => setReplyTo(replyTo === c.id ? null : c.id) : undefined} onReport={onReport} />
             {repliesOf(c.id).map((r) => (
               <CommentRow key={r.id} c={r} reply props={props} onReport={onReport} />
             ))}
-            {replyTo === c.id ? (
+            {canComment && replyTo === c.id ? (
               <View style={{ marginLeft: spacing.xl }}>
                 <Composer
                   onPost={props.onPost}
@@ -279,7 +282,7 @@ export function CommentThread(props: CommentThreadProps) {
           </View>
         ))
       )}
-      <Composer onPost={props.onPost} color={gold} max={max} parentId={null} />
+      {canComment ? <Composer onPost={props.onPost} color={gold} max={max} parentId={null} /> : null}
       {props.onReport ? (
         <ReportSheet
           visible={reporting !== null}

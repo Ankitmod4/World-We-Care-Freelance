@@ -2455,6 +2455,846 @@
     "context": "mobile:src/app/admin/comment-reports.tsx"
   },
   {
+    "key": "mobile.admin.confess.aModerator",
+    "english": "A moderator",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.allCategories",
+    "english": "All categories",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.anonymous",
+    "english": "Anonymous",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.approve",
+    "english": "Approve",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.authorTitle",
+    "english": "The author",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.block",
+    "english": "Block",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.blockButton",
+    "english": "Block from the wall",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.blockMessage",
+    "english": "They won't be able to post or comment on the Confession Wall. They're told, with this reason. You won't see who they are.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.blockTitle",
+    "english": "Block the author from the wall?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.blockedPill",
+    "english": "Blocked from the wall",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.blockedToast",
+    "english": "Blocked from the Confession Wall",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categories",
+    "english": "Categories",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categoriesCount",
+    "english": "{count} confessions",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categoriesEmpty",
+    "english": "Create one so members can file their confessions.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categoriesInUse",
+    "english": "{count} confessions use it. They are kept but lose this category.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categoriesTile",
+    "english": "Confession categories",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categoriesTileHint",
+    "english": "Confession Wall topics",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categoriesTitle",
+    "english": "Confession categories",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.categoryFilter",
+    "english": "Category",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.closedBy",
+    "english": "Closed by {name} {ago}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.commentCount.one",
+    "english": "{count} comment",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentCount.other",
+    "english": "{count} comments",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentReasonTooShort",
+    "english": "Write at least {min} characters.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentRemove",
+    "english": "Remove",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentRemoveMessage",
+    "english": "Its replies stay. Its open reports are closed too.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentRemoveTitle",
+    "english": "Remove this comment?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentRemoved",
+    "english": "Removed",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentRemovedReason",
+    "english": "Removed {when}: {reason}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentRestoreMessage",
+    "english": "A note for the history (optional).",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentRestoreTitle",
+    "english": "Put this comment back?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentSaved",
+    "english": "Comment updated",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.commentsTitle",
+    "english": "Comments ({count})",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.countDismissed.one",
+    "english": "{count} dismissed report",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.countDismissed.other",
+    "english": "{count} dismissed reports",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.countOpen.one",
+    "english": "{count} open report",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.countOpen.other",
+    "english": "{count} open reports",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.countResolved.one",
+    "english": "{count} resolved report",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.countResolved.other",
+    "english": "{count} resolved reports",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.decided",
+    "english": "Saved. It's now: {status}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.deletedAccount",
+    "english": "Deleted account",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.detailTitle",
+    "english": "Confession",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.dismissedToast",
+    "english": "Report dismissed",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.edited",
+    "english": "edited",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.editedOn",
+    "english": "edited {when}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.emptyMessage",
+    "english": "Confessions held for review, and ones members have reported, show up here.",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.emptyPending",
+    "english": "Nothing waiting for review",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.emptyReported",
+    "english": "No reported confessions",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.emptyTitle",
+    "english": "No confessions here",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.engagement",
+    "english": "{support} support · {comments} comments",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.filterAll",
+    "english": "All",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.filterDismissed",
+    "english": "Dismissed",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.filterOpen",
+    "english": "Open",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.filterResolved",
+    "english": "Resolved",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.filterWithCount",
+    "english": "{label} · {count}",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.hasPhoto",
+    "english": "Photo",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.hasVideo",
+    "english": "Video",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.heldReview",
+    "english": "Held: every confession is reviewed",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.heldWords",
+    "english": "Held: banned words",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.heldWordsHint",
+    "english": "It contains a word on the banned list, so it waits for a moderator.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.historyApproved",
+    "english": "Approved",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyBlocked",
+    "english": "Author blocked from the wall",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyCommentRemoved",
+    "english": "Comment removed",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyCommentRestored",
+    "english": "Comment restored",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyRejected",
+    "english": "Not published",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyReportDismissed",
+    "english": "Report dismissed",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyReportResolved",
+    "english": "Report resolved",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyRestored",
+    "english": "Restored",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyRevealed",
+    "english": "Author looked up",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.historyTitle",
+    "english": "History",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.historyUnblocked",
+    "english": "Author allowed back on the wall",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.holdLabel",
+    "english": "Hold every new confession for review",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.holdOff",
+    "english": "Off: new confessions go live straight away. Ones with a banned word still wait here.",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.holdOffToast",
+    "english": "New confessions now go live straight away",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.holdOn",
+    "english": "On: nothing new appears on the wall until a moderator approves it.",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.holdOnToast",
+    "english": "New confessions now wait for a moderator",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.joined",
+    "english": "Joined {date}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.likeCount.one",
+    "english": "{count} like",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.likeCount.other",
+    "english": "{count} likes",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.noComments",
+    "english": "No comments.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.noHistory",
+    "english": "No moderator has acted on it yet.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.noMatch",
+    "english": "Nothing for “{query}”",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.noReports",
+    "english": "Nobody has reported it or its comments.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.onComment",
+    "english": "on a comment",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.openConfession",
+    "english": "Open confession",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.openMember",
+    "english": "Member page",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.openMemberHint",
+    "english": "Opens the member's account",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.openReports.one",
+    "english": "{count} open report",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.openReports.other",
+    "english": "{count} open reports",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.photoA11y",
+    "english": "Photo attached to the confession",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.postedOn",
+    "english": "Posted {date}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.queueHeld",
+    "english": "Confessions",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.queueReports",
+    "english": "Confession reports",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reasonLabel",
+    "english": "Reason the author was given",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reasonTooShort",
+    "english": "Write at least {min} characters. The author reads this.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reject",
+    "english": "Don't publish",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.rejectMessage",
+    "english": "The author is told. Add a reason they'll read (optional).",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.rejectTitle",
+    "english": "Don't publish this confession?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.remove",
+    "english": "Take down",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.removeMessage",
+    "english": "The author is told, with this reason. Its open reports are closed too.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.removeTitle",
+    "english": "Take this confession down?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportDismiss",
+    "english": "Dismiss",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportDismissTitle",
+    "english": "Dismiss this report?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportNoteMessage",
+    "english": "Note for the team (optional).",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportResolve",
+    "english": "Resolve",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportResolveA11y",
+    "english": "Resolve and leave it up",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportResolveTitle",
+    "english": "Resolve and leave it up?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportTakeDown",
+    "english": "Resolve & take down",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportTakeDownCommentTitle",
+    "english": "Remove the comment and resolve?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportTakeDownMessage",
+    "english": "This note becomes the reason for taking it down (optional). Every other open report on it closes too.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportTakeDownTitle",
+    "english": "Take it down and resolve?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportedBy",
+    "english": "{ago} · by {name}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportedByMember",
+    "english": "{ago} · by a member",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reportedComment",
+    "english": "The comment when it was reported:",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportedWords",
+    "english": "The words when it was reported:",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reporterNote",
+    "english": "Reporter: “{note}”",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.reports",
+    "english": "Reports",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportsEmptyMessage",
+    "english": "When members report a confession or a comment on the wall, it shows up here.",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportsEmptyOpen",
+    "english": "No open reports",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportsEmptyOther",
+    "english": "Nothing here",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportsSubtitle",
+    "english": "Reported confessions and comments",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportsTitle",
+    "english": "Reports ({count})",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportsTitlePage",
+    "english": "Confession reports",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reportsWithCount",
+    "english": "Reports · {count}",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.resolution",
+    "english": "{name}: {resolution}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.resolvedToast",
+    "english": "Report resolved",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.restore",
+    "english": "Restore",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.restoreMessage",
+    "english": "The author is told it's back. A note for the history (optional).",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.restoreTitle",
+    "english": "Put it back on the wall?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reveal",
+    "english": "Reveal author",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealConfirm",
+    "english": "Reveal",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealExplain",
+    "english": "Posted anonymously. Because it has been reported, you can look up who wrote it. That is logged with your reason and every moderator sees it.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealLocked",
+    "english": "Posted anonymously. The author can only be looked up once it has been reported.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealPlaceholder",
+    "english": "Why you need to know",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealTitle",
+    "english": "Look up who wrote this?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealTooShort",
+    "english": "Write at least {min} characters about why you need to know.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealWarning",
+    "english": "This is logged. Your name, the time and your reason go into this confession's history, where every moderator sees them. Only do this for serious misuse, such as threats or a risk to someone's safety.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealWriter",
+    "english": "Reveal writer",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.revealedNote",
+    "english": "Your look-up is in this confession's history. Don't share who wrote it.",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.reviewedOn",
+    "english": "reviewed {when}",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.searchLabel",
+    "english": "Search confessions",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.searchPlaceholder",
+    "english": "Search the words",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.selfHarmWarning",
+    "english": "Possible self-harm — check on this first",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.settingsError",
+    "english": "Couldn't load this setting. Pull to refresh.",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.snapshot",
+    "english": "The words when it was reported:",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.snapshotAnonymous",
+    "english": "Posted anonymously. The words when it was reported:",
+    "context": "mobile:src/app/admin/confessions/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.stateDeleted",
+    "english": "Deleted",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.stateLive",
+    "english": "Still up",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.stateTakenDown",
+    "english": "Off the wall",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.stateWaiting",
+    "english": "Waiting for review",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.statusApproved",
+    "english": "Live",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.statusPending",
+    "english": "Waiting",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.statusRejected",
+    "english": "Not published",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.statusRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.statusReported",
+    "english": "Reported",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.subtitle",
+    "english": "The Confession Wall",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.subtitleCounts",
+    "english": "{waiting} waiting · {reported} reported",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.takenDownToast",
+    "english": "Taken down, and the report is resolved",
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.confess.targetComment",
+    "english": "Comment",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.targetConfession",
+    "english": "Confession",
+    "context": "mobile:src/features/admin/utils/confession-labels.ts"
+  },
+  {
+    "key": "mobile.admin.confess.tile",
+    "english": "Confessions",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.tileHint",
+    "english": "The Confession Wall: review & reports",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.title",
+    "english": "Confessions",
+    "context": "mobile:src/app/admin/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.admin.confess.unblock",
+    "english": "Allow back",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.unblockMessage",
+    "english": "They can post and comment again. A note for the history (optional).",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.unblockTitle",
+    "english": "Let the author back on the wall?",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.unblockedToast",
+    "english": "Allowed back on the Confession Wall",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.confess.videoTitle",
+    "english": "Video attached to the confession",
+    "context": "mobile:src/app/admin/confessions/[id].tsx"
+  },
+  {
     "key": "mobile.admin.copied",
     "english": "Copied.",
     "context": "mobile:src/features/admin/components/OneTimeSecret.tsx"
@@ -10312,17 +11152,17 @@
   {
     "key": "mobile.admin.userState.active",
     "english": "Active",
-    "context": "mobile:src/app/admin/verifications/[id].tsx (+1)"
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+2)"
   },
   {
     "key": "mobile.admin.userState.banned",
     "english": "Banned",
-    "context": "mobile:src/app/admin/verifications/[id].tsx (+1)"
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+2)"
   },
   {
     "key": "mobile.admin.userState.deactivated",
     "english": "Deactivated",
-    "context": "mobile:src/app/admin/verifications/[id].tsx (+1)"
+    "context": "mobile:src/app/admin/confessions/[id].tsx (+2)"
   },
   {
     "key": "mobile.admin.userState.unverified",
@@ -12972,7 +13812,7 @@
   {
     "key": "mobile.chat.blockAuthor",
     "english": "Block {name}",
-    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+2)"
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+3)"
   },
   {
     "key": "mobile.chat.blockAuthorHint",
@@ -14108,6 +14948,586 @@
     "key": "mobile.common.ok",
     "english": "OK",
     "context": "mobile:src/lib/utils/confirm.ts (+1)"
+  },
+  {
+    "key": "mobile.confess.addMedia",
+    "english": "Add a photo or video",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.addMediaOptional",
+    "english": "Add a photo or video · optional",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.all",
+    "english": "All",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.anonOff",
+    "english": "Your name and photo are shown, and people can open your profile.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.anonOn",
+    "english": "You're shown as “Anonymous”, with no name or photo. Nobody on the wall can tell it's you.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.anonymous",
+    "english": "Anonymous",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.confess.approvalMessage",
+    "english": "Yours will go on the wall once it has been looked at. Only you can see it until then.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.approvalTitle",
+    "english": "A moderator checks every confession first",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.backToWall",
+    "english": "Back to the wall",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx (+2)"
+  },
+  {
+    "key": "mobile.confess.bodyLabel",
+    "english": "Your confession",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.bodyPlaceholder",
+    "english": "Say the thing you've never said out loud…",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.cantEditMessage",
+    "english": "Only your own confessions can be edited, while they're waiting or on the wall.",
+    "context": "mobile:src/app/(app)/confessions/new.tsx"
+  },
+  {
+    "key": "mobile.confess.cantEditTitle",
+    "english": "This confession can't be changed",
+    "context": "mobile:src/app/(app)/confessions/new.tsx"
+  },
+  {
+    "key": "mobile.confess.categoriesA11y",
+    "english": "Categories",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.categoriesError",
+    "english": "Couldn't load the categories. Go back and try again.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.category",
+    "english": "Category",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.clear",
+    "english": "Clear",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.clearFilters",
+    "english": "Clear filters",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.closeSearch",
+    "english": "Close search",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.closedMessage",
+    "english": "You can still read and react, but posting and commenting are paused for your account. Contact support if you think this is a mistake.",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.closedNoComments",
+    "english": "It isn't on the wall, so it can't get reactions or comments.",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.confess.closedTitle",
+    "english": "You can't post on the wall right now",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.comments",
+    "english": "Comments",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.commentsAfterCheck",
+    "english": "Comments open once it's on the wall",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.confess.commentsClosed",
+    "english": "Comments are closed",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.confess.confessionLabel",
+    "english": "Confession",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.delete",
+    "english": "Delete",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.deleteConfirmMessage",
+    "english": "This permanently deletes it, along with its reactions and comments.",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.deleteConfirmTitle",
+    "english": "Delete this confession?",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.deleted",
+    "english": "Confession deleted.",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.deleting",
+    "english": "Deleting…",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.detailTitle",
+    "english": "Confession",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.confess.discard",
+    "english": "Discard",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.discardEditTitle",
+    "english": "Discard your changes?",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.discardMessage",
+    "english": "What you've written will be lost.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.discardTitle",
+    "english": "Discard your confession?",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.edit",
+    "english": "Edit",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.editAnonNote",
+    "english": "It stays anonymous. To change the photo or video, delete it and post again.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.editHint",
+    "english": "If the new text needs a check, it comes off the wall until a moderator has looked.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.editNamedNote",
+    "english": "It stays under your name. To change the photo or video, delete it and post again.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.editQuestion",
+    "english": "Change what you said",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.editTitle",
+    "english": "Edit confession",
+    "context": "mobile:src/app/(app)/confessions/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.confess.edited",
+    "english": "edited",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.emptyCategory",
+    "english": "Nothing in {name} yet",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.emptyMessage",
+    "english": "Be the first to share something you've been carrying.",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.emptyMineMessage",
+    "english": "When you do, you'll find it here, whatever its status.",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.emptyMineTitle",
+    "english": "You haven't posted a confession yet",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.emptyTitle",
+    "english": "The wall is quiet",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.formatHint",
+    "english": "**bold** and *italic* work",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.kindHint",
+    "english": "Be honest, be kind. Reports go to our moderators.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.loadMoreRetry",
+    "english": "Couldn't load more · Try again",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.loading",
+    "english": "Loading…",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.loadingCategories",
+    "english": "Loading categories…",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.mediaA11y",
+    "english": "Attach a photo or a video",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.mediaPhoto",
+    "english": "Photo",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.mediaVideo",
+    "english": "Video",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.menuTitle",
+    "english": "Confession",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.mine",
+    "english": "Mine",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.missingMessage",
+    "english": "It may have been deleted or taken down.",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.confess.missingTitle",
+    "english": "This confession isn't here",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.confess.moreOptions",
+    "english": "More options for this confession",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.needBody",
+    "english": "Write your confession first.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.needCategory",
+    "english": "Choose a category before posting.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.newTitle",
+    "english": "New confession",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.noChanges",
+    "english": "Nothing has changed yet.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.noResults",
+    "english": "Nothing here yet",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.noResultsFor",
+    "english": "Nothing for “{q}”",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.noResultsHint",
+    "english": "Try another category or search.",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.openA11y",
+    "english": "Open this confession",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.openProfile",
+    "english": "Open {name}'s profile",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.optional",
+    "english": "Optional",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.pendingNoComments",
+    "english": "Reactions and comments open after a moderator has had a look.",
+    "context": "mobile:src/app/(app)/confessions/[id].tsx"
+  },
+  {
+    "key": "mobile.confess.pendingReview",
+    "english": "A moderator checks every confession before it goes on the wall. Only you can see it until then.",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.pendingTitle",
+    "english": "Waiting for a quick check",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.pendingWords",
+    "english": "It has a word from our filter list, so a moderator will look at it before it goes on the wall. Only you can see it until then. You can edit it meanwhile.",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.photo",
+    "english": "Photo",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.photoA11y",
+    "english": "Photo with the confession",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.photoHint",
+    "english": "JPEG, PNG, WebP or GIF up to 8 MB.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.pickCategory",
+    "english": "Pick a category",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.post",
+    "english": "Post confession",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.postWithName",
+    "english": "Post with my name",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.postedAnonymously",
+    "english": "Posted anonymously",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.posting",
+    "english": "Posting…",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.privacyRule",
+    "english": "Don't name private people or share anyone's personal details. Naming public institutions is fine.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.question",
+    "english": "What's on your mind?",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.readMore",
+    "english": "Read more",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.reasonLabel",
+    "english": "Reason:",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.rejectedMessage",
+    "english": "It didn't go on the wall. Only you can see it.",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.rejectedTitle",
+    "english": "Not approved",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.removedMessage",
+    "english": "It's no longer on the wall. Only you can see it.",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.removedTitle",
+    "english": "Taken down by a moderator",
+    "context": "mobile:src/features/confessions/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.confess.report",
+    "english": "Report this confession",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.results",
+    "english": "Results",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.resultsFor",
+    "english": "Results for “{q}”",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.save",
+    "english": "Save changes",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.saving",
+    "english": "Saving…",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.searchLabel",
+    "english": "Search confessions",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.searchPlaceholder",
+    "english": "Search what people said",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.showingMine",
+    "english": "Only yours, at every status",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.sortA11y",
+    "english": "Sort and filter",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.sortDiscussed",
+    "english": "Most discussed",
+    "context": "mobile:src/features/confessions/labels.ts"
+  },
+  {
+    "key": "mobile.confess.sortNew",
+    "english": "New",
+    "context": "mobile:src/features/confessions/labels.ts"
+  },
+  {
+    "key": "mobile.confess.sortTop",
+    "english": "Top",
+    "context": "mobile:src/features/confessions/labels.ts"
+  },
+  {
+    "key": "mobile.confess.statusPending",
+    "english": "Waiting for a check",
+    "context": "mobile:src/features/confessions/labels.ts"
+  },
+  {
+    "key": "mobile.confess.statusRejected",
+    "english": "Not approved",
+    "context": "mobile:src/features/confessions/labels.ts"
+  },
+  {
+    "key": "mobile.confess.statusRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/confessions/labels.ts"
+  },
+  {
+    "key": "mobile.confess.subtitle",
+    "english": "Say what you can't say anywhere else. Anonymous unless you choose otherwise.",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.swap",
+    "english": "Swap",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.swapMessage",
+    "english": "A confession can have one photo or one video, not both. The current one will be removed.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.swapPhotoTitle",
+    "english": "Swap the photo for a video?",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.swapVideoTitle",
+    "english": "Swap the video for a photo?",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.title",
+    "english": "Confession wall",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.tooLong",
+    "english": "Keep it under {max} characters.",
+    "context": "mobile:src/features/confessions/components/ConfessionComposer.tsx"
+  },
+  {
+    "key": "mobile.confess.videoA11y",
+    "english": "Video with the confession",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
+  },
+  {
+    "key": "mobile.confess.write",
+    "english": "Write",
+    "context": "mobile:src/app/(app)/confessions/index.tsx"
+  },
+  {
+    "key": "mobile.confess.you",
+    "english": "you",
+    "context": "mobile:src/features/confessions/components/ConfessionCard.tsx"
   },
   {
     "key": "mobile.connect.helpOffline",
@@ -15527,7 +16947,7 @@
   {
     "key": "mobile.feed.blockHint",
     "english": "You won't see each other's posts",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx (+2)"
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx (+3)"
   },
   {
     "key": "mobile.feed.caughtUp",
@@ -19198,6 +20618,16 @@
     "key": "mobile.menu.close",
     "english": "Close menu",
     "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.confessions",
+    "english": "Confessions",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.confessionsHint",
+    "english": "Say it anonymously",
+    "context": "mobile:src/features/menu/destinations.ts"
   },
   {
     "key": "mobile.menu.countries",
@@ -23772,7 +25202,7 @@
   {
     "key": "mobile.post.videoProcessing",
     "english": "Your video is still processing — wait for it to finish.",
-    "context": "mobile:src/app/(app)/gratitude/new.tsx (+1)"
+    "context": "mobile:src/app/(app)/gratitude/new.tsx (+2)"
   },
   {
     "key": "mobile.post.videoProgress",

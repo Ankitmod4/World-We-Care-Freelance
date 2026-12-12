@@ -68,6 +68,10 @@ export function ThreadedComments({
   viewer,
   signInHref = "/login",
   onCountChange,
+  reactPath = "like",
+  anonLabel,
+  canWrite = true,
+  cannotWriteNote,
 }: {
   /**
    * Which table these comments live in, so they can be translated.
@@ -77,12 +81,26 @@ export function ThreadedComments({
    * looks the text up itself rather than trusting the browser to send
    * it, so it has to be told which one — there is no id here that
    * says.
+   *
+   * Optional: with none, the comments are shown as written. Confession
+   * comments have no content kind for the translator yet.
    */
-  contentKind: ContentKind;
+  contentKind?: ContentKind;
   /** GET to read the thread, POST to add to it. */
   listUrl: string;
-  /** One comment's own URL — DELETE it, or POST to `${url}/like`. */
+  /** One comment's own URL — DELETE it, or POST to `${url}/${reactPath}`. */
   commentUrlFor: (commentId: string) => string;
+  /** The reaction endpoint under a comment's URL: "like" (default) or "react". */
+  reactPath?: string;
+  /** The composer's anonymity checkbox. Defaults to "Post anonymously". */
+  anonLabel?: string;
+  /**
+   * False when the viewer may read and react but not write — a member
+   * a moderator has kept off the confession wall. The composer and the
+   * Reply buttons go, and `cannotWriteNote` takes the composer's place.
+   */
+  canWrite?: boolean;
+  cannotWriteNote?: string;
   /**
    * Changes when the subject changes. Everything resets on it, or a
    * half-typed reply follows the reader to the next clip.
@@ -239,7 +257,7 @@ export function ThreadedComments({
           : x,
       ),
     );
-    const res = await fetch(`${commentUrlFor(c.id)}/like`, {
+    const res = await fetch(`${commentUrlFor(c.id)}/${reactPath}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type }),
@@ -279,7 +297,13 @@ export function ThreadedComments({
             : t("comments.nComments", "{n} comments", { n: total })}
       </h3>
 
-      {viewer ? (
+      {viewer && !canWrite ? (
+        cannotWriteNote ? (
+          <p className="mt-3 rounded-[12px] bg-[color:var(--color-surface-muted)] px-3.5 py-2.5 text-[13px] text-[color:var(--color-text-muted)]">
+            {cannotWriteNote}
+          </p>
+        ) : null
+      ) : viewer ? (
         <Composer
           avatarUrl={viewer.avatarUrl}
           name={viewer.displayName}
@@ -287,6 +311,7 @@ export function ThreadedComments({
           onChange={setDraft}
           anon={anon}
           onAnonChange={setAnon}
+          anonLabel={anonLabel}
           busy={busy}
           placeholder={t("comments.saySomething", "Say something kind…")}
           onSubmit={() => void submit(null)}
@@ -323,6 +348,7 @@ export function ThreadedComments({
                 comment={root}
                 url={commentUrlFor(root.id)}
                 canAct={!!viewer}
+                canReply={canWrite}
                 onLike={(t) => void like(root, t)}
                 onDelete={root.isOwn ? () => void remove(root) : undefined}
                 onReply={() => setReplyTo(replyTo === root.id ? null : root.id)}
@@ -342,6 +368,7 @@ export function ThreadedComments({
                       url={commentUrlFor(r.id)}
                       compact
                       canAct={!!viewer}
+                      canReply={canWrite}
                       onLike={(t) => void like(r, t)}
                       onDelete={r.isOwn ? () => void remove(r) : undefined}
                       // A reply to a reply lands on the same thread —
@@ -350,7 +377,7 @@ export function ThreadedComments({
                     />
                   ))}
 
-                  {viewer && replyTo === root.id && (
+                  {viewer && canWrite && replyTo === root.id && (
                     <Composer
                       ref={replyRef}
                       avatarUrl={viewer.avatarUrl}
@@ -359,6 +386,7 @@ export function ThreadedComments({
                       onChange={setReplyDraft}
                       anon={replyAnon}
                       onAnonChange={setReplyAnon}
+                      anonLabel={anonLabel}
                       busy={busy}
                       compact
                       placeholder={`Reply to ${root.authorName}…`}
@@ -386,25 +414,29 @@ function Row({
   comment,
   compact,
   canAct,
+  canReply = true,
   onLike,
   onDelete,
   onReply,
   replying,
   url,
 }: {
-  contentKind: ContentKind;
+  contentKind?: ContentKind;
   url: string;
   comment: ThreadComment;
   compact?: boolean;
   /** False for a signed-out reader: the row reads, it does not write. */
   canAct: boolean;
+  /** False hides Reply only; reacting and reporting stay. */
+  canReply?: boolean;
   onLike: (type: ReactionType) => void;
   onDelete?: () => void;
   onReply: () => void;
   replying?: boolean;
 }) {
   const t = useT();
-  const bodyT = useTranslatedContent(contentKind, comment.id, "body", comment.body);
+  // No kind means no translation: an empty id switches the hook off.
+  const bodyT = useTranslatedContent(contentKind ?? "comment", contentKind ? comment.id : "", "body", comment.body);
   const size = compact ? "h-7 w-7" : "h-8 w-8";
   return (
     <div className="flex gap-2.5">
@@ -449,7 +481,7 @@ function Row({
             className="font-medium text-[color:var(--color-text-subtle)] underline underline-offset-2 hover:text-[color:var(--color-text-muted)]"
           />
 
-          {canAct && (
+          {canAct && canReply && (
             <button
               type="button"
               onClick={onReply}
@@ -489,6 +521,7 @@ const Composer = forwardRef<
     onChange: (v: string) => void;
     anon: boolean;
     onAnonChange: (v: boolean) => void;
+    anonLabel?: string;
     busy: boolean;
     placeholder: string;
     compact?: boolean;
@@ -496,7 +529,7 @@ const Composer = forwardRef<
     onCancel?: () => void;
   }
 >(function Composer(
-  { avatarUrl, name, value, onChange, anon, onAnonChange, busy, placeholder, compact, onSubmit, onCancel },
+  { avatarUrl, name, value, onChange, anon, onAnonChange, anonLabel, busy, placeholder, compact, onSubmit, onCancel },
   ref,
 ) {
   const t = useT();
@@ -521,7 +554,7 @@ const Composer = forwardRef<
               onChange={(e) => onAnonChange(e.target.checked)}
               className="h-[15px] w-[15px] accent-[color:var(--color-brand)]"
             />
-            {t("common.postAnonymously", "Post anonymously")}
+            {anonLabel ?? t("common.postAnonymously", "Post anonymously")}
           </label>
           <div className="ml-auto flex items-center gap-2">
             {over && (

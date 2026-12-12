@@ -76,6 +76,7 @@ label: msg("mobile.admin.home.group.content", "Content"),
 label: msg("mobile.admin.home.group.community", "Community"),
     tiles: [
       { title: msg("mobile.admin.home.tile.gratitude", "Gratitude"), hint: msg("mobile.admin.home.tile.gratitudeHint", "Moderation queue"), emoji: "💛", area: "notifications", href: "/admin/gratitude", needs: "gratitude" },
+      { title: msg("mobile.admin.confess.tile", "Confessions"), hint: msg("mobile.admin.confess.tileHint", "The Confession Wall: review & reports"), emoji: "🤫", area: "journal", href: "/admin/confessions", needs: "confessions" },
       { title: msg("mobile.admin.home.tile.townHeroes", "Town heroes"), hint: msg("mobile.admin.home.tile.townHeroesHint", "Nominations"), emoji: "⭐", area: "social", href: "/admin/heroes", needs: "heroes" },
       { title: msg("mobile.admin.home.tile.places", "Places"), hint: msg("mobile.admin.home.tile.placesHint", "Directory & map"), emoji: "📍", area: "places", href: "/admin/places", needs: "places" },
       { title: msg("mobile.admin.home.tile.placeReports", "Place reports"), hint: msg("mobile.admin.home.tile.placeReportsHint", "Members' reports"), emoji: "🚩", area: "danger", href: "/admin/places/reports", needs: "places" },
@@ -87,6 +88,7 @@ label: msg("mobile.admin.home.group.taxonomies", "Taxonomies"),
       { title: msg("mobile.admin.home.tile.articleCategories", "Article categories"), hint: msg("mobile.admin.home.tile.articleCategoriesHint", "Magazine sections"), emoji: "🗂️", area: "journal", href: "/admin/categories/article", needs: "articles" },
       { title: msg("mobile.admin.home.tile.eventCategories", "Event categories"), hint: msg("mobile.admin.home.tile.eventCategoriesHint", "Event types"), emoji: "🏷️", area: "events", href: "/admin/categories/event", needs: "events" },
       { title: msg("mobile.admin.home.tile.gratitudeCategories", "Gratitude categories"), hint: msg("mobile.admin.home.tile.gratitudeCategoriesHint", "Wall tabs"), emoji: "💛", area: "notifications", href: "/admin/categories/gratitude", needs: "gratitude" },
+      { title: msg("mobile.admin.confess.categoriesTile", "Confession categories"), hint: msg("mobile.admin.confess.categoriesTileHint", "Confession Wall topics"), emoji: "🤫", area: "journal", href: "/admin/categories/confession", needs: "confessions" },
       { title: msg("mobile.admin.home.tile.heroCategories", "Hero categories"), hint: msg("mobile.admin.home.tile.heroCategoriesHint", "Kinds of heroes"), emoji: "⭐", area: "social", href: "/admin/categories/hero", needs: "heroes" },
       { title: msg("mobile.admin.home.tile.liveCategories", "Live categories"), hint: msg("mobile.admin.home.tile.liveCategoriesHint", "Stream topics"), emoji: "🎥", area: "live", href: "/admin/categories/live", needs: "live" },
       { title: msg("mobile.admin.home.tile.campaignCategories", "Campaign categories"), hint: msg("mobile.admin.home.tile.campaignCategoriesHint", "Kinds of causes"), emoji: "📣", area: "campaigns", href: "/admin/categories/campaign", needs: "campaigns" },
@@ -219,7 +221,7 @@ export default function AdminHome() {
     >
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
-      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications"] as const).some(can) ? (
+      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions"] as const).some(can) ? (
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -231,6 +233,9 @@ export default function AdminHome() {
           {can("places") ? <QueueCard label={t("mobile.admin.home.queuePlaces", "Places")} emoji="📍" count={qs?.places} href="/admin/places" color={areas.places.strong} /> : null}
           {can("places") ? <QueueCard label={t("mobile.admin.home.queuePlaceReports", "Place reports")} emoji="🚩" count={qs?.placeReports} href="/admin/places/reports" color={statusColors.danger} /> : null}
           {can("gratitude") ? <QueueCard label={t("mobile.admin.home.queueGratitude", "Gratitude")} emoji="💛" count={qs?.gratitude} href="/admin/gratitude" color={areas.notifications.strong} /> : null}
+          {/* Older servers leave the Confession Wall counts out: no cards then. */}
+          {can("confessions") && (!qs || qs.confessions !== undefined) ? <QueueCard label={t("mobile.admin.confess.queueHeld", "Confessions")} emoji="🤫" count={qs?.confessions} href="/admin/confessions" color={areas.journal.strong} /> : null}
+          {can("confessions") && (!qs || qs.confessionReports !== undefined) ? <QueueCard label={t("mobile.admin.confess.queueReports", "Confession reports")} emoji="🚩" count={qs?.confessionReports} href="/admin/confessions/reports" color={statusColors.danger} /> : null}
           {can("heroes") ? <QueueCard label={t("mobile.admin.home.queueTownHeroes", "Town heroes")} emoji="⭐" count={qs?.heroes} href="/admin/heroes" color={areas.social.strong} /> : null}
           {can("campaigns") ? <QueueCard label={t("mobile.admin.home.queueCampaigns", "Campaigns")} emoji="📣" count={qs?.campaigns} href="/admin/campaigns" color={areas.campaigns.strong} /> : null}
           {can("petitions") ? <QueueCard label={t("mobile.admin.home.queuePetitions", "Petitions")} emoji="📜" count={qs?.petitions} href="/admin/petitions" color={areas.petitions.strong} /> : null}

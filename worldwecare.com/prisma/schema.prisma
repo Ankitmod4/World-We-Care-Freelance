@@ -250,6 +250,11 @@ model User {
   /// to outlive the account (the files on disk go in deleteAccount).
   verifications      VerificationApplication[]
 
+  /// Set by a Confession Moderator: this member may not post or comment
+  /// on the Confession Wall. Reading is unaffected.
+  confessionsBlockedAt     DateTime?
+  confessionsBlockedReason String?   @db.Text
+
   @@index([isActive, bannedAt])
   @@index([email])
   @@index([countryId])
@@ -383,6 +388,17 @@ enum AdminAction {
   VERIFICATION_SUSPENDED
   VERIFICATION_REINSTATED
   VERIFICATION_DOCUMENT_VIEWED
+  // ── Confession Wall ──
+  /// Taken off the wall after it was live (approve/reject are CONTENT_*).
+  CONFESSION_REMOVED
+  CONFESSION_RESTORED
+  CONFESSION_COMMENT_REMOVED
+  CONFESSION_COMMENT_RESTORED
+  /// A moderator looked up who wrote an anonymous confession or comment.
+  /// Only possible once it has been reported; meta says which and why.
+  CONFESSION_AUTHOR_REVEALED
+  CONFESSION_POSTING_BLOCKED
+  CONFESSION_POSTING_UNBLOCKED
 }
 
 model AdminActionLog {
@@ -429,6 +445,7 @@ enum AdminNotifType {
   PETITION_PENDING
   CAMPAIGN_PENDING
   VERIFICATION_PENDING
+  CONFESSION_REPORTED
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 
@@ -1684,6 +1701,7 @@ enum UserNotifType {
   TOWN_HERO_APPROVED
   TOWN_HERO_REJECTED
   VERIFICATION_UPDATE
+  CONFESSION_UPDATE
   SYSTEM
 }
 
@@ -1722,15 +1740,22 @@ model DevicePushToken {
 // members post what they're grateful for today; others can react with
 // a heart ("grateful too"). Text-only, snapshot author like Posts.
 enum ConfessionStatus {
+  /// Held for a moderator: a banned word, or approval is switched on.
   PENDING
   APPROVED
+  /// Held and then turned down; never appeared.
   REJECTED
+  /// Was live, taken down by a moderator. Can be restored.
+  REMOVED
 }
 
 // ─── Confession wall ─────────────────────────────────────────────
-// Anonymous-first, sensitive posts. Every confession is held for admin
-// approval before it appears publicly. authorId is ALWAYS stored (for
-// moderation/accountability); public display honours isAnonymous.
+// Anonymous-first, sensitive posts. A confession goes up straight away
+// unless it contains a banned word or approval is switched on
+// (`confessions.requireApproval`); then it waits as PENDING. authorId
+// is ALWAYS stored (for moderation/accountability); public display
+// honours isAnonymous, and moderators see it only through the logged
+// reveal action. See src/lib/confessions.ts.
 /// Confession categories.
 ///
 /// Deliberately SEPARATE from gratitude's. The two need different
@@ -1787,12 +1812,19 @@ model Confession {
   category   ConfessionCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   status          ConfessionStatus @default(PENDING)
+  /// Why it is waiting: "WORDS" (banned word) or "REVIEW" (approval is
+  /// on). null when it went straight up.
+  heldReason      String?          @db.VarChar(20)
+  /// The moderator's reason when rejected or removed.
   rejectionReason String?          @db.Text
   reviewedAt      DateTime?
   reviewedBy      String? // AdminUser.id (loose FK)
   supportCount    Int              @default(0)
   commentCount    Int              @default(0)
   createdAt       DateTime         @default(now())
+  /// Last time the author changed the text. Not @updatedAt: counters
+  /// and moderation write to this row too.
+  editedAt        DateTime?
 
   supports ConfessionSupport[]
   comments ConfessionComment[]
@@ -1834,6 +1866,12 @@ model ConfessionComment {
   isAnonymous          Boolean  @default(false)
   likeCount            Int      @default(0)
 
+  /// Taken down by a moderator: hidden, with its replies, but kept so it
+  /// can be restored and so a report still shows what was said.
+  removedAt            DateTime?
+  removedReason        String?  @db.Text
+  removedBy            String? // AdminUser.id (loose FK)
+
   /// Threading, one level deep — a reply to a reply is re-parented to
   /// the top-level comment. Confession comments were flat until the
   /// wall got its own entry pages; the reply lives on a real page now,
@@ -1851,6 +1889,55 @@ model ConfessionComment {
   @@index([parentId, createdAt])
   @@index([authorId])
   @@map("confession_comments")
+}
+
+/// What a confession report points at.
+enum ConfessionReportTarget {
+  CONFESSION
+  COMMENT
+}
+
+/// A member's report on a confession or on a comment under one.
+///
+/// THE CONFESSION WALL'S OWN QUEUE, not the shared comment-report one.
+/// A Confession Moderator works here and only here; the shared queue
+/// would need the community-moderation permission and would show them
+/// everything else as well.
+///
+/// Loose ids, no foreign keys: the author deleting the confession, or
+/// either account going, must never delete the record of what was
+/// reported. `snapshot` keeps the words as they were when reported.
+model ConfessionReport {
+  id           String                 @id @default(cuid())
+  targetType   ConfessionReportTarget
+  /// The confession id, or the comment id.
+  targetId     String
+  /// The confession either way, so its page can list every report.
+  confessionId String
+  /// null once the reporter's account is deleted.
+  reporterId   String?
+  reason       ReportReason
+  notes        String?                @db.Text
+  status       ReportStatus           @default(OPEN)
+  /// "<targetType>:<targetId>" while OPEN, null once closed — one open
+  /// report per member per thing, and they can report it again later.
+  openKey      String?
+  /// What it said when it was reported.
+  snapshot     String                 @db.Text
+  /// The real author. NEVER shown to a moderator directly — only
+  /// through the logged "reveal" action. null once that account goes.
+  authorId     String?
+  isAnonymous  Boolean                @default(true)
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String?                @db.Text
+  createdAt    DateTime               @default(now())
+
+  @@unique([reporterId, openKey])
+  @@index([status, createdAt])
+  @@index([confessionId])
+  @@index([targetType, targetId, status])
+  @@map("confession_reports")
 }
 
 enum GratitudeStatus {

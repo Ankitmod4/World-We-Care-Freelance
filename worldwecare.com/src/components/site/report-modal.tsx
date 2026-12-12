@@ -11,7 +11,7 @@ import { serverText } from "@/lib/i18n-core";
 
 const NOTES_MAX = 2000;
 
-type Reported = "post" | "comment" | "message" | "member" | "event" | "petition" | "campaign" | "hero" | "stream";
+type Reported = "post" | "comment" | "message" | "member" | "event" | "petition" | "campaign" | "hero" | "stream" | "confession";
 
 /**
  * A quiet "Report" and its dialog, for anything but a feed post. Looks
@@ -123,6 +123,7 @@ export function ReportModal({
     campaign: t("report.campaign", "Report this campaign"),
     hero: t("report.hero", "Report this story"),
     stream: t("report.stream", "Report this broadcast"),
+    confession: t("confess.reportTitle", "Report this confession"),
   };
   const [reason, setReason] = useState<string>("");
   const [notes, setNotes] = useState("");

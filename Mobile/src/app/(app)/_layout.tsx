@@ -48,6 +48,7 @@ export default function AppLayout() {
         <Stack.Screen name="post/new" options={sheetTransition} />
         <Stack.Screen name="post/share" options={sheetTransition} />
         <Stack.Screen name="gratitude/new" options={sheetTransition} />
+        <Stack.Screen name="confessions/new" options={sheetTransition} />
         <Stack.Screen name="messages/[userId]" />
         <Stack.Screen name="messages/new" options={sheetTransition} />
         <Stack.Screen name="places/new" options={sheetTransition} />

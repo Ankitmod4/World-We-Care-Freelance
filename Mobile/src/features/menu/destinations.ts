@@ -32,6 +32,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { href: "/live", title: msg("mobile.menu.live", "Live"), hint: msg("mobile.menu.liveHint", "On right now"), icon: "videocam", emoji: "📡", tint: "#EF4444" },
   { href: "/town-heroes", title: msg("mobile.menu.townHeroes", "Town heroes"), hint: msg("mobile.menu.townHeroesHint", "Local people"), icon: "emoji-events", emoji: "🦸", tint: "#F59E0B" },
   { href: "/gratitude", title: msg("mobile.menu.gratitude", "Gratitude"), hint: msg("mobile.menu.gratitudeHint", "Thank someone"), icon: "volunteer-activism", emoji: "💛", tint: "#EC4899" },
+  { href: "/confessions", title: msg("mobile.menu.confessions", "Confessions"), hint: msg("mobile.menu.confessionsHint", "Say it anonymously"), icon: "format-quote", emoji: "💭", tint: "#7C3AED" },
   { href: "/journal", title: msg("mobile.menu.journal", "Journal"), hint: msg("mobile.menu.journalHint", "Private"), icon: "menu-book", glyph: "📓", emoji: "📓", tint: "#0891B2" },
   { href: "/progress", title: msg("mobile.menu.progress", "Progress"), hint: msg("mobile.menu.progressHint", "Streaks & badges"), icon: "poll", glyph: "🌱", emoji: "🌱", tint: "#F59E0B" },
   { href: "/saved", title: msg("mobile.menu.saved", "Saved"), hint: msg("mobile.menu.savedHint", "Bookmarks"), icon: "bookmark-border", emoji: "🔖", tint: "#14B8A6" },

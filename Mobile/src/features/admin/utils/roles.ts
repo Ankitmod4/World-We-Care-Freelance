@@ -42,6 +42,7 @@ const RULES = {
   posts: "community.posts",
   chat: "community.chat",
   gratitude: "community.gratitude",
+  confessions: "confessions.moderate",
   articles: "content.articles",
   events: "content.events",
   petitions: "content.petitions",

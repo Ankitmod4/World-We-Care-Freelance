@@ -5,6 +5,8 @@ import { guardAdminPage } from "@/lib/admin-auth";
 import { canOpenPage } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/db";
 import { pendingVerificationCount } from "@/lib/verifications";
+import { pendingConfessionCount } from "@/lib/confessions-admin";
+import { openConfessionReportCount } from "@/lib/confession-reports";
 import { Card, CardBody } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +62,8 @@ export default async function AdminHomePage({
     recentPosts,
     recentReports,
     pendingVerifications,
+    pendingConfessions,
+    openConfessionReports,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -112,6 +116,8 @@ export default async function AdminHomePage({
     }),
     // In the kinds this admin's roles review; 0 when they review none.
     pendingVerificationCount(admin),
+    pendingConfessionCount(),
+    openConfessionReportCount(),
   ]);
 
   const verifiedRate =
@@ -264,6 +270,8 @@ export default async function AdminHomePage({
           <AttentionPanel
             openReports={openReports}
             pendingVerifications={pendingVerifications}
+            pendingConfessions={pendingConfessions}
+            openConfessionReports={openConfessionReports}
             unverified={usersUnverifiedOver3d}
             adminCount={adminCount}
             open={open}
@@ -355,12 +363,16 @@ function StatCard({
 function AttentionPanel({
   openReports,
   pendingVerifications,
+  pendingConfessions,
+  openConfessionReports,
   unverified,
   adminCount,
   open,
 }: {
   openReports: number;
   pendingVerifications: number;
+  pendingConfessions: number;
+  openConfessionReports: number;
   unverified: number;
   adminCount: number;
   open: (href: string) => boolean;
@@ -379,6 +391,22 @@ function AttentionPanel({
       label: `${pendingVerifications.toLocaleString()} verification application${pendingVerifications === 1 ? "" : "s"}`,
       hint: "Waiting for a decision.",
       href: "/admin/verifications",
+      tone: "warn",
+    });
+  }
+  if (pendingConfessions > 0) {
+    items.push({
+      label: `${pendingConfessions.toLocaleString()} confession${pendingConfessions === 1 ? "" : "s"} held for review`,
+      hint: "Banned words, or approval is switched on.",
+      href: "/admin/confessions",
+      tone: "warn",
+    });
+  }
+  if (openConfessionReports > 0) {
+    items.push({
+      label: `${openConfessionReports.toLocaleString()} open confession report${openConfessionReports === 1 ? "" : "s"}`,
+      hint: "On the Confession Wall.",
+      href: "/admin/confessions/reports",
       tone: "warn",
     });
   }

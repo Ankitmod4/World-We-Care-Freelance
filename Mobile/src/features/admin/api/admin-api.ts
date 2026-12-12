@@ -6,7 +6,7 @@
  */
 import { api } from "@/lib/api";
 import { msg, type Msg } from "@/lib/i18n";
-import type { AdminContent as AC, AdminCore } from "@/types/api-types";
+import type { AdminContent as AC, AdminCore, Confessions } from "@/types/api-types";
 
 type Ok = { ok: true };
 const id$ = (id: string) => encodeURIComponent(id);
@@ -145,8 +145,8 @@ export const reflectionsAdmin = {
   remove: (b: AC.AdminDailyReflectionDeleteRequest) => api.delete<Ok>("/api/admin/daily-reflections", b),
 };
 
-/* ── Taxonomy categories (articles, events, gratitude, town heroes, live) ── */
-export type CategoryKind = "article" | "event" | "gratitude" | "hero" | "live" | "campaign" | "petition";
+/* ── Taxonomy categories (articles, events, gratitude, town heroes, live, campaigns, petitions, confessions) ── */
+export type CategoryKind = "article" | "event" | "gratitude" | "hero" | "live" | "campaign" | "petition" | "confession";
 
 /** One shape for the five category lists (fields a kind lacks are left undefined). */
 export interface AdminCategoryRow {
@@ -181,6 +181,7 @@ const CATEGORY_PATH: Record<CategoryKind, string> = {
   live: "/api/admin/live-categories",
   campaign: "/api/admin/campaign-categories",
   petition: "/api/admin/petition-categories",
+  confession: "/api/admin/confession-categories",
 };
 
 /** What each kind supports (from the request types in admin-content.md). */
@@ -192,6 +193,8 @@ export const CATEGORY_FEATURES: Record<CategoryKind, { color: boolean; active: b
   live: { color: true, active: true },
   campaign: { color: true, active: true },
   petition: { color: true, active: true },
+  // Same rules as gratitude (worldwecare.com/src/lib/post-categories.ts): no colour; hidden on update only.
+  confession: { color: false, active: true },
 };
 
 async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
@@ -221,6 +224,10 @@ async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
     case "petition": {
       const r = await api.get<AC.AdminCauseCategoriesResponse>(path);
       return r.categories.map((c) => ({ ...c, count: c.itemCount }));
+    }
+    case "confession": {
+      const r = await api.get<{ categories: Confessions.AdminCategory[] }>(path);
+      return r.categories;
     }
   }
 }

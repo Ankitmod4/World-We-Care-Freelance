@@ -135,6 +135,16 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
           { label: "Categories", href: "/admin/gratitude/categories" },
         ],
       },
+      {
+        label: "Confessions",
+        href: "/admin/confessions",
+        icon: <IconConfession />,
+        children: [
+          { label: "Queue", href: "/admin/confessions" },
+          { label: "Reports", href: "/admin/confessions/reports" },
+          { label: "Categories", href: "/admin/confessions/categories" },
+        ],
+      },
     ],
   },
   {
@@ -240,6 +250,16 @@ function IconHeart() {
   return (
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
       <path d="M10 16.5s-6-3.7-6-8A3.5 3.5 0 0110 5.2 3.5 3.5 0 0116 8.5c0 4.3-6 8-6 8z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+/** A speech bubble with a keyhole: things said in confidence. */
+function IconConfession() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <path d="M4 4.5h12a1 1 0 011 1v8a1 1 0 01-1 1H9l-3.5 2.5v-2.5H4a1 1 0 01-1-1v-8a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <circle cx="10" cy="8.5" r="1.3" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M10 9.8v1.7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   );
 }

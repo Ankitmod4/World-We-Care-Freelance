@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies six migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access and verification releases).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies seven migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification and Confession Wall releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -400,6 +400,21 @@ What changes for the team:
 - New **Verifications** page (sidebar and app admin home). First Responders Admins see responder applications, Education Admins teacher applications, Rescue Admins organisation applications; Super Admins see all three.
 - Opening an applicant's document is recorded in the audit log.
 - Members find it under **Settings → Verification**. Nothing on the site depends on being verified yet; the Rescue, First Responders and Education modules will.
+
+### Release with the Confession Wall, 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261215000000_confession_wall`:
+- new columns on `users`, `confessions` and `confession_comments`;
+- a new table `confession_reports`;
+- new values in four lists;
+- the eight launch categories, only if the wall has none.
+Existing confession rows keep their status. Any that are `PENDING` from the old wall show up in the new queue.
+
+What changes for the team:
+- The **Confession Wall** is back for members: `/confessions` on the website, Menu → Confessions in the app.
+- Confessions go up at once. Any with a banned word wait for a moderator. To hold every confession instead, switch on **Admin → Confessions → "Hold every new confession for review"**.
+- Confession Moderators (and Super Admins) get **Admin → Confessions**: the queue, the wall's own reports, categories and that setting.
+- A moderator can find out who wrote an anonymous post only after it has been reported, by giving a reason. Every lookup is in the audit log and on the confession's page.
+- Robert's open questions 2.1 to 2.4 were answered with our suggestions (see [docs/features/confessions.md](docs/features/confessions.md)). Change them there if he decides otherwise.
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

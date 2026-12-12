@@ -60,8 +60,8 @@ export const PERMISSION_GROUPS = [
       {
         key: "confessions.moderate",
         label: "Moderate confessions",
-        description: "Review confessions and their comments, handle reports and edit confession categories.",
-        planned: true,
+        description:
+          "Review confessions and their comments, handle confession reports, block members from the wall, look up the author of a reported anonymous confession (logged), and edit confession categories and settings.",
       },
     ],
   },

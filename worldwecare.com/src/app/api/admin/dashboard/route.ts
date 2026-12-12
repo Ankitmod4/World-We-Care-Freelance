@@ -12,6 +12,8 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 import { openCommentReportCount } from "@/lib/comment-reports";
 import { pendingVerificationCount } from "@/lib/verifications";
+import { pendingConfessionCount } from "@/lib/confessions-admin";
+import { openConfessionReportCount } from "@/lib/confession-reports";
 
 export const dynamic = "force-dynamic";
 
@@ -126,6 +128,9 @@ export async function GET(request: NextRequest) {
         petitions: pendingPetitions,
         // Only the kinds this admin's roles review.
         verifications: await pendingVerificationCount(auth),
+        // The Confession Wall: held confessions, and open reports on it.
+        confessions: await pendingConfessionCount(),
+        confessionReports: await openConfessionReportCount(),
       },
       recent: {
         signups: recentSignups.map((u) => ({

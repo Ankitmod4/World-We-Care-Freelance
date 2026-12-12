@@ -112,13 +112,24 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     descMax: 300,
     blocksDelete: true,
   },
+  confession: {
+    title: msg("mobile.admin.confess.categoriesTitle", "Confession categories"),
+    count: msg("mobile.admin.confess.categoriesCount", "{count} confessions"),
+    inUse: msg("mobile.admin.confess.categoriesInUse", "{count} confessions use it. They are kept but lose this category."),
+    empty: msg("mobile.admin.confess.categoriesEmpty", "Create one so members can file their confessions."),
+    area: "journal",
+    emoji: "🤫",
+    nameMax: 60,
+    descMax: 500,
+    blocksDelete: false,
+  },
 };
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const EMPTY: AdminCategoryInput = { name: "", description: null, emoji: null, color: null, sortOrder: 0, isActive: true };
 
 function isKind(v: string | undefined): v is CategoryKind {
-  return v === "article" || v === "event" || v === "gratitude" || v === "hero" || v === "live" || v === "campaign" || v === "petition";
+  return v === "article" || v === "event" || v === "gratitude" || v === "hero" || v === "live" || v === "campaign" || v === "petition" || v === "confession";
 }
 
 export default function CategoriesScreen() {
@@ -344,7 +355,7 @@ export default function CategoriesScreen() {
                   </View>
                 </View>
                 {features.active ? <Checkbox checked={v.isActive} onChange={(c) => patch({ isActive: c })} label={t("mobile.admin.categoriesShowInMemberPickers", "Show in members' pickers")} /> : null}
-                {features.active && !editing?.id && (kind === "gratitude" || kind === "hero") ? (
+                {features.active && !editing?.id && (kind === "gratitude" || kind === "hero" || kind === "confession") ? (
                   <AppText variant="caption" tone="muted">
                     {t("mobile.admin.categoriesStartVisibleHint", "New categories start visible; you can hide them after saving.")}
                   </AppText>

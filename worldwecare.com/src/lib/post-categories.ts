@@ -1,15 +1,11 @@
 /**
- * Categories for the gratitude wall.
+ * Categories for the confession and gratitude walls.
  *
- * ONE KIND NOW, AND `kind` IS STILL THERE. This module carried two
- * tables — confessions and gratitude — and every operation branched on
- * which. The confession wall is gone, so each branch collapsed to its
- * gratitude half.
- *
- * The `kind` parameter stayed rather than being ripped out of forty
- * call sites for no behavioural gain. It is a single-member union, so
- * TypeScript still rejects anything else, and the day a second kind of
- * wall arrives the branches go back where they were.
+ * TWO TABLES, ONE MODULE. The two walls keep separate category lists
+ * (see the ConfessionCategory note in the schema), but the rules for
+ * them are identical, so every operation takes a `kind` and branches
+ * only at the point it touches a table. Each branch is two lines;
+ * everything above them is shared.
  *
  * WHY DEACTIVATE RATHER THAN DELETE. A category with a hundred
  * entries under it is not really deletable: `SetNull` on the
@@ -22,7 +18,7 @@
 
 import { prisma } from "./db";
 
-export type CategoryKind = "gratitude";
+export type CategoryKind = "confession" | "gratitude";
 
 export interface CategoryInput {
   name: string;
@@ -52,15 +48,18 @@ type IdRow = { id: string } | null;
 
 function byId(kind: CategoryKind, id: string, activeOnly = false): Promise<IdRow> {
   const where = activeOnly ? { id, isActive: true } : { id };
+  if (kind === "confession") return prisma.confessionCategory.findFirst({ where, select: { id: true } });
   return prisma.gratitudeCategory.findFirst({ where, select: { id: true } });
 }
 
 function bySlug(kind: CategoryKind, slug: string): Promise<IdRow> {
+  if (kind === "confession") return prisma.confessionCategory.findUnique({ where: { slug }, select: { id: true } });
   return prisma.gratitudeCategory.findUnique({ where: { slug }, select: { id: true } });
 }
 
 function slugClash(kind: CategoryKind, slug: string, excludeId?: string): Promise<IdRow> {
   const where = { slug, ...(excludeId ? { NOT: { id: excludeId } } : {}) };
+  if (kind === "confession") return prisma.confessionCategory.findFirst({ where, select: { id: true } });
   return prisma.gratitudeCategory.findFirst({ where, select: { id: true } });
 }
 
@@ -74,15 +73,18 @@ interface WriteData {
 }
 
 function insert(kind: CategoryKind, data: WriteData & { name: string; slug: string }) {
+  if (kind === "confession") return prisma.confessionCategory.create({ data, select: { id: true, slug: true } });
   return prisma.gratitudeCategory.create({ data, select: { id: true, slug: true } });
 }
 
 async function patch(kind: CategoryKind, id: string, data: WriteData): Promise<void> {
-  await prisma.gratitudeCategory.update({ where: { id }, data });
+  if (kind === "confession") await prisma.confessionCategory.update({ where: { id }, data });
+  else await prisma.gratitudeCategory.update({ where: { id }, data });
 }
 
 async function drop(kind: CategoryKind, id: string): Promise<void> {
-  await prisma.gratitudeCategory.delete({ where: { id } });
+  if (kind === "confession") await prisma.confessionCategory.delete({ where: { id } });
+  else await prisma.gratitudeCategory.delete({ where: { id } });
 }
 
 /**
@@ -94,6 +96,7 @@ async function drop(kind: CategoryKind, id: string): Promise<void> {
  * which is one query for all of them.
  */
 async function countFor(kind: CategoryKind, categoryId: string): Promise<number> {
+  if (kind === "confession") return prisma.confession.count({ where: { categoryId } });
   return prisma.gratitudeEntry.count({ where: { categoryId } });
 }
 
@@ -106,6 +109,13 @@ async function countFor(kind: CategoryKind, categoryId: string): Promise<number>
 export async function listCategories(kind: CategoryKind): Promise<CategoryRow[]> {
   const order = [{ sortOrder: "asc" as const }, { name: "asc" as const }];
 
+  if (kind === "confession") {
+    const rows = await prisma.confessionCategory.findMany({
+      orderBy: order,
+      include: { _count: { select: { confessions: true } } },
+    });
+    return rows.map((r) => ({ ...shared(r), count: r._count.confessions }));
+  }
   const rows = await prisma.gratitudeCategory.findMany({
     orderBy: order,
     include: { _count: { select: { entries: true } } },
@@ -144,6 +154,7 @@ export async function listPublicCategories(kind: CategoryKind) {
     orderBy: [{ sortOrder: "asc" as const }, { name: "asc" as const }],
     select: { id: true, name: true, slug: true, emoji: true },
   };
+  if (kind === "confession") return prisma.confessionCategory.findMany(args);
   return prisma.gratitudeCategory.findMany(args);
 }
 
@@ -159,7 +170,10 @@ export async function listPublicCategories(kind: CategoryKind) {
  */
 export async function hasCategories(kind: CategoryKind): Promise<boolean> {
   const where = { isActive: true };
-  const n = await prisma.gratitudeCategory.count({ where });
+  const n =
+    kind === "confession"
+      ? await prisma.confessionCategory.count({ where })
+      : await prisma.gratitudeCategory.count({ where });
   return n > 0;
 }
 
@@ -323,6 +337,19 @@ export async function listCategoryTiles(kind: CategoryKind): Promise<CategoryTil
     },
   };
 
+  if (kind === "confession") {
+    const rows = await prisma.confessionCategory.findMany({
+      ...args,
+      select: {
+        ...args.select,
+        _count: { select: { confessions: { where: { status: "APPROVED" as const } } } },
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id, name: r.name, slug: r.slug, emoji: r.emoji,
+      description: r.description, count: r._count.confessions,
+    }));
+  }
   const rows = await prisma.gratitudeCategory.findMany(args);
   return rows.map((r) => ({
     id: r.id, name: r.name, slug: r.slug, emoji: r.emoji,
@@ -347,5 +374,6 @@ export async function getCategoryBySlug(
     where: { slug },
     select: { id: true, name: true, slug: true, emoji: true, description: true },
   };
+  if (kind === "confession") return prisma.confessionCategory.findUnique(args);
   return prisma.gratitudeCategory.findUnique(args);
 }

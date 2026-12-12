@@ -513,7 +513,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Status:** ✅ Complete
 
 ## Roles → List, create, edit and delete roles
-- **Description:** A role is a named set of permissions (requirement section 7). An admin can hold several roles and gets all their permissions combined. The ten built-in roles are seeded by the migration; they can be edited or deleted like custom ones (the editor can reset a built-in role to its original permissions). Permissions for modules that aren't built yet (Confessions, Rescue, First Responders, Education, Customer Support) are listed with `planned: true` and shown as "Coming soon"; ticking them does nothing yet.
+- **Description:** A role is a named set of permissions (requirement section 7). An admin can hold several roles and gets all their permissions combined. The ten built-in roles are seeded by the migration; they can be edited or deleted like custom ones (the editor can reset a built-in role to its original permissions). Permissions for modules that aren't built yet (Customer Support) are listed with `planned: true` and shown as "Coming soon"; ticking them does nothing yet.
 - **Who can use it:** Super Admin.
 - **Source files:** `src/app/api/admin/roles/route.ts`, `src/app/api/admin/roles/[id]/route.ts`, `src/lib/admin-roles.ts`, `src/lib/admin-permissions.ts` (`PERMISSION_GROUPS`, `BUILT_IN_ROLES`), `src/app/admin/(dashboard)/roles/*`; mobile `Mobile/src/app/admin/roles/*`
 - **User flow:**
@@ -1486,7 +1486,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Auth required: yes — any admin
   - Response:
     ```ts
-    interface AdminNotification { id: string; type: "USER_SIGNED_UP"|"USER_EMAIL_VERIFIED"|"USER_BANNED"|"USER_DELETED"|"POST_REPORTED"|"POST_REMOVED"|"CONFESSION_PENDING"|"EVENT_PENDING"|"PLACE_PENDING"|"PLACE_REPORTED"|"PETITION_PENDING"|"CAMPAIGN_PENDING"; title: string; message: string|null; actionUrl: string|null; readAt: string|null; createdAt: string }
+    interface AdminNotification { id: string; type: "USER_SIGNED_UP"|"USER_EMAIL_VERIFIED"|"USER_BANNED"|"USER_DELETED"|"POST_REPORTED"|"POST_REMOVED"|"CONFESSION_PENDING"|"EVENT_PENDING"|"PLACE_PENDING"|"PLACE_REPORTED"|"PETITION_PENDING"|"CAMPAIGN_PENDING"|"VERIFICATION_PENDING"|"CONFESSION_REPORTED"; title: string; message: string|null; actionUrl: string|null; readAt: string|null; createdAt: string }
     interface AdminBellPayload { unread: number; items: AdminNotification[] }
     ```
     ```json
@@ -1529,7 +1529,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     - campaign, event, petition and place pending — `*_PENDING`
     - place report — `PLACE_REPORTED`
 
-    See the module JSON for source lines. `USER_EMAIL_VERIFIED`, `USER_BANNED`, `USER_DELETED`, `POST_REMOVED` and `CONFESSION_PENDING` exist in the enum but are never emitted.
+    See the module JSON for source lines. `USER_EMAIL_VERIFIED`, `USER_BANNED`, `USER_DELETED` and `POST_REMOVED` exist in the enum but are never emitted. `VERIFICATION_PENDING` is sent to admins who review that kind ([verification.md](verification.md)); `CONFESSION_PENDING` and `CONFESSION_REPORTED` to Confession Moderators ([confessions.md](confessions.md)).
 - **Edge cases / notes for the mobile app:**
   - `actionUrl` values are web admin paths (e.g. `/admin/users/<id>`, `/admin/events?status=PENDING`). Map them to native screens.
   - On mobile, either use an SSE client library with a cookie header or poll `GET /api/admin/notifications` instead.

@@ -607,7 +607,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     prisma.townHeroHeart.deleteMany({ where: { userId } }),
     prisma.liveComment.deleteMany({ where: { authorUserId: userId } }),
     prisma.liveStreamGrant.deleteMany({ where: { userId } }),
-    // No screen shows these any more, but the rows still exist.
+    // The Confession Wall. Their reports on it are detached below.
     prisma.confession.deleteMany({ where: { authorId: userId } }),
     prisma.confessionComment.deleteMany({ where: { authorId: userId } }),
     prisma.confessionSupport.deleteMany({ where: { userId } }),
@@ -652,6 +652,15 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     }),
     prisma.postReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
     prisma.chatMessageReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
+    prisma.confessionReport.updateMany({ where: { reporterId: userId }, data: { reporterId: null } }),
+    // Reports about what they wrote on the Confession Wall: the link to
+    // them goes everywhere; the words go once the report is closed (an
+    // open one keeps its copy until a moderator has dealt with it).
+    prisma.confessionReport.updateMany({
+      where: { authorId: userId, status: { not: "OPEN" } },
+      data: { authorId: null, snapshot: "" },
+    }),
+    prisma.confessionReport.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
   ].map((p) => p.catch(() => undefined)));
 
   // 9. Their avatar, cover, and anything else they uploaded that the

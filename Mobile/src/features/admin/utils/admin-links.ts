@@ -46,6 +46,12 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   const verification = path.match(/^\/admin\/verifications\/([^/]+)$/);
   if (verification?.[1]) return { pathname: "/admin/verifications/[id]", params: { id: decodeURIComponent(verification[1]) } };
   if (path.startsWith("/admin/verifications")) return "/admin/verifications";
+  // The Confession Wall: a confession, its report queue, its categories, the queue.
+  if (path.startsWith("/admin/confessions/reports")) return "/admin/confessions/reports";
+  if (path.startsWith("/admin/confessions/categories") || path.startsWith("/admin/confession-categories")) return { pathname: "/admin/categories/[kind]", params: { kind: "confession" } };
+  const confession = path.match(/^\/admin\/confessions\/([^/]+)$/);
+  if (confession?.[1]) return { pathname: "/admin/confessions/[id]", params: { id: decodeURIComponent(confession[1]) } };
+  if (path.startsWith("/admin/confessions")) return "/admin/confessions";
   return null;
 }
 
@@ -74,6 +80,8 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
       return { icon: "hourglass-top", color: statusColors.warning };
     case "VERIFICATION_PENDING":
       return { icon: "verified-user", color: statusColors.warning };
+    case "CONFESSION_REPORTED":
+      return { icon: "flag", color: statusColors.danger };
   }
 }
 
