@@ -31,6 +31,11 @@ What happens if a teacher cancels a class? (Our suggestion: students are refunde
 **1.6 Teacher payouts**
 How often should teachers be able to withdraw their earnings (any time, weekly, monthly), and is there a minimum amount before they can withdraw?
 
+**1.7 Buying courses inside the phone app**
+Apple (iPhone) and Google (Android) usually require their own in-app payment system when people buy digital content, such as online courses, inside a phone app, and they keep 15–30% of each sale. Donations are treated differently and are not affected. How should paid courses be bought?
+- Option A: Paid courses are bought on the WorldWeCare website. The phone app shows the course and lets students join classes they have already bought, but the purchase happens on the website. (Our suggestion: no app-store fee, and simplest to build.)
+- Option B: Paid courses can be bought inside the app through Apple and Google payments, accepting their fee (prices may need to be higher in the app).
+
 ---
 
 ## 2. Confession Wall
