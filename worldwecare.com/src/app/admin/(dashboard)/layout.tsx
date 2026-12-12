@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentAdmin } from "@/lib/admin-auth";
 import { Sidebar } from "@/components/admin/sidebar";
 import { Topbar } from "@/components/admin/topbar";
+import { AdminAccessProvider } from "@/components/admin/admin-access";
 
 /**
  * Server-side gate for every /admin route except /admin/login.
@@ -19,13 +20,18 @@ export default async function AdminDashboardLayout({
   const session = await getCurrentAdmin();
   if (!session) redirect("/admin/login");
 
+  // Each page checks its own access (guardAdminPage); the layout only
+  // hands the access down so the menus can hide what isn't open.
+  const access = { isSuperAdmin: session.isSuperAdmin, permissions: session.permissions };
   return (
-    <div className="min-h-screen bg-[color:var(--color-surface-muted)] flex">
-      <Sidebar />
-      <div className="flex-1 min-w-0 flex flex-col">
-        <Topbar displayName={session.displayName} email={session.email} />
-        <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
+    <AdminAccessProvider access={access}>
+      <div className="min-h-screen bg-[color:var(--color-surface-muted)] flex">
+        <Sidebar />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <Topbar displayName={session.displayName} email={session.email} />
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
+        </div>
       </div>
-    </div>
+    </AdminAccessProvider>
   );
 }

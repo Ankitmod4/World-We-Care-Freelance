@@ -113,7 +113,7 @@ export default function Donations() {
     <PageList
       area="campaigns"
       title={t("mobile.admin.donations.title", "Donations")}
-      subtitle={t("mobile.admin.donations.about", "For owners and admins. Open one to refund it.")}
+      subtitle={t("mobile.admin.donations.aboutRoles", "Open one to refund it.")}
       controls={
         <View style={{ gap: spacing.sm }}>
           <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.donations.searchLabel", "Search donations")} placeholder={t("mobile.admin.donations.searchPlaceholder", "Search name or cause")} />

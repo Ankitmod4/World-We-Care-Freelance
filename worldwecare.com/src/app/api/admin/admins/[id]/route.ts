@@ -1,6 +1,6 @@
 /**
  * GET  /api/admin/admins/[id] — single admin
- * PUT  /api/admin/admins/[id] — update displayName / email / role
+ * PUT  /api/admin/admins/[id] — update displayName / email / access (Super Admin switch, roles)
  * DELETE /api/admin/admins/[id] — hard delete (guarded)
  */
 
@@ -35,12 +35,16 @@ export async function PUT(
     displayName?: string;
     email?: string;
     role?: string;
+    superAdmin?: unknown;
+    roleIds?: unknown;
   };
 
-  // Editing somebody else is owner business. Editing your own name or
-  // email is not — but changing a ROLE is, including your own, which
-  // is the whole escalation this closes.
-  if (auth.id !== id || body.role !== undefined) {
+  // Editing somebody else is Super Admin business. Editing your own
+  // name or email is not — but changing ACCESS is, including your own,
+  // which is the whole escalation this closes.
+  const touchesAccess =
+    body.role !== undefined || body.superAdmin !== undefined || body.roleIds !== undefined;
+  if (auth.id !== id || touchesAccess) {
     const denied = requireOwner(auth);
     if (denied) return denied;
   }
@@ -51,6 +55,8 @@ export async function PUT(
       email: body.email,
       role:
         body.role && ROLES.has(body.role) ? (body.role as AdminRole) : undefined,
+      superAdmin: body.superAdmin,
+      roleIds: body.roleIds,
     });
     return NextResponse.json({ item: admin });
   } catch (err) {

@@ -6,7 +6,7 @@
  * must run on the Node runtime and must never be cached.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { forgetManagedFfmpeg, isInstalling, probeFfmpeg } from "@/lib/ffmpeg";
 
 export const runtime = "nodejs";
@@ -22,8 +22,8 @@ export async function GET(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.role !== "OWNER") {
-    return NextResponse.json({ error: "Only an owner can change the ffmpeg install." }, { status: 403 });
+  if (!hasPermission(auth, "system.ffmpeg")) {
+    return NextResponse.json({ error: "Your role can't change the ffmpeg install." }, { status: 403 });
   }
   await forgetManagedFfmpeg();
   return NextResponse.json({ ok: true });

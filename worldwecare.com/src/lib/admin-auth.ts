@@ -8,20 +8,34 @@
  * cookie config and never overlap.
  */
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "./db";
 import { ADMIN_COOKIE, cookieOptions, issueToken, verifyTokenDetailed } from "./session";
+import {
+  ADMIN_PATH_HEADER,
+  allows,
+  apiRule,
+  pageRule,
+  cleanPermissions,
+  type AccessRule,
+  type AdminAccess,
+  type AdminPermission,
+} from "./admin-permissions";
 
 /** Public shape returned from getCurrentAdmin — never includes the
  *  password hash so a stray console.log can't leak it. */
-export interface AdminSession {
+export interface AdminSession extends AdminAccess {
   id: string;
   email: string;
   displayName: string;
+  /** OWNER is the Super Admin. ADMIN and MODERATOR no longer mean
+   *  anything on their own: access comes from `roles` (see
+   *  admin-permissions.ts). Kept for older app builds that read it. */
   role: "OWNER" | "ADMIN" | "MODERATOR";
+  roles: { id: string; name: string }[];
 }
-
 /** Set the admin cookie (call after a successful login). */
 export async function setAdminCookie(adminId: string): Promise<void> {
   const store = await cookies();
@@ -55,6 +69,10 @@ export async function getCurrentAdmin(): Promise<AdminSession | null> {
         role: true,
         isActive: true,
         sessionsValidFrom: true,
+        teamRoles: {
+          select: { role: { select: { id: true, name: true, permissions: true } } },
+          orderBy: { role: { name: "asc" } },
+        },
       },
     })
     .catch(() => null);
@@ -64,57 +82,50 @@ export async function getCurrentAdmin(): Promise<AdminSession | null> {
   if (row.sessionsValidFrom && verified.issuedAt < row.sessionsValidFrom.getTime()) {
     return null;
   }
+  const isSuperAdmin = row.role === "OWNER";
+  const roles = row.teamRoles.map((a) => a.role);
   return {
     id: row.id,
     email: row.email,
     displayName: row.displayName,
     role: row.role,
+    roles: roles.map((r) => ({ id: r.id, name: r.name })),
+    isSuperAdmin,
+    // The union of every role held. A Super Admin can do everything
+    // whatever their roles say, so the list is moot for them.
+    permissions: cleanPermissions(roles.flatMap((r) => (Array.isArray(r.permissions) ? r.permissions : []))),
   };
 }
 
-/**
- * Owner-only gate for the admin-account endpoints.
- *
- * `requireAdmin` proves you are SOME admin. It says nothing about
- * role, and the admin-management routes were relying on it alone —
- * so any MODERATOR could PUT their own record with role "OWNER",
- * reset an owner's password and sign in as them, or mint a fresh
- * owner outright. The role column existed and was enforced on lesser
- * things (permanently deleting a post, editing stream settings); the
- * one surface where it mattered most had no check at all.
- *
- * Returns a 403 to return from the handler, or null to proceed.
- */
-export function requireOwner(auth: AdminSession): NextResponse | null {
-  if (auth.role === "OWNER") return null;
-  return NextResponse.json(
-    { error: "Only an owner can manage admin accounts." },
-    { status: 403 },
-  );
+function forbidden(message: string): NextResponse {
+  return NextResponse.json({ error: message }, { status: 403 });
+}
+
+const NO_ACCESS = "Your admin role doesn't include this. Ask a Super Admin for access.";
+
+/** Does this admin have the permission? (Super Admins always do.) */
+export function hasPermission(auth: AdminAccess, permission: AdminPermission): boolean {
+  return allows(auth, permission);
 }
 
 /**
- * Like `requireAdmin`, but for the money.
+ * Super-Admin-only gate (the team and the roles).
  *
- * `requireAdmin` proves SOME admin, not which one — deliberately, and
- * that is right for most of the admin area. It is not right here.
- * MODERATOR is the lowest-trust tier, handed out for comment
- * moderation, and without this a moderator could:
- *
- *   - replace the Stripe secret key with their own and collect every
- *     subsequent donation,
- *   - mark real withdrawal requests PAID without sending any money,
- *   - set the payout fee to 100%,
- *   - and read every member's decrypted bank details out of the
- *     payout queue.
- *
- * The rest of the sensitive tier already gates on role this way
- * (deleting a post, changing stream settings). The payment routes
- * were the ones that didn't.
- *
- * `level: "owner"` is stricter still, for the Stripe credentials
- * themselves — it matches what the settings page already shows, so
- * the API stops being more permissive than its own UI.
+ * The admin-management routes once relied on `requireAdmin` alone, so
+ * any moderator could make themselves an owner. Role changes are the
+ * one thing a role can never grant, or a role could give itself
+ * everything. Returns a 403 to return from the handler, or null.
+ */
+export function requireOwner(auth: AdminSession): NextResponse | null {
+  if (auth.isSuperAdmin) return null;
+  return forbidden("Only a Super Admin can manage admin accounts and roles.");
+}
+
+/**
+ * The money routes. Their path rules (donations, payouts, payment
+ * settings) are already checked by `requireAdmin`; `level: "owner"` is
+ * the stricter gate on the Stripe keys and payout settings, which can
+ * redirect every future donation.
  */
 export async function requireMoneyAdmin(
   request: NextRequest,
@@ -122,63 +133,61 @@ export async function requireMoneyAdmin(
 ): Promise<AdminSession | NextResponse> {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-
-  if (level === "owner" && auth.role !== "OWNER") {
-    return NextResponse.json(
-      { error: "Only an owner can change the payment credentials." },
-      { status: 403 },
-    );
-  }
-  if (auth.role === "MODERATOR") {
-    return NextResponse.json(
-      { error: "Moderators can't work with payments or payouts." },
-      { status: 403 },
-    );
+  if (level === "owner" && !allows(auth, "finance.credentials")) {
+    return forbidden("Your role can't change the payment settings. Ask a Super Admin.");
   }
   return auth;
 }
 
-const ROLE_RANK: Record<AdminSession["role"], number> = {
-  MODERATOR: 0,
-  ADMIN: 1,
-  OWNER: 2,
-};
-
 /**
- * `requireAdmin`, plus a minimum role.
- *
- * MODERATOR is the comment-moderation tier. It must not reach anything
- * that decides where mail goes or what it says (the email settings and
- * the templates), where uploads are served from, or who owns an
- * account (a member's email address, deleting the member). Each of
- * those was a short path to taking over an account: rewrite the
- * password-reset template to leak `{{resetLink}}`, point sending at a
- * key you control, or change a member's address and then ask for a
- * reset.
+ * `requireAdmin`, plus one specific permission — for an action inside a
+ * route that needs more than the route itself (changing a member's
+ * email inside the member edit, deleting a campaign, …).
  */
-export async function requireAdminRole(
+export async function requirePermission(
   request: NextRequest,
-  minimum: "ADMIN" | "OWNER",
-  message = minimum === "OWNER"
-    ? "Only an owner can do this."
-    : "Moderators can't do this. Ask an admin.",
+  permission: AdminPermission | readonly AdminPermission[],
+  message = NO_ACCESS,
 ): Promise<AdminSession | NextResponse> {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (ROLE_RANK[auth.role] < ROLE_RANK[minimum]) {
-    return NextResponse.json({ error: message }, { status: 403 });
-  }
+  if (!allows(auth, permission as AccessRule)) return forbidden(message);
   return auth;
 }
 
-/** Route handler helper. Returns either the session (proceed) or a
- *  401 NextResponse (return immediately from the handler). */
+/**
+ * Route handler helper. Returns either the session (proceed), a 401
+ * (signed out) or a 403 (the admin's roles don't cover this route).
+ *
+ * The 403 is decided by the request's path and method, looked up in
+ * `API_RULES` (admin-permissions.ts), so every admin route is covered
+ * without naming its permission. A path with no rule is Super-Admin-
+ * only, so a newly added route stays shut until it is given one.
+ */
 export async function requireAdmin(
-  _request: NextRequest,
+  request: NextRequest,
 ): Promise<AdminSession | NextResponse> {
   const session = await getCurrentAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const path = new URL(request.url).pathname;
+  if (!allows(session, apiRule(path, request.method))) return forbidden(NO_ACCESS);
+  return session;
+}
+
+/**
+ * First line of every admin page. Signed out → the login page; signed
+ * in but the page isn't covered by the admin's roles (PAGE_RULES) →
+ * the dashboard, which says why. Returns the session.
+ *
+ * Fails closed: with no path header (the middleware didn't run) the
+ * page is treated as Super-Admin-only.
+ */
+export async function guardAdminPage(): Promise<AdminSession> {
+  const session = await getCurrentAdmin();
+  if (!session) redirect("/admin/login");
+  const path = (await headers()).get(ADMIN_PATH_HEADER) ?? "";
+  if (!allows(session, pageRule(path))) redirect("/admin?denied=1");
   return session;
 }

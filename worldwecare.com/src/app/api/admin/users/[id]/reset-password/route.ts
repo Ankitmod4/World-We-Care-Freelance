@@ -15,7 +15,7 @@
 import { AdminAction, type Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { createToken, RESET_TTL_MINUTES, sendPasswordResetEmail } from "@/lib/verification";
 import { logAdminAction } from "@/lib/admin-action-log";
 import { appBaseUrl } from "@/lib/app-url";
@@ -33,9 +33,11 @@ export async function POST(
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   if (!(await emailSendingEnabled())) {
-    if (auth.role === "MODERATOR") {
+    // A reset link is a way into the account: same permission as
+    // changing the account's email.
+    if (!hasPermission(auth, "members.accounts")) {
       return NextResponse.json(
-        { ok: false, error: "Email is switched off. Ask an admin to create a reset link for this member." },
+        { ok: false, error: "Email is switched off. Ask a Super Admin to create a reset link for this member." },
         { status: 403 },
       );
     }

@@ -1,6 +1,6 @@
 /** GET one · PATCH · DELETE. */
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import {
   deleteCampaign,
   getAdminCampaign,
@@ -47,8 +47,8 @@ export async function DELETE(
 ) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.role === "MODERATOR") {
-    return NextResponse.json({ error: "Moderators can't delete a campaign." }, { status: 403 });
+  if (!hasPermission(auth, "content.delete")) {
+    return NextResponse.json({ error: "Your role can't delete a campaign." }, { status: 403 });
   }
   const { id } = await params;
   await deleteCampaign(id);

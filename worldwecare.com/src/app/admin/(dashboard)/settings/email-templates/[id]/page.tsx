@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SettingsShell } from "@/components/admin/settings-shell";
 import { TemplateEditor } from "./editor";
+import { guardAdminPage } from "@/lib/admin-auth";
 
 // Dynamic — includes the template's human name for tab clarity.
 export async function generateMetadata({
@@ -22,6 +23,7 @@ export default async function EmailTemplateEditPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await guardAdminPage();
   const { id } = await params;
   const template = await prisma.emailTemplate.findUnique({ where: { id } });
   if (!template) notFound();

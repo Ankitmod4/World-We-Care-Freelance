@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useCan } from "@/components/admin/admin-access";
 import { Img } from "@/components/ui/img";
 
 interface UserDto {
@@ -50,6 +51,10 @@ export function UserDetailClient({
   templates: Array<{ slug: string; name: string }>;
 }) {
   const router = useRouter();
+  // A role can see members without managing them (Finance Admin), and
+  // manage them without owning their accounts (Community Moderator).
+  const canManage = useCan("members.manage");
+  const canAccounts = useCan("members.accounts");
   const [user, setUser] = useState(initialUser);
   const [tab, setTab] = useState<Tab>("profile");
   const [toast, setToast] = useState<{ ok: boolean; message: string } | null>(null);
@@ -125,7 +130,7 @@ export function UserDetailClient({
             ))}
           </div>
 
-          {tab === "profile" && <ProfilePanel user={user} onSaved={(u) => {
+          {tab === "profile" && <ProfilePanel user={user} canEdit={canManage} canEditEmail={canAccounts} onSaved={(u) => {
             setUser(u);
             pushToast(true, "Profile saved.");
           }} onError={(msg) => pushToast(false, msg)} />}
@@ -135,8 +140,9 @@ export function UserDetailClient({
 
         {/* Right rail — actions */}
         <div className="xl:col-span-1 space-y-4 sm:space-y-6">
-          <ActionsPanel
+          {canManage && <ActionsPanel
             user={user}
+            canDelete={canAccounts}
             templates={templates}
             onDone={(msg) => {
               pushToast(true, msg);
@@ -144,7 +150,7 @@ export function UserDetailClient({
             }}
             onError={(msg) => pushToast(false, msg)}
             onDeleted={() => router.replace("/admin/users")}
-          />
+          />}
         </div>
       </div>
 
@@ -173,10 +179,14 @@ export function UserDetailClient({
 
 function ProfilePanel({
   user,
+  canEdit,
+  canEditEmail,
   onSaved,
   onError,
 }: {
   user: UserDto;
+  canEdit: boolean;
+  canEditEmail: boolean;
   onSaved: (u: UserDto) => void;
   onError: (msg: string) => void;
 }) {
@@ -227,6 +237,7 @@ function ProfilePanel({
             <Field label="Display name">
               <Input
                 value={displayName}
+                disabled={!canEdit}
                 onChange={(e) => setDisplayName(e.target.value)}
               />
             </Field>
@@ -234,6 +245,8 @@ function ProfilePanel({
               <Input
                 type="email"
                 value={email}
+                disabled={!canEditEmail}
+                title={canEditEmail ? undefined : "Your role can't change a member's email."}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
@@ -245,14 +258,16 @@ function ProfilePanel({
                 New posts in sensitive rooms hide the display name unless the user opts in.
               </p>
             </div>
-            <Switch checked={anon} onChange={setAnon} label="Anonymous default" />
+            <Switch checked={anon} onChange={canEdit ? setAnon : () => {}} label="Anonymous default" />
           </div>
           <MetaGrid user={user} />
-          <div className="pt-2">
-            <Button type="submit" loading={saving}>
-              {saving ? "Saving…" : "Save profile"}
-            </Button>
-          </div>
+          {canEdit && (
+            <div className="pt-2">
+              <Button type="submit" loading={saving}>
+                {saving ? "Saving…" : "Save profile"}
+              </Button>
+            </div>
+          )}
         </CardBody>
       </Card>
     </form>
@@ -435,12 +450,14 @@ function ActivityPanel({
 
 function ActionsPanel({
   user,
+  canDelete,
   templates,
   onDone,
   onError,
   onDeleted,
 }: {
   user: UserDto;
+  canDelete: boolean;
   templates: Array<{ slug: string; name: string }>;
   onDone: (msg: string) => void;
   onError: (msg: string) => void;
@@ -646,8 +663,8 @@ function ActionsPanel({
         </CardBody>
       </Card>
 
-      {/* Danger */}
-      <Card>
+      {/* Danger — needs the member-accounts permission. */}
+      {canDelete && <Card>
         <CardHeader>
           <CardTitle>Danger zone</CardTitle>
           <CardDescription>
@@ -672,7 +689,7 @@ function ActionsPanel({
             </div>
           )}
         </CardBody>
-      </Card>
+      </Card>}
     </div>
   );
 }

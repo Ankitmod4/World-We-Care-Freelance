@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV_SECTIONS, type NavChildBadge, type NavItem } from "./nav-config";
+import { ADMIN_NAV_SECTIONS, type NavChildBadge, type NavItem, type NavSection } from "./nav-config";
+import { useCanOpen } from "./admin-access";
 import { ReportsCountBadge } from "./reports-count-badge";
 
 // Map badge keys → client components. Kept here (in the renderer)
@@ -24,15 +25,35 @@ function renderChildBadge(badge?: NavChildBadge) {
  * otherwise be shut and the sidebar would read as a list of five
  * words with no way to tell it is working.
  */
-function sectionFor(pathname: string): string | null {
-  for (const s of ADMIN_NAV_SECTIONS) {
+function sectionFor(sections: NavSection[], pathname: string): string | null {
+  for (const s of sections) {
     if (!s.title) continue;
     const hit = s.items.some(
       (i) => isActive(i.href, pathname) || i.children?.some((c) => isActive(c.href, pathname)),
     );
     if (hit) return s.title;
   }
-  return ADMIN_NAV_SECTIONS.find((s) => s.title)?.title ?? null;
+  return sections.find((s) => s.title)?.title ?? null;
+}
+
+/**
+ * Only what this admin's roles can open: a child the server would
+ * bounce is dropped, a group with no children left is dropped, and so
+ * is a section with no rows left. A Finance Admin sees Dashboard and
+ * Money, not twenty-odd rows that each end on "no access".
+ */
+function visibleSections(canOpen: (path: string) => boolean): NavSection[] {
+  return ADMIN_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.flatMap((item): NavItem[] => {
+      if (item.children?.length) {
+        const children = item.children.filter((c) => canOpen(c.href));
+        return children.length ? [{ ...item, children }] : [];
+      }
+      const open = item.anyOf ? item.anyOf.some(canOpen) : canOpen(item.href);
+      return open ? [item] : [];
+    }),
+  })).filter((section) => section.items.length > 0);
 }
 
 /**
@@ -64,13 +85,15 @@ export function NavList({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const canOpen = useCanOpen();
+  const sections = visibleSections(canOpen);
   const rowH = variant === "mobile" ? "min-h-11 text-[14px]" : "h-9 text-[13.5px]";
   const childRowH =
     variant === "mobile" ? "min-h-11 text-[13.5px]" : "h-8 text-[13px]";
   const headerH = variant === "mobile" ? "min-h-11" : "h-8";
 
-  const here = sectionFor(pathname);
-  const active = activeHref(pathname);
+  const here = sectionFor(sections, pathname);
+  const active = activeHref(sections, pathname);
   const [open, setOpen] = useState<string | null>(here);
   /*
      Follow the route, but do not fight the person. Navigating into
@@ -81,7 +104,7 @@ export function NavList({
 
   return (
     <>
-      {ADMIN_NAV_SECTIONS.map((section, i) => {
+      {sections.map((section, i) => {
         const rows = (
           <div className="space-y-0.5">
             {section.items.map((item) => (
@@ -163,9 +186,9 @@ function isActive(href: string, pathname: string): boolean {
  * The longest matching href is always the more specific page, so that
  * is the one, and every other row is left alone.
  */
-function activeHref(pathname: string): string | null {
+function activeHref(sections: NavSection[], pathname: string): string | null {
   let best: string | null = null;
-  for (const section of ADMIN_NAV_SECTIONS) {
+  for (const section of sections) {
     for (const item of section.items) {
       for (const href of [item.href, ...(item.children ?? []).map((c) => c.href)]) {
         if (isActive(href, pathname) && (best === null || href.length > best.length)) best = href;

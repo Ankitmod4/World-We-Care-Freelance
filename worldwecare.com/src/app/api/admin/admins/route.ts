@@ -32,10 +32,11 @@ export async function GET(request: NextRequest) {
     roleRaw !== "all" && ROLES.has(roleRaw)
       ? (roleRaw as AdminRole)
       : "all";
+  const roleId = searchParams.get("roleId") || undefined;
   const page = pageParam(searchParams) ?? 1;
   const perPage = sizeParam(searchParams, "perPage") ?? 25;
 
-  const result = await listAdmins({ q, status, role, page, perPage });
+  const result = await listAdmins({ q, status, role, roleId, page, perPage });
   return NextResponse.json(result);
 }
 
@@ -50,12 +51,15 @@ export async function POST(request: NextRequest) {
     displayName?: string;
     password?: string;
     role?: string;
+    superAdmin?: unknown;
+    roleIds?: unknown;
   };
 
   const email = (body.email ?? "").trim().toLowerCase();
   const displayName = (body.displayName ?? "").trim();
   const password = body.password && body.password.trim() ? body.password : "";
-  const role = body.role && ROLES.has(body.role) ? (body.role as AdminRole) : "ADMIN";
+  // Older app builds send only `role`; admins-admin maps it.
+  const role = body.role && ROLES.has(body.role) ? (body.role as AdminRole) : undefined;
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Valid email required." }, { status: 400 });
@@ -74,6 +78,8 @@ export async function POST(request: NextRequest) {
       displayName,
       password: finalPassword,
       role,
+      superAdmin: body.superAdmin,
+      roleIds: body.roleIds,
     });
     // Return the plaintext password EXACTLY once so the inviting
     // admin can share it out of band. Never stored, never re-shown.

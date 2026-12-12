@@ -1,8 +1,9 @@
 /**
  * Admin session (separate from the member session). Cookie-only; the app asks
- * GET /api/admin/auth/me who is signed in: 200 = signed in (with name and role),
- * 401 = signed out. The role drives which owner/admin-only actions are shown
- * (see utils/roles.ts); the server still enforces every gate.
+ * GET /api/admin/auth/me who is signed in: 200 = signed in (with name, Super
+ * Admin flag and the permissions their roles allow), 401 = signed out. Those
+ * decide which screens and actions are shown (see utils/roles.ts); the server
+ * still enforces every gate.
  */
 import { create } from "zustand";
 import { isApiError, queryClient } from "@/lib/api";
@@ -76,7 +77,7 @@ export function useAdminRole(): AdminCore.AdminRole | null {
   return useAdminSession((s) => s.admin?.role ?? null);
 }
 
-/** Whether the signed-in admin's role allows `perm` (false while the role is unknown). */
+/** Whether the signed-in admin's roles allow `perm` (false while unknown). */
 export function useAdminCan(perm: AdminPermission): boolean {
-  return useAdminSession((s) => adminCan(s.admin?.role, perm));
+  return useAdminSession((s) => adminCan(s.admin, perm));
 }

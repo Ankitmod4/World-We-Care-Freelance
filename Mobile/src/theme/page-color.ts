@@ -73,6 +73,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   "admin/posts": "profile",
   "admin/reflections": "journal",
   "admin/reports": "danger",
+  "admin/roles": "admin",
   "admin/settings": "settings",
   "admin/translations": "search",
   "admin/users": "social",

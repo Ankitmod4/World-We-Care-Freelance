@@ -49,7 +49,7 @@ export default function AdminPostDetail() {
     if (reason !== null) commentAct.mutate({ cid: c.id, b: { action: "remove", reason: reason || undefined } });
   };
   const purgeIt = async () => {
-    if (await confirmAction({ title: t("mobile.admin.posts.purgeTitle", "Delete permanently?"), message: t("mobile.admin.posts.purgeMessage", "This erases the post, its comments, reactions, reports and media files. Owners only. It can't be undone."), confirmText: t("mobile.admin.posts.deleteForever", "Delete forever"), destructive: true })) purge.mutate(undefined);
+    if (await confirmAction({ title: t("mobile.admin.posts.purgeTitle", "Delete permanently?"), message: t("mobile.admin.posts.purgeMessageRoles", "This erases the post, its comments, reactions, reports and media files. It can't be undone."), confirmText: t("mobile.admin.posts.deleteForever", "Delete forever"), destructive: true })) purge.mutate(undefined);
   };
 
   // Comments are an unbounded server list: render them in the page's FlatList.
@@ -162,7 +162,7 @@ export default function AdminPostDetail() {
         <Card color={statusColors.danger} tinted style={{ marginTop: spacing.xl }}>
           <AppText variant="cardTitle">{t("mobile.admin.posts.dangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
-            {t("mobile.admin.posts.dangerHint", "Removing hides it and can be undone. Permanent delete is for owners only.")}
+            {t("mobile.admin.posts.dangerHintRoles", "Removing hides it and can be undone. Permanent delete needs a role that allows it.")}
           </AppText>
           {canPurge ? (
             <View style={{ flexDirection: "row" }}>

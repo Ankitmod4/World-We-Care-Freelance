@@ -78,6 +78,9 @@ export default function AdminUserDetail() {
   const { spacing } = useTheme();
   const t = useT();
   const canManageAccount = useAdminCan("memberAccounts");
+  // A role may let someone see members without managing them (Finance Admin).
+  const canManage = useAdminCan("manageMembers");
+  const canLive = useAdminCan("live");
   const a = useArea("social");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const key = adminKey("user", id);
@@ -85,7 +88,7 @@ export default function AdminUserDetail() {
   const [feed, setFeed] = useState<"user" | "admin">("user");
   const [page, setPage] = useState(1);
   const activity = useAdminQuery(adminKey("user-activity", id, feed, page), () => usersAdmin.activity(id, { kind: feed, page, perPage: 15 }));
-  const templates = useAdminQuery(adminKey("email-templates"), emailTemplatesAdmin.list);
+  const templates = useAdminQuery(adminKey("email-templates"), emailTemplatesAdmin.list, canManage);
   const [templateSlug, setTemplateSlug] = useState("");
   const [vars, setVars] = useState<Record<string, string>>({});
   const templateId = templates.data?.items.find((x) => x.slug === templateSlug)?.id ?? "";
@@ -208,7 +211,7 @@ export default function AdminUserDetail() {
       back
       onBack={() => void leave()}
       footer={
-        dirty ? (
+        dirty && canManage ? (
           <StickyBar status={blocker ?? (f.email.trim().toLowerCase() !== u.email ? t("mobile.admin.users.emailChangeWarning", "Changing the email un-confirms it") : t("mobile.admin.users.readyToSave", "Ready to save"))} statusTone={blocker ? "danger" : "success"}>
             <GradientButton title={t("mobile.admin.users.save", "Save member")} loadingTitle={t("mobile.admin.users.saving", "Saving…")} loading={save.isPending} disabled={!!blocker} gradient={[a.strong, a.deep]} onPress={() => save.mutate(body)} />
           </StickyBar>
@@ -229,6 +232,7 @@ export default function AdminUserDetail() {
             {u.banReason ? <AppText variant="caption" tone="danger">{t("mobile.admin.users.banReason", "Ban reason: {reason}", { reason: u.banReason })}</AppText> : null}
           </View>
         </View>
+        {canManage ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {u.bannedAt ? (
             <Button title={t("mobile.admin.users.unban", "Unban")} icon="lock-open" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => status.mutate({ action: "unban" })} />
@@ -243,6 +247,7 @@ export default function AdminUserDetail() {
           )}
           <Button title={t("mobile.admin.users.sendReset", "Send password reset")} icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void sendReset()} />
         </View>
+        ) : null}
       </Card>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -250,13 +255,16 @@ export default function AdminUserDetail() {
         <StatTile emoji="🙈" value={u.anonymousByDefault ? t("mobile.admin.users.on", "On") : t("mobile.admin.users.off", "Off")} label={t("mobile.admin.users.anonymousDefault", "Anonymous default")} color={a.color} />
       </View>
 
+      {canManage ? (
       <FormSection step={1} title={t("mobile.admin.users.sectionProfile", "Profile")} color={a.strong}>
         <TextField label={t("mobile.admin.users.displayName", "Display name")} value={f.displayName} onChangeText={(v) => set("displayName", v)} maxLength={40} error={dirty ? (nameErr ?? undefined) : undefined} />
-        <TextField label={t("mobile.admin.users.email", "Email")} value={f.email} onChangeText={(v) => set("email", v)} editable={canManageAccount} hint={canManageAccount ? undefined : t("mobile.admin.users.emailAdminOnly", "Only an admin can change a member's email.")} autoCapitalize="none" keyboardType="email-address" error={dirty ? (emailErr ?? undefined) : undefined} />
+        <TextField label={t("mobile.admin.users.email", "Email")} value={f.email} onChangeText={(v) => set("email", v)} editable={canManageAccount} hint={canManageAccount ? undefined : t("mobile.admin.users.emailNeedsRole", "Your role can't change a member's email.")} autoCapitalize="none" keyboardType="email-address" error={dirty ? (emailErr ?? undefined) : undefined} />
         <Checkbox checked={f.anonymousByDefault} onChange={(c) => set("anonymousByDefault", c)} label={t("mobile.admin.users.postAnonymously", "Post anonymously by default")} />
         <ImageField label={t("mobile.admin.users.photo", "Profile photo")} value={f.avatarUrl} onChange={(url) => set("avatarUrl", url)} category="avatars" color={a.color} aspect={[1, 1]} hint={t("mobile.admin.users.photoHint", "Removing it here doesn't delete the old file.")} />
       </FormSection>
+      ) : null}
 
+      {canLive ? (
       <FormSection step={2} title={t("mobile.admin.users.sectionStreaming", "Live streaming")} hint={t("mobile.admin.users.streamingHint", "Blocking also ends any broadcast they have running.")} color={a.strong}>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap", alignItems: "center" }}>
           <StatusPill label={u.canStream ? t("mobile.admin.users.canStream", "Can go live") : t("mobile.admin.users.streamingBlocked", "Blocked from going live")} color={u.canStream ? statusColors.success : statusColors.danger} />
@@ -267,7 +275,9 @@ export default function AdminUserDetail() {
           )}
         </View>
       </FormSection>
+      ) : null}
 
+      {canManage ? (
       <FormSection step={3} title={t("mobile.admin.users.sectionEmail", "Send an email")} color={a.strong}>
         <SelectField
           label={t("mobile.admin.users.template", "Template")}
@@ -295,6 +305,7 @@ export default function AdminUserDetail() {
           {t("mobile.admin.users.templateLinksNote", "A {{resetLink}} in the template becomes a real link valid for 10 minutes (it replaces any earlier one). {{confirmLink}} works while their email isn't confirmed.")}
         </AppText>
       </FormSection>
+      ) : null}
 
       <View style={{ gap: spacing.md }}>
         <SegmentedControl

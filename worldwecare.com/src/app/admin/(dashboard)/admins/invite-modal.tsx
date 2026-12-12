@@ -4,14 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { AccessPicker, type AccessValue } from "./access-picker";
 
-type Role = "OWNER" | "ADMIN" | "MODERATOR";
-
-const ROLES: Array<{ v: Role; label: string; hint: string }> = [
-  { v: "MODERATOR", label: "Moderator", hint: "Can review content and users." },
-  { v: "ADMIN", label: "Admin", hint: "Everything except transferring ownership." },
-  { v: "OWNER", label: "Owner", hint: "Full control, including inviting other owners." },
-];
+const NO_ACCESS: AccessValue = { superAdmin: false, roleIds: [] };
 
 /**
  * Invite modal — small form, single POST, ends in a one-time
@@ -32,7 +27,7 @@ export function InviteAdminModal({
 }) {
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [role, setRole] = useState<Role>("ADMIN");
+  const [access, setAccess] = useState<AccessValue>(NO_ACCESS);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +44,7 @@ export function InviteAdminModal({
       setEmail("");
       setDisplayName("");
       setPassword("");
-      setRole("ADMIN");
+      setAccess(NO_ACCESS);
       setError(null);
       setReveal(null);
       setCopied(false);
@@ -74,6 +69,10 @@ export function InviteAdminModal({
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (!access.superAdmin && access.roleIds.length === 0) {
+      setError("Pick at least one role, or make them a Super Admin.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -83,7 +82,8 @@ export function InviteAdminModal({
         body: JSON.stringify({
           email: email.trim(),
           displayName: displayName.trim(),
-          role,
+          superAdmin: access.superAdmin,
+          roleIds: access.superAdmin ? [] : access.roleIds,
           password: password.trim() || undefined,
         }),
       });
@@ -183,35 +183,8 @@ export function InviteAdminModal({
               </Field>
             </div>
 
-            <Field label="Role">
-              <div className="grid grid-cols-1 gap-1.5">
-                {ROLES.map((r) => (
-                  <label
-                    key={r.v}
-                    className={cn(
-                      "flex items-start gap-3 px-3.5 py-2.5 rounded-[12px] border transition-colors cursor-pointer",
-                      role === r.v
-                        ? "bg-[color:var(--color-brand-tint)] border-[color:var(--color-brand)]"
-                        : "bg-[color:var(--color-surface)] border-[color:var(--color-border)] hover:border-[color:var(--color-border-strong)]",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="role"
-                      value={r.v}
-                      checked={role === r.v}
-                      onChange={() => setRole(r.v)}
-                      className="mt-1 accent-[color:var(--color-brand)]"
-                    />
-                    <div>
-                      <p className="text-[13.5px] font-medium">{r.label}</p>
-                      <p className="text-[11.5px] text-[color:var(--color-text-muted)] mt-0.5">
-                        {r.hint}
-                      </p>
-                    </div>
-                  </label>
-                ))}
-              </div>
+            <Field label="Access">
+              <AccessPicker value={access} onChange={setAccess} disabled={busy} />
             </Field>
 
             <Field

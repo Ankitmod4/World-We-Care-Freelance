@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPost } from "@/lib/posts-admin";
 import { PostDetailClient } from "./client";
+import { guardAdminPage } from "@/lib/admin-auth";
 
 export async function generateMetadata({
   params,
@@ -20,6 +21,7 @@ export default async function PostDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await guardAdminPage();
   const { id } = await params;
   const post = await getPost(id);
   if (!post) notFound();

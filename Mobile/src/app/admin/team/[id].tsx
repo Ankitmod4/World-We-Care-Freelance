@@ -1,41 +1,40 @@
 import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, OneTimeSecret, ROLE_LABEL, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
-import { msg, useT, type Msg } from "@/lib/i18n";
+import { AccessPicker, accessLabel, adminKey, OneTimeSecret, teamAdmin, useAdminCan, useAdminMutation, useAdminQuery, useAdminSession, useEditForm } from "@/features/admin";
+import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Card, ErrorView, FormSection, GradientButton, Icon, LoadingView, Page, promptText, StatusPill, StickyBar, TextField, toast } from "@/ui";
+import { AppText, Avatar, Button, Card, ErrorView, FormSection, GradientButton, LoadingView, Page, promptText, StatusPill, StickyBar, TextField, toast } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
-
-type Role = AdminCore.AdminRole;
-const ROLES: readonly { value: Role; hint: Msg }[] = [
-  { value: "MODERATOR", hint: msg("mobile.admin.team.roleHintModerator", "Moderation and content; no money or team.") },
-  { value: "ADMIN", hint: msg("mobile.admin.team.roleHintAdmin", "Everything except the team and payment keys.") },
-  { value: "OWNER", hint: msg("mobile.admin.team.roleHintOwner", "Everything, including the team and payment keys.") },
-];
 
 interface Form {
   displayName: string;
   email: string;
-  role: Role;
+  superAdmin: boolean;
+  roleIds: string[];
 }
 
+const sameIds = (x: string[], y: string[]) => x.length === y.length && x.every((v) => y.includes(v));
+
 export default function TeamMember() {
-  const { colors, spacing, radius } = useTheme();
+  const { spacing } = useTheme();
   const t = useT();
   const a = useArea("admin");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const key = adminKey("team-member", id);
   const q = useAdminQuery(key, () => teamAdmin.get(id));
-  // PUT: own name/email for any role; anyone else, and every role change, needs an owner.
+  // PUT: own name/email for anyone; anyone else, and every access change, needs a Super Admin.
   const isOwner = useAdminCan("manageTeam");
   const myId = useAdminSession((s) => s.admin?.id);
   const isSelf = !!myId && myId === id;
   const canEditAccount = isOwner || isSelf;
   const m = q.data?.item;
-  const loaded = useMemo<Form | undefined>(() => (m ? { displayName: m.displayName, email: m.email, role: m.role } : undefined), [m]);
-  const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", role: "MODERATOR" }, loaded);
+  const loaded = useMemo<Form | undefined>(
+    () => (m ? { displayName: m.displayName, email: m.email, superAdmin: m.isSuperAdmin, roleIds: m.roles.map((r) => r.id) } : undefined),
+    [m],
+  );
+  const { values: f, set, dirty, markSaved, leave } = useEditForm<Form>({ displayName: "", email: "", superAdmin: false, roleIds: [] }, loaded);
 
   const invalidate = [key, ["admin", "team"]];
   const save = useAdminMutation((b: AdminCore.AdminTeamUpdateRequest) => teamAdmin.update(id, b), { success: t("mobile.admin.team.saved", "Saved"), invalidate, onSuccess: markSaved });
@@ -59,14 +58,17 @@ export default function TeamMember() {
       ? t("mobile.admin.team.nameLength", "Name must be 2–60 characters.")
       : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())
         ? t("mobile.admin.team.emailInvalid", "Enter a valid email.")
-        : null;
+        : !f.superAdmin && f.roleIds.length === 0
+          ? t("mobile.admin.team.pickRole", "Pick at least one role, or make them a Super Admin.")
+          : null;
+  const accessChanged = f.superAdmin !== m.isSuperAdmin || !sameIds(f.roleIds, m.roles.map((r) => r.id));
 
   const deactivate = async () => {
     const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.team.deactivateTitle", "Deactivate {name}?", { name: m.displayName }), message: t("mobile.admin.team.deactivateMessage", "They lose console access immediately. Reason (optional):"), confirmText: t("mobile.admin.team.deactivate", "Deactivate"), destructive: true });
     if (reason !== null) status.mutate({ action: "deactivate", reason: reason || undefined });
   };
   const del = async () => {
-    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.team.removeTitle", "Remove {name} from the team?", { name: m.displayName }), message: t("mobile.admin.team.removeMessage", "The account is deleted. The last owner can't be removed. Reason (optional):"), confirmText: t("mobile.admin.team.remove", "Remove"), destructive: true });
+    const reason = await promptText({ maxLength: 2000, title: t("mobile.admin.team.removeTitle", "Remove {name} from the team?", { name: m.displayName }), message: t("mobile.admin.team.removeMessage", "The account is deleted; what they did stays in the audit log. The last Super Admin can't be removed. Reason (optional):"), confirmText: t("mobile.admin.team.remove", "Remove"), destructive: true });
     if (reason !== null) remove.mutate(reason);
   };
   const resetPw = async () => {
@@ -106,7 +108,13 @@ export default function TeamMember() {
               loading={save.isPending}
               disabled={!!blocker}
               gradient={[a.strong, a.deep]}
-              onPress={() => save.mutate({ displayName: f.displayName.trim(), email: f.email.trim().toLowerCase(), ...(f.role !== m.role ? { role: f.role } : {}) })}
+              onPress={() =>
+                save.mutate({
+                  displayName: f.displayName.trim(),
+                  email: f.email.trim().toLowerCase(),
+                  ...(accessChanged && !isSelf ? { superAdmin: f.superAdmin, roleIds: f.superAdmin ? [] : f.roleIds } : {}),
+                })
+              }
             />
           </StickyBar>
         ) : undefined
@@ -117,7 +125,7 @@ export default function TeamMember() {
           <Avatar name={m.displayName} size={52} color={a.color} />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <View style={{ flexDirection: "row", gap: spacing.xs }}>
-              <StatusPill label={ROLE_LABEL[m.role] ?? m.role} color={a.color} />
+              <StatusPill label={accessLabel(m)} color={a.color} />
               <StatusPill label={m.isActive ? t("mobile.admin.team.active", "Active") : t("mobile.admin.team.deactivated", "Deactivated")} color={m.isActive ? statusColors.success : statusColors.neutral} />
             </View>
             <AppText variant="caption" tone="muted">
@@ -138,7 +146,7 @@ export default function TeamMember() {
         </View>
         ) : (
           <AppText variant="caption" tone="muted">
-            {isSelf ? t("mobile.admin.team.selfNote", "This is you. Only an owner can change your role or status.") : t("mobile.admin.team.ownerOnlyNote", "Only an owner can change other admins.")}
+            {isSelf ? t("mobile.admin.team.selfNoteRoles", "This is you. Only a Super Admin can change your access or status.") : t("mobile.admin.team.superOnlyNote", "Only a Super Admin can change other admins.")}
           </AppText>
         )}
       </Card>
@@ -151,26 +159,13 @@ export default function TeamMember() {
       ) : null}
 
       {isOwner ? (
-      <FormSection step={2} title={t("mobile.admin.team.role", "Role")} hint={t("mobile.admin.team.roleHint", "The last owner can't be demoted.")} color={a.strong}>
-        {ROLES.map((r) => (
-          <Pressable
-            key={r.value}
-            onPress={() => set("role", r.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: f.role === r.value }}
-            style={{ padding: spacing.md, borderRadius: radius.lg, borderWidth: f.role === r.value ? 2 : 1, borderColor: f.role === r.value ? a.color : colors.border, gap: 2 }}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <AppText variant="label" style={{ flex: 1 }}>
-                {ROLE_LABEL[r.value]}
-              </AppText>
-              {f.role === r.value ? <Icon name="check-circle" size={18} color={a.color} /> : null}
-            </View>
-            <AppText variant="caption" tone="muted">
-              {t.msg(r.hint)}
-            </AppText>
-          </Pressable>
-        ))}
+      <FormSection
+        step={2}
+        title={t("mobile.admin.team.access", "Access")}
+        hint={isSelf ? t("mobile.admin.team.accessSelfHint", "You can't change your own access — another Super Admin has to.") : t("mobile.admin.team.accessHint", "The last Super Admin can't lose it.")}
+        color={a.strong}
+      >
+        <AccessPicker value={{ superAdmin: f.superAdmin, roleIds: f.roleIds }} onChange={(v) => { set("superAdmin", v.superAdmin); set("roleIds", v.roleIds); }} disabled={isSelf || save.isPending} />
       </FormSection>
       ) : null}
 
@@ -185,7 +180,7 @@ export default function TeamMember() {
 
       {isOwner && isSelf ? (
         <AppText variant="caption" tone="muted" align="center">
-          {t("mobile.admin.team.selfOwnerNote", "You can't deactivate or remove your own account — another owner has to.")}
+          {t("mobile.admin.team.selfSuperNote", "You can't deactivate or remove your own account — another Super Admin has to.")}
         </AppText>
       ) : null}
 

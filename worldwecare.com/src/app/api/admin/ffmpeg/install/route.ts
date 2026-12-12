@@ -10,7 +10,7 @@
  * can be fetched.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { installStaticFfmpeg, isInstalling } from "@/lib/ffmpeg";
 
 export const runtime = "nodejs";
@@ -21,9 +21,9 @@ export const maxDuration = 300;
 export async function POST(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.role !== "OWNER") {
+  if (!hasPermission(auth, "system.ffmpeg")) {
     return NextResponse.json(
-      { ok: false, message: "Only an owner can install ffmpeg." },
+      { ok: false, message: "Your role can't install ffmpeg." },
       { status: 403 },
     );
   }

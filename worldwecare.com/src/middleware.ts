@@ -24,6 +24,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, USER_COOKIE, USER_VERIFIED_COOKIE, verifyToken } from "./lib/session";
+import { ADMIN_PATH_HEADER } from "./lib/admin-permissions";
 
 /**
  * Paths a member with an unconfirmed email may still reach.
@@ -148,7 +149,12 @@ async function gate(req: NextRequest): Promise<NextResponse> {
       url.searchParams.set("next", pathname);
       return NextResponse.redirect(url);
     }
-    return NextResponse.next();
+    // Tell the page which path it is, so `guardAdminPage()` can check
+    // the admin's roles against it (server components can't read the
+    // URL themselves). Set here, it overwrites anything a client sent.
+    const headers = new Headers(req.headers);
+    headers.set(ADMIN_PATH_HEADER, pathname);
+    return NextResponse.next({ request: { headers } });
   }
 
   /* ── 2. unconfirmed members ────────────────────────────────── */

@@ -17,18 +17,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { useCanOpen } from "./admin-access";
+import { SETTINGS_TABS } from "./nav-config";
 
-const TABS = [
-  { label: "General", href: "/admin/settings/general" },
-  { label: "Email", href: "/admin/settings/email" },
-  { label: "Email templates", href: "/admin/settings/email-templates" },
-  { label: "Storage", href: "/admin/settings/storage" },
-  { label: "Media / ffmpeg", href: "/admin/settings/ffmpeg" },
-  { label: "Live streaming", href: "/admin/settings/streaming" },
-  { label: "Stripe", href: "/admin/settings/payments" },
-  { label: "Payouts", href: "/admin/settings/payouts" },
-  { label: "Cache", href: "/admin/settings/cache" },
-];
 
 export function SettingsShell({
   title,
@@ -42,6 +33,9 @@ export function SettingsShell({
   actions?: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const canOpen = useCanOpen();
+  // Only the tabs this admin's roles open — the rest would bounce.
+  const tabs = SETTINGS_TABS.filter((t) => canOpen(t.href));
   const stripRef = useRef<HTMLDivElement>(null);
 
   // On narrow viewports keep the active pill in view — it makes the
@@ -74,7 +68,7 @@ export function SettingsShell({
         ref={stripRef}
         className="flex gap-1.5 overflow-x-auto -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pb-1 no-scrollbar"
       >
-        {TABS.map((t) => {
+        {tabs.map((t) => {
           const active =
             pathname === t.href || pathname.startsWith(t.href + "/");
           return (

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReportStatus } from "@prisma/client";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { guardAdminPage } from "@/lib/admin-auth";
+import { canOpenPage } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/db";
 import { Card, CardBody } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -22,8 +23,16 @@ export const metadata: Metadata = { title: "Dashboard" };
  *   • Grid columns scale up on wider screens so there's no dead
  *     space, and everything stacks single-column at 375px.
  */
-export default async function AdminHomePage() {
-  const admin = await getCurrentAdmin();
+export default async function AdminHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ denied?: string }>;
+}) {
+  const admin = await guardAdminPage();
+  const { denied } = await searchParams;
+  // The whole team lands here, so each tile, list and link shows only
+  // when the admin's roles open the page it leads to.
+  const open = (href: string) => canOpenPage(admin, href);
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
@@ -147,8 +156,10 @@ export default async function AdminHomePage() {
       },
     })),
   ]
+    .filter((a) => open(a.kind === "signup" ? "/admin/users" : "/admin/posts"))
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 12);
+  const seesReports = open("/admin/posts/reports");
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8">
@@ -157,14 +168,29 @@ export default async function AdminHomePage() {
           Welcome back{admin?.displayName ? `, ${admin.displayName}` : ""} 👋
         </h1>
         <p className="mt-1.5 text-[14px] sm:text-[15px] text-[color:var(--color-text-muted)]">
-          {openReports > 0
+          {seesReports && openReports > 0
             ? `${openReports} report${openReports === 1 ? "" : "s"} waiting for you.`
             : `Everything's tidy. Here's a pulse of the community.`}
         </p>
+        {admin.roles.length > 0 && !admin.isSuperAdmin && (
+          <p className="mt-1 text-[12.5px] text-[color:var(--color-text-subtle)]">
+            Your roles: {admin.roles.map((r) => r.name).join(", ")}
+          </p>
+        )}
       </header>
+
+      {denied && (
+        <div
+          role="status"
+          className="rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3 text-[13.5px] text-[color:var(--color-text-muted)]"
+        >
+          That page isn&apos;t part of your admin role. Ask a Super Admin if you need it.
+        </div>
+      )}
 
       {/* Stat tiles ------------------------------------------------- */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {open("/admin/users") && (<>
         <StatCard
           label="Members"
           value={userCount}
@@ -178,6 +204,8 @@ export default async function AdminHomePage() {
           hint={`${usersUnverifiedOver3d.toLocaleString()} pending > 3d`}
           href="/admin/users"
         />
+        </>)}
+        {open("/admin/posts") && (<>
         <StatCard
           label="Posts"
           value={postCount}
@@ -195,6 +223,7 @@ export default async function AdminHomePage() {
           href="/admin/posts/reports"
           tone={openReports > 0 ? "warn" : "ok"}
         />
+        </>)}
       </div>
 
       {/* Body -------------------------------------------------------- */}
@@ -232,8 +261,9 @@ export default async function AdminHomePage() {
             openReports={openReports}
             unverified={usersUnverifiedOver3d}
             adminCount={adminCount}
+            open={open}
           />
-          <QuickActions />
+          <QuickActions open={open} />
           <FootprintCard
             countryCount={countryCount}
             statesCount={statesCount}
@@ -321,10 +351,12 @@ function AttentionPanel({
   openReports,
   unverified,
   adminCount,
+  open,
 }: {
   openReports: number;
   unverified: number;
   adminCount: number;
+  open: (href: string) => boolean;
 }) {
   const items: Array<{ label: string; hint: string; href: string; tone: "warn" | "neutral" }> = [];
   if (openReports > 0) {
@@ -351,19 +383,20 @@ function AttentionPanel({
       tone: "neutral",
     });
   }
+  const shown = items.filter((it) => open(it.href.split("?")[0]));
 
   return (
     <Card>
       <CardBody className="p-5">
         <h2 className="text-[16px] font-semibold tracking-[-0.01em]">Needs your attention</h2>
         <p className="text-[12.5px] text-[color:var(--color-text-muted)] mt-0.5">
-          {items.length === 0
+          {shown.length === 0
             ? "You're caught up. Nice."
-            : `${items.length} thing${items.length === 1 ? "" : "s"} to look at.`}
+            : `${shown.length} thing${shown.length === 1 ? "" : "s"} to look at.`}
         </p>
-        {items.length > 0 && (
+        {shown.length > 0 && (
           <ul className="mt-3 space-y-2">
-            {items.map((it, i) => (
+            {shown.map((it, i) => (
               <li key={i}>
                 <Link
                   href={it.href}
@@ -402,7 +435,7 @@ function AttentionPanel({
 
 /* ── Right rail: quick actions ───────────────────────────────── */
 
-function QuickActions() {
+function QuickActions({ open }: { open: (href: string) => boolean }) {
   const actions: Array<{ label: string; href: string; icon: React.ReactNode }> = [
     { label: "Users",       href: "/admin/users",          icon: <IconUsers /> },
     { label: "Reports",     href: "/admin/posts/reports",  icon: <IconFlag /> },
@@ -410,7 +443,8 @@ function QuickActions() {
     { label: "Geography",   href: "/admin/geography",      icon: <IconGlobe /> },
     { label: "Email",       href: "/admin/settings/email", icon: <IconMail /> },
     { label: "General",     href: "/admin/settings/general", icon: <IconGear /> },
-  ];
+  ].filter((a) => open(a.href));
+  if (actions.length === 0) return null;
   return (
     <Card>
       <CardBody className="p-5">

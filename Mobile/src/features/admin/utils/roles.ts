@@ -1,66 +1,102 @@
 /**
- * What each admin role may do — mirrors the gates in admin-core.md
- * (module overview + endpoint table) and admin-content.md. The server still
- * enforces every one of these; the app only hides or disables what it would
- * refuse, so a moderator isn't offered buttons that end in a 403.
+ * What the signed-in admin may do (role-based access, requirement 7).
+ *
+ * The server decides: GET /api/admin/auth/me sends `isSuperAdmin` and the
+ * `permissions` the admin's roles allow (keys from the website's
+ * src/lib/admin-permissions.ts). The app only hides what the server would
+ * refuse, so nobody is offered a button that ends in a 403.
+ *
+ * The names below are the app's own; each maps to the server rule it
+ * mirrors. "super" means Super Admin only (the team and the roles).
  */
 import { getT, msg } from "@/lib/i18n";
 import type { AdminCore } from "@/types/api-types";
 
 export type AdminRole = AdminCore.AdminRole;
 
-export type AdminPermission =
-  /** Invite, delete, reset password, (de)activate or change the role of other admins. */
-  | "manageTeam"
+type ServerRule = "super" | string | readonly string[];
+
+const RULES = {
+  /** Invite, edit, delete admins; create and edit roles. */
+  manageTeam: "super",
   /** DELETE /api/admin/posts/[id] (permanent purge). */
-  | "purgePost"
-  /** Payouts, donations ledger, viewing payment settings (requireMoneyAdmin). */
-  | "money"
-  /** Saving / testing the Stripe credentials (requireMoneyAdmin "owner"). */
-  | "paymentCredentials"
+  purgePost: "community.purge",
+  /** Anything with money in it: the payment settings screen, the money tiles. */
+  money: ["finance.donations", "finance.payouts", "finance.credentials"],
+  /** Saving / testing the Stripe keys and payout settings. */
+  paymentCredentials: "finance.credentials",
   /** Installing / removing the managed ffmpeg. */
-  | "ffmpeg"
-  /** PUT /api/admin/settings/stream. */
-  | "streamSettings"
-  /** DELETE campaigns, places and library themes (MODERATOR → 403). */
-  | "deleteContent"
-  /** Site, email, storage and cache settings, and the email templates (MODERATOR → 403). */
-  | "siteSettings"
-  /** Changing a member's email or deleting the member (MODERATOR → 403). */
-  | "memberAccounts";
+  ffmpeg: "system.ffmpeg",
+  /** Changing the streaming server settings. */
+  streamSettings: "live.settings",
+  /** Deleting campaigns, places and library themes. */
+  deleteContent: "content.delete",
+  /** Site, email, storage and cache settings, email templates and logs, removing translation strings. */
+  siteSettings: "system.settings",
+  /** Changing a member's email, deleting a member, manual reset links. */
+  memberAccounts: "members.accounts",
 
-const RULES: Record<AdminPermission, readonly AdminRole[]> = {
-  manageTeam: ["OWNER"],
-  purgePost: ["OWNER"],
-  money: ["OWNER", "ADMIN"],
-  paymentCredentials: ["OWNER"],
-  ffmpeg: ["OWNER"],
-  streamSettings: ["OWNER", "ADMIN"],
-  deleteContent: ["OWNER", "ADMIN"],
-  siteSettings: ["OWNER", "ADMIN"],
-  memberAccounts: ["OWNER", "ADMIN"],
-};
+  // Areas — which screens are open at all.
+  members: "members.view",
+  manageMembers: "members.manage",
+  posts: "community.posts",
+  chat: "community.chat",
+  gratitude: "community.gratitude",
+  articles: "content.articles",
+  events: "content.events",
+  petitions: "content.petitions",
+  campaigns: "content.campaigns",
+  places: "content.places",
+  heroes: "content.townHeroes",
+  library: "content.library",
+  reflections: "content.reflections",
+  live: "live.moderate",
+  liveSettingsView: ["live.moderate", "live.settings"],
+  donations: "finance.donations",
+  payouts: "finance.payouts",
+  geography: "system.geography",
+  translations: "system.translations",
+  media: ["system.settings", "system.ffmpeg"],
+  /** The Settings hub: open when any of its rows is. */
+  settingsHub: [
+    "system.settings",
+    "system.ffmpeg",
+    "system.translations",
+    "live.moderate",
+    "live.settings",
+    "finance.donations",
+    "finance.payouts",
+    "finance.credentials",
+  ],
+} as const satisfies Record<string, ServerRule>;
 
-/** Unknown role (not loaded yet) → false, so nothing privileged flashes up. */
-export function adminCan(role: AdminRole | null | undefined, perm: AdminPermission): boolean {
-  return !!role && RULES[perm].includes(role);
+export type AdminPermission = keyof typeof RULES;
+
+type Access = Pick<AdminCore.AdminMeResponse["admin"], "role"> &
+  Partial<Pick<AdminCore.AdminMeResponse["admin"], "isSuperAdmin" | "permissions">>;
+
+/** Unknown admin (not loaded yet) → false, so nothing privileged flashes up. */
+export function adminCan(admin: Access | null | undefined, perm: AdminPermission): boolean {
+  if (!admin) return false;
+  const rule: ServerRule = RULES[perm];
+  // A server from before roles sends no permission list: fall back to the
+  // old split (an owner may do anything, anyone else what isn't owner-only).
+  if (admin.permissions === undefined) {
+    return admin.role === "OWNER" || rule !== "super";
+  }
+  if (admin.isSuperAdmin) return true;
+  if (rule === "super") return false;
+  const list = typeof rule === "string" ? [rule] : rule;
+  return list.some((p) => admin.permissions!.includes(p));
 }
 
-const ROLE_MSG = {
-  OWNER: msg("mobile.admin.role.owner", "Owner"),
-  ADMIN: msg("mobile.admin.role.admin", "Admin"),
-  MODERATOR: msg("mobile.admin.role.moderator", "Moderator"),
-} as const;
+const SUPER_MSG = msg("mobile.admin.role.superAdmin", "Super Admin");
+const NO_ROLE_MSG = msg("mobile.admin.role.none", "No role");
 
-/** Role → label in the app language (getters translate at read time; see docs/i18n.md). */
-export const ROLE_LABEL: Readonly<Record<AdminRole, string>> = {
-  get OWNER() {
-    return getT().msg(ROLE_MSG.OWNER);
-  },
-  get ADMIN() {
-    return getT().msg(ROLE_MSG.ADMIN);
-  },
-  get MODERATOR() {
-    return getT().msg(ROLE_MSG.MODERATOR);
-  },
-};
+/** "Super Admin", or the admin's role names, for headers and lists. */
+export function accessLabel(admin: { isSuperAdmin?: boolean; role: AdminRole; roles?: { name: string }[] }): string {
+  const t = getT();
+  if (admin.isSuperAdmin ?? admin.role === "OWNER") return t.msg(SUPER_MSG);
+  const names = (admin.roles ?? []).map((r) => r.name);
+  return names.length ? names.join(", ") : t.msg(NO_ROLE_MSG);
+}

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryManager } from "@/components/admin/category-manager";
+import { guardAdminPage } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Gratitude categories" };
 
-export default function AdminGratitudeCategoriesPage() {
+export default async function AdminGratitudeCategoriesPage() {
+  await guardAdminPage();
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       <div>

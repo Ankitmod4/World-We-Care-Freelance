@@ -67,9 +67,9 @@ export default function MediaTools() {
         {s.ffprobePath ? <AppText selectable style={[mono, { color: colors.textMuted }]}>ffprobe: {s.ffprobePath}</AppText> : null}
       </FormSection>
 
-      <FormSection title={t("mobile.admin.media.install", "Install")} hint={t("mobile.admin.media.installHint", "Owners only. Downloads a static build into the managed folder; it can take a few minutes.")} color={a.strong}>
+      <FormSection title={t("mobile.admin.media.install", "Install")} hint={t("mobile.admin.media.installHintRoles", "Downloads a static build into the managed folder; it can take a few minutes.")} color={a.strong}>
         {!isOwner ? (
-          <AppText tone="muted">{t("mobile.admin.media.ownerOnly", "Only an owner can install or remove ffmpeg. To install it by hand on the server:")}</AppText>
+          <AppText tone="muted">{t("mobile.admin.media.needsRole", "Your role can't install or remove ffmpeg. To install it by hand on the server:")}</AppText>
         ) : s.installable ? (
           <>
             <TextField label={t("mobile.admin.media.downloadUrl", "Download URL (optional)")} value={url} onChangeText={setUrl} autoCapitalize="none" placeholder={t("mobile.admin.media.downloadUrlPlaceholder", "Default build for this server")} keyboardType="url" />

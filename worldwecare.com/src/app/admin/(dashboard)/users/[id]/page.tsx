@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getUserAdmin } from "@/lib/users-admin";
 import { UserDetailClient } from "./client";
+import { guardAdminPage } from "@/lib/admin-auth";
 
 // Dynamic title — includes the user's display name so browser tabs
 // stay useful when the admin has several open.
@@ -21,6 +22,7 @@ export default async function UserDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await guardAdminPage();
   const { id } = await params;
   const user = await getUserAdmin(id);
   if (!user) notFound();

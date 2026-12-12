@@ -3081,10 +3081,68 @@ export namespace AdminCore {
   /** 429 body (also sent as the Retry-After header, in seconds). */
   export interface AdminLoginRateLimited { error: string; retryAfter: number }
   export interface AdminLogoutResponse { ok: true }
+  /**
+   * Role-based access (requirement 7). Permission keys are listed in
+   * src/lib/admin-permissions.ts and sent by GET /api/admin/roles
+   * (`groups`). A Super Admin (role OWNER) can do everything; anyone
+   * else can do what their roles allow, combined.
+   */
+  export type AdminPermission = string;
+  export interface AdminRoleRef { id: string; name: string }
   /** Server-side shape (getCurrentAdmin). */
-  export interface AdminSession { id: string; email: string; displayName: string; role: AdminRole }
+  export interface AdminSession {
+    id: string; email: string; displayName: string; role: AdminRole;
+    isSuperAdmin: boolean; permissions: AdminPermission[]; roles: AdminRoleRef[];
+  }
   /** GET /api/admin/auth/me — 401 when signed out or deactivated. */
-  export interface AdminMeResponse { admin: { id: string; name: string; email: string; role: AdminRole } }
+  export interface AdminMeResponse {
+    admin: {
+      id: string; name: string; email: string;
+      /** OWNER = Super Admin. ADMIN / MODERATOR are kept for older app builds; access comes from `permissions`. */
+      role: AdminRole;
+      isSuperAdmin: boolean;
+      /** Everything this admin's roles allow (empty for a Super Admin, who needs none). */
+      permissions: AdminPermission[];
+      roles: AdminRoleRef[];
+    };
+  }
+
+  /* ── roles (Super Admin only) ───────────────────────────── */
+  export interface AdminPermissionInfo { key: AdminPermission; label: string; description: string; /** The module isn't built yet. */ planned?: boolean }
+  export interface AdminPermissionGroup { key: string; label: string; permissions: AdminPermissionInfo[] }
+  export interface AdminTeamRole {
+    id: string;
+    name: string;
+    description: string | null;
+    permissions: AdminPermission[];
+    /** One of the roles from the requirement (or General Admin / Moderator). Editable and deletable like any other. */
+    isBuiltIn: boolean;
+    /** How many admins hold it. A role can't be deleted while this is above 0. */
+    memberCount: number;
+    createdAt: string;
+    updatedAt: string;
+  }
+  /** GET /api/admin/roles — every role, plus the permission catalogue the editor shows. */
+  export interface AdminRolesListResponse { items: AdminTeamRole[]; groups: AdminPermissionGroup[] }
+  /** POST /api/admin/roles · PUT /api/admin/roles/[id] (PUT fields all optional). */
+  export interface AdminRoleSaveRequest { name: string /* 2..80 */; description?: string | null /* ≤300 */; permissions: AdminPermission[] }
+  export interface AdminRoleItemResponse { item: AdminTeamRole }
+  /** GET /api/admin/roles/[id] — also lists who holds it. */
+  export interface AdminRoleDetailResponse { item: AdminTeamRole; members: { id: string; displayName: string; email: string; isActive: boolean }[] }
+
+  /* ── audit log (Super Admin only) ───────────────────────── */
+  export interface AdminAuditEntry {
+    id: string;
+    action: string;
+    createdAt: string;
+    reason: string | null;
+    /** null when the admin account has since been deleted. */
+    admin: { id: string; displayName: string; email: string } | null;
+    targetUser: { id: string; displayName: string; email: string } | null;
+    meta: unknown;
+  }
+  /** GET /api/admin/audit-log?adminId=&action=&from=&to=&page=&perPage= */
+  export interface AdminAuditListResponse extends AdminPaged<AdminAuditEntry> { actions: string[] }
 
   /* ── dashboard ──────────────────────────────────────────── */
   /** GET /api/admin/dashboard — any admin role. */
@@ -3114,7 +3172,10 @@ export namespace AdminCore {
     id: string;
     email: string;
     displayName: string;
+    /** OWNER = Super Admin. Otherwise access comes from `roles`. */
     role: AdminRole;
+    isSuperAdmin: boolean;
+    roles: AdminRoleRef[];
     isActive: boolean;
     lastLoginAt: string | null;
     createdAt: string;
@@ -3124,17 +3185,25 @@ export namespace AdminCore {
     q?: string;
     status?: "all" | "active" | "inactive";
     role?: "all" | AdminRole;
+    /** Only admins holding this role. */
+    roleId?: string;
   }
   export type AdminTeamListResponse = AdminPaged<AdminTeamMember>;
   export interface AdminTeamCreateRequest {
     email: string;
     displayName: string; // 2..60
     password?: string; // >= 8; generated if blank
-    role?: AdminRole; // default ADMIN
+    /** Full access, including the team and roles. */
+    superAdmin?: boolean;
+    /** Roles to give a non-Super-Admin. */
+    roleIds?: string[];
+    /** Older app builds: OWNER → Super Admin, ADMIN → General Admin, MODERATOR → General Moderator. Ignored when superAdmin or roleIds is sent. */
+    role?: AdminRole;
   }
   export interface AdminTeamCreateResponse { item: AdminTeamMember; initialPassword: string }
   export interface AdminTeamItemResponse { item: AdminTeamMember }
-  export interface AdminTeamUpdateRequest { displayName?: string; email?: string; role?: AdminRole }
+  /** superAdmin / roleIds / role need a Super Admin; anyone may change their own name and email. */
+  export interface AdminTeamUpdateRequest { displayName?: string; email?: string; superAdmin?: boolean; roleIds?: string[]; role?: AdminRole }
   export interface AdminTeamDeleteRequest { reason?: string }
   export interface AdminTeamResetPasswordRequest { password?: string }
   export interface AdminTeamResetPasswordResponse { ok: true; newPassword: string }

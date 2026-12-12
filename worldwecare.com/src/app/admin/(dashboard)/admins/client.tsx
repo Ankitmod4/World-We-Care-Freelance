@@ -13,13 +13,16 @@ interface Row {
   email: string;
   displayName: string;
   role: "OWNER" | "ADMIN" | "MODERATOR";
+  isSuperAdmin: boolean;
+  roles: { id: string; name: string }[];
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
 }
 
 type StatusFilter = "all" | "active" | "inactive";
-type RoleFilter = "all" | "OWNER" | "ADMIN" | "MODERATOR";
+/** "all", "super" (Super Admins), or a role id. */
+type RoleFilter = string;
 
 const STATUS_TABS: Array<{ v: StatusFilter; label: string }> = [
   { v: "all", label: "All" },
@@ -27,11 +30,9 @@ const STATUS_TABS: Array<{ v: StatusFilter; label: string }> = [
   { v: "inactive", label: "Deactivated" },
 ];
 
-const ROLE_OPTIONS: Array<{ v: RoleFilter; label: string }> = [
+const FIXED_ROLE_OPTIONS: Array<{ v: RoleFilter; label: string }> = [
   { v: "all", label: "All roles" },
-  { v: "OWNER", label: "Owners" },
-  { v: "ADMIN", label: "Admins" },
-  { v: "MODERATOR", label: "Moderators" },
+  { v: "super", label: "Super Admins" },
 ];
 
 /**
@@ -52,15 +53,26 @@ export function AdminsListClient() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [roleOptions, setRoleOptions] = useState(FIXED_ROLE_OPTIONS);
+
+  useEffect(() => {
+    fetch("/api/admin/roles", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { items: { id: string; name: string }[] } | null) => {
+        if (d) setRoleOptions([...FIXED_ROLE_OPTIONS, ...d.items.map((r) => ({ v: r.id, label: r.name }))]);
+      })
+      .catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({
       status,
-      role,
       page: String(page),
       perPage: "25",
     });
+    if (role === "super") params.set("role", "OWNER");
+    else if (role !== "all") params.set("roleId", role);
     if (q.trim()) params.set("q", q.trim());
     const res = await fetch(`/api/admin/admins?${params}`);
     const d = (await res.json().catch(() => null)) as typeof data;
@@ -88,9 +100,17 @@ export function AdminsListClient() {
             Everyone who can sign in to this admin panel.
           </p>
         </div>
-        <Button size="lg" onClick={() => setInviteOpen(true)}>
-          Invite admin
-        </Button>
+        <div className="flex gap-2">
+          <Link
+            href="/admin/roles"
+            className="inline-flex items-center h-11 px-4 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[14px] font-medium text-[color:var(--color-text)] hover:bg-[color:var(--color-surface-hover)] transition-colors"
+          >
+            Manage roles
+          </Link>
+          <Button size="lg" onClick={() => setInviteOpen(true)}>
+            Invite admin
+          </Button>
+        </div>
       </header>
 
       <div className="flex flex-col gap-3">
@@ -109,7 +129,7 @@ export function AdminsListClient() {
               onChange={(e) => setRole(e.target.value as RoleFilter)}
               className="h-11 pl-3 pr-9 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-sm text-[color:var(--color-text)] appearance-none focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"
             >
-              {ROLE_OPTIONS.map((s) => (
+              {roleOptions.map((s) => (
                 <option key={s.v} value={s.v}>
                   {s.label}
                 </option>
@@ -191,7 +211,7 @@ export function AdminsListClient() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-[14px] font-medium truncate">{a.displayName}</p>
-                    <RolePill role={a.role} />
+                    <AccessPills admin={a} />
                     {!a.isActive && <MutedPill label="Deactivated" />}
                   </div>
                   <p className="text-[12px] text-[color:var(--color-text-muted)] truncate">{a.email}</p>
@@ -255,7 +275,7 @@ function RowDesktop({ admin }: { admin: Row }) {
         </Link>
       </td>
       <td className="px-4 py-3">
-        <RolePill role={admin.role} />
+        <AccessPills admin={admin} />
       </td>
       <td className="px-4 py-3">
         {admin.isActive ? (
@@ -307,25 +327,41 @@ function Avatar({ admin }: { admin: { displayName: string } }) {
   );
 }
 
-export function RolePill({ role }: { role: "OWNER" | "ADMIN" | "MODERATOR" }) {
-  const map = {
-    OWNER: {
-      cls: "bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)] border-[color:var(--color-warning-soft)]",
-      label: "Owner",
-    },
-    ADMIN: {
-      cls: "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-ink)] border-transparent",
-      label: "Admin",
-    },
-    MODERATOR: {
-      cls: "bg-[color:var(--color-surface-hover)] text-[color:var(--color-text-muted)] border-transparent",
-      label: "Moderator",
-    },
-  } as const;
-  const conf = map[role];
+/** "Super Admin", or up to two role names and "+N more". */
+export function AccessPills({
+  admin,
+}: {
+  admin: { isSuperAdmin: boolean; roles: { id: string; name: string }[] };
+}) {
+  const pill = "inline-flex px-2 py-0.5 rounded-full border text-[10.5px] font-medium whitespace-nowrap";
+  if (admin.isSuperAdmin) {
+    return (
+      <span className={cn(pill, "bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)] border-[color:var(--color-warning-soft)]")}>
+        Super Admin
+      </span>
+    );
+  }
+  if (admin.roles.length === 0) {
+    return (
+      <span className={cn(pill, "bg-[color:var(--color-surface-hover)] text-[color:var(--color-text-muted)] border-transparent")}>
+        No role
+      </span>
+    );
+  }
+  const shown = admin.roles.slice(0, 2);
+  const more = admin.roles.length - shown.length;
   return (
-    <span className={cn("inline-flex px-2 py-0.5 rounded-full border text-[10.5px] font-medium", conf.cls)}>
-      {conf.label}
+    <span className="inline-flex flex-wrap gap-1" title={admin.roles.map((r) => r.name).join(", ")}>
+      {shown.map((r) => (
+        <span key={r.id} className={cn(pill, "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-ink)] border-transparent")}>
+          {r.name}
+        </span>
+      ))}
+      {more > 0 && (
+        <span className={cn(pill, "bg-[color:var(--color-surface-hover)] text-[color:var(--color-text-muted)] border-transparent")}>
+          +{more}
+        </span>
+      )}
     </span>
   );
 }

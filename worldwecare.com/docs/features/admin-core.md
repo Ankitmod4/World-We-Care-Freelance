@@ -2,25 +2,34 @@
 
 ## Module overview
 
-The admin area runs on its own session, separate from member accounts. Signing in sets the HttpOnly `wwc-admin-session` cookie. It is HMAC-signed, lasts up to 30 days, and uses SameSite=Lax (`src/lib/session.ts`, `src/lib/admin-auth.ts`). Every `/api/admin/*` handler checks it again with one of these helpers:
+The admin area runs on its own session, separate from member accounts. Signing in sets the HttpOnly `wwc-admin-session` cookie. It is HMAC-signed, lasts up to 30 days, and uses SameSite=Lax (`src/lib/session.ts`, `src/lib/admin-auth.ts`). Every `/api/admin/*` handler checks it again with `requireAdmin(req)`.
 
-| Helper | Allowed roles | 401/403 message |
+**Who can do what: role-based access (requirement section 7).** The source of truth is `src/lib/admin-permissions.ts`.
+- A **Super Admin** (`AdminUser.role = OWNER`) can do everything, including managing the team, the roles and the audit log. Only a Super Admin can change anyone's access, so a role can never grant itself more.
+- Everyone else holds one or more **roles** (`AdminTeamRole`, via `AdminRoleAssignment`). They can do what those roles' **permissions** allow, combined. `ADMIN` / `MODERATOR` in the `role` column no longer grant anything; they are kept for older app builds.
+- The built-in roles are the ones in the requirement (Community Moderator, Confession Moderator, Rescue Admin, First Responders Admin, Education Admin, Finance Admin, Live Streaming Moderator, Customer Support Admin), plus **General Admin** and **General Moderator**. The migration gave every existing Admin and Moderator the General role with what they could do before. All of these can be edited or deleted like any other role.
+- `requireAdmin(req)` looks the request's path and method up in `API_RULES` and answers 403 `Your admin role doesn't include this. Ask a Super Admin for access.` when the admin's roles don't cover it. **A path with no rule is Super Admin only**, so a new route stays shut until it is given one. The **Permission** column of the endpoint table below is generated from those rules.
+- Some routes check one more permission for one action (deleting a campaign needs `content.delete`, changing a member's email needs `members.accounts`, and so on). The table notes these.
+- Every admin page calls `guardAdminPage()`. A page the roles don't cover sends the admin to `/admin?denied=1`, which explains why. The middleware passes the page path in the `x-wwc-admin-path` header. The sidebar, the settings tabs and the dashboard show only what the admin can open.
+- Permission changes take effect on the admin's next request. Nobody needs to sign in again.
+
+| Helper | What it checks | 401/403 message |
 |---|---|---|
-| `requireAdmin(req)` | OWNER, ADMIN, MODERATOR (any **active** admin) | 401 `Unauthorized` |
-| `requireOwner(auth)` (after requireAdmin) | OWNER | 403 `Only an owner can manage admin accounts.` |
-| `requireMoneyAdmin(req)` (level `"admin"`) | OWNER, ADMIN | 403 `Moderators can't work with payments or payouts.` |
-| `requireMoneyAdmin(req, "owner")` | OWNER | 403 `Only an owner can change the payment credentials.` |
-| Inline `auth.role !== "OWNER"` / `auth.role === "MODERATOR"` | as stated per endpoint | custom message |
+| `requireAdmin(req)` | Signed in, active, and the path rule | 401 `Unauthorized` · 403 as above |
+| `requirePermission(req, perm)` | `requireAdmin` plus one more permission | 403 as above (or a custom message) |
+| `hasPermission(auth, perm)` | Inline check inside a route | custom message |
+| `requireOwner(auth)` | Super Admin | 403 `Only a Super Admin can manage admin accounts and roles.` |
+| `requireMoneyAdmin(req, "owner")` | `finance.credentials` (Stripe keys, payout settings) | 403 `Your role can't change the payment settings. Ask a Super Admin.` |
 
 `getCurrentAdmin()` returns null (so you get a 401) when the cookie is missing, has a bad signature or has expired, or when the admin row was deleted or deactivated (`isActive=false`).
 
 Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login`) to `/admin/login?next=<path>` when no valid admin cookie is present. `/api/admin/*` is exempt from the member email-verification gate. The dashboard layout `src/app/admin/(dashboard)/layout.tsx` also redirects when `getCurrentAdmin()` returns null.
 
-**Audit trail:** most user, post, report and payout mutations write an `AdminActionLog` row (`src/lib/admin-action-log.ts`). Some also add an `ADMIN_ACTION` entry to the member's own activity feed. That entry never includes the admin's reason. Chat, settings, template, translation, ffmpeg and live actions are **not** audited.
+**Audit trail:** most user, post, report, payout, chat-moderation, live, settings, template and access changes write an `AdminActionLog` row (`src/lib/admin-action-log.ts`). Some also add an `ADMIN_ACTION` entry to the member's own activity feed. That entry never includes the admin's reason. Translation and ffmpeg actions are **not** audited. Entries stay when the admin who made them is deleted (`adminId` becomes null). Super Admins read the log at `/admin/audit-log` (`GET /api/admin/audit-log`).
 
 **Mobile note:** the admin area may or may not be built in the mobile app. It is documented in full here anyway. Things the app must know:
 1. Admin auth is **cookie-only**, so the app needs a cookie jar.
-2. `GET /api/admin/auth/me` returns the signed-in admin's name and role. Use it to hide actions the role can't use.
+2. `GET /api/admin/auth/me` returns the signed-in admin's name, `isSuperAdmin` and `permissions`. Use them to hide what the admin's roles don't cover (the mobile map is `Mobile/src/features/admin/utils/roles.ts`).
 3. Errors are `{ error: string }`. The exceptions are a few `{ ok:false, error|message }` shapes, noted per endpoint.
 
 **Common list contract** (users, admins, posts, reports): query `page` (default 1) and `perPage` (default 25, clamped 5..100). The response is `{ items, total, page, perPage, totalPages }`. Sending a non-numeric `page` or `perPage` gives NaN and a 500 (⚠️ gap). All dates are ISO-8601 strings. Money is integer cents.
@@ -37,6 +46,8 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - [Team → Delete admin](#team--delete-admin)
 - [Team → Reset admin password](#team--reset-admin-password)
 - [Team → Activate / deactivate admin](#team--activate--deactivate-admin)
+- [Roles → List, create, edit and delete roles](#roles--list-create-edit-and-delete-roles)
+- [Audit log](#audit-log)
 - [Users → List users](#users--list-users)
 - [Users → Create user](#users--create-user)
 - [Users → View / edit / delete user](#users--view--edit--delete-user)
@@ -79,106 +90,112 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Endpoints in this module
 
-| Method | Path | Feature | Auth (roles) |
+| Method | Path | Feature | Permission |
 |---|---|---|---|
-| POST | /api/admin/auth/login | Admin Auth → Login | Public |
-| POST | /api/admin/auth/logout | Admin Auth → Logout | Public |
-| GET | /api/admin/auth/me | Admin Auth → Current admin / role | Admin (all roles) |
-| GET | /api/admin/dashboard | Admin → Dashboard overview | Admin (all roles) |
-| GET | /api/admin/admins | Team → List admins | Admin (OWNER, ADMIN, MODERATOR) |
-| POST | /api/admin/admins | Team → Invite admin | OWNER |
-| GET | /api/admin/admins/[id] | Team → View / edit admin | Admin (all roles) |
-| PUT | /api/admin/admins/[id] | Team → View / edit admin | Self name/email: any role · others or role change: OWNER |
-| DELETE | /api/admin/admins/[id] | Team → Delete admin | OWNER |
-| POST | /api/admin/admins/[id]/reset-password | Team → Reset admin password | OWNER |
-| POST | /api/admin/admins/[id]/status | Team → Activate / deactivate admin | OWNER |
-| GET | /api/admin/users | Users → List users | Admin (all roles) |
-| POST | /api/admin/users | Users → Create user | Admin (all roles) |
-| GET | /api/admin/users/[id] | Users → View / edit / delete user | Admin (all roles) |
-| PUT | /api/admin/users/[id] | Users → View / edit / delete user | Admin (all roles) |
-| DELETE | /api/admin/users/[id] | Users → View / edit / delete user | Admin (all roles) |
-| GET | /api/admin/users/[id]/activity | Users → Activity & audit feed | Admin (all roles) |
-| POST | /api/admin/users/[id]/reset-password | Users → Send password-reset email | Admin (all roles) |
-| POST | /api/admin/users/[id]/send-email | Users → Send template email | Admin (all roles) |
-| POST | /api/admin/users/[id]/status | Users → Activate / deactivate / ban / unban | Admin (all roles) |
-| GET | /api/admin/posts | Moderation → Posts list & stats | Admin (all roles) |
-| GET | /api/admin/posts/stats | Moderation → Posts list & stats | Admin (all roles) |
-| GET | /api/admin/posts/[id] | Moderation → Post detail & permanent delete | Admin (all roles) |
-| DELETE | /api/admin/posts/[id] | Moderation → Post detail & permanent delete | OWNER (inline) |
-| POST | /api/admin/posts/[id]/action | Moderation → Post actions | Admin (all roles) |
-| POST | /api/admin/posts/comments/[id]/action | Moderation → Comment actions | Admin (all roles) |
-| GET | /api/admin/posts/reports | Moderation → Reports queue | Admin (all roles) |
-| POST | /api/admin/posts/reports/[id] | Moderation → Reports queue | Admin (all roles) |
-| GET | /api/admin/posts/reports/count | Moderation → Reports queue | Admin (all roles) |
-| GET | /api/admin/comment-reports | Moderation → Comment reports queue | Admin (all roles) |
-| GET | /api/admin/comment-reports/count | Moderation → Comment reports queue | Admin (all roles) |
-| PATCH | /api/admin/comment-reports/[id] | Moderation → Comment reports queue | Admin (all roles) |
-| GET | /api/admin/banned-words | Moderation → Banned words | Admin (all roles) |
-| POST | /api/admin/banned-words | Moderation → Banned words | Admin (all roles) |
-| DELETE | /api/admin/banned-words/[id] | Moderation → Banned words | Admin (all roles) |
-| GET | /api/admin/chat/categories | Chat → Categories | Admin (all roles) |
-| POST | /api/admin/chat/categories | Chat → Categories | Admin (all roles) |
-| PATCH | /api/admin/chat/categories/[id] | Chat → Categories | Admin (all roles) |
-| DELETE | /api/admin/chat/categories/[id] | Chat → Categories | Admin (all roles) |
-| GET | /api/admin/chat/rooms | Chat → Rooms | Admin (all roles) |
-| POST | /api/admin/chat/rooms | Chat → Rooms | Admin (all roles) |
-| GET | /api/admin/chat/rooms/[id] | Chat → Rooms | Admin (all roles) |
-| PATCH | /api/admin/chat/rooms/[id] | Chat → Rooms | Admin (all roles) |
-| DELETE | /api/admin/chat/rooms/[id] | Chat → Rooms | Admin (all roles) |
-| GET | /api/admin/chat/rooms/[id]/members | Chat → Members | Admin (all roles) |
-| PATCH | /api/admin/chat/rooms/[id]/members/[memberId] | Chat → Members | Admin (all roles) |
-| DELETE | /api/admin/chat/rooms/[id]/members/[memberId] | Chat → Members | Admin (all roles) |
-| GET | /api/admin/chat/rooms/[id]/messages | Chat → Message moderation | Admin (all roles) |
-| PATCH | /api/admin/chat/rooms/[id]/messages/[messageId] | Chat → Message moderation | Admin (all roles) |
-| DELETE | /api/admin/chat/rooms/[id]/messages/[messageId] | Chat → Message moderation | Admin (all roles) |
-| GET | /api/admin/live | Live → Broadcast moderation | Admin (all roles) |
-| POST | /api/admin/live/[id]/end | Live → Broadcast moderation | Admin (all roles) |
-| POST | /api/admin/live/owner/[userId] | Live → Broadcast moderation | Admin (all roles) |
-| GET | /api/admin/notifications | Notifications → Admin bell | Admin (all roles) |
-| POST | /api/admin/notifications/read | Notifications → Admin bell | Admin (all roles) |
-| GET | /api/admin/notifications/stream | Notifications → Admin bell (SSE) | Admin (all roles) |
-| GET | /api/admin/settings/general | Settings → General | Admin (all roles) |
-| PUT | /api/admin/settings/general | Settings → General | Admin (all roles) |
-| GET | /api/admin/settings/email | Settings → Email delivery | Admin (all roles) |
-| PUT | /api/admin/settings/email | Settings → Email delivery | Admin (all roles) |
-| GET | /api/admin/email-logs | Settings → Email logs | Admin (all roles) |
-| GET | /api/admin/email-logs/[id] | Settings → Email logs | Admin (all roles) |
-| GET | /api/admin/email-templates | Settings → Email templates | Admin (all roles) |
-| POST | /api/admin/email-templates | Settings → Email templates | Admin (all roles) |
-| GET | /api/admin/email-templates/[id] | Settings → Email templates | Admin (all roles) |
-| PUT | /api/admin/email-templates/[id] | Settings → Email templates | Admin (all roles) |
-| DELETE | /api/admin/email-templates/[id] | Settings → Email templates | Admin (all roles) |
-| POST | /api/admin/email-templates/[id]/test | Settings → Email templates | Admin (all roles) |
-| GET | /api/admin/settings/storage | Settings → Storage | Admin (all roles) |
-| PUT | /api/admin/settings/storage | Settings → Storage | Admin (all roles) |
-| GET | /api/admin/settings/cache | Settings → Cache | Admin (all roles) |
-| PUT | /api/admin/settings/cache | Settings → Cache | Admin (all roles) |
-| DELETE | /api/admin/settings/cache | Settings → Cache | Admin (all roles) |
-| GET | /api/admin/settings/stream | Settings → Streaming server | Admin (all roles) |
-| PUT | /api/admin/settings/stream | Settings → Streaming server | OWNER, ADMIN (inline: MODERATOR → 403) |
-| POST | /api/admin/settings/stream | Settings → Streaming server | Admin (all roles) |
-| GET | /api/admin/payments/settings | Money → Payment & payout settings | Money-admin (OWNER, ADMIN) |
-| PUT | /api/admin/payments/settings | Money → Payment & payout settings | OWNER (money-admin "owner") |
-| POST | /api/admin/payments/test | Money → Payment & payout settings | OWNER (money-admin "owner") |
-| GET | /api/admin/payouts | Money → Payout queue | Money-admin (OWNER, ADMIN) |
-| GET | /api/admin/payouts/[id] | Money → Payout queue | Money-admin (OWNER, ADMIN) |
-| PUT | /api/admin/payouts/[id] | Money → Payout queue | Money-admin (OWNER, ADMIN) |
-| GET | /api/admin/donations | Money → Donations ledger | Money-admin (OWNER, ADMIN) |
-| GET | /api/admin/ffmpeg | Media → ffmpeg management | Admin (all roles) |
-| DELETE | /api/admin/ffmpeg | Media → ffmpeg management | OWNER (inline) |
-| POST | /api/admin/ffmpeg/install | Media → ffmpeg management | OWNER (inline) |
-| POST | /api/admin/upload | Media → Admin image upload | Admin (all roles) |
-| POST | /api/admin/upload/video | Media → Admin video upload | Admin (all roles) |
-| GET | /api/admin/upload/video | Media → Admin video upload | Admin (all roles) |
-| GET | /api/admin/upload/video/[id] | Media → Admin video upload | Admin (all roles) |
-| DELETE | /api/admin/upload/video/[id] | Media → Admin video upload | Admin (all roles) |
-| GET | /api/admin/translations/locales | Translations → Languages & Google key | Admin (all roles) |
-| POST | /api/admin/translations/locales | Translations → Languages & Google key | Admin (all roles) |
-| GET | /api/admin/translations/strings | Translations → String catalogue | Admin (all roles) |
-| POST | /api/admin/translations/strings | Translations → String catalogue | Admin (all roles) |
-| POST | /api/admin/translations/translate | Translations → Machine translate | Admin (all roles) |
-| POST | /api/admin/translations/extract | Translations → Extract strings | Admin (all roles); `prune:true` → OWNER, ADMIN |
-| GET | /api/admin/translations/content | Translations → Content translation health | Admin (all roles) |
+| POST | /api/admin/auth/login | Admin Auth → Login | Signed out OK |
+| POST | /api/admin/auth/logout | Admin Auth → Logout | Signed out OK |
+| GET | /api/admin/auth/me | Admin Auth → Current admin / role | Any admin |
+| GET | /api/admin/dashboard | Admin → Dashboard overview | Any admin |
+| GET | /api/admin/admins | Team → List admins | Super Admin |
+| POST | /api/admin/admins | Team → Invite admin | Super Admin |
+| GET | /api/admin/admins/[id] | Team → View / edit admin | Super Admin |
+| PUT | /api/admin/admins/[id] | Team → View / edit admin | Any admin (own name/email; anything else, or any access change: Super Admin) |
+| DELETE | /api/admin/admins/[id] | Team → Delete admin | Super Admin |
+| POST | /api/admin/admins/[id]/reset-password | Team → Reset admin password | Super Admin |
+| POST | /api/admin/admins/[id]/status | Team → Activate / deactivate admin | Super Admin |
+| GET | /api/admin/roles | Roles → List roles | Super Admin |
+| POST | /api/admin/roles | Roles → Create role | Super Admin |
+| GET | /api/admin/roles/[id] | Roles → View / edit role | Super Admin |
+| PUT | /api/admin/roles/[id] | Roles → View / edit role | Super Admin |
+| DELETE | /api/admin/roles/[id] | Roles → Delete role | Super Admin |
+| GET | /api/admin/audit-log | Audit log | Super Admin |
+| GET | /api/admin/users | Users → List users | `members.view` |
+| POST | /api/admin/users | Users → Create user | `members.manage` |
+| GET | /api/admin/users/[id] | Users → View / edit / delete user | `members.view` |
+| PUT | /api/admin/users/[id] | Users → View / edit / delete user | `members.manage` (changing the email also needs `members.accounts`) |
+| DELETE | /api/admin/users/[id] | Users → View / edit / delete user | `members.accounts` |
+| GET | /api/admin/users/[id]/activity | Users → Activity & audit feed | `members.view` |
+| POST | /api/admin/users/[id]/reset-password | Users → Send password-reset email | `members.manage` (the manual link while email is off needs `members.accounts`) |
+| POST | /api/admin/users/[id]/send-email | Users → Send template email | `members.manage` |
+| POST | /api/admin/users/[id]/status | Users → Activate / deactivate / ban / unban | `members.manage` |
+| GET | /api/admin/posts | Moderation → Posts list & stats | `community.posts` |
+| GET | /api/admin/posts/stats | Moderation → Posts list & stats | `community.posts` |
+| GET | /api/admin/posts/[id] | Moderation → Post detail & permanent delete | `community.posts` |
+| DELETE | /api/admin/posts/[id] | Moderation → Post detail & permanent delete | `community.purge` |
+| POST | /api/admin/posts/[id]/action | Moderation → Post actions | `community.posts` |
+| POST | /api/admin/posts/comments/[id]/action | Moderation → Comment actions | `community.posts` |
+| GET | /api/admin/posts/reports | Moderation → Reports queue | `community.posts` |
+| POST | /api/admin/posts/reports/[id] | Moderation → Reports queue | `community.posts` |
+| GET | /api/admin/posts/reports/count | Moderation → Reports queue | `community.posts` |
+| GET | /api/admin/comment-reports | Moderation → Comment reports queue | `community.posts` |
+| GET | /api/admin/comment-reports/count | Moderation → Comment reports queue | `community.posts` |
+| PATCH | /api/admin/comment-reports/[id] | Moderation → Comment reports queue | `community.posts` |
+| GET | /api/admin/banned-words | Moderation → Banned words | `community.posts` |
+| POST | /api/admin/banned-words | Moderation → Banned words | `community.posts` |
+| DELETE | /api/admin/banned-words/[id] | Moderation → Banned words | `community.posts` |
+| GET | /api/admin/chat/categories | Chat → Categories | `community.chat` |
+| POST | /api/admin/chat/categories | Chat → Categories | `community.chat` |
+| PATCH | /api/admin/chat/categories/[id] | Chat → Categories | `community.chat` |
+| DELETE | /api/admin/chat/categories/[id] | Chat → Categories | `community.chat` |
+| GET | /api/admin/chat/rooms | Chat → Rooms | `community.chat` |
+| POST | /api/admin/chat/rooms | Chat → Rooms | `community.chat` |
+| GET | /api/admin/chat/rooms/[id] | Chat → Rooms | `community.chat` |
+| PATCH | /api/admin/chat/rooms/[id] | Chat → Rooms | `community.chat` |
+| DELETE | /api/admin/chat/rooms/[id] | Chat → Rooms | `community.chat` |
+| GET | /api/admin/chat/rooms/[id]/members | Chat → Members | `community.chat` |
+| PATCH | /api/admin/chat/rooms/[id]/members/[memberId] | Chat → Members | `community.chat` |
+| DELETE | /api/admin/chat/rooms/[id]/members/[memberId] | Chat → Members | `community.chat` |
+| GET | /api/admin/chat/rooms/[id]/messages | Chat → Message moderation | `community.chat` |
+| PATCH | /api/admin/chat/rooms/[id]/messages/[messageId] | Chat → Message moderation | `community.chat` |
+| DELETE | /api/admin/chat/rooms/[id]/messages/[messageId] | Chat → Message moderation | `community.chat` |
+| GET | /api/admin/live | Live → Broadcast moderation | `live.moderate` |
+| POST | /api/admin/live/[id]/end | Live → Broadcast moderation | `live.moderate` |
+| POST | /api/admin/live/owner/[userId] | Live → Broadcast moderation | `live.moderate` |
+| GET | /api/admin/notifications | Notifications → Admin bell | Any admin |
+| POST | /api/admin/notifications/read | Notifications → Admin bell | Any admin |
+| GET | /api/admin/notifications/stream | Notifications → Admin bell (SSE) | Any admin |
+| GET | /api/admin/settings/general | Settings → General | `system.settings` |
+| PUT | /api/admin/settings/general | Settings → General | `system.settings` |
+| GET | /api/admin/settings/email | Settings → Email delivery | `system.settings` |
+| PUT | /api/admin/settings/email | Settings → Email delivery | `system.settings` |
+| GET | /api/admin/email-logs | Settings → Email logs | `system.settings` |
+| GET | /api/admin/email-logs/[id] | Settings → Email logs | `system.settings` |
+| GET | /api/admin/email-templates | Settings → Email templates | `system.settings` or `members.manage` |
+| POST | /api/admin/email-templates | Settings → Email templates | `system.settings` |
+| GET | /api/admin/email-templates/[id] | Settings → Email templates | `system.settings` or `members.manage` |
+| PUT | /api/admin/email-templates/[id] | Settings → Email templates | `system.settings` |
+| DELETE | /api/admin/email-templates/[id] | Settings → Email templates | `system.settings` |
+| POST | /api/admin/email-templates/[id]/test | Settings → Email templates | `system.settings` |
+| GET | /api/admin/settings/storage | Settings → Storage | `system.settings` |
+| PUT | /api/admin/settings/storage | Settings → Storage | `system.settings` |
+| GET | /api/admin/settings/cache | Settings → Cache | `system.settings` |
+| PUT | /api/admin/settings/cache | Settings → Cache | `system.settings` |
+| DELETE | /api/admin/settings/cache | Settings → Cache | `system.settings` |
+| GET | /api/admin/settings/stream | Settings → Streaming server | `live.moderate` or `live.settings` |
+| PUT | /api/admin/settings/stream | Settings → Streaming server | `live.settings` |
+| POST | /api/admin/settings/stream | Settings → Streaming server | `live.settings` |
+| GET | /api/admin/payments/settings | Money → Payment & payout settings | `finance.donations` or `finance.payouts` or `finance.credentials` |
+| PUT | /api/admin/payments/settings | Money → Payment & payout settings | `finance.credentials` |
+| POST | /api/admin/payments/test | Money → Payment & payout settings | `finance.credentials` |
+| GET | /api/admin/payouts | Money → Payout queue | `finance.payouts` |
+| GET | /api/admin/payouts/[id] | Money → Payout queue | `finance.payouts` |
+| PUT | /api/admin/payouts/[id] | Money → Payout queue | `finance.payouts` |
+| GET | /api/admin/donations | Money → Donations ledger | `finance.donations` |
+| GET | /api/admin/ffmpeg | Media → ffmpeg management | `system.settings` or `system.ffmpeg` |
+| DELETE | /api/admin/ffmpeg | Media → ffmpeg management | `system.ffmpeg` |
+| POST | /api/admin/ffmpeg/install | Media → ffmpeg management | `system.ffmpeg` |
+| POST | /api/admin/upload | Media → Admin image upload | Any admin |
+| POST | /api/admin/upload/video | Media → Admin video upload | Any admin |
+| GET | /api/admin/upload/video | Media → Admin video upload | Any admin |
+| GET | /api/admin/upload/video/[id] | Media → Admin video upload | Any admin |
+| DELETE | /api/admin/upload/video/[id] | Media → Admin video upload | Any admin |
+| GET | /api/admin/translations/locales | Translations → Languages & Google key | `system.translations` |
+| POST | /api/admin/translations/locales | Translations → Languages & Google key | `system.translations` |
+| GET | /api/admin/translations/strings | Translations → String catalogue | `system.translations` |
+| POST | /api/admin/translations/strings | Translations → String catalogue | `system.translations` |
+| POST | /api/admin/translations/translate | Translations → Machine translate | `system.translations` |
+| POST | /api/admin/translations/extract | Translations → Extract strings | `system.translations` (`prune` also needs `system.settings`) |
+| GET | /api/admin/translations/content | Translations → Content translation health | `system.translations` |
 
 ---
 
@@ -241,31 +258,36 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Status:** ✅ Complete
 
 ## Admin Auth → Current admin / role
-- **Description:** Returns the signed-in admin's id, name, email and role. The web admin reads the same data on the server with `getCurrentAdmin()`, and both use it to hide owner-only controls. The server still enforces every role gate.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
+- **Description:** Returns the signed-in admin's id, name, email, whether they are a Super Admin, their roles and the permissions those roles allow. The web admin reads the same data on the server with `getCurrentAdmin()`, and both use it to hide what the admin can't use. The server still enforces every gate.
+- **Who can use it:** Any admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/auth/me/route.ts`, `src/lib/admin-auth.ts` (`requireAdmin`, `getCurrentAdmin`, `AdminSession`), `src/app/admin/(dashboard)/layout.tsx`
 - **User flow:**
   1. On app start and after login, call `GET /api/admin/auth/me`.
-  2. 200 = signed in: store `role` and show the name and role badge in the console header.
+  2. 200 = signed in: store the admin and show the name and "Super Admin" or the role names in the console header.
   3. 401 = signed out or deactivated: show the admin login.
-- **Suggested mobile screen(s):** Admin home header (name and role badge). The role decides which actions are shown.
+- **Suggested mobile screen(s):** Admin home header (name and access). `isSuperAdmin` and `permissions` decide which tiles and actions are shown.
 - **API(s):**
   - `GET /api/admin/auth/me`
   - Auth required: yes (any admin role)
   - Response (success), sent with `Cache-Control: no-store`:
     ```ts
-    interface AdminMeResponse { admin: { id: string; name: string; email: string; role: "OWNER" | "ADMIN" | "MODERATOR" } }
+    interface AdminMeResponse { admin: {
+      id: string; name: string; email: string;
+      role: "OWNER" | "ADMIN" | "MODERATOR"; // OWNER = Super Admin; kept for older app builds
+      isSuperAdmin: boolean;
+      permissions: string[];                  // empty for a Super Admin, who needs none
+      roles: { id: string; name: string }[];
+    } }
     ```
     ```json
-    { "admin": { "id": "cmx09cgzr0000", "name": "Owner", "email": "admin@worldwecare.local", "role": "OWNER" } }
+    { "admin": { "id": "cmx…", "name": "Sam", "email": "sam@example.org", "role": "ADMIN", "isSuperAdmin": false,
+      "permissions": ["members.view", "finance.donations", "finance.payouts"],
+      "roles": [{ "id": "role_finance_admin", "name": "Finance Admin" }] } }
     ```
   - Errors: 401 `Unauthorized` (no or invalid cookie, deleted or deactivated admin).
 - **Form fields:** none
-- **Business rules:** Roles are OWNER > ADMIN > MODERATOR. What the app hides by role (from the endpoint table):
-  - **OWNER only:** invite, delete, reset the password of, (de)activate or change the role of other admins; permanent post delete; saving or testing payment credentials; installing or removing ffmpeg.
-  - **OWNER or ADMIN:** payouts, donations and payment settings (view); saving stream settings; deleting campaigns, places and library themes; translation extract with `prune`.
-  - **Any role:** editing your own name and email.
-- **Edge cases / notes for the mobile app:** Until `/me` answers, the role is treated as unknown and nothing privileged is shown. A 401 on any admin call means signed out or deactivated.
+- **Business rules:** A Super Admin can do everything. Anyone else can do what `permissions` lists; the permission each endpoint needs is in the endpoint table. Anyone can edit their own name and email.
+- **Edge cases / notes for the mobile app:** Until `/me` answers, access is treated as unknown and nothing privileged is shown. A 401 on any admin call means signed out or deactivated.
 - **Status:** ✅ Complete
 
 ## Admin → Dashboard overview
@@ -277,7 +299,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - active countries and states
   - review queues: open post reports, open comment reports (article / clip / gratitude comments), pending events, places, gratitude, town heroes, campaigns, petitions, and open place reports
   - 5 recent signups, 5 recent posts, 5 recent open reports
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
+- **Who can use it:** Any admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/dashboard/route.ts`, `src/app/admin/(dashboard)/page.tsx`
 - **User flow:** The admin opens the console home and sees the review-queue cards and stat tiles. Tapping one opens that area's list.
 - **Suggested mobile screen(s):** `AdminDashboard`: "Needs review" queue cards, overview stat tiles, the notification bell.
@@ -314,139 +336,144 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Status:** ✅ Complete
 
 ## Team → List admins
-- **Description:** A paginated list of admin accounts with search, role and status filters.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (`requireAdmin`).
+- **Description:** A paginated list of admin accounts with search, access and status filters.
+- **Who can use it:** Super Admin.
 - **Source files:** `src/app/api/admin/admins/route.ts` (GET), `src/lib/admins-admin.ts` (`listAdmins`), `src/app/admin/(dashboard)/admins/page.tsx`
 - **User flow:** 1. Open Team. 2. Search or filter. 3. Tap a row to open the admin's detail. An empty result shows an empty state.
-- **Suggested mobile screen(s):** `AdminTeamList`: search bar, role chips (All/Owner/Admin/Moderator), status chips (All/Active/Inactive), list rows (name, email, role badge, active dot, last login), "Invite" FAB (owner only), paging.
+- **Suggested mobile screen(s):** `AdminTeamList`: search bar, access chips (All, Super Admin, one per role), status chips (All/Active/Inactive), list rows (name, email, "Super Admin" or role names, active dot, last login), "Invite" FAB, a "Manage roles" link, paging.
 - **API(s):**
   - `GET /api/admin/admins`
-  - Auth required: yes — any admin role
+  - Auth required: yes — Super Admin
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
     | q | string | no | substring on email or displayName | "" | `sam` |
     | status | `all`\|`active`\|`inactive` | no | other values → all | all | `active` |
-    | role | `all`\|`OWNER`\|`ADMIN`\|`MODERATOR` | no | other values → all | all | `MODERATOR` |
+    | role | `all`\|`OWNER`\|`ADMIN`\|`MODERATOR` | no | `OWNER` = Super Admins; other values → all | all | `OWNER` |
+    | roleId | string | no | only admins holding this role | – | `role_finance_admin` |
     | page | int | no | ≥1 | 1 | `1` |
     | perPage | int | no | clamped 5..100 | 25 | `25` |
   - Response (success):
     ```ts
-    interface AdminTeamMember { id: string; email: string; displayName: string; role: "OWNER"|"ADMIN"|"MODERATOR"; isActive: boolean; lastLoginAt: string|null; createdAt: string; updatedAt: string }
+    interface AdminTeamMember { id: string; email: string; displayName: string; role: "OWNER"|"ADMIN"|"MODERATOR"; isSuperAdmin: boolean; roles: { id: string; name: string }[]; isActive: boolean; lastLoginAt: string|null; createdAt: string; updatedAt: string }
     interface AdminTeamListResponse { items: AdminTeamMember[]; total: number; page: number; perPage: number; totalPages: number }
     ```
     ```json
-    { "items": [{ "id": "clx1owner", "email": "owner@example.org", "displayName": "Priya Owner", "role": "OWNER", "isActive": true, "lastLoginAt": "2026-11-20T09:12:00.000Z", "createdAt": "2025-01-02T10:00:00.000Z", "updatedAt": "2026-11-20T09:12:00.000Z" }], "total": 1, "page": 1, "perPage": 25, "totalPages": 1 }
+    { "items": [{ "id": "clx1owner", "email": "owner@example.org", "displayName": "Priya Owner", "role": "OWNER", "isSuperAdmin": true, "roles": [], "isActive": true, "lastLoginAt": "2026-11-20T09:12:00.000Z", "createdAt": "2025-01-02T10:00:00.000Z", "updatedAt": "2026-11-20T09:12:00.000Z" }], "total": 1, "page": 1, "perPage": 25, "totalPages": 1 }
     ```
   - Errors: 401 — `Unauthorized`
 - **Form fields:** search box, filter chips.
-- **Business rules:** Sorted by role ascending (OWNER, ADMIN, MODERATOR), then displayName A→Z.
+- **Business rules:** Super Admins first, then everyone else, each A→Z by displayName.
 - **Edge cases / notes for the mobile app:** Page-based pagination; `totalPages` is at least 1.
 - **Status:** ✅ Complete
 
 ## Team → Invite admin
-- **Description:** An owner creates a new admin account. The plaintext password (supplied or generated) is returned **once** so it can be shared out of band. No email is sent.
-- **Who can use it:** OWNER only (`requireAdmin` + `requireOwner`).
+- **Description:** A Super Admin creates a new admin account and chooses their access. The plaintext password (supplied or generated) is returned **once** so it can be shared out of band. No email is sent.
+- **Who can use it:** Super Admin (`requireOwner`).
 - **Source files:** `src/app/api/admin/admins/route.ts` (POST), `src/lib/admins-admin.ts` (`createAdmin`, `suggestPassword`), `src/app/admin/(dashboard)/admins/page.tsx`
 - **User flow:**
   1. Tap "Invite".
-  2. Enter email, display name and role, and optionally a password.
+  2. Enter email and display name, tick Super Admin or one or more roles, and optionally a password.
   3. Success: 201. Show `initialPassword` with a copy button and warn that it is shown only once.
-  4. Failure: 400 for validation errors or a duplicate email; 403 if not an owner.
-- **Suggested mobile screen(s):** `AdminInviteSheet`: email, display name, role picker, optional password with a "generate" toggle; a result dialog showing the one-time password and Copy.
+  4. Failure: 400 for validation errors, a duplicate email or no access chosen; 403 if not a Super Admin.
+- **Suggested mobile screen(s):** `AdminInviteSheet`: email, display name, access picker (Super Admin switch + role checkboxes), optional password with a "generate" toggle; a result dialog showing the one-time password and Copy.
 - **API(s):**
   - `POST /api/admin/admins`
-  - Auth required: yes — OWNER
+  - Auth required: yes — Super Admin
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
     | email | string | yes | trimmed, lower-cased, `^[^\s@]+@[^\s@]+\.[^\s@]+$`, unique | – | `mod@example.org` |
     | displayName | string | yes | trimmed, 2–60 chars | – | `Sam Moderator` |
     | password | string | no | ≥8 chars if given; blank → generated 16-char password | generated | `TempPass123` |
-    | role | `OWNER`\|`ADMIN`\|`MODERATOR` | no | invalid → ADMIN | `ADMIN` | `MODERATOR` |
+    | superAdmin | boolean | no | full access | false | `false` |
+    | roleIds | string[] | if not superAdmin | ids from `GET /api/admin/roles`; unknown id → 400 | – | `["role_finance_admin"]` |
+    | role | `OWNER`\|`ADMIN`\|`MODERATOR` | no | older app builds only, ignored when `superAdmin` or `roleIds` is sent: OWNER → Super Admin, ADMIN → General Admin, MODERATOR → General Moderator | – | `MODERATOR` |
   - Response (success, 201):
     ```ts
     interface AdminTeamCreateResponse { item: AdminTeamMember; initialPassword: string }
     ```
     ```json
-    { "item": { "id": "clx2mod", "email": "mod@example.org", "displayName": "Sam Moderator", "role": "MODERATOR", "isActive": true, "lastLoginAt": null, "createdAt": "2026-11-25T12:00:00.000Z", "updatedAt": "2026-11-25T12:00:00.000Z" }, "initialPassword": "q7Kx-9mZpTr2bWcE" }
+    { "item": { "id": "clx2mod", "email": "mod@example.org", "displayName": "Sam Moderator", "role": "ADMIN", "isSuperAdmin": false, "roles": [{ "id": "role_community_moderator", "name": "Community Moderator" }], "isActive": true, "lastLoginAt": null, "createdAt": "2026-11-25T12:00:00.000Z", "updatedAt": "2026-11-25T12:00:00.000Z" }, "initialPassword": "q7Kx-9mZpTr2bWcE" }
     ```
-  - Errors: 401 — `Unauthorized` · 403 — `Only an owner can manage admin accounts.` · 400 — `Valid email required.` · 400 — `Display name must be 2–60 characters.` · 400 — `Password must be at least 8 characters.` · 400 — `An admin with that email already exists.`
+  - Errors: 401 — `Unauthorized` · 403 — `Only a Super Admin can manage admin accounts and roles.` · 400 — `Pick at least one role, or make them a Super Admin.` · 400 — `Valid email required.` · 400 — `Display name must be 2–60 characters.` · 400 — `Password must be at least 8 characters.` · 400 — `An admin with that email already exists.`
 - **Form fields:**
   | Label | Type | Required | Validation | Allowed values |
   |---|---|---|---|---|
   | Email | email | yes | valid email, unique | – |
   | Display name | text | yes | 2–60 chars | – |
-  | Role | select | no | – | OWNER, ADMIN, MODERATOR |
+  | Access | Super Admin switch + role checkboxes | yes | Super Admin or ≥1 role | roles from `GET /api/admin/roles` |
   | Password | password | no | ≥8 | – |
-- **Business rules:** The password is hashed and never stored in plain text. Generated passwords are 12 random bytes base64url-encoded, with `I l 0 1 O` replaced by `x`. Audit log: `USER_CREATED` with meta `{kind:"admin", adminTargetId, email, role}`.
+- **Business rules:** The password is hashed and never stored in plain text. Generated passwords are 12 random bytes base64url-encoded, with `I l 0 1 O` replaced by `x`. Audit log: `USER_CREATED` with meta `{kind:"admin", adminTargetId, email, superAdmin, roles}`.
 - **Edge cases / notes for the mobile app:** Never cache `initialPassword`.
 - **Status:** ✅ Complete
 
 ## Team → View / edit admin
-- **Description:** Read one admin and edit name, email or role.
-- **Who can use it:** GET: any admin role. PUT: any admin may edit **their own** displayName and email. Editing another admin, or sending `role` at all (even for yourself), requires OWNER.
+- **Description:** Read one admin and edit name, email or access.
+- **Who can use it:** GET: Super Admin. PUT: any admin may edit **their own** displayName and email. Editing another admin, or sending `superAdmin`, `roleIds` or `role` at all (even for yourself), needs a Super Admin.
 - **Source files:** `src/app/api/admin/admins/[id]/route.ts` (GET, PUT), `src/lib/admins-admin.ts` (`getAdmin`, `updateAdmin`), `src/app/admin/(dashboard)/admins/[id]/page.tsx`
-- **User flow:** 1. Open an admin. 2. Edit fields and save. 3. Success returns the updated item. Failure gives 403 (not owner), 400 (last-owner guard, duplicate email) or 404 on GET.
-- **Suggested mobile screen(s):** `AdminTeamDetail`: header (name, role badge, active state, last login, created), edit form (name, email, role picker for owners), action buttons (Reset password, Activate/Deactivate, Delete — owner only).
+- **User flow:** 1. Open an admin. 2. Edit fields and save. 3. Success returns the updated item. Failure gives 403 (not a Super Admin), 400 (last-Super-Admin guard, no access left, duplicate email) or 404 on GET.
+- **Suggested mobile screen(s):** `AdminTeamDetail`: header (name, access, active state, last login, created), edit form (name, email, access picker), action buttons (Reset password, Activate/Deactivate, Delete).
 - **API(s):**
   - `GET /api/admin/admins/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — Super Admin
   - Request — path: `id` (string, admin id)
   - Response: `{ item: AdminTeamMember }`
     ```json
-    { "item": { "id": "clx2mod", "email": "mod@example.org", "displayName": "Sam Moderator", "role": "MODERATOR", "isActive": true, "lastLoginAt": null, "createdAt": "2026-11-25T12:00:00.000Z", "updatedAt": "2026-11-25T12:00:00.000Z" } }
+    { "item": { "id": "clx2mod", "email": "mod@example.org", "displayName": "Sam Moderator", "role": "ADMIN", "isSuperAdmin": false, "roles": [{ "id": "role_community_moderator", "name": "Community Moderator" }], "isActive": true, "lastLoginAt": null, "createdAt": "2026-11-25T12:00:00.000Z", "updatedAt": "2026-11-25T12:00:00.000Z" } }
     ```
   - Errors: 401 — `Unauthorized` · 404 — `Not found`
   - `PUT /api/admin/admins/[id]`
-  - Auth required: yes — self (no `role` field): any role; otherwise OWNER
+  - Auth required: yes — any admin (own name/email: any admin; anything else: Super Admin)
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
     | displayName | string | no | trimmed (no length check here) | – | `Sam M.` |
     | email | string | no | trimmed, lower-cased (no format check here) | – | `sam@example.org` |
-    | role | `OWNER`\|`ADMIN`\|`MODERATOR` | no | invalid value is ignored, but its presence still triggers the owner check | – | `ADMIN` |
+    | superAdmin | boolean | no | Super Admin only | – | `false` |
+    | roleIds | string[] | no | replaces the admin's roles; Super Admin only | – | `["role_finance_admin","role_live_moderator"]` |
+    | role | `OWNER`\|`ADMIN`\|`MODERATOR` | no | older app builds; mapped as on invite; its presence still needs a Super Admin | – | `ADMIN` |
   - Response: `{ item: AdminTeamMember }`. If nothing changed, the current row is returned and no log entry is written.
-  - Errors: 401 · 403 — `Only an owner can manage admin accounts.` · 400 — `Admin not found` · 400 — `Can't demote the last active owner. Promote someone else first.` · 400 — Prisma unique error message on a duplicate email
+  - Errors: 401 · 403 — `Only a Super Admin can manage admin accounts and roles.` · 400 — `Admin not found` · 400 — `Can't demote the last active Super Admin. Make someone else a Super Admin first.` · 400 — `Pick at least one role, or make them a Super Admin.` · 400 — Prisma unique error message on a duplicate email
 - **Form fields:**
   | Label | Type | Required | Validation | Allowed values |
   |---|---|---|---|---|
   | Display name | text | no | – | – |
   | Email | email | no | – | – |
-  | Role | select | no | owner only | OWNER, ADMIN, MODERATOR |
-- **Business rules:** At least one active OWNER must always remain. Audit log: `USER_UPDATED` with a `diff` of from/to values.
-- **Edge cases / notes for the mobile app:** Hide the role picker for non-owners. Show the API error text verbatim.
+  | Access | Super Admin switch + role checkboxes | no | Super Admin only; not for yourself | roles from `GET /api/admin/roles` |
+- **Business rules:** At least one active Super Admin must always remain. Audit log: `USER_UPDATED` with a `diff` of name/email changes, and `ADMIN_ACCESS_CHANGED` with `superAdmin` from/to, `rolesAdded` and `rolesRemoved`.
+- **Edge cases / notes for the mobile app:** Hide the access picker for non-Super-Admins and for yourself. Show the API error text verbatim.
 - **Status:** ✅ Complete
 
 ## Team → Delete admin
 - **Description:** Permanently deletes an admin account.
-- **Who can use it:** OWNER only.
+- **Who can use it:** Super Admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/admins/[id]/route.ts` (DELETE), `src/lib/admins-admin.ts` (`deleteAdmin`)
-- **User flow:** 1. Tap "Delete" and confirm, optionally with a reason. 2. 200 `{ok:true}` → go back to the list. 3. Self-delete or deleting the last owner → 400.
+- **User flow:** 1. Tap "Delete" and confirm, optionally with a reason. 2. 200 `{ok:true}` → go back to the list. 3. Self-delete or deleting the last Super Admin → 400.
 - **Suggested mobile screen(s):** A destructive confirm dialog on `AdminTeamDetail` with an optional reason field.
 - **API(s):**
   - `DELETE /api/admin/admins/[id]`
-  - Auth required: yes — OWNER
+  - Auth required: yes — Super Admin
   - Request — path `id`; JSON body (optional):
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
     | reason | string | no | stored in the audit log | – | `Left the team` |
   - Response: `{ "ok": true }` (also returned when the id doesn't exist; that delete is a silent no-op)
-  - Errors: 401 · 403 — `Only an owner can manage admin accounts.` · 400 — `You can't delete your own account.` · 400 — `Can't delete the last active owner. Promote someone else first.`
+  - Errors: 401 · 403 — `Only a Super Admin can manage admin accounts and roles.` · 400 — `You can't delete your own account.` · 400 — `Can't delete the last active Super Admin. Make someone else a Super Admin first.`
 - **Form fields:** Reason (text, optional).
 - **Business rules:** Audit log: `USER_DELETED` with meta `{kind:"admin", adminTargetId, email, displayName, role}`. The admin's notifications cascade-delete with the account.
 - **Edge cases / notes for the mobile app:** The DELETE carries a JSON body; make sure the HTTP client sends bodies on DELETE.
 - **Status:** ✅ Complete
 
 ## Team → Reset admin password
-- **Description:** An owner sets or generates a new password for any admin, including themselves. The new password is returned once.
-- **Who can use it:** OWNER only.
+- **Description:** A Super Admin sets or generates a new password for any admin, including themselves. The new password is returned once.
+- **Who can use it:** Super Admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/admins/[id]/reset-password/route.ts`, `src/lib/admins-admin.ts` (`resetAdminPassword`, `suggestPassword`)
 - **User flow:** 1. Tap "Reset password". 2. Optionally type a password. 3. Show the returned `newPassword` once with Copy.
 - **Suggested mobile screen(s):** A dialog with an optional password field and a result view with Copy.
 - **API(s):**
   - `POST /api/admin/admins/[id]/reset-password`
-  - Auth required: yes — OWNER
+  - Auth required: yes — Super Admin
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -458,42 +485,103 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```json
     { "ok": true, "newPassword": "Zr4x-pQ8wmKt2vHb" }
     ```
-  - Errors: 401 · 403 — `Only an owner can manage admin accounts.` · 400 — `Password must be at least 8 characters.` · 400 — Prisma error (unknown id)
+  - Errors: 401 · 403 — `Only a Super Admin can manage admin accounts and roles.` · 400 — `Password must be at least 8 characters.` · 400 — Prisma error (unknown id)
 - **Form fields:** New password (password, optional, ≥8).
 - **Business rules:** No email is sent. Audit log: `USER_PASSWORD_RESET_SENT` with meta `{kind:"admin", adminTargetId, via:"admin-set"}`. ⚠️ Existing sessions of the target admin are NOT revoked.
-- **Edge cases / notes for the mobile app:** Non-owners have no way to change their own password (gap).
+- **Edge cases / notes for the mobile app:** Admins who aren't Super Admins have no way to change their own password (gap).
 - **Status:** ✅ Complete
 
 ## Team → Activate / deactivate admin
 - **Description:** Turns an admin account on or off. A deactivated admin is signed out on their next request, because `getCurrentAdmin` checks `isActive`.
-- **Who can use it:** OWNER only.
+- **Who can use it:** Super Admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/admins/[id]/status/route.ts`, `src/lib/admins-admin.ts` (`setActive`)
-- **User flow:** 1. Tap Deactivate or Activate, optionally with a reason. 2. The updated item is returned. 3. Self-deactivation or deactivating the last owner → 400.
+- **User flow:** 1. Tap Deactivate or Activate, optionally with a reason. 2. The updated item is returned. 3. Self-deactivation or deactivating the last Super Admin → 400.
 - **Suggested mobile screen(s):** A toggle on `AdminTeamDetail` with a confirm dialog and reason field.
 - **API(s):**
   - `POST /api/admin/admins/[id]/status`
-  - Auth required: yes — OWNER
+  - Auth required: yes — Super Admin
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
     | action | `activate`\|`deactivate` | yes | other values → 400 | – | `deactivate` |
     | reason | string | no | trimmed; audit only | – | `On leave` |
   - Response: `{ item: AdminTeamMember }`
-  - Errors: 401 · 403 · 400 — `Unknown action` · 400 — `You can't deactivate your own account.` · 400 — `Can't deactivate the last active owner. Promote someone else first.`
+  - Errors: 401 · 403 · 400 — `Unknown action` · 400 — `You can't deactivate your own account.` · 400 — `Can't deactivate the last active Super Admin. Make someone else a Super Admin first.`
 - **Form fields:** Reason (text, optional).
 - **Business rules:** Audit log: `USER_ACTIVATED` / `USER_DEACTIVATED` with meta `{kind:"admin", adminTargetId}`. Inactive admins don't receive new notification fan-outs (`createForAllAdmins` only targets `isActive`).
 - **Edge cases / notes for the mobile app:** —
 - **Status:** ✅ Complete
 
+## Roles → List, create, edit and delete roles
+- **Description:** A role is a named set of permissions (requirement section 7). An admin can hold several roles and gets all their permissions combined. The ten built-in roles are seeded by the migration; they can be edited or deleted like custom ones (the editor can reset a built-in role to its original permissions). Permissions for modules that aren't built yet (Confessions, Rescue, First Responders, Education, Customer Support) are listed with `planned: true` and shown as "Coming soon"; ticking them does nothing yet.
+- **Who can use it:** Super Admin.
+- **Source files:** `src/app/api/admin/roles/route.ts`, `src/app/api/admin/roles/[id]/route.ts`, `src/lib/admin-roles.ts`, `src/lib/admin-permissions.ts` (`PERMISSION_GROUPS`, `BUILT_IN_ROLES`), `src/app/admin/(dashboard)/roles/*`; mobile `Mobile/src/app/admin/roles/*`
+- **User flow:**
+  1. Open Roles (People → Roles, or "Manage roles" on the team list). Each card shows the name, description, number of permissions and number of admins holding it.
+  2. Tap a role, or "New role". Enter a name and description and tick permissions, grouped by area ("Tick all" per group).
+  3. Save. Everyone holding the role gets the change on their next request.
+  4. Delete is only offered when nobody holds the role.
+- **Suggested mobile screen(s):** `AdminRoles` (cards) and `AdminRoleEditor` (name, description, grouped permission checkboxes, members list, delete).
+- **API(s):**
+  - `GET /api/admin/roles`
+  - Auth required: yes — Super Admin
+  - Response:
+    ```ts
+    interface AdminPermissionInfo { key: AdminPermission; label: string; description: string; planned?: boolean }
+    interface AdminPermissionGroup { key: string; label: string; permissions: AdminPermissionInfo[] }
+    interface AdminTeamRole { id: string; name: string; description: string|null; permissions: AdminPermission[]; isBuiltIn: boolean; memberCount: number; createdAt: string; updatedAt: string }
+    interface AdminRolesListResponse { items: AdminTeamRole[]; groups: AdminPermissionGroup[] }
+    ```
+    ```json
+    { "items": [{ "id": "role_finance_admin", "name": "Finance Admin", "description": "Donations, refunds, payouts and financial reports.", "permissions": ["members.view", "finance.donations", "finance.payouts"], "isBuiltIn": true, "memberCount": 1, "createdAt": "2026-12-13T00:00:00.000Z", "updatedAt": "2026-12-13T00:00:00.000Z" }],
+      "groups": [{ "key": "finance", "label": "Money", "permissions": [{ "key": "finance.donations", "label": "Donations", "description": "…" }] }] }
+    ```
+  - `POST /api/admin/roles` · `PUT /api/admin/roles/[id]`
+  - Auth required: yes — Super Admin
+  - Request — body (`AdminRoleSaveRequest`; on PUT every field is optional):
+    | Field | Type | Required | Validation / Rules | Default | Example |
+    |---|---|---|---|---|---|
+    | name | string | yes on POST | 2–80 characters, unique | – | `"Weekend Moderator"` |
+    | description | string \| null | no | ≤300 characters | null | `"Covers the feed at weekends."` |
+    | permissions | string[] | yes on POST | keys from `groups`; unknown keys are dropped | – | `["community.posts", "community.chat"]` |
+  - Response: `{ "item": AdminTeamRole }` (201 on POST)
+  - Errors: 401 · 403 — `Only a Super Admin can manage admin accounts and roles.` · 400 — `Give the role a name of 2 to 80 characters.` · 400 — `There's already a role with that name.` · 400 — `Keep the description under 300 characters.` · 400 — `That role no longer exists.`
+  - `GET /api/admin/roles/[id]`
+  - Auth required: yes — Super Admin
+  - Response: `{ "item": AdminTeamRole, "members": [{ "id": "…", "displayName": "Sam", "email": "sam@example.org", "isActive": true }] }` · 404 — `Not found`
+  - `DELETE /api/admin/roles/[id]`
+  - Auth required: yes — Super Admin
+  - Response: `{ "ok": true }`
+  - Errors: 400 — `One admin still holds this role. Take it away from them first.` (or `N admins still hold…`). An unknown id answers `{ ok: true }`.
+- **Business rules:** Audit log: `ADMIN_ROLE_CREATED`, `ADMIN_ROLE_UPDATED` (meta lists permissions added and removed, and name changes) and `ADMIN_ROLE_DELETED`. Being a Super Admin is not a permission, so no role can grant team, role or audit-log access.
+- **Status:** ✅ Complete
+
+## Audit log
+- **Description:** Every logged admin action, newest first: who did it, what, to whom, when, and the reason and details. Entries stay when the admin is deleted (shown as "Deleted admin").
+- **Who can use it:** Super Admin.
+- **Source files:** `src/app/api/admin/audit-log/route.ts`, `src/lib/audit-log.ts`, `src/app/admin/(dashboard)/audit-log/*`. Web only for now.
+- **User flow:** Open System → Audit log. Filter by admin, action and date range. Page through.
+- **API(s):**
+  - `GET /api/admin/audit-log`
+  - Auth required: yes — Super Admin
+  - Request — query: `adminId`, `action` (one of `actions` in the response), `from` and `to` (`YYYY-MM-DD`), `page`, `perPage` (default 50)
+  - Response:
+    ```ts
+    interface AdminAuditEntry { id: string; action: string; createdAt: string; reason: string|null; admin: { id: string; displayName: string; email: string } | null; targetUser: { id: string; displayName: string; email: string } | null; meta: unknown }
+    interface AdminAuditListResponse { items: AdminAuditEntry[]; total: number; page: number; perPage: number; totalPages: number; actions: string[] }
+    ```
+  - Errors: 401 · 403 — `Only a Super Admin can manage admin accounts and roles.`
+- **Status:** ✅ Complete (web); not in the mobile app yet
+
 ## Users → List users
 - **Description:** A paginated list of member accounts with search, status filter and sorting.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `members.view`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/users/route.ts` (GET), `src/lib/users-admin.ts` (`listUsersAdmin`, `AdminUserDto`), `src/app/admin/(dashboard)/users/page.tsx`
 - **User flow:** 1. Open Users. 2. Search, filter or sort. 3. Tap a row to open user detail.
 - **Suggested mobile screen(s):** `AdminUsersList`: search bar, status chips (All, Active, Inactive, Banned, Unverified), a sort menu, rows (avatar, name, email, status badges: banned/inactive/unverified, last login), "Create user" FAB.
 - **API(s):**
   - `GET /api/admin/users`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.view`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -524,13 +612,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Users → Create user
 - **Description:** An admin creates a member account directly, optionally pre-verified.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `members.manage`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/users/route.ts` (POST), `src/lib/users-admin.ts` (`createUserAdmin`)
 - **User flow:** 1. Tap "Create user". 2. Fill in email, name, password and the "email verified" toggle. 3. 201 → open the new user. 4. 400 on validation errors or a duplicate email.
 - **Suggested mobile screen(s):** `AdminUserCreateSheet`: email, display name, password, "Mark email as verified" switch.
 - **API(s):**
   - `POST /api/admin/users`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.manage`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -557,7 +645,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Users → View / edit / delete user
 - **Description:** Read one member, edit their basic profile fields, or permanently delete the account.
-- **Who can use it:** OWNER, ADMIN, MODERATOR, for all three methods. ⚠️ Hard delete has no role restriction.
+- **Who can use it:** GET: `members.view`. PUT: `members.manage`. DELETE: `members.accounts`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/users/[id]/route.ts`, `src/lib/users-admin.ts` (`getUserAdmin`, `updateUserAdmin`, `deleteUserAdmin`), `src/app/admin/(dashboard)/users/[id]/page.tsx`
 - **User flow:**
   1. Open the user.
@@ -569,11 +657,11 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - action bar: Activate/Deactivate, Ban/Unban, Send reset email, Send email, Block streaming, Delete
 - **API(s):**
   - `GET /api/admin/users/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.view`
   - Response: `{ item: AdminUser }`
   - Errors: 401 · 404 — `Not found`
   - `PUT /api/admin/users/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.manage` (changing the email also needs `members.accounts`)
   - Request — body (partial):
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -584,7 +672,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response: `{ item: AdminUser }` (if nothing changed, the current row comes back and nothing is logged)
   - Errors: 401 · 400 — `User not found` · 400 — Prisma unique error on a duplicate email
   - `DELETE /api/admin/users/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.accounts`
   - Request — optional body `{ reason?: string }`
   - Response: `{ "ok": true }` (also returned for an unknown id)
   - Errors: 401 · 409 — the member is still owed donation money (pay it out first, or ban the account)
@@ -603,13 +691,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Users → Activate / deactivate / ban / unban
 - **Description:** One endpoint for the four moderation state changes on a member.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `members.manage`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/users/[id]/status/route.ts`, `src/lib/users-admin.ts` (`setActiveAdmin`, `banUserAdmin`, `unbanUserAdmin`), `src/lib/user-auth.ts`
 - **User flow:** 1. Choose an action. Ban requires a reason. 2. The updated item is returned and the badges refresh. 3. Missing ban reason or unknown action → 400.
 - **Suggested mobile screen(s):** An action sheet on `AdminUserDetail` with a reason field (required for Ban).
 - **API(s):**
   - `POST /api/admin/users/[id]/status`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.manage`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -637,13 +725,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Description:** Two paginated timelines for a member, selected with `kind`:
   - `user` — the member's own activity: signup, logins, failed logins, password changes, admin actions
   - `admin` — AdminActionLog rows targeting this member, including which admin did it
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `members.view`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/users/[id]/activity/route.ts`, `src/lib/users-admin.ts` (`getUserActivityAdmin`, `getAdminActionsForUser`), `src/lib/user-activity.ts`, `src/lib/admin-action-log.ts`
 - **User flow:** Open the Activity or Admin log tab and page through the entries.
 - **Suggested mobile screen(s):** Tabs inside `AdminUserDetail`: a timeline list (icon per type, message, relative time); the admin tab also shows the admin's name and the reason.
 - **API(s):**
   - `GET /api/admin/users/[id]/activity`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.view`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -673,13 +761,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Users → Send password-reset email
 - **Description:** Emails the member the `password_reset` template.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `members.manage`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/users/[id]/reset-password/route.ts`, `src/lib/verification.ts` (`sendPasswordResetEmail`), `src/lib/app-url.ts`
 - **User flow:** 1. Tap "Send reset email". 2. `{ok:true}` → show a toast. 3. Send failure → 400 `{ok:false, error}`.
 - **Suggested mobile screen(s):** Action on `AdminUserDetail`, with a confirm step and a toast.
 - **API(s):**
   - `POST /api/admin/users/[id]/reset-password`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.manage`
   - Request: path `id`; no body
   - Response: `{ "ok": true }`
   - Errors: 401 · 404 — `Not found` · 400 — `{ ok:false, error }`, where error is one of `Template not found`, `Template is disabled`, `Email delivery is turned off in settings`, `Email API key is not configured`, `From address is not configured`, or a provider message
@@ -690,13 +778,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Users → Send template email
 - **Description:** Sends any email template (by slug) to the member. Default variables are filled in, and the admin can override any of them.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** GET: `system.settings` or `members.manage`. POST: `members.manage`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/users/[id]/send-email/route.ts`, `src/lib/email.ts`
 - **User flow:** 1. Pick a template (from `GET /api/admin/email-templates`). 2. Optionally fill in variables. 3. Send → `{ok:true}`, or 400 with the reason.
 - **Suggested mobile screen(s):** `AdminSendEmailSheet`: template picker, key/value variable editor (pre-filled from the template's `variables`), Send button.
 - **API(s):**
   - `POST /api/admin/users/[id]/send-email`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `members.manage`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -722,7 +810,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Moderation → Posts list & stats
 - **Description:** Browse every community-wall post in any status, with search and filters, plus a set of headline counters.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.posts`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/posts/route.ts`, `src/app/api/admin/posts/stats/route.ts`, `src/lib/posts-admin.ts` (`listPosts`, `getPostStats`, `PostRow`), `src/lib/posts-feed.ts` (`parseVideo`), `src/app/admin/(dashboard)/posts/page.tsx`
 - **User flow:**
   1. Open Posts. The stats tiles load first.
@@ -735,7 +823,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Post cards: author, snippet, thumbnail or video poster, status and featured badges, counts.
 - **API(s):**
   - `GET /api/admin/posts`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -755,7 +843,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `GET /api/admin/posts/stats`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Response:
     ```ts
     interface AdminPostStats { postsTotal: number; postsPublished: number; postsRemoved: number; commentsTotal: number; reportsOpen: number; reportsResolvedLast7d: number }
@@ -775,23 +863,23 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Status:** ✅ Complete
 
 ## Moderation → Post detail & permanent delete
-- **Description:** A single post with every comment, in any status. Owners can also delete a post permanently, including its media files.
+- **Description:** A single post with every comment, in any status. Admins with `community.purge` can also delete a post permanently, including its media files.
 - **Who can use it:**
-  - GET: OWNER, ADMIN, MODERATOR.
-  - DELETE: **OWNER only** (inline `auth.role !== "OWNER"` check).
+  - `GET /api/admin/posts/[id]`: `community.posts`.
+  - `DELETE /api/admin/posts/[id]`: `community.purge`.
 - **Source files:** `src/app/api/admin/posts/[id]/route.ts`, `src/lib/posts-admin.ts` (`getPost`, `listComments`, `purgePost`), `src/lib/media.ts` (`deleteMediaByUrls`), `src/lib/video-status.ts` (`discardVideo`), `src/app/admin/(dashboard)/posts/[id]/page.tsx`
 - **User flow:**
   1. Open a post to see its full body, media and comments with status badges.
   2. Moderate it (see Post actions and Comment actions).
-  3. Owner only: "Delete permanently" → confirm → `{ok, bytesFreed}` → back to the list.
+  3. With `community.purge`: "Delete permanently" → confirm → `{ok, bytesFreed}` → back to the list.
 - **Suggested mobile screen(s):** `AdminPostDetail`
   - Post card with image gallery and video player.
   - Badges and counters.
-  - Action bar: Remove/Restore, Feature/Unfeature, and Delete permanently (owner only).
+  - Action bar: Remove/Restore, Feature/Unfeature, and Delete permanently (`community.purge` only).
   - Comment list, each with Remove/Restore.
 - **API(s):**
   - `GET /api/admin/posts/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Response:
     ```ts
     interface AdminPostComment { id: string; postId: string; authorId: string|null; authorName: string; authorAvatar: string|null; body: string; isAnonymous: boolean; status: "PUBLISHED"|"PENDING"|"REMOVED"|"DRAFT"; likeCount: number; reportCount: number; removedReason: string|null; createdAt: string }
@@ -802,7 +890,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 404 — `Not found`
   - `DELETE /api/admin/posts/[id]`
-  - Auth required: yes — OWNER
+  - Auth required: yes — `community.purge`
   - Response:
     ```ts
     interface AdminPostPurgeResponse { ok: true; bytesFreed: number }
@@ -812,7 +900,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors:
     - 401 — not signed in.
-    - 403 — `Only an owner can permanently delete a post. Use Remove instead — it can be undone.`
+    - 403 — `Your role can't permanently delete a post. Use Remove instead — it can be undone.`
     - 400 — `Post not found`
 - **Form fields:** none
 - **Business rules:** A purge does all of the following:
@@ -827,7 +915,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Moderation → Post actions
 - **Description:** Reversible moderation on a post: remove (hide), restore, feature, unfeature.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.posts`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/posts/[id]/action/route.ts`, `src/lib/posts-admin.ts` (`removePost`, `restorePost`, `setPostFeatured`)
 - **User flow:**
   1. Tap an action. Remove asks for an optional reason.
@@ -836,7 +924,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** Action bar on `AdminPostDetail`, plus swipe actions in `AdminPostsList`.
 - **API(s):**
   - `POST /api/admin/posts/[id]/action`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -857,13 +945,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Moderation → Comment actions
 - **Description:** Remove or restore a single wall comment.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.posts`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/posts/comments/[id]/action/route.ts`, `src/lib/posts-admin.ts` (`removeComment`, `restoreComment`)
 - **User flow:** Tap Remove (optionally with a reason) or Restore on a comment → `{ok:true}`.
 - **Suggested mobile screen(s):** Per-comment overflow menu in `AdminPostDetail`.
 - **API(s):**
   - `POST /api/admin/posts/comments/[id]/action`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -881,7 +969,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Moderation → Reports queue
 - **Description:** The queue of member reports against wall posts and comments. An admin closes each report with one of three outcomes. A separate tiny count endpoint drives the sidebar badge.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.posts`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/posts/reports/route.ts`, `src/app/api/admin/posts/reports/[id]/route.ts`, `src/app/api/admin/posts/reports/count/route.ts`, `src/lib/posts-admin.ts` (`listReports`, `resolveReport`), `src/components/admin/reports-count-badge.tsx` (polls every 20s), `src/app/admin/(dashboard)/posts/reports/page.tsx`
 - **User flow:**
   1. The badge shows the number of open reports.
@@ -897,7 +985,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - A tab-bar badge driven by the count endpoint.
 - **API(s):**
   - `GET /api/admin/posts/reports`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -914,7 +1002,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `POST /api/admin/posts/reports/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -923,7 +1011,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 — `Invalid outcome` · 400 — `Report not found`
   - `GET /api/admin/posts/reports/count`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Response (`Cache-Control: no-store`):
     ```ts
     interface AdminReportCountResponse { openCount: number }
@@ -955,7 +1043,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 > - The website's page is `/admin/comment-reports`. Response types: `docs/api-types.ts`.
 
 - **Description:** Member reports on article comments, library-clip comments and gratitude comments (filed via `content.md → Articles & Library → Report a comment` and `feed.md → Gratitude → Report a comment`). Kept apart from the feed queue because these comments have no post (`ContentCommentReport`). Each item carries a snapshot of the comment and where it lives, so the moderator can act without opening the thread.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** GET: `community.posts`. PATCH: `community.posts`. POST: `content.articles` / `content.library`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/comment-reports/route.ts`, `src/app/api/admin/comment-reports/[id]/route.ts`, `src/lib/comment-reports.ts` (`listCommentReports`, `closeCommentReport`), `src/lib/articles-admin.ts` (`setArticleCommentStatus`), `src/lib/clip-comments.ts` (`setClipCommentStatus`), `src/lib/gratitude-comments.ts` (`removeGratitudeCommentAsAdmin`). App: `Mobile/src/app/admin/comment-reports.tsx`. Website: `src/app/admin/(dashboard)/comment-reports`; the notification `actionUrl` is `/admin/comment-reports` (the app maps it to its screen).
 - **User flow:**
   1. The dashboard "Reported comments" queue card shows `queues.commentReports`; admins also get a `POST_REPORTED` bell notification per new report.
@@ -965,7 +1053,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminCommentReports`: status segmented control with counts, kind chips (All / Articles / Library / Gratitude), paged cards (reason pill, kind, status, reporter, notes, comment preview, Open / actions).
 - **API(s):**
   - `GET /api/admin/comment-reports`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -995,7 +1083,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 400 — `Invalid kind`
   - `PATCH /api/admin/comment-reports/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1020,7 +1108,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Moderation → Banned words
 - **Description:** A curated word list. Matching words in member-generated text are masked with asterisks when the text is read. The stored text is never changed.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.posts`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/banned-words/route.ts`, `src/app/api/admin/banned-words/[id]/route.ts`, `src/lib/banned-words.ts`, `src/app/admin/(dashboard)/banned-words/page.tsx`
 - **User flow:**
   1. Open Banned words.
@@ -1029,7 +1117,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminBannedWords`: a multiline input with an Add button, then an A→Z chip list where each chip has a delete action, plus a count.
 - **API(s):**
   - `GET /api/admin/banned-words`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Response:
     ```ts
     interface AdminBannedWordsResponse { words: { id: string; word: string; createdAt: string }[] }
@@ -1039,7 +1127,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `POST /api/admin/banned-words`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1054,7 +1142,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 400 — `Enter a word`
   - `DELETE /api/admin/banned-words/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.posts`
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 — Prisma error message (unknown id)
 - **Form fields:**
@@ -1070,7 +1158,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Chat → Categories
 - **Description:** Chat room categories: create, rename, reorder, delete.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.chat`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:**
   - `src/app/api/admin/chat/categories/route.ts`
   - `src/app/api/admin/chat/categories/[id]/route.ts`
@@ -1083,7 +1171,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminChatCategories`: a list showing name, slug, room count and sort order. Tap to edit; swipe to delete; "+" to add.
 - **API(s):**
   - `GET /api/admin/chat/categories`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Response:
     ```ts
     interface AdminChatCategoriesResponse { categories: { id: string; name: string; slug: string; sortOrder: number; roomCount: number }[] }
@@ -1093,7 +1181,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `POST /api/admin/chat/categories`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1102,12 +1190,12 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response (201): `{ "ok": true, "id": "clcat1" }`
   - Errors: 401 · 400 `Name is required`
   - `PATCH /api/admin/chat/categories/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — body: `name?` (string, non-empty; renaming regenerates the slug), `sortOrder?` (number)
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 `Name is required` · 400 (Prisma error message for an unknown id)
   - `DELETE /api/admin/chat/categories/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 (Prisma error message)
 - **Form fields:**
@@ -1124,7 +1212,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Chat → Rooms
 - **Description:** Full admin control of chat rooms of every tier: create, edit, archive, delete, list.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.chat`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:**
   - `src/app/api/admin/chat/rooms/route.ts`
   - `src/app/api/admin/chat/rooms/[id]/route.ts`
@@ -1142,7 +1230,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - `AdminChatRoomDetail`: tabs for Settings, Members and Messages, with pending badges.
 - **API(s):**
   - `GET /api/admin/chat/rooms`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1160,7 +1248,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `POST /api/admin/chat/rooms`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1181,7 +1269,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response (201): `{ "ok": true, "id": "clroom1", "slug": "grief-support" }`
   - Errors: 401 · 400 `Name is required` · 400 (Prisma error message, e.g. a bad categoryId)
   - `GET /api/admin/chat/rooms/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Response:
     ```ts
     interface AdminChatRoomDetail extends AdminChatRoomListItem { countryId: string|null; slowModeSeconds: number; rulesText: string|null; pendingMessages: number; pendingMembers: number }
@@ -1192,12 +1280,12 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 404 `Room not found`
   - `PATCH /api/admin/chat/rooms/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — body: any subset of the POST fields. `description`, `categoryId`, `countryId`, `emoji`, `color` and `rulesText` accept `null` to clear. `slowModeSeconds` is clamped to ≥ 0.
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 `Name is required` (empty name) · 400 (Prisma error message)
   - `DELETE /api/admin/chat/rooms/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 (Prisma error message)
 - **Form fields:**
@@ -1229,7 +1317,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Chat → Members
 - **Description:** View a room's memberships. Approve pending joiners, promote or demote room moderators, ban, toggle first-post approval, or remove a member.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.chat`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:**
   - `src/app/api/admin/chat/rooms/[id]/members/route.ts`
   - `src/app/api/admin/chat/rooms/[id]/members/[memberId]/route.ts`
@@ -1240,7 +1328,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminChatRoomDetail` → Members tab: status chips (All, Pending, Active, Banned); rows show avatar, name, role badge and joined date, with an action sheet per row.
 - **API(s):**
   - `GET /api/admin/chat/rooms/[id]/members`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — query: `status` = `all`\|`pending`\|`active`\|`banned` (case-insensitive; default all)
   - Response:
     ```ts
@@ -1252,7 +1340,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `PATCH /api/admin/chat/rooms/[id]/members/[memberId]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1263,7 +1351,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 (Prisma error message, e.g. an unknown memberId)
   - `DELETE /api/admin/chat/rooms/[id]/members/[memberId]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 `Member not found`
 - **Form fields:** Ban reason (text, optional).
@@ -1278,7 +1366,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Chat → Message moderation
 - **Description:** Review a room's messages: approve pending messages, remove or restore, pin or unpin, or hard-delete.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `community.chat`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:**
   - `src/app/api/admin/chat/rooms/[id]/messages/route.ts`
   - `src/app/api/admin/chat/rooms/[id]/messages/[messageId]/route.ts`
@@ -1290,7 +1378,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminChatRoomDetail` → Messages tab: filter chips; message bubbles showing author (or "Anonymous" plus the real author for admins), body, status, pinned icon and report count, with a long-press action sheet.
 - **API(s):**
   - `GET /api/admin/chat/rooms/[id]/messages`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — query: `status` = `all`\|`published`\|`pending`\|`removed`\|`reported` (default all; `reported` means reportCount > 0)
   - Response:
     ```ts
@@ -1302,7 +1390,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `PATCH /api/admin/chat/rooms/[id]/messages/[messageId]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1311,7 +1399,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 `Invalid action` · 400 `Message not found`
   - `DELETE /api/admin/chat/rooms/[id]/messages/[messageId]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `community.chat`
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 `Message not found`
 - **Form fields:** Remove reason (optional).
@@ -1329,7 +1417,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Live → Broadcast moderation
 - **Description:** See every live broadcast (live ones first), force-end a stream, and block or unblock a member from going live.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `live.moderate`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:**
   - `src/app/api/admin/live/route.ts`
   - `src/app/api/admin/live/[id]/end/route.ts`
@@ -1344,7 +1432,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminLiveStreams`: status chips (All, Live, Idle, Ended), search, and cards showing title, owner, category, viewers, peak, started time, recording dot and ended-by/reason. Actions: End, Block/Allow owner, Watch.
 - **API(s):**
   - `GET /api/admin/live`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `live.moderate`
   - Request — query: `status` = `IDLE`\|`LIVE`\|`ENDED` (otherwise all); `q` = title or owner name contains
   - Response:
     ```ts
@@ -1356,12 +1444,12 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `POST /api/admin/live/[id]/end`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `live.moderate`
   - Request — body: `reason?` (string; stored as `endReason`, truncated to 2000 chars)
   - Response: `{ "ok": true }`
   - Errors: 401 · 400 `That stream doesn't exist.`
   - `POST /api/admin/live/owner/[userId]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `live.moderate`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1385,7 +1473,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Notifications → Admin bell
 - **Description:** Each admin has a personal inbox of system events (signups, reports, pending submissions). Each admin's read state is tracked separately. The web bell gets live updates over an SSE stream. Each admin's notifications are separate rows, so marking one as read only affects that admin.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (each sees only their own rows).
+- **Who can use it:** Any admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/notifications/route.ts`, `src/app/api/admin/notifications/read/route.ts`, `src/app/api/admin/notifications/stream/route.ts`, `src/lib/admin-notifications.ts`, `src/components/admin/notifications-bell.tsx`
 - **User flow:**
   1. On load, the client opens an SSE connection and immediately gets a `bell` event with the unread count and the latest 20.
@@ -1395,7 +1483,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminNotificationsSheet`: a bell icon with an unread badge in the admin header, and a list with an icon per type, title, message, relative time and an unread dot. Includes a "Mark all read" button. Tapping an item deep-links to the matching admin screen.
 - **API(s):**
   - `GET /api/admin/notifications`
-  - Auth required: yes — any admin role
+  - Auth required: yes — any admin
   - Response:
     ```ts
     interface AdminNotification { id: string; type: "USER_SIGNED_UP"|"USER_EMAIL_VERIFIED"|"USER_BANNED"|"USER_DELETED"|"POST_REPORTED"|"POST_REMOVED"|"CONFESSION_PENDING"|"EVENT_PENDING"|"PLACE_PENDING"|"PLACE_REPORTED"|"PETITION_PENDING"|"CAMPAIGN_PENDING"; title: string; message: string|null; actionUrl: string|null; readAt: string|null; createdAt: string }
@@ -1406,7 +1494,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `POST /api/admin/notifications/read`
-  - Auth required: yes — any admin role
+  - Auth required: yes — any admin
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1421,7 +1509,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `GET /api/admin/notifications/stream`
-  - Auth required: yes — any admin role (cookie; EventSource sends cookies on the same origin)
+  - Auth required: yes — any admin
   - Response: `Content-Type: text/event-stream`. Events:
     ```
     event: bell
@@ -1450,7 +1538,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Settings → General
 - **Description:** Site identity settings: name, tagline, description, text logo, SVG logo, logo and favicon URLs, and support email.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (GET and PUT).
+- **Who can use it:** POST: any admin. GET: `system.settings`. PUT: `system.settings`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/settings/general/route.ts`, `src/lib/settings.ts` (`getGroup`, `setSettings`), `src/app/admin/(dashboard)/settings/general/page.tsx`
 - **User flow:**
   1. Open Settings → General; current values load.
@@ -1459,13 +1547,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminSettingsGeneral`: a text field for each key, image pickers for logo and favicon, a code field for the SVG logo, and Save.
 - **API(s):**
   - `GET /api/admin/settings/general`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Response: `{ values: Record<"general.*", unknown> }`
     ```json
     { "values": { "general.siteName": "WorldWeCare", "general.tagline": "Care, together", "general.supportEmail": "help@example.org", "general.logoUrl": "/uploads/logos/abc.webp" } }
     ```
   - `PUT /api/admin/settings/general`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Request — body (only these keys are accepted; others are ignored):
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1489,7 +1577,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Settings → Email delivery
 - **Description:** Configures the transactional email provider (Resend HTTP API): API key, from and reply-to addresses, and a master on/off switch.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (GET and PUT). ⚠️ Moderators can replace the API key.
+- **Who can use it:** Admins whose roles include `system.settings`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/settings/email/route.ts`, `src/lib/email.ts` (`loadConfig`), `src/app/admin/(dashboard)/settings/email/page.tsx`
 - **User flow:**
   1. Open the screen. The key is shown masked; `hasKey` tells the UI a key is already set.
@@ -1498,7 +1586,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminSettingsEmail`: Enabled switch, provider (read-only "resend"), API key (masked, "Replace" button), from email, from name, reply-to, Save.
 - **API(s):**
   - `GET /api/admin/settings/email`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Response:
     ```ts
     interface AdminEmailSettingsResponse { values: { "email.provider"?: string; "email.resendApiKey"?: string; "email.fromEmail"?: string; "email.fromName"?: string; "email.replyToEmail"?: string; "email.enabled"?: boolean }; hasKey: boolean }
@@ -1507,7 +1595,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     { "values": { "email.provider": "resend", "email.resendApiKey": "••••••••••••a1b2", "email.fromEmail": "no-reply@example.org", "email.fromName": "WorldWeCare", "email.replyToEmail": "", "email.enabled": true }, "hasKey": true }
     ```
   - `PUT /api/admin/settings/email`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Request — body (accepted keys): `email.provider`, `email.resendApiKey`, `email.fromEmail`, `email.fromName`, `email.replyToEmail`, `email.enabled`. A key value containing `•` is ignored, so it is treated as unchanged. An empty string clears the key, which disables sending.
   - Response: `{ "ok": true, "updated": 2 }`
   - Errors: 401
@@ -1531,7 +1619,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Settings → Email templates
 - **Description:** Create, read, update and delete transactional email templates (subject, HTML/text bodies, `{{variable}}` placeholders, enabled flag), and send a real test email.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (all six endpoints).
+- **Who can use it:** GET: `system.settings` or `members.manage`. POST: `system.settings`. PUT: `system.settings`. DELETE: `system.settings`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/email-templates/route.ts`, `src/app/api/admin/email-templates/[id]/route.ts`, `src/app/api/admin/email-templates/[id]/test/route.ts`, `src/lib/email.ts` (`renderTemplate`, `sendEmail`), `src/app/admin/(dashboard)/settings/email-templates/page.tsx` (server-reads Prisma), `src/app/admin/(dashboard)/settings/email-templates/[id]/page.tsx`
 - **User flow:**
   1. Open the list (sorted by name).
@@ -1542,7 +1630,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminEmailTemplates` (list: name, slug, subject, enabled badge, updated time). `AdminEmailTemplateEditor` (name, subject, preview text, description, variables chips, HTML editor/preview via WebView, text body, enabled switch, Send test sheet, Delete).
 - **API(s):**
   - `GET /api/admin/email-templates`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings` or `members.manage`
   - Response:
     ```ts
     interface AdminEmailTemplateSummary { id: string; slug: string; name: string; description: string|null; subject: string; enabled: boolean; updatedAt: string }
@@ -1552,7 +1640,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     { "items": [{ "id": "clet1", "slug": "password_reset", "name": "Password reset", "description": "Sent when a member asks to reset", "subject": "Reset your {{siteName}} password", "enabled": true, "updatedAt": "2026-10-10T00:00:00.000Z" }] }
     ```
   - `POST /api/admin/email-templates`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1567,7 +1655,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response (201): `{ item: AdminEmailTemplate }` (full row; see below)
   - Errors: 401 · 400 — `Slug must be lowercase letters, numbers, and underscores.` · 400 — `Name, subject, and HTML body are required.` · 409 — `Template "<slug>" already exists.`
   - `GET /api/admin/email-templates/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings` or `members.manage`
   - Response:
     ```ts
     interface AdminEmailTemplate { id: string; slug: string; name: string; description: string|null; subject: string; previewText: string|null; htmlBody: string; textBody: string|null; variables: string[]|null; enabled: boolean; createdAt: string; updatedAt: string }
@@ -1575,16 +1663,16 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 404 — `Template not found`
   - `PUT /api/admin/email-templates/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Request — body (partial): `name?`, `subject?`, `htmlBody?`, `textBody?` (string|null), `previewText?` (string|null), `description?` (string|null), `variables?` (string[]), `enabled?` (boolean). The slug cannot be changed. ⚠️ No non-empty check on name/subject/htmlBody.
   - Response: `{ item: AdminEmailTemplate }`
   - Errors: 401 · 404 — `Template not found`
   - `DELETE /api/admin/email-templates/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Response: `{ "ok": true }`
   - Errors: 401 · 404 — `Template not found` · 400 — `"<slug>" is required by the app. Disable it from the editor if you need to stop sends.` (protected: `welcome`, `email_confirm`, `password_reset`, `password_reset_confirmed`, `donation_receipt`)
   - `POST /api/admin/email-templates/[id]/test`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1619,7 +1707,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Settings → Email logs
 - **Description:** `sendEmail()` records every attempt in `email_logs`: QUEUED, then SENT or FAILED, with the error message and provider id. These endpoints read the log, newest first.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR). Rows hold addresses and subjects, never message bodies.
+- **Who can use it:** Admins whose roles include `system.settings`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/email-logs/route.ts`, `src/app/api/admin/email-logs/[id]/route.ts`, `src/lib/email.ts` (writes `prisma.emailLog`), `prisma/schema.prisma` (`EmailLog`, `EmailStatus`)
 - **User flow:**
   1. Open Settings → Email logs.
@@ -1661,13 +1749,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Settings → Storage
 - **Description:** File storage settings: provider label, local path, public CDN base URL, maximum image/file size, maximum video size and maximum video duration.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (GET and PUT).
+- **Who can use it:** GET: `system.settings` / any admin. PUT: `system.settings`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/settings/storage/route.ts`, `src/lib/upload-limits.ts` (`BODY_LIMIT_MB`, `normaliseLimits`), `src/lib/upload.ts`, `src/lib/video-upload.ts`, `src/app/admin/(dashboard)/settings/storage/page.tsx`
 - **User flow:** 1. Open the screen; values plus `bodyLimitMB` load. 2. Edit and save. 3. Out-of-range numbers return 400 with a message.
 - **Suggested mobile screen(s):** `AdminSettingsStorage`: provider, local path, public base URL, max file MB (stepper), max video MB (stepper, max = bodyLimitMB), max video seconds (0 = unlimited).
 - **API(s):**
   - `GET /api/admin/settings/storage`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Response:
     ```ts
     interface AdminStorageSettingsResponse { values: { "storage.provider"?: string; "storage.localPath"?: string; "storage.publicBaseUrl"?: string; "storage.maxFileMB"?: number; "storage.maxVideoMB"?: number; "storage.maxVideoSeconds"?: number }; bodyLimitMB: number }
@@ -1676,7 +1764,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     { "values": { "storage.provider": "local", "storage.maxFileMB": 8, "storage.maxVideoMB": 512, "storage.maxVideoSeconds": 0, "storage.publicBaseUrl": "" }, "bodyLimitMB": 2048 }
     ```
   - `PUT /api/admin/settings/storage`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1698,13 +1786,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Settings → Cache
 - **Description:** Controls the in-process cache of platform settings (on/off and TTL), shows live cache stats, and can purge it.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (GET, PUT, DELETE).
+- **Who can use it:** Admins whose roles include `system.settings`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/settings/cache/route.ts`, `src/lib/settings.ts` (`settingsCacheStatus`, `purgeSettingsCache`), `src/app/admin/(dashboard)/settings/cache/page.tsx`
 - **User flow:** 1. Open the screen to see the stats card. 2. Change Enabled or TTL and save; the response includes the applied state. 3. "Purge cache" returns `{ok, purged}`.
 - **Suggested mobile screen(s):** `AdminSettingsCache`: Enabled switch, TTL seconds stepper, stats card (enabled, TTL, warm, entries, age), Purge button.
 - **API(s):**
   - `GET /api/admin/settings/cache`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Response:
     ```ts
     interface AdminCacheSettingsResponse { values: { "cache.enabled"?: boolean; "cache.defaultTtlSeconds"?: number }; stats: { name: string; description: string; ttlSeconds: number; enabled: boolean; warm: boolean; entries: number; ageSeconds: number|null }[] }
@@ -1713,11 +1801,11 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     { "values": { "cache.enabled": true, "cache.defaultTtlSeconds": 30 }, "stats": [{ "name": "Platform settings", "description": "In-process cache of PlatformSetting rows.", "ttlSeconds": 30, "enabled": true, "warm": true, "entries": 64, "ageSeconds": 12 }] }
     ```
   - `PUT /api/admin/settings/cache`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Request — body: `cache.enabled?` (boolean expected; ⚠️ not type-checked), `cache.defaultTtlSeconds?` (number; clamped 5..3600 when read, default 30)
   - Response: `{ "ok": true, "updated": 1, "applied": { "enabled": true, "ttlSeconds": 30, "warm": false, "entries": 0, "ageSeconds": null } }` (`applied` is omitted when `updated` is 0)
   - `DELETE /api/admin/settings/cache`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings`
   - Response: `{ "ok": true, "purged": ["settings"] }`
   - Errors (all): 401
 - **Form fields:** Enabled (switch), TTL seconds (number 5..3600).
@@ -1727,7 +1815,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Settings → Streaming server
 - **Description:** Configures the MediaMTX live-streaming integration (URLs, path prefix, Control API credentials, IP allow-list, defaults, limits, recording) and runs a live health check.
-- **Who can use it:** GET and POST (health check): OWNER, ADMIN, MODERATOR. PUT: **OWNER, ADMIN** (inline `auth.role === "MODERATOR"` → 403).
+- **Who can use it:** GET: `live.moderate` or `live.settings`. PUT: `live.settings`. POST: `live.settings`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/settings/stream/route.ts`, `src/lib/mediamtx.ts` (`checkHealth`, `normalisePrefix`, `MediamtxHealth`), `src/app/admin/(dashboard)/settings/streaming/page.tsx`
 - **User flow:** 1. Open the screen; values load with the password masked. 2. Edit and save. 3. "Test connection" (POST) shows a step-by-step check (host → api → prefix) with path and session counts.
 - **Suggested mobile screen(s):** `AdminSettingsStreaming`, in four sections:
@@ -1739,13 +1827,13 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   Plus a Test button and a results list.
 - **API(s):**
   - `GET /api/admin/settings/stream`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `live.moderate` or `live.settings`
   - Response:
     ```json
     { "values": { "stream.enabled": true, "stream.publicUrl": "https://live.example.org", "stream.apiUrl": "http://127.0.0.1:9997", "stream.apiUser": "api", "stream.apiPass": "••••••••w0rd", "stream.pathPrefix": "live", "stream.maxDurationMin": 120, "stream.defaultVisibility": "PUBLIC" }, "hasPass": true }
     ```
   - `PUT /api/admin/settings/stream`
-  - Auth required: yes — OWNER or ADMIN
+  - Auth required: yes — `live.settings`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1759,9 +1847,9 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     | stream.maxHeight | number | no | clamped 240..2160 | – | `1080` |
     | stream.recordingRetentionDays | number | no | clamped 0..3650 | – | `30` |
   - Response: `{ "ok": true }`
-  - Errors: 401 · 403 — `Moderators can't change streaming settings.`
+  - Errors: 401 · 403 — `Your admin role doesn't include this. Ask a Super Admin for access.` (from the path rule; the route's own check says `Your role can't change streaming settings.`)
   - `POST /api/admin/settings/stream` (health check)
-  - Auth required: yes — any admin role
+  - Auth required: yes — `live.settings`
   - Response:
     ```ts
     interface AdminStreamHealth { ok: boolean; configured: boolean; enabled: boolean; steps: { step: "host"|"api"|"prefix"; label: string; ok: boolean; detail: string|null }[]; pathCount: number|null; sessionCount: number|null; checkedAt: string }
@@ -1778,12 +1866,12 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 ## Money → Payment & payout settings
 - **Description:** Stripe configuration (mode, publishable/secret/webhook keys, currency) plus the donation and payout rules: fee, minimum, hold days, payout methods, donation min/max, and credit-recipient policy. Two web pages, `settings/payments` and `settings/payouts`, use the same API. Secrets are sealed with AES-256-GCM and only ever returned masked.
 - **Who can use it:**
-  - GET: **OWNER, ADMIN** (`requireMoneyAdmin`).
-  - PUT and the test call: **OWNER only** (`requireMoneyAdmin(req,"owner")`).
-  - MODERATOR gets 403 on all of them.
+  - `GET /api/admin/payments/settings`: `finance.donations` or `finance.payouts` or `finance.credentials`.
+  - `PUT /api/admin/payments/settings`: `finance.credentials`.
+  - `POST /api/admin/payments/test`: `finance.credentials`.
 - **Source files:** `src/app/api/admin/payments/settings/route.ts`, `src/app/api/admin/payments/test/route.ts`, `src/lib/payments.ts` (`getPaymentSettings`, `savePaymentSettings`, `checkCredential`, `PAYMENT_DEFAULTS`), `src/lib/secret-box.ts` (`maskSecret`, `secretsConfigured`, `seal`), `src/lib/stripe.ts` (`testConnection`), `src/lib/money.ts` (`clampBp`), `src/app/admin/(dashboard)/settings/payments/page.tsx`, `src/app/admin/(dashboard)/settings/payouts/page.tsx`
 - **User flow:**
-  1. Open Payments settings. The form is read-only unless you are OWNER (`canEdit`).
+  1. Open Payments settings. The form is read-only unless the admin has `finance.credentials` (`canEdit`).
   2. If `encryptionReady` is false, show a banner: the server is missing its encryption secret, and nothing can be saved.
   3. Optionally paste a secret key and tap "Test connection". This calls `POST /payments/test` with the typed key, and the result shows the account name and any mode mismatch.
   4. Save. Blank secret fields keep the stored values. An invalid key shape returns 400 with a precise message, and nothing is saved.
@@ -1795,7 +1883,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     - currency (read-only)
     - min/max donation
     - credit recipient (net/gross)
-    - Test button and Save (owner only)
+    - Test button and Save (`finance.credentials` only)
   - `AdminSettingsPayouts`:
     - payout fee % (shown from basis points)
     - minimum payout
@@ -1803,7 +1891,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     - allowed methods checklist
 - **API(s):**
   - `GET /api/admin/payments/settings`
-  - Auth required: yes — OWNER, ADMIN
+  - Auth required: yes — `finance.donations` or `finance.payouts` or `finance.credentials`
   - Response:
     ```ts
     interface AdminPaymentSettingsResponse { settings: { enabled: boolean; mode: "test"|"live"; publishableKey: string; currency: string; creditRecipient: "net"|"gross"; payoutFeeBasisPoints: number; payoutMinCents: number; payoutHoldDays: number; payoutMethods: string[]; minDonationCents: number; maxDonationCents: number; secretKeyMasked: string|null; webhookSecretMasked: string|null; hasSecretKey: boolean; hasWebhookSecret: boolean }; encryptionReady: boolean }
@@ -1811,9 +1899,9 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```json
     { "settings": { "enabled": true, "mode": "test", "publishableKey": "pk_test_51Fake000", "currency": "usd", "creditRecipient": "net", "payoutFeeBasisPoints": 100, "payoutMinCents": 1000, "payoutHoldDays": 14, "payoutMethods": ["PAYPAL", "BANK"], "minDonationCents": 100, "maxDonationCents": 500000, "secretKeyMasked": "sk_test_51F…9xQm", "webhookSecretMasked": "whsec_abcde…7f2a", "hasSecretKey": true, "hasWebhookSecret": true }, "encryptionReady": true }
     ```
-  - Errors: 401 · 403 — `Moderators can't work with payments or payouts.`
+  - Errors: 401 · 403 — `Your admin role doesn't include this. Ask a Super Admin for access.`
   - `PUT /api/admin/payments/settings`
-  - Auth required: yes — OWNER
+  - Auth required: yes — `finance.credentials`
   - Request — body (all optional; fields that are missing or of the wrong type are left unchanged):
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1832,11 +1920,11 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Response: `{ "ok": true }`
   - Errors:
     - 401
-    - 403 — `Only an owner can change the payment credentials.` (or the moderator message)
+    - 403 — `Your admin role doesn't include this. Ask a Super Admin for access.`
     - 400 — `Set PAYMENTS_SECRET on the server before saving Stripe keys.`
     - 400 — credential messages, e.g. `That is a Stripe publishable key, not a secret key. Check you are pasting into the right field.` / `That secret key looks cut off — it is only N characters. …` / `That does not look like a Stripe webhook signing secret — they begin "whsec_…". Nothing was saved.`
   - `POST /api/admin/payments/test`
-  - Auth required: yes — OWNER
+  - Auth required: yes — `finance.credentials`
   - Request — body: `secretKey?` (string; if blank, the stored key is tested)
   - Response (always 200, `ok` may be false):
     ```ts
@@ -1860,7 +1948,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Money → Payout queue
 - **Description:** The queue of member withdrawal requests. Admins review each request (which shows the member's decrypted payment details and balance), then approve, mark it paid, reject it, or reverse a payment that was marked paid.
-- **Who can use it:** **OWNER, ADMIN** (`requireMoneyAdmin`). MODERATOR gets 403.
+- **Who can use it:** Admins whose roles include `finance.payouts`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/payouts/route.ts`, `src/app/api/admin/payouts/[id]/route.ts`, `src/lib/payouts.ts` (`listAllPayouts`, `payoutTotals`, `revealPayoutDetails`, `approvePayout`, `markPaid`, `rejectPayout`, `reversePayout`), `src/lib/payments.ts` (`balanceFor`), `src/lib/payment-notify.ts` (`notifyPayout`), `src/app/admin/(dashboard)/payouts/page.tsx`
 - **User flow:**
   1. Open Payouts. The default filter is REQUESTED, oldest first, with totals per status shown at the top.
@@ -1882,7 +1970,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     - buttons: Approve, Mark paid (needs external ref), Reject (needs reason), Reverse (needs reason)
 - **API(s):**
   - `GET /api/admin/payouts`
-  - Auth required: yes — OWNER, ADMIN
+  - Auth required: yes — `finance.payouts`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1899,7 +1987,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 403 · 400 — `Unknown status.`
   - `GET /api/admin/payouts/[id]`
-  - Auth required: yes — OWNER, ADMIN
+  - Auth required: yes — `finance.payouts`
   - Response:
     ```ts
     interface AdminPayoutDetailResponse { payout: AdminPayout; details: { type: "PAYPAL"|"BANK"|"WISE"|"CHECK"; details: Record<string, unknown> } | null; blocked: { reason: "TEST_MONEY"|"BALANCE_SHORT"; message: string } | null; balance: { availableCents: number; onHoldCents: number; reservedCents: number; paidOutCents: number; lifetimeCents: number; currency: string } }
@@ -1917,7 +2005,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     `blocked` is `{ reason: "BALANCE_SHORT"|"TEST_MONEY", message }` when an open payout must not be sent (refunds or disputes took the money, or it was made with test money), otherwise null. Show the message. `approve` and `paid` then answer 409 with the same `code`. If the transfer really went out already, send `paid` with `alreadySent: true` to record it (BALANCE_SHORT only).
   - Errors: 401 · 403 · 404 — `Not found`
   - `PUT /api/admin/payouts/[id]`
-  - Auth required: yes — OWNER, ADMIN
+  - Auth required: yes — `finance.payouts`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1957,12 +2045,12 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Money → Donations ledger
 - **Description:** A read-only ledger of donations coming in, with search and totals, including a "stranded" counter that signals a webhook outage.
-- **Who can use it:** **OWNER, ADMIN** (`requireMoneyAdmin`).
+- **Who can use it:** Admins whose roles include `finance.donations`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/donations/route.ts`, `src/lib/donations.ts` (`listAllDonations`, `donationTotals`, `AdminDonationRow`), `src/app/admin/(dashboard)/donations/page.tsx`
 - **User flow:**
   1. Open Donations. The default filter is SUCCEEDED.
   2. Change the status filter or search by donor, recipient, cause, or a Stripe session or payment-intent id.
-  3. Inspect a row. An owner or admin can refund what's left of it: `POST /api/admin/donations/[id]/refund` → `{ ok: true }`. Disputes are answered in Stripe.
+  3. Inspect a row. An admin with `finance.donations` can refund what's left of it: `POST /api/admin/donations/[id]/refund` → `{ ok: true }`. Disputes are answered in Stripe.
 - **Suggested mobile screen(s):** `AdminDonations`:
   - totals header: collected, Stripe fees, fee-unknown count, stranded count (warning when above 0), per-status counts
   - status chips (Succeeded, Pending, Refunded, Disputed, Failed, All)
@@ -1971,7 +2059,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - a detail sheet with the Stripe ids
 - **API(s):**
   - `GET /api/admin/donations`
-  - Auth required: yes — OWNER, ADMIN
+  - Auth required: yes — `finance.donations`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -1986,7 +2074,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```json
     { "donations": [{ "id": "cldon1", "status": "SUCCEEDED", "grossCents": 2500, "netCents": 2398, "stripeFeeCents": 102, "refundedCents": 0, "feeUnknown": false, "currency": "usd", "message": "Keep going!", "isAnonymous": true, "donorName": "Leo", "donorEmail": "leo@example.com", "donorUserId": "cluser02", "recipientName": "Maria", "recipientUserId": "cluser01", "causeTitle": "Beach clean-up", "eventId": "clev1", "campaignId": null, "stripeSessionId": "cs_test_abc", "stripePaymentIntentId": "pi_test_abc", "createdAt": "2026-11-24T09:00:00.000Z", "succeededAt": "2026-11-24T09:01:00.000Z", "availableAt": "2026-12-08T09:01:00.000Z", "disputedAt": null }], "totals": { "byStatus": { "SUCCEEDED": { "count": 1, "grossCents": 2500, "netCents": 2398 } }, "collectedCents": 2500, "stripeFeesCents": 102, "feeUnknownCount": 0, "strandedCount": 0 } }
     ```
-  - Errors: 401 · 403 — `Moderators can't work with payments or payouts.` · 400 — `Unknown status.`
+  - Errors: 401 · 403 — `Your admin role doesn't include this. Ask a Super Admin for access.` · 400 — `Unknown status.`
 - **Form fields:** status chips and search.
 - **Business rules:**
   - Sorted newest first.
@@ -1999,24 +2087,25 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 ## Media → ffmpeg management
 - **Description:** Video conversion needs ffmpeg and ffprobe on the server. This screen shows a readiness report (paths, version, checks including a test encode), installs a static ffmpeg build with one click from allow-listed hosts, and can forget a managed install.
 - **Who can use it:**
-  - GET (report): OWNER, ADMIN, MODERATOR.
-  - DELETE (forget) and POST install: **OWNER only** (inline `auth.role !== "OWNER"` check).
-- **Source files:** `src/app/api/admin/ffmpeg/route.ts`, `src/app/api/admin/ffmpeg/install/route.ts`, `src/lib/ffmpeg.ts` (`probeFfmpeg`, `installStaticFfmpeg`, `isInstalling`, `forgetManagedFfmpeg`, `ALLOWED_HOSTS`), `src/app/admin/(dashboard)/settings/ffmpeg/page.tsx` (passes `canInstall={role==="OWNER"}`)
+  - `GET /api/admin/ffmpeg`: `system.settings` or `system.ffmpeg`.
+  - `DELETE /api/admin/ffmpeg`: `system.ffmpeg`.
+  - `POST /api/admin/ffmpeg/install`: `system.ffmpeg`.
+- **Source files:** `src/app/api/admin/ffmpeg/route.ts`, `src/app/api/admin/ffmpeg/install/route.ts`, `src/lib/ffmpeg.ts` (`probeFfmpeg`, `installStaticFfmpeg`, `isInstalling`, `forgetManagedFfmpeg`, `ALLOWED_HOSTS`), `src/app/admin/(dashboard)/settings/ffmpeg/page.tsx` (passes `canInstall={can(admin, "system.ffmpeg")}`)
 - **User flow:**
   1. Open the screen. The report loads; the probe spawns processes, so expect a few seconds.
-  2. If it is not ready and the platform is `installable`, an owner taps Install. They can optionally give a custom URL and an expected SHA-256.
+  2. If it is not ready and the platform is `installable`, an admin with `system.ffmpeg` taps Install. They can optionally give a custom URL and an expected SHA-256.
   3. The install can take up to 300s. It returns `{ok, message, sha256, …}`. A 409 means an install is already running.
-  4. An owner can "Forget managed install", which falls back to ffmpeg on the system PATH.
+  4. An admin with `system.ffmpeg` can "Forget managed install", which falls back to ffmpeg on the system PATH.
   5. Otherwise, copy the `manualCommand` and install by hand.
 - **Suggested mobile screen(s):** `AdminSettingsFfmpeg`
   - status header showing "Ready" or "Not ready"
   - checks list with pass/warn/fail icons
   - paths, version, origin and platform
-  - owner-only controls: Install form (URL and SHA-256 fields), Forget button
+  - `system.ffmpeg`-only controls: Install form (URL and SHA-256 fields), Forget button
   - a manual command with a copy button
 - **API(s):**
   - `GET /api/admin/ffmpeg`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.settings` or `system.ffmpeg`
   - Response:
     ```ts
     interface AdminFfmpegStatus { ready: boolean; ffmpegPath: string|null; ffprobePath: string|null; origin: "env"|"managed"|"path"|null; version: string|null; checks: { id: string; label: string; state: "pass"|"fail"|"warn"; detail: string }[]; platform: { os: string; arch: string; node: string }; installable: boolean; manualCommand: string; managedRoot: string; installedAt: string|null; archiveSha256: string|null; source: string|null; installing: boolean }
@@ -2026,11 +2115,11 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `DELETE /api/admin/ffmpeg`
-  - Auth required: yes — OWNER
+  - Auth required: yes — `system.ffmpeg`
   - Response: `{ "ok": true }`
-  - Errors: 401 · 403 — `Only an owner can change the ffmpeg install.`
+  - Errors: 401 · 403 — `Your role can't change the ffmpeg install.`
   - `POST /api/admin/ffmpeg/install`
-  - Auth required: yes — OWNER
+  - Auth required: yes — `system.ffmpeg`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -2045,7 +2134,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors:
     - 401
-    - 403 — `{ ok:false, message:"Only an owner can install ffmpeg." }`
+    - 403 — `{ ok:false, message:"Your role can't install ffmpeg." }`
     - 409 — `{ ok:false, message:"An install is already running. Give it a moment." }`
     - 400 — `{ ok:false, message }`, e.g. `Downloads must use https.`, `<host> is not an allowed download host. …`, `The expected SHA-256 must be 64 hex characters.`, or `No static build is published for <os>/<arch>. Install it with: …`
 - **Form fields:**
@@ -2065,7 +2154,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Media → Admin image upload
 - **Description:** Generic multipart image upload for the admin UI: logos, favicons, avatars, and images for articles, events and campaigns. Images are re-encoded, and a `-thumb` sibling file is written alongside.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Any admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/upload/route.ts`, `src/lib/upload.ts` (`uploadFile`), `src/lib/image-variants.ts`, `src/lib/media.ts` (`recordUpload`), `src/components/admin/image-upload.tsx`, `src/components/admin/gallery-upload.tsx`
 - **User flow:**
   1. Pick an image.
@@ -2075,7 +2164,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** A reusable `ImagePickerField` component: preview, Change and Remove buttons, and a progress indicator.
 - **API(s):**
   - `POST /api/admin/upload`
-  - Auth required: yes — any admin role
+  - Auth required: yes — any admin
   - Request — `multipart/form-data`:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -2106,7 +2195,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Media → Admin video upload
 - **Description:** Streams a video upload straight to disk (raw request body, not multipart). Conversion then runs in the background (ffmpeg); you poll for status and can discard the asset.
-- **Who can use it:** OWNER, ADMIN, MODERATOR. An admin can read or discard **any** video asset, including members' assets.
+- **Who can use it:** Any admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/upload/video/route.ts`, `src/app/api/admin/upload/video/[id]/route.ts`, `src/lib/video-upload.ts` (`receiveVideoUpload`), `src/lib/video-status.ts` (`readVideoStatus`, `discardVideo`), `src/lib/video.ts` (`convertAsset`), `src/lib/upload-limits.ts`
 - **User flow:**
   1. GET limits, then refuse an oversized file on the client.
@@ -2116,7 +2205,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** A `VideoUploadField` component: picker, upload progress bar, conversion progress (percent, stage, ETA), poster preview, and a Remove button.
 - **API(s):**
   - `GET /api/admin/upload/video`
-  - Auth required: yes — any admin role
+  - Auth required: yes — any admin
   - Response:
     ```ts
     interface AdminVideoLimitsResponse { maxMB: number; maxSeconds: number }
@@ -2125,7 +2214,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     { "maxMB": 512, "maxSeconds": 0 }
     ```
   - `POST /api/admin/upload/video`
-  - Auth required: yes — any admin role
+  - Auth required: yes — any admin
   - Request:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -2143,7 +2232,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     - 400 — `The upload did not finish. Please try again.`
     - 400 — `The uploaded file was empty.`
   - `GET /api/admin/upload/video/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — any admin
   - Response:
     ```ts
     interface AdminVideoStatus { id: string; status: "UPLOADING"|"QUEUED"|"PROCESSING"|"READY"|"FAILED"; percent: number; etaSeconds: number|null; stage: string; message: string; url: string|null; posterUrl: string|null; width: number|null; height: number|null; durationSec: number|null; error: string|null }
@@ -2153,7 +2242,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 404 — `Not found`
   - `DELETE /api/admin/upload/video/[id]`
-  - Auth required: yes — any admin role
+  - Auth required: yes — any admin
   - Response: `{ "ok": true }` (200), or `{ "ok": false }` with 404 for an unknown id
 - **Form fields:** Video file.
 - **Business rules:**
@@ -2174,7 +2263,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Turn languages on or off and reorder them.
   - Set or clear the Google Translate API key. The key is write-only and is never returned.
   - Show or hide the language picker for members. Hiding it makes the whole site English-only.
-- **Who can use it:** OWNER, ADMIN, MODERATOR (GET and POST). ⚠️ That includes setting or clearing the API key.
+- **Who can use it:** Admins whose roles include `system.translations`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/translations/locales/route.ts`, `src/lib/translations-admin.ts` (`listLocalesWithProgress`, `translationKeyStatus`, `setTranslationKey`, `setPickerEnabled`, `syncSupportedLanguages`, `setLocaleEnabled`, `setLocaleOrder`), `src/lib/google-translate.ts` (`KEY_SETTING`=`translation.googleApiKey`, `keyHint`), `src/lib/i18n.ts` (`PICKER_SETTING`=`translation.showPicker`), `src/app/admin/(dashboard)/translations/settings/page.tsx`
 - **User flow:**
   1. Open Translation settings to see key status (configured, source, last 4 characters), the picker switch, and the locale list with progress.
@@ -2189,7 +2278,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - locale list: name, native name, RTL badge, enabled switch, drag to reorder, and translated/reviewed/stale counts against `totalStrings`
 - **API(s):**
   - `GET /api/admin/translations/locales`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.translations`
   - Response:
     ```ts
     interface AdminLocalesResponse { locales: { code: string; name: string; nativeName: string; direction: "LTR"|"RTL"; isEnabled: boolean; sortOrder: number; translated: number; reviewed: number; stale: number }[]; totalStrings: number; configured: boolean; source: "database"|"environment"|"none"; hint: string|null; showPicker: boolean }
@@ -2199,7 +2288,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401
   - `POST /api/admin/translations/locales`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.translations`
   - Request — body. Exactly one form; they are checked in this order:
     | Form | Fields | Rules | Response |
     |---|---|---|---|
@@ -2230,7 +2319,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Translations → String catalogue
 - **Description:** The catalogue of UI strings for one language. You can filter, edit a translation by hand (the edit is marked HUMAN and reviewed), or mark a machine translation as reviewed.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `system.translations`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/translations/strings/route.ts`, `src/lib/translations-admin.ts` (`listStrings`, `saveTranslation`, `markReviewed`), `src/app/admin/(dashboard)/translations/page.tsx`
 - **User flow:**
   1. Pick a language and a filter (Missing, Machine-unreviewed, Reviewed, Stale, All). You can also search.
@@ -2242,7 +2331,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - tap a row to open an editor sheet with Save and Mark reviewed
 - **API(s):**
   - `GET /api/admin/translations/strings`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.translations`
   - Request — query:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -2260,7 +2349,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```
   - Errors: 401 · 400 — `Which language?`
   - `POST /api/admin/translations/strings`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.translations`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -2282,7 +2371,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Translations → Machine translate
 - **Description:** Asks Google to fill in missing translations for one language, plus stale and broken ones. It never overwrites a human-written or reviewed translation.
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `system.translations`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/translations/translate/route.ts`, `src/lib/translations-admin.ts` (`machineTranslateMissing`), `src/lib/google-translate.ts` (`translateBatch`, `placeholdersIn`)
 - **User flow:**
   1. On the catalogue screen, tap "Fill gaps with Google".
@@ -2292,7 +2381,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** A button on `AdminTranslations` with a confirm dialog ("include stale?") and a progress/result toast.
 - **API(s):**
   - `POST /api/admin/translations/translate`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.translations`
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -2319,7 +2408,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ## Translations → Extract strings
 - **Description:** Scans the server's `src/` tree for `t()` calls and thrown error strings, then updates the string catalogue. It is the same work as `npm run i18n:extract`. It is a dry run unless `apply:true` is sent; `prune:true` deletes strings the code no longer uses, along with their translations.
-- **Who can use it:** OWNER, ADMIN, MODERATOR. With `prune:true` it is **OWNER and ADMIN only** (inline check: MODERATOR → 403).
+- **Who can use it:** Admins whose roles include `system.translations`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/translations/extract/route.ts`, `src/lib/i18n-extract.ts` (`extractStrings`, `ExtractReport`), `src/lib/string-scan.ts` (`ScanProblem`), `src/lib/i18n.ts` (`clearI18nCache`)
 - **User flow:**
   1. Tap "Scan code". This sends a dry run.
@@ -2329,7 +2418,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** `AdminTranslationExtract`: a summary card (files scanned, calls, strings, characters), expandable lists (added, changed, removed, collisions, problems), "Apply" and "Apply + prune" buttons (prune hidden for moderators), and a refusal banner.
 - **API(s):**
   - `POST /api/admin/translations/extract`
-  - Auth required: yes — any admin role; `prune:true` requires OWNER or ADMIN
+  - Auth required: yes — `system.translations` (`prune` also needs `system.settings`)
   - Request — body:
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
@@ -2342,7 +2431,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     ```json
     { "ok": true, "sourceAvailable": true, "scannedFiles": 702, "serverFiles": 310, "calls": 1490, "strings": 623, "characters": 41200, "added": ["live.ended.title"], "changed": [], "removed": [], "collisions": [], "problems": [], "wrote": 0, "pruned": 0, "refused": null }
     ```
-  - Errors: 401 · 403 — `Moderators can't remove strings — it deletes their translations too.` · 500 — the error message, or `Could not read the code.`
+  - Errors: 401 · 403 — `Your role can't remove strings — it deletes their translations too.` · 500 — the error message, or `Could not read the code.`
 - **Form fields:** none (buttons only).
 - **Business rules:**
   - Admin pages and components and the API folder are skipped in the first pass. The second pass deliberately walks `src/lib` and `src/app/api` to collect thrown error strings.
@@ -2358,7 +2447,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - row counts by language and by content kind
   - whether a key is configured
   - optionally, the result of a real probe translation
-- **Who can use it:** OWNER, ADMIN, MODERATOR.
+- **Who can use it:** Admins whose roles include `system.translations`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/translations/content/route.ts`, `src/lib/content-translate.ts` (`contentTranslationHealth`, `ContentHealth`)
 - **User flow:**
   1. Open the health card.
@@ -2367,7 +2456,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 - **Suggested mobile screen(s):** A `ContentTranslationHealth` card on `AdminTranslationSettings`: table-ready indicator, total rows, per-locale and per-kind counts, a key-configured indicator, a Probe button with a locale input and the probe result.
 - **API(s):**
   - `GET /api/admin/translations/content`
-  - Auth required: yes — any admin role
+  - Auth required: yes — `system.translations`
   - Request — query: `probe?` (locale code; when present, a short test string is translated)
   - Response:
     ```ts
@@ -2388,18 +2477,12 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ### Gaps (backend changes suggested)
 
-1. ~~No "current admin" endpoint.~~ Resolved: `GET /api/admin/auth/me` → `{ admin: { id, name, email, role } }`.
+1. ~~No "current admin" endpoint.~~ Resolved: `GET /api/admin/auth/me` → `{ admin: { id, name, email, role, isSuperAdmin, permissions, roles } }`.
 2. **Cookie-only auth.** Login returns only `{ok:true}` and sets an HttpOnly cookie. → Use a native cookie jar, or add bearer-token support to `getCurrentAdmin()`.
 3. ~~No brute-force protection on admin login.~~ Resolved: 30/IP and 10/email per 15 min → 429 with `retryAfter`. Failed logins are still not logged.
-4. **Admin sessions can't be revoked.** Tokens are stateless. Logout and an owner's password reset do not kill existing sessions; only deactivation does. → Add a session version or `passwordChangedAt` check.
-5. **Non-owners can't change their own password.** → Add `POST /api/admin/auth/password`.
-6. **Moderators can change sensitive configuration.** All of these are allowed for MODERATOR:
-   - email API key, storage, cache and general settings
-   - email templates
-   - Google Translate key
-   - member creation and permanent deletion
-
-   → Gate these to ADMIN or higher, the same way money and stream settings are gated.
+4. **Admin sessions can't be revoked.** Tokens are stateless. Logout and a Super Admin's password reset do not kill existing sessions; only deactivation does. → Add a session version or `passwordChangedAt` check.
+5. **Admins who aren't Super Admins can't change their own password.** → Add `POST /api/admin/auth/password`.
+6. ~~Moderators can change sensitive configuration.~~ Resolved by role-based access: settings, templates and keys need `system.settings`; creating members needs `members.manage` and deleting them `members.accounts`.
 7. ~~Admin-triggered password reset sends a placeholder link.~~ Resolved: both "Send password-reset email" and template sends that use `{{resetLink}}` / `{{confirmLink}}` mint real tokens.
 8. **Chat admin actions are not audited**, and member/message routes don't check that the `[memberId]`/`[messageId]` belongs to the room `[id]` in the path. Status changes made through member PATCH don't adjust `memberCount`.
 9. ~~Email logs are written but never readable.~~ Resolved: `GET /api/admin/email-logs` and `GET /api/admin/email-logs/[id]`.
@@ -2413,6 +2496,5 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
 
 ### Open questions
 - Should the admin area be built in the mobile app at all, or only a subset (moderation queue, notifications, user status)?
-- Is it intended that MODERATORs can hard-delete members, create members, edit email templates, and change the email and Google API keys?
 - Is a cross-room chat-message report queue wanted? Today there is only a per-room "reported" filter.
-- Should ADMIN and MODERATOR accounts be able to change their own passwords?
+- Should admins who aren't Super Admins be able to change their own passwords?

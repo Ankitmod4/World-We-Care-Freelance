@@ -1,5 +1,25 @@
 [
   {
+    "key": "mobile.admin.access.rolesFailed",
+    "english": "Couldn't load the roles. Pull to refresh and try again.",
+    "context": "mobile:src/features/admin/components/AccessPicker.tsx"
+  },
+  {
+    "key": "mobile.admin.access.rolesHint",
+    "english": "Or pick one or more roles. They can do everything their roles allow, combined.",
+    "context": "mobile:src/features/admin/components/AccessPicker.tsx"
+  },
+  {
+    "key": "mobile.admin.access.superAdmin",
+    "english": "Super Admin",
+    "context": "mobile:src/features/admin/components/AccessPicker.tsx"
+  },
+  {
+    "key": "mobile.admin.access.superAdminHint",
+    "english": "Full access to everything, including the admin team, roles and the audit log.",
+    "context": "mobile:src/features/admin/components/AccessPicker.tsx"
+  },
+  {
     "key": "mobile.admin.articlesAllCategories",
     "english": "All categories",
     "context": "mobile:src/app/admin/articles/index.tsx"
@@ -755,8 +775,8 @@
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
-    "key": "mobile.admin.campaignsDeleteOwnerOnly",
-    "english": "Only an owner or admin can delete campaigns.",
+    "key": "mobile.admin.campaignsDeleteNeedsRole",
+    "english": "Your role can't delete campaigns. Ask a Super Admin.",
     "context": "mobile:src/app/admin/campaigns/[id].tsx"
   },
   {
@@ -2455,8 +2475,8 @@
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
-    "key": "mobile.admin.donations.about",
-    "english": "For owners and admins. Open one to refund it.",
+    "key": "mobile.admin.donations.aboutRoles",
+    "english": "Open one to refund it.",
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
@@ -4565,11 +4585,6 @@
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
-    "key": "mobile.admin.home.moderatorNote",
-    "english": "As a moderator you won't see money screens, team changes or content deletes. Those need an owner or admin.",
-    "context": "mobile:src/app/admin/index.tsx"
-  },
-  {
     "key": "mobile.admin.home.needsReview",
     "english": "Needs review",
     "context": "mobile:src/app/admin/index.tsx"
@@ -4657,6 +4672,11 @@
   {
     "key": "mobile.admin.home.recentSignups",
     "english": "New members",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.rolesNote",
+    "english": "You see the parts of the console your roles cover. Ask a Super Admin if you need more.",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -5320,8 +5340,8 @@
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
-    "key": "mobile.admin.libraryDeleteOwnerOnly",
-    "english": "Only an owner or admin can delete themes.",
+    "key": "mobile.admin.libraryDeleteNeedsRole",
+    "english": "Your role can't delete themes. Ask a Super Admin.",
     "context": "mobile:src/app/admin/library/[id].tsx"
   },
   {
@@ -5960,8 +5980,8 @@
     "context": "mobile:src/app/admin/media.tsx"
   },
   {
-    "key": "mobile.admin.media.installHint",
-    "english": "Owners only. Downloads a static build into the managed folder; it can take a few minutes.",
+    "key": "mobile.admin.media.installHintRoles",
+    "english": "Downloads a static build into the managed folder; it can take a few minutes.",
     "context": "mobile:src/app/admin/media.tsx"
   },
   {
@@ -5985,6 +6005,11 @@
     "context": "mobile:src/app/admin/media.tsx"
   },
   {
+    "key": "mobile.admin.media.needsRole",
+    "english": "Your role can't install or remove ffmpeg. To install it by hand on the server:",
+    "context": "mobile:src/app/admin/media.tsx"
+  },
+  {
     "key": "mobile.admin.media.noAutoInstall",
     "english": "Automatic install isn't available on this server. Install it by hand:",
     "context": "mobile:src/app/admin/media.tsx"
@@ -6002,11 +6027,6 @@
   {
     "key": "mobile.admin.media.originNone",
     "english": "none",
-    "context": "mobile:src/app/admin/media.tsx"
-  },
-  {
-    "key": "mobile.admin.media.ownerOnly",
-    "english": "Only an owner can install or remove ffmpeg. To install it by hand on the server:",
     "context": "mobile:src/app/admin/media.tsx"
   },
   {
@@ -6225,23 +6245,18 @@
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
+    "key": "mobile.admin.payments.noAccessMessage",
+    "english": "Ask a Super Admin for a role with money access.",
+    "context": "mobile:src/app/admin/payments.tsx"
+  },
+  {
+    "key": "mobile.admin.payments.noAccessTitle",
+    "english": "Not part of your role",
+    "context": "mobile:src/app/admin/payments.tsx"
+  },
+  {
     "key": "mobile.admin.payments.notSet",
     "english": "Not set yet.",
-    "context": "mobile:src/app/admin/payments.tsx"
-  },
-  {
-    "key": "mobile.admin.payments.ownersOnlyMessage",
-    "english": "Moderators can't work with payments or payouts.",
-    "context": "mobile:src/app/admin/payments.tsx"
-  },
-  {
-    "key": "mobile.admin.payments.ownersOnlyPill",
-    "english": "Saving and testing: owners only",
-    "context": "mobile:src/app/admin/payments.tsx"
-  },
-  {
-    "key": "mobile.admin.payments.ownersOnlyTitle",
-    "english": "Owners and admins only",
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
@@ -6265,8 +6280,13 @@
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
-    "key": "mobile.admin.payments.readOnly",
-    "english": "Read-only: only an owner can change or test the payment settings.",
+    "key": "mobile.admin.payments.readOnlyPill",
+    "english": "Read-only for your role",
+    "context": "mobile:src/app/admin/payments.tsx"
+  },
+  {
+    "key": "mobile.admin.payments.readOnlyRoles",
+    "english": "Read-only: your role can't change or test the payment settings.",
     "context": "mobile:src/app/admin/payments.tsx"
   },
   {
@@ -6685,8 +6705,8 @@
     "context": "mobile:src/app/admin/payouts/index.tsx"
   },
   {
-    "key": "mobile.admin.payouts.subtitle",
-    "english": "Members' withdrawal requests (owners & admins)",
+    "key": "mobile.admin.payouts.subtitleRoles",
+    "english": "Members' withdrawal requests",
     "context": "mobile:src/app/admin/payouts/index.tsx"
   },
   {
@@ -7100,8 +7120,8 @@
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
-    "key": "mobile.admin.placesDeleteOwnerOnly",
-    "english": "Only an owner or admin can delete places.",
+    "key": "mobile.admin.placesDeleteNeedsRole",
+    "english": "Your role can't delete places. Ask a Super Admin.",
     "context": "mobile:src/app/admin/places/[id].tsx"
   },
   {
@@ -7640,8 +7660,8 @@
     "context": "mobile:src/app/admin/posts/[id].tsx"
   },
   {
-    "key": "mobile.admin.posts.dangerHint",
-    "english": "Removing hides it and can be undone. Permanent delete is for owners only.",
+    "key": "mobile.admin.posts.dangerHintRoles",
+    "english": "Removing hides it and can be undone. Permanent delete needs a role that allows it.",
     "context": "mobile:src/app/admin/posts/[id].tsx"
   },
   {
@@ -7740,8 +7760,8 @@
     "context": "mobile:src/app/admin/posts/[id].tsx (+1)"
   },
   {
-    "key": "mobile.admin.posts.purgeMessage",
-    "english": "This erases the post, its comments, reactions, reports and media files. Owners only. It can't be undone.",
+    "key": "mobile.admin.posts.purgeMessageRoles",
+    "english": "This erases the post, its comments, reactions, reports and media files. It can't be undone.",
     "context": "mobile:src/app/admin/posts/[id].tsx"
   },
   {
@@ -8340,19 +8360,214 @@
     "context": "mobile:src/app/admin/reports.tsx"
   },
   {
-    "key": "mobile.admin.role.admin",
-    "english": "Admin",
+    "key": "mobile.admin.role.none",
+    "english": "No role",
     "context": "mobile:src/features/admin/utils/roles.ts"
   },
   {
-    "key": "mobile.admin.role.moderator",
-    "english": "Moderator",
-    "context": "mobile:src/features/admin/utils/roles.ts"
+    "key": "mobile.admin.role.superAdmin",
+    "english": "Super Admin",
+    "context": "mobile:src/app/admin/team/index.tsx (+1)"
   },
   {
-    "key": "mobile.admin.role.owner",
-    "english": "Owner",
-    "context": "mobile:src/features/admin/utils/roles.ts"
+    "key": "mobile.admin.roles.builtIn",
+    "english": "Built in",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.comingSoon",
+    "english": "Coming soon",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.create",
+    "english": "Create role",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.created",
+    "english": "Role created",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.dangerZone",
+    "english": "Danger zone",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.delete",
+    "english": "Delete",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.deleteMessage",
+    "english": "This can't be undone.",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.deleteRole",
+    "english": "Delete role",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.deleteTitle",
+    "english": "Delete “{name}”?",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.deleted",
+    "english": "Role deleted.",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.description",
+    "english": "What it's for",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.editSubtitle",
+    "english": "Changes apply to everyone with this role",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.emptyHint",
+    "english": "Create one to give admins access to parts of the console.",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.emptyTitle",
+    "english": "No roles yet",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.holders.one",
+    "english": "{count} admin",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.holders.other",
+    "english": "{count} admins",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.inUse",
+    "english": "To delete this role, take it away from the admins above first.",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.intro",
+    "english": "Give each admin one or more roles on their page in the admin team. Changes apply on their next tap.",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.memberDeactivated",
+    "english": "{email} · deactivated",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.name",
+    "english": "Name",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.nameLength",
+    "english": "Give the role a name of 2 to 80 characters.",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.namePlaceholder",
+    "english": "e.g. Events Moderator",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.new",
+    "english": "New",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.newSubtitle",
+    "english": "Pick what people with this role may do",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.newTitle",
+    "english": "New role",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.nobody",
+    "english": "Nobody yet. Give it to an admin on their page in the admin team.",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.permCount",
+    "english": "{count} of {total} permissions",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.permissionsHint",
+    "english": "With nothing ticked, people with only this role see just the dashboard.",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.save",
+    "english": "Save role",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.saved",
+    "english": "Role saved",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.saving",
+    "english": "Saving…",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.sectionAbout",
+    "english": "About this role",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.sectionPermissions",
+    "english": "Permissions",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.subtitle",
+    "english": "What each kind of admin may do",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.tickAll",
+    "english": "Tick all",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.tickedCount.one",
+    "english": "{count} permission ticked",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.tickedCount.other",
+    "english": "{count} permissions ticked",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.title",
+    "english": "Roles",
+    "context": "mobile:src/app/admin/roles/index.tsx"
+  },
+  {
+    "key": "mobile.admin.roles.untickAll",
+    "english": "Untick all",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.roles.whoHasIt",
+    "english": "Who has it",
+    "context": "mobile:src/app/admin/roles/[id].tsx"
   },
   {
     "key": "mobile.admin.secret.copy",
@@ -8570,8 +8785,8 @@
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
-    "key": "mobile.admin.settings.form.readOnly",
-    "english": "Read-only: only an owner or admin can change the streaming settings.",
+    "key": "mobile.admin.settings.form.readOnlyRoles",
+    "english": "Read-only: your role can't change the streaming settings.",
     "context": "mobile:src/app/admin/settings/[group].tsx"
   },
   {
@@ -9215,6 +9430,21 @@
     "context": "mobile:src/features/admin/components/AdminRow.tsx"
   },
   {
+    "key": "mobile.admin.team.access",
+    "english": "Access",
+    "context": "mobile:src/app/admin/team/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.team.accessHint",
+    "english": "The last Super Admin can't lose it.",
+    "context": "mobile:src/app/admin/team/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.team.accessSelfHint",
+    "english": "You can't change your own access — another Super Admin has to.",
+    "context": "mobile:src/app/admin/team/[id].tsx"
+  },
+  {
     "key": "mobile.admin.team.active",
     "english": "Active",
     "context": "mobile:src/app/admin/team/[id].tsx"
@@ -9340,8 +9570,8 @@
     "context": "mobile:src/app/admin/team/index.tsx"
   },
   {
-    "key": "mobile.admin.team.inviteHint",
-    "english": "Only an owner can invite. Admin accounts are separate from member accounts.",
+    "key": "mobile.admin.team.inviteHintRoles",
+    "english": "Only a Super Admin can invite. Admin accounts are separate from member accounts.",
     "context": "mobile:src/app/admin/team/index.tsx"
   },
   {
@@ -9352,6 +9582,11 @@
   {
     "key": "mobile.admin.team.lastSignedIn",
     "english": "Last signed in {when}",
+    "context": "mobile:src/app/admin/team/index.tsx"
+  },
+  {
+    "key": "mobile.admin.team.manageRoles",
+    "english": "Manage roles",
     "context": "mobile:src/app/admin/team/index.tsx"
   },
   {
@@ -9380,11 +9615,6 @@
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
-    "key": "mobile.admin.team.ownerOnlyNote",
-    "english": "Only an owner can change other admins.",
-    "context": "mobile:src/app/admin/team/[id].tsx"
-  },
-  {
     "key": "mobile.admin.team.passwordHint",
     "english": "Leave blank and a strong one is generated.",
     "context": "mobile:src/app/admin/team/index.tsx"
@@ -9403,6 +9633,11 @@
     "key": "mobile.admin.team.passwordTooShort",
     "english": "Password must be at least 8 characters.",
     "context": "mobile:src/app/admin/team/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.team.pickRole",
+    "english": "Pick at least one role, or make them a Super Admin.",
+    "context": "mobile:src/app/admin/team/[id].tsx (+1)"
   },
   {
     "key": "mobile.admin.team.reactivate",
@@ -9431,7 +9666,7 @@
   },
   {
     "key": "mobile.admin.team.removeMessage",
-    "english": "The account is deleted. The last owner can't be removed. Reason (optional):",
+    "english": "The account is deleted; what they did stays in the audit log. The last Super Admin can't be removed. Reason (optional):",
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
@@ -9475,31 +9710,6 @@
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
-    "key": "mobile.admin.team.role",
-    "english": "Role",
-    "context": "mobile:src/app/admin/team/[id].tsx (+1)"
-  },
-  {
-    "key": "mobile.admin.team.roleHint",
-    "english": "The last owner can't be demoted.",
-    "context": "mobile:src/app/admin/team/[id].tsx"
-  },
-  {
-    "key": "mobile.admin.team.roleHintAdmin",
-    "english": "Everything except the team and payment keys.",
-    "context": "mobile:src/app/admin/team/[id].tsx (+1)"
-  },
-  {
-    "key": "mobile.admin.team.roleHintModerator",
-    "english": "Moderation and content; no money or team.",
-    "context": "mobile:src/app/admin/team/[id].tsx (+1)"
-  },
-  {
-    "key": "mobile.admin.team.roleHintOwner",
-    "english": "Everything, including the team and payment keys.",
-    "context": "mobile:src/app/admin/team/[id].tsx (+1)"
-  },
-  {
     "key": "mobile.admin.team.save",
     "english": "Save changes",
     "context": "mobile:src/app/admin/team/[id].tsx"
@@ -9530,13 +9740,18 @@
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
-    "key": "mobile.admin.team.selfNote",
-    "english": "This is you. Only an owner can change your role or status.",
+    "key": "mobile.admin.team.selfNoteRoles",
+    "english": "This is you. Only a Super Admin can change your access or status.",
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
-    "key": "mobile.admin.team.selfOwnerNote",
-    "english": "You can't deactivate or remove your own account — another owner has to.",
+    "key": "mobile.admin.team.selfSuperNote",
+    "english": "You can't deactivate or remove your own account — another Super Admin has to.",
+    "context": "mobile:src/app/admin/team/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.team.superOnlyNote",
+    "english": "Only a Super Admin can change other admins.",
     "context": "mobile:src/app/admin/team/[id].tsx"
   },
   {
@@ -9910,8 +10125,8 @@
     "context": "mobile:src/app/admin/translations/index.tsx"
   },
   {
-    "key": "mobile.admin.translations.pruneConfirmMessage",
-    "english": "Strings no longer found in the code are deleted with their translations (owner/admin).",
+    "key": "mobile.admin.translations.pruneConfirmMessageRoles",
+    "english": "Strings no longer found in the code are deleted with their translations.",
     "context": "mobile:src/app/admin/translations/index.tsx"
   },
   {
@@ -10305,11 +10520,6 @@
     "context": "mobile:src/app/admin/users/[id].tsx (+1)"
   },
   {
-    "key": "mobile.admin.users.emailAdminOnly",
-    "english": "Only an admin can change a member's email.",
-    "context": "mobile:src/app/admin/users/[id].tsx"
-  },
-  {
     "key": "mobile.admin.users.emailChangeWarning",
     "english": "Changing the email un-confirms it",
     "context": "mobile:src/app/admin/users/[id].tsx"
@@ -10323,6 +10533,11 @@
     "key": "mobile.admin.users.emailInvalid",
     "english": "Enter a valid email.",
     "context": "mobile:src/app/admin/users/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.users.emailNeedsRole",
+    "english": "Your role can't change a member's email.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
     "key": "mobile.admin.users.emailNotConfirmedSuffix",

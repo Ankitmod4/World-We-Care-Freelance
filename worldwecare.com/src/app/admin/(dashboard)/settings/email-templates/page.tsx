@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { SettingsShell } from "@/components/admin/settings-shell";
+import { guardAdminPage } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Email templates" };
 
 export default async function EmailTemplatesPage() {
+  await guardAdminPage();
   const items = await prisma.emailTemplate.findMany({
     orderBy: { name: "asc" },
     select: {

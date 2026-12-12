@@ -258,7 +258,7 @@ export default function ThemeEditor() {
         <Card color={statusColors.danger} tinted>
           <AppText variant="cardTitle">{t("mobile.admin.libraryDangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
-            {t("mobile.admin.libraryDeleteOwnerOnly", "Only an owner or admin can delete themes.")}
+            {t("mobile.admin.libraryDeleteNeedsRole", "Your role can't delete themes. Ask a Super Admin.")}
           </AppText>
           <View style={{ flexDirection: "row" }}>
             <Button title={t("mobile.admin.libraryDeleteTheme", "Delete theme")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void delTheme()} />

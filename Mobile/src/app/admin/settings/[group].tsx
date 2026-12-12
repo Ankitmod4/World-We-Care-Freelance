@@ -393,7 +393,7 @@ export default function SettingsGroupScreen() {
     >
       {readOnly ? (
         <Card color={statusColors.neutral} tinted>
-          <AppText variant="label">{t("mobile.admin.settings.form.readOnly", "Read-only: only an owner or admin can change the streaming settings.")}</AppText>
+          <AppText variant="label">{t("mobile.admin.settings.form.readOnlyRoles", "Read-only: your role can't change the streaming settings.")}</AppText>
         </Card>
       ) : null}
       {group === "email" ? (

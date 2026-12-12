@@ -478,7 +478,7 @@ export default function PlaceEditor() {
         <Card color={statusColors.danger} tinted>
           <AppText variant="cardTitle">{t("mobile.admin.placesDangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
-            {t("mobile.admin.placesDeleteOwnerOnly", "Only an owner or admin can delete places.")}
+            {t("mobile.admin.placesDeleteNeedsRole", "Your role can't delete places. Ask a Super Admin.")}
           </AppText>
           <View style={{ flexDirection: "row" }}>
             <Button title={t("mobile.admin.placesDeletePlace", "Delete place")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />

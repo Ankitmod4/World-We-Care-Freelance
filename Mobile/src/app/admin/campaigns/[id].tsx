@@ -576,7 +576,7 @@ export default function CampaignEditor() {
         <Card color={statusColors.danger} tinted>
           <AppText variant="cardTitle">{t("mobile.admin.campaignsDangerZone", "Danger zone")}</AppText>
           <AppText variant="caption" tone="muted">
-            {t("mobile.admin.campaignsDeleteOwnerOnly", "Only an owner or admin can delete campaigns.")}
+            {t("mobile.admin.campaignsDeleteNeedsRole", "Your role can't delete campaigns. Ask a Super Admin.")}
           </AppText>
           <View style={{ flexDirection: "row" }}>
             <Button title={t("mobile.admin.campaignsDeleteCampaign", "Delete campaign")} icon="delete-outline" variant="danger" loading={remove.isPending} onPress={() => void del()} />

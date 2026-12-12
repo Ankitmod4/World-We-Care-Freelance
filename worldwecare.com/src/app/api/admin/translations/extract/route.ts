@@ -19,7 +19,7 @@
  * database and must never be cached.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { extractStrings } from "@/lib/i18n-extract";
 import { clearI18nCache } from "@/lib/i18n";
 import { publicError } from "@/lib/public-error";
@@ -49,9 +49,9 @@ export async function POST(request: NextRequest) {
      typed — the same reason a moderator cannot delete a library
      theme. The line is drawn at destruction, not at the button.
   */
-  if (prune && auth.role === "MODERATOR") {
+  if (prune && !hasPermission(auth, "system.settings")) {
     return NextResponse.json(
-      { error: "Moderators can't remove strings — it deletes their translations too." },
+      { error: "Your role can't remove strings — it deletes their translations too." },
       { status: 403 },
     );
   }

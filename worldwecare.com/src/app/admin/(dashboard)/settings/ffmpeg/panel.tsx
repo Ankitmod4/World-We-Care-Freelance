@@ -288,7 +288,7 @@ export function FfmpegPanel({ canInstall }: { canInstall: boolean }) {
 
                 {!canInstall && (
                   <p className="text-[12.5px] text-[color:var(--color-text-muted)]">
-                    Only an owner can run the install. Ask one to open this page, or run the command
+                    Your role can't run the install. Ask a Super Admin to open this page, or run the command
                     below on the server yourself.
                   </p>
                 )}

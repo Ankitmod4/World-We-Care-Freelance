@@ -2,7 +2,7 @@
 
 This module covers the admin console's **editorial and catalog** tools: magazine articles and their categories, awareness campaigns (plus attaching articles and events to them), events and their categories, petition moderation, the places directory (review, geocoding, user reports), the geography hierarchy (Region → Sub-region → Country → State), gratitude-wall moderation and categories, Town Heroes nominations and categories, the video Library (themes, clips, reordering, clip comment moderation), live-stream categories, and the Daily Reflection quote/question calendar.
 
-**Auth for the whole module:** every endpoint uses the admin cookie `wwc-admin-session` (HMAC-signed, HttpOnly, SameSite=Lax, 30 days) via `requireAdmin` (`src/lib/admin-auth.ts`). There are no bearer tokens. `requireAdmin` accepts any **active** admin with role `OWNER`, `ADMIN` or `MODERATOR`; a missing/invalid/expired cookie, a deleted admin, or an admin with `isActive=false` gets `401 { "error": "Unauthorized" }`. Three DELETE endpoints also refuse `MODERATOR` with a 403 (marked below). Middleware does not apply the member email-verification gate to `/api/admin/*`.
+**Auth for the whole module:** every endpoint uses the admin cookie `wwc-admin-session` (HMAC-signed, HttpOnly, SameSite=Lax, 30 days) via `requireAdmin` (`src/lib/admin-auth.ts`). There are no bearer tokens. A missing/invalid/expired cookie, a deleted admin, or an admin with `isActive=false` gets `401 { "error": "Unauthorized" }`. Each endpoint also needs a permission from the admin's roles (role-based access, see `admin-core.md`); a Super Admin has them all. The **Permission** column of the endpoint table lists them. Without it the answer is `403 { "error": "Your admin role doesn't include this. Ask a Super Admin for access." }`. Deleting a campaign, place or library theme also needs `content.delete`. Middleware does not apply the member email-verification gate to `/api/admin/*`.
 
 **Common conventions (all endpoints here):**
 - Request bodies are JSON. An unparsable body is treated as `{}` (the handler then fails validation with a 400 instead of throwing).
@@ -52,111 +52,111 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Endpoints in this module
 
-| Method | Path | Feature | Auth |
+| Method | Path | Feature | Permission |
 |---|---|---|---|
-| GET | /api/admin/articles | Articles → List & search | Admin (any role) |
-| POST | /api/admin/articles | Articles → Create | Admin (any role) |
-| GET | /api/admin/articles/[id] | Articles → View | Admin (any role) |
-| PATCH | /api/admin/articles/[id] | Articles → Edit | Admin (any role) |
-| DELETE | /api/admin/articles/[id] | Articles → Delete | Admin (any role) |
-| GET | /api/admin/article-categories | Article categories | Admin (any role) |
-| POST | /api/admin/article-categories | Article categories | Admin (any role) |
-| PATCH | /api/admin/article-categories/[id] | Article categories | Admin (any role) |
-| DELETE | /api/admin/article-categories/[id] | Article categories | Admin (any role) |
-| GET | /api/admin/campaigns | Campaigns → List | Admin (any role) |
-| POST | /api/admin/campaigns | Campaigns → Create | Admin (any role) |
-| GET | /api/admin/campaigns/[id] | Campaigns → View | Admin (any role) |
-| PATCH | /api/admin/campaigns/[id] | Campaigns → Edit | Admin (any role) |
-| DELETE | /api/admin/campaigns/[id] | Campaigns → Delete | Admin: OWNER, ADMIN (MODERATOR → 403) |
-| POST | /api/admin/campaigns/[id]/review | Campaigns → Review | Admin (any role) |
-| POST | /api/admin/campaigns/[id]/attachments | Campaigns → Attachments | Admin (any role) |
-| GET | /api/admin/campaigns/attachables | Campaigns → Attachments picker | Admin (any role) |
-| GET | /api/admin/events | Events → List | Admin (any role) |
-| POST | /api/admin/events | Events → Create | Admin (any role) |
-| GET | /api/admin/events/[id] | Events → View | Admin (any role) |
-| PATCH | /api/admin/events/[id] | Events → Edit | Admin (any role) |
-| DELETE | /api/admin/events/[id] | Events → Delete | Admin (any role) |
-| POST | /api/admin/events/[id]/review | Events → Review / cancel | Admin (any role) |
-| GET | /api/admin/event-categories | Event categories | Admin (any role) |
-| POST | /api/admin/event-categories | Event categories | Admin (any role) |
-| PATCH | /api/admin/event-categories/[id] | Event categories | Admin (any role) |
-| DELETE | /api/admin/event-categories/[id] | Event categories | Admin (any role) |
-| GET | /api/admin/petitions | Petitions → Queue | Admin (any role) |
-| GET | /api/admin/petitions/[id] | Petitions → View | Admin (any role) |
-| DELETE | /api/admin/petitions/[id] | Petitions → Delete | Admin (any role) |
-| POST | /api/admin/petitions/[id]/review | Petitions → Review / close | Admin (any role) |
-| GET | /api/admin/places | Places → List | Admin (any role) |
-| POST | /api/admin/places | Places → Create | Admin (any role) |
-| GET | /api/admin/places/[id] | Places → View | Admin (any role) |
-| PATCH | /api/admin/places/[id] | Places → Edit | Admin (any role) |
-| DELETE | /api/admin/places/[id] | Places → Delete | Admin: OWNER, ADMIN (MODERATOR → 403) |
-| POST | /api/admin/places/[id]/geocode | Places → Re-geocode | Admin (any role) |
-| POST | /api/admin/places/[id]/review | Places → Review | Admin (any role) |
-| GET | /api/admin/places/reports | Places → Reports queue | Admin (any role) |
-| POST | /api/admin/places/reports/[id] | Places → Resolve report | Admin (any role) |
-| GET | /api/admin/geography/stats | Geography → Stats | Admin (any role) |
-| GET | /api/admin/geography/options | Geography → Picker options | Admin (any role) |
-| GET | /api/admin/geography/regions | Geography → Regions | Admin (any role) |
-| POST | /api/admin/geography/regions | Geography → Regions | Admin (any role) |
-| PUT | /api/admin/geography/regions/[id] | Geography → Regions | Admin (any role) |
-| DELETE | /api/admin/geography/regions/[id] | Geography → Regions | Admin (any role) |
-| GET | /api/admin/geography/sub-regions | Geography → Sub-regions | Admin (any role) |
-| POST | /api/admin/geography/sub-regions | Geography → Sub-regions | Admin (any role) |
-| PUT | /api/admin/geography/sub-regions/[id] | Geography → Sub-regions | Admin (any role) |
-| DELETE | /api/admin/geography/sub-regions/[id] | Geography → Sub-regions | Admin (any role) |
-| GET | /api/admin/geography/countries | Geography → Countries | Admin (any role) |
-| POST | /api/admin/geography/countries | Geography → Countries | Admin (any role) |
-| GET | /api/admin/geography/countries/[id] | Geography → Countries | Admin (any role) |
-| PUT | /api/admin/geography/countries/[id] | Geography → Countries | Admin (any role) |
-| DELETE | /api/admin/geography/countries/[id] | Geography → Countries | Admin (any role) |
-| GET | /api/admin/geography/states | Geography → States | Admin (any role) |
-| POST | /api/admin/geography/states | Geography → States | Admin (any role) |
-| PUT | /api/admin/geography/states/[id] | Geography → States | Admin (any role) |
-| DELETE | /api/admin/geography/states/[id] | Geography → States | Admin (any role) |
-| GET | /api/admin/gratitude | Gratitude → Queue | Admin (any role) |
-| POST | /api/admin/gratitude/[id] | Gratitude → Approve / reject | Admin (any role) |
-| GET | /api/admin/gratitude-categories | Gratitude categories | Admin (any role) |
-| POST | /api/admin/gratitude-categories | Gratitude categories | Admin (any role) |
-| PATCH | /api/admin/gratitude-categories/[id] | Gratitude categories | Admin (any role) |
-| DELETE | /api/admin/gratitude-categories/[id] | Gratitude categories | Admin (any role) |
-| GET | /api/admin/town-heroes | Town Heroes → Queue | Admin (any role) |
-| GET | /api/admin/town-heroes/[id] | Town Heroes → View one | Admin (any role) |
-| POST | /api/admin/town-heroes/[id] | Town Heroes → Approve / reject | Admin (any role) |
-| PATCH | /api/admin/town-heroes/[id] | Town Heroes → Edit | Admin (any role) |
-| DELETE | /api/admin/town-heroes/[id] | Town Heroes → Delete | Admin (any role) |
-| GET | /api/admin/town-hero-categories | Town Hero categories | Admin (any role) |
-| POST | /api/admin/town-hero-categories | Town Hero categories | Admin (any role) |
-| PATCH | /api/admin/town-hero-categories/[id] | Town Hero categories | Admin (any role) |
-| DELETE | /api/admin/town-hero-categories/[id] | Town Hero categories | Admin (any role) |
-| GET | /api/admin/library | Library → Themes | Admin (any role) |
-| POST | /api/admin/library | Library → Themes | Admin (any role) |
-| GET | /api/admin/library/[id] | Library → Theme + clips | Admin (any role) |
-| PATCH | /api/admin/library/[id] | Library → Themes | Admin (any role) |
-| DELETE | /api/admin/library/[id] | Library → Themes | Admin: OWNER, ADMIN (MODERATOR → 403) |
-| POST | /api/admin/library/clips | Library → Clips | Admin (any role) |
-| PATCH | /api/admin/library/clips/[id] | Library → Clips | Admin (any role) |
-| DELETE | /api/admin/library/clips/[id] | Library → Clips | Admin (any role) |
-| GET | /api/admin/library/clips/[id]/comments | Library → Clip comments | Admin (any role) |
-| POST | /api/admin/library/comments/[id] | Library → Clip comments | Admin (any role) |
-| POST | /api/admin/library/reorder | Library → Reorder | Admin (any role) |
-| GET | /api/admin/live-categories | Live categories | Admin (any role) |
-| POST | /api/admin/live-categories | Live categories | Admin (any role) |
-| PATCH | /api/admin/live-categories/[id] | Live categories | Admin (any role) |
-| DELETE | /api/admin/live-categories/[id] | Live categories | Admin (any role) |
-| GET | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
-| POST | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
-| PUT | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
-| DELETE | /api/admin/daily-reflections | Daily Reflections | Admin (any role) |
-| GET | /api/admin/campaign-categories | Campaign categories | Admin (any role) |
-| POST | /api/admin/campaign-categories | Campaign categories | Admin (any role) |
-| PATCH | /api/admin/campaign-categories/[id] | Campaign categories | Admin (any role) |
-| DELETE | /api/admin/campaign-categories/[id] | Campaign categories | Admin (any role) |
-| GET | /api/admin/petition-categories | Petition categories | Admin (any role) |
-| POST | /api/admin/petition-categories | Petition categories | Admin (any role) |
-| PATCH | /api/admin/petition-categories/[id] | Petition categories | Admin (any role) |
-| DELETE | /api/admin/petition-categories/[id] | Petition categories | Admin (any role) |
-| GET | /api/admin/articles/[id]/comments | Article comment moderation | Admin (any role) |
-| POST | /api/admin/article-comments/[id] | Article comment moderation | Admin (any role) |
+| GET | /api/admin/articles | Articles → List & search | `content.articles` |
+| POST | /api/admin/articles | Articles → Create | `content.articles` |
+| GET | /api/admin/articles/[id] | Articles → View | `content.articles` |
+| PATCH | /api/admin/articles/[id] | Articles → Edit | `content.articles` |
+| DELETE | /api/admin/articles/[id] | Articles → Delete | `content.articles` |
+| GET | /api/admin/article-categories | Article categories | `content.articles` |
+| POST | /api/admin/article-categories | Article categories | `content.articles` |
+| PATCH | /api/admin/article-categories/[id] | Article categories | `content.articles` |
+| DELETE | /api/admin/article-categories/[id] | Article categories | `content.articles` |
+| GET | /api/admin/campaigns | Campaigns → List | `content.campaigns` |
+| POST | /api/admin/campaigns | Campaigns → Create | `content.campaigns` |
+| GET | /api/admin/campaigns/[id] | Campaigns → View | `content.campaigns` |
+| PATCH | /api/admin/campaigns/[id] | Campaigns → Edit | `content.campaigns` |
+| DELETE | /api/admin/campaigns/[id] | Campaigns → Delete | `content.campaigns` + `content.delete` |
+| POST | /api/admin/campaigns/[id]/review | Campaigns → Review | `content.campaigns` |
+| POST | /api/admin/campaigns/[id]/attachments | Campaigns → Attachments | `content.campaigns` |
+| GET | /api/admin/campaigns/attachables | Campaigns → Attachments picker | `content.campaigns` |
+| GET | /api/admin/events | Events → List | `content.events` |
+| POST | /api/admin/events | Events → Create | `content.events` |
+| GET | /api/admin/events/[id] | Events → View | `content.events` |
+| PATCH | /api/admin/events/[id] | Events → Edit | `content.events` |
+| DELETE | /api/admin/events/[id] | Events → Delete | `content.events` |
+| POST | /api/admin/events/[id]/review | Events → Review / cancel | `content.events` |
+| GET | /api/admin/event-categories | Event categories | `content.events` |
+| POST | /api/admin/event-categories | Event categories | `content.events` |
+| PATCH | /api/admin/event-categories/[id] | Event categories | `content.events` |
+| DELETE | /api/admin/event-categories/[id] | Event categories | `content.events` |
+| GET | /api/admin/petitions | Petitions → Queue | `content.petitions` |
+| GET | /api/admin/petitions/[id] | Petitions → View | `content.petitions` |
+| DELETE | /api/admin/petitions/[id] | Petitions → Delete | `content.petitions` |
+| POST | /api/admin/petitions/[id]/review | Petitions → Review / close | `content.petitions` |
+| GET | /api/admin/places | Places → List | `content.places` |
+| POST | /api/admin/places | Places → Create | `content.places` |
+| GET | /api/admin/places/[id] | Places → View | `content.places` |
+| PATCH | /api/admin/places/[id] | Places → Edit | `content.places` |
+| DELETE | /api/admin/places/[id] | Places → Delete | `content.places` + `content.delete` |
+| POST | /api/admin/places/[id]/geocode | Places → Re-geocode | `content.places` |
+| POST | /api/admin/places/[id]/review | Places → Review | `content.places` |
+| GET | /api/admin/places/reports | Places → Reports queue | `content.places` |
+| POST | /api/admin/places/reports/[id] | Places → Resolve report | `content.places` |
+| GET | /api/admin/geography/stats | Geography → Stats | `system.geography` |
+| GET | /api/admin/geography/options | Geography → Picker options | Any admin |
+| GET | /api/admin/geography/regions | Geography → Regions | `system.geography` |
+| POST | /api/admin/geography/regions | Geography → Regions | `system.geography` |
+| PUT | /api/admin/geography/regions/[id] | Geography → Regions | `system.geography` |
+| DELETE | /api/admin/geography/regions/[id] | Geography → Regions | `system.geography` |
+| GET | /api/admin/geography/sub-regions | Geography → Sub-regions | `system.geography` |
+| POST | /api/admin/geography/sub-regions | Geography → Sub-regions | `system.geography` |
+| PUT | /api/admin/geography/sub-regions/[id] | Geography → Sub-regions | `system.geography` |
+| DELETE | /api/admin/geography/sub-regions/[id] | Geography → Sub-regions | `system.geography` |
+| GET | /api/admin/geography/countries | Geography → Countries | `system.geography` |
+| POST | /api/admin/geography/countries | Geography → Countries | `system.geography` |
+| GET | /api/admin/geography/countries/[id] | Geography → Countries | `system.geography` |
+| PUT | /api/admin/geography/countries/[id] | Geography → Countries | `system.geography` |
+| DELETE | /api/admin/geography/countries/[id] | Geography → Countries | `system.geography` |
+| GET | /api/admin/geography/states | Geography → States | `system.geography` |
+| POST | /api/admin/geography/states | Geography → States | `system.geography` |
+| PUT | /api/admin/geography/states/[id] | Geography → States | `system.geography` |
+| DELETE | /api/admin/geography/states/[id] | Geography → States | `system.geography` |
+| GET | /api/admin/gratitude | Gratitude → Queue | `community.gratitude` |
+| POST | /api/admin/gratitude/[id] | Gratitude → Approve / reject | `community.gratitude` |
+| GET | /api/admin/gratitude-categories | Gratitude categories | `community.gratitude` |
+| POST | /api/admin/gratitude-categories | Gratitude categories | `community.gratitude` |
+| PATCH | /api/admin/gratitude-categories/[id] | Gratitude categories | `community.gratitude` |
+| DELETE | /api/admin/gratitude-categories/[id] | Gratitude categories | `community.gratitude` |
+| GET | /api/admin/town-heroes | Town Heroes → Queue | `content.townHeroes` |
+| GET | /api/admin/town-heroes/[id] | Town Heroes → View one | `content.townHeroes` |
+| POST | /api/admin/town-heroes/[id] | Town Heroes → Approve / reject | `content.townHeroes` |
+| PATCH | /api/admin/town-heroes/[id] | Town Heroes → Edit | `content.townHeroes` |
+| DELETE | /api/admin/town-heroes/[id] | Town Heroes → Delete | `content.townHeroes` |
+| GET | /api/admin/town-hero-categories | Town Hero categories | `content.townHeroes` |
+| POST | /api/admin/town-hero-categories | Town Hero categories | `content.townHeroes` |
+| PATCH | /api/admin/town-hero-categories/[id] | Town Hero categories | `content.townHeroes` |
+| DELETE | /api/admin/town-hero-categories/[id] | Town Hero categories | `content.townHeroes` |
+| GET | /api/admin/library | Library → Themes | `content.library` |
+| POST | /api/admin/library | Library → Themes | `content.library` |
+| GET | /api/admin/library/[id] | Library → Theme + clips | `content.library` |
+| PATCH | /api/admin/library/[id] | Library → Themes | `content.library` |
+| DELETE | /api/admin/library/[id] | Library → Themes | `content.library` + `content.delete` |
+| POST | /api/admin/library/clips | Library → Clips | `content.library` |
+| PATCH | /api/admin/library/clips/[id] | Library → Clips | `content.library` |
+| DELETE | /api/admin/library/clips/[id] | Library → Clips | `content.library` |
+| GET | /api/admin/library/clips/[id]/comments | Library → Clip comments | `content.library` |
+| POST | /api/admin/library/comments/[id] | Library → Clip comments | `content.library` |
+| POST | /api/admin/library/reorder | Library → Reorder | `content.library` |
+| GET | /api/admin/live-categories | Live categories | `live.moderate` |
+| POST | /api/admin/live-categories | Live categories | `live.moderate` |
+| PATCH | /api/admin/live-categories/[id] | Live categories | `live.moderate` |
+| DELETE | /api/admin/live-categories/[id] | Live categories | `live.moderate` |
+| GET | /api/admin/daily-reflections | Daily Reflections | `content.reflections` |
+| POST | /api/admin/daily-reflections | Daily Reflections | `content.reflections` |
+| PUT | /api/admin/daily-reflections | Daily Reflections | `content.reflections` |
+| DELETE | /api/admin/daily-reflections | Daily Reflections | `content.reflections` |
+| GET | /api/admin/campaign-categories | Campaign categories | `content.campaigns` |
+| POST | /api/admin/campaign-categories | Campaign categories | `content.campaigns` |
+| PATCH | /api/admin/campaign-categories/[id] | Campaign categories | `content.campaigns` |
+| DELETE | /api/admin/campaign-categories/[id] | Campaign categories | `content.campaigns` |
+| GET | /api/admin/petition-categories | Petition categories | `content.petitions` |
+| POST | /api/admin/petition-categories | Petition categories | `content.petitions` |
+| PATCH | /api/admin/petition-categories/[id] | Petition categories | `content.petitions` |
+| DELETE | /api/admin/petition-categories/[id] | Petition categories | `content.petitions` |
+| GET | /api/admin/articles/[id]/comments | Article comment moderation | `content.articles` |
+| POST | /api/admin/article-comments/[id] | Article comment moderation | `content.articles` |
 
 103 endpoints across 53 route files.
 
@@ -164,7 +164,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Articles → List & search articles
 - **Description:** Paginated admin list of magazine articles (all statuses), with search and status/category filters.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
+- **Who can use it:** Admins whose roles include `content.articles`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/articles/route.ts` (GET), `src/lib/articles-admin.ts` (`listArticles`), page `src/app/admin/(dashboard)/articles/page.tsx`, `.../articles/client.tsx`.
 - **User flow:**
   1. Admin opens Articles. App calls `GET /api/admin/articles?page=1`.
@@ -174,7 +174,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** `AdminArticleList` — search bar, status segmented control (All / Draft / Published / Archived), category filter chip, list cells (cover thumb, title, status badge, featured star, views/likes/comments, author), pager, FAB "New article".
 - **API(s):**
   - `GET /api/admin/articles`
-  - Auth required: yes — any admin role.
+  - Auth required: yes — `content.articles`
   - Request — query:
 
     | Field | Type | Required | Validation / Rules | Default | Example |
@@ -209,7 +209,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Articles → Create, view, edit & delete an article
 - **Description:** Admin-authored magazine articles (Markdown body rendered by `src/lib/rich-text.tsx`) with cover image, optional video URL, category, status lifecycle DRAFT → PUBLISHED → ARCHIVED, and a "featured" flag.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR) — including delete.
+- **Who can use it:** POST: `content.articles` / any admin. GET: `content.articles`. PATCH: `content.articles`. DELETE: `content.articles`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/articles/route.ts` (POST), `src/app/api/admin/articles/[id]/route.ts` (GET/PATCH/DELETE), `src/lib/articles-admin.ts` (`createArticle`, `getArticle`, `updateArticle`, `deleteArticle`), `src/lib/articles.ts` (`RESERVED_ARTICLE_SLUGS`), pages `src/app/admin/(dashboard)/articles/new/page.tsx`, `.../articles/[id]/page.tsx`, `.../articles/editor.tsx`.
 - **User flow:**
   1. New: admin fills the editor (title, body, excerpt, cover, category, status, featured) → `POST /api/admin/articles` → 201 `{ ok, id, slug }` → navigate to edit screen.
@@ -220,7 +220,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** `AdminArticleEditor` — title input, Markdown body editor with image insert, excerpt textarea, cover picker + alt text, video URL, category picker, status picker, featured toggle, Save / Delete buttons.
 - **API(s):**
   - `POST /api/admin/articles`
-  - Auth required: yes — any admin role.
+  - Auth required: yes — `content.articles`
   - Request — body:
 
     | Field | Type | Required | Validation / Rules | Default | Example |
@@ -239,7 +239,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Errors: 400 — `Title and body are required` (non-string title/body); 400 — `Title is required` / `Body is required` / Prisma message; 401.
 
   - `GET /api/admin/articles/[id]`
-  - Auth required: yes — any admin role.
+  - Auth required: yes — `content.articles`
   - Request — path `id` (string, article id).
   - Response (200): `{ article: AdminArticle }` — the full `Article` row plus `category`:
     ```ts
@@ -257,13 +257,13 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Errors: 404 — `Not found`; 401.
 
   - `PATCH /api/admin/articles/[id]`
-  - Auth required: yes — any admin role.
+  - Auth required: yes — `content.articles`
   - Request — body (all optional; only keys present are applied): `title`, `body`, `excerpt`, `coverUrl`, `coverAlt`, `videoUrl`, `categoryId` (same rules as POST; `null`/`""` clears the optional ones; `categoryId: null` disconnects the category), `status`, `isFeatured` (`=== true` → true, any other value present → false), `photos` (`{url, alt?}[]` replaces the gallery, max 10, blank urls dropped; `null` or any non-array clears it; absent = untouched).
   - Response (200): `{ "ok": true }`
   - Errors: 404 — `Article not found`; 400 — `Title is required` / `Body is required` / Prisma message; 401.
 
   - `DELETE /api/admin/articles/[id]`
-  - Auth required: yes — any admin role.
+  - Auth required: yes — `content.articles`
   - Response (200): `{ "ok": true }`
   - Errors: 400 — `Delete failed` (e.g. unknown id); 401.
 - **Form fields:**
@@ -342,7 +342,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** `AdminCampaignList` — status tabs (All, Pending, Draft, Published, Rejected, Archived), cards (emoji/cover, title, category chip, status badge, supporters, #articles / #events, submitter name, review note).
 - **API(s):**
   - `GET /api/admin/campaigns`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.campaigns`
   - Request — query:
 
     | Field | Type | Required | Validation / Rules | Default | Example |
@@ -373,13 +373,13 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Campaigns → Create, view, edit & delete a campaign
 - **Description:** Campaigns pull together a story (summary/body/cover/gallery), a call-to-action link, an optional date range, a country, a category, an optional chatroom and optional petition, plus attached articles and events.
-- **Who can use it:** Create/view/edit: any admin. **Delete: OWNER or ADMIN only** (MODERATOR → 403 "Moderators can't delete a campaign.").
+- **Who can use it:** POST: `content.campaigns`. GET: `content.campaigns` / `content.petitions`. PATCH: `content.campaigns`. DELETE: `content.campaigns`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/campaigns/route.ts` (POST), `src/app/api/admin/campaigns/[id]/route.ts`, `src/lib/campaigns-admin.ts` (`normalise`, `assertCategory`, `createCampaign`, `getAdminCampaign`, `updateCampaign`, `deleteCampaign`), `src/lib/campaign-categories.ts` (`isSelectableCategory`), `src/lib/attached-media.ts` (`sanitiseImages`, `MAX_GALLERY_PHOTOS = 10`), pages `src/app/admin/(dashboard)/campaigns/new/page.tsx`, `.../campaigns/[id]/page.tsx`, `.../campaigns/form.tsx` (category options from `GET /api/public/campaign-categories`).
 - **User flow:**
   1. New: fill form → `POST /api/admin/campaigns` → 201 `{ ok, id, slug }`.
   2. Edit: `GET /api/admin/campaigns/{id}` (includes attached articles/events and linked room) → `PATCH` → `{ ok, id, slug }`.
   3. Publishing (status PUBLISHED) requires an active campaign category.
-  4. Delete (OWNER/ADMIN) → `{ ok: true }`.
+  4. Delete (needs `content.delete`) → `{ ok: true }`.
   5. Failures: 400 with the validation sentence (see Business rules); 404 `Not found` on GET; 403 for moderators on DELETE.
 - **Suggested mobile screen(s):** `AdminCampaignEditor` — title, category picker (required), summary, Markdown body, cover + gallery (≤10), emoji, CTA label + CTA URL, start/end date pickers, country picker, chatroom picker, petition id, status picker; sections "Attached articles" / "Attached events" (see Attachments feature); Delete (hidden for moderators).
 - **API(s):**
@@ -422,7 +422,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
     ```
     Errors: 404 `Not found`; 401.
   - `PATCH /api/admin/campaigns/[id]` — Auth: any admin. Body: any subset of the POST fields. The **merged** row is re-validated. Response `{ "ok": true, "id": "clcmp1", "slug": "clean-rivers" }`. Errors: 400 `Campaign not found` (note: 400, not 404), the validation messages above, and `Choose a category before publishing — otherwise it won't appear under any tile.` when the merged status is PUBLISHED without a category.
-  - `DELETE /api/admin/campaigns/[id]` — Auth: OWNER/ADMIN. Response `{ "ok": true }`. Errors: 403 `Moderators can't delete a campaign.`; 401; unknown id → unhandled Prisma error (500).
+  - `DELETE /api/admin/campaigns/[id]` — Auth: `content.campaigns` + `content.delete`. Response `{ "ok": true }`. Errors: 403 `Your role can't delete a campaign.`; 401; unknown id → unhandled Prisma error (500).
 - **Form fields:** as POST table.
 - **Business rules:**
   - Slug from title at creation only; **not** changed on edit.
@@ -431,12 +431,12 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - `createdByAdminId` = calling admin.
   - Delete: join rows (attachments) and supports cascade; the attached articles, events and chatroom are **not** deleted; cover, gallery and inline body images are freed.
   - `photos: []` or `null` clears the gallery (stored as DB NULL).
-- **Edge cases / notes for the mobile app:** Hide Delete for MODERATOR. `chatRoomId`/`petitionId` are not checked for existence. Dates are UTC instants. The mobile editor picks the category from `GET /api/admin/campaign-categories` (hidden ones only shown when already set), blocks create without a category and PUBLISHED without one, accepts a CTA link starting with `https://`, `http://` or `/`, and picks the petition from `GET /api/admin/petitions?status=ALL` (first 200).
+- **Edge cases / notes for the mobile app:** Hide Delete unless the admin has `content.delete`. `chatRoomId`/`petitionId` are not checked for existence. Dates are UTC instants. The mobile editor picks the category from `GET /api/admin/campaign-categories` (hidden ones only shown when already set), blocks create without a category and PUBLISHED without one, accepts a CTA link starting with `https://`, `http://` or `/`, and picks the petition from `GET /api/admin/petitions?status=ALL` (first 200).
 - **Status:** ✅ Complete
 
 ## Campaigns → Review a submitted campaign
 - **Description:** Approve (which publishes immediately) or reject a member-submitted campaign (status PENDING). The reviewer can set/fix the category at the same time.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
+- **Who can use it:** Admins whose roles include `content.campaigns`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/campaigns/[id]/review/route.ts`, `src/lib/campaigns-admin.ts` (`reviewCampaign`, `assertCategory`), `src/lib/notifications.ts`, UI `src/app/admin/(dashboard)/campaigns/review-actions.tsx`.
 - **User flow:**
   1. Admin opens a PENDING campaign, optionally picks a category, types an optional note.
@@ -446,7 +446,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** `AdminCampaignReview` — submission preview, submitter name, category picker, note textarea, Approve / Reject buttons.
 - **API(s):**
   - `POST /api/admin/campaigns/[id]/review`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.campaigns`
   - Request — body:
 
     | Field | Type | Required | Validation / Rules | Default | Example |
@@ -487,7 +487,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** `AdminCampaignAttachments` — two reorderable lists (Articles, Events) with remove buttons; `AttachPickerSheet` — search field + results (title, status badge, cover/date).
 - **API(s):**
   - `POST /api/admin/campaigns/[id]/attachments`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.campaigns`
   - Request — body:
 
     | Field | Type | Required | Validation / Rules | Default | Example |
@@ -501,7 +501,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
   - Errors: 400 messages above; 401. The campaign id itself is not checked — attaching to an unknown campaign fails at the DB (400 with a Prisma message).
 
   - `GET /api/admin/campaigns/attachables`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.campaigns`
   - Request — query: `q` (string, optional; title/name contains).
   - Response (200):
     ```ts
@@ -535,7 +535,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Events → List, create, view, edit & delete events
 - **Description:** Admin management of real-world events (in person or online). Admin-created events skip review (saved as APPROVED) and get an event chatroom automatically.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR), including delete.
+- **Who can use it:** Admins whose roles include `content.events`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/events/route.ts`, `src/app/api/admin/events/[id]/route.ts`, `src/lib/events.ts` (`listAdminEvents`, `createEventAsAdmin`, `getAdminEvent`, `updateEvent`, `deleteEvent`, `ensureEventRoom`, `normalise`), pages `src/app/admin/(dashboard)/events/page.tsx`, `.../events/client.tsx`, `.../events/new/page.tsx`, `.../events/[id]/page.tsx`, `.../events/event-form.tsx` (countries from `GET /api/public/geo/countries`).
 - **User flow:**
   1. List: `GET /api/admin/events?status=PENDING&page=1` → table with `pendingCount` badge.
@@ -607,7 +607,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Events → Review (approve / reject / cancel) an event
 - **Description:** Moderate member-submitted events (PENDING) and cancel events that will no longer happen. Approval creates the event's chatroom; cancellation notifies everyone who RSVP'd.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR).
+- **Who can use it:** Admins whose roles include `content.events`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/events/[id]/review/route.ts`, `src/lib/events.ts` (`reviewEvent`, `cancelEvent`, `ensureEventRoom`), `src/lib/notifications.ts`, UI `src/app/admin/(dashboard)/events/client.tsx`.
 - **User flow:**
   1. Admin opens the Pending tab (member submissions also raise an admin notification `EVENT_PENDING` linking to `/admin/events?status=PENDING`).
@@ -618,7 +618,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** `AdminEventReview` — event preview (date in its timezone, venue/online, host), reason textarea, Approve / Reject; on approved events a destructive "Cancel event" button with confirmation showing the RSVP count.
 - **API(s):**
   - `POST /api/admin/events/[id]/review`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.events`
   - Request — body:
 
     | Field | Type | Required | Validation / Rules | Default | Example |
@@ -686,7 +686,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Petitions → Moderation queue, view & delete
 - **Description:** List of member petitions for moderation (PENDING first), full petition view, and hard delete for content that should not exist.
-- **Who can use it:** Any admin (OWNER, ADMIN, MODERATOR), including delete.
+- **Who can use it:** Admins whose roles include `content.petitions`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/petitions/route.ts`, `src/app/api/admin/petitions/[id]/route.ts`, `src/lib/petitions-admin.ts` (`listAdminPetitions`, `getAdminPetition`, `deletePetition`), `src/lib/video-status.ts` (`discardVideo`), pages `src/app/admin/(dashboard)/petitions/page.tsx`, `.../petitions/client.tsx`.
 - **User flow:**
   1. `GET /api/admin/petitions?status=PENDING&q=…` → list.
@@ -720,7 +720,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** Action bar on `AdminPetitionDetail`; reject sheet with reason textarea.
 - **API(s):**
   - `POST /api/admin/petitions/[id]/review`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.petitions`
   - Request — body:
 
     | Field | Type | Required | Validation / Rules | Default | Example |
@@ -737,13 +737,13 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Places → List, create, view, edit & delete places
 - **Description:** The map & directory of helpful places (clinics, food banks, shelters, churches, donating businesses…). Admin-created places are geocoded on save and default to APPROVED; edits re-geocode only when the address changes.
-- **Who can use it:** List/create/view/edit: any admin. **Delete: OWNER or ADMIN** (MODERATOR → 403 "Moderators can't delete a place. Mark it closed instead.").
+- **Who can use it:** Admins whose roles include `content.places`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/places/route.ts`, `src/app/api/admin/places/[id]/route.ts`, `src/lib/places-admin.ts` (`listAdminPlaces`, `createPlaceAsAdmin`, `getAdminPlace`, `updatePlace`, `deletePlace`, `normalise`, `normaliseHours`, `geocodeFields`, `ensurePlaceRoom`), `src/lib/geocode.ts`, pages `src/app/admin/(dashboard)/places/page.tsx`, `.../places/client.tsx`, `.../places/new/page.tsx`, `.../places/[id]/page.tsx`, `.../places/form.tsx` (country/state pickers from `GET /api/public/geo/countries` and `GET /api/public/geo/states`).
 - **User flow:**
   1. List: `GET /api/admin/places?status=PENDING&type=ALL&page=1` → items + `pending` badge. Rows with `geocodeError` show "no pin".
   2. Create: fill form → `POST` (may take a few seconds — geocoder is rate-limited to ~1 req/s; route `maxDuration` 60 s) → 201 `{ ok, id, slug, status }`.
   3. Edit: `GET /{id}` → `PATCH` → `{ ok, id, slug, status }`. To fix a pin manually, send both `latitude` and `longitude`.
-  4. Delete (OWNER/ADMIN) → `{ ok: true }`. Moderators should PATCH `status: "CLOSED"` instead.
+  4. Delete (needs `content.delete`) → `{ ok: true }`. Admins without it should PATCH `status: "CLOSED"` instead.
   5. Failures: 400 `Name is required` / `The website must start with http:// or https://` / `Place not found`; 404 `Not found` (GET); 403 moderator delete.
 - **Suggested mobile screen(s):** `AdminPlaceList` — status tabs, type filter, search, rows (name, type, city, status, pin/no-pin indicator, donor badge, saves, submitter). `AdminPlaceEditor` — name, type picker, summary, about (Markdown), address/city/postcode/country/state, manual lat/lng, phone/email/website, weekly hours editor, needs, cover + gallery (≤10), donor toggle, status; map preview; "Re-geocode" button.
 - **API(s):**
@@ -796,7 +796,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
     Response 201: `{ "ok": true, "id": "clpl1", "slug": "eastside-food-bank", "status": "APPROVED" }`. Errors: 400 messages above; 401.
   - `GET /api/admin/places/[id]` — Auth: any admin. Response `{ place }` (full Place row: all fields above plus `geocodedAt`, `geocodeError`, `reviewNote`, `reviewedAt`, `reviewedByAdminId`, `submittedByUserId`, `submitterSnapshot`, `chatRoomId`, `saveCount`, `viewCount`, `createdAt`, `updatedAt`). Errors: 404 `Not found`.
   - `PATCH /api/admin/places/[id]` — Auth: any admin. Body: any subset of POST fields; merged row re-validated. Response `{ "ok": true, "id": "…", "slug": "…", "status": "APPROVED" }`. Errors: 400 `Place not found` (note 400), validation messages.
-  - `DELETE /api/admin/places/[id]` — Auth: OWNER/ADMIN. Response `{ "ok": true }`. Errors: 403 `Moderators can't delete a place. Mark it closed instead.`; unknown id → 500.
+  - `DELETE /api/admin/places/[id]` — Auth: `content.places` + `content.delete`. Response `{ "ok": true }`. Errors: 403 `Your role can't delete a place. Mark it closed instead.`; unknown id → 500.
 - **Form fields:** as POST table.
 - **Business rules:**
   - Geocoding (Nominatim via `src/lib/geocode.ts`, env `NOMINATIM_URL`, `GEOCODER_CONTACT`, `GEOCODING_DISABLED`): runs on create (unless manual coords), and on PATCH only when `addressLine|city|postcode|countryId` changed (unless manual coords). A failed lookup is **not** an error: the place is saved with `latitude/longitude = null` and `geocodeError` explaining why (e.g. `No match for "…"`, `The lookup timed out.`, `Geocoding is switched off (GEOCODING_DISABLED=1).`). Global queue: one request per ~1.1 s; 15 s timeout.
@@ -819,7 +819,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** `AdminPlaceReview` — map pin preview, submitted fields, submitter, note textarea, Approve / Reject.
 - **API(s):**
   - `POST /api/admin/places/[id]/review`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.places`
   - Request — body: `action` (`approve`|`reject`, required), `note` (string, optional; reject only; ≤2000; stored as `reviewNote`).
   - Response (200): `{ "status": "APPROVED" }` or `{ "status": "REJECTED" }` (no `ok` key).
   - Errors: 400 `Unknown action`; 400 `Place not found`; 401.
@@ -836,7 +836,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** Button + result toast on `AdminPlaceEditor`.
 - **API(s):**
   - `POST /api/admin/places/[id]/geocode`
-  - Auth required: yes — any admin. No body.
+  - Auth required: yes — `content.places`
   - Response (200, even when the lookup fails):
     ```ts
     interface PlaceGeocodeResponse { ok: boolean; latitude: number | null; longitude: number | null; geocodedAt: string | null; geocodeError: string | null }
@@ -1163,13 +1163,13 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Library → Themes
 - **Description:** The Library is a curated set of themes (e.g. Movement, Stillness, Nature), each holding short video clips. Themes have name, tagline, about text, cover, emoji, active flag and sort order.
-- **Who can use it:** List/create/view/edit: any admin. **Delete: OWNER or ADMIN** (MODERATOR → 403 "Moderators can't delete a theme — it takes its clips with it.").
+- **Who can use it:** Admins whose roles include `content.library`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/app/api/admin/library/route.ts`, `src/app/api/admin/library/[id]/route.ts`, `src/lib/library-admin.ts` (`listAdminLibraryThemes`, `createLibraryTheme`, `getAdminLibraryTheme`, `listAdminClips`, `updateLibraryTheme`, `deleteLibraryTheme`), pages `src/app/admin/(dashboard)/library/page.tsx`, `.../library/list.tsx`, `.../library/new/page.tsx`, `.../library/[id]/page.tsx`, `.../library/form.tsx`.
 - **User flow:**
   1. `GET /api/admin/library` → themes (drag handles for reorder — see Reorder feature).
   2. New → `POST` → 201 `{ ok, id, slug }`.
   3. Open → `GET /api/admin/library/{id}` → `{ theme, clips }`. Edit → `PATCH` → `{ ok, id, slug }`.
-  4. Delete (OWNER/ADMIN) → `{ ok: true }` — removes all clips and their uploaded videos.
+  4. Delete (needs `content.delete`) → `{ ok: true }` — removes all clips and their uploaded videos.
   5. Failures: 400 `Name is required` / `Theme not found`; 404 `Not found`; 403 moderator delete.
 - **Suggested mobile screen(s):** `AdminLibraryThemes` — reorderable list (emoji, name, tagline, clips, followers, active). `AdminLibraryThemeDetail` — theme form (name, tagline, about, cover, emoji, active) + clips section.
 - **API(s):**
@@ -1202,7 +1202,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
     ```
     Errors 404 `Not found`.
   - `PATCH /api/admin/library/[id]` — partial body; merged row re-validated. Response `{ "ok": true, "id": "…", "slug": "…" }`. Errors 400 `Theme not found`, `Name is required`.
-  - `DELETE /api/admin/library/[id]` — Auth: OWNER/ADMIN. Response `{ "ok": true }`. Errors 403; unknown id → 500.
+  - `DELETE /api/admin/library/[id]` — Auth: `content.library` + `content.delete`. Response `{ "ok": true }`. Errors 403; unknown id → 500.
 - **Form fields:** as POST table.
 - **Business rules:** Slug from name at creation; **renaming keeps the old slug**. `clipCount` counts published clips only. Delete cascades clips, follows, likes, saves; discards uploaded clip videos; frees cover and inline `about` images.
 - **Edge cases / notes for the mobile app:** Hide Delete for moderators.
@@ -1256,7 +1256,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 - **Suggested mobile screen(s):** Drag handles on `AdminLibraryThemes` and the clips list.
 - **API(s):**
   - `POST /api/admin/library/reorder`
-  - Auth required: yes — any admin.
+  - Auth required: yes — `content.library`
   - Request — body: `ids` (string[], required, non-empty; non-strings dropped), `themeId` (string, optional — present = reorder that theme's clips; absent = reorder themes).
   - Response (200): `{ "ok": true }`
   - Errors: 400 `Nothing to reorder`; 400 `Could not save the order` (e.g. an unknown theme id in a theme reorder); 401.
@@ -1351,7 +1351,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Campaign & Petition categories
 - **Description:** Admin CRUD for `CampaignCategory` and `PetitionCategory` (previously seed-only). Mirrors the event-category admin.
-- **Who can use it:** any admin role.
+- **Who can use it:** Super Admin. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/lib/cause-categories-admin.ts`, `src/app/api/admin/campaign-categories/route.ts`, `src/app/api/admin/campaign-categories/[id]/route.ts`, `src/app/api/admin/petition-categories/route.ts`, `src/app/api/admin/petition-categories/[id]/route.ts`.
 - **API(s):**
   - `GET /api/admin/{campaign|petition}-categories` → `AdminCauseCategoriesResponse` (`{ categories: [{ id, name, slug, description, emoji, color, sortOrder, isActive, itemCount }] }`), sorted by `sortOrder` then `name`, inactive included.
@@ -1365,7 +1365,7 @@ This module covers the admin console's **editorial and catalog** tools: magazine
 
 ## Article comment moderation
 - **Description:** Admin list and remove/restore of article comments, using the existing `listArticleComments` / `setArticleCommentStatus` helpers.
-- **Who can use it:** any admin role.
+- **Who can use it:** Admins whose roles include `content.articles`. Extra checks inside a route are noted in the endpoint table.
 - **Source files:** `src/lib/articles-admin.ts`, `src/app/api/admin/articles/[id]/comments/route.ts`, `src/app/api/admin/article-comments/[id]/route.ts`.
 - **API(s):**
   - `GET /api/admin/articles/[id]/comments` → `AdminArticleCommentsResponse` (`{ comments: [{ id, parentId, authorId, authorName, authorAvatar, body, isAnonymous, status, removedReason, likeCount, createdAt }] }`), newest first, removed comments included. Admins see the real author on anonymous comments.

@@ -5,10 +5,12 @@ import { storageSummary } from "@/lib/media";
 import { StorageUsage } from "./usage";
 import { SettingsShell } from "@/components/admin/settings-shell";
 import { StorageForm } from "./form";
+import { guardAdminPage } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Storage settings" };
 
 export default async function StorageSettingsPage() {
+  await guardAdminPage();
   const [values, usage] = await Promise.all([
     getGroup("storage") as Promise<Record<string, string | number>>,
     storageSummary(),

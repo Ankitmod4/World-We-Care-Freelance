@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin, requireAdminRole } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import {
   deleteUserAdmin,
   getUserAdmin,
@@ -45,12 +45,12 @@ export async function PUT(
   // it is an account-ownership decision, not moderation.
   // The edit forms send every field, so only a real change counts.
   const current =
-    body.email !== undefined && auth.role === "MODERATOR"
+    body.email !== undefined && !hasPermission(auth, "members.accounts")
       ? await prisma.user.findUnique({ where: { id }, select: { email: true } })
       : null;
   if (current && body.email!.trim().toLowerCase() !== current.email) {
     return NextResponse.json(
-      { error: "Moderators can't change a member's email. Ask an admin." },
+      { error: "Your role can't change a member's email. Ask a Super Admin." },
       { status: 403 },
     );
   }
@@ -69,7 +69,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAdminRole(request, "ADMIN");
+  const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { reason?: string };

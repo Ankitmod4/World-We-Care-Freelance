@@ -11,7 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { getGroup, setSettings } from "@/lib/settings";
 import { checkHealth, normalisePrefix } from "@/lib/mediamtx";
 
@@ -66,9 +66,9 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.role === "MODERATOR") {
+  if (!hasPermission(auth, "live.settings")) {
     return NextResponse.json(
-      { error: "Moderators can't change streaming settings." },
+      { error: "Your role can't change streaming settings." },
       { status: 403 },
     );
   }

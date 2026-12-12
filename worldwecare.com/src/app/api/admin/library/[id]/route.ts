@@ -1,6 +1,6 @@
 /** GET one theme with its clips · PATCH · DELETE. */
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import {
   deleteLibraryTheme,
   getAdminLibraryTheme,
@@ -48,9 +48,9 @@ export async function DELETE(
 ) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.role === "MODERATOR") {
+  if (!hasPermission(auth, "content.delete")) {
     return NextResponse.json(
-      { error: "Moderators can't delete a theme — it takes its clips with it." },
+      { error: "Your role can't delete a theme — it takes its clips with it." },
       { status: 403 },
     );
   }

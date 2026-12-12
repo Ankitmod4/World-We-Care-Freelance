@@ -325,7 +325,7 @@ export function StreamingPanel({ canEdit }: { canEdit: boolean }) {
         </div>
       ) : (
         <p className="text-[12.5px] text-[color:var(--color-text-subtle)]">
-          Moderators can see these settings but can&apos;t change them.
+          Your role lets you see these settings but not change them.
         </p>
       )}
     </div>

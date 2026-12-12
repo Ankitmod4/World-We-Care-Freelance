@@ -1,6 +1,6 @@
 export * from "./api/admin-api";
 export { useAdminSession, useAdminRole, useAdminCan, type AdminStatus, type AdminIdentity } from "./store/admin-session";
-export { adminCan, ROLE_LABEL, type AdminRole, type AdminPermission } from "./utils/roles";
+export { adminCan, accessLabel, type AdminRole, type AdminPermission } from "./utils/roles";
 export { adminKey, useAdminQuery, useAdminCursorQuery, useAdminPagedQuery, useAdminMutation, type AdminMutationOptions } from "./hooks/use-admin";
 export { ImageField, GalleryField, HoursField, type GalleryImage, type ImageFieldProps } from "./components/AdminFields";
 export { AdminRow, statusColor, humanize, type AdminRowProps } from "./components/AdminRow";
@@ -11,3 +11,4 @@ export * from "./api/admin-core-api";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
 export { useAdminBell } from "./hooks/use-admin-bell";
 export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./components/OneTimeSecret";
+export { AccessPicker, type AccessValue } from "./components/AccessPicker";

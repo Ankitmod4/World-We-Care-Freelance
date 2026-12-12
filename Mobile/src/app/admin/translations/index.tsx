@@ -14,7 +14,7 @@ export default function Translations() {
   const t = useT();
   const a = useArea("search");
   // prune:true needs OWNER/ADMIN (same tier as the content deletes).
-  const canPrune = useAdminCan("deleteContent");
+  const canPrune = useAdminCan("siteSettings");
   const key = adminKey("locales");
   const q = useAdminQuery(key, translationsAdmin.locales);
   const [probe, setProbe] = useState("");
@@ -54,7 +54,7 @@ export default function Translations() {
       translate.mutate({ locale: l.code, includeStale, ...(limit.trim() && Number.isInteger(limitN) && limitN > 0 ? { limit: limitN } : {}) });
   };
   const runExtract = async (apply: boolean, prune: boolean) => {
-    if (apply && !(await confirmAction({ title: prune ? t("mobile.admin.translations.pruneConfirmTitle", "Write and prune?") : t("mobile.admin.translations.writeConfirmTitle", "Write new strings?"), message: prune ? t("mobile.admin.translations.pruneConfirmMessage", "Strings no longer found in the code are deleted with their translations (owner/admin).") : t("mobile.admin.translations.writeConfirmMessage", "New and changed strings are saved to the catalogue."), confirmText: prune ? t("mobile.admin.translations.writeAndPrune", "Write & prune") : t("mobile.admin.translations.write", "Write"), destructive: prune }))) return;
+    if (apply && !(await confirmAction({ title: prune ? t("mobile.admin.translations.pruneConfirmTitle", "Write and prune?") : t("mobile.admin.translations.writeConfirmTitle", "Write new strings?"), message: prune ? t("mobile.admin.translations.pruneConfirmMessageRoles", "Strings no longer found in the code are deleted with their translations.") : t("mobile.admin.translations.writeConfirmMessage", "New and changed strings are saved to the catalogue."), confirmText: prune ? t("mobile.admin.translations.writeAndPrune", "Write & prune") : t("mobile.admin.translations.write", "Write"), destructive: prune }))) return;
     extract.mutate({ apply, prune });
   };
 

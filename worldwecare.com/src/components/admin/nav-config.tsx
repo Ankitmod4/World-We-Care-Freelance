@@ -43,7 +43,30 @@ export interface NavItem {
   href: string;
   icon: ReactNode;
   children?: Array<{ label: string; href: string; badge?: NavChildBadge }>;
+  /**
+   * Show the row when ANY of these pages can be opened, instead of
+   * checking `href` itself. For Settings, whose own href only
+   * redirects to the first tab the admin may open.
+   */
+  anyOf?: readonly string[];
 }
+
+/**
+ * The /admin/settings tabs, in order. Lives here (server-safe) so the
+ * settings index can redirect to the first tab the admin may open, and
+ * `SettingsShell` can show only those.
+ */
+export const SETTINGS_TABS = [
+  { label: "General", href: "/admin/settings/general" },
+  { label: "Email", href: "/admin/settings/email" },
+  { label: "Email templates", href: "/admin/settings/email-templates" },
+  { label: "Storage", href: "/admin/settings/storage" },
+  { label: "Media / ffmpeg", href: "/admin/settings/ffmpeg" },
+  { label: "Live streaming", href: "/admin/settings/streaming" },
+  { label: "Stripe", href: "/admin/settings/payments" },
+  { label: "Payouts", href: "/admin/settings/payouts" },
+  { label: "Cache", href: "/admin/settings/cache" },
+] as const;
 
 export interface NavSection {
   /**
@@ -76,6 +99,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         children: [
           { label: "Members", href: "/admin/users" },
           { label: "Admins", href: "/admin/admins" },
+          { label: "Roles", href: "/admin/roles" },
           { label: "Banned words", href: "/admin/banned-words" },
         ],
       },
@@ -183,7 +207,9 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         label: "Settings",
         href: "/admin/settings",
         icon: <IconGear />,
+        anyOf: SETTINGS_TABS.map((t) => t.href),
       },
+      { label: "Audit log", href: "/admin/audit-log", icon: <IconLog /> },
     ],
   },
 ];
@@ -362,6 +388,17 @@ function IconWallet() {
       <path d="M3 6.5A1.5 1.5 0 014.5 5h10A1.5 1.5 0 0116 6.5v8a1.5 1.5 0 01-1.5 1.5h-10A1.5 1.5 0 013 14.5v-8z" stroke="currentColor" strokeWidth="1.4" />
       <path d="M3 8.5h11a1.5 1.5 0 011.5 1.5v1a1.5 1.5 0 01-1.5 1.5H3" stroke="currentColor" strokeWidth="1.4" />
       <circle cx="12.5" cy="10.5" r="0.9" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A list with a clock: who did what, when. */
+function IconLog() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <path d="M4 5h8M4 9h6M4 13h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="14" cy="13" r="3.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M14 11.5V13l1 1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }

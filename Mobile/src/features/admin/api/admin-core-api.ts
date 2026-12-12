@@ -30,16 +30,27 @@ export const emailLogsAdmin = {
 /* ── Team (admin accounts) ── */
 export const teamAdmin = {
   list: (q: A.AdminTeamListQuery) => api.get<A.AdminTeamListResponse>("/api/admin/admins", { ...q }),
-  /** OWNER only. Returns the one-time initial password. */
+  /** Super Admin only. Send `superAdmin` or `roleIds`. Returns the one-time initial password. */
   create: (b: A.AdminTeamCreateRequest) => api.post<A.AdminTeamCreateResponse>("/api/admin/admins", b),
   get: (id: string) => api.get<A.AdminTeamItemResponse>(`/api/admin/admins/${id$(id)}`),
-  /** Self: name/email. Others or role change: OWNER. */
+  /** Self: name/email. Others, or any access change: Super Admin. */
   update: (id: string, b: A.AdminTeamUpdateRequest) => api.put<A.AdminTeamItemResponse>(`/api/admin/admins/${id$(id)}`, b),
   /** OWNER only; DELETE with a JSON body { reason }. */
   remove: (id: string, b: A.AdminTeamDeleteRequest) => api.delete<Ok>(`/api/admin/admins/${id$(id)}`, b),
   resetPassword: (id: string, b: A.AdminTeamResetPasswordRequest) =>
     api.post<A.AdminTeamResetPasswordResponse>(`/api/admin/admins/${id$(id)}/reset-password`, b),
   status: (id: string, b: A.AdminTeamStatusRequest) => api.post<A.AdminTeamItemResponse>(`/api/admin/admins/${id$(id)}/status`, b),
+};
+
+/* ── Roles (Super Admin only) ── */
+export const rolesAdmin = {
+  /** Every role, plus the permission catalogue (`groups`) the editor shows. */
+  list: () => api.get<A.AdminRolesListResponse>("/api/admin/roles"),
+  get: (id: string) => api.get<A.AdminRoleDetailResponse>(`/api/admin/roles/${id$(id)}`),
+  create: (b: A.AdminRoleSaveRequest) => api.post<A.AdminRoleItemResponse>("/api/admin/roles", b),
+  update: (id: string, b: Partial<A.AdminRoleSaveRequest>) => api.put<A.AdminRoleItemResponse>(`/api/admin/roles/${id$(id)}`, b),
+  /** Refused (400) while anyone holds the role. */
+  remove: (id: string) => api.delete<Ok>(`/api/admin/roles/${id$(id)}`),
 };
 
 /* ── Members ── */

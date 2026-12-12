@@ -13,7 +13,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { RolePill } from "../client";
+import { AccessPills } from "../client";
+import { AccessPicker, type AccessValue } from "../access-picker";
 
 type Role = "OWNER" | "ADMIN" | "MODERATOR";
 
@@ -22,6 +23,8 @@ interface AdminDto {
   email: string;
   displayName: string;
   role: Role;
+  isSuperAdmin: boolean;
+  roles: { id: string; name: string }[];
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
@@ -30,7 +33,7 @@ interface AdminDto {
 
 /**
  * Admin detail — same two-column layout as the community user page.
- * Left: profile form (name, email, role). Right: sticky actions
+ * Left: profile form (name, email, access). Right: sticky actions
  * (activate/deactivate, reset password, delete). Self-actions are
  * disabled + labeled so an admin doesn't try to lock themselves
  * out.
@@ -79,7 +82,7 @@ export function AdminDetailClient({
             <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] truncate">
               {admin.displayName}
             </h1>
-            <RolePill role={admin.role} />
+            <AccessPills admin={admin} />
             {isSelf && (
               <span className="px-2 py-0.5 rounded-full bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-ink)] text-[10.5px] font-medium">
                 You
@@ -162,17 +165,29 @@ function ProfileForm({
 }) {
   const [displayName, setDisplayName] = useState(admin.displayName);
   const [email, setEmail] = useState(admin.email);
-  const [role, setRole] = useState<Role>(admin.role);
+  const [access, setAccess] = useState<AccessValue>({
+    superAdmin: admin.isSuperAdmin,
+    roleIds: admin.roles.map((r) => r.id),
+  });
   const [saving, setSaving] = useState(false);
 
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+    if (!isSelf && !access.superAdmin && access.roleIds.length === 0) {
+      onError("Pick at least one role, or make them a Super Admin.");
+      return;
+    }
     setSaving(true);
     const res = await fetch(`/api/admin/admins/${admin.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ displayName, email, role }),
+      // Your own access is changed by another Super Admin, never here.
+      body: JSON.stringify(
+        isSelf
+          ? { displayName, email }
+          : { displayName, email, superAdmin: access.superAdmin, roleIds: access.superAdmin ? [] : access.roleIds },
+      ),
     });
     const d = (await res.json().catch(() => ({}))) as {
       item?: AdminDto;
@@ -193,8 +208,8 @@ function ProfileForm({
           <CardTitle>Profile</CardTitle>
           <CardDescription>
             {isSelf
-              ? "You're editing your own account. Role can be changed by another admin."
-              : "Edit name, email, and role."}
+              ? "You're editing your own account. Your access can be changed by another Super Admin."
+              : "Edit name, email and what they can do."}
           </CardDescription>
         </CardHeader>
         <CardBody className="space-y-4">
@@ -207,32 +222,10 @@ function ProfileForm({
             </Field>
           </div>
           <Field
-            label="Role"
-            hint={
-              isSelf
-                ? "You can't change your own role — ask another admin."
-                : "OWNER can invite other owners. ADMIN handles everything except transferring ownership. MODERATOR reviews content and users."
-            }
+            label="Access"
+            hint={isSelf ? "You can't change your own access — ask another Super Admin." : undefined}
           >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {(["MODERATOR", "ADMIN", "OWNER"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  disabled={isSelf}
-                  onClick={() => setRole(r)}
-                  className={cn(
-                    "h-11 rounded-[12px] border text-[13px] font-medium transition-colors",
-                    role === r
-                      ? "bg-[color:var(--color-brand-soft)] border-[color:var(--color-brand)] text-[color:var(--color-brand-ink)]"
-                      : "bg-[color:var(--color-surface)] border-[color:var(--color-border)] text-[color:var(--color-text-muted)] hover:border-[color:var(--color-border-strong)]",
-                    isSelf && "opacity-50 cursor-not-allowed",
-                  )}
-                >
-                  {r === "OWNER" ? "Owner" : r === "ADMIN" ? "Admin" : "Moderator"}
-                </button>
-              ))}
-            </div>
+            <AccessPicker value={access} onChange={setAccess} disabled={isSelf || saving} />
           </Field>
           <div className="pt-2">
             <Button type="submit" loading={saving}>
@@ -350,7 +343,7 @@ function ActionsPanel({
           <CardTitle>Account status</CardTitle>
           <CardDescription>
             Deactivating suspends sign-in without deleting anything. The
-            last active OWNER can't be deactivated.
+            last active Super Admin can't be deactivated.
           </CardDescription>
         </CardHeader>
         <CardBody className="space-y-2">

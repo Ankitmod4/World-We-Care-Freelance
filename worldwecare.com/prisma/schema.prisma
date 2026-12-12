@@ -43,7 +43,45 @@ model AdminUser {
   // Moderation trail — reports this admin has resolved or dismissed.
   reportsResolved PostReport[] @relation("ReportResolver")
 
+  // Roles held (role-based access, requirement 7). Ignored for an
+  // OWNER, who is the Super Admin and can do everything.
+  teamRoles AdminRoleAssignment[]
+
   @@map("admin_users")
+}
+
+/// A named set of admin permissions (requirement 7: Community
+/// Moderator, Finance Admin, …). The permission keys live in
+/// src/lib/admin-permissions.ts; unknown keys are ignored on read.
+/// Super Admin is not a row here: it is `AdminUser.role = OWNER`.
+model AdminTeamRole {
+  id          String   @id @default(cuid())
+  name        String   @unique @db.VarChar(80)
+  description String?  @db.VarChar(300)
+  /// JSON array of permission keys.
+  permissions Json
+  /// Created by the migration from the requirement's list. Can be
+  /// edited; can't be deleted while anyone holds it (same as any role).
+  isBuiltIn   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members AdminRoleAssignment[]
+
+  @@map("admin_team_roles")
+}
+
+model AdminRoleAssignment {
+  adminId   String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  admin AdminUser     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  role  AdminTeamRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([adminId, roleId])
+  @@index([roleId])
+  @@map("admin_role_assignments")
 }
 
 // ─── Frontend user ────────────────────────────────────────────────
@@ -329,11 +367,19 @@ enum AdminAction {
   CONTENT_REJECTED
   /// Site, email, storage or cache settings, or an email template (meta.area).
   SETTINGS_UPDATED
+  // Role-based access: a role was created, edited or deleted, or an
+  // admin's roles / Super Admin switch changed.
+  ADMIN_ROLE_CREATED
+  ADMIN_ROLE_UPDATED
+  ADMIN_ROLE_DELETED
+  ADMIN_ACCESS_CHANGED
 }
 
 model AdminActionLog {
   id           String      @id @default(cuid())
-  adminId      String
+  /// null once that admin account is deleted: the entry stays, the
+  /// record of what was done outlives the account that did it.
+  adminId      String?
   // What was acted on. Every field except `action` and `createdAt` is
   // optional so the log stays useful once we add non-user targets.
   action       AdminAction
@@ -344,7 +390,7 @@ model AdminActionLog {
   reason       String?     @db.Text
   createdAt    DateTime    @default(now())
 
-  admin      AdminUser @relation("AdminActor", fields: [adminId], references: [id], onDelete: Cascade)
+  admin      AdminUser? @relation("AdminActor", fields: [adminId], references: [id], onDelete: SetNull)
   targetUser User?     @relation("AdminActionTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
 
   @@index([adminId, createdAt])

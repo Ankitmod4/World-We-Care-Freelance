@@ -32,7 +32,7 @@ export default function Payouts() {
     <PageList
       area="progress"
       title={t("mobile.admin.payouts.title", "Payouts")}
-      subtitle={t("mobile.admin.payouts.subtitle", "Members' withdrawal requests (owners & admins)")}
+      subtitle={t("mobile.admin.payouts.subtitleRoles", "Members' withdrawal requests")}
       controls={
         <View style={{ gap: spacing.sm }}>
           <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.payouts.searchLabel", "Search payouts")} placeholder={t("mobile.admin.payouts.searchPlaceholder", "Search name or email")} />

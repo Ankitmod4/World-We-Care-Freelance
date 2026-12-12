@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { getPost, listComments, purgePost } from "@/lib/posts-admin";
 import { publicError } from "@/lib/public-error";
 
@@ -29,9 +29,9 @@ export async function DELETE(
 ) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.role !== "OWNER") {
+  if (!hasPermission(auth, "community.purge")) {
     return NextResponse.json(
-      { error: "Only an owner can permanently delete a post. Use Remove instead — it can be undone." },
+      { error: "Your role can't permanently delete a post. Use Remove instead — it can be undone." },
       { status: 403 },
     );
   }

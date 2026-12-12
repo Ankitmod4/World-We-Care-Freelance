@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin, requireAdminRole } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { logAdminAction } from "@/lib/admin-action-log";
 import { getGroup, setSettings } from "@/lib/settings";
 import { BODY_LIMIT_MB } from "@/lib/upload-limits";
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const auth = await requireAdminRole(request, "ADMIN");
+  const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

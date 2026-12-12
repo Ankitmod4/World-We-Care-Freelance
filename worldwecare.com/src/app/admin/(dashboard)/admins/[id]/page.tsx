@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { guardAdminPage } from "@/lib/admin-auth";
 import { getAdmin } from "@/lib/admins-admin";
 import { AdminDetailClient } from "./client";
 
@@ -20,7 +20,7 @@ export default async function AdminDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [admin, viewer] = await Promise.all([getAdmin(id), getCurrentAdmin()]);
+  const [admin, viewer] = await Promise.all([getAdmin(id), guardAdminPage()]);
   if (!admin || !viewer) notFound();
 
   return <AdminDetailClient initial={admin} viewerId={viewer.id} />;

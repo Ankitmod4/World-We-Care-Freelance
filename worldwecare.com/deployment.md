@@ -34,7 +34,9 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**No server work is left.** The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies five migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access). Then tell the team what changed for them (see the 13 Dec release).
+
+The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
 ### Still to do (none of it on the Hostinger server)
 
@@ -363,6 +365,26 @@ What changes for the team:
   - "Forgot password" now tells members it's unavailable and to contact support.
   - An Admin or Owner can use "Send password reset" on the member's page to get a one-time link valid for 10 minutes. Check who you're talking to before handing it over.
 - **Self-deactivated accounts:** a member who deactivated their own account switches it back on by signing in. Accounts an admin deactivated still need an admin.
+
+### Release with role-based admin access, 13 Dec 2026
+`npm run db:migrate` applies `20261213000000_admin_roles`. It:
+- adds two tables, `admin_team_roles` and `admin_role_assignments`;
+- creates the ten built-in roles;
+- gives every existing **Admin** the *General Admin* role and every **Moderator** the *General Moderator* role, so they keep what they could do;
+- adds four values to `admin_action_logs.action`;
+- lets audit entries outlive the admin who made them (`admin_action_logs.adminId` becomes nullable, `ON DELETE SET NULL`).
+
+Nothing is deleted. Run it with `npm run db:migrate`, never `prisma db push`.
+
+What changes for the team:
+- **Owners are now called Super Admins.** Only they can manage the team, the roles and the audit log (System → Audit log).
+- **Everyone else gets what their roles allow.** A Super Admin can give one admin several roles, edit any role's permissions under People → Roles, or create new roles. Changes apply on the admin's next click; nobody has to sign in again.
+- **Moderators lose read-only access** to the site settings pages and the email log. Admins with the General Admin role keep it.
+- **Only Super Admins see the team list.** Others can still change their own name and email.
+- **Deleting an admin keeps their audit entries.** They show as "Deleted admin".
+- Some roles are for modules that aren't built yet. Until those modules ship, Confession Moderator, Rescue Admin, First Responders Admin and Education Admin can only view members. Customer Support Admin can view and manage members.
+
+After the deploy, sign in as a Super Admin and open People → Roles. Check that each existing admin has the role you expect.
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

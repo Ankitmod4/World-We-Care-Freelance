@@ -20,7 +20,7 @@
  * 400 { error, problems } — nothing was written.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { clearI18nCache } from "@/lib/i18n";
 import { syncMobileStrings } from "@/lib/i18n-mobile";
 import { publicError } from "@/lib/public-error";
@@ -31,9 +31,9 @@ export const maxDuration = 300;
 export async function POST(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
-  if (auth.role !== "OWNER" && auth.role !== "ADMIN") {
+  if (!hasPermission(auth, "system.settings")) {
     return NextResponse.json(
-      { error: "Only an owner or admin can update the app's strings." },
+      { error: "Your role can't update the app's strings." },
       { status: 403 },
     );
   }

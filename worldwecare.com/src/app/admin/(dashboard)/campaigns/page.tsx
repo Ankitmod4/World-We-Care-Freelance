@@ -6,6 +6,7 @@ import { CampaignReviewActions } from "./review-actions";
 import { Card, CardBody } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Img } from "@/components/ui/img";
+import { guardAdminPage } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Campaigns" };
 export const dynamic = "force-dynamic";
@@ -47,6 +48,7 @@ export default async function AdminCampaignsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await guardAdminPage();
   const sp = await searchParams;
   const raw = sp.status && FILTERS.some((f) => f.value === sp.status) ? sp.status : "PENDING";
   const uncategorised = raw === "UNCATEGORISED";

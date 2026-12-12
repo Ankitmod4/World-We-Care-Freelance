@@ -35,7 +35,7 @@
 
 **WorldWeCare** is an online wellbeing and mutual-support community. Members create an account (with a captcha and email verification), then share posts in a community feed — optionally **anonymously** — react, comment, save and report content, and follow other members. Beyond the feed, the platform offers topic and **support chat rooms** (including crisis rooms with a "panic" alert to moderators), **private direct messages** (with message requests), a private **journal** and **streaks/progress** tracking, a **gratitude wall**, a magazine of **articles**, a **video library** of clips organised in themes, **live video broadcasting** (members broadcast from the browser or the phone app via WHIP to a MediaMTX server; viewers watch over HLS with a live comment chat), **events** with RSVP, **petitions** that members sign, **campaigns** that members support, a **map/directory of places** (support services, donors), and **"town heroes"** nominations.
 
-Money flows through **donations** (Stripe Checkout) to campaigns, event hosts, live broadcasters and the charity itself. Members who receive donations can register a **payout method** and request **withdrawals**, which admins process. Content is **multi-language**: UI strings and user content can be machine-translated with Google Translate. Everything is run by staff through an **admin dashboard** with three roles (Owner, Admin, Moderator) for moderation, content management, settings, email templates, payments and payouts.
+Money flows through **donations** (Stripe Checkout) to campaigns, event hosts, live broadcasters and the charity itself. Members who receive donations can register a **payout method** and request **withdrawals**, which admins process. Content is **multi-language**: UI strings and user content can be machine-translated with Google Translate. Everything is run by staff through an **admin dashboard** with role-based access (Super Admin plus roles such as Community Moderator or Finance Admin, each a set of permissions) for moderation, content management, settings, email templates, payments and payouts.
 
 ## Who the users are
 
@@ -45,9 +45,8 @@ Money flows through **donations** (Stripe Checkout) to campaigns, event hosts, l
 | **Unverified member** | Has an account and session cookie but has not confirmed their email. Every member API returns `403 { needsVerification: true }` except `/api/user/auth/*` (resend verification, refresh, change pending email, logout). |
 | **Member** (verified) | Full community access: post, comment, chat, DM, journal, donate, submit events/petitions/campaigns/places/heroes, broadcast live, receive donations and request payouts. |
 | **Chat room moderator** | A member with `role: MODERATOR` on a specific chat room membership — can moderate that room (see messaging module). Not a site admin. |
-| **Admin – MODERATOR** | Lowest staff tier: content moderation and most admin CRUD. Blocked from payments/payouts/donations, stream settings, admin-team management, permanent post deletion and some deletes (campaigns, places, library themes). Also blocked (`requireAdminRole(req, "ADMIN")`) from saving site, email, storage and cache settings, editing email templates, changing a member's email, permanently deleting members, and getting a manual password-reset link. |
-| **Admin – ADMIN** | Everything a moderator can do plus viewing payment settings, donations and payouts (processing payout requests), saving stream settings, pruning translation strings. |
-| **Admin – OWNER** | Full control, including managing admin accounts, payment settings (Stripe), ffmpeg install, permanent post deletion. |
+| **Admin with roles** | Staff member holding one or more roles (Community Moderator, Confession Moderator, Rescue Admin, First Responders Admin, Education Admin, Finance Admin, Live Streaming Moderator, Customer Support Admin, General Admin, General Moderator, or a custom role). Can use the parts of the dashboard their roles' permissions cover, combined. |
+| **Super Admin** | Full control, including the admin team, roles and permissions, and the audit log. |
 | **System callers** | Stripe (webhook, signed) and MediaMTX (stream auth hook). |
 
 ## Backend tech stack
@@ -119,9 +118,8 @@ Many runtime settings (email provider, storage limits, payments, streaming, site
 | **Member** | All community features: posts, comments, reactions, saves, reports, follows, blocks, chat rooms, DMs, journal, streaks, gratitude, live broadcasting, events/petitions/campaigns/places/heroes submissions, donations, payout methods and withdrawals, settings, account deletion. | Admin endpoints; acting on other members' content (edit/delete own only); posting in rooms they are banned from. | `getCurrentUser()` returns a user that is active, not banned, email-verified and whose cookie was issued after `sessionsValidFrom`. |
 | **Banned / deactivated member** | Nothing (treated as signed out); login returns 403 with an explanatory message. A member who deactivated their **own** account (`selfDeactivatedAt` set) is switched back on by signing in with the right password. | Everything. | `User.bannedAt` set or `User.isActive = false`. |
 | **Chat room moderator** | Moderate a specific room (see [messaging-live.md](features/messaging-live.md)); receives crisis alerts for the room. | Moderate other rooms; any admin API. | `ChatMembership.role = MODERATOR` for that room. |
-| **Admin – MODERATOR** | Sign in to the admin dashboard; moderation and most content/catalog CRUD (see admin modules for per-endpoint roles). | Payments, payouts, donations, stream settings, managing admin accounts, permanent post deletion; saving site/email/storage/cache settings and email templates; changing a member's email; deleting members. | `AdminUser.role = "MODERATOR"`; `requireAdmin()` admits it; `requireAdminRole()`, `requireMoneyAdmin()`, `requireOwner()` and some inline checks reject it. |
-| **Admin – ADMIN** | Everything a moderator can do + view payment settings, donations and payouts (process payout requests), save stream settings, prune translation strings. | Admin-team management, saving/testing payment settings (Stripe), ffmpeg install/removal, permanent post deletion. | `AdminUser.role = "ADMIN"`. |
-| **Admin – OWNER** | Everything, including admin accounts (create, edit others, change roles, reset password, deactivate, delete), saving/testing payment settings, ffmpeg install/removal, permanent post deletion. | — (the last active owner cannot be demoted/removed). | `AdminUser.role = "OWNER"`; `requireOwner()` / `requireMoneyAdmin(req, "owner")`. |
+| **Admin with roles** | Sign in to the admin dashboard and use what their roles' permissions allow, combined (the **Roles** column of the API index below). The built-in General Admin and General Moderator roles match the old Admin and Moderator tiers; the other built-in roles follow the requirement's section 7. | Anything outside their permissions (403 / redirect to the dashboard); managing admins, roles and the audit log; changing their own access. | `AdminRoleAssignment` → `AdminTeamRole.permissions`; `requireAdmin()` checks the path against `API_RULES` and `guardAdminPage()` against `PAGE_RULES` (`src/lib/admin-permissions.ts`). |
+| **Super Admin** | Everything, including admin accounts (invite, edit, choose roles, reset password, deactivate, delete), creating and editing roles, and reading the audit log. | — (the last active Super Admin cannot be demoted/removed). | `AdminUser.role = "OWNER"`; `requireOwner()`. |
 | **Stripe** | Deliver payment events. | — | `stripe-signature` header verified against the webhook secret. |
 | **MediaMTX** | Ask whether a publish/read is allowed. | — | Optional source-IP allow-list + stream grant tokens (`src/app/api/mediamtx/auth/route.ts`). |
 
@@ -440,196 +438,202 @@ All 95 Prisma models and 40 enums — every field, type, default, uniqueness, re
 
 # 6. Complete API Reference (quick index)
 
-Auth legend: **Public** = no login · **Optional** = works signed-out, richer when signed in · **Member** = verified member session · **Admin** = any admin (OWNER/ADMIN/MODERATOR) unless roles say otherwise · **Signature** = Stripe-signed webhook · **MediaMTX** = called by the media server.
+Auth legend: **Public** = no login · **Optional** = works signed-out, richer when signed in · **Member** = verified member session · **Admin** = a signed-in admin whose roles include the permission in the **Roles** column (a Super Admin has them all) · **Super Admin** = Super Admins only · **Signature** = Stripe-signed webhook · **MediaMTX** = called by the media server.
 
 | Method | Path | Feature | Auth | Roles | Description |
 |---|---|---|---|---|---|
-| GET | `/api/admin/admins` | Team: List admins | Admin | OWNER, ADMIN, MODERATOR | Paginated admin list with search/role/status filters |
-| POST | `/api/admin/admins` | Team: Invite admin | Owner | OWNER | Create admin; returns initialPassword once |
-| DELETE | `/api/admin/admins/[id]` | Team: Delete admin | Owner | OWNER | Hard delete admin (not self, not last owner) |
-| GET | `/api/admin/admins/[id]` | Team: View / edit admin | Admin | OWNER, ADMIN, MODERATOR | Single admin |
-| PUT | `/api/admin/admins/[id]` | Team: View / edit admin | Admin | Self (name/email only): any role; others or any role change: OWNER | Update displayName/email/role |
-| POST | `/api/admin/admins/[id]/reset-password` | Team: Reset admin password | Owner | OWNER | Set/generate new password; returned once |
-| POST | `/api/admin/admins/[id]/status` | Team: Activate / deactivate admin | Owner | OWNER | activate \| deactivate |
-| GET | `/api/admin/article-categories` | Articles: Categories | Admin | OWNER, ADMIN, MODERATOR | List article categories with counts |
-| POST | `/api/admin/article-categories` | Articles: Categories | Admin | OWNER, ADMIN, MODERATOR | Create category |
-| DELETE | `/api/admin/article-categories/[id]` | Articles: Categories | Admin | OWNER, ADMIN, MODERATOR | Delete category (articles become uncategorised) |
-| PATCH | `/api/admin/article-categories/[id]` | Articles: Categories | Admin | OWNER, ADMIN, MODERATOR | Update category |
-| GET | `/api/admin/articles` | Articles: List & search | Admin | OWNER, ADMIN, MODERATOR | Paginated article list (q, status, categoryId, page, perPage<=100) |
-| POST | `/api/admin/articles` | Articles: Create/edit/delete | Admin | OWNER, ADMIN, MODERATOR | Create article (photos ignored) |
-| DELETE | `/api/admin/articles/[id]` | Articles: Create/edit/delete | Admin | OWNER, ADMIN, MODERATOR | Delete article and its uploaded images |
-| GET | `/api/admin/articles/[id]` | Articles: Create/edit/delete | Admin | OWNER, ADMIN, MODERATOR | Full article row + category |
-| PATCH | `/api/admin/articles/[id]` | Articles: Create/edit/delete | Admin | OWNER, ADMIN, MODERATOR | Partial update incl. status/featured |
+| GET | `/api/admin/admins` | Team: List admins | Super Admin | Super Admin | Paginated admin list with search/role/status filters |
+| POST | `/api/admin/admins` | Team: Invite admin | Super Admin | Super Admin | Create admin; returns initialPassword once |
+| DELETE | `/api/admin/admins/[id]` | Team: Delete admin | Super Admin | Super Admin | Hard delete admin (not self, not the last Super Admin); their audit entries are kept |
+| GET | `/api/admin/admins/[id]` | Team: View / edit admin | Super Admin | Super Admin | Single admin |
+| PUT | `/api/admin/admins/[id]` | Team: View / edit admin | Admin | Own name/email: any admin; anything else: Super Admin | Update displayName/email/access (`superAdmin`, `roleIds`) |
+| POST | `/api/admin/admins/[id]/reset-password` | Team: Reset admin password | Super Admin | Super Admin | Set/generate new password; returned once |
+| POST | `/api/admin/admins/[id]/status` | Team: Activate / deactivate admin | Super Admin | Super Admin | activate \| deactivate |
+| GET | `/api/admin/roles` | Roles: List roles | Super Admin | Super Admin | Roles with member counts + the permission groups |
+| POST | `/api/admin/roles` | Roles: Create role | Super Admin | Super Admin | Name, description, permissions |
+| GET | `/api/admin/roles/[id]` | Roles: View role | Super Admin | Super Admin | Role + the admins holding it |
+| PUT | `/api/admin/roles/[id]` | Roles: Edit role | Super Admin | Super Admin | Applies on the holders' next request |
+| DELETE | `/api/admin/roles/[id]` | Roles: Delete role | Super Admin | Super Admin | Refused while anyone holds it |
+| GET | `/api/admin/audit-log` | Audit log | Super Admin | Super Admin | Every admin action; filter by admin, action, dates |
+| GET | `/api/admin/article-categories` | Articles: Categories | Admin | `content.articles` | List article categories with counts |
+| POST | `/api/admin/article-categories` | Articles: Categories | Admin | `content.articles` | Create category |
+| DELETE | `/api/admin/article-categories/[id]` | Articles: Categories | Admin | `content.articles` | Delete category (articles become uncategorised) |
+| PATCH | `/api/admin/article-categories/[id]` | Articles: Categories | Admin | `content.articles` | Update category |
+| GET | `/api/admin/articles` | Articles: List & search | Admin | `content.articles` | Paginated article list (q, status, categoryId, page, perPage<=100) |
+| POST | `/api/admin/articles` | Articles: Create/edit/delete | Admin | `content.articles` | Create article (photos ignored) |
+| DELETE | `/api/admin/articles/[id]` | Articles: Create/edit/delete | Admin | `content.articles` | Delete article and its uploaded images |
+| GET | `/api/admin/articles/[id]` | Articles: Create/edit/delete | Admin | `content.articles` | Full article row + category |
+| PATCH | `/api/admin/articles/[id]` | Articles: Create/edit/delete | Admin | `content.articles` | Partial update incl. status/featured |
 | POST | `/api/admin/auth/login` | Admin Auth: Login | Public | - | Email+password login; sets wwc-admin-session cookie |
 | POST | `/api/admin/auth/logout` | Admin Auth: Logout | Public | - | Clears the admin cookie |
-| GET | `/api/admin/banned-words` | Moderation: Banned words | Admin | OWNER, ADMIN, MODERATOR | List banned words |
-| POST | `/api/admin/banned-words` | Moderation: Banned words | Admin | OWNER, ADMIN, MODERATOR | Add words (comma/newline separated) |
-| DELETE | `/api/admin/banned-words/[id]` | Moderation: Banned words | Admin | OWNER, ADMIN, MODERATOR | Remove a banned word |
-| GET | `/api/admin/campaigns` | Campaigns: List | Admin | OWNER, ADMIN, MODERATOR | All campaigns, optional status filter, unpaginated |
-| POST | `/api/admin/campaigns` | Campaigns: Create/edit/delete | Admin | OWNER, ADMIN, MODERATOR | Create campaign (category required) |
-| DELETE | `/api/admin/campaigns/[id]` | Campaigns: Create/edit/delete | Admin | OWNER, ADMIN (MODERATOR 403) | Delete campaign and media |
-| GET | `/api/admin/campaigns/[id]` | Campaigns: Create/edit/delete | Admin | OWNER, ADMIN, MODERATOR | Campaign + attached articles/events + room |
-| PATCH | `/api/admin/campaigns/[id]` | Campaigns: Create/edit/delete | Admin | OWNER, ADMIN, MODERATOR | Update; merged row re-validated |
-| POST | `/api/admin/campaigns/[id]/attachments` | Campaigns: Attachments | Admin | OWNER, ADMIN, MODERATOR | attach/detach/reorder articles or events |
-| POST | `/api/admin/campaigns/[id]/review` | Campaigns: Review | Admin | OWNER, ADMIN, MODERATOR | Approve (publish) or reject a member submission |
-| GET | `/api/admin/campaigns/attachables` | Campaigns: Attachments | Admin | OWNER, ADMIN, MODERATOR | Search articles/events/rooms to attach (12 each) |
-| GET | `/api/admin/chat/categories` | Chat: Categories | Admin | OWNER, ADMIN, MODERATOR | List chat categories |
-| POST | `/api/admin/chat/categories` | Chat: Categories | Admin | OWNER, ADMIN, MODERATOR | Create category |
-| DELETE | `/api/admin/chat/categories/[id]` | Chat: Categories | Admin | OWNER, ADMIN, MODERATOR | Delete category (rooms become uncategorised) |
-| PATCH | `/api/admin/chat/categories/[id]` | Chat: Categories | Admin | OWNER, ADMIN, MODERATOR | Rename / reorder category |
-| GET | `/api/admin/chat/rooms` | Chat: Rooms | Admin | OWNER, ADMIN, MODERATOR | List rooms with filters |
-| POST | `/api/admin/chat/rooms` | Chat: Rooms | Admin | OWNER, ADMIN, MODERATOR | Create room |
-| DELETE | `/api/admin/chat/rooms/[id]` | Chat: Rooms | Admin | OWNER, ADMIN, MODERATOR | Delete room |
-| GET | `/api/admin/chat/rooms/[id]` | Chat: Rooms | Admin | OWNER, ADMIN, MODERATOR | Room detail with pending counts |
-| PATCH | `/api/admin/chat/rooms/[id]` | Chat: Rooms | Admin | OWNER, ADMIN, MODERATOR | Update room |
-| GET | `/api/admin/chat/rooms/[id]/members` | Chat: Members | Admin | OWNER, ADMIN, MODERATOR | Room members by status |
-| DELETE | `/api/admin/chat/rooms/[id]/members/[memberId]` | Chat: Members | Admin | OWNER, ADMIN, MODERATOR | Remove membership |
-| PATCH | `/api/admin/chat/rooms/[id]/members/[memberId]` | Chat: Members | Admin | OWNER, ADMIN, MODERATOR | Change role/status/approveFirstPost |
-| GET | `/api/admin/chat/rooms/[id]/messages` | Chat: Message moderation | Admin | OWNER, ADMIN, MODERATOR | Latest 100 messages by status |
-| DELETE | `/api/admin/chat/rooms/[id]/messages/[messageId]` | Chat: Message moderation | Admin | OWNER, ADMIN, MODERATOR | Hard-delete message |
-| PATCH | `/api/admin/chat/rooms/[id]/messages/[messageId]` | Chat: Message moderation | Admin | OWNER, ADMIN, MODERATOR | approve \| remove \| restore \| pin \| unpin |
-| GET | `/api/admin/comment-reports` | Moderation: Comment reports queue | Admin | OWNER, ADMIN, MODERATOR | Article / clip / gratitude comment reports by status + kind, with comment snapshot, link target and per-status counts |
-| PATCH | `/api/admin/comment-reports/[id]` | Moderation: Comment reports queue | Admin | OWNER, ADMIN, MODERATOR | resolve \| dismiss, optional removeComment (kind's own moderation path) |
-| DELETE | `/api/admin/daily-reflections` | Daily Reflections | Admin | OWNER, ADMIN, MODERATOR | Delete quote/question (JSON body) |
-| GET | `/api/admin/daily-reflections` | Daily Reflections | Admin | OWNER, ADMIN, MODERATOR | Latest 60 quotes and 60 questions |
-| POST | `/api/admin/daily-reflections` | Daily Reflections | Admin | OWNER, ADMIN, MODERATOR | Create quote/question for a date |
-| PUT | `/api/admin/daily-reflections` | Daily Reflections | Admin | OWNER, ADMIN, MODERATOR | Update quote/question |
-| GET | `/api/admin/donations` | Money: Donations ledger | Money-admin | OWNER, ADMIN | Donation rows + totals |
-| GET | `/api/admin/email-templates` | Settings: Email templates | Admin | OWNER, ADMIN, MODERATOR | List templates |
-| POST | `/api/admin/email-templates` | Settings: Email templates | Admin | OWNER, ADMIN, MODERATOR | Create template |
-| DELETE | `/api/admin/email-templates/[id]` | Settings: Email templates | Admin | OWNER, ADMIN, MODERATOR | Delete (protected slugs refused) |
-| GET | `/api/admin/email-templates/[id]` | Settings: Email templates | Admin | OWNER, ADMIN, MODERATOR | Full template |
-| PUT | `/api/admin/email-templates/[id]` | Settings: Email templates | Admin | OWNER, ADMIN, MODERATOR | Partial update |
-| POST | `/api/admin/email-templates/[id]/test` | Settings: Email templates | Admin | OWNER, ADMIN, MODERATOR | Send a real test email |
-| GET | `/api/admin/event-categories` | Events: Categories | Admin | OWNER, ADMIN, MODERATOR | List event categories with counts |
-| POST | `/api/admin/event-categories` | Events: Categories | Admin | OWNER, ADMIN, MODERATOR | Create event category |
-| DELETE | `/api/admin/event-categories/[id]` | Events: Categories | Admin | OWNER, ADMIN, MODERATOR | Delete unused event category |
-| PATCH | `/api/admin/event-categories/[id]` | Events: Categories | Admin | OWNER, ADMIN, MODERATOR | Update / retire event category |
-| GET | `/api/admin/events` | Events: Manage | Admin | OWNER, ADMIN, MODERATOR | Paginated events + pendingCount |
-| POST | `/api/admin/events` | Events: Manage | Admin | OWNER, ADMIN, MODERATOR | Create event (auto-APPROVED, creates chatroom) |
-| DELETE | `/api/admin/events/[id]` | Events: Manage | Admin | OWNER, ADMIN, MODERATOR | Delete event, RSVPs cascade, room kept |
-| GET | `/api/admin/events/[id]` | Events: Manage | Admin | OWNER, ADMIN, MODERATOR | Full event row |
-| PATCH | `/api/admin/events/[id]` | Events: Manage | Admin | OWNER, ADMIN, MODERATOR | Update event (clears categoryId - bug) |
-| POST | `/api/admin/events/[id]/review` | Events: Review/cancel | Admin | OWNER, ADMIN, MODERATOR | approve/reject/cancel with notifications |
-| DELETE | `/api/admin/ffmpeg` | Media: ffmpeg management | Owner | OWNER (inline role check) | Forget managed install |
-| GET | `/api/admin/ffmpeg` | Media: ffmpeg management | Admin | OWNER, ADMIN, MODERATOR | ffmpeg readiness report |
-| POST | `/api/admin/ffmpeg/install` | Media: ffmpeg management | Owner | OWNER (inline role check) | Download + install static ffmpeg |
-| GET | `/api/admin/geography/countries` | Geography: Countries | Admin | OWNER, ADMIN, MODERATOR | Paginated countries |
-| POST | `/api/admin/geography/countries` | Geography: Countries | Admin | OWNER, ADMIN, MODERATOR | Create country |
-| DELETE | `/api/admin/geography/countries/[id]` | Geography: Countries | Admin | OWNER, ADMIN, MODERATOR | Delete country (blocked if states) |
-| GET | `/api/admin/geography/countries/[id]` | Geography: Countries | Admin | OWNER, ADMIN, MODERATOR | One country |
-| PUT | `/api/admin/geography/countries/[id]` | Geography: Countries | Admin | OWNER, ADMIN, MODERATOR | Update country |
-| GET | `/api/admin/geography/options` | Geography: Stats & options | Admin | OWNER, ADMIN, MODERATOR | Slim picker lists by level |
-| GET | `/api/admin/geography/regions` | Geography: Regions | Admin | OWNER, ADMIN, MODERATOR | List regions |
-| POST | `/api/admin/geography/regions` | Geography: Regions | Admin | OWNER, ADMIN, MODERATOR | Create region |
-| DELETE | `/api/admin/geography/regions/[id]` | Geography: Regions | Admin | OWNER, ADMIN, MODERATOR | Delete region (blocked if sub-regions) |
-| PUT | `/api/admin/geography/regions/[id]` | Geography: Regions | Admin | OWNER, ADMIN, MODERATOR | Update region |
-| GET | `/api/admin/geography/states` | Geography: States | Admin | OWNER, ADMIN, MODERATOR | List states (defaults to US) |
-| POST | `/api/admin/geography/states` | Geography: States | Admin | OWNER, ADMIN, MODERATOR | Create US state |
-| DELETE | `/api/admin/geography/states/[id]` | Geography: States | Admin | OWNER, ADMIN, MODERATOR | Delete state |
-| PUT | `/api/admin/geography/states/[id]` | Geography: States | Admin | OWNER, ADMIN, MODERATOR | Update state |
-| GET | `/api/admin/geography/stats` | Geography: Stats & options | Admin | OWNER, ADMIN, MODERATOR | Total/active counts per level |
-| GET | `/api/admin/geography/sub-regions` | Geography: Sub-regions | Admin | OWNER, ADMIN, MODERATOR | List sub-regions |
-| POST | `/api/admin/geography/sub-regions` | Geography: Sub-regions | Admin | OWNER, ADMIN, MODERATOR | Create sub-region |
-| DELETE | `/api/admin/geography/sub-regions/[id]` | Geography: Sub-regions | Admin | OWNER, ADMIN, MODERATOR | Delete sub-region (blocked if countries) |
-| PUT | `/api/admin/geography/sub-regions/[id]` | Geography: Sub-regions | Admin | OWNER, ADMIN, MODERATOR | Update sub-region |
-| GET | `/api/admin/gratitude` | Gratitude: Moderation | Admin | OWNER, ADMIN, MODERATOR | Cursor-paginated gratitude queue + pendingCount |
-| GET | `/api/admin/gratitude-categories` | Gratitude: Categories | Admin | OWNER, ADMIN, MODERATOR | List gratitude categories |
-| POST | `/api/admin/gratitude-categories` | Gratitude: Categories | Admin | OWNER, ADMIN, MODERATOR | Create gratitude category |
-| DELETE | `/api/admin/gratitude-categories/[id]` | Gratitude: Categories | Admin | OWNER, ADMIN, MODERATOR | Delete category, returns orphaned count |
-| PATCH | `/api/admin/gratitude-categories/[id]` | Gratitude: Categories | Admin | OWNER, ADMIN, MODERATOR | Update gratitude category |
-| POST | `/api/admin/gratitude/[id]` | Gratitude: Moderation | Admin | OWNER, ADMIN, MODERATOR | approve/reject entry |
-| GET | `/api/admin/library` | Library: Themes | Admin | OWNER, ADMIN, MODERATOR | List themes |
-| POST | `/api/admin/library` | Library: Themes | Admin | OWNER, ADMIN, MODERATOR | Create theme |
-| DELETE | `/api/admin/library/[id]` | Library: Themes | Admin | OWNER, ADMIN (MODERATOR 403) | Delete theme, clips and videos |
-| GET | `/api/admin/library/[id]` | Library: Themes | Admin | OWNER, ADMIN, MODERATOR | Theme + its clips |
-| PATCH | `/api/admin/library/[id]` | Library: Themes | Admin | OWNER, ADMIN, MODERATOR | Update theme |
-| POST | `/api/admin/library/clips` | Library: Clips | Admin | OWNER, ADMIN, MODERATOR | Add EMBED or UPLOAD clip |
-| DELETE | `/api/admin/library/clips/[id]` | Library: Clips | Admin | OWNER, ADMIN, MODERATOR | Delete clip (+ uploaded video) |
-| PATCH | `/api/admin/library/clips/[id]` | Library: Clips | Admin | OWNER, ADMIN, MODERATOR | Update clip |
-| GET | `/api/admin/library/clips/[id]/comments` | Library: Clip comments | Admin | OWNER, ADMIN, MODERATOR | All comments on a clip incl. removed |
-| POST | `/api/admin/library/comments/[id]` | Library: Clip comments | Admin | OWNER, ADMIN, MODERATOR | remove/restore a clip comment |
-| POST | `/api/admin/library/reorder` | Library: Reorder | Admin | OWNER, ADMIN, MODERATOR | Persist theme or clip order |
-| GET | `/api/admin/live` | Live: Broadcast moderation | Admin | OWNER, ADMIN, MODERATOR | All streams, live first (max 50) |
-| GET | `/api/admin/live-categories` | Live: Categories | Admin | OWNER, ADMIN, MODERATOR | List live categories |
-| POST | `/api/admin/live-categories` | Live: Categories | Admin | OWNER, ADMIN, MODERATOR | Create live category |
-| DELETE | `/api/admin/live-categories/[id]` | Live: Categories | Admin | OWNER, ADMIN, MODERATOR | Delete unused live category |
-| PATCH | `/api/admin/live-categories/[id]` | Live: Categories | Admin | OWNER, ADMIN, MODERATOR | Update live category |
-| POST | `/api/admin/live/[id]/end` | Live: Broadcast moderation | Admin | OWNER, ADMIN, MODERATOR | Force-end a stream |
-| POST | `/api/admin/live/owner/[userId]` | Live: Broadcast moderation | Admin | OWNER, ADMIN, MODERATOR | Allow/block a member from streaming |
-| GET | `/api/admin/notifications` | Notifications: Admin bell | Admin | OWNER, ADMIN, MODERATOR | Unread count + latest 20 |
-| POST | `/api/admin/notifications/read` | Notifications: Admin bell | Admin | OWNER, ADMIN, MODERATOR | Mark ids or all read |
-| GET | `/api/admin/notifications/stream` | Notifications: Admin bell | Admin | OWNER, ADMIN, MODERATOR | SSE stream of bell payload (5s poll) |
-| GET | `/api/admin/payments/settings` | Money: Payment & payout settings | Money-admin | OWNER, ADMIN | Stripe + payout settings (secrets masked) |
-| PUT | `/api/admin/payments/settings` | Money: Payment & payout settings | Owner | OWNER (requireMoneyAdmin owner) | Save Stripe + payout settings |
-| POST | `/api/admin/payments/test` | Money: Payment & payout settings | Owner | OWNER (requireMoneyAdmin owner) | Test a Stripe secret key |
-| GET | `/api/admin/payouts` | Money: Payout queue | Money-admin | OWNER, ADMIN | Payout queue + totals |
-| GET | `/api/admin/payouts/[id]` | Money: Payout queue | Money-admin | OWNER, ADMIN | Payout + decrypted details + balance (audited) |
-| PUT | `/api/admin/payouts/[id]` | Money: Payout queue | Money-admin | OWNER, ADMIN | approve \| paid \| reject \| reverse |
-| GET | `/api/admin/petitions` | Petitions: Queue | Admin | OWNER, ADMIN, MODERATOR | Petition queue (max 200) |
-| DELETE | `/api/admin/petitions/[id]` | Petitions: Queue | Admin | OWNER, ADMIN, MODERATOR | Delete petition, signatures, media, video |
-| GET | `/api/admin/petitions/[id]` | Petitions: Queue | Admin | OWNER, ADMIN, MODERATOR | Full petition row |
-| POST | `/api/admin/petitions/[id]/review` | Petitions: Review/close | Admin | OWNER, ADMIN, MODERATOR | approve/reject/close |
-| GET | `/api/admin/places` | Places: Manage | Admin | OWNER, ADMIN, MODERATOR | Paginated places + pending count |
-| POST | `/api/admin/places` | Places: Manage | Admin | OWNER, ADMIN, MODERATOR | Create place (geocoded, default APPROVED) |
-| DELETE | `/api/admin/places/[id]` | Places: Manage | Admin | OWNER, ADMIN (MODERATOR 403) | Delete place and media |
-| GET | `/api/admin/places/[id]` | Places: Manage | Admin | OWNER, ADMIN, MODERATOR | Full place row |
-| PATCH | `/api/admin/places/[id]` | Places: Manage | Admin | OWNER, ADMIN, MODERATOR | Update; re-geocodes on address change |
-| POST | `/api/admin/places/[id]/geocode` | Places: Re-geocode | Admin | OWNER, ADMIN, MODERATOR | Re-run Nominatim lookup for one place |
-| POST | `/api/admin/places/[id]/review` | Places: Review | Admin | OWNER, ADMIN, MODERATOR | approve/reject submitted place |
-| GET | `/api/admin/places/reports` | Places: Reports | Admin | OWNER, ADMIN, MODERATOR | Place report queue (50 newest) + open count |
-| POST | `/api/admin/places/reports/[id]` | Places: Reports | Admin | OWNER, ADMIN, MODERATOR | resolve/dismiss a report |
-| GET | `/api/admin/posts` | Moderation: Posts list & stats | Admin | OWNER, ADMIN, MODERATOR | Paginated wall posts with filters |
-| DELETE | `/api/admin/posts/[id]` | Moderation: Post detail & permanent delete | Owner | OWNER (inline role check) | Permanent delete incl. media |
-| GET | `/api/admin/posts/[id]` | Moderation: Post detail & permanent delete | Admin | OWNER, ADMIN, MODERATOR | Post + all comments |
-| POST | `/api/admin/posts/[id]/action` | Moderation: Post actions | Admin | OWNER, ADMIN, MODERATOR | remove \| restore \| feature \| unfeature |
-| POST | `/api/admin/posts/comments/[id]/action` | Moderation: Comment actions | Admin | OWNER, ADMIN, MODERATOR | remove \| restore a comment |
-| GET | `/api/admin/posts/reports` | Moderation: Reports queue | Admin | OWNER, ADMIN, MODERATOR | Paginated post/comment reports |
-| POST | `/api/admin/posts/reports/[id]` | Moderation: Reports queue | Admin | OWNER, ADMIN, MODERATOR | Resolve report: remove \| keep \| dismiss |
-| GET | `/api/admin/posts/reports/count` | Moderation: Reports queue | Admin | OWNER, ADMIN, MODERATOR | Open report count (badge) |
-| GET | `/api/admin/posts/stats` | Moderation: Posts list & stats | Admin | OWNER, ADMIN, MODERATOR | Overview counters |
-| DELETE | `/api/admin/settings/cache` | Settings: Cache | Admin | OWNER, ADMIN, MODERATOR | Purge settings cache |
-| GET | `/api/admin/settings/cache` | Settings: Cache | Admin | OWNER, ADMIN, MODERATOR | Cache config + stats |
-| PUT | `/api/admin/settings/cache` | Settings: Cache | Admin | OWNER, ADMIN, MODERATOR | Update cache.enabled / TTL |
-| GET | `/api/admin/settings/email` | Settings: Email delivery | Admin | OWNER, ADMIN, MODERATOR | Read email.* (API key masked) |
-| PUT | `/api/admin/settings/email` | Settings: Email delivery | Admin | OWNER, ADMIN, MODERATOR | Update email.* settings |
-| GET | `/api/admin/settings/general` | Settings: General | Admin | OWNER, ADMIN, MODERATOR | Read general.* settings |
-| PUT | `/api/admin/settings/general` | Settings: General | Admin | OWNER, ADMIN, MODERATOR | Update general.* settings |
-| GET | `/api/admin/settings/storage` | Settings: Storage | Admin | OWNER, ADMIN, MODERATOR | Read storage.* + bodyLimitMB |
-| PUT | `/api/admin/settings/storage` | Settings: Storage | Admin | OWNER, ADMIN, MODERATOR | Update storage.* with range checks |
-| GET | `/api/admin/settings/stream` | Settings: Streaming server | Admin | OWNER, ADMIN, MODERATOR | Read stream.* (password masked) |
-| POST | `/api/admin/settings/stream` | Settings: Streaming server | Admin | OWNER, ADMIN, MODERATOR | Run MediaMTX health check |
-| PUT | `/api/admin/settings/stream` | Settings: Streaming server | Admin | OWNER, ADMIN (inline: MODERATOR gets 403) | Update stream.* settings |
-| GET | `/api/admin/town-hero-categories` | Town Heroes: Categories | Admin | OWNER, ADMIN, MODERATOR | List hero categories |
-| POST | `/api/admin/town-hero-categories` | Town Heroes: Categories | Admin | OWNER, ADMIN, MODERATOR | Create hero category |
-| DELETE | `/api/admin/town-hero-categories/[id]` | Town Heroes: Categories | Admin | OWNER, ADMIN, MODERATOR | Delete unused hero category |
-| PATCH | `/api/admin/town-hero-categories/[id]` | Town Heroes: Categories | Admin | OWNER, ADMIN, MODERATOR | Update hero category |
-| GET | `/api/admin/town-heroes` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | Nomination queue (max 50) + pendingCount |
-| GET | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | One nomination (queue-row shape) |
-| DELETE | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | Delete nomination |
-| PATCH | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | Edit nomination |
-| POST | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | OWNER, ADMIN, MODERATOR | approve/reject nomination |
-| GET | `/api/admin/translations/content` | Translations: Content translation health | Admin | OWNER, ADMIN, MODERATOR | Member-content translation diagnostics |
-| POST | `/api/admin/translations/extract` | Translations: Extract strings | Admin | OWNER, ADMIN, MODERATOR (prune=true: OWNER, ADMIN only) | Scan source code into catalogue (dry run by default) |
-| GET | `/api/admin/translations/locales` | Translations: Languages & Google key | Admin | OWNER, ADMIN, MODERATOR | Locales with progress + key status |
-| POST | `/api/admin/translations/locales` | Translations: Languages & Google key | Admin | OWNER, ADMIN, MODERATOR | sync \| key \| picker \| enable/order a locale |
-| GET | `/api/admin/translations/strings` | Translations: String catalogue | Admin | OWNER, ADMIN, MODERATOR | Strings for one locale, filtered |
-| POST | `/api/admin/translations/strings` | Translations: String catalogue | Admin | OWNER, ADMIN, MODERATOR | Save translation or mark reviewed |
-| POST | `/api/admin/translations/translate` | Translations: Machine translate | Admin | OWNER, ADMIN, MODERATOR | Google-fill missing/stale strings |
-| POST | `/api/admin/upload` | Media: Admin image upload | Admin | OWNER, ADMIN, MODERATOR | Multipart image upload |
-| GET | `/api/admin/upload/video` | Media: Admin video upload | Admin | OWNER, ADMIN, MODERATOR | Current video limits |
-| POST | `/api/admin/upload/video` | Media: Admin video upload | Admin | OWNER, ADMIN, MODERATOR | Raw-body streamed video upload |
-| DELETE | `/api/admin/upload/video/[id]` | Media: Admin video upload | Admin | OWNER, ADMIN, MODERATOR | Discard any video asset |
-| GET | `/api/admin/upload/video/[id]` | Media: Admin video upload | Admin | OWNER, ADMIN, MODERATOR | Conversion status (any asset) |
-| GET | `/api/admin/users` | Users: List users | Admin | OWNER, ADMIN, MODERATOR | Paginated member list with search/status/sort |
-| POST | `/api/admin/users` | Users: Create user | Admin | OWNER, ADMIN, MODERATOR | Admin-create a member account |
-| DELETE | `/api/admin/users/[id]` | Users: View / edit / delete user | Admin | OWNER, ADMIN, MODERATOR | Permanent hard delete of a member |
-| GET | `/api/admin/users/[id]` | Users: View / edit / delete user | Admin | OWNER, ADMIN, MODERATOR | Single member |
-| PUT | `/api/admin/users/[id]` | Users: View / edit / delete user | Admin | OWNER, ADMIN, MODERATOR | Edit displayName/email/avatarUrl/anonymousByDefault |
-| GET | `/api/admin/users/[id]/activity` | Users: Activity & audit feed | Admin | OWNER, ADMIN, MODERATOR | Member activity (kind=user) or admin actions on member (kind=admin) |
-| POST | `/api/admin/users/[id]/reset-password` | Users: Send password-reset email | Admin | OWNER, ADMIN, MODERATOR | Emails password_reset template with placeholder link |
-| POST | `/api/admin/users/[id]/send-email` | Users: Send template email | Admin | OWNER, ADMIN, MODERATOR | Send any email template to the member |
-| POST | `/api/admin/users/[id]/status` | Users: Activate / deactivate / ban / unban | Admin | OWNER, ADMIN, MODERATOR | Moderation state transitions |
+| GET | `/api/admin/banned-words` | Moderation: Banned words | Admin | `community.posts` | List banned words |
+| POST | `/api/admin/banned-words` | Moderation: Banned words | Admin | `community.posts` | Add words (comma/newline separated) |
+| DELETE | `/api/admin/banned-words/[id]` | Moderation: Banned words | Admin | `community.posts` | Remove a banned word |
+| GET | `/api/admin/campaigns` | Campaigns: List | Admin | `content.campaigns` | All campaigns, optional status filter, unpaginated |
+| POST | `/api/admin/campaigns` | Campaigns: Create/edit/delete | Admin | `content.campaigns` | Create campaign (category required) |
+| DELETE | `/api/admin/campaigns/[id]` | Campaigns: Create/edit/delete | Admin | `content.campaigns` + `content.delete` | Delete campaign and media |
+| GET | `/api/admin/campaigns/[id]` | Campaigns: Create/edit/delete | Admin | `content.campaigns` | Campaign + attached articles/events + room |
+| PATCH | `/api/admin/campaigns/[id]` | Campaigns: Create/edit/delete | Admin | `content.campaigns` | Update; merged row re-validated |
+| POST | `/api/admin/campaigns/[id]/attachments` | Campaigns: Attachments | Admin | `content.campaigns` | attach/detach/reorder articles or events |
+| POST | `/api/admin/campaigns/[id]/review` | Campaigns: Review | Admin | `content.campaigns` | Approve (publish) or reject a member submission |
+| GET | `/api/admin/campaigns/attachables` | Campaigns: Attachments | Admin | `content.campaigns` | Search articles/events/rooms to attach (12 each) |
+| GET | `/api/admin/chat/categories` | Chat: Categories | Admin | `community.chat` | List chat categories |
+| POST | `/api/admin/chat/categories` | Chat: Categories | Admin | `community.chat` | Create category |
+| DELETE | `/api/admin/chat/categories/[id]` | Chat: Categories | Admin | `community.chat` | Delete category (rooms become uncategorised) |
+| PATCH | `/api/admin/chat/categories/[id]` | Chat: Categories | Admin | `community.chat` | Rename / reorder category |
+| GET | `/api/admin/chat/rooms` | Chat: Rooms | Admin | `community.chat` | List rooms with filters |
+| POST | `/api/admin/chat/rooms` | Chat: Rooms | Admin | `community.chat` | Create room |
+| DELETE | `/api/admin/chat/rooms/[id]` | Chat: Rooms | Admin | `community.chat` | Delete room |
+| GET | `/api/admin/chat/rooms/[id]` | Chat: Rooms | Admin | `community.chat` | Room detail with pending counts |
+| PATCH | `/api/admin/chat/rooms/[id]` | Chat: Rooms | Admin | `community.chat` | Update room |
+| GET | `/api/admin/chat/rooms/[id]/members` | Chat: Members | Admin | `community.chat` | Room members by status |
+| DELETE | `/api/admin/chat/rooms/[id]/members/[memberId]` | Chat: Members | Admin | `community.chat` | Remove membership |
+| PATCH | `/api/admin/chat/rooms/[id]/members/[memberId]` | Chat: Members | Admin | `community.chat` | Change role/status/approveFirstPost |
+| GET | `/api/admin/chat/rooms/[id]/messages` | Chat: Message moderation | Admin | `community.chat` | Latest 100 messages by status |
+| DELETE | `/api/admin/chat/rooms/[id]/messages/[messageId]` | Chat: Message moderation | Admin | `community.chat` | Hard-delete message |
+| PATCH | `/api/admin/chat/rooms/[id]/messages/[messageId]` | Chat: Message moderation | Admin | `community.chat` | approve \| remove \| restore \| pin \| unpin |
+| GET | `/api/admin/comment-reports` | Moderation: Comment reports queue | Admin | `community.posts` | Article / clip / gratitude comment reports by status + kind, with comment snapshot, link target and per-status counts |
+| PATCH | `/api/admin/comment-reports/[id]` | Moderation: Comment reports queue | Admin | `community.posts` | resolve \| dismiss, optional removeComment (kind's own moderation path) |
+| DELETE | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Delete quote/question (JSON body) |
+| GET | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Latest 60 quotes and 60 questions |
+| POST | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Create quote/question for a date |
+| PUT | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Update quote/question |
+| GET | `/api/admin/donations` | Money: Donations ledger | Admin | `finance.donations` | Donation rows + totals |
+| GET | `/api/admin/email-templates` | Settings: Email templates | Admin | `system.settings` or `members.manage` | List templates |
+| POST | `/api/admin/email-templates` | Settings: Email templates | Admin | `system.settings` | Create template |
+| DELETE | `/api/admin/email-templates/[id]` | Settings: Email templates | Admin | `system.settings` | Delete (protected slugs refused) |
+| GET | `/api/admin/email-templates/[id]` | Settings: Email templates | Admin | `system.settings` or `members.manage` | Full template |
+| PUT | `/api/admin/email-templates/[id]` | Settings: Email templates | Admin | `system.settings` | Partial update |
+| POST | `/api/admin/email-templates/[id]/test` | Settings: Email templates | Admin | `system.settings` | Send a real test email |
+| GET | `/api/admin/event-categories` | Events: Categories | Admin | `content.events` | List event categories with counts |
+| POST | `/api/admin/event-categories` | Events: Categories | Admin | `content.events` | Create event category |
+| DELETE | `/api/admin/event-categories/[id]` | Events: Categories | Admin | `content.events` | Delete unused event category |
+| PATCH | `/api/admin/event-categories/[id]` | Events: Categories | Admin | `content.events` | Update / retire event category |
+| GET | `/api/admin/events` | Events: Manage | Admin | `content.events` | Paginated events + pendingCount |
+| POST | `/api/admin/events` | Events: Manage | Admin | `content.events` | Create event (auto-APPROVED, creates chatroom) |
+| DELETE | `/api/admin/events/[id]` | Events: Manage | Admin | `content.events` | Delete event, RSVPs cascade, room kept |
+| GET | `/api/admin/events/[id]` | Events: Manage | Admin | `content.events` | Full event row |
+| PATCH | `/api/admin/events/[id]` | Events: Manage | Admin | `content.events` | Update event (clears categoryId - bug) |
+| POST | `/api/admin/events/[id]/review` | Events: Review/cancel | Admin | `content.events` | approve/reject/cancel with notifications |
+| DELETE | `/api/admin/ffmpeg` | Media: ffmpeg management | Admin | `system.ffmpeg` | Forget managed install |
+| GET | `/api/admin/ffmpeg` | Media: ffmpeg management | Admin | `system.settings` or `system.ffmpeg` | ffmpeg readiness report |
+| POST | `/api/admin/ffmpeg/install` | Media: ffmpeg management | Admin | `system.ffmpeg` | Download + install static ffmpeg |
+| GET | `/api/admin/geography/countries` | Geography: Countries | Admin | `system.geography` | Paginated countries |
+| POST | `/api/admin/geography/countries` | Geography: Countries | Admin | `system.geography` | Create country |
+| DELETE | `/api/admin/geography/countries/[id]` | Geography: Countries | Admin | `system.geography` | Delete country (blocked if states) |
+| GET | `/api/admin/geography/countries/[id]` | Geography: Countries | Admin | `system.geography` | One country |
+| PUT | `/api/admin/geography/countries/[id]` | Geography: Countries | Admin | `system.geography` | Update country |
+| GET | `/api/admin/geography/options` | Geography: Stats & options | Admin | Any admin | Slim picker lists by level |
+| GET | `/api/admin/geography/regions` | Geography: Regions | Admin | `system.geography` | List regions |
+| POST | `/api/admin/geography/regions` | Geography: Regions | Admin | `system.geography` | Create region |
+| DELETE | `/api/admin/geography/regions/[id]` | Geography: Regions | Admin | `system.geography` | Delete region (blocked if sub-regions) |
+| PUT | `/api/admin/geography/regions/[id]` | Geography: Regions | Admin | `system.geography` | Update region |
+| GET | `/api/admin/geography/states` | Geography: States | Admin | `system.geography` | List states (defaults to US) |
+| POST | `/api/admin/geography/states` | Geography: States | Admin | `system.geography` | Create US state |
+| DELETE | `/api/admin/geography/states/[id]` | Geography: States | Admin | `system.geography` | Delete state |
+| PUT | `/api/admin/geography/states/[id]` | Geography: States | Admin | `system.geography` | Update state |
+| GET | `/api/admin/geography/stats` | Geography: Stats & options | Admin | `system.geography` | Total/active counts per level |
+| GET | `/api/admin/geography/sub-regions` | Geography: Sub-regions | Admin | `system.geography` | List sub-regions |
+| POST | `/api/admin/geography/sub-regions` | Geography: Sub-regions | Admin | `system.geography` | Create sub-region |
+| DELETE | `/api/admin/geography/sub-regions/[id]` | Geography: Sub-regions | Admin | `system.geography` | Delete sub-region (blocked if countries) |
+| PUT | `/api/admin/geography/sub-regions/[id]` | Geography: Sub-regions | Admin | `system.geography` | Update sub-region |
+| GET | `/api/admin/gratitude` | Gratitude: Moderation | Admin | `community.gratitude` | Cursor-paginated gratitude queue + pendingCount |
+| GET | `/api/admin/gratitude-categories` | Gratitude: Categories | Admin | `community.gratitude` | List gratitude categories |
+| POST | `/api/admin/gratitude-categories` | Gratitude: Categories | Admin | `community.gratitude` | Create gratitude category |
+| DELETE | `/api/admin/gratitude-categories/[id]` | Gratitude: Categories | Admin | `community.gratitude` | Delete category, returns orphaned count |
+| PATCH | `/api/admin/gratitude-categories/[id]` | Gratitude: Categories | Admin | `community.gratitude` | Update gratitude category |
+| POST | `/api/admin/gratitude/[id]` | Gratitude: Moderation | Admin | `community.gratitude` | approve/reject entry |
+| GET | `/api/admin/library` | Library: Themes | Admin | `content.library` | List themes |
+| POST | `/api/admin/library` | Library: Themes | Admin | `content.library` | Create theme |
+| DELETE | `/api/admin/library/[id]` | Library: Themes | Admin | `content.library` + `content.delete` | Delete theme, clips and videos |
+| GET | `/api/admin/library/[id]` | Library: Themes | Admin | `content.library` | Theme + its clips |
+| PATCH | `/api/admin/library/[id]` | Library: Themes | Admin | `content.library` | Update theme |
+| POST | `/api/admin/library/clips` | Library: Clips | Admin | `content.library` | Add EMBED or UPLOAD clip |
+| DELETE | `/api/admin/library/clips/[id]` | Library: Clips | Admin | `content.library` | Delete clip (+ uploaded video) |
+| PATCH | `/api/admin/library/clips/[id]` | Library: Clips | Admin | `content.library` | Update clip |
+| GET | `/api/admin/library/clips/[id]/comments` | Library: Clip comments | Admin | `content.library` | All comments on a clip incl. removed |
+| POST | `/api/admin/library/comments/[id]` | Library: Clip comments | Admin | `content.library` | remove/restore a clip comment |
+| POST | `/api/admin/library/reorder` | Library: Reorder | Admin | `content.library` | Persist theme or clip order |
+| GET | `/api/admin/live` | Live: Broadcast moderation | Admin | `live.moderate` | All streams, live first (max 50) |
+| GET | `/api/admin/live-categories` | Live: Categories | Admin | `live.moderate` | List live categories |
+| POST | `/api/admin/live-categories` | Live: Categories | Admin | `live.moderate` | Create live category |
+| DELETE | `/api/admin/live-categories/[id]` | Live: Categories | Admin | `live.moderate` | Delete unused live category |
+| PATCH | `/api/admin/live-categories/[id]` | Live: Categories | Admin | `live.moderate` | Update live category |
+| POST | `/api/admin/live/[id]/end` | Live: Broadcast moderation | Admin | `live.moderate` | Force-end a stream |
+| POST | `/api/admin/live/owner/[userId]` | Live: Broadcast moderation | Admin | `live.moderate` | Allow/block a member from streaming |
+| GET | `/api/admin/notifications` | Notifications: Admin bell | Admin | Any admin | Unread count + latest 20 |
+| POST | `/api/admin/notifications/read` | Notifications: Admin bell | Admin | Any admin | Mark ids or all read |
+| GET | `/api/admin/notifications/stream` | Notifications: Admin bell | Admin | Any admin | SSE stream of bell payload (5s poll) |
+| GET | `/api/admin/payments/settings` | Money: Payment & payout settings | Admin | `finance.donations` or `finance.payouts` or `finance.credentials` | Stripe + payout settings (secrets masked) |
+| PUT | `/api/admin/payments/settings` | Money: Payment & payout settings | Admin | `finance.credentials` | Save Stripe + payout settings |
+| POST | `/api/admin/payments/test` | Money: Payment & payout settings | Admin | `finance.credentials` | Test a Stripe secret key |
+| GET | `/api/admin/payouts` | Money: Payout queue | Admin | `finance.payouts` | Payout queue + totals |
+| GET | `/api/admin/payouts/[id]` | Money: Payout queue | Admin | `finance.payouts` | Payout + decrypted details + balance (audited) |
+| PUT | `/api/admin/payouts/[id]` | Money: Payout queue | Admin | `finance.payouts` | approve \| paid \| reject \| reverse |
+| GET | `/api/admin/petitions` | Petitions: Queue | Admin | `content.petitions` | Petition queue (max 200) |
+| DELETE | `/api/admin/petitions/[id]` | Petitions: Queue | Admin | `content.petitions` | Delete petition, signatures, media, video |
+| GET | `/api/admin/petitions/[id]` | Petitions: Queue | Admin | `content.petitions` | Full petition row |
+| POST | `/api/admin/petitions/[id]/review` | Petitions: Review/close | Admin | `content.petitions` | approve/reject/close |
+| GET | `/api/admin/places` | Places: Manage | Admin | `content.places` | Paginated places + pending count |
+| POST | `/api/admin/places` | Places: Manage | Admin | `content.places` | Create place (geocoded, default APPROVED) |
+| DELETE | `/api/admin/places/[id]` | Places: Manage | Admin | `content.places` + `content.delete` | Delete place and media |
+| GET | `/api/admin/places/[id]` | Places: Manage | Admin | `content.places` | Full place row |
+| PATCH | `/api/admin/places/[id]` | Places: Manage | Admin | `content.places` | Update; re-geocodes on address change |
+| POST | `/api/admin/places/[id]/geocode` | Places: Re-geocode | Admin | `content.places` | Re-run Nominatim lookup for one place |
+| POST | `/api/admin/places/[id]/review` | Places: Review | Admin | `content.places` | approve/reject submitted place |
+| GET | `/api/admin/places/reports` | Places: Reports | Admin | `content.places` | Place report queue (50 newest) + open count |
+| POST | `/api/admin/places/reports/[id]` | Places: Reports | Admin | `content.places` | resolve/dismiss a report |
+| GET | `/api/admin/posts` | Moderation: Posts list & stats | Admin | `community.posts` | Paginated wall posts with filters |
+| DELETE | `/api/admin/posts/[id]` | Moderation: Post detail & permanent delete | Admin | `community.purge` | Permanent delete incl. media |
+| GET | `/api/admin/posts/[id]` | Moderation: Post detail & permanent delete | Admin | `community.posts` | Post + all comments |
+| POST | `/api/admin/posts/[id]/action` | Moderation: Post actions | Admin | `community.posts` | remove \| restore \| feature \| unfeature |
+| POST | `/api/admin/posts/comments/[id]/action` | Moderation: Comment actions | Admin | `community.posts` | remove \| restore a comment |
+| GET | `/api/admin/posts/reports` | Moderation: Reports queue | Admin | `community.posts` | Paginated post/comment reports |
+| POST | `/api/admin/posts/reports/[id]` | Moderation: Reports queue | Admin | `community.posts` | Resolve report: remove \| keep \| dismiss |
+| GET | `/api/admin/posts/reports/count` | Moderation: Reports queue | Admin | `community.posts` | Open report count (badge) |
+| GET | `/api/admin/posts/stats` | Moderation: Posts list & stats | Admin | `community.posts` | Overview counters |
+| DELETE | `/api/admin/settings/cache` | Settings: Cache | Admin | `system.settings` | Purge settings cache |
+| GET | `/api/admin/settings/cache` | Settings: Cache | Admin | `system.settings` | Cache config + stats |
+| PUT | `/api/admin/settings/cache` | Settings: Cache | Admin | `system.settings` | Update cache.enabled / TTL |
+| GET | `/api/admin/settings/email` | Settings: Email delivery | Admin | `system.settings` | Read email.* (API key masked) |
+| PUT | `/api/admin/settings/email` | Settings: Email delivery | Admin | `system.settings` | Update email.* settings |
+| GET | `/api/admin/settings/general` | Settings: General | Admin | `system.settings` | Read general.* settings |
+| PUT | `/api/admin/settings/general` | Settings: General | Admin | `system.settings` | Update general.* settings |
+| GET | `/api/admin/settings/storage` | Settings: Storage | Admin | `system.settings` | Read storage.* + bodyLimitMB |
+| PUT | `/api/admin/settings/storage` | Settings: Storage | Admin | `system.settings` | Update storage.* with range checks |
+| GET | `/api/admin/settings/stream` | Settings: Streaming server | Admin | `live.moderate` or `live.settings` | Read stream.* (password masked) |
+| POST | `/api/admin/settings/stream` | Settings: Streaming server | Admin | `live.settings` | Run MediaMTX health check |
+| PUT | `/api/admin/settings/stream` | Settings: Streaming server | Admin | `live.settings` | Update stream.* settings |
+| GET | `/api/admin/town-hero-categories` | Town Heroes: Categories | Admin | `content.townHeroes` | List hero categories |
+| POST | `/api/admin/town-hero-categories` | Town Heroes: Categories | Admin | `content.townHeroes` | Create hero category |
+| DELETE | `/api/admin/town-hero-categories/[id]` | Town Heroes: Categories | Admin | `content.townHeroes` | Delete unused hero category |
+| PATCH | `/api/admin/town-hero-categories/[id]` | Town Heroes: Categories | Admin | `content.townHeroes` | Update hero category |
+| GET | `/api/admin/town-heroes` | Town Heroes: Review | Admin | `content.townHeroes` | Nomination queue (max 50) + pendingCount |
+| GET | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | `content.townHeroes` | One nomination (queue-row shape) |
+| DELETE | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | `content.townHeroes` | Delete nomination |
+| PATCH | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | `content.townHeroes` | Edit nomination |
+| POST | `/api/admin/town-heroes/[id]` | Town Heroes: Review | Admin | `content.townHeroes` | approve/reject nomination |
+| GET | `/api/admin/translations/content` | Translations: Content translation health | Admin | `system.translations` | Member-content translation diagnostics |
+| POST | `/api/admin/translations/extract` | Translations: Extract strings | Admin | `system.translations` (`prune` also `system.settings`) | Scan source code into catalogue (dry run by default) |
+| GET | `/api/admin/translations/locales` | Translations: Languages & Google key | Admin | `system.translations` | Locales with progress + key status |
+| POST | `/api/admin/translations/locales` | Translations: Languages & Google key | Admin | `system.translations` | sync \| key \| picker \| enable/order a locale |
+| GET | `/api/admin/translations/strings` | Translations: String catalogue | Admin | `system.translations` | Strings for one locale, filtered |
+| POST | `/api/admin/translations/strings` | Translations: String catalogue | Admin | `system.translations` | Save translation or mark reviewed |
+| POST | `/api/admin/translations/translate` | Translations: Machine translate | Admin | `system.translations` | Google-fill missing/stale strings |
+| POST | `/api/admin/upload` | Media: Admin image upload | Admin | Any admin | Multipart image upload |
+| GET | `/api/admin/upload/video` | Media: Admin video upload | Admin | Any admin | Current video limits |
+| POST | `/api/admin/upload/video` | Media: Admin video upload | Admin | Any admin | Raw-body streamed video upload |
+| DELETE | `/api/admin/upload/video/[id]` | Media: Admin video upload | Admin | Any admin | Discard any video asset |
+| GET | `/api/admin/upload/video/[id]` | Media: Admin video upload | Admin | Any admin | Conversion status (any asset) |
+| GET | `/api/admin/users` | Users: List users | Admin | `members.view` | Paginated member list with search/status/sort |
+| POST | `/api/admin/users` | Users: Create user | Admin | `members.manage` | Admin-create a member account |
+| DELETE | `/api/admin/users/[id]` | Users: View / edit / delete user | Admin | `members.accounts` | Permanent hard delete of a member |
+| GET | `/api/admin/users/[id]` | Users: View / edit / delete user | Admin | `members.view` | Single member |
+| PUT | `/api/admin/users/[id]` | Users: View / edit / delete user | Admin | `members.manage` (email change also `members.accounts`) | Edit displayName/email/avatarUrl/anonymousByDefault |
+| GET | `/api/admin/users/[id]/activity` | Users: Activity & audit feed | Admin | `members.view` | Member activity (kind=user) or admin actions on member (kind=admin) |
+| POST | `/api/admin/users/[id]/reset-password` | Users: Send password-reset email | Admin | `members.manage` | Emails password_reset template with placeholder link |
+| POST | `/api/admin/users/[id]/send-email` | Users: Send template email | Admin | `members.manage` | Send any email template to the member |
+| POST | `/api/admin/users/[id]/status` | Users: Activate / deactivate / ban / unban | Admin | `members.manage` | Moderation state transitions |
 | GET | `/api/mediamtx/auth` | Live: MediaMTX auth hook | MediaMTX | none — always 401 | Always 401 empty body (anti-probing) |
 | POST | `/api/mediamtx/auth` | Live: MediaMTX auth hook | MediaMTX | MediaMTX server (IP allowlist) — not for apps | Allow/deny publish (grant token) and read (stream LIVE); empty 200/401 |
 | GET | `/api/public/campaign-categories` | Campaigns: Categories | Public | anyone | Active campaign categories with liveCount (optional countryId) |

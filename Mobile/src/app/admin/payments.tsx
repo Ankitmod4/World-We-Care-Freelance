@@ -73,7 +73,7 @@ export default function PaymentSettings() {
   if (!canView) {
     return (
       <Page area="progress" title={t("mobile.admin.payments.title", "Payments")} back>
-        <EmptyState emoji="🔒" title={t("mobile.admin.payments.ownersOnlyTitle", "Owners and admins only")} message={t("mobile.admin.payments.ownersOnlyMessage", "Moderators can't work with payments or payouts.")} color={a.color} />
+        <EmptyState emoji="🔒" title={t("mobile.admin.payments.noAccessTitle", "Not part of your role")} message={t("mobile.admin.payments.noAccessMessage", "Ask a Super Admin for a role with money access.")} color={a.color} />
       </Page>
     );
   }
@@ -134,7 +134,7 @@ export default function PaymentSettings() {
     >
       {!canEdit ? (
         <Card color={statusColors.neutral} tinted>
-          <AppText variant="label">{t("mobile.admin.payments.readOnly", "Read-only: only an owner can change or test the payment settings.")}</AppText>
+          <AppText variant="label">{t("mobile.admin.payments.readOnlyRoles", "Read-only: your role can't change or test the payment settings.")}</AppText>
         </Card>
       ) : null}
 
@@ -218,7 +218,7 @@ export default function PaymentSettings() {
       </FormSection>
 
       <View style={{ flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }}>
-        <StatusPill label={t("mobile.admin.payments.ownersOnlyPill", "Saving and testing: owners only")} color={statusColors.neutral} />
+        <StatusPill label={t("mobile.admin.payments.readOnlyPill", "Read-only for your role")} color={statusColors.neutral} />
       </View>
     </Page>
   );
