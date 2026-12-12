@@ -46,6 +46,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -61,7 +63,8 @@
     "sync-types": "node scripts/sync-api-types.js",
     "icons:build": "node scripts/build-icons.js",
     "i18n:extract": "node scripts/extract-i18n.js",
-    "i18n:push-mobile": "node scripts/extract-i18n.js && node scripts/push-i18n.js"
+    "i18n:push-mobile": "node scripts/extract-i18n.js && node scripts/push-i18n.js",
+    "lint": "expo lint"
   },
   "private": true
 }
