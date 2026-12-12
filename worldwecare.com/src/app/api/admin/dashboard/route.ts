@@ -11,6 +11,7 @@ import { ReportStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 import { openCommentReportCount } from "@/lib/comment-reports";
+import { pendingVerificationCount } from "@/lib/verifications";
 
 export const dynamic = "force-dynamic";
 
@@ -123,6 +124,8 @@ export async function GET(request: NextRequest) {
         heroes: pendingHeroes,
         campaigns: pendingCampaigns,
         petitions: pendingPetitions,
+        // Only the kinds this admin's roles review.
+        verifications: await pendingVerificationCount(auth),
       },
       recent: {
         signups: recentSignups.map((u) => ({

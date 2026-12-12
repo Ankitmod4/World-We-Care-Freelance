@@ -8,6 +8,7 @@ export { toLocalInput, fromLocalInput, readableDateTime, isoDateOnly } from "./u
 export { useEditForm, orNull } from "./hooks/use-edit-form";
 export { pickVideo, uploadAdminVideo, waitForVideo, discardVideo, videoStatus, type PickedVideo } from "./api/video-upload";
 export * from "./api/admin-core-api";
+export { verificationsAdmin, type VerificationListQuery, type VerificationListStatus } from "./api/verifications-api";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
 export { useAdminBell } from "./hooks/use-admin-bell";
 export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./components/OneTimeSecret";

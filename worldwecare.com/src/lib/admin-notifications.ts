@@ -12,6 +12,7 @@
 
 import type { AdminNotifType } from "@prisma/client";
 import { prisma } from "./db";
+import { allows, cleanPermissions, type AccessRule } from "./admin-permissions";
 
 export interface NotifInput {
   type: AdminNotifType;
@@ -38,6 +39,45 @@ export async function createForAllAdmins(input: NotifInput): Promise<number> {
       })),
     });
     return admins.length;
+  } catch (err) {
+    console.warn("[admin-notifications] fan-out failed:", err);
+    return 0;
+  }
+}
+
+/**
+ * Only the admins whose roles cover `rule` (Super Admins always).
+ * For queues that belong to one team, such as teacher applications,
+ * which would be noise in everybody else's bell.
+ */
+export async function createForAdminsAllowed(rule: AccessRule, input: NotifInput): Promise<number> {
+  try {
+    const admins = await prisma.adminUser.findMany({
+      where: { isActive: true },
+      select: { id: true, role: true, teamRoles: { select: { role: { select: { permissions: true } } } } },
+    });
+    const ids = admins
+      .filter((a) =>
+        allows(
+          {
+            isSuperAdmin: a.role === "OWNER",
+            permissions: cleanPermissions(a.teamRoles.flatMap((t) => (Array.isArray(t.role.permissions) ? t.role.permissions : []))),
+          },
+          rule,
+        ),
+      )
+      .map((a) => a.id);
+    if (!ids.length) return 0;
+    await prisma.adminNotification.createMany({
+      data: ids.map((adminId) => ({
+        adminId,
+        type: input.type,
+        title: input.title,
+        message: input.message ?? null,
+        actionUrl: input.actionUrl ?? null,
+      })),
+    });
+    return ids.length;
   } catch (err) {
     console.warn("[admin-notifications] fan-out failed:", err);
     return 0;

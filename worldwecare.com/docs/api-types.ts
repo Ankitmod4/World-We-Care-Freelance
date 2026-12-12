@@ -18,8 +18,8 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED";
-export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED";
+export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
 export type ReportTargetType = "POST" | "COMMENT";
@@ -35,7 +35,7 @@ export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
 export type ChatMemberRole = "MEMBER" | "MODERATOR";
 export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
 export type ChatMessageStatus = "PUBLISHED" | "PENDING" | "REMOVED";
-export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "SYSTEM";
+export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "SYSTEM";
 export type ConfessionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type GratitudeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -520,7 +520,7 @@ export namespace Account {
     | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED"
     | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED"
-    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "SYSTEM";
+    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "SYSTEM";
   export interface AccountNotification {
     id: string; type: AccountNotificationType; title: string; body: string | null;
     actionUrl: string | null; isRead: boolean; createdAt: string;
@@ -3158,6 +3158,8 @@ export namespace AdminCore {
       /** Open reports on article / clip / gratitude comments. */
       commentReports: number;
       gratitude: number; heroes: number; campaigns: number; petitions: number;
+      /** Verification applications waiting, in the kinds this admin reviews. Missing on older servers. */
+      verifications?: number;
     };
     recent: {
       signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
@@ -3268,7 +3270,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -3591,7 +3593,7 @@ export namespace AdminCore {
   export type AdminNotifType =
     | "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED"
     | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING"
-    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING";
+    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING";
   export interface AdminNotification {
     id: string;
     type: AdminNotifType;
@@ -4426,3 +4428,152 @@ export namespace AdminContent {
 
 }
 
+/* ════════════════════════════════════════════════════════════════════
+ * Verification — first responders, teachers, rescue organisations.
+ * Docs: docs/features/verification.md. Server: src/lib/verifications.ts,
+ * src/lib/verification-kinds.ts (fields and required documents).
+ * ════════════════════════════════════════════════════════════════════ */
+export namespace Verification {
+  export type Kind = "RESPONDER" | "TEACHER" | "ORGANIZATION";
+  /** URL segment for a kind: /api/user/verifications/responder */
+  export type KindSlug = "responder" | "teacher" | "organization";
+  export type Status = "DRAFT" | "SUBMITTED" | "NEEDS_INFO" | "APPROVED" | "REJECTED" | "SUSPENDED";
+  export type DocType = "ID" | "QUALIFICATION" | "EXPERIENCE" | "BACKGROUND_CHECK" | "ORGANIZATION_PROOF" | "OTHER";
+  export type EventType = "SUBMITTED" | "WITHDRAWN" | "INFO_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "REINSTATED" | "NOTE";
+  export type Decision = "APPROVE" | "REJECT" | "REQUEST_INFO" | "SUSPEND" | "REINSTATE";
+
+  /** Option values for the kinds' own questions (labels are translated in each app). */
+  export type ResponderTraining =
+    | "PARAMEDIC" | "EMT" | "FIREFIGHTER" | "NURSE" | "DOCTOR" | "MILITARY" | "VETERAN" | "POLICE"
+    | "SEARCH_AND_RESCUE" | "FIRST_AID" | "ANIMAL_RESCUE" | "DISASTER_RELIEF" | "OTHER";
+  export type ResponderAvailability = "ON_CALL" | "WEEKENDS" | "OCCASIONAL";
+  export type OrganizationType =
+    | "CHARITY" | "ANIMAL_RESCUE" | "ANIMAL_SHELTER" | "FOOD_BANK" | "HOMELESS_SUPPORT" | "COMMUNITY_GROUP" | "RELIGIOUS" | "OTHER";
+
+  /** `details` by kind. Every field is optional in a draft; `missing` lists the required ones still empty. */
+  export interface ResponderDetails {
+    training?: ResponderTraining[];       // required
+    yearsExperience?: number;             // required, 0..70
+    organization?: string;                // ≤160
+    skills?: string;                      // ≤1500
+    availability?: ResponderAvailability; // required
+  }
+  export interface TeacherDetails {
+    subjects?: string;                    // required, ≤300
+    teachingLanguages?: string;           // required, ≤200
+    qualifications?: string;              // required, ≤2000
+    yearsExperience?: number;             // required, 0..70
+    /** true → a BACKGROUND_CHECK document is also required. */
+    worksWithChildren?: boolean;
+    introVideoUrl?: string;               // https://…, ≤500
+  }
+  export interface OrganizationDetails {
+    orgName?: string;                     // required, ≤160
+    orgType?: OrganizationType;           // required
+    registrationNumber?: string;          // ≤80
+    website?: string;                     // https://…, ≤300
+    contactRole?: string;                 // required, ≤120: the applicant's role there
+  }
+  export type Details = ResponderDetails & TeacherDetails & OrganizationDetails;
+
+  export interface Limits {
+    maxMB: number;                        // 10
+    mimeTypes: string[];                  // application/pdf, image/jpeg, image/png, image/webp
+    maxDocuments: number;                 // 15
+    /** false → the server has no key to encrypt documents; uploads will fail. */
+    storageReady: boolean;
+  }
+
+  export interface Document {
+    id: string; type: DocType; label: string | null; originalName: string; mime: string; bytes: number; createdAt: string;
+  }
+  export interface Event {
+    id: string; type: EventType;
+    /** MEMBER = the applicant; TEAM = an admin. Members never see admin names or NOTE events. */
+    by: "MEMBER" | "TEAM";
+    adminName: string | null;
+    message: string | null;
+    createdAt: string;
+  }
+  export interface Application {
+    /** null (and status null) before they have saved anything. */
+    id: string | null;
+    kind: Kind;
+    status: Status | null;
+    legalName: string;
+    /** YYYY-MM-DD. Required for RESPONDER and TEACHER (must be 18+); not asked of ORGANIZATION. */
+    dateOfBirth: string | null;
+    countryId: string | null;
+    countryName: string | null;
+    /** At least 20 characters to submit; ≤3000. */
+    about: string;
+    details: Details;
+    submittedAt: string | null;
+    decidedAt: string | null;
+    /** The team's last message: why it was rejected / suspended, or what more is needed. */
+    decisionNote: string | null;
+    createdAt: string | null;
+    updatedAt: string | null;
+    documents: Document[];
+    events: Event[];
+    /** Document types needed to submit (TEACHER adds BACKGROUND_CHECK when worksWithChildren). */
+    requiredDocuments: DocType[];
+    /** What still blocks submitting: "legalName", "dateOfBirth", "countryId", "about", a details key, or "doc:<DocType>". */
+    missing: string[];
+    canEdit: boolean;
+    canSubmit: boolean;
+    canWithdraw: boolean;
+  }
+
+  /* ── Member ──────────────────────────────────────────────── */
+  /** GET /api/user/verifications */
+  export interface Summary { kind: Kind; status: Status | null; updatedAt: string | null; decisionNote: string | null }
+  export interface ListResponse { items: Summary[]; limits: Limits }
+  /** GET /api/user/verifications/[kind] (also returned by PUT, submit, withdraw, documents). */
+  export interface ItemResponse { item: Application; limits?: Limits }
+  /** PUT /api/user/verifications/[kind]: any subset. */
+  export interface SaveRequest {
+    legalName?: string; dateOfBirth?: string | null; countryId?: string | null; about?: string | null;
+    /** Replaces all the kind's answers: send the whole object. */
+    details?: Details;
+  }
+  /** POST /api/user/verifications/[kind]/submit */
+  export interface SubmitRequest { declaration: true }
+  /**
+   * POST /api/user/verifications/[kind]/documents: multipart with file, type (DocType), label?. 201 + ItemResponse.
+   * DELETE /api/user/verifications/documents/[id]: ItemResponse.
+   * POST /api/user/verifications/documents/[id]/link and POST /api/admin/verifications/documents/[id]/link:
+   * open `url` (relative to the site) in a browser within 5 minutes. No cookie needed.
+   */
+  export interface DocumentLinkResponse { url: string; expiresAt: string }
+
+  /* ── Admin ───────────────────────────────────────────────── */
+  /** GET /api/admin/verifications?kind=&status=SUBMITTED|NEEDS_INFO|APPROVED|REJECTED|SUSPENDED|ALL&q=&page=&perPage= */
+  export interface AdminListItem {
+    id: string; kind: Kind; status: Status; legalName: string;
+    /** The organisation's name for ORGANIZATION, else the legal name. */
+    title: string;
+    submittedAt: string | null; decidedAt: string | null; documentCount: number;
+    user: { id: string; displayName: string; email: string; avatarUrl: string | null };
+  }
+  export interface AdminListResponse {
+    items: AdminListItem[]; total: number; page: number; perPage: number; totalPages: number;
+    /** Per status, in the kinds the admin may review (ignores q). */
+    counts: Record<"SUBMITTED" | "NEEDS_INFO" | "APPROVED" | "REJECTED" | "SUSPENDED", number>;
+    /** The kinds this admin's roles cover. */
+    kinds: Kind[];
+  }
+  /** GET /api/admin/verifications/[id]; also returned by …/decision and …/notes. */
+  export interface AdminDetailResponse {
+    /** Events include NOTE (internal) and admin names. */
+    item: Application;
+    user: { id: string; displayName: string; email: string; avatarUrl: string | null; joinedAt: string; isActive: boolean; isBanned: boolean };
+    otherApplications: { id: string; kind: Kind; status: Status }[];
+    /** The decisions possible from the current status. */
+    allowedActions: Decision[];
+  }
+  /** POST /api/admin/verifications/[id]/decision: message required for REJECT, REQUEST_INFO, SUSPEND (≥5 chars); the applicant reads it. */
+  export interface AdminDecisionRequest { decision: Decision; message?: string }
+  /** POST /api/admin/verifications/[id]/notes: internal, never shown to the applicant. */
+  export interface AdminNoteRequest { note: string }
+}

@@ -64,6 +64,10 @@ const GATE_EXEMPT = [
   // record a delivery failure and retry for three days, and payments
   // would silently never be credited.
   "/api/webhooks",
+  // Private documents, opened through a signed five-minute link. The
+  // link is the permission (lib/private-files); an admin's browser may
+  // also hold an unconfirmed member's cookie, which must not block it.
+  "/api/files",
   // iOS universal-link / Android app-link verification files. Apple's
   // and Google's crawlers send no cookies, but a signed-in unconfirmed
   // browser must not be bounced either — these must never redirect.

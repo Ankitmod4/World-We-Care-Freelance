@@ -50,6 +50,8 @@ const RULES = {
   heroes: "content.townHeroes",
   library: "content.library",
   reflections: "content.reflections",
+  /** The verification queue (any of the three kinds; the server shows only the kinds you review). */
+  verifications: ["responders.manage", "education.manage", "rescue.manage"],
   live: "live.moderate",
   liveSettingsView: ["live.moderate", "live.settings"],
   donations: "finance.donations",

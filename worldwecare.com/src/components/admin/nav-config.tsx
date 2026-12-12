@@ -103,6 +103,10 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
           { label: "Banned words", href: "/admin/banned-words" },
         ],
       },
+      /* Shown to anyone whose roles review at least one kind
+         (responders.manage, education.manage or rescue.manage): the
+         page rule for /admin/verifications already says so. */
+      { label: "Verifications", href: "/admin/verifications", icon: <IconShieldCheck /> },
       {
         label: "Posts",
         href: "/admin/posts",
@@ -399,6 +403,16 @@ function IconLog() {
       <path d="M4 5h8M4 9h6M4 13h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       <circle cx="14" cy="13" r="3.5" stroke="currentColor" strokeWidth="1.4" />
       <path d="M14 11.5V13l1 1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A shield with a tick: a verified responder, teacher or organisation. */
+function IconShieldCheck() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <path d="M10 2.5l6 2.3v4.6c0 3.8-2.6 6.6-6 8.1-3.4-1.5-6-4.3-6-8.1V4.8l6-2.3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M7.3 10l1.9 1.9 3.6-3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

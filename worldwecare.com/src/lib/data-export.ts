@@ -16,6 +16,7 @@
  * member with an enormous history is told rather than silently cut short.
  */
 import { prisma } from "./db";
+import { verificationsForExport } from "./verifications";
 
 const ROW_CAP = 20_000;
 const asc = { createdAt: "asc" } as const;
@@ -173,6 +174,7 @@ export async function buildDataExport(userId: string) {
         take,
       })
       .then((rows) => rows.map(({ donorNameSnapshot, ...d }) => ({ ...d, donorName: d.isAnonymous ? null : donorNameSnapshot }))),
+    verifications: verificationsForExport(userId),
     payoutMethods: prisma.payoutMethod.findMany({ where, select: { id: true, type: true, label: true, displayHint: true, isDefault: true, createdAt: true } }),
     payouts: prisma.payout.findMany({
       where,

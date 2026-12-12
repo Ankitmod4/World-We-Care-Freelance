@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies five migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access). Then tell the team what changed for them (see the 13 Dec release).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies six migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access and verification releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -94,6 +94,8 @@ Never commit it. Each secret is a different long random value (`openssl rand -ba
 | `ADMIN_SESSION_SECRET` | yes | Same, for admins. Must differ from the member one. |
 | `PAYMENTS_SECRET` | yes | Encrypts the saved Stripe keys and payout details. **Never change it after saving Stripe keys.** |
 | `CAPTCHA_SECRET` | optional | Signs the sign-up captcha. Falls back to `USER_SESSION_SECRET`. |
+| `DOCUMENTS_SECRET` | strongly advised | Encrypts members' verification documents (ID, certificates). Falls back to `USER_SESSION_SECRET`. At least 32 random characters. **Set it before the first real document and never change it:** changing it, or the session secret it falls back to, makes the stored documents unreadable. |
+| `PRIVATE_STORAGE_DIR` | optional | Where the encrypted documents are kept. Default `storage/private` inside the app folder. Must not be under `public/`. |
 | `GEOCODER_CONTACT` | yes | A contact email sent to OpenStreetMap, as their rules require. |
 | `APPLE_TEAM_ID` | for the iOS app | Makes links open in the app. |
 | `ANDROID_CERT_SHA256` | for the Android app | Comma-separated: the EAS upload key **and** the Play app-signing key. |
@@ -121,6 +123,7 @@ Don't set `DEV_CORS_ORIGINS` on the live server.
 ### Rules for the app
 - **Run one copy only, not a cluster.** Speed limits, the video queue and the settings cache are kept in memory.
 - `public/uploads/` holds every member's photos and videos. It's not in git. **Never delete it, and never run `git clean` in the app folder.**
+- `storage/private/` (or `PRIVATE_STORAGE_DIR`) holds members' encrypted verification documents. Same rules: not in git, never delete it, and **add it to the backups** (the daily backup today covers the database and `public/uploads/` only).
 - Event reminders, restarting interrupted video conversions and closing abandoned live streams all run inside the app. No cron needed for them.
 - Health check: `GET /api/public/health` answers `{"ok":true}` when the site can reach the database, and 503 when it can't.
 
@@ -385,6 +388,18 @@ What changes for the team:
 - Some roles are for modules that aren't built yet. Until those modules ship, Confession Moderator, Rescue Admin, First Responders Admin and Education Admin can only view members. Customer Support Admin can view and manage members.
 
 After the deploy, sign in as a Super Admin and open People → Roles. Check that each existing admin has the role you expect.
+
+### Release with verification (responders, teachers, rescue organisations), 13 Dec 2026
+Before restarting:
+1. Add `DOCUMENTS_SECRET` to `.env`: 32 or more random characters (`openssl rand -hex 32`). Keep a copy with the other secrets. It encrypts members' ID papers and certificates; losing or changing it makes them unreadable.
+2. Make sure the folder for the documents can be created: by default `storage/private` inside the app folder, owned by the user the app runs as. Add it to the backup script next to the database dump (the files are encrypted, so the backup is safe to keep off the server).
+
+Then `npm run db:migrate` applies `20261214000000_verification`: three new tables and new values in three lists. Nothing existing changes.
+
+What changes for the team:
+- New **Verifications** page (sidebar and app admin home). First Responders Admins see responder applications, Education Admins teacher applications, Rescue Admins organisation applications; Super Admins see all three.
+- Opening an applicant's document is recorded in the audit log.
+- Members find it under **Settings → Verification**. Nothing on the site depends on being verified yet; the Rescue, First Responders and Education modules will.
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

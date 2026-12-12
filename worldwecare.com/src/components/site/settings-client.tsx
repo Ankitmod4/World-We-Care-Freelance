@@ -154,6 +154,7 @@ export function SettingsClient({ viewer }: { viewer: ShellViewer }) {
               say={say}
               onChanged={load}
             />
+            <VerificationLink />
             <AppearanceSection say={say} />
             <PreferencesSection
               settings={settings}
@@ -465,6 +466,32 @@ function AccountSection({
         )}
       </Row>
     </Group>
+  );
+}
+
+/** A whole card that opens /settings/verification — it has its own pages. */
+function VerificationLink() {
+  const t = useT();
+  return (
+    <Link
+      href="/settings/verification"
+      className="flex items-center gap-3 rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] px-5 py-4 shadow-card transition-colors hover:bg-[color:var(--color-surface-hover)]"
+    >
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand)]/10 text-[color:var(--color-brand)]">
+        <NavIcon name="star" size={17} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15.5px] font-semibold leading-tight tracking-[-0.015em]">
+          {t("verify.settingsLink", "Verification")}
+        </span>
+        <span className="mt-1 block text-[12.5px] leading-relaxed text-[color:var(--color-text-muted)]">
+          {t("verify.settingsLinkHint", "Get verified as a first responder, teacher or rescue organisation.")}
+        </span>
+      </span>
+      <span aria-hidden className="text-[18px] text-[color:var(--color-text-subtle)]">
+        ›
+      </span>
+    </Link>
   );
 }
 

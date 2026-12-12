@@ -29,6 +29,7 @@ import { recountCounters } from "./recount";
 import { removeAllPushTokens } from "./push";
 import { refreshPreview } from "./dm";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
+import { deleteAllVerificationFiles } from "./verifications";
 
 /* ── email ───────────────────────────────────────────────────── */
 
@@ -662,6 +663,11 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   await deleteMediaByUrls([profile?.avatarUrl, profile?.coverUrl], {
     ownerId: userId,
   }).catch(() => {});
+
+  // 9a. Their verification documents (ID, certificates). The rows go
+  //     with the User cascade below; the encrypted files are only on
+  //     disk, so they go first, by hand.
+  await deleteAllVerificationFiles(userId).catch(() => {});
 
   // 10. The row itself. Tokens, activity, likes, saves and reflections
   //     go with it by cascade.

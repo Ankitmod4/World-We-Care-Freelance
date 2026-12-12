@@ -15,6 +15,7 @@
    - [Places, Town Heroes, Geography, Donations & Payouts](features/places-money.md)
    - [Admin: Auth, Team, Users, Moderation, Settings, Money, Media](features/admin-core.md)
    - [Admin: Content & Catalog Management](features/admin-content.md)
+   - [Verification: first responders, teachers, rescue organisations](features/verification.md)
 5. [Data Models](#5-data-models) → [`features/data-models.md`](features/data-models.md)
 6. [Complete API Reference](#6-complete-api-reference-quick-index)
 7. [Background Jobs, Webhooks & Scripts](#7-background-jobs-webhooks--scripts) → details in [`features/platform.md`](features/platform.md)
@@ -95,6 +96,8 @@ No SMS provider, no push-notification provider (FCM/APNs), no OAuth/social login
 | `USER_SESSION_SECRET` | Signs member session cookies (and, with a suffix, the email-verified claim); fallback key source for payments encryption. |
 | `PAYMENTS_SECRET` | Key for encrypting the Stripe secret key and members' payout details in the DB. |
 | `CAPTCHA_SECRET` | Signs signup captcha challenges (random per-process key if unset). |
+| `DOCUMENTS_SECRET` | Key for encrypting verification documents on disk (falls back to `USER_SESSION_SECRET`). Never change it once documents exist. |
+| `PRIVATE_STORAGE_DIR` | Where private documents are kept (default `<app>/storage/private`, outside `public/`). |
 | `APP_URL` | Public base URL used to build links in emails and redirects. |
 | `GEOCODER_CONTACT` | Contact URL/email sent in the Nominatim User-Agent (required by their policy). |
 | `NOMINATIM_URL` | Optional self-hosted Nominatim endpoint. |
@@ -625,6 +628,11 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/admin/upload/video` | Media: Admin video upload | Admin | Any admin | Raw-body streamed video upload |
 | DELETE | `/api/admin/upload/video/[id]` | Media: Admin video upload | Admin | Any admin | Discard any video asset |
 | GET | `/api/admin/upload/video/[id]` | Media: Admin video upload | Admin | Any admin | Conversion status (any asset) |
+| GET | `/api/admin/verifications` | Verification: Review queue | Admin | `responders.manage` or `education.manage` or `rescue.manage` | Applications in the kinds the admin reviews; counts per status |
+| GET | `/api/admin/verifications/[id]` | Verification: Review | Admin | same, and the application's kind | Answers, documents, history incl. notes, allowed decisions |
+| POST | `/api/admin/verifications/[id]/decision` | Verification: Review | Admin | same | Approve / reject / ask for more / suspend / reinstate |
+| POST | `/api/admin/verifications/[id]/notes` | Verification: Review | Admin | same | Internal note |
+| POST | `/api/admin/verifications/documents/[id]/link` | Verification: Review | Admin | same | Five-minute document link; audited |
 | GET | `/api/admin/users` | Users: List users | Admin | `members.view` | Paginated member list with search/status/sort |
 | POST | `/api/admin/users` | Users: Create user | Admin | `members.manage` | Admin-create a member account |
 | DELETE | `/api/admin/users/[id]` | Users: View / edit / delete user | Admin | `members.accounts` | Permanent hard delete of a member |
@@ -782,6 +790,15 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/user/saved/articles` | Saved: Saved posts, articles & clips | Member | Verified member | Up to 50 saved articles |
 | GET | `/api/user/saved/clips` | Saved: Saved posts, articles & clips | Member | Verified member | Up to 50 saved library clips |
 | GET | `/api/user/search` | Search: Site-wide search | Member | Verified member | Members/articles/places/events/campaigns/rooms, 6 per type, min 2 chars |
+| GET | `/api/user/verifications` | Verification: Overview | Member | Verified member | Status per kind (responder, teacher, organisation) + file limits |
+| GET | `/api/user/verifications/[kind]` | Verification: Application | Member | Verified member | Answers, documents, history, what's missing |
+| PUT | `/api/user/verifications/[kind]` | Verification: Application | Member | Verified member | Save answers (partial allowed) |
+| POST | `/api/user/verifications/[kind]/documents` | Verification: Documents | Member | Verified member | Multipart upload of a private document |
+| DELETE | `/api/user/verifications/documents/[id]` | Verification: Documents | Member | Verified member | Remove a document while editable |
+| POST | `/api/user/verifications/documents/[id]/link` | Verification: Documents | Member | Verified member | Five-minute link to view one's own document |
+| POST | `/api/user/verifications/[kind]/submit` | Verification: Send | Member | Verified member | `{declaration:true}` |
+| POST | `/api/user/verifications/[kind]/withdraw` | Verification: Send | Member | Verified member | Back to draft |
+| GET | `/api/files/private/[id]` | Verification: Documents | Signed link | — | Serves one decrypted document to a valid, unexpired signed link |
 | GET | `/api/user/settings` | Settings: Overview | Member | Verified member | Email, pending email, name, country, anonymous default, verified date, blocked list |
 | PATCH | `/api/user/settings/appearance` | Settings: Appearance | Member | Verified member | Set colour theme, light/dark/system mode, brand tone 0-4 |
 | POST | `/api/user/settings/deactivate` | Settings: Deactivate account | Member | Verified member | Freeze account (current password); signs out everywhere |
@@ -936,6 +953,7 @@ Full pipeline details: [features/platform.md](features/platform.md) and the uplo
 | **Ownership & deletion** | Each file is recorded in `UploadedFile` with an owner (USER/ADMIN/SYSTEM). Files are deleted when the owning content is deleted (see `src/lib/media.ts`). |
 | **URLs in API responses** | Returned as strings (usually relative `/uploads/...`). **The mobile app must prefix relative URLs with the site base URL** before loading them. Thumbnails use a suffix variant of the same file name. |
 | **Profile pictures** | Uploaded via the same image endpoint, then the returned URL is saved with the profile update API. |
+| **Private documents** | Verification documents (ID, certificates) are **not** public uploads: `POST /api/user/verifications/[kind]/documents`, PDF/JPEG/PNG/WebP up to 10 MB, encrypted in `storage/private`, opened only through a five-minute signed link. See [verification.md](features/verification.md). |
 
 # 10. Suggested Mobile App Structure
 

@@ -26,3 +26,5 @@ yarn-error.log*
 
 # files members and admins upload: they live on the server, their addresses in the database
 /public/uploads/
+# private documents (encrypted ID papers, certificates): never in git
+/storage/

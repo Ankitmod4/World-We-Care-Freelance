@@ -11,6 +11,7 @@ import { useSession } from "@/features/auth";
 import { defaultTranslateLocale, useLocales, useTranslateLocale } from "@/features/feed";
 import { AppearanceTiles, SettingsCard, SettingsRow } from "@/features/profile";
 import { settingsApi, useDigest, useLocalAccountPrefs, useSaveAppearance, useSaveDigest, useSettings } from "@/features/settings";
+import { verifyLabels } from "@/features/verification";
 import { errorMessage } from "@/lib/api";
 import { pickDefaultLocale, useAppLocales, useI18n, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -113,6 +114,11 @@ export default function SettingsScreen() {
               onPress={() => router.push("/settings/email")}
             />
             <SettingsRow title={t("mobile.settings.password", "Password")} onPress={() => router.push("/settings/password")} />
+            <SettingsRow
+              title={t.msg(verifyLabels.common.title)}
+              subtitle={t("mobile.verify.settingsHint", "First responder, teacher or rescue organisation")}
+              onPress={() => router.push("/settings/verification" as Href)}
+            />
             <SettingsRow title={t("mobile.settings.notifications", "Notifications")} onPress={() => router.push("/settings/notifications" as Href)} />
             <SettingsRow
               title={t("mobile.settings.digest", "Daily digest email")}

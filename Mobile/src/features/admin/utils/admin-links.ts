@@ -43,6 +43,9 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   if (heroQuery?.[1]) return { pathname: "/admin/heroes/[id]", params: { id: decodeURIComponent(heroQuery[1]) } };
   if (path.startsWith("/admin/town-heroes") || path.startsWith("/admin/heroes")) return "/admin/heroes";
   if (path.startsWith("/admin/users")) return "/admin/users";
+  const verification = path.match(/^\/admin\/verifications\/([^/]+)$/);
+  if (verification?.[1]) return { pathname: "/admin/verifications/[id]", params: { id: decodeURIComponent(verification[1]) } };
+  if (path.startsWith("/admin/verifications")) return "/admin/verifications";
   return null;
 }
 
@@ -69,6 +72,8 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
       return { icon: "campaign", color: areas.campaigns.color };
     case "CONFESSION_PENDING":
       return { icon: "hourglass-top", color: statusColors.warning };
+    case "VERIFICATION_PENDING":
+      return { icon: "verified-user", color: statusColors.warning };
   }
 }
 

@@ -4,6 +4,7 @@ import { ReportStatus } from "@prisma/client";
 import { guardAdminPage } from "@/lib/admin-auth";
 import { canOpenPage } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/db";
+import { pendingVerificationCount } from "@/lib/verifications";
 import { Card, CardBody } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +59,7 @@ export default async function AdminHomePage({
     recentSignups,
     recentPosts,
     recentReports,
+    pendingVerifications,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -108,6 +110,8 @@ export default async function AdminHomePage({
         post: { select: { id: true, body: true, authorNameSnapshot: true } },
       },
     }),
+    // In the kinds this admin's roles review; 0 when they review none.
+    pendingVerificationCount(admin),
   ]);
 
   const verifiedRate =
@@ -259,6 +263,7 @@ export default async function AdminHomePage({
         <div className="xl:col-span-1 space-y-4 sm:space-y-6">
           <AttentionPanel
             openReports={openReports}
+            pendingVerifications={pendingVerifications}
             unverified={usersUnverifiedOver3d}
             adminCount={adminCount}
             open={open}
@@ -349,11 +354,13 @@ function StatCard({
 
 function AttentionPanel({
   openReports,
+  pendingVerifications,
   unverified,
   adminCount,
   open,
 }: {
   openReports: number;
+  pendingVerifications: number;
   unverified: number;
   adminCount: number;
   open: (href: string) => boolean;
@@ -364,6 +371,14 @@ function AttentionPanel({
       label: `${openReports.toLocaleString()} open report${openReports === 1 ? "" : "s"}`,
       hint: "Triage from the reports queue.",
       href: "/admin/posts/reports",
+      tone: "warn",
+    });
+  }
+  if (pendingVerifications > 0) {
+    items.push({
+      label: `${pendingVerifications.toLocaleString()} verification application${pendingVerifications === 1 ? "" : "s"}`,
+      hint: "Waiting for a decision.",
+      href: "/admin/verifications",
       tone: "warn",
     });
   }

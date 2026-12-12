@@ -32,6 +32,8 @@ const LIMITS = {
   linkPreview: [60, MINUTE],
   /** Sends an email to an address the member typed. */
   emailChange: [5, HOUR],
+  /** Private documents for a verification application. */
+  document: [30, HOUR],
 } as const;
 
 /** Null when it's fine to go on; otherwise the 429 to return. */

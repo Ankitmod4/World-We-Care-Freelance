@@ -33,6 +33,7 @@ const GROUPS: readonly { label: Msg; tiles: readonly Tile[] }[] = [
 label: msg("mobile.admin.home.group.peopleSafety", "People & safety"),
     tiles: [
       { title: msg("mobile.admin.home.tile.members", "Members"), hint: msg("mobile.admin.home.tile.membersHint", "Accounts, bans, activity"), emoji: "👥", area: "social", href: "/admin/users", needs: "members" },
+      { title: msg("mobile.admin.home.tile.verifications", "Verifications"), hint: msg("mobile.admin.home.tile.verificationsHint", "Responders, teachers, organisations"), emoji: "🪪", area: "admin", href: "/admin/verifications", needs: "verifications" },
       { title: msg("mobile.admin.home.tile.postModeration", "Post moderation"), hint: msg("mobile.admin.home.tile.postModerationHint", "Wall posts & comments"), emoji: "🧹", area: "profile", href: "/admin/posts", needs: "posts" },
       { title: msg("mobile.admin.home.tile.reports", "Reports"), hint: msg("mobile.admin.home.tile.reportsHint", "Flagged posts & comments"), emoji: "🚩", area: "danger", href: "/admin/reports", needs: "posts" },
       { title: msg("mobile.admin.home.tile.memberReports", "Other reports"), hint: msg("mobile.admin.home.tile.memberReportsHint", "Members, messages, comments, events…"), emoji: "💬", area: "danger", href: "/admin/comment-reports", needs: "posts" },
@@ -218,10 +219,12 @@ export default function AdminHome() {
     >
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
-      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions"] as const).some(can) ? (
+      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications"] as const).some(can) ? (
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {/* Older servers leave `verifications` out of the queues: no card then. */}
+          {can("verifications") && (!qs || qs.verifications !== undefined) ? <QueueCard label={t("mobile.admin.home.queueVerifications", "Verifications")} emoji="🪪" count={qs?.verifications} href="/admin/verifications" color={statusColors.warning} /> : null}
           {can("posts") ? <QueueCard label={t("mobile.admin.home.queueReportedPosts", "Reported posts")} emoji="🚩" count={qs?.postReports} href="/admin/reports" color={statusColors.danger} /> : null}
           {can("posts") ? <QueueCard label={t("mobile.admin.home.queueMemberReports", "Other reports")} emoji="💬" count={qs?.commentReports} href="/admin/comment-reports" color={statusColors.danger} /> : null}
           {can("events") ? <QueueCard label={t("mobile.admin.home.queueEvents", "Events")} emoji="📅" count={qs?.events} href="/admin/events" color={areas.events.strong} /> : null}

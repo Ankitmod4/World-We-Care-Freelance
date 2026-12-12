@@ -245,6 +245,10 @@ model User {
   /// Donation and Payout rows deliberately do NOT cascade: they are
   /// financial records and must outlive the account.
   payoutMethods      PayoutMethod[]      @relation("UserPayoutMethods")
+  /// Verification applications (responder, teacher, organisation) and
+  /// their private documents. Cascade: identity papers have no reason
+  /// to outlive the account (the files on disk go in deleteAccount).
+  verifications      VerificationApplication[]
 
   @@index([isActive, bannedAt])
   @@index([email])
@@ -373,6 +377,12 @@ enum AdminAction {
   ADMIN_ROLE_UPDATED
   ADMIN_ROLE_DELETED
   ADMIN_ACCESS_CHANGED
+  VERIFICATION_APPROVED
+  VERIFICATION_REJECTED
+  VERIFICATION_INFO_REQUESTED
+  VERIFICATION_SUSPENDED
+  VERIFICATION_REINSTATED
+  VERIFICATION_DOCUMENT_VIEWED
 }
 
 model AdminActionLog {
@@ -418,6 +428,7 @@ enum AdminNotifType {
   PLACE_REPORTED
   PETITION_PENDING
   CAMPAIGN_PENDING
+  VERIFICATION_PENDING
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 
@@ -1672,6 +1683,7 @@ enum UserNotifType {
   PAYOUT_REJECTED
   TOWN_HERO_APPROVED
   TOWN_HERO_REJECTED
+  VERIFICATION_UPDATE
   SYSTEM
 }
 
@@ -3663,4 +3675,132 @@ model TownHeroHeart {
   @@id([heroId, userId])
   @@index([userId])
   @@map("town_hero_hearts")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// VERIFICATION
+//
+// One shared application flow for everyone who has to be checked
+// before they can do more: first responders, teachers and rescue
+// organisations (requirement sections 3, 4.3 and 6). A member fills
+// in a form, uploads private documents and submits; an admin whose
+// role covers that kind approves, rejects or asks for more.
+//
+// One application per member per kind. Its history (submissions,
+// decisions, messages, internal notes) is the event list, so a
+// re-application keeps the record of what came before.
+//
+// Documents are never public. The bytes are encrypted on disk outside
+// public/ (src/lib/private-files.ts) and only come back through a
+// short-lived signed link, minted for the owner or an admin allowed to
+// review that kind. Every admin view is written to the audit log.
+
+enum VerificationKind {
+  RESPONDER
+  TEACHER
+  ORGANIZATION
+}
+
+enum VerificationStatus {
+  DRAFT
+  SUBMITTED
+  NEEDS_INFO
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum VerificationDocType {
+  ID
+  QUALIFICATION
+  EXPERIENCE
+  BACKGROUND_CHECK
+  ORGANIZATION_PROOF
+  OTHER
+}
+
+enum VerificationEventType {
+  SUBMITTED
+  WITHDRAWN
+  INFO_REQUESTED
+  APPROVED
+  REJECTED
+  SUSPENDED
+  REINSTATED
+  /// Admin-only. Never shown to the applicant.
+  NOTE
+}
+
+model VerificationApplication {
+  id     String             @id @default(cuid())
+  userId String
+  user   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   VerificationKind
+  status VerificationStatus @default(DRAFT)
+
+  /// Name as on their ID.
+  legalName   String    @default("") @db.VarChar(120)
+  /// People must be adults (checked on submit); organisations leave it empty.
+  dateOfBirth DateTime? @db.Date
+  countryId   String?
+  /// About them, or about the organisation.
+  about       String?   @db.Text
+  /// The kind's own answers (src/lib/verification-kinds.ts), validated on save.
+  details     Json?
+
+  submittedAt DateTime?
+  decidedAt   DateTime?
+  /// Who decided last. Kept when the admin is deleted (the events say who).
+  decidedById String?
+  /// The last message the applicant was sent: why it was rejected,
+  /// what more is needed, why it was suspended.
+  decisionNote String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  documents VerificationDocument[]
+  events    VerificationEvent[]
+
+  @@unique([userId, kind])
+  @@index([kind, status, submittedAt])
+  @@index([status, submittedAt])
+  @@map("verification_applications")
+}
+
+model VerificationDocument {
+  id            String                  @id @default(cuid())
+  applicationId String
+  application   VerificationApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          VerificationDocType
+  /// The member's own words, e.g. "Paramedic licence 2024".
+  label         String?                 @db.VarChar(120)
+  /// The member's file name, for display only.
+  originalName  String                  @db.VarChar(200)
+  mime          String                  @db.VarChar(80)
+  bytes         Int
+  /// Hex SHA-256 of the plain file, to spot the same file sent twice.
+  sha256        String                  @db.Char(64)
+  /// Path under the private store. Never a URL.
+  storageKey    String                  @unique @db.VarChar(191)
+  createdAt     DateTime                @default(now())
+
+  @@index([applicationId])
+  @@map("verification_documents")
+}
+
+model VerificationEvent {
+  id            String                  @id @default(cuid())
+  applicationId String
+  application   VerificationApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          VerificationEventType
+  /// null when the applicant did it.
+  adminId       String?
+  /// Snapshot, so the history still reads right after the admin is deleted.
+  adminName     String?                 @db.VarChar(120)
+  message       String?                 @db.Text
+  createdAt     DateTime                @default(now())
+
+  @@index([applicationId, createdAt])
+  @@map("verification_events")
 }

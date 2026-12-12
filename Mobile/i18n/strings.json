@@ -4645,6 +4645,11 @@
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
+    "key": "mobile.admin.home.queueVerifications",
+    "english": "Verifications",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
     "key": "mobile.admin.home.queueWaitingA11y.one",
     "english": "{label}: {count} waiting",
     "context": "mobile:src/app/admin/index.tsx"
@@ -5077,6 +5082,16 @@
   {
     "key": "mobile.admin.home.tile.translationsHint",
     "english": "Languages & strings",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.tile.verifications",
+    "english": "Verifications",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.home.tile.verificationsHint",
+    "english": "Responders, teachers, organisations",
     "context": "mobile:src/app/admin/index.tsx"
   },
   {
@@ -10297,17 +10312,17 @@
   {
     "key": "mobile.admin.userState.active",
     "english": "Active",
-    "context": "mobile:src/features/admin/utils/admin-links.ts"
+    "context": "mobile:src/app/admin/verifications/[id].tsx (+1)"
   },
   {
     "key": "mobile.admin.userState.banned",
     "english": "Banned",
-    "context": "mobile:src/features/admin/utils/admin-links.ts"
+    "context": "mobile:src/app/admin/verifications/[id].tsx (+1)"
   },
   {
     "key": "mobile.admin.userState.deactivated",
     "english": "Deactivated",
-    "context": "mobile:src/features/admin/utils/admin-links.ts"
+    "context": "mobile:src/app/admin/verifications/[id].tsx (+1)"
   },
   {
     "key": "mobile.admin.userState.unverified",
@@ -10868,6 +10883,211 @@
     "key": "mobile.admin.users.variablesHint",
     "english": "Fill in any {{variables}} you want to set. Blank ones use the defaults (their name, email, site name, links…).",
     "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.addNote",
+    "english": "Add note",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.allKinds",
+    "english": "All kinds",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.answers",
+    "english": "Answers",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.applicant",
+    "english": "Applicant",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.birthWithAge",
+    "english": "{date} (age {age})",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.decideTitle",
+    "english": "{action}: {name}",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.decided",
+    "english": "Saved. It's now: {status}",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.decidedAgo",
+    "english": "decided {when}",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.decidedOn",
+    "english": "decided {date}",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.documentCount.one",
+    "english": "{count} document",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.documentCount.other",
+    "english": "{count} documents",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.emptyMessage",
+    "english": "Applications to be verified as a first responder, teacher or organisation show up here.",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.emptySubmitted",
+    "english": "Nothing waiting for review",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.emptyTitle",
+    "english": "No applications here",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.filterAll",
+    "english": "All",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.joined",
+    "english": "Joined {date}",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.lastMessage",
+    "english": "Last message to the applicant",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.messageTooShort",
+    "english": "Write at least {min} characters. The applicant reads this.",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.missingDocs",
+    "english": "Missing: {list}",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.noActions",
+    "english": "Nothing to decide right now.",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.noDocuments",
+    "english": "No documents uploaded.",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.noHistory",
+    "english": "Nothing recorded yet.",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.noMatch",
+    "english": "Nothing for “{query}”",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.noteAdded",
+    "english": "Note added",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.noteHint",
+    "english": "Only the team sees notes. The applicant never does.",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.noteLabel",
+    "english": "Internal note",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.openMemberHint",
+    "english": "Opens the member's account",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.openRecorded",
+    "english": "Opening a document is recorded in the audit log. Each link works for 5 minutes. Don't download, screenshot or share them.",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.otherApplications",
+    "english": "Their other applications",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.searchLabel",
+    "english": "Search applications",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.searchPlaceholder",
+    "english": "Search name, email or organisation",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.sentAgo",
+    "english": "Sent {when}",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.sentOn",
+    "english": "sent {date} ({when})",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.sizeBytes",
+    "english": "{size} B",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.sizeKb",
+    "english": "{size} KB",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.sizeMb",
+    "english": "{size} MB",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.started",
+    "english": "Started {date}",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.subtitle",
+    "english": "Responders, teachers and organisations",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.subtitleCounts",
+    "english": "{waiting} waiting for review · {more} waiting on the applicant",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
+  },
+  {
+    "key": "mobile.admin.verify.teamOnly",
+    "english": "Team only",
+    "context": "mobile:src/app/admin/verifications/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.verify.title",
+    "english": "Verifications",
+    "context": "mobile:src/app/admin/verifications/index.tsx"
   },
   {
     "key": "mobile.appearance.accent",
@@ -26703,5 +26923,865 @@
     "key": "mobile.ui.tryAgain",
     "english": "Try again",
     "context": "mobile:src/ui/CantConnect.tsx (+2)"
+  },
+  {
+    "key": "mobile.verify.answers",
+    "english": "Your answers",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.charCount",
+    "english": "{count}/{max} characters",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.chooseTypeFirst",
+    "english": "Choose what the document is first.",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.continue",
+    "english": "Continue",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.datePlaceholder",
+    "english": "YYYY-MM-DD",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.decide.approve",
+    "english": "Approve",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.approvePrompt",
+    "english": "Optional message to the applicant",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.reinstate",
+    "english": "Reinstate",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.reinstatePrompt",
+    "english": "Optional message to the applicant",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.reject",
+    "english": "Reject",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.rejectPrompt",
+    "english": "Why? The applicant will read this.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.requestInfo",
+    "english": "Ask for more",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.requestInfoPrompt",
+    "english": "What else do you need? The applicant will read this.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.suspend",
+    "english": "Suspend",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.decide.suspendPrompt",
+    "english": "Why? The applicant will read this.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.declaration",
+    "english": "I confirm that everything I've sent is true and mine, and that the WorldWeCare team may review my documents.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.dobFormat",
+    "english": "Use the format YYYY-MM-DD, for example 1990-04-23.",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.doc.backgroundCheck",
+    "english": "Background check",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.backgroundCheckHint",
+    "english": "A police or criminal-record check from your country. Needed to work with children.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.experience",
+    "english": "Proof of experience",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.experienceHint",
+    "english": "A CV, a reference letter or proof of service.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.id",
+    "english": "Photo ID",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.idHint",
+    "english": "Passport, national ID card or driving licence.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.organizationProof",
+    "english": "Organisation registration",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.organizationProofHint",
+    "english": "A charity or company registration, or a letter on the organisation's paper.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.other",
+    "english": "Something else",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.otherHint",
+    "english": "Anything else that helps the team.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.qualification",
+    "english": "Qualification or certificate",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.doc.qualificationHint",
+    "english": "A licence, diploma or certificate that shows your training.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.documentLabel",
+    "english": "Description (optional)",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.documentType",
+    "english": "What is it?",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.documents",
+    "english": "Documents",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.documentsFull",
+    "english": "You've added the most documents allowed ({max}). Remove one to add another.",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.documentsHint",
+    "english": "PDF or photo (JPEG, PNG, WebP), up to {mb} MB each.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.approved",
+    "english": "Approved",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.infoRequested",
+    "english": "More information requested",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.note",
+    "english": "Internal note",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.reinstated",
+    "english": "Reinstated",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.rejected",
+    "english": "Not approved",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.submitted",
+    "english": "Sent for review",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.suspended",
+    "english": "Suspended",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.event.withdrawn",
+    "english": "Withdrawn",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.about",
+    "english": "About you",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.aboutHint",
+    "english": "What you do and why you're applying. At least 20 characters.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.aboutOrganization",
+    "english": "About the organisation",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.aboutOrganizationHint",
+    "english": "What the organisation does, where, and for whom. At least 20 characters.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.availability",
+    "english": "Availability",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.contactName",
+    "english": "Your full legal name",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.contactNameHint",
+    "english": "You're the contact person. As it appears on your ID.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.contactRole",
+    "english": "Your role there",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.contactRoleHint",
+    "english": "For example: director, volunteer coordinator.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.country",
+    "english": "Country",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.countryHint",
+    "english": "Where you live or work.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.dateOfBirth",
+    "english": "Date of birth",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.dateOfBirthHint",
+    "english": "You need to be 18 or over.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.introVideoUrl",
+    "english": "Introduction video (link)",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.introVideoUrlHint",
+    "english": "Optional. A short video of you introducing yourself.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.legalName",
+    "english": "Full legal name",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.legalNameHint",
+    "english": "As it appears on your ID.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.orgName",
+    "english": "Organisation name",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.orgType",
+    "english": "Type of organisation",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.organization",
+    "english": "Organisation",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.organizationHint",
+    "english": "The service or group you belong to, if any.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.qualifications",
+    "english": "Qualifications",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.qualificationsHint",
+    "english": "Degrees, certificates and where they're from.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.registrationNumber",
+    "english": "Registration number",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.registrationNumberHint",
+    "english": "Charity or company number, if it has one.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.skills",
+    "english": "Skills",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.skillsHint",
+    "english": "For example: trauma care, swift-water rescue, animal handling.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.subjects",
+    "english": "Subjects you teach",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.subjectsHint",
+    "english": "For example: mathematics, traditional medicine, farming.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.teachingLanguages",
+    "english": "Languages you teach in",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.training",
+    "english": "Training",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.trainingHint",
+    "english": "Tick everything that applies.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.website",
+    "english": "Website",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.worksWithChildren",
+    "english": "I want to teach children (under 18)",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.worksWithChildrenHint",
+    "english": "You'll also need to upload a background check.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.field.yearsExperience",
+    "english": "Years of experience",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.fileTooBig",
+    "english": "That file is over {mb} MB. Choose a smaller one.",
+    "context": "mobile:src/features/verification/api.ts"
+  },
+  {
+    "key": "mobile.verify.fileTypeUnsupported",
+    "english": "That file type isn't accepted. Send a PDF or a photo (JPEG, PNG or WebP).",
+    "context": "mobile:src/features/verification/api.ts"
+  },
+  {
+    "key": "mobile.verify.history",
+    "english": "History",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.intro",
+    "english": "Some parts of WorldWeCare need a check first. Apply here, upload your documents, and the team will review them. Your documents are private: only the reviewers can see them.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.organization",
+    "english": "Rescue organisation",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.organizationBlurb",
+    "english": "For charities, shelters, food banks and community groups doing rescue and support work. Verified organisations can receive donations for their activities.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.organizationShort",
+    "english": "Organisation",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.responder",
+    "english": "First responder",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.responderBlurb",
+    "english": "For trained people: paramedics, firefighters, nurses, veterans, search and rescue. Verified responders can take part in restricted emergency activities.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.responderShort",
+    "english": "Responder",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.teacher",
+    "english": "Teacher or mentor",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.teacherBlurb",
+    "english": "For people who want to teach on WorldWeCare. You need to be verified before you can publish classes.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.kind.teacherShort",
+    "english": "Teacher",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.leave",
+    "english": "Leave",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.leaveMessage",
+    "english": "Your changes to this application aren't saved yet.",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.leaveTitle",
+    "english": "Leave without saving?",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.lockedSubmitted",
+    "english": "It can't be changed while it's being reviewed. Withdraw it if you need to change something.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.messageFromTeam",
+    "english": "Message from the team",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.no",
+    "english": "No",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.noDocuments",
+    "english": "No documents yet.",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.notFoundMessage",
+    "english": "There's no verification of that kind. Choose one from the list.",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.notFoundTitle",
+    "english": "We couldn't find that",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.notReady",
+    "english": "Some answers or documents are still missing. See the list above.",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.open",
+    "english": "Open",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.openFailed",
+    "english": "Couldn't open the document. Try again.",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.opt.animalRescue",
+    "english": "Animal rescue",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.animalShelter",
+    "english": "Animal shelter",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.charity",
+    "english": "Charity",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.communityGroup",
+    "english": "Community group",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.disasterRelief",
+    "english": "Disaster relief",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.doctor",
+    "english": "Doctor",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.emt",
+    "english": "Emergency medical technician",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.firefighter",
+    "english": "Firefighter",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.firstAid",
+    "english": "First aid certificate",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.foodBank",
+    "english": "Food bank",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.homelessSupport",
+    "english": "Homeless support",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.military",
+    "english": "Serving military",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.nurse",
+    "english": "Nurse",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.occasional",
+    "english": "Now and then",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.onCall",
+    "english": "On call, most days",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.other",
+    "english": "Other",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.paramedic",
+    "english": "Paramedic",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.police",
+    "english": "Police (serving or former)",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.religious",
+    "english": "Religious organisation",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.searchAndRescue",
+    "english": "Search and rescue",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.veteran",
+    "english": "Veteran",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.opt.weekends",
+    "english": "Evenings and weekends",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.pickFailed",
+    "english": "Couldn't open the picker. Try again.",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.pickOne",
+    "english": "Choose…",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.privacy",
+    "english": "Your documents are encrypted and only the team members who review this kind of application can open them. Every time they do, it's recorded.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.remove",
+    "english": "Remove",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.removeConfirm",
+    "english": "Remove this document?",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.required",
+    "english": "Required",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.save",
+    "english": "Save draft",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.saveFailed",
+    "english": "Couldn't save your answers.",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.saved",
+    "english": "Saved",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.savesFirst",
+    "english": "Your changes are saved first.",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.settingsHint",
+    "english": "First responder, teacher or rescue organisation",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.verify.sizeKB",
+    "english": "{n} KB",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.sizeMB",
+    "english": "{n} MB",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.start",
+    "english": "Apply",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.approved",
+    "english": "Verified",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.approvedHint",
+    "english": "You're verified.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.draft",
+    "english": "Draft",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.draftHint",
+    "english": "Not sent yet. Finish it and send it when you're ready.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.needsInfo",
+    "english": "More needed",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.needsInfoHint",
+    "english": "The team needs something more from you. See their message below.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.none",
+    "english": "Not started",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.noneHint",
+    "english": "You haven't applied yet.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.rejected",
+    "english": "Not approved",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.rejectedHint",
+    "english": "It wasn't approved. You can change your answers and send it again.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.submitted",
+    "english": "Under review",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.submittedHint",
+    "english": "The team is reviewing it. We'll let you know when there's a decision.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.suspended",
+    "english": "Suspended",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.status.suspendedHint",
+    "english": "Your verification is on hold. The team will tell you what happens next.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.stillNeeded",
+    "english": "Still needed before you can send it:",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.storageOff",
+    "english": "Document uploads aren't available right now. Please try again later.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.submit",
+    "english": "Send for review",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.submittedToast",
+    "english": "Sent. We'll let you know when there's a decision.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.team",
+    "english": "WorldWeCare team",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.tickFirst",
+    "english": "Confirm the declaration first.",
+    "context": "mobile:src/app/(app)/settings/verification/[kind].tsx"
+  },
+  {
+    "key": "mobile.verify.title",
+    "english": "Verification",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.upload",
+    "english": "Upload",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.uploadFailed",
+    "english": "Couldn't upload the document.",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.uploadFile",
+    "english": "PDF or file",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.uploadPhoto",
+    "english": "Photo",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.uploaded",
+    "english": "Document added.",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.uploading",
+    "english": "Uploading…",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.uploadingPercent",
+    "english": "Uploading… {percent}%",
+    "context": "mobile:src/features/verification/components/Documents.tsx"
+  },
+  {
+    "key": "mobile.verify.view",
+    "english": "View",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.withdraw",
+    "english": "Withdraw",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.withdrawConfirm",
+    "english": "Take it back from review? It becomes a draft again.",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.yes",
+    "english": "Yes",
+    "context": "mobile:src/features/verification/labels.ts"
+  },
+  {
+    "key": "mobile.verify.you",
+    "english": "You",
+    "context": "mobile:src/features/verification/labels.ts"
   }
 ]

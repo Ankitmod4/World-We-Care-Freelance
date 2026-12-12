@@ -29,6 +29,9 @@ export function productionConfigProblems(env: Record<string, string | undefined>
   // adding PAYMENTS_SECRET now would make those keys unreadable.
   secret("PAYMENTS_SECRET", false);
   secret("CAPTCHA_SECRET", false);
+  // Encrypts verification documents (lib/private-files). Optional for the
+  // same reason: files sealed under the fallback must stay readable.
+  secret("DOCUMENTS_SECRET", false);
   if (user && admin && user === admin) problems.push("USER_SESSION_SECRET and ADMIN_SESSION_SECRET must be different.");
 
   if (!env.DATABASE_URL?.trim()) problems.push("DATABASE_URL is not set.");

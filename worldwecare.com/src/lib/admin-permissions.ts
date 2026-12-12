@@ -103,14 +103,12 @@ export const PERMISSION_GROUPS = [
       {
         key: "rescue.manage",
         label: "Manage rescue",
-        description: "Rescue requests, organisations, volunteers and rescue updates.",
-        planned: true,
+        description: "Review rescue organisations' verification applications and their documents. Rescue requests, volunteers and updates come with the Rescue module.",
       },
       {
         key: "responders.manage",
         label: "Manage first responders",
-        description: "Responder applications, credentials and emergency activity reports.",
-        planned: true,
+        description: "Review first responders' verification applications and their documents. Emergency activity reports come with the First Responders module.",
       },
     ],
   },
@@ -121,8 +119,7 @@ export const PERMISSION_GROUPS = [
       {
         key: "education.manage",
         label: "Manage education",
-        description: "Teacher applications, courses, course categories and students.",
-        planned: true,
+        description: "Review teachers' verification applications and their documents. Courses, categories and students come with the Education module.",
       },
     ],
   },
@@ -291,6 +288,11 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/library", rule: "content.library" },
   { prefix: "/api/admin/daily-reflections", rule: "content.reflections" },
 
+  // Verification (responders, teachers, rescue organisations). Each
+  // route also checks the application's own kind: an Education Admin
+  // sees teachers only.
+  { prefix: "/api/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
+
   // Live
   { prefix: "/api/admin/live", rule: "live.moderate" },
   { prefix: "/api/admin/live-categories", rule: "live.moderate" },
@@ -340,6 +342,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/library", rule: "content.library" },
   { prefix: "/admin/daily-reflections", rule: "content.reflections" },
   { prefix: "/admin/live", rule: "live.moderate" },
+  { prefix: "/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
   { prefix: "/admin/donations", rule: "finance.donations" },
   { prefix: "/admin/payouts", rule: "finance.payouts" },
   { prefix: "/admin/geography", rule: "system.geography" },
