@@ -16,6 +16,9 @@ export async function POST(
     return NextResponse.json({
       ok: true,
       moderatorsAlerted: res.moderatorsAlerted,
+      // True when this member already raised an alert here in the last
+      // few minutes: nobody is paged twice, but the help below still shows.
+      alreadyAlerted: res.alreadyAlerted,
       hotline: {
         region: "US",
         name: "988 Suicide & Crisis Lifeline",

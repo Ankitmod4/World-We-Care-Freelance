@@ -37,7 +37,7 @@ export function PlacesMap(props: PlacesMapProps) {
 }
 
 function NativePlacesMap({ places, metaFor, user, showUserDot, showDistance, height, onOpen }: PlacesMapProps) {
-  const { colors, spacing, radius, gradients } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const t = useT();
   const ref = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
@@ -105,10 +105,15 @@ function NativePlacesMap({ places, metaFor, user, showUserDot, showDistance, hei
           const meta = metaFor(p.type);
           return (
             <Marker
-              key={p.id}
+              // The colour is in the key: with tracksViewChanges off, a pin
+              // whose colour arrives with /api/public/place-types is redrawn
+              // rather than left in the built-in one.
+              key={`${p.id}:${meta.color}`}
               identifier={p.id}
               coordinate={{ latitude: p.latitude, longitude: p.longitude }}
-              pinColor={gradients.gold[1]}
+              // The type's colour (the same as the website's map and the type
+              // tiles). Mid-tone, so it reads on light and dark map tiles alike.
+              pinColor={meta.color}
               tracksViewChanges={false}
               accessibilityLabel={`${p.name}, ${meta.label}`}
               onPress={() => setSelectedId(p.id)}

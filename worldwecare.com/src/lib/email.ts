@@ -58,6 +58,17 @@ async function loadConfig(): Promise<EmailConfig> {
 }
 
 /**
+ * Whether mail can actually go out: switched on, with a key and a
+ * sender. Flows that only work by email (password reset) check this
+ * first so they can say so, instead of promising a link that never
+ * arrives.
+ */
+export async function emailSendingEnabled(): Promise<boolean> {
+  const cfg = await loadConfig();
+  return cfg.enabled && !!cfg.apiKey && !!cfg.fromEmail;
+}
+
+/**
  * Mustache-style variable substitution. `{{name}}` gets replaced with
  * the string value of `vars.name`. Missing vars leave the token in
  * place (visible in the email) so the admin notices the mistake

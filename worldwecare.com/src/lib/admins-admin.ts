@@ -251,7 +251,9 @@ export async function setActive(
 
   const updated = await prisma.adminUser.update({
     where: { id },
-    data: { isActive: active },
+    // Deactivating also revokes every cookie, so switching the account
+    // back on later doesn't quietly revive an old (maybe stolen) one.
+    data: active ? { isActive: true } : { isActive: false, sessionsValidFrom: new Date() },
   });
   await logAdminAction({
     adminId: actorId,
@@ -316,7 +318,9 @@ export async function resetAdminPassword(
   const passwordHash = await hashPassword(newPassword);
   await prisma.adminUser.update({
     where: { id },
-    data: { passwordHash },
+    // A new password signs that admin out everywhere: a cookie taken
+    // with the old password must not outlive it.
+    data: { passwordHash, sessionsValidFrom: new Date() },
   });
   await logAdminAction({
     adminId: actorId,

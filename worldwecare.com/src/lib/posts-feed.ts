@@ -288,7 +288,11 @@ export async function listFeed(opts: FeedOptions): Promise<FeedPage> {
   if (opts.authorId) where.authorId = opts.authorId;
   else if (opts.blockedIds?.length) {
     // `notIn` alone would also drop posts whose author is gone.
-    where.AND.push({ OR: [{ authorId: null }, { authorId: { notIn: opts.blockedIds } }] });
+    // Anonymous posts stay. Hiding them would tell the blocker which
+    // anonymous posts were written by the person they blocked.
+    where.AND.push({
+      OR: [{ authorId: null }, { authorId: { notIn: opts.blockedIds } }, { isAnonymous: true }],
+    });
   }
   if (opts.excludeAnonymous) where.isAnonymous = false;
 
@@ -349,7 +353,9 @@ export async function getPost(
     where: { id: postId },
     include: { country: { select: { name: true, code: true } } },
   });
-  if (!p || p.status !== "PUBLISHED" || (await isBlockedBy(p.authorId, viewerId))) return null;
+  // A block never applies to an anonymous post: a 404 here would tell
+  // the viewer that its author is someone who has blocked them.
+  if (!p || p.status !== "PUBLISHED" || (!p.isAnonymous && (await isBlockedBy(p.authorId, viewerId)))) return null;
 
   let liked = false;
   let saved = false;
@@ -507,9 +513,9 @@ export async function toggleLike(
   // don't create a like row against a removed post.
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { status: true, authorId: true, body: true },
+    select: { status: true, authorId: true, body: true, isAnonymous: true },
   });
-  if (!post || (await isBlockedBy(post.authorId, userId))) throw new Error("Post not found");
+  if (!post || (!post.isAnonymous && (await isBlockedBy(post.authorId, userId)))) throw new Error("Post not found");
   if (post.status !== "PUBLISHED") throw new Error("Post not available");
 
   const [, updated] = await prisma.$transaction([

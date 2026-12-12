@@ -88,8 +88,8 @@ export default async function ContactPage() {
           </li>
           <li>
             {t(
-              "contact.reactivate",
-              "Turning a deactivated account back on \u2014 that one does need us. Write from the email address the account uses.",
+              "contact.reactivateSelf",
+              "Turning an account back on after an admin deactivated it \u2014 that one does need us. Write from the email address the account uses. (If you deactivated it yourself, just sign in again.)",
             )}
           </li>
         </ul>

@@ -87,10 +87,20 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateRes
 export function clientIp(request: Request): string | null {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    // Left-most entry is the original client; the rest are proxies.
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    // RIGHT-most, not left-most. With `$proxy_add_x_forwarded_for`
+    // nginx appends the address it saw to whatever the visitor sent,
+    // so the left end is whatever the visitor chose to write there,
+    // and trusting it let anyone pick a fresh "IP" per request and
+    // walk straight past every limit. The right end is what our own
+    // proxy added. (With the recommended `X-Forwarded-For
+    // $remote_addr` there is only one entry and both ends agree.)
+    const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last;
   }
+  // Only a fallback: nginx passes through any header it doesn't set
+  // itself, so X-Real-IP is the visitor's own word unless the server
+  // block sets it.
   const real = request.headers.get("x-real-ip")?.trim();
   return real || null;
 }

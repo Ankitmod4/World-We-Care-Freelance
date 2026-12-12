@@ -23,7 +23,11 @@ export type AdminPermission =
   /** PUT /api/admin/settings/stream. */
   | "streamSettings"
   /** DELETE campaigns, places and library themes (MODERATOR → 403). */
-  | "deleteContent";
+  | "deleteContent"
+  /** Site, email, storage and cache settings, and the email templates (MODERATOR → 403). */
+  | "siteSettings"
+  /** Changing a member's email or deleting the member (MODERATOR → 403). */
+  | "memberAccounts";
 
 const RULES: Record<AdminPermission, readonly AdminRole[]> = {
   manageTeam: ["OWNER"],
@@ -33,6 +37,8 @@ const RULES: Record<AdminPermission, readonly AdminRole[]> = {
   ffmpeg: ["OWNER"],
   streamSettings: ["OWNER", "ADMIN"],
   deleteContent: ["OWNER", "ADMIN"],
+  siteSettings: ["OWNER", "ADMIN"],
+  memberAccounts: ["OWNER", "ADMIN"],
 };
 
 /** Unknown role (not loaded yet) → false, so nothing privileged flashes up. */

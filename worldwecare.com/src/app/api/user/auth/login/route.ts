@@ -73,7 +73,21 @@ export async function POST(request: NextRequest) {
       { status: 403 },
     );
   }
-  if (!user.isActive) {
+  // Deactivated by the member themselves: the right password switches
+  // the account back on ("deactivate" promises it's reversible). The
+  // password is checked first, so this reveals nothing to a stranger.
+  let reactivated = false;
+  if (!user.isActive && user.selfDeactivatedAt) {
+    if (!(await verifyPassword(password, user.passwordHash))) {
+      await logUserActivity({ userId: user.id, type: "SIGN_IN_FAILED", message: "Wrong password." });
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { isActive: true, selfDeactivatedAt: null },
+    });
+    reactivated = true;
+  } else if (!user.isActive) {
     await logUserActivity({
       userId: user.id,
       type: "SIGN_IN_FAILED",
@@ -85,7 +99,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const ok = await verifyPassword(password, user.passwordHash);
+  const ok = reactivated || (await verifyPassword(password, user.passwordHash));
   if (!ok) {
     await logUserActivity({
       userId: user.id,
@@ -104,7 +118,7 @@ export async function POST(request: NextRequest) {
   await logUserActivity({
     userId: user.id,
     type: "SIGNED_IN",
-    message: "Signed in.",
+    message: reactivated ? "Signed in and switched the account back on." : "Signed in.",
   });
 
   await setUserCookie(user.id);

@@ -1,6 +1,7 @@
 /** GET / PUT the Stripe and payout settings. */
 import { NextRequest, NextResponse } from "next/server";
 import { requireMoneyAdmin } from "@/lib/admin-auth";
+import { logAdminAction } from "@/lib/admin-action-log";
 import { getPaymentSettings, savePaymentSettings } from "@/lib/payments";
 import { maskSecret, secretsConfigured } from "@/lib/secret-box";
 import { publicError } from "@/lib/public-error";
@@ -80,6 +81,16 @@ export async function PUT(request: NextRequest) {
       secretKey: typeof b.secretKey === "string" && b.secretKey.trim() ? b.secretKey : undefined,
       webhookSecret:
         typeof b.webhookSecret === "string" && b.webhookSecret.trim() ? b.webhookSecret : undefined,
+    });
+    // Which settings were sent, never their values: the keys are secrets.
+    await logAdminAction({
+      adminId: auth.id,
+      action: "PAYMENT_SETTINGS_UPDATED",
+      meta: {
+        fields: Object.keys(b).filter((k) => b[k] !== undefined && !(typeof b[k] === "string" && !(b[k] as string).trim())),
+        secretKeyReplaced: typeof b.secretKey === "string" && !!b.secretKey.trim(),
+        webhookSecretReplaced: typeof b.webhookSecret === "string" && !!b.webhookSecret.trim(),
+      },
     });
     return NextResponse.json({ ok: true });
   } catch (err) {

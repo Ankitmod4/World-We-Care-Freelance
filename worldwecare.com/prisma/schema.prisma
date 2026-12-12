@@ -24,6 +24,10 @@ model AdminUser {
   role         AdminRole @default(ADMIN)
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
+  /// Cookies issued before this moment are rejected. Stamped when the
+  /// password is reset and when the account is deactivated, so a
+  /// stolen cookie dies with the old password.
+  sessionsValidFrom DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -63,6 +67,10 @@ model User {
   //     specific error surfaced to the user.
   isActive  Boolean   @default(true)
   bannedAt  DateTime?
+  /// Set when the MEMBER deactivated their own account (not staff).
+  /// Only then does signing in with the right password switch it back
+  /// on. Any admin status change clears it, so staff decisions stick.
+  selfDeactivatedAt DateTime?
 
   /// Denormalised count of UserFollow rows pointing AT this user.
   ///
@@ -309,6 +317,18 @@ enum AdminAction {
   PAYOUT_DETAILS_VIEWED
   PAYMENT_SETTINGS_UPDATED
   DONATION_REFUNDED
+  // ── Moderation and settings ──
+  LIVE_STREAM_ENDED
+  /// Allowed or blocked a member from going live (meta.allowed).
+  STREAMING_PERMISSION_CHANGED
+  /// approve / remove / restore / pin / unpin on a chat message (meta.action).
+  CHAT_MESSAGE_MODERATED
+  CHAT_MESSAGE_DELETED
+  /// A submission (gratitude entry, …) approved; meta.kind says which.
+  CONTENT_APPROVED
+  CONTENT_REJECTED
+  /// Site, email, storage or cache settings, or an email template (meta.area).
+  SETTINGS_UPDATED
 }
 
 model AdminActionLog {

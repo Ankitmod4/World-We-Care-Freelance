@@ -175,10 +175,17 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
   if (input.eventId) {
     const event = await prisma.event.findUnique({
       where: { id: input.eventId },
-      select: { id: true, title: true, status: true, hostUserId: true },
+      select: { id: true, title: true, status: true, hostUserId: true, startsAt: true, endsAt: true },
     });
     if (!event || event.status !== "APPROVED") {
       throw new DonationRefused("That event isn't accepting donations.");
+    }
+    // Over is over, whatever the page was showing. The event page hides
+    // the button once `endsAt ?? startsAt` has passed — the same rule
+    // RSVPs use — but a tab left open overnight still has it, so the
+    // rule is enforced here too, and it is the same rule.
+    if ((event.endsAt ?? event.startsAt).getTime() < Date.now()) {
+      throw new DonationRefused("That event has ended and isn't accepting donations.");
     }
     causeTitle = event.title;
     // No host means the team created it — the money is the charity's.

@@ -67,11 +67,17 @@ interface AuthBody {
 }
 
 function callerIp(request: NextRequest): string | null {
-  // Behind a proxy the left-most XFF entry is the real client, which
-  // here is MediaMTX itself.
+  // Same rule as `clientIp` in @/lib/rate-limit: the RIGHT-most
+  // X-Forwarded-For entry (the one our proxy added), then X-Real-IP.
+  // The left-most one is whatever the caller wrote, so trusting it let
+  // anyone claim to be MediaMTX's address.
   const xff = request.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0]?.trim() || null;
-  return request.headers.get("x-real-ip");
+  if (xff) {
+    const parts = xff.split(",").map((p) => p.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last;
+  }
+  return request.headers.get("x-real-ip")?.trim() || null;
 }
 
 /**

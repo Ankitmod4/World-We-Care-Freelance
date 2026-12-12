@@ -327,7 +327,8 @@ export async function listArticleComments(articleId: string, viewerId?: string |
     where: {
       articleId,
       status: "PUBLISHED",
-      ...(blockedIds.length ? { authorId: { notIn: blockedIds } } : {}),
+      // Anonymous comments stay (hiding them would unmask the author).
+      ...(blockedIds.length ? { OR: [{ authorId: { notIn: blockedIds } }, { isAnonymous: true }] } : {}),
     },
     orderBy: { createdAt: "asc" },
     select: {

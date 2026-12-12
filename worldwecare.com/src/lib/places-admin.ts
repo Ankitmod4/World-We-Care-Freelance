@@ -365,7 +365,13 @@ export async function submitPlace(
   const input = await maskFields(raw, PLACE_TEXT);
   if (edit) {
     // updatePlace looks the address up again only if it changed.
-    const saved = await updatePlace(edit.id, { ...input, isDonor: false, status: "PENDING", latitude: undefined, longitude: undefined });
+    //
+    // The donor badge is the team's to give and take, so a member's edit
+    // neither sets it nor clears it: `undefined` keeps whatever an admin
+    // decided. Forcing `false` here quietly undid that decision every
+    // time the submitter fixed a typo. Back to PENDING is deliberate —
+    // see submissions.ts: editing sends it back for review.
+    const saved = await updatePlace(edit.id, { ...input, isDonor: undefined, status: "PENDING", latitude: undefined, longitude: undefined });
     await prisma.place.update({ where: { id: edit.id }, data: { reviewNote: null } });
     if (edit.status === "REJECTED") await announcePlace(user.displayName, input.name);
     return { id: saved.id, slug: saved.slug, name: input.name };

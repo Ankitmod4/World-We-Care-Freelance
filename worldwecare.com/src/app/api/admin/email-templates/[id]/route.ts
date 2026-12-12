@@ -9,7 +9,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, requireAdminRole } from "@/lib/admin-auth";
+import { logAdminAction } from "@/lib/admin-action-log";
 import type { Prisma } from "@prisma/client";
 
 const PROTECTED_SLUGS = new Set([
@@ -42,7 +43,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminRole(request, "ADMIN");
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
 
@@ -77,6 +78,13 @@ export async function PUT(
   if (typeof body.enabled === "boolean") data.enabled = body.enabled;
 
   const row = await prisma.emailTemplate.update({ where: { id }, data });
+  // The template decides what every member's password-reset mail says,
+  // so who changed it, and which parts, has to be on record.
+  await logAdminAction({
+    adminId: auth.id,
+    action: "SETTINGS_UPDATED",
+    meta: { area: "email-template", slug: row.slug, fields: Object.keys(data) },
+  });
   return NextResponse.json({ item: row });
 }
 
@@ -84,7 +92,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminRole(request, "ADMIN");
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
 

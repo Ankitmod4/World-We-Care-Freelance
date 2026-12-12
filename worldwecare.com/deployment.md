@@ -348,6 +348,22 @@ The first release using migrations. Stripe: make sure all 13 webhook events in [
 ### Release with profile backgrounds (app Menu and Appearance redesign), 10 Dec 2026
 `npm run db:migrate` adds one nullable column, `users.profileBackground` (migration `20261210000000_profile_background`). Nothing else to do.
 
+### Release with the audit bug fixes, 12 Dec 2026
+`npm run db:migrate` applies three migrations:
+- `20261212000000_admin_sessions_valid_from`: adds `admin_users.sessionsValidFrom`.
+- `20261212000100_admin_log_actions`: adds new values to `admin_action_logs.action`.
+- `20261212000200_self_deactivation`: adds `users.selfDeactivatedAt`.
+
+All three are additive, so no existing data changes.
+
+What changes for the team:
+- **Moderators** can no longer save site, email, storage or cache settings, edit email templates, change a member's email or delete members. Give these jobs to an Admin or Owner.
+- **Admin sessions** are signed out everywhere when that admin's password is reset or the account is deactivated.
+- **Password resets while email is off:**
+  - "Forgot password" now tells members it's unavailable and to contact support.
+  - An Admin or Owner can use "Send password reset" on the member's page to get a one-time link valid for 10 minutes. Check who you're talking to before handing it over.
+- **Self-deactivated accounts:** a member who deactivated their own account switches it back on by signing in. Accounts an admin deactivated still need an admin.
+
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.
 - If a database still has `fanbase` tables, run `prisma/rename-fanbase-to-library.sql` before `npm run db:migrate`.

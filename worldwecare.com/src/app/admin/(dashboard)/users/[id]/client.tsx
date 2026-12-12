@@ -450,6 +450,8 @@ function ActionsPanel({
   const [banReason, setBanReason] = useState("");
   const [templateSlug, setTemplateSlug] = useState(templates[0]?.slug ?? "");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Set when email is off and the server handed back a reset link instead.
+  const [manualLink, setManualLink] = useState<{ link: string; minutes: number } | null>(null);
 
   const call = async (url: string, body?: unknown, label = "Action") => {
     setBusy(label);
@@ -459,9 +461,17 @@ function ActionsPanel({
         headers: { "Content-Type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
       });
-      const d = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const d = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        manualLink?: string;
+        expiresInMinutes?: number;
+      };
       if (!res.ok || d.ok === false) {
         onError(d.error ?? `${label} failed`);
+      } else if (d.manualLink) {
+        setManualLink({ link: d.manualLink, minutes: d.expiresInMinutes ?? 10 });
+        onDone("Email is off, so a reset link was created instead.");
       } else {
         onDone(`${label} succeeded.`);
       }
@@ -613,6 +623,26 @@ function ActionsPanel({
           >
             Send password reset
           </Button>
+          {manualLink && (
+            <div className="rounded-[10px] border border-[color:var(--color-border)] p-3 space-y-2">
+              <p className="text-[12.5px] text-[color:var(--color-text-muted)]">
+                Email is switched off. Check you&apos;re talking to the real member, then send them this link another way. It works once and expires in {manualLink.minutes} minutes.
+              </p>
+              <input
+                readOnly
+                value={manualLink.link}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full rounded-[8px] border border-[color:var(--color-border)] bg-transparent px-2 py-1.5 text-[12px] font-mono"
+              />
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => void navigator.clipboard?.writeText(manualLink.link).then(() => onDone("Link copied."))}
+              >
+                Copy link
+              </Button>
+            </div>
+          )}
         </CardBody>
       </Card>
 

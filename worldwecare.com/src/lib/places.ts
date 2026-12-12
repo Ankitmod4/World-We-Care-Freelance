@@ -191,8 +191,13 @@ export async function listPlaces(filters: PlaceFilters = {}) {
     ];
   }
 
-  if (filters.near && isValidCoordinate(filters.near.lat, filters.near.lng)) {
-    const box = boundingBox(filters.near.lat, filters.near.lng, filters.near.km);
+  // Only a centre that is a real coordinate counts — the same test that
+  // decides whether the box is applied decides whether distance is.
+  const centre =
+    filters.near && isValidCoordinate(filters.near.lat, filters.near.lng) ? filters.near : null;
+
+  if (centre) {
+    const box = boundingBox(centre.lat, centre.lng, centre.km);
     where.latitude = { gte: box.minLat, lte: box.maxLat };
     where.longitude = { gte: box.minLng, lte: box.maxLng };
   } else if (filters.mappableOnly) {
@@ -216,21 +221,22 @@ export async function listPlaces(filters: PlaceFilters = {}) {
     where.id = { in: saves.map((r) => r.placeId) };
   }
 
-  const [rows, total] = await Promise.all([
-    prisma.place.findMany({
-      where,
-      orderBy: [{ isDonor: "desc" }, { name: "asc" }],
-      skip: (page - 1) * perPage,
-      take: perPage,
-      select: CARD_SELECT,
-    }),
-    prisma.place.count({ where }),
-  ]);
+  const { rows, total } = centre
+    ? await nearestPage(where, centre, page, perPage)
+    : await Promise.all([
+        prisma.place.findMany({
+          where,
+          orderBy: [{ isDonor: "desc" }, { name: "asc" }],
+          skip: (page - 1) * perPage,
+          take: perPage,
+          select: CARD_SELECT,
+        }),
+        prisma.place.count({ where }),
+      ]).then(([rows, total]) => ({ rows, total }));
 
   const saved = await savedIds(rows.map((r) => r.id), filters.viewerId);
 
   // Distance is computed here, over the page the box already narrowed.
-  const centre = filters.near;
   const places = rows.map((r) => ({
     ...r,
     saved: saved.has(r.id),
@@ -246,6 +252,57 @@ export async function listPlaces(filters: PlaceFilters = {}) {
   if (centre) places.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
 
   return { places, total, page, perPage, pageCount: Math.max(1, Math.ceil(total / perPage)) };
+}
+
+/**
+ * One page of the box, nearest first.
+ *
+ * WHY NOT `orderBy` + `skip`: the SQL can only order by a column, and
+ * distance is not one. Ordering by donor/name and paging in SQL, then
+ * sorting that page by distance, put the closest place on page three
+ * whenever its name started late in the alphabet — and the map, which
+ * takes one page of 200, simply never drew it.
+ *
+ * So the box's candidates are fetched as bare coordinates (three
+ * columns, no cards), ranked here, and only the page's ids are fetched
+ * in full. The box is what keeps the candidate list small; the donor/
+ * name order is kept as the tie-break (Array.sort is stable).
+ */
+async function nearestPage(
+  where: Record<string, unknown>,
+  centre: { lat: number; lng: number },
+  page: number,
+  perPage: number,
+) {
+  const candidates = await prisma.place.findMany({
+    where,
+    orderBy: [{ isDonor: "desc" }, { name: "asc" }],
+    select: { id: true, latitude: true, longitude: true },
+  });
+
+  const from = { latitude: centre.lat, longitude: centre.lng };
+  const ranked = candidates
+    .map((c) => ({
+      id: c.id,
+      km: isValidCoordinate(c.latitude, c.longitude)
+        ? distanceKm(from, { latitude: c.latitude as number, longitude: c.longitude as number })
+        : Infinity,
+    }))
+    .sort((a, b) => a.km - b.km);
+
+  const pageIds = ranked.slice((page - 1) * perPage, page * perPage).map((r) => r.id);
+  const found = pageIds.length
+    ? await prisma.place.findMany({ where: { id: { in: pageIds } }, select: CARD_SELECT })
+    : [];
+  // `in` comes back in whatever order the database likes; put the
+  // ranking back.
+  const byId = new Map(found.map((r) => [r.id, r]));
+  const rows = pageIds.flatMap((id) => {
+    const r = byId.get(id);
+    return r ? [r] : [];
+  });
+
+  return { rows, total: candidates.length };
 }
 
 async function savedIds(placeIds: string[], viewerId?: string | null) {

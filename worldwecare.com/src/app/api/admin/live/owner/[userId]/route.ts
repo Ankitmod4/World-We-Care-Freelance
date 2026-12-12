@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { setCanStream } from "@/lib/live-streams";
 import { publicError } from "@/lib/public-error";
+import { logAdminAction } from "@/lib/admin-action-log";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,14 @@ export async function POST(
     return NextResponse.json({ error: "Say allowed: true or false." }, { status: 400 });
   }
   try {
-    return NextResponse.json({ ok: true, ...(await setCanStream(userId, b.allowed)) });
+    const result = await setCanStream(userId, b.allowed);
+    await logAdminAction({
+      adminId: auth.id,
+      action: "STREAMING_PERMISSION_CHANGED",
+      targetUserId: userId,
+      meta: { allowed: b.allowed },
+    });
+    return NextResponse.json({ ok: true, ...result });
   } catch (err) {
     return NextResponse.json(
       { error: publicError(err, "Couldn't change that.") },

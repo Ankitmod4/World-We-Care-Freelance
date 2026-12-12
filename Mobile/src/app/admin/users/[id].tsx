@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { Share, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   adminKey,
@@ -7,6 +7,7 @@ import {
   humanize,
   ImageField,
   liveAdmin,
+  useAdminCan,
   useAdminMutation,
   useAdminQuery,
   useEditForm,
@@ -76,6 +77,7 @@ function isAdminEntry(x: AdminCore.AdminUserActivity | AdminCore.AdminActionEntr
 export default function AdminUserDetail() {
   const { spacing } = useTheme();
   const t = useT();
+  const canManageAccount = useAdminCan("memberAccounts");
   const a = useArea("social");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const key = adminKey("user", id);
@@ -101,7 +103,23 @@ export default function AdminUserDetail() {
     success: (r) => t("mobile.admin.users.statusChanged", "{name}: {state}.", { name: r.item.displayName, state: userState(r.item).label.toLowerCase() }),
     invalidate,
   });
-  const reset = useAdminMutation(() => usersAdmin.resetPassword(id), { success: t("mobile.admin.users.resetSent", "Password-reset email sent"), invalidate });
+  const reset = useAdminMutation(() => usersAdmin.resetPassword(id), {
+    success: (r) => (r.manualLink ? t("mobile.admin.users.resetLinkReady", "Reset link created") : t("mobile.admin.users.resetSent", "Password-reset email sent")),
+    invalidate,
+    // Email is switched off: the server hands the link to an admin instead, to pass on through support.
+    onSuccess: (r) => {
+      if (!r.manualLink) return;
+      const link = r.manualLink;
+      void confirmAction({
+        title: t("mobile.admin.users.resetLinkTitle", "Email is off: give them this link"),
+        message: t("mobile.admin.users.resetLinkMessage", "Check you're talking to the real member, then send them this link another way. It works once and expires in {minutes} minutes.\n\n{link}", { minutes: r.expiresInMinutes ?? 10, link }),
+        confirmText: t("mobile.admin.users.resetLinkShare", "Share link"),
+        cancelText: t("mobile.admin.users.resetLinkDone", "Done"),
+      }).then((share) => {
+        if (share) void Share.share({ message: link }).catch(() => {});
+      });
+    },
+  });
   const send = useAdminMutation((b: AdminCore.AdminUserSendEmailRequest) => usersAdmin.sendEmail(id, b), { success: t("mobile.admin.users.emailSent", "Email sent"), invalidate, onSuccess: () => setVars({}) });
   const streaming = useAdminMutation((allowed: boolean) => liveAdmin.setOwner(id, { allowed }), {
     success: (r) =>
@@ -234,7 +252,7 @@ export default function AdminUserDetail() {
 
       <FormSection step={1} title={t("mobile.admin.users.sectionProfile", "Profile")} color={a.strong}>
         <TextField label={t("mobile.admin.users.displayName", "Display name")} value={f.displayName} onChangeText={(v) => set("displayName", v)} maxLength={40} error={dirty ? (nameErr ?? undefined) : undefined} />
-        <TextField label={t("mobile.admin.users.email", "Email")} value={f.email} onChangeText={(v) => set("email", v)} autoCapitalize="none" keyboardType="email-address" error={dirty ? (emailErr ?? undefined) : undefined} />
+        <TextField label={t("mobile.admin.users.email", "Email")} value={f.email} onChangeText={(v) => set("email", v)} editable={canManageAccount} hint={canManageAccount ? undefined : t("mobile.admin.users.emailAdminOnly", "Only an admin can change a member's email.")} autoCapitalize="none" keyboardType="email-address" error={dirty ? (emailErr ?? undefined) : undefined} />
         <Checkbox checked={f.anonymousByDefault} onChange={(c) => set("anonymousByDefault", c)} label={t("mobile.admin.users.postAnonymously", "Post anonymously by default")} />
         <ImageField label={t("mobile.admin.users.photo", "Profile photo")} value={f.avatarUrl} onChange={(url) => set("avatarUrl", url)} category="avatars" color={a.color} aspect={[1, 1]} hint={t("mobile.admin.users.photoHint", "Removing it here doesn't delete the old file.")} />
       </FormSection>
@@ -323,6 +341,7 @@ export default function AdminUserDetail() {
         {activity.data ? <Pager page={activity.data.page} pageCount={activity.data.totalPages} onPage={setPage} color={a.color} /> : null}
       </View>
 
+      {canManageAccount ? (
       <Card color={statusColors.danger} tinted>
         <AppText variant="cardTitle">{t("mobile.admin.users.dangerZone", "Danger zone")}</AppText>
         <AppText variant="caption" tone="muted">
@@ -332,6 +351,7 @@ export default function AdminUserDetail() {
           <Button title={t("mobile.admin.users.deleteMember", "Delete member")} icon="delete-forever" variant="danger" loading={remove.isPending} onPress={() => void del()} />
         </View>
       </Card>
+      ) : null}
     </Page>
   );
 }

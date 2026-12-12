@@ -218,6 +218,13 @@ export async function sendMessage(
   if (body.length > BODY_MAX) throw new Error("Message is too long.");
   if (await areBlocked(viewerId, otherId)) throw new Error("You can't message this member.");
 
+  // The recipient must be a real, active, unbanned member, on every
+  // send and not only the first. Checking only when the conversation was
+  // created let messages keep piling up in a thread with someone who had
+  // since been banned or had deactivated, where nobody would read them.
+  const recipient = await prisma.user.findUnique({ where: { id: otherId }, select: { isActive: true, bannedAt: true } });
+  if (!recipient || !recipient.isActive || recipient.bannedAt) throw new Error("This member isn't available.");
+
   const { userAId, userBId } = pair(viewerId, otherId);
   let convo = await prisma.conversation.findUnique({
     where: { userAId_userBId: { userAId, userBId } },
@@ -225,10 +232,6 @@ export async function sendMessage(
   });
 
   if (!convo) {
-    // The recipient must be a real, active, unbanned member. Without this a
-    // made-up id created a conversation with nobody on the other side.
-    const recipient = await prisma.user.findUnique({ where: { id: otherId }, select: { isActive: true, bannedAt: true } });
-    if (!recipient || !recipient.isActive || recipient.bannedAt) throw new Error("This member isn't available.");
     if (tooFast(viewerId, "newConversation")) {
       throw new Error("You've started a lot of new chats. Try again in a while.");
     }
@@ -468,13 +471,20 @@ export async function pollThread(
 }
 
 export async function unreadTotals(viewerId: string): Promise<{ inbox: number; requests: number }> {
-  const parts = await prisma.conversationParticipant.findMany({
-    where: { userId: viewerId, archivedAt: null },
-    include: { conversation: { select: { id: true } } },
-  });
+  const [parts, blockedIds] = await Promise.all([
+    prisma.conversationParticipant.findMany({
+      where: { userId: viewerId, archivedAt: null },
+      include: { conversation: { select: { id: true, userAId: true, userBId: true } } },
+    }),
+    getBlockedSet(viewerId),
+  ]);
   let inbox = 0;
   let requests = 0;
   for (const p of parts) {
+    // Same rule as listConversations: a blocked thread is hidden, so it
+    // must not count either, or the badge shows an unread you can't open.
+    const otherId = p.conversation.userAId === viewerId ? p.conversation.userBId : p.conversation.userAId;
+    if (blockedIds.has(otherId)) continue;
     const cnt = await prisma.directMessage.count({
       where: {
         conversationId: p.conversationId,

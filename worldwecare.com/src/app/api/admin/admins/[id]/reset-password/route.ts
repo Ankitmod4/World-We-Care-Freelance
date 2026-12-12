@@ -10,7 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin, requireOwner } from "@/lib/admin-auth";
+import { requireAdmin, requireOwner, setAdminCookie } from "@/lib/admin-auth";
 import { resetAdminPassword, suggestPassword } from "@/lib/admins-admin";
 import { publicError } from "@/lib/public-error";
 
@@ -30,6 +30,10 @@ export async function POST(
   const newPassword = supplied || suggestPassword();
   try {
     await resetAdminPassword(auth.id, id, newPassword);
+    // The reset revokes every cookie for that admin. When it is your
+    // own account, hand this device a fresh one so you stay signed in
+    // here and only the other devices are signed out.
+    if (id === auth.id) await setAdminCookie(auth.id);
     return NextResponse.json({ ok: true, newPassword });
   } catch (err) {
     return NextResponse.json(

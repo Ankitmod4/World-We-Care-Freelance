@@ -53,8 +53,8 @@ label: msg("mobile.admin.home.group.money", "Money"),
   {
 label: msg("mobile.admin.home.group.system", "System"),
     tiles: [
-      { title: msg("mobile.admin.home.tile.settings", "Settings"), hint: msg("mobile.admin.home.tile.settingsHint", "Site, email, storage, cache, streaming"), emoji: "⚙️", area: "settings", href: "/admin/settings" },
-      { title: msg("mobile.admin.home.tile.emailTemplates", "Email templates"), hint: msg("mobile.admin.home.tile.emailTemplatesHint", "What members receive"), emoji: "✉️", area: "notifications", href: "/admin/email-templates" },
+      { title: msg("mobile.admin.home.tile.settings", "Settings"), hint: msg("mobile.admin.home.tile.settingsHint", "Site, email, storage, cache, streaming"), emoji: "⚙️", area: "settings", href: "/admin/settings", needs: "siteSettings" },
+      { title: msg("mobile.admin.home.tile.emailTemplates", "Email templates"), hint: msg("mobile.admin.home.tile.emailTemplatesHint", "What members receive"), emoji: "✉️", area: "notifications", href: "/admin/email-templates", needs: "siteSettings" },
       { title: msg("mobile.admin.home.tile.emailLogs", "Email logs"), hint: msg("mobile.admin.home.tile.emailLogsHint", "Sent, failed, queued"), emoji: "📬", area: "notifications", href: "/admin/email-logs" },
       { title: msg("mobile.admin.home.tile.translations", "Translations"), hint: msg("mobile.admin.home.tile.translationsHint", "Languages & strings"), emoji: "🌐", area: "search", href: "/admin/translations" },
       { title: msg("mobile.admin.home.tile.mediaTools", "Media tools"), hint: msg("mobile.admin.home.tile.mediaToolsHint", "Video processing (ffmpeg)"), emoji: "🎞️", area: "saved", href: "/admin/media" },

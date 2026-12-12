@@ -67,6 +67,9 @@ export function appRouteFor(path: string): Href | null {
   // Places & money (places-money.md)
   if (p === "/places") return new URLSearchParams(search).get("category") ? ({ pathname: "/places", params: { category: new URLSearchParams(search).get("category") ?? "" } } as Href) : "/places";
   if (p === "/places/new" || p === "/places/submit") return "/places/new";
+  // Before the slug match below, which would read "category" as a place.
+  // /places/category/<slug> itself is the category match further down.
+  if (p === "/places/category") return "/places";
   const place = p.match(/^\/places\/([^/]+)$/);
   if (place?.[1]) return `/places/${place[1]}`;
   if (p === "/town-heroes") return "/town-heroes";

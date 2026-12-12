@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, requireAdminRole } from "@/lib/admin-auth";
 import {
   deleteUserAdmin,
   getUserAdmin,
@@ -14,6 +14,7 @@ import {
   updateUserAdmin,
 } from "@/lib/users-admin";
 import { publicError } from "@/lib/public-error";
+import { prisma } from "@/lib/db";
 
 export async function GET(
   request: NextRequest,
@@ -40,6 +41,19 @@ export async function PUT(
     avatarUrl?: string | null;
     anonymousByDefault?: boolean;
   };
+  // Changing the address is changing who can reset the password, so
+  // it is an account-ownership decision, not moderation.
+  // The edit forms send every field, so only a real change counts.
+  const current =
+    body.email !== undefined && auth.role === "MODERATOR"
+      ? await prisma.user.findUnique({ where: { id }, select: { email: true } })
+      : null;
+  if (current && body.email!.trim().toLowerCase() !== current.email) {
+    return NextResponse.json(
+      { error: "Moderators can't change a member's email. Ask an admin." },
+      { status: 403 },
+    );
+  }
   try {
     const user = await updateUserAdmin(auth.id, id, body);
     return NextResponse.json({ item: user });
@@ -55,7 +69,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminRole(request, "ADMIN");
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { reason?: string };

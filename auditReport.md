@@ -246,6 +246,14 @@ Every in-app notification is also sent as a push. Email is used only for events 
 
 ## Bugs Found
 
+> **Status, 12 December 2026: all 18 bugs below are fixed.** The fixes were tested against a local server: 42 checks passed. Two things were tested only by reading the code:
+> - Bug 6 (IP headers), because there is no nginx locally.
+> - The new logs for ending a live stream and Stripe settings changes.
+>
+> Two leftovers from bug 18 are kept on purpose:
+> - `CONFESSION_PENDING` is needed by the Confession Wall rebuild.
+> - `mutedAt` is needed by conversation mute.
+
 ### Critical: fix before any new work
 
 1. **A Moderator can take over any member's account.**

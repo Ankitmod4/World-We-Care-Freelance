@@ -1026,8 +1026,8 @@ function LeavingSection({
       <Row
         label={t("settings.deactivate", "Deactivate")}
         hint={t(
-          "settings.deactivateHint",
-          "Freezes the account and signs you out everywhere. Nothing is deleted, but you'll need to ask us to switch it back on.",
+          "settings.deactivateHintSelf",
+          "Freezes the account and signs you out everywhere. Nothing is deleted. To switch it back on, just sign in again.",
         )}
         action={
           mode !== "deactivate" && (

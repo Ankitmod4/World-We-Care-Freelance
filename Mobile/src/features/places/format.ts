@@ -42,21 +42,49 @@ export const PLACE_REPORT_KINDS: readonly { value: PM.PlaceReportKind; label: Ms
  * Fixed type order + emoji, used before /api/public/place-types has loaded.
  * Labels and blurbs are the same English as the server's fixed list
  * (worldwecare.com/src/lib/places.ts), so the app translates them here.
+ * `colour` is the same pin colour as the server's, so map pins and tiles are
+ * already coloured by type before (or without) the API.
  */
-export const PLACE_TYPES: readonly { value: PM.PlaceType; label: Msg; blurb: Msg; emoji: string }[] = [
-  { value: "RECOVERY_PROGRAM", label: msg("mobile.places.typeRecovery", "Recovery program"), blurb: msg("mobile.places.typeRecoveryBlurb", "Meetings, treatment and the people who run them."), emoji: "🌱" },
-  { value: "CLINIC", label: msg("mobile.places.typeClinic", "Clinic"), blurb: msg("mobile.places.typeClinicBlurb", "Walk-in care, prescriptions and testing."), emoji: "🏥" },
-  { value: "COUNSELLING", label: msg("mobile.places.typeCounselling", "Counselling"), blurb: msg("mobile.places.typeCounsellingBlurb", "Talking therapy, one to one or in a group."), emoji: "🗣" },
-  { value: "CHURCH", label: msg("mobile.places.typeChurch", "Church or faith group"), blurb: msg("mobile.places.typeChurchBlurb", "Congregations and the help they hand out."), emoji: "⛪" },
-  { value: "FOOD_BANK", label: msg("mobile.places.typeFoodBank", "Food bank"), blurb: msg("mobile.places.typeFoodBankBlurb", "Parcels, pantries and hot meals."), emoji: "🥫" },
-  { value: "ANIMAL_SHELTER", label: msg("mobile.places.typeAnimalShelter", "Animal shelter"), blurb: msg("mobile.places.typeAnimalShelterBlurb", "Rescues, fosters and somewhere to volunteer."), emoji: "🐕" },
-  { value: "SHELTER", label: msg("mobile.places.typeShelter", "Shelter or housing"), blurb: msg("mobile.places.typeShelterBlurb", "A bed tonight, and help finding one for longer."), emoji: "🏠" },
-  { value: "COMMUNITY_CENTRE", label: msg("mobile.places.typeCommunityCentre", "Community centre"), blurb: msg("mobile.places.typeCommunityCentreBlurb", "Halls, groups and noticeboards worth reading."), emoji: "🏛" },
-  { value: "DONATING_BUSINESS", label: msg("mobile.places.typeDonatingBusiness", "Donating business"), blurb: msg("mobile.places.typeDonatingBusinessBlurb", "Local shops putting something back."), emoji: "🛍" },
-  { value: "OTHER", label: msg("mobile.places.typeOther", "Other"), blurb: msg("mobile.places.typeOtherBlurb", "Everything that doesn't fit the rest."), emoji: "📍" },
+export const PLACE_TYPES: readonly { value: PM.PlaceType; label: Msg; blurb: Msg; emoji: string; colour: string }[] = [
+  { value: "RECOVERY_PROGRAM", label: msg("mobile.places.typeRecovery", "Recovery program"), blurb: msg("mobile.places.typeRecoveryBlurb", "Meetings, treatment and the people who run them."), emoji: "🌱", colour: "#10b981" },
+  { value: "CLINIC", label: msg("mobile.places.typeClinic", "Clinic"), blurb: msg("mobile.places.typeClinicBlurb", "Walk-in care, prescriptions and testing."), emoji: "🏥", colour: "#ef4444" },
+  { value: "COUNSELLING", label: msg("mobile.places.typeCounselling", "Counselling"), blurb: msg("mobile.places.typeCounsellingBlurb", "Talking therapy, one to one or in a group."), emoji: "🗣", colour: "#8b5cf6" },
+  { value: "CHURCH", label: msg("mobile.places.typeChurch", "Church or faith group"), blurb: msg("mobile.places.typeChurchBlurb", "Congregations and the help they hand out."), emoji: "⛪", colour: "#6366f1" },
+  { value: "FOOD_BANK", label: msg("mobile.places.typeFoodBank", "Food bank"), blurb: msg("mobile.places.typeFoodBankBlurb", "Parcels, pantries and hot meals."), emoji: "🥫", colour: "#f59e0b" },
+  { value: "ANIMAL_SHELTER", label: msg("mobile.places.typeAnimalShelter", "Animal shelter"), blurb: msg("mobile.places.typeAnimalShelterBlurb", "Rescues, fosters and somewhere to volunteer."), emoji: "🐕", colour: "#14b8a6" },
+  { value: "SHELTER", label: msg("mobile.places.typeShelter", "Shelter or housing"), blurb: msg("mobile.places.typeShelterBlurb", "A bed tonight, and help finding one for longer."), emoji: "🏠", colour: "#0ea5e9" },
+  { value: "COMMUNITY_CENTRE", label: msg("mobile.places.typeCommunityCentre", "Community centre"), blurb: msg("mobile.places.typeCommunityCentreBlurb", "Halls, groups and noticeboards worth reading."), emoji: "🏛", colour: "#64748b" },
+  { value: "DONATING_BUSINESS", label: msg("mobile.places.typeDonatingBusiness", "Donating business"), blurb: msg("mobile.places.typeDonatingBusinessBlurb", "Local shops putting something back."), emoji: "🛍", colour: "#22c55e" },
+  { value: "OTHER", label: msg("mobile.places.typeOther", "Other"), blurb: msg("mobile.places.typeOtherBlurb", "Everything that doesn't fit the rest."), emoji: "📍", colour: "#94a3b8" },
 ];
 
 export const isPlaceType = (v: string): v is PM.PlaceType => PLACE_TYPES.some((t) => t.value === v);
+
+/**
+ * Category slug → type. The website's slugs are written out, not derived from
+ * the enum (worldwecare.com/src/lib/places.ts PLACE_TYPES.slug), so
+ * uppercasing "food-banks" gives FOOD_BANKS, which is not a type. Keyed by the
+ * site's slug plus the singular/plural and enum spellings a hand-typed or old
+ * link might carry; looked up after lower-casing with "_"/spaces as "-".
+ */
+const PLACE_TYPE_SLUGS: Readonly<Record<string, PM.PlaceType>> = {
+  "recovery-programs": "RECOVERY_PROGRAM", "recovery-program": "RECOVERY_PROGRAM", "recovery-programmes": "RECOVERY_PROGRAM", "recovery-programme": "RECOVERY_PROGRAM", recovery: "RECOVERY_PROGRAM",
+  clinics: "CLINIC", clinic: "CLINIC",
+  counselling: "COUNSELLING", counseling: "COUNSELLING",
+  "faith-groups": "CHURCH", "faith-group": "CHURCH", churches: "CHURCH", church: "CHURCH", faith: "CHURCH",
+  "food-banks": "FOOD_BANK", "food-bank": "FOOD_BANK", foodbanks: "FOOD_BANK", foodbank: "FOOD_BANK",
+  "animal-shelters": "ANIMAL_SHELTER", "animal-shelter": "ANIMAL_SHELTER",
+  shelters: "SHELTER", shelter: "SHELTER", housing: "SHELTER",
+  "community-centres": "COMMUNITY_CENTRE", "community-centre": "COMMUNITY_CENTRE", "community-centers": "COMMUNITY_CENTRE", "community-center": "COMMUNITY_CENTRE",
+  "donating-businesses": "DONATING_BUSINESS", "donating-business": "DONATING_BUSINESS",
+  other: "OTHER",
+};
+
+/** `?category=` / `/places/category/<slug>` → a type, or null for anything else. */
+export function placeTypeFromSlug(slug: string | null | undefined): PM.PlaceType | null {
+  const key = (slug ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  return key ? (PLACE_TYPE_SLUGS[key] ?? null) : null;
+}
 
 /**
  * Server colours are "#abc", "#aabbcc" or junk. Returns "#RRGGBB" (so alpha()

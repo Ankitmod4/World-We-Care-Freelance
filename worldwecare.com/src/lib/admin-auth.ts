@@ -11,7 +11,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "./db";
-import { ADMIN_COOKIE, cookieOptions, issueToken, verifyToken } from "./session";
+import { ADMIN_COOKIE, cookieOptions, issueToken, verifyTokenDetailed } from "./session";
 
 /** Public shape returned from getCurrentAdmin — never includes the
  *  password hash so a stray console.log can't leak it. */
@@ -42,22 +42,28 @@ export async function clearAdminCookie(): Promise<void> {
 export async function getCurrentAdmin(): Promise<AdminSession | null> {
   const store = await cookies();
   const token = store.get(ADMIN_COOKIE.name)?.value;
-  const adminId = await verifyToken(ADMIN_COOKIE, token);
-  if (!adminId) return null;
+  const verified = await verifyTokenDetailed(ADMIN_COOKIE, token);
+  if (!verified) return null;
 
   const row = await prisma.adminUser
     .findUnique({
-      where: { id: adminId },
+      where: { id: verified.subjectId },
       select: {
         id: true,
         email: true,
         displayName: true,
         role: true,
         isActive: true,
+        sessionsValidFrom: true,
       },
     })
     .catch(() => null);
   if (!row || !row.isActive) return null;
+  // Revocation, as for members (see getSessionUser in user-auth):
+  // a cookie minted before the cut-off no longer counts.
+  if (row.sessionsValidFrom && verified.issuedAt < row.sessionsValidFrom.getTime()) {
+    return null;
+  }
   return {
     id: row.id,
     email: row.email,
@@ -128,6 +134,39 @@ export async function requireMoneyAdmin(
       { error: "Moderators can't work with payments or payouts." },
       { status: 403 },
     );
+  }
+  return auth;
+}
+
+const ROLE_RANK: Record<AdminSession["role"], number> = {
+  MODERATOR: 0,
+  ADMIN: 1,
+  OWNER: 2,
+};
+
+/**
+ * `requireAdmin`, plus a minimum role.
+ *
+ * MODERATOR is the comment-moderation tier. It must not reach anything
+ * that decides where mail goes or what it says (the email settings and
+ * the templates), where uploads are served from, or who owns an
+ * account (a member's email address, deleting the member). Each of
+ * those was a short path to taking over an account: rewrite the
+ * password-reset template to leak `{{resetLink}}`, point sending at a
+ * key you control, or change a member's address and then ask for a
+ * reset.
+ */
+export async function requireAdminRole(
+  request: NextRequest,
+  minimum: "ADMIN" | "OWNER",
+  message = minimum === "OWNER"
+    ? "Only an owner can do this."
+    : "Moderators can't do this. Ask an admin.",
+): Promise<AdminSession | NextResponse> {
+  const auth = await requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+  if (ROLE_RANK[auth.role] < ROLE_RANK[minimum]) {
+    return NextResponse.json({ error: message }, { status: 403 });
   }
   return auth;
 }

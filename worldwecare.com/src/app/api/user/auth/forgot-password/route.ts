@@ -28,6 +28,7 @@ import { prisma } from "@/lib/db";
 import { emailError } from "@/lib/signup-rules";
 import { sendPasswordResetEmail } from "@/lib/verification";
 import { appBaseUrl } from "@/lib/app-url";
+import { emailSendingEnabled } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,20 @@ export async function POST(request: NextRequest) {
   const malformed = emailError(email);
   if (malformed) {
     return NextResponse.json({ error: malformed }, { status: 400 });
+  }
+
+  // With email switched off the usual answer ("a link is on its way")
+  // is a lie that leaves the member waiting for nothing. Say so instead.
+  // This is still the same answer for every address, so it reveals
+  // nothing about who is registered.
+  if (!(await emailSendingEnabled())) {
+    return NextResponse.json(
+      {
+        error:
+          "We can't send reset emails right now. Please contact support and we'll help you get back into your account.",
+      },
+      { status: 503 },
+    );
   }
 
   const user = await prisma.user

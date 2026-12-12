@@ -66,7 +66,8 @@ export async function listClipComments(
     where: {
       clipId,
       status: "PUBLISHED",
-      ...(blockedIds.length ? { authorId: { notIn: blockedIds } } : {}),
+      // Anonymous comments stay (hiding them would unmask the author).
+      ...(blockedIds.length ? { OR: [{ authorId: { notIn: blockedIds } }, { isAnonymous: true }] } : {}),
     },
     orderBy: { createdAt: "asc" },
     select: {

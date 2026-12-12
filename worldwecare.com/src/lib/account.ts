@@ -276,7 +276,7 @@ export async function setAppearance(
 export async function deactivateAccount(userId: string): Promise<void> {
   await prisma.user.update({
     where: { id: userId },
-    data: { isActive: false, sessionsValidFrom: new Date() },
+    data: { isActive: false, sessionsValidFrom: new Date(), selfDeactivatedAt: new Date() },
   });
   // A frozen account gets no pushes on any device.
   await removeAllPushTokens(userId);

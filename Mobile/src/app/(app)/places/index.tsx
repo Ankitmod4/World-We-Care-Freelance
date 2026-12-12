@@ -15,6 +15,7 @@ import {
   PlaceDivider,
   PlaceRowsSkeleton,
   PlacesMap,
+  placeTypeFromSlug,
   PlaceTypeTiles,
   RadiusPills,
   type DirectoryView,
@@ -48,8 +49,9 @@ export default function PlacesDirectory() {
   const [tab, setTab] = useState<Tab>("all");
   // /places?category=<slug> (and the old /places/category/<slug>) preselect a type.
   const { category: linkedCategory } = useLocalSearchParams<{ category?: string }>();
-  const linkedType = (linkedCategory ?? "").toUpperCase().replace(/-/g, "_");
-  const [types, setTypes] = useState<PM.PlaceType[]>(isPlaceType(linkedType) ? [linkedType] : []);
+  // The site's slugs ("food-banks", "faith-groups") aren't the enum uppercased.
+  const linkedType = placeTypeFromSlug(linkedCategory);
+  const [types, setTypes] = useState<PM.PlaceType[]>(linkedType ? [linkedType] : []);
   const [donorOnly, setDonorOnly] = useState(false);
   const [countryId, setCountryId] = useCountryFilter();
   const [stateId, setStateId] = useState("");

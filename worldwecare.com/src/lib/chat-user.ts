@@ -27,6 +27,7 @@ import { createManyUserNotifications, createUserNotification } from "./notificat
 import { getMasker, type Masker } from "./banned-words";
 import { encodeCursor, newerThan, olderThan, parseCursor } from "./cursor";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
+import { rateLimit } from "./rate-limit";
 
 export const CHAT_BODY_MAX = 2000;
 
@@ -134,15 +135,23 @@ function mapMessage(m: MsgRow, viewerId: string | null): ChatMessageDto {
     .map(([emoji, v]) => ({ emoji, count: v.count, mine: v.mine }))
     .sort((a, b) => b.count - a.count);
 
+  // An anonymous message is anonymous on the wire, not just on screen.
+  // The row keeps the real author (moderators need it, through the
+  // admin API); every member, including through the stream and sync
+  // routes, gets no id, no name and no photo. The author still sees
+  // their own message as theirs (`isOwn`).
+  const own = viewerId !== null && m.authorId === viewerId;
+  const hidden = m.isAnonymous && !own;
+
   return {
     id: m.id,
-    authorId: m.authorId,
-    authorName: m.authorNameSnapshot,
-    authorAvatar: m.authorAvatarSnapshot,
+    authorId: hidden ? null : m.authorId,
+    authorName: hidden ? "Anonymous member" : m.authorNameSnapshot,
+    authorAvatar: hidden ? null : m.authorAvatarSnapshot,
     body: m.body,
     isAnonymous: m.isAnonymous,
     isPinned: m.isPinned,
-    isOwn: viewerId !== null && m.authorId === viewerId,
+    isOwn: own,
     pending: m.status === "PENDING",
     edited: !!m.editedAt,
     createdAt: m.createdAt.toISOString(),
@@ -478,7 +487,11 @@ function visibleWhere(opts: {
 }): Prisma.ChatMessageWhereInput {
   return {
     roomId: opts.roomId,
-    ...(opts.blockedIds && opts.blockedIds.length ? { authorId: { notIn: opts.blockedIds } } : {}),
+    // Anonymous messages stay visible to a blocker: hiding them would
+    // say which anonymous messages the blocked member wrote.
+    ...(opts.blockedIds && opts.blockedIds.length
+      ? { AND: [{ OR: [{ authorId: null }, { authorId: { notIn: opts.blockedIds } }, { isAnonymous: true }] }] }
+      : {}),
     OR: [
       { status: "PUBLISHED" },
       ...(opts.moderator
@@ -989,9 +1002,27 @@ export async function modApproveMessage(viewerId: string, messageId: string) {
 export async function panicAlert(opts: { viewerId: string; viewerName: string; slug: string }) {
   const room = await prisma.chatRoom.findUnique({
     where: { slug: opts.slug },
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, status: true },
   });
-  if (!room) throw new Error("Room not found");
+  if (!room || room.status !== "ACTIVE") throw new Error("Room not found");
+
+  // Only someone in the room can raise its alarm. Without this, any
+  // signed-in account could page every admin about any room, archived
+  // ones included, as often as it liked.
+  const membership = await prisma.chatMembership.findUnique({
+    where: { roomId_userId: { roomId: room.id, userId: opts.viewerId } },
+    select: { status: true },
+  });
+  if (membership?.status !== "ACTIVE") throw new Error("Join the room to ask its moderators for help.");
+
+  // One alert per member per room every 10 minutes, and five an hour
+  // overall. A repeat inside the window is NOT an error: the person may
+  // really be in trouble, so the route still shows them the crisis
+  // lines. It just doesn't page everyone again.
+  const perRoom = rateLimit(`panic:${opts.viewerId}:${room.id}`, 1, 10 * 60_000);
+  const perHour = rateLimit(`panic:${opts.viewerId}`, 5, 60 * 60_000);
+  if (!perRoom.ok || !perHour.ok) return { moderatorsAlerted: 0, alreadyAlerted: true };
+
   const mods = await prisma.chatMembership.findMany({
     where: { roomId: room.id, role: "MODERATOR", status: "ACTIVE", userId: { not: opts.viewerId } },
     select: { userId: true },
@@ -1013,5 +1044,5 @@ export async function panicAlert(opts: { viewerId: string; viewerName: string; s
       actionUrl: `/admin/chatrooms/${room.id}`,
     }),
   ]);
-  return { moderatorsAlerted: mods.length + admins };
+  return { moderatorsAlerted: mods.length + admins, alreadyAlerted: false };
 }

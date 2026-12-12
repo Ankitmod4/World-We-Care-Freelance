@@ -4,7 +4,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, requireAdminRole } from "@/lib/admin-auth";
+import { logAdminAction } from "@/lib/admin-action-log";
 import { getGroup, setSettings } from "@/lib/settings";
 import type { Prisma } from "@prisma/client";
 
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminRole(request, "ADMIN");
   if (auth instanceof NextResponse) return auth;
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -41,5 +42,11 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ ok: true, updated: 0 });
   }
   await setSettings(entries);
+  // Which keys changed, not their values (the email key is a secret).
+  await logAdminAction({
+    adminId: auth.id,
+    action: "SETTINGS_UPDATED",
+    meta: { area: "general", keys: entries.map((e) => e.key) },
+  });
   return NextResponse.json({ ok: true, updated: entries.length });
 }

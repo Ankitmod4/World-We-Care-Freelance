@@ -64,7 +64,8 @@ export async function listGratitudeComments(
   const rows = await prisma.gratitudeComment.findMany({
     where: {
       entryId,
-      ...(blockedIds.length ? { authorId: { notIn: blockedIds } } : {}),
+      // Anonymous comments stay (hiding them would unmask the author).
+      ...(blockedIds.length ? { OR: [{ authorId: { notIn: blockedIds } }, { isAnonymous: true }] } : {}),
     },
     orderBy: { createdAt: "asc" },
     take: 500,
@@ -136,7 +137,7 @@ export async function addGratitudeComment(input: {
     where: { id: input.entryId, status: "APPROVED" },
     select: { id: true, authorId: true, isAnonymous: true },
   });
-  if (!entry || (await isBlockedBy(entry.authorId, input.userId))) throw new Error("This entry isn't available.");
+  if (!entry || (!entry.isAnonymous && (await isBlockedBy(entry.authorId, input.userId)))) throw new Error("This entry isn't available.");
 
   // Rules 1 and 2, together.
   let parentId: string | null = null;

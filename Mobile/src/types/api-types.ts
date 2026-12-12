@@ -1505,6 +1505,8 @@ export namespace MessagingLive {
   export interface ChatPanicResponse {
     ok: true;
     moderatorsAlerted: number;
+    /** True when this member already alerted this room in the last 10 minutes (or hit the hourly cap): nobody was paged again. */
+    alreadyAlerted: boolean;
     hotline: ChatHotline;
   }
 
@@ -3208,7 +3210,12 @@ export namespace AdminCore {
   }
   export type AdminUserActivityResponse = AdminPaged<AdminUserActivity> | AdminPaged<AdminActionEntry>;
   export interface AdminUserSendEmailRequest { templateSlug: string; variables?: Record<string, string> }
-  export interface AdminUserEmailResponse { ok: true }
+  export interface AdminUserEmailResponse {
+    ok: true;
+    /** POST …/reset-password only, when email is switched off (OWNER/ADMIN): a single-use reset link to hand over through support. */
+    manualLink?: string;
+    expiresInMinutes?: number;
+  }
   export interface AdminUserEmailFailure { ok: false; error: string }
 
   /* ── posts moderation ───────────────────────────────────── */

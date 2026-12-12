@@ -225,7 +225,9 @@ export async function setActiveAdmin(
 ): Promise<AdminUserDto> {
   const updated = await prisma.user.update({
     where: { id },
-    data: { isActive: active },
+    // A staff decision replaces the member's own: an admin deactivation
+    // can't be undone by the member signing in again.
+    data: { isActive: active, selfDeactivatedAt: null },
     include: { _count: { select: { activities: true } } },
   });
   await logAdminAction({
@@ -255,6 +257,7 @@ export async function banUserAdmin(
       // Banning implies the account can't be used — flip isActive
       // too so downstream auth checks stay simple.
       isActive: false,
+      selfDeactivatedAt: null,
     },
     include: { _count: { select: { activities: true } } },
   });
@@ -280,6 +283,7 @@ export async function unbanUserAdmin(
       bannedAt: null,
       banReason: null,
       isActive: true,
+      selfDeactivatedAt: null,
     },
     include: { _count: { select: { activities: true } } },
   });

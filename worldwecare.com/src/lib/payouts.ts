@@ -576,21 +576,31 @@ export async function rejectPayout(id: string, adminId: string, reason: string) 
   return res.count > 0;
 }
 
-/** Headline numbers for the top of the admin queue. */
+/**
+ * Headline numbers for the top of the admin queue.
+ *
+ * Only withdrawals of the kind of money the site takes now, the same
+ * split `donationTotals` makes. Test withdrawals made before launch
+ * otherwise sit in "paid out" next to real ones and the totals stop
+ * meaning anything. The mode lives in the JSON snapshot, where a
+ * groupBy can't see it, so the sums are made here instead.
+ */
 export async function payoutTotals() {
-  const rows = await prisma.payout.groupBy({
-    by: ["status"],
-    _count: { _all: true },
-    _sum: { amountCents: true, feeCents: true, netCents: true },
-  });
+  const [settings, rows] = await Promise.all([
+    getPaymentSettings(),
+    prisma.payout.findMany({
+      select: { status: true, amountCents: true, feeCents: true, netCents: true, methodSnapshot: true },
+    }),
+  ]);
+  const live = isLiveMoney(settings);
   const by: Record<string, { count: number; amountCents: number; feeCents: number; netCents: number }> = {};
   for (const r of rows) {
-    by[r.status] = {
-      count: r._count._all,
-      amountCents: r._sum.amountCents ?? 0,
-      feeCents: r._sum.feeCents ?? 0,
-      netCents: r._sum.netCents ?? 0,
-    };
+    if (isLivePayout(r.methodSnapshot) !== live) continue;
+    const t = (by[r.status] ??= { count: 0, amountCents: 0, feeCents: 0, netCents: 0 });
+    t.count += 1;
+    t.amountCents += r.amountCents ?? 0;
+    t.feeCents += r.feeCents ?? 0;
+    t.netCents += r.netCents ?? 0;
   }
   return by;
 }

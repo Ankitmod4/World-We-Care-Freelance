@@ -12,6 +12,7 @@ import type { Prisma, GratitudeStatus } from "@prisma/client";
 import { prisma } from "./db";
 import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
+import { logAdminAction } from "./admin-action-log";
 import { hasCategories } from "./post-categories";
 import {
   attachedAssetId,
@@ -90,7 +91,8 @@ export async function listGratitude(opts: {
     { OR: [{ status: "APPROVED" }, { authorId: opts.viewerId }] },
   ];
   if (opts.blockedIds && opts.blockedIds.length) {
-    and.push({ authorId: { notIn: opts.blockedIds } });
+    // Anonymous entries stay (hiding them would unmask the author).
+    and.push({ OR: [{ authorId: { notIn: opts.blockedIds } }, { isAnonymous: true }] });
   }
   if (opts.categoryId) and.push({ categoryId: opts.categoryId });
   // Used by getGratitudeEntry so one entry and a page of them come
@@ -478,6 +480,14 @@ export async function moderateGratitude(
     select: { status: true, rejectionReason: true, reviewedAt: true },
   });
 
+  await logAdminAction({
+    adminId,
+    action: action === "approve" ? "CONTENT_APPROVED" : "CONTENT_REJECTED",
+    targetUserId: entry.authorId,
+    reason: cleanReason,
+    meta: { kind: "gratitude", entryId },
+  });
+
   // Notify the author of the decision.
   await createUserNotification({
     userId: entry.authorId,
@@ -533,11 +543,11 @@ export async function getGratitudeEntry(
 ): Promise<GratitudeItem | null> {
   const row = await prisma.gratitudeEntry.findUnique({
     where: { id: entryId },
-    select: { id: true, status: true, authorId: true },
+    select: { id: true, status: true, authorId: true, isAnonymous: true },
   });
   if (!row) return null;
   if (row.status !== "APPROVED" && row.authorId !== viewerId) return null;
-  if (blockedIds?.includes(row.authorId)) return null;
+  if (!row.isAnonymous && blockedIds?.includes(row.authorId)) return null;
 
   const { items } = await listGratitude({ viewerId, limit: 5, entryId });
   return items.find((i) => i.id === entryId) ?? null;

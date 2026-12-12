@@ -106,7 +106,7 @@ export default function DangerZoneScreen() {
         <AppText variant="cardTitle">{action === "deactivate" ? t("mobile.settings.deactivateHeading", "Deactivate your account") : t("mobile.settings.deleteHeading", "Delete your account")}</AppText>
         {action === "deactivate" ? (
           <AppText tone="muted">
-            {t("mobile.settings.deactivateExplain", "Your account is paused and you're signed out. You can't reactivate it yourself — our team can, if you ask.")}
+            {t("mobile.settings.deactivateExplainSelf", "Your account is paused and you're signed out everywhere. To turn it back on, just sign in again with your password.")}
           </AppText>
         ) : (
           <View style={{ gap: spacing.xs }}>

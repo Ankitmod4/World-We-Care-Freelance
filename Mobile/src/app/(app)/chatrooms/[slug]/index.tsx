@@ -174,7 +174,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   }, [panic]);
 
   const askForHelp = async () => {
-    // Already alerted on this visit: just show the help again (the server has no rate limit).
+    // Already alerted on this visit: just show the help again (the server would not page anyone twice inside 10 minutes anyway).
     if (help.result) return setHelp((h) => ({ ...h, open: true }));
     const ok = await confirmAction({
       title: t("mobile.chat.panicConfirmTitle", "Ask for help now?"),

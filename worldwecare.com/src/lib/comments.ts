@@ -80,7 +80,10 @@ export async function listComments(opts: ListCommentsOptions): Promise<CommentPa
     postId: opts.postId,
     status: "PUBLISHED",
     // `notIn` alone would also drop comments whose author is gone.
-    ...(opts.blockedIds?.length ? { AND: { OR: [{ authorId: null }, { authorId: { notIn: opts.blockedIds } }] } } : {}),
+    // Anonymous comments stay, for the same reason as anonymous posts.
+    ...(opts.blockedIds?.length
+      ? { AND: { OR: [{ authorId: null }, { authorId: { notIn: opts.blockedIds } }, { isAnonymous: true }] } }
+      : {}),
   };
 
   const cursor = opts.cursor ? decodeCursor(opts.cursor) : null;
@@ -179,9 +182,10 @@ export async function createComment(input: CreateCommentInput): Promise<FeedComm
 
   const post = await prisma.post.findUnique({
     where: { id: input.postId },
-    select: { status: true, authorId: true },
+    select: { status: true, authorId: true, isAnonymous: true },
   });
-  if (!post || (await isBlockedBy(post.authorId, input.authorId))) throw new Error("Post not found");
+  // Refusing here only for anonymous posts would reveal their author.
+  if (!post || (!post.isAnonymous && (await isBlockedBy(post.authorId, input.authorId)))) throw new Error("Post not found");
   if (post.status !== "PUBLISHED") throw new Error("Post not available");
 
   // Insert + bump the denorm counter atomically so the card's

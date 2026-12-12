@@ -10305,6 +10305,11 @@
     "context": "mobile:src/app/admin/users/[id].tsx (+1)"
   },
   {
+    "key": "mobile.admin.users.emailAdminOnly",
+    "english": "Only an admin can change a member's email.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
     "key": "mobile.admin.users.emailChangeWarning",
     "english": "Changing the email un-confirms it",
     "context": "mobile:src/app/admin/users/[id].tsx"
@@ -10462,6 +10467,31 @@
   {
     "key": "mobile.admin.users.resetConfirmTitle",
     "english": "Email a password-reset link?",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.users.resetLinkDone",
+    "english": "Done",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.users.resetLinkMessage",
+    "english": "Check you're talking to the real member, then send them this link another way. It works once and expires in {minutes} minutes.\n\n{link}",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.users.resetLinkReady",
+    "english": "Reset link created",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.users.resetLinkShare",
+    "english": "Share link",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.users.resetLinkTitle",
+    "english": "Email is off: give them this link",
     "context": "mobile:src/app/admin/users/[id].tsx"
   },
   {
@@ -24855,8 +24885,8 @@
     "context": "mobile:src/app/(app)/settings/danger.tsx"
   },
   {
-    "key": "mobile.settings.deactivateExplain",
-    "english": "Your account is paused and you're signed out. You can't reactivate it yourself — our team can, if you ask.",
+    "key": "mobile.settings.deactivateExplainSelf",
+    "english": "Your account is paused and you're signed out everywhere. To turn it back on, just sign in again with your password.",
     "context": "mobile:src/app/(app)/settings/danger.tsx"
   },
   {

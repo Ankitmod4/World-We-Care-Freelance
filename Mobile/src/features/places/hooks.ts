@@ -170,7 +170,7 @@ export interface PlaceTypeInfo {
   value: PM.PlaceType;
   label: string;
   emoji: string;
-  /** "#RRGGBB" from the API's pin colour (area colour until loaded). */
+  /** "#RRGGBB" from the API's pin colour (the built-in PLACE_TYPES colour until loaded). */
   color: string;
   blurb?: string;
   /** null until the counts have loaded. */
@@ -191,7 +191,7 @@ export function usePlaceTypeInfo(countryId: string) {
     const live = tiles.data ?? [];
     return PLACE_TYPES.map((t) => {
       const l = live.find((x) => x.value === t.value);
-      return { value: t.value, label: tr.msg(t.label), emoji: l?.emoji ?? t.emoji, color: safeHex(l?.colour, a.color), blurb: l?.blurb ? tr.msg(t.blurb) : undefined, count: l ? l.count : null };
+      return { value: t.value, label: tr.msg(t.label), emoji: l?.emoji ?? t.emoji, color: safeHex(l?.colour, t.colour), blurb: l?.blurb ? tr.msg(t.blurb) : undefined, count: l ? l.count : null };
     });
   }, [tiles.data, a.color, tr]);
   const metaFor = useCallback(
