@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies thirteen migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 to 4). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies fourteen migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 to 4, support tickets). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -490,6 +490,16 @@ Nothing to add to `.env`. `npm run db:migrate` applies `20261221000000_education
 What changes for the team:
 - Teachers add a meeting link (https) or one of their broadcasts to each class. Enrolled students get a "Join class" button from 15 minutes before the class, and attendance is recorded.
 - **The two-way classroom (LiveKit) is still pending.** It needs its own server; see question 5.5. When it is set up, it replaces the meeting link inside the same button.
+
+### Release with support tickets, complaints, disputes and appeals, 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261222000000_support_tickets`: two new tables and new values in three lists.
+
+What changes for the team:
+- Members open support requests from **Help & support**: get help, make a complaint, raise a payment problem, or appeal a decision taken on their content or account.
+- **Admin → Support**: the Customer Support Admin role (`support.manage`) answers, adds staff notes, assigns requests and sets priorities.
+  - Finance Admins also see payment disputes.
+  - Members see replies as "*first name* from World We Care".
+- Appeals only name real decisions. The decision itself is reversed on its own admin page.
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

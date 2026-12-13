@@ -11780,6 +11780,551 @@
     "context": "mobile:src/features/admin/components/AdminRow.tsx"
   },
   {
+    "key": "mobile.admin.support.about",
+    "english": "About: {target}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.addNote",
+    "english": "Add note",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.agentMe",
+    "english": "{name} (you)",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.allKinds",
+    "english": "All kinds",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.assignMe",
+    "english": "Assign to me",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.assignedAny",
+    "english": "Anyone's",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.assignedMe",
+    "english": "Mine",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.assignedNone",
+    "english": "Unassigned",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.assignedTo",
+    "english": "with {name}",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.assigneeLabel",
+    "english": "Assigned to",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.catAccount",
+    "english": "Account",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catContent",
+    "english": "Content",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catCourse",
+    "english": "Course",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catOther",
+    "english": "Other",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catPayment",
+    "english": "Payment",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catPayout",
+    "english": "Payout",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catRefund",
+    "english": "Refund",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catSafety",
+    "english": "Safety",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.catTechnical",
+    "english": "Technical",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.closedAgo",
+    "english": "closed {when}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.conversationTitle",
+    "english": "Conversation ({count})",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.detailTitle",
+    "english": "Support ticket",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.emptyActive",
+    "english": "Nobody is waiting on us",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.emptyMessage",
+    "english": "Members open tickets from Help & support in the app or on the website.",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.emptyTitle",
+    "english": "No tickets here",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.filterActive",
+    "english": "Active",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.filterAll",
+    "english": "All",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.filterClosed",
+    "english": "Closed",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.filterOpen",
+    "english": "Needs a reply",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.filterResolved",
+    "english": "Resolved",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.filterWaiting",
+    "english": "Waiting for member",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.formerAdmin",
+    "english": "a former admin",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.handlingTitle",
+    "english": "Handling",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.historyAssignee",
+    "english": "Assignee: {from} → {to}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.historyPriority",
+    "english": "Priority: {from} → {to}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.historyStatus",
+    "english": "Status: {from} → {to}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.historyTitle",
+    "english": "History",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.historyUpdated",
+    "english": "Ticket updated",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.internalLabel",
+    "english": "Staff-only note",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.internalOff",
+    "english": "Off: the member reads your reply and gets a notification.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.internalOn",
+    "english": "Only the team sees it. The member isn't told and the status stays as it is.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.kindAppeal",
+    "english": "Appeal",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.kindComplaint",
+    "english": "Complaint",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.kindDispute",
+    "english": "Payment dispute",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.kindSupport",
+    "english": "Help",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.lastMessage",
+    "english": "last message {when}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.memberActive",
+    "english": "Active",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.memberBanned",
+    "english": "Banned",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.memberDeactivated",
+    "english": "Deactivated",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.memberSince",
+    "english": "Member since {date}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.missingMessage",
+    "english": "It doesn't exist, or your role doesn't cover it (Finance admins see payment disputes only).",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.missingTitle",
+    "english": "You can't open this ticket",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.noHistory",
+    "english": "No changes yet.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.noMatch",
+    "english": "Nothing for “{query}”",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.noMessages",
+    "english": "No messages yet.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.nobody",
+    "english": "nobody",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.noteAdded",
+    "english": "Note added. Only the team can see it.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.noteField",
+    "english": "Note for the team",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.notePlaceholder",
+    "english": "What you checked, what's next…",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.openMember",
+    "english": "Member page",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.openTarget",
+    "english": "Open on the website",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.openedOn",
+    "english": "Opened {date}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.otherTickets.one",
+    "english": "{count} other ticket",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.otherTickets.other",
+    "english": "{count} other tickets",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.priorityHigh",
+    "english": "High",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.priorityLabel",
+    "english": "Priority",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.priorityLow",
+    "english": "Low",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.priorityNormal",
+    "english": "Normal",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.priorityPill",
+    "english": "Priority: {level}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.priorityUrgent",
+    "english": "Urgent",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.queueMine",
+    "english": "Assigned to me",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.queueOpen",
+    "english": "Support tickets",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.replyField",
+    "english": "Reply to {name}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.replyHint",
+    "english": "“Send reply” sets it to “Waiting for member”.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.replyHintFinished",
+    "english": "“Send reply” opens it again as “Waiting for member”.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.replyPlaceholder",
+    "english": "They see you as “<first name> from World We Care”.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.replyTakes",
+    "english": "Replying assigns it to you.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.resolvedAgo",
+    "english": "resolved {when}",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.saved",
+    "english": "Saved",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.searchLabel",
+    "english": "Search tickets",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.searchPlaceholder",
+    "english": "Ref, subject, member name or email",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.sendReply",
+    "english": "Send reply",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.sendResolve",
+    "english": "Send and resolve",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.sent",
+    "english": "Sent. The member was told.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.sentResolved",
+    "english": "Sent, and the ticket is resolved. The member was told.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.statusClosed",
+    "english": "Closed",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.statusHint",
+    "english": "Resolving or closing tells the member.",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.statusLabel",
+    "english": "Status",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.statusOpen",
+    "english": "Needs a reply",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.statusResolved",
+    "english": "Resolved",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.statusWaiting",
+    "english": "Waiting for member",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.subtitle",
+    "english": "Help, complaints, payment disputes and appeals",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.subtitleCounts",
+    "english": "{open} need a reply · {waiting} waiting for members",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.targetAidRequest",
+    "english": "Cavalry request",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.targetConfession",
+    "english": "Removed confession",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.targetConfessionBlock",
+    "english": "Confession Wall block",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.targetCourse",
+    "english": "Course decision",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.targetDonation",
+    "english": "Payment",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.targetPost",
+    "english": "Removed post",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.targetStreaming",
+    "english": "Streaming turned off",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.targetVerification",
+    "english": "Verification decision",
+    "context": "mobile:src/features/admin/utils/support-labels.ts"
+  },
+  {
+    "key": "mobile.admin.support.theirTickets",
+    "english": "Their other tickets",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.tile",
+    "english": "Support tickets",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.tileHint",
+    "english": "Help, complaints, payment disputes, appeals",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.title",
+    "english": "Support tickets",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.titleDisputes",
+    "english": "Payment disputes",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.unassign",
+    "english": "Nobody (unassigned)",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.support.unassigned",
+    "english": "unassigned",
+    "context": "mobile:src/app/admin/support/index.tsx"
+  },
+  {
+    "key": "mobile.admin.support.unassignedPlaceholder",
+    "english": "Unassigned",
+    "context": "mobile:src/app/admin/support/[id].tsx"
+  },
+  {
     "key": "mobile.admin.team.access",
     "english": "Access",
     "context": "mobile:src/app/admin/team/[id].tsx (+1)"
@@ -33158,6 +33703,641 @@
     "key": "mobile.submissions.withdrawn",
     "english": "Withdrawn.",
     "context": "mobile:src/app/(app)/submissions.tsx"
+  },
+  {
+    "key": "mobile.support.anonymousDonor",
+    "english": "an anonymous donor",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.appealOpen",
+    "english": "You already have an appeal open about this. Reply to that one.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.askInstead",
+    "english": "Ask for help",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.bodyLabel",
+    "english": "Message",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.bodyPlaceholder",
+    "english": "What happened, when, and what you'd like us to do. Never share a password or full card number.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.bodyPlaceholderAppeal",
+    "english": "Why should we look again? Anything the moderator may have missed helps.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.cardA11y",
+    "english": "{kind}, {status}: {subject}. Open",
+    "context": "mobile:src/features/support/components/TicketCard.tsx"
+  },
+  {
+    "key": "mobile.support.catAccount",
+    "english": "My account",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catContent",
+    "english": "Something posted",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catCourse",
+    "english": "A course",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catOther",
+    "english": "Something else",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catPayment",
+    "english": "A payment",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catPayout",
+    "english": "Getting paid",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catRefund",
+    "english": "A refund",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catSafety",
+    "english": "Safety",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.catTechnical",
+    "english": "Something's broken",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.closeConfirm",
+    "english": "Yes, close it",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.closeMessage",
+    "english": "We'll close the request. You can't reply to it after that, but you can always start a new one.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.closeTitle",
+    "english": "Is this sorted?",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.closed",
+    "english": "Closed. Glad it's sorted.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.conversation",
+    "english": "Conversation",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.decidedOn",
+    "english": "Decided {date}",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.decisionReason",
+    "english": "Reason given: {reason}",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.detailTitle",
+    "english": "Your request",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.discard",
+    "english": "Discard",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.discardMessage",
+    "english": "What you've written will be lost.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.discardTitle",
+    "english": "Discard this request?",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.emptyDone",
+    "english": "Nothing finished yet",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.emptyMessage",
+    "english": "When you need a hand, want to complain, have a payment problem or want a decision looked at again, start here.",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.emptyOpen",
+    "english": "Nothing open right now",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.emptyScopeHint",
+    "english": "Your other requests are under “All”.",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.emptyTitle",
+    "english": "No requests yet",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.footHint",
+    "english": "You can add to the conversation at any time after sending.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.kindAppeal",
+    "english": "Appeal a decision",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindAppealHint",
+    "english": "Ask us to look again at something a moderator decided.",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindComplaint",
+    "english": "Make a complaint",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindComplaintHint",
+    "english": "Something or someone here wasn't right, and you want us to know.",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindDispute",
+    "english": "Payment problem",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindDisputeHint",
+    "english": "A donation, refund, course fee or payout that went wrong.",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindShortAppeal",
+    "english": "Appeal",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindShortComplaint",
+    "english": "Complaint",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindShortDispute",
+    "english": "Payment problem",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindShortSupport",
+    "english": "Help",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindSupport",
+    "english": "Ask for help",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.kindSupportHint",
+    "english": "A question, or something on the site isn't working for you.",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.lastActivity",
+    "english": "Last activity {ago}",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.listIntro",
+    "english": "Ask us anything, tell us when something went wrong, sort out a payment or appeal a decision. A real person answers.",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.menuHint",
+    "english": "Ask us, complain or appeal",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.support.menuTitle",
+    "english": "Help & support",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.support.messageA11y",
+    "english": "{name}: {text}",
+    "context": "mobile:src/features/support/components/ThreadMessage.tsx"
+  },
+  {
+    "key": "mobile.support.missingMessage",
+    "english": "It may belong to another account. Your own requests are all in Help & support.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.missingTitle",
+    "english": "This request isn't here",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.myRequests",
+    "english": "My requests",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.needBody",
+    "english": "Tell us a bit more (at least {min} characters).",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.needCategory",
+    "english": "Choose a topic.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.needDecision",
+    "english": "Choose the decision you'd like us to look at again.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.needKind",
+    "english": "Choose what this is about.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.needSubject",
+    "english": "Give it a short subject (at least {min} characters).",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.newIntro",
+    "english": "A real person on our team reads every request. We'll answer here and send you a notification.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.newReply",
+    "english": "New reply",
+    "context": "mobile:src/features/support/components/TicketCard.tsx"
+  },
+  {
+    "key": "mobile.support.newRequest",
+    "english": "New request",
+    "context": "mobile:src/app/(app)/support/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.support.newTitle",
+    "english": "New request",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.noDecisionsMessage",
+    "english": "There are no moderation decisions on your account that can be appealed. If something else went wrong, ask for help instead.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.noDecisionsTitle",
+    "english": "Nothing to appeal",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.noMessages",
+    "english": "No messages yet.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.paymentGiven",
+    "english": "{amount} to {name}",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentHint",
+    "english": "Naming the payment helps us find it quickly.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentLabel",
+    "english": "Payment",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentLinked",
+    "english": "The payment you came from",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentNone",
+    "english": "Not about one payment",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentPlaceholder",
+    "english": "Choose a payment",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentReceived",
+    "english": "{amount} from {name}",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentsEmpty",
+    "english": "You haven't given or received any payments yet.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentsFailed",
+    "english": "We couldn't load your payments. You can still send this; tell us the date and amount in your message.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.paymentsLoading",
+    "english": "Loading your payments…",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.pickCategory",
+    "english": "Topic",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.pickDecision",
+    "english": "Which decision?",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.pickKind",
+    "english": "What is this about?",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.pickPayment",
+    "english": "Which payment? · optional",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.refLine",
+    "english": "Reference {ref} · opened {date}",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.replyAndReopen",
+    "english": "Send and reopen",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.replyLabel",
+    "english": "Your reply",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.replyPlaceholder",
+    "english": "Add anything that helps, or answer our question",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.replyReopenHint",
+    "english": "Replying opens this request again.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.replyReopened",
+    "english": "Sent, and the request is open again.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.replySent",
+    "english": "Sent. We'll answer here.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.safetyHint",
+    "english": "If anyone is in danger right now, call your local emergency number first.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.scopeAll",
+    "english": "All",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.scopeDone",
+    "english": "Resolved or closed",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.scopeOpen",
+    "english": "Open",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.send",
+    "english": "Send request",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.sendAppeal",
+    "english": "Send appeal",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.sendReply",
+    "english": "Send",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.sending",
+    "english": "Sending…",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.sent",
+    "english": "Sent. We'll answer here and let you know when we do.",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.showAll",
+    "english": "Show all",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.sorted",
+    "english": "This is sorted",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.staffNoteA11y",
+    "english": "Staff note, not shown to the member",
+    "context": "mobile:src/features/support/components/ThreadMessage.tsx"
+  },
+  {
+    "key": "mobile.support.staffNoteBy",
+    "english": "Staff note · {name}",
+    "context": "mobile:src/features/support/components/ThreadMessage.tsx"
+  },
+  {
+    "key": "mobile.support.standingClosed",
+    "english": "This request is closed. If you still need help, start a new one.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.standingClosedTitle",
+    "english": "Closed",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.standingOpen",
+    "english": "We've got it and will answer here. You'll get a notification when we do.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.standingOpenTitle",
+    "english": "With our team",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.standingResolved",
+    "english": "We think this is sorted. If it isn't, just reply and it opens again.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.standingResolvedTitle",
+    "english": "Marked resolved",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.standingWaiting",
+    "english": "Have a read below. Reply if you need anything else, or tap “This is sorted” if you're all set.",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.standingWaitingTitle",
+    "english": "We replied",
+    "context": "mobile:src/app/(app)/support/[id].tsx"
+  },
+  {
+    "key": "mobile.support.statusClosed",
+    "english": "Closed",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.statusOpen",
+    "english": "With our team",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.statusResolved",
+    "english": "Resolved",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.statusWaiting",
+    "english": "Waiting for you",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.subjectLabel",
+    "english": "Subject",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.subjectPlaceholder",
+    "english": "e.g. I can't change my email",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.subjectPlaceholderAppeal",
+    "english": "e.g. Please look at my removed post again",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.subjectPlaceholderDispute",
+    "english": "e.g. I was charged twice",
+    "context": "mobile:src/app/(app)/support/new.tsx"
+  },
+  {
+    "key": "mobile.support.targetAidRequest",
+    "english": "A help request taken down",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.targetConfession",
+    "english": "A removed confession",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.targetConfessionBlock",
+    "english": "Confession Wall block",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.targetCourse",
+    "english": "A course decision",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.targetDonation",
+    "english": "One payment",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.targetPost",
+    "english": "A removed post",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.targetStreaming",
+    "english": "Going live turned off",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.targetVerification",
+    "english": "A verification decision",
+    "context": "mobile:src/features/support/labels.ts"
+  },
+  {
+    "key": "mobile.support.title",
+    "english": "Help & support",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.unreadA11y",
+    "english": "New reply",
+    "context": "mobile:src/features/support/components/TicketCard.tsx"
+  },
+  {
+    "key": "mobile.support.unreadCount.one",
+    "english": "{count} request has a new reply",
+    "context": "mobile:src/app/(app)/support/index.tsx"
+  },
+  {
+    "key": "mobile.support.unreadCount.other",
+    "english": "{count} requests have a new reply",
+    "context": "mobile:src/app/(app)/support/index.tsx"
   },
   {
     "key": "mobile.tabs.discover",

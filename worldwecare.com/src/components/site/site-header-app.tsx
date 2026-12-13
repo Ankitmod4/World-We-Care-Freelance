@@ -344,6 +344,9 @@ function ProfileMenu({ viewer }: { viewer: ShellViewer }) {
           <MenuLink href="/settings" onClick={() => setOpen(false)}>
             {t("menu.settings", "Settings")}
           </MenuLink>
+          <MenuLink href="/support" onClick={() => setOpen(false)}>
+            {t("support.menu", "Help & support")}
+          </MenuLink>
           {/*
             Light / Auto / Dark lives here as well as in Settings
             because it is the one preference people change by time of
@@ -422,6 +425,7 @@ const NOTIF_ICON: Record<string, string> = {
   DIRECT_MESSAGE: "✉️",
   AID_UPDATE: "🛟",
   COURSE_UPDATE: "🎓",
+  SUPPORT_UPDATE: "🎧",
   SYSTEM: "🔔",
 };
 

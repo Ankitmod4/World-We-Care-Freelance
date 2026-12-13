@@ -208,6 +208,15 @@ export function EduManageClient({
           </div>
         )}
 
+        {s === "REMOVED" && (
+          <Link
+            href={`/support/new?kind=APPEAL&targetType=COURSE&targetId=${encodeURIComponent(item.id)}`}
+            className="mt-2 inline-block text-[12.5px] font-semibold text-[color:var(--color-brand)] hover:underline"
+          >
+            {t("support.appealLink", "Appeal this decision")}
+          </Link>
+        )}
+
         {s === "DRAFT" && item.sessions.length === 0 && (
           <p className="mt-2 text-[12.5px] text-[color:var(--color-text-subtle)]">
             {t("edu.manage.addClassFirst", "Tip: add at least one class before sending it, so reviewers and students know when it runs.")}

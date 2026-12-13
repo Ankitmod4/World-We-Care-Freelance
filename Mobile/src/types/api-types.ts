@@ -18,8 +18,8 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED";
-export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "SUPPORT_TICKET_UPDATED";
+export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
 export type ReportTargetType = "POST" | "COMMENT";
@@ -35,7 +35,7 @@ export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
 export type ChatMemberRole = "MEMBER" | "MODERATOR";
 export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
 export type ChatMessageStatus = "PUBLISHED" | "PENDING" | "REMOVED";
-export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SYSTEM";
+export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SUPPORT_UPDATE" | "SYSTEM";
 export type ConfessionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type GratitudeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -520,7 +520,7 @@ export namespace Account {
     | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED"
     | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED"
-    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SYSTEM";
+    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SUPPORT_UPDATE" | "SYSTEM";
   export interface AccountNotification {
     id: string; type: AccountNotificationType; title: string; body: string | null;
     actionUrl: string | null; isRead: boolean; createdAt: string;
@@ -3197,6 +3197,9 @@ export namespace AdminCore {
       cavalryReported?: number;
       /** Courses waiting for review (0 unless the admin has education.manage). */
       coursesPending?: number;
+      /** Support tickets waiting for the team (OPEN), in what this admin may see; and those assigned to them. */
+      supportOpen?: number;
+      supportMine?: number;
     };
     recent: {
       signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
@@ -3307,7 +3310,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "SUPPORT_TICKET_UPDATED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -3634,7 +3637,7 @@ export namespace AdminCore {
   export type AdminNotifType =
     | "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED"
     | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING"
-    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING";
+    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET";
   export interface AdminNotification {
     id: string;
     type: AdminNotifType;
@@ -5507,4 +5510,112 @@ export namespace Education {
   export interface AdminCategory extends Category { sortOrder: number; isActive: boolean; totalCourses: number }
   export interface AdminCategoriesResponse { categories: AdminCategory[] }
   export interface AdminCategoryInput { name?: string; description?: string | null; emoji?: string | null; color?: string | null; sortOrder?: number; isActive?: boolean }
+}
+
+/* ═════════════════════════════════════════════════════════════════
+ * Support: tickets, complaints, payment disputes, appeals (docs/features/support.md)
+ * ═════════════════════════════════════════════════════════════════ */
+export namespace Support {
+  export type Kind = "SUPPORT" | "COMPLAINT" | "DISPUTE" | "APPEAL";
+  export type Status = "OPEN" | "WAITING_MEMBER" | "RESOLVED" | "CLOSED";
+  export type Priority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+  /** For SUPPORT, COMPLAINT and DISPUTE. */
+  export type Category = "ACCOUNT" | "PAYMENT" | "REFUND" | "PAYOUT" | "COURSE" | "SAFETY" | "CONTENT" | "TECHNICAL" | "OTHER";
+  export type AppealTarget = "POST" | "CONFESSION" | "CONFESSION_BLOCK" | "AID_REQUEST" | "COURSE" | "VERIFICATION" | "STREAMING";
+
+  /** Limits: subject 5–160, message 10–5000 (replies 1–5000), at most 10 open requests per member. */
+
+  export interface TicketSummary {
+    id: string;
+    /** Quote this to the team, e.g. "T-7K2M9Q". The API accepts it in place of the id. */
+    ref: string;
+    kind: Kind;
+    category: Category | null;
+    subject: string;
+    status: Status;
+    /** An appeal's decision, or "DONATION" for a dispute about one payment. */
+    targetType: AppealTarget | "DONATION" | null;
+    targetId: string | null;
+    lastMessageAt: string;
+    createdAt: string;
+    /** A team reply the member hasn't opened. */
+    unread: boolean;
+  }
+  export interface Message {
+    id: string;
+    authorType: "MEMBER" | "ADMIN" | "SYSTEM";
+    /** The team appears as "<first name> from World We Care". */
+    authorName: string;
+    body: string;
+    /** Staff-only note (admin API only; never sent to the member). */
+    internal: boolean;
+    createdAt: string;
+  }
+  /** A moderation decision the member can appeal. */
+  export interface AppealableDecision {
+    targetType: AppealTarget;
+    targetId: string;
+    label: string;
+    reason: string | null;
+    decidedAt: string | null;
+    /** An appeal about it is already open: reply to that one. */
+    appealOpen: boolean;
+  }
+
+  /** GET /api/user/support/tickets */
+  export interface MyTicketsResponse { tickets: TicketSummary[] }
+  /** POST /api/user/support/tickets → 201 TicketResponse. APPEAL needs targetType+targetId from /appealable; DISPUTE may name a donation id as targetId. */
+  export interface TicketInput {
+    kind: Kind;
+    category?: Category;
+    subject: string;
+    body: string;
+    targetType?: AppealTarget;
+    targetId?: string;
+  }
+  /** GET /api/user/support/tickets/[id]; POST /[id]/messages { body } (reopens a resolved one); POST /[id]/close. */
+  export interface TicketResponse { ticket: TicketSummary; messages: Message[]; canReply: boolean }
+  export interface ReplyRequest { body: string }
+  /** GET /api/user/support/appealable */
+  export interface AppealableResponse { decisions: AppealableDecision[] }
+
+  /* ── Admin: support.manage sees everything; finance.donations sees DISPUTE tickets only ── */
+  export type Filter = "ACTIVE" | "OPEN" | "WAITING_MEMBER" | "RESOLVED" | "CLOSED" | "ALL";
+  export interface Agent { id: string; name: string }
+  /** GET /api/admin/support/tickets?filter=&kind=&assigned=me|none&q=&page=&perPage= */
+  export interface AdminListResponse {
+    filter: Filter;
+    counts: Record<Filter, number>;
+    total: number;
+    page: number;
+    perPage: number;
+    /** Admins tickets can be assigned to (support.manage). */
+    agents: Agent[];
+    items: {
+      id: string; ref: string; kind: Kind; category: Category | null; subject: string; status: Status; priority: Priority;
+      targetType: string | null;
+      member: { id: string; name: string; email: string };
+      assignedTo: Agent | null;
+      lastMessageAt: string; createdAt: string;
+    }[];
+  }
+  /** GET /api/admin/support/tickets/[id]; also returned by PATCH and by POST /messages. */
+  export interface AdminTicketResponse {
+    ticket: {
+      id: string; ref: string; kind: Kind; category: Category | null; subject: string; status: Status; priority: Priority;
+      targetType: string | null; targetId: string | null;
+      /** Admin page for what it is about (the removed post, the course, the payment…). */
+      targetLink: string | null;
+      assignedTo: Agent | null;
+      lastMessageAt: string; resolvedAt: string | null; closedAt: string | null; createdAt: string;
+    };
+    member: { id: string; name: string; email: string; memberSince: string; status: "ACTIVE" | "DEACTIVATED" | "BANNED"; otherTickets: number };
+    messages: Message[];
+    agents: Agent[];
+    history: { id: string; reason: string | null; changes: unknown; adminName: string; createdAt: string }[];
+  }
+  /** POST /api/admin/support/tickets/[id]/messages. Replies notify the member and set WAITING_MEMBER unless `status` is given. */
+  export interface AdminReplyRequest { body: string; internal?: boolean; status?: "OPEN" | "RESOLVED" | "CLOSED" }
+  /** PATCH /api/admin/support/tickets/[id]. */
+  export interface AdminUpdateRequest { status?: Status; priority?: Priority; assignedToId?: string | null }
 }

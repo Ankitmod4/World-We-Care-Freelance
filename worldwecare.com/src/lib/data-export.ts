@@ -19,6 +19,7 @@ import { prisma } from "./db";
 import { verificationsForExport } from "./verifications";
 import { aidForExport } from "./aid-requests";
 import { educationForExport } from "./courses";
+import { supportForExport } from "./support";
 
 const ROW_CAP = 20_000;
 const asc = { createdAt: "asc" } as const;
@@ -188,6 +189,8 @@ export async function buildDataExport(userId: string) {
     cavalry: aidForExport(userId),
     // Teacher profile, courses taught (with classes), enrolments.
     education: educationForExport(userId),
+    // Support requests and their replies (not staff notes).
+    supportTickets: supportForExport(userId),
     payoutMethods: prisma.payoutMethod.findMany({ where, select: { id: true, type: true, label: true, displayHint: true, isDefault: true, createdAt: true } }),
     payouts: prisma.payout.findMany({
       where,

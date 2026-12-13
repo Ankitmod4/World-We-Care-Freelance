@@ -62,6 +62,10 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   const course = path.match(/^\/admin\/education\/courses\/([^/]+)$/);
   if (course?.[1]) return { pathname: "/admin/education/[id]", params: { id: decodeURIComponent(course[1]) } };
   if (path.startsWith("/admin/education")) return "/admin/education";
+  // Support tickets (SUPPORT_TICKET notifications): one ticket, the queue.
+  const ticket = path.match(/^\/admin\/support\/(?:tickets\/)?([^/]+)$/);
+  if (ticket?.[1] && ticket[1] !== "tickets") return { pathname: "/admin/support/[id]", params: { id: decodeURIComponent(ticket[1]) } };
+  if (path.startsWith("/admin/support")) return "/admin/support";
   return null;
 }
 
@@ -97,6 +101,8 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
       return { icon: "hourglass-top", color: statusColors.warning };
     case "COURSE_PENDING":
       return { icon: "menu-book", color: statusColors.warning };
+    case "SUPPORT_TICKET":
+      return { icon: "support-agent", color: statusColors.warning };
   }
 }
 

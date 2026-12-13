@@ -205,7 +205,7 @@ export function RoleEditor({ initial, members = [] }: { initial?: RoleDto; membe
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
                       {g.permissions.map((p) => {
                         const on = perms.has(p.key);
-                        const planned = "planned" in p && p.planned;
+                        const planned = (p as { planned?: boolean }).planned === true;
                         return (
                           <label
                             key={p.key}

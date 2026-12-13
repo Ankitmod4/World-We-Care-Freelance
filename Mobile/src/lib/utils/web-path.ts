@@ -138,6 +138,19 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/education/teachers") return "/education/teachers" as Href;
   const teacher = p.match(/^\/education\/teachers\/([^/]+)$/);
   if (teacher?.[1]) return { pathname: "/education/teachers/[userId]", params: { userId: teacher[1] } } as Href;
+  // Help & support (SUPPORT_UPDATE notifications): /support, /support/new[?kind=&targetType=&targetId=], /support/<id>.
+  if (p === "/support") return "/support" as Href;
+  if (p === "/support/new") {
+    const sp = new URLSearchParams(search);
+    const params: Record<string, string> = {};
+    for (const k of ["kind", "targetType", "targetId"]) {
+      const v = sp.get(k);
+      if (v) params[k] = v;
+    }
+    return Object.keys(params).length ? ({ pathname: "/support/new", params } as Href) : ("/support/new" as Href);
+  }
+  const ticket = p.match(/^\/support\/([^/]+)$/);
+  if (ticket?.[1]) return { pathname: "/support/[id]", params: { id: decodeURIComponent(ticket[1]) } } as Href;
   // Feed module (feed.md)
   const post = p.match(/^\/post\/([^/]+)$/);
   if (post?.[1]) return `/post/${post[1]}`;

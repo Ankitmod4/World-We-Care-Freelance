@@ -57,6 +57,10 @@ const RULES = {
   cavalry: ["rescue.manage", "responders.manage"],
   /** Education: course review and course categories. */
   education: "education.manage",
+  /** Support tickets: support.manage sees every ticket, finance.donations only payment disputes. */
+  support: ["support.manage", "finance.donations"],
+  /** Every kind of ticket (not just payment disputes). */
+  supportAll: "support.manage",
   live: "live.moderate",
   liveSettingsView: ["live.moderate", "live.settings"],
   donations: "finance.donations",

@@ -115,6 +115,14 @@ export function ConfessionDetailClient({
         >
           <p className="font-semibold">{status.label}</p>
           <p className="mt-0.5 leading-relaxed">{status.detail}</p>
+          {item.isOwn && (item.status === "REMOVED" || item.status === "REJECTED") && (
+            <Link
+              href={`/support/new?kind=APPEAL&targetType=CONFESSION&targetId=${encodeURIComponent(item.id)}`}
+              className="mt-1.5 inline-block font-semibold underline underline-offset-2"
+            >
+              {t("support.appealLink", "Appeal this decision")}
+            </Link>
+          )}
         </div>
       )}
 

@@ -295,6 +295,14 @@ export function VerificationForm({
             </p>
           </div>
         )}
+        {item.id && (status === "REJECTED" || status === "SUSPENDED") && (
+          <Link
+            href={`/support/new?kind=APPEAL&targetType=VERIFICATION&targetId=${encodeURIComponent(item.id)}`}
+            className="mt-2 inline-block text-[12.5px] font-semibold text-[color:var(--color-brand)] hover:underline"
+          >
+            {t("support.appealLink", "Appeal this decision")}
+          </Link>
+        )}
         {status === "SUBMITTED" && (
           <p className="mt-3 text-[12.5px] leading-relaxed text-[color:var(--color-text-subtle)]">
             {L.common.lockedSubmitted}

@@ -37,6 +37,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { href: "/confessions", title: msg("mobile.menu.confessions", "Confessions"), hint: msg("mobile.menu.confessionsHint", "Say it anonymously"), icon: "format-quote", emoji: "💭", tint: "#7C3AED" },
   { href: "/journal", title: msg("mobile.menu.journal", "Journal"), hint: msg("mobile.menu.journalHint", "Private"), icon: "menu-book", glyph: "📓", emoji: "📓", tint: "#0891B2" },
   { href: "/progress", title: msg("mobile.menu.progress", "Progress"), hint: msg("mobile.menu.progressHint", "Streaks & badges"), icon: "poll", glyph: "🌱", emoji: "🌱", tint: "#F59E0B" },
+  { href: "/support", title: msg("mobile.support.menuTitle", "Help & support"), hint: msg("mobile.support.menuHint", "Ask us, complain or appeal"), icon: "support-agent", emoji: "🎧", tint: "#0EA5E9" },
   { href: "/saved", title: msg("mobile.menu.saved", "Saved"), hint: msg("mobile.menu.savedHint", "Bookmarks"), icon: "bookmark-border", emoji: "🔖", tint: "#14B8A6" },
 ];
 

@@ -449,6 +449,17 @@ export function MobileMenu({
               {t("menu.settings", "Settings")}
             </Link>
             <div className="border-t border-[color:var(--color-border-soft)]" />
+            <Link
+              href="/support"
+              onClick={onClose}
+              className="flex min-h-12 items-center gap-2.5 px-3.5 text-[14px]"
+            >
+              <span className="text-[color:var(--color-text-muted)]">
+                <NavIcon name="mail" size={18} />
+              </span>
+              {t("support.menu", "Help & support")}
+            </Link>
+            <div className="border-t border-[color:var(--color-border-soft)]" />
             {/* Same reasoning as the desktop menu: a nightly action
                 belongs where the thumb already is. */}
             <div className="px-3.5 py-3">

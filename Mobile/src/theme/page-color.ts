@@ -40,6 +40,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   saved: "saved",
   search: "search",
   submissions: "profile",
+  support: "profile",
   settings: "settings",
   "settings/appearance": "journal",
   "settings/blocked": "social",
@@ -83,6 +84,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   "admin/verifications": "admin",
   "admin/roles": "admin",
   "admin/settings": "settings",
+  "admin/support": "admin",
   "admin/translations": "search",
   "admin/users": "social",
 };

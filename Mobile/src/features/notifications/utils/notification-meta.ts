@@ -60,6 +60,8 @@ export function notificationMeta(type: Account.AccountNotificationType): Notific
       return { icon: "volunteer-activism", color: areas.live.color };
     case "COURSE_UPDATE":
       return { icon: "menu-book", color: areas.library.color };
+    case "SUPPORT_UPDATE":
+      return { icon: "support-agent", color: areas.profile.color };
     case "SYSTEM":
     // A type newer than this version of the app.
     default:

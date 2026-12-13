@@ -35,6 +35,7 @@ label: msg("mobile.admin.home.group.peopleSafety", "People & safety"),
       { title: msg("mobile.admin.home.tile.members", "Members"), hint: msg("mobile.admin.home.tile.membersHint", "Accounts, bans, activity"), emoji: "👥", area: "social", href: "/admin/users", needs: "members" },
       { title: msg("mobile.admin.home.tile.verifications", "Verifications"), hint: msg("mobile.admin.home.tile.verificationsHint", "Responders, teachers, organisations"), emoji: "🪪", area: "admin", href: "/admin/verifications", needs: "verifications" },
       { title: msg("mobile.admin.cavalry.req.tile", "Cavalry requests"), hint: msg("mobile.admin.cavalry.req.tileHint", "Help requests & incidents: review & reports"), emoji: "🛟", area: "live", href: "/admin/cavalry", needs: "cavalry" },
+      { title: msg("mobile.admin.support.tile", "Support tickets"), hint: msg("mobile.admin.support.tileHint", "Help, complaints, payment disputes, appeals"), emoji: "🎧", area: "admin", href: "/admin/support", needs: "support" },
       { title: msg("mobile.admin.home.tile.postModeration", "Post moderation"), hint: msg("mobile.admin.home.tile.postModerationHint", "Wall posts & comments"), emoji: "🧹", area: "profile", href: "/admin/posts", needs: "posts" },
       { title: msg("mobile.admin.home.tile.reports", "Reports"), hint: msg("mobile.admin.home.tile.reportsHint", "Flagged posts & comments"), emoji: "🚩", area: "danger", href: "/admin/reports", needs: "posts" },
       { title: msg("mobile.admin.home.tile.memberReports", "Other reports"), hint: msg("mobile.admin.home.tile.memberReportsHint", "Members, messages, comments, events…"), emoji: "💬", area: "danger", href: "/admin/comment-reports", needs: "posts" },
@@ -224,7 +225,7 @@ export default function AdminHome() {
     >
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
-      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions", "cavalry", "education"] as const).some(can) ? (
+      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions", "cavalry", "education", "support"] as const).some(can) ? (
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -244,6 +245,9 @@ export default function AdminHome() {
           {can("cavalry") && (!qs || qs.cavalryReported !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queueReported", "Reported Cavalry requests")} emoji="🚩" count={qs?.cavalryReported} href="/admin/cavalry/reports" color={statusColors.danger} /> : null}
           {/* Older servers leave the course count out: no card then. */}
           {can("education") && (!qs || qs.coursesPending !== undefined) ? <QueueCard label={t("mobile.admin.edu.queuePending", "Courses")} emoji="🎓" count={qs?.coursesPending} href="/admin/education" color={areas.library.strong} /> : null}
+          {/* Older servers leave the support counts out: no card then. */}
+          {can("support") && (!qs || qs.supportOpen !== undefined) ? <QueueCard label={t("mobile.admin.support.queueOpen", "Support tickets")} emoji="🎧" count={qs?.supportOpen} href="/admin/support" color={statusColors.warning} /> : null}
+          {can("support") && qs?.supportMine ? <QueueCard label={t("mobile.admin.support.queueMine", "Assigned to me")} emoji="🙋" count={qs.supportMine} href={{ pathname: "/admin/support", params: { assigned: "me" } }} color={statusColors.warning} /> : null}
           {can("heroes") ? <QueueCard label={t("mobile.admin.home.queueTownHeroes", "Town heroes")} emoji="⭐" count={qs?.heroes} href="/admin/heroes" color={areas.social.strong} /> : null}
           {can("campaigns") ? <QueueCard label={t("mobile.admin.home.queueCampaigns", "Campaigns")} emoji="📣" count={qs?.campaigns} href="/admin/campaigns" color={areas.campaigns.strong} /> : null}
           {can("petitions") ? <QueueCard label={t("mobile.admin.home.queuePetitions", "Petitions")} emoji="📜" count={qs?.petitions} href="/admin/petitions" color={areas.petitions.strong} /> : null}

@@ -34,6 +34,7 @@ const ICON: Record<string, string> = {
   DIRECT_MESSAGE: "✉️",
   AID_UPDATE: "🛟",
   COURSE_UPDATE: "🎓",
+  SUPPORT_UPDATE: "🎧",
   SYSTEM: "🔔",
 };
 

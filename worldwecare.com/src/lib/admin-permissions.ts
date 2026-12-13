@@ -147,8 +147,7 @@ export const PERMISSION_GROUPS = [
       {
         key: "support.manage",
         label: "Support tickets",
-        description: "Support tickets, complaints and disputes.",
-        planned: true,
+        description: "Answer support tickets, complaints, payment disputes and appeals; assign them and set their priority.",
       },
     ],
   },
@@ -296,6 +295,8 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
   // Education: course review and subject categories.
   { prefix: "/api/admin/education", rule: "education.manage" },
+  // Support: Finance admins see payment disputes only (src/lib/support.ts ticketScope).
+  { prefix: "/api/admin/support", rule: ["support.manage", "finance.donations"] },
   { prefix: "/api/admin/course-categories", rule: "education.manage" },
 
   // Live
@@ -350,6 +351,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
   { prefix: "/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
   { prefix: "/admin/education", rule: "education.manage" },
+  { prefix: "/admin/support", rule: ["support.manage", "finance.donations"] },
   { prefix: "/admin/donations", rule: "finance.donations" },
   { prefix: "/admin/payouts", rule: "finance.payouts" },
   { prefix: "/admin/geography", rule: "system.geography" },

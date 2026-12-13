@@ -9,6 +9,7 @@ import { pendingConfessionCount } from "@/lib/confessions-admin";
 import { openConfessionReportCount } from "@/lib/confession-reports";
 import { aidAttentionCounts } from "@/lib/aid-admin";
 import { pendingCourseCount } from "@/lib/courses-admin";
+import { supportQueueCounts } from "@/lib/support";
 import { allows } from "@/lib/admin-permissions";
 import { Card, CardBody } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,7 @@ export default async function AdminHomePage({
     openConfessionReports,
     cavalry,
     pendingCourses,
+    support,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -126,6 +128,7 @@ export default async function AdminHomePage({
     // Only the Cavalry sections this admin moderates.
     aidAttentionCounts(admin),
     allows(admin, "education.manage") ? pendingCourseCount() : Promise.resolve(0),
+    supportQueueCounts(admin),
   ]);
 
   const verifiedRate =
@@ -282,6 +285,7 @@ export default async function AdminHomePage({
             openConfessionReports={openConfessionReports}
             cavalry={cavalry}
             pendingCourses={pendingCourses}
+            supportOpen={support.open}
             unverified={usersUnverifiedOver3d}
             adminCount={adminCount}
             open={open}
@@ -377,6 +381,7 @@ function AttentionPanel({
   openConfessionReports,
   cavalry,
   pendingCourses,
+  supportOpen,
   unverified,
   adminCount,
   open,
@@ -387,6 +392,7 @@ function AttentionPanel({
   openConfessionReports: number;
   cavalry: { pending: number; reported: number };
   pendingCourses: number;
+  supportOpen: number;
   unverified: number;
   adminCount: number;
   open: (href: string) => boolean;
@@ -429,6 +435,14 @@ function AttentionPanel({
       label: `${cavalry.pending.toLocaleString()} Cavalry post${cavalry.pending === 1 ? "" : "s"} held for review`,
       hint: "Help requests or incidents with a banned word.",
       href: "/admin/cavalry",
+      tone: "warn",
+    });
+  }
+  if (supportOpen > 0) {
+    items.push({
+      label: `${supportOpen.toLocaleString()} support request${supportOpen === 1 ? "" : "s"} waiting`,
+      hint: "Help, complaints, payment disputes and appeals.",
+      href: "/admin/support",
       tone: "warn",
     });
   }

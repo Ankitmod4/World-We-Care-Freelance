@@ -107,6 +107,10 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
          (responders.manage, education.manage or rescue.manage): the
          page rule for /admin/verifications already says so. */
       { label: "Verifications", href: "/admin/verifications", icon: <IconShieldCheck /> },
+      /* Support tickets, complaints, payment disputes and appeals.
+         Shown to support.manage, and to finance.donations for payment
+         disputes (the page rule for /admin/support). */
+      { label: "Support", href: "/admin/support", icon: <IconHeadset /> },
       /* Rescue help requests and First Responders incident reports.
          Shown to rescue.manage or responders.manage (the page rule for
          /admin/cavalry); each admin only sees their own sections. */
@@ -461,6 +465,17 @@ function IconShieldCheck() {
 }
 
 /** A lifebuoy: someone asking for help, or an emergency. */
+/** A headset: someone on the other end answering. */
+function IconHeadset() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <path d="M4 11.5V10a6 6 0 0112 0v1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="3" y="11" width="3" height="4.5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="14" y="11" width="3" height="4.5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M15.5 15.5c0 1.2-1.3 2-3.5 2h-1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
 function IconLifebuoy() {
   return (
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none">

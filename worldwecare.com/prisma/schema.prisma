@@ -267,6 +267,9 @@ model User {
   /// Children a parent manages (accounts are 18+, so learners under 18 are profiles).
   studentProfiles   StudentProfile[]
 
+  /// Support tickets, complaints, disputes and appeals (docs/features/support.md).
+  supportTickets SupportTicket[]
+
   @@index([isActive, bannedAt])
   @@index([email])
   @@index([countryId])
@@ -421,6 +424,7 @@ enum AdminAction {
   COURSE_REJECTED
   COURSE_REMOVED
   COURSE_RESTORED
+  SUPPORT_TICKET_UPDATED
 }
 
 model AdminActionLog {
@@ -471,6 +475,7 @@ enum AdminNotifType {
   AID_REQUEST_PENDING
   AID_REQUEST_REPORTED
   COURSE_PENDING
+  SUPPORT_TICKET
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 
@@ -1729,6 +1734,7 @@ enum UserNotifType {
   CONFESSION_UPDATE
   AID_UPDATE
   COURSE_UPDATE
+  SUPPORT_UPDATE
   SYSTEM
 }
 
@@ -4342,4 +4348,92 @@ model CourseAttendance {
   @@unique([sessionId, enrollmentId])
   @@index([enrollmentId])
   @@map("course_attendance")
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════
+ * SUPPORT (docs/features/support.md): tickets, complaints,
+ * payment disputes and appeals against moderation decisions.
+ * ═══════════════════════════════════════════════════════════════
+ */
+
+enum SupportTicketKind {
+  /// "I need help with…"
+  SUPPORT
+  /// About a member, a teacher, a course or the service.
+  COMPLAINT
+  /// About a payment, a refund or a payout.
+  DISPUTE
+  /// Against a moderation decision (targetType + targetId).
+  APPEAL
+}
+
+enum SupportTicketStatus {
+  /// Waiting for the support team.
+  OPEN
+  /// The team replied; waiting for the member.
+  WAITING_MEMBER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model SupportTicket {
+  id            String                @id @default(cuid())
+  /// Short reference the member can quote, e.g. "T-7K2M9Q".
+  ref           String                @unique @db.VarChar(12)
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          SupportTicketKind
+  /// For SUPPORT, COMPLAINT and DISPUTE (src/lib/support.ts).
+  category      String?               @db.VarChar(30)
+  subject       String                @db.VarChar(160)
+  status        SupportTicketStatus   @default(OPEN)
+  priority      SupportTicketPriority @default(NORMAL)
+  /// What it is about: an APPEAL's decision, a DISPUTE's donation.
+  targetType    String?               @db.VarChar(30)
+  targetId      String?
+  /// Open appeals/disputes are one per member per target: "<type>:<id>" while open.
+  openKey       String?
+  /// The support admin handling it.
+  assignedToId  String?
+  lastMessageAt DateTime              @default(now())
+  /// When the member last opened it; newer team replies are unread.
+  memberReadAt  DateTime?
+  resolvedAt    DateTime?
+  closedAt      DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  messages SupportMessage[]
+
+  @@unique([userId, openKey])
+  @@index([status, lastMessageAt])
+  @@index([kind, status])
+  @@index([assignedToId, status])
+  @@index([userId, lastMessageAt])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id            String        @id @default(cuid())
+  ticketId      String
+  ticket        SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// MEMBER, ADMIN or SYSTEM.
+  authorType    String        @db.VarChar(10)
+  authorAdminId String?
+  authorName    String        @db.VarChar(120)
+  body          String        @db.Text
+  /// Staff-only note, never shown to the member.
+  internal      Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
 }

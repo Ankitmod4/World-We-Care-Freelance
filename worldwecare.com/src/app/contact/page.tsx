@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/site/legal-page";
 import { getT } from "@/lib/i18n";
+import { getCurrentUser } from "@/lib/user-auth";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -24,7 +25,7 @@ const EMAIL = "contact@worldwecare.com";
  * and gives a real address for the rest.
  */
 export default async function ContactPage() {
-  const t = await getT();
+  const [t, viewer] = await Promise.all([getT(), getCurrentUser()]);
   return (
     <LegalPage title={t("contact.title", "Contact")} updated="September 2026">
       <p>
@@ -102,13 +103,29 @@ export default async function ContactPage() {
             "Bugs, something that reads wrong, press, running a chapter, listing a service in the directory, or a question this page does not answer:",
           )}
         </p>
-        <p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <a
             href={`mailto:${EMAIL}`}
             className="font-medium text-[color:var(--color-brand)] hover:underline"
           >
             {EMAIL}
           </a>
+          {/* Signed in, a support request beats an email: it lands in
+              the team's queue with the account attached, and the reply
+              comes back as a notification. */}
+          {viewer && (
+            <>
+              <span aria-hidden className="text-[color:var(--color-text-subtle)]">
+                {t("support.contactOr", "or")}
+              </span>
+              <Link
+                href="/support/new"
+                className="inline-flex h-9 items-center rounded-full bg-[color:var(--color-brand)] px-4 text-[13px] font-semibold text-[color:var(--color-on-brand)] no-underline transition-colors hover:bg-[color:var(--color-brand-hover)]"
+              >
+                {t("support.contactOpen", "Open a support request")}
+              </Link>
+            </>
+          )}
         </p>
         <p>
           {t(
