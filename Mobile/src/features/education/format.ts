@@ -150,3 +150,26 @@ export function timeZones(): string[] {
   zonesCache = [...set].sort();
   return zonesCache;
 }
+
+/**
+ * A course's price: "Free" for 0, otherwise "$25" / "$12.50" / "€25" in the
+ * app language (`currency` is lower case from the API, e.g. "usd").
+ */
+export function coursePrice(t: TFunction, priceCents: number, currency: string): string {
+  if (!priceCents || priceCents <= 0) return t("mobile.edu.pay.free", "Free");
+  const value = Math.trunc(priceCents) / 100;
+  const digits = priceCents % 100 === 0 ? 0 : 2;
+  const opts: Intl.NumberFormatOptions = { style: "currency", currency: (currency || "usd").toUpperCase(), minimumFractionDigits: digits, maximumFractionDigits: digits };
+  try {
+    return new Intl.NumberFormat(t.locale, opts).format(value);
+  } catch {
+    try {
+      return new Intl.NumberFormat(undefined, opts).format(value);
+    } catch {
+      return `${value.toFixed(digits)} ${(currency || "usd").toUpperCase()}`;
+    }
+  }
+}
+
+/** Website path of a course (paid places are bought there, question 1.7). */
+export const courseWebPath = (slug: string) => `/education/courses/${encodeURIComponent(slug)}`;

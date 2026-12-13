@@ -166,7 +166,7 @@ export function EduLearningClient({
         {courses.length === 0 ? (
           <EduEmpty
             title={t("edu.learning.empty", "You haven't enrolled in a course yet")}
-            blurb={t("edu.learning.emptyBlurb", "Find something you'd like to learn. Every course is free.")}
+            blurb={t("edu.pay.learningEmptyBlurb", "Find something you'd like to learn. Many courses are free.")}
           >
             <div className="flex flex-wrap justify-center gap-2">
               <Link href="/education/courses" className={EDU_PRIMARY_LINK}>

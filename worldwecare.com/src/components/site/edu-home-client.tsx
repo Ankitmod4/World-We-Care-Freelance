@@ -36,8 +36,8 @@ export function EduHomeClient({ data }: { data: EduHomeData }) {
       <PageHeading
         title={t("edu.home.title", "Education")}
         intro={t(
-          "edu.home.intro",
-          "Free courses and live classes from verified teachers: languages, skills, school subjects and more.",
+          "edu.pay.homeIntro",
+          "Courses and live classes from verified teachers, many of them free: languages, skills, school subjects and more.",
         )}
         actions={
           <div className="flex flex-wrap gap-2">

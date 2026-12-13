@@ -7,6 +7,12 @@
  * they can't; a child needs your consent first. Manage for the teacher), the time-zone
  * note, the description, and the classes (upcoming, then earlier ones).
  * Which buttons show comes from `item.me`; the server decides, not the app.
+ *
+ * Paid courses (priceCents > 0): places are bought on the WEBSITE only
+ * (question 1.7, no app-store fees), so instead of Enrol the app shows the
+ * price and "Buy on the website", which opens the course's web page. Leaving
+ * a paid course warns that it isn't refunded. "Support this teacher" uses the
+ * app's donation flow (kind "course") when the course accepts donations.
  */
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -17,6 +23,8 @@ import {
   COURSE_STATUS,
   LEVEL,
   SessionRow,
+  coursePrice,
+  courseWebPath,
   deviceTimeZone,
   differentZone,
   eduRoutes,
@@ -25,9 +33,11 @@ import {
   useEnroll,
   useLeaveCourse,
 } from "@/features/education";
+import { DonateButton, useDonationsConfig } from "@/features/money";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
+import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Avatar, Button, EmptyState, Emoji, ErrorView, GroupHeading, Icon, IconButton, LoadingView, Page, StatusPill, toast, useCardLook } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
@@ -74,6 +84,7 @@ export default function CourseScreen() {
       <TeacherBanner item={item} />
       <CourseHeader item={item} />
       <EnrolBox item={item} />
+      <SupportTeacher item={item} />
       <ZoneNote item={item} />
       <View style={{ gap: spacing.sm }}>
         <GroupHeading label={t("mobile.edu.about", "About this course")} />
@@ -174,6 +185,14 @@ function CourseHeader({ item }: { item: Ed.CourseDetail }) {
             <Icon name="group" size={17} color={colors.textMuted} />
             <AppText style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>{[classes, students].join(" · ")}</AppText>
           </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <Icon name="payments" size={17} color={colors.textMuted} />
+            <AppText style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: item.priceCents > 0 ? "600" : undefined }}>
+              {item.priceCents > 0
+                ? t("mobile.edu.pay.pricePerPlace", "{price} per place", { price: coursePrice(t, item.priceCents, item.currency) })
+                : t("mobile.edu.pay.freeCourse", "Free course")}
+            </AppText>
+          </View>
         </View>
       </View>
     </View>
@@ -187,6 +206,8 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
   const t = useT();
   const enroll = useEnroll(item.id);
   const leave = useLeaveCourse(item.id);
+  const paid = item.priceCents > 0;
+  const price = coursePrice(t, item.priceCents, item.currency);
 
   if (item.me.isTeacher) {
     return (
@@ -210,6 +231,8 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
 
   const hasChildren = learners.some((l) => l.isChild);
   const anyEnrolled = learners.some((l) => l.enrolled);
+  /** Someone who could still get a place (bought on the website for a paid course). */
+  const anyOpen = learners.some((l) => !l.enrolled && !l.blockedReason);
   const busyKey = enroll.isPending ? enroll.variables?.learner : leave.isPending ? leave.variables : undefined;
 
   const join = async (l: Ed.Learner) => {
@@ -241,13 +264,23 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
       l.isChild
         ? {
             title: t("mobile.edu.family.leaveTitle", "Take {name} off this course?", { name: l.name }),
-            message: t("mobile.edu.family.leaveMessage", "You'll stop hearing about its classes for them. You can enrol them again later if there's room."),
+            message: paid
+              ? t(
+                  "mobile.edu.pay.leaveChildPaidMessage",
+                  "Taking them off doesn't refund what you paid for their place, and getting them back in means buying a new place. To ask for a refund, contact World We Care support before you leave.",
+                )
+              : t("mobile.edu.family.leaveMessage", "You'll stop hearing about its classes for them. You can enrol them again later if there's room."),
             confirmText: t("mobile.edu.family.leave", "Take off course"),
             destructive: true,
           }
         : {
             title: t("mobile.edu.leaveTitle", "Leave this course?"),
-            message: t("mobile.edu.leaveMessage", "You'll stop hearing about its classes. You can enrol again later if there's room."),
+            message: paid
+              ? t(
+                  "mobile.edu.pay.leavePaidMessage",
+                  "Leaving doesn't refund what you paid for your place, and coming back means buying a new place. To ask for a refund, contact World We Care support before you leave.",
+                )
+              : t("mobile.edu.leaveMessage", "You'll stop hearing about its classes. You can enrol again later if there's room."),
             confirmText: t("mobile.edu.leave", "Leave course"),
             destructive: true,
           },
@@ -270,7 +303,9 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
             ? t("mobile.edu.enrolledHint", "We'll tell you when a class is added, moved or cancelled.")
             : item.maxStudents
               ? t.plural("mobile.edu.placesLeft", Math.max(0, item.maxStudents - item.enrollmentCount), { one: "{count} place left", other: "{count} places left" })
-              : t("mobile.edu.family.whoForHint", "Courses are free. Enrol yourself or one of your children.")}
+              : paid
+                ? t("mobile.edu.pay.whoForPaidHint", "A place costs {price}. Buy one for yourself or one of your children.", { price })
+                : t("mobile.edu.pay.whoForFreeHint", "This course is free. Enrol yourself or one of your children.")}
         </AppText>
       </View>
 
@@ -316,7 +351,7 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
                   onPress={() => void quit(l)}
                   accessibilityLabel={l.isChild ? t("mobile.edu.family.leaveA11y", "Take {name} off this course", { name: l.name }) : t("mobile.edu.leave", "Leave course")}
                 />
-              ) : l.blockedReason ? null : (
+              ) : l.blockedReason || paid ? null : (
                 <Button
                   title={t("mobile.edu.family.enrolShort", "Enrol")}
                   icon="check"
@@ -331,6 +366,8 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
           );
         })}
       </View>
+
+      {paid && anyOpen ? <BuyOnWebsite item={item} price={price} /> : null}
 
       {item.audience !== "ADULTS" ? (
         <Pressable
@@ -347,6 +384,80 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
           <Icon name="chevron-right" size={18} color={colors.textMuted} />
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * A paid course's place is bought on the website (question 1.7: no app-store
+ * fees): the price, "Buy on the website" (opens the course's web page), and
+ * a note that it shows up here once paid. Payments off → say so instead.
+ */
+function BuyOnWebsite({ item, price }: { item: Ed.CourseDetail; price: string }) {
+  const { colors, spacing, scheme } = useTheme();
+  const t = useT();
+  return (
+    <View
+      style={{
+        gap: spacing.sm + 2,
+        paddingTop: spacing.md,
+        borderTopWidth: 1,
+        borderTopColor: scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: spacing.sm }}>
+        <AppText style={{ fontSize: 20, lineHeight: 26, fontWeight: "700", fontVariant: ["tabular-nums"] }}>{price}</AppText>
+        <AppText tone="muted" style={{ flex: 1, fontSize: 13.5, lineHeight: 19 }}>
+          {t("mobile.edu.pay.perPlace", "per place")}
+        </AppText>
+      </View>
+      {item.paymentsEnabled ? (
+        <Button
+          title={t("mobile.edu.pay.buyOnWebsite", "Buy on the website")}
+          icon="open-in-new"
+          size="sm"
+          onPress={() => openOnWeb(courseWebPath(item.slug))}
+          accessibilityLabel={t("mobile.edu.pay.buyOnWebsiteA11y", "Buy a place for {price} on the World We Care website", { price })}
+          accessibilityHint={t("mobile.edu.pay.buyOnWebsiteHint", "Opens the course page in your browser")}
+          style={{ alignSelf: "flex-start" }}
+        />
+      ) : (
+        <AppText style={{ fontSize: 14, lineHeight: 20, fontWeight: "600" }}>{t("mobile.edu.pay.paymentsOff", "Payments aren't switched on yet")}</AppText>
+      )}
+      <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+        {item.paymentsEnabled
+          ? t("mobile.edu.pay.websiteNote", "Paid courses are bought on the World We Care website. Once paid, the course appears here.")
+          : t("mobile.edu.pay.paymentsOffNote", "Places on this course can't be bought until payments are switched on. Please check back soon.")}
+      </AppText>
+    </View>
+  );
+}
+
+/** "Support this teacher": a donation to the course's teacher through the app's donation flow. */
+function SupportTeacher({ item }: { item: Ed.CourseDetail }) {
+  const { spacing } = useTheme();
+  const card = useCardLook();
+  const t = useT();
+  const { config } = useDonationsConfig();
+  if (item.me.isTeacher || !item.acceptsDonations || !item.paymentsEnabled || !config.enabled) return null;
+  return (
+    <View style={[card, { padding: spacing.lg - 2, gap: spacing.sm }]}>
+      <AppText accessibilityRole="header" style={{ fontSize: 15.5, lineHeight: 21, fontWeight: "700" }}>
+        {t("mobile.edu.pay.supportTitle", "Support this teacher")}
+      </AppText>
+      <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 19 }}>
+        {t("mobile.edu.pay.supportBody", "Send {name} a thank-you donation for their teaching. It's optional and separate from any course fee.", { name: item.teacher.name })}
+      </AppText>
+      <View style={{ alignSelf: "flex-start" }}>
+        <DonateButton
+          kind="course"
+          id={item.id}
+          name={item.teacher.name}
+          slug={item.slug}
+          variant="tonal"
+          title={t("mobile.edu.pay.supportButton", "Support this teacher")}
+        />
+      </View>
     </View>
   );
 }

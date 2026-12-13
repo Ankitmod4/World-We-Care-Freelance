@@ -14,15 +14,24 @@
  *
  * Enrol and Leave return the whole course again, so the page simply
  * replaces what it has with what came back.
+ *
+ * Paid courses (part 3): "Buy a place, {price}" replaces Enrol and
+ * sends the buyer to Stripe Checkout (POST /checkout; the price is the
+ * server's). Stripe brings them back with ?paid=1; the webhook enrols
+ * them a few seconds later, so the page says so and refetches until the
+ * place shows. Leaving a paid course doesn't refund (question 1.5: the
+ * Finance team decides refunds), and the leave dialog says so.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { serverText } from "@/lib/i18n-core";
 import { Img } from "@/components/ui/img";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "./confirm-dialog";
+import { DonateButton } from "./donate-button";
+import { TRich } from "./t-rich";
 import { useToast } from "./confession-parts";
 import { useT } from "./locale-context";
 import {
@@ -35,10 +44,12 @@ import {
   EduAvatar,
   EduBack,
   EDU_YOUNG,
+  PriceChip,
   SessionRow,
   audienceLabel,
   levelLabel,
   sortSessions,
+  usePriceLabel,
   useViewerZone,
   zoneCity,
   type EduCourseDetail,
@@ -46,12 +57,32 @@ import {
 
 type Learner = EduCourseDetail["me"]["learners"][number];
 
-export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDetail; signedIn: boolean }) {
+/** After Stripe: waiting for the webhook, confirmed, or still waiting after the polls ran out. */
+type PaidState = "waiting" | "done" | "slow" | null;
+
+const enrolledKeys = (c: EduCourseDetail) =>
+  (c.me.learners ?? []).filter((l) => l.enrolled).map((l) => l.key);
+
+export function EduCourseClient({
+  item: initial,
+  signedIn,
+  justPaid = false,
+}: {
+  item: EduCourseDetail;
+  signedIn: boolean;
+  /** Stripe sent the buyer back here (?paid=1). */
+  justPaid?: boolean;
+}) {
   const t = useT();
   const router = useRouter();
   const [toast, notify] = useToast();
+  const price = usePriceLabel();
   const [item, setItem] = useState<EduCourseDetail>(initial);
-  /** "enroll:<key>" or "leave:<key>" while a call is out. */
+  const [paidState, setPaidState] = useState<PaidState>(justPaid ? "waiting" : null);
+  /** Bumped by "Check again" to run the polls once more. */
+  const [pollRun, setPollRun] = useState(0);
+  const startKeys = useRef(enrolledKeys(initial));
+  /** "enroll:<key>", "buy:<key>" or "leave:<key>" while a call is out. */
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState<Learner | null>(null);
   /** The child whose consent box is open, and whether it's ticked. */
@@ -61,6 +92,83 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
   const me = item.me;
   const base = `/api/user/education/courses/${item.id}/enroll`;
   const signInHref = `/login?next=${encodeURIComponent(`/education/courses/${item.slug}`)}`;
+  const isPaid = item.priceCents > 0;
+  const priceText = price(item.priceCents, item.currency);
+  const canBuy = isPaid && item.paymentsEnabled;
+
+  // Drop ?paid=1 from the address straight away, so a reload doesn't
+  // announce the payment again. The notice lives in state.
+  useEffect(() => {
+    if (!justPaid) return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("paid");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    } catch {
+      /* leave the address as it is */
+    }
+  }, [justPaid]);
+
+  // The webhook enrols the buyer a few seconds after Stripe sends them
+  // back. Refetch every 3 seconds (up to ~30) until someone new is in.
+  useEffect(() => {
+    if (paidState !== "waiting") return;
+    let alive = true;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      tries += 1;
+      try {
+        const res = await fetch(`/api/user/education/courses/${encodeURIComponent(initial.id)}`, { cache: "no-store" });
+        const d = (await res.json().catch(() => ({}))) as { item?: EduCourseDetail };
+        if (!alive) return;
+        if (res.ok && d.item) {
+          setItem(d.item);
+          const before = new Set(startKeys.current);
+          if (enrolledKeys(d.item).some((k) => !before.has(k))) {
+            setPaidState("done");
+            return;
+          }
+        }
+      } catch {
+        /* try again on the next tick */
+      }
+      if (!alive) return;
+      if (tries >= 10) setPaidState("slow");
+      else timer = setTimeout(() => void poll(), 3000);
+    };
+    timer = setTimeout(() => void poll(), 1500);
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [paidState, pollRun, initial.id]);
+
+  /** Send the buyer to Stripe Checkout for one learner's place. */
+  const buy = async (learner: Learner) => {
+    if (busy || !canBuy) return;
+    setBusy(`buy:${learner.key}`);
+    try {
+      const res = await fetch(`/api/user/education/courses/${item.id}/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          learner.isChild ? { learner: learner.key, parentConsent: consent } : { learner: "self" },
+        ),
+      });
+      const d = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !d.url) {
+        notify(serverText(t, d?.error) || t("edu.pay.startFailed", "Payment couldn't start. Try again."));
+        setBusy(null);
+        return;
+      }
+      // Leaving for Stripe: a full navigation, and `busy` stays set so the button can't be pressed twice.
+      window.location.href = d.url;
+    } catch {
+      notify(t("edu.network", "Network error. Try again."));
+      setBusy(null);
+    }
+  };
 
   const act = async (kind: "enroll" | "leave", learner: Learner) => {
     if (busy) return;
@@ -123,6 +231,65 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
     <>
       <EduBack href="/education/courses">{t("edu.course.back", "← All courses")}</EduBack>
 
+      {paidState && (
+        <div
+          role="status"
+          className={
+            "mb-3 flex flex-wrap items-start gap-3 rounded-[14px] px-4 py-3 text-[13px] " +
+            (paidState === "done"
+              ? "bg-[color:var(--color-success-soft)] text-[color:var(--color-success-ink)]"
+              : "bg-[color:var(--color-brand-tint)] text-[color:var(--color-brand-ink)]")
+          }
+        >
+          {paidState === "waiting" && (
+            <span
+              aria-hidden
+              className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">
+              {paidState === "done"
+                ? t("edu.pay.confirmed", "Payment received. Your place is confirmed.")
+                : t("edu.pay.confirming", "Payment received, your place is being confirmed")}
+            </p>
+            <p className="mt-0.5 leading-relaxed">
+              {paidState === "waiting"
+                ? t("edu.pay.confirmingNote", "This usually takes a few seconds.")
+                : paidState === "slow"
+                  ? t(
+                      "edu.pay.slowNote",
+                      "If your place isn't showing yet, it's on its way. You'll get a notification as soon as it's confirmed.",
+                    )
+                  : t("edu.pay.confirmedNote", "You'll be told if a class changes.")}
+            </p>
+          </div>
+          {paidState === "slow" ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setPaidState("waiting");
+                setPollRun((n) => n + 1);
+              }}
+            >
+              {t("edu.pay.checkAgain", "Check again")}
+            </Button>
+          ) : paidState === "done" ? (
+            <button
+              type="button"
+              onClick={() => setPaidState(null)}
+              aria-label={t("edu.pay.dismiss", "Dismiss")}
+              className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-black/5"
+            >
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden>
+                <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </button>
+          ) : null}
+        </div>
+      )}
+
       {me.isTeacher && item.status !== "PUBLISHED" && (
         <div
           role="status"
@@ -159,6 +326,7 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
             )}
             <Chip>{levelLabel(t, item.level)}</Chip>
             <Chip>{audienceLabel(t, item.audience)}</Chip>
+            <PriceChip cents={item.priceCents} currency={item.currency} />
             {me.isTeacher && <CourseStatusPill status={item.status} />}
           </div>
 
@@ -202,6 +370,11 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
               )}
             </Fact>
             <Fact label={t("edu.course.teacherZone", "Teacher's time zone")}>{zoneCity(item.timezone)}</Fact>
+            <Fact label={t("edu.pay.priceLabel", "Price")}>
+              <span className="tabular-nums">
+                {isPaid ? t("edu.pay.perPlace", "{price} a place", { price: priceText }) : priceText}
+              </span>
+            </Fact>
           </dl>
 
           {/* Enrol / leave */}
@@ -266,18 +439,22 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
                           ) : !l.blockedReason && !open ? (
                             <Button
                               size="sm"
-                              loading={busy === `enroll:${l.key}`}
-                              disabled={!!busy}
+                              loading={busy === `enroll:${l.key}` || busy === `buy:${l.key}`}
+                              disabled={!!busy || (isPaid && !canBuy)}
                               onClick={() => {
                                 if (l.isChild) {
                                   setConsentFor(l.key);
                                   setConsent(false);
+                                } else if (isPaid) {
+                                  void buy(l);
                                 } else {
                                   void act("enroll", l);
                                 }
                               }}
                             >
-                              {t("edu.course.enroll", "Enrol")}
+                              {isPaid
+                                ? t("edu.pay.buyPlace", "Buy a place, {price}", { price: priceText })
+                                : t("edu.course.enroll", "Enrol")}
                             </Button>
                           ) : null}
                         </div>
@@ -305,6 +482,13 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
                                 { name: l.name },
                               )}
                             </p>
+                            {isPaid && (
+                              <p className="mt-1 pl-[26px] text-[12px] text-[color:var(--color-text-muted)]">
+                                {t("edu.pay.consentPayNote", "Next, you'll pay {price} through Stripe.", {
+                                  price: priceText,
+                                })}
+                              </p>
+                            )}
                             <div className="mt-2.5 flex justify-end gap-2">
                               <Button
                                 variant="secondary"
@@ -319,11 +503,16 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
                               </Button>
                               <Button
                                 size="sm"
-                                disabled={!consent}
-                                loading={busy === `enroll:${l.key}`}
-                                onClick={() => void act("enroll", l)}
+                                disabled={!consent || (isPaid && !canBuy)}
+                                loading={busy === `enroll:${l.key}` || busy === `buy:${l.key}`}
+                                onClick={() => void (isPaid ? buy(l) : act("enroll", l))}
                               >
-                                {t("edu.family.enrollChild", "Enrol {name}", { name: l.name })}
+                                {isPaid
+                                  ? t("edu.pay.buyFor", "Buy a place for {name}, {price}", {
+                                      name: l.name,
+                                      price: priceText,
+                                    })
+                                  : t("edu.family.enrollChild", "Enrol {name}", { name: l.name })}
                               </Button>
                             </div>
                           </div>
@@ -332,9 +521,29 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
                     );
                   })}
                 </ul>
-                <p className="mt-2 text-[12.5px] text-[color:var(--color-text-muted)]">
-                  {t("edu.course.free", "Free. You can leave at any time.")}
-                </p>
+                {!isPaid ? (
+                  <p className="mt-2 text-[12.5px] text-[color:var(--color-text-muted)]">
+                    {t("edu.course.free", "Free. You can leave at any time.")}
+                  </p>
+                ) : !canBuy ? (
+                  <p
+                    role="status"
+                    className="mt-2 rounded-[10px] bg-[color:var(--color-warning-soft)] px-3 py-2 text-[12.5px] text-[color:var(--color-warning-ink)]"
+                  >
+                    {t(
+                      "edu.pay.paymentsOff",
+                      "Payments aren't switched on yet. You can't buy a place on this course for now.",
+                    )}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[12.5px] text-[color:var(--color-text-muted)]">
+                    {t(
+                      "edu.pay.paidNote",
+                      "{price} for each learner, paid through Stripe. Card details never touch this site.",
+                      { price: priceText },
+                    )}
+                  </p>
+                )}
                 {forYoung && !me.isTeacher && (
                   <p className="mt-1 text-[12.5px] text-[color:var(--color-text-muted)]">
                     {children.length === 0
@@ -360,6 +569,23 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
           </div>
         </div>
       </article>
+
+      {/* Support the teacher: the site's donation flow, paid to the course's teacher. */}
+      {item.acceptsDonations && item.paymentsEnabled && item.status === "PUBLISHED" && !me.isTeacher && (
+        <section className={`${EDU_CARD} mt-4 flex flex-wrap items-center gap-3 p-5`}>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[16px] font-semibold tracking-[-0.01em]">
+              {t("edu.pay.supportTitle", "Support this teacher")}
+            </h2>
+            <p className="mt-0.5 text-[13px] leading-snug text-[color:var(--color-text-muted)]">
+              {t("edu.pay.supportBlurb", "Enjoying the course? A donation goes to {name}, who teaches it.", {
+                name: item.teacher.name,
+              })}
+            </p>
+          </div>
+          <DonateButton courseId={item.id} causeLabel={item.title} signedIn={signedIn} />
+        </section>
+      )}
 
       {/* About */}
       <section className={`${EDU_CARD} mt-4 p-5`}>
@@ -401,7 +627,29 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
         )}
       </section>
 
-      {confirmLeave && (
+      {confirmLeave && isPaid && (
+        <PaidLeaveDialog
+          title={
+            confirmLeave.isChild
+              ? t("edu.family.takeOutTitle", "Take {name} out of this course?", { name: confirmLeave.name })
+              : t("edu.course.leaveTitle", "Leave this course?")
+          }
+          message={
+            confirmLeave.isChild
+              ? t(
+                  "edu.pay.takeOutBody",
+                  "They come off the class list and you stop getting updates for them. To bring them back you'd buy a place again.",
+                )
+              : t("edu.pay.leaveBody", "You'll stop getting updates about its classes. To come back you'd buy a place again.")
+          }
+          confirmLabel={confirmLeave.isChild ? t("edu.family.takeOut", "Take out") : t("edu.course.leave", "Leave course")}
+          loading={busy === `leave:${confirmLeave.key}`}
+          onConfirm={() => void act("leave", confirmLeave)}
+          onCancel={() => setConfirmLeave(null)}
+        />
+      )}
+
+      {confirmLeave && !isPaid && (
         <ConfirmDialog
           title={
             confirmLeave.isChild
@@ -426,6 +674,66 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
 
       {toast}
     </>
+  );
+}
+
+/**
+ * The leave dialog for a paid course. ConfirmDialog takes plain text,
+ * and this one needs a link: leaving doesn't refund (question 1.5),
+ * refunds go through support. Same look as ConfirmDialog.
+ */
+function PaidLeaveDialog({
+  title,
+  message,
+  confirmLabel,
+  loading,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  loading: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const t = useT();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !loading) onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [loading, onCancel]);
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={loading ? undefined : onCancel} />
+      <div className="relative w-full rounded-t-2xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 shadow-[var(--shadow-elevated)] sm:max-w-sm sm:rounded-2xl">
+        <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
+        <p className="mt-1.5 text-[13.5px] leading-relaxed text-[color:var(--color-text-muted)]">{message}</p>
+        <p className="mt-3 rounded-[10px] bg-[color:var(--color-warning-soft)] px-3 py-2 text-[13px] leading-relaxed text-[color:var(--color-warning-ink)]">
+          <TRich
+            text={t("edu.pay.noRefund", "Leaving doesn't refund your payment. {contact} if you need a refund.")}
+            vars={{
+              contact: (
+                <Link href="/contact" className="font-semibold underline underline-offset-2">
+                  {t("edu.pay.contactSupport", "Contact support")}
+                </Link>
+              ),
+            }}
+          />
+        </p>
+        <div className="mt-5 flex gap-2">
+          <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={loading}>
+            {t("edu.cancel", "Cancel")}
+          </Button>
+          <Button variant="danger" className="flex-1" loading={loading} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

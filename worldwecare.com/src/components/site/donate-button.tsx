@@ -42,6 +42,7 @@ export function DonateButton({
   campaignId,
   liveStreamId,
   recipientUserId,
+  courseId,
   causeLabel,
   signedIn,
   className,
@@ -51,6 +52,8 @@ export function DonateButton({
   /** A broadcast credits whoever is on air; the server resolves it. */
   liveStreamId?: string;
   recipientUserId?: string;
+  /** A donation to a course's teacher; the server resolves who is paid. */
+  courseId?: string;
   causeLabel?: string;
   signedIn: boolean;
   className?: string;
@@ -101,6 +104,7 @@ export function DonateButton({
         campaignId={campaignId}
         liveStreamId={liveStreamId}
         recipientUserId={recipientUserId}
+        courseId={courseId}
         causeLabel={causeLabel}
         signedIn={signedIn}
       />
@@ -124,6 +128,7 @@ function DonateModal({
   campaignId,
   liveStreamId,
   recipientUserId,
+  courseId,
   causeLabel,
   signedIn,
 }: {
@@ -134,6 +139,7 @@ function DonateModal({
   campaignId?: string;
   liveStreamId?: string;
   recipientUserId?: string;
+  courseId?: string;
   causeLabel?: string;
   signedIn: boolean;
 }) {
@@ -209,6 +215,7 @@ function DonateModal({
         campaignId,
         liveStreamId,
         recipientUserId,
+        courseId,
         message: message.trim() || undefined,
         isAnonymous: anon,
         donorEmail: signedIn ? undefined : email.trim() || undefined,

@@ -2,7 +2,7 @@ import { router, type Href } from "expo-router";
 
 export * from "./api";
 export { AUDIENCE, AUDIENCES, COURSE_LIMITS, FAMILY_LIMITS, COURSE_SORTS, COURSE_STATUS, DURATIONS, LEVEL, LEVELS, SESSION_STATUS, childBirthYears } from "./labels";
-export { classDay, classWhen, clock, dayLabel, deviceTimeZone, differentZone, durationLabel, timeZones, zoneCity, zoneWithOffset } from "./format";
+export { classDay, classWhen, clock, coursePrice, courseWebPath, dayLabel, deviceTimeZone, differentZone, durationLabel, timeZones, zoneCity, zoneWithOffset } from "./format";
 export { CourseCard, type CourseCardProps } from "./components/CourseCard";
 export { SessionRow, type SessionRowProps } from "./components/SessionRow";
 export { TeacherCard, teacherCountry } from "./components/TeacherCard";

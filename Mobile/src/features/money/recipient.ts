@@ -4,25 +4,26 @@
  *  - event    → credits the host (must be APPROVED; the charity if no host)
  *  - live     → credits the broadcaster (stream must be LIVE)
  *  - member   → credits that member (must be active, unbanned)
+ *  - course   → credits the course's teacher (the course must accept donations)
  *  - charity  → WorldWeCare itself
  */
 import type { Href } from "expo-router";
 import { msg, type Msg } from "@/lib/i18n";
 import type { PlacesMoney as PM } from "@/types/api-types";
 
-export type RecipientKind = "charity" | "campaign" | "event" | "live" | "member";
+export type RecipientKind = "charity" | "campaign" | "event" | "live" | "member" | "course";
 
 export interface DonateTarget {
   kind: RecipientKind;
-  /** campaign/event/live stream/member id. Not used for "charity". */
+  /** campaign/event/live stream/member/course id. Not used for "charity". */
   id?: string;
-  /** Display name: cause title or member name. */
+  /** Display name: cause title or member name (for a course: its teacher). */
   name?: string;
-  /** Campaign/event/stream slug, to go back to it after giving. */
+  /** Campaign/event/stream/course slug, to go back to it after giving. */
   slug?: string;
 }
 
-const KINDS: readonly RecipientKind[] = ["charity", "campaign", "event", "live", "member"];
+const KINDS: readonly RecipientKind[] = ["charity", "campaign", "event", "live", "member", "course"];
 
 export function parseTarget(p: { kind?: string; id?: string; name?: string; slug?: string }): DonateTarget {
   const kind = KINDS.find((k) => k === p.kind) ?? "charity";
@@ -39,7 +40,7 @@ export function donateHref(t: DonateTarget): Href {
 }
 
 /** The recipient fields of the checkout body. */
-export function checkoutTarget(t: DonateTarget): Pick<PM.DonationCheckoutRequest, "campaignId" | "eventId" | "liveStreamId" | "recipientUserId"> {
+export function checkoutTarget(t: DonateTarget): Pick<PM.DonationCheckoutRequest, "campaignId" | "eventId" | "liveStreamId" | "recipientUserId" | "courseId"> {
   switch (t.kind) {
     case "campaign":
       return { campaignId: t.id };
@@ -49,6 +50,8 @@ export function checkoutTarget(t: DonateTarget): Pick<PM.DonationCheckoutRequest
       return { liveStreamId: t.id };
     case "member":
       return { recipientUserId: t.id };
+    case "course":
+      return { courseId: t.id };
     case "charity":
       return {};
   }
@@ -65,12 +68,14 @@ export const KIND_META: Record<RecipientKind, { emoji: string; label: Msg; note:
   event: { emoji: "📅", label: msg("mobile.money.kindEvent", "Event"), note: msg("mobile.money.kindEventNote", "Your gift goes to the event's host.") },
   live: { emoji: "🎥", label: msg("mobile.money.kindLive", "Live broadcast"), note: msg("mobile.money.kindLiveNote", "Your gift goes to the person on air right now.") },
   member: { emoji: "🙂", label: msg("mobile.money.kindMember", "Member"), note: msg("mobile.money.kindMemberNote", "Your gift goes straight to this member.") },
+  course: { emoji: "🎓", label: msg("mobile.edu.pay.kindCourse", "Course teacher"), note: msg("mobile.edu.pay.kindCourseNote", "Your gift goes to the teacher of this course, as a thank-you.") },
 };
 
 const BACK_CAMPAIGN = msg("mobile.money.backToCampaign", "Back to the campaign");
 const BACK_EVENT = msg("mobile.money.backToEvent", "Back to the event");
 const BACK_LIVE = msg("mobile.money.backToBroadcast", "Back to the broadcast");
 const BACK_MEMBER = msg("mobile.money.backToProfile", "Back to their profile");
+const BACK_COURSE = msg("mobile.edu.pay.backToCourse", "Back to the course");
 
 /** "Back to …" after giving: the cause screen when we know it, else nothing. `label` is a `msg()`. */
 export function backHref(t: DonateTarget, returnTo: PM.DonationSessionResponse["returnTo"] | null): { href: Href; label: Msg } | null {
@@ -80,5 +85,6 @@ export function backHref(t: DonateTarget, returnTo: PM.DonationSessionResponse["
   if (t.slug && t.kind === "event") return { href: `/events/${t.slug}`, label: BACK_EVENT };
   if (t.slug && t.kind === "live") return { href: `/live/${t.slug}`, label: BACK_LIVE };
   if (t.id && t.kind === "member") return { href: `/u/${t.id}`, label: BACK_MEMBER };
+  if (t.slug && t.kind === "course") return { href: { pathname: "/education/courses/[slug]", params: { slug: t.slug } } as Href, label: BACK_COURSE };
   return null;
 }

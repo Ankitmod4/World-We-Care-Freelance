@@ -63,7 +63,7 @@ export default function LearningScreen() {
         <EmptyState
           emoji="📚"
           title={t("mobile.edu.learningEmptyTitle", "You haven't enrolled in a course yet")}
-          message={t("mobile.edu.learningEmptyMessage", "Courses are free and taught by verified teachers.")}
+          message={t("mobile.edu.pay.learningEmptyMessage", "Courses are taught by verified teachers. Most are free; places on paid ones are bought on the website.")}
           actionLabel={t("mobile.edu.browse", "Browse courses")}
           onAction={() => eduRoutes.courses()}
         />

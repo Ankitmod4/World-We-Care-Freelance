@@ -116,14 +116,20 @@ export function DonationRowItem({ row, side, divider }: { row: PM.DonationRow; s
   const status = donationStatusMeta(row.status);
   const statusLabel = t.msg(status.label);
   const amount = side === "received" ? row.netCents : row.grossCents;
+  /** A place bought on a paid course (Education part 3), not a gift. The server's cause is "Course: <title>". */
+  const coursePlace = row.purpose === "COURSE_FEE";
+  const courseTitle = coursePlace && row.causeTitle ? row.causeTitle.replace(/^Course:\s*/, "") : null;
   const who =
     side === "given"
       ? row.causeTitle ?? row.recipientName ?? "World We Care"
       : row.isAnonymous || !row.donorName
         ? t("mobile.money.anonymousDonor", "Anonymous donor")
         : row.donorName;
-  const title =
-    side === "given"
+  const title = coursePlace
+    ? courseTitle
+      ? t("mobile.edu.pay.coursePlaceRow", "Course place · {name}", { name: courseTitle })
+      : t("mobile.edu.pay.coursePlace", "Course place")
+    : side === "given"
       ? t("mobile.money.giftTo", "Gift · {name}", { name: who })
       : t("mobile.money.receivedFor", "Received · {name}", { name: row.causeTitle ?? who });
   const held = side === "received" && row.status === "SUCCEEDED" && row.availableAt && new Date(row.availableAt).getTime() > Date.now();

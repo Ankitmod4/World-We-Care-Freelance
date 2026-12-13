@@ -186,6 +186,12 @@ export function DonationHistory() {
                       : r.isAnonymous
                         ? t("donations.fromAnon", "From someone anonymous")
                         : `From ${r.donorName ?? "a supporter"}`}
+                    {/* A place bought on a course (Education part 3), not a gift. */}
+                    {r.purpose === "COURSE_FEE" && (
+                      <span className="ml-2 inline-flex items-center rounded-full bg-[color:var(--color-brand-tint)] px-2 py-0.5 align-middle text-[11px] font-semibold text-[color:var(--color-brand-ink)]">
+                        {t("edu.pay.coursePlace", "Course place")}
+                      </span>
+                    )}
                   </p>
                   <p className="mt-0.5 text-[12px] text-[color:var(--color-text-subtle)]">
                     {when(r.createdAt)}

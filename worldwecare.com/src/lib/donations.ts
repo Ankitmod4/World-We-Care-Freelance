@@ -9,6 +9,8 @@
 
 import { isCavalryVerified } from "./broadcast-rules";
 import { verifiedKinds } from "./verifications";
+import { courseFeeRefunded, fulfillCoursePurchase, prepareCoursePurchase } from "./courses";
+import { EducationError } from "./teachers";
 import type { DonationStatus, Prisma } from "@prisma/client";
 import type Stripe from "stripe";
 import { prisma } from "./db";
@@ -29,6 +31,16 @@ export interface CheckoutInput {
    * broadcasting. Only while they are actually ON — see below.
    */
   liveStreamId?: string | null;
+  /**
+   * A course: a donation to its teacher (purpose DONATION, if the course
+   * accepts them), or buying a place (purpose COURSE_FEE: the amount is
+   * the course's price, the buyer must be signed in, and `courseLearner`
+   * says who is enrolled once it is paid).
+   */
+  courseId?: string | null;
+  purpose?: "DONATION" | "COURSE_FEE";
+  courseLearner?: string | null;
+  parentConsent?: boolean;
   donorUserId?: string | null;
   donorEmail?: string | null;
   message?: string | null;
@@ -89,7 +101,27 @@ export class DonationRefused extends Error {
 
 export async function createCheckout(input: CheckoutInput): Promise<CheckoutResult> {
   const settings = await getPaymentSettings();
-  if (!settings.enabled) throw new DonationRefused("Donations aren't switched on yet.");
+  if (!settings.enabled) {
+    throw new DonationRefused(input.purpose === "COURSE_FEE" ? "Payments aren't switched on yet." : "Donations aren't switched on yet.");
+  }
+
+  // A course fee is checked first, because it decides the amount: the
+  // course's price, never a number from the client.
+  let courseFee: Awaited<ReturnType<typeof prepareCoursePurchase>> | null = null;
+  if (input.purpose === "COURSE_FEE") {
+    if (!input.courseId) throw new DonationRefused("Choose a course.");
+    if (!input.donorUserId) throw new DonationRefused("Sign in to buy a place on a course.");
+    try {
+      courseFee = await prepareCoursePurchase(input.courseId, { id: input.donorUserId }, {
+        learner: input.courseLearner,
+        parentConsent: input.parentConsent,
+      });
+    } catch (err) {
+      if (err instanceof EducationError) throw new DonationRefused(err.message);
+      throw err;
+    }
+    input = { ...input, amountCents: courseFee.priceCents };
+  }
 
   // The amount is re-validated here even though the UI limits it: an
   // amount is the one field where a crafted request costs real money.
@@ -108,7 +140,7 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
   // One cause per donation. Two together let one of them name the cause
   // while the other chose who was paid — somebody else's campaign, the
   // sender's own event.
-  if ([input.campaignId, input.eventId, input.liveStreamId].filter(Boolean).length > 1) {
+  if ([input.campaignId, input.eventId, input.liveStreamId, input.courseId].filter(Boolean).length > 1) {
     throw new DonationRefused("Choose one thing to donate to.");
   }
 
@@ -191,6 +223,23 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
     recipientUserId = stream.ownerUserId;
   }
 
+  // A course: the teacher is paid, whatever the client said.
+  if (input.courseId) {
+    const course = await prisma.course.findFirst({
+      where: { OR: [{ id: input.courseId }, { slug: input.courseId }] },
+      select: { id: true, title: true, status: true, teacherId: true, acceptsDonations: true },
+    });
+    if (!course || course.status !== "PUBLISHED") {
+      throw new DonationRefused("That course isn't taking payments.");
+    }
+    if (!courseFee && !course.acceptsDonations) {
+      throw new DonationRefused("This teacher isn't taking donations for this course.");
+    }
+    input = { ...input, courseId: course.id };
+    causeTitle = courseFee ? `Course: ${course.title}` : course.title;
+    recipientUserId = course.teacherId;
+  }
+
   if (input.eventId) {
     const event = await prisma.event.findUnique({
       where: { id: input.eventId },
@@ -254,6 +303,9 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
       campaignId,
       eventId: input.eventId ?? null,
       causeTitleSnapshot: causeTitle,
+      purpose: courseFee ? "COURSE_FEE" : "DONATION",
+      courseId: input.courseId ?? null,
+      courseLearnerKey: courseFee?.learnerKey ?? null,
       status: "PENDING",
     },
     select: { id: true },
@@ -298,7 +350,9 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
                 // What the donor sees on the Stripe page and on their
                 // card statement descriptor — the cause they clicked,
                 // not an internal id.
-                name: causeTitle
+                name: courseFee
+                  ? `Course place — ${courseFee.title}`
+                  : causeTitle
                   ? `Donation — ${causeTitle}`
                   : recipientName
                     ? `Donation to ${recipientName}`
@@ -516,6 +570,10 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
     // event that has already been applied.
     await sendDonationReceipt(donationId);
     await notifyDonationReceived(donationId);
+    // A course fee enrols the learner. Best-effort like the receipt: a
+    // failure here must not make Stripe retry an event already applied;
+    // the Finance Admin can see the paid fee and enrol by hand.
+    await fulfillCoursePurchase(donationId).catch((err) => console.error("[donations] course enrolment failed", err));
     return { handled: true, note: `Donation ${donationId} credited ${netCents}` };
   }
 
@@ -564,6 +622,9 @@ async function applyRefund(donationId: string, charge: Stripe.Charge): Promise<b
     where: { id: donationId, status: { in: ["SUCCEEDED", "REFUNDED"] } },
     data: { ...data, status: refunded > 0 ? "REFUNDED" : "SUCCEEDED" },
   });
+  // A refunded course fee ends the place it paid for (question 1.5: the
+  // Finance Admin decides refunds; refunding is the decision).
+  if (res.count > 0 && refunded > 0) await courseFeeRefunded(donationId).catch(() => undefined);
   if (res.count > 0) return true;
 
   // A disputed donation keeps its status — REFUNDED counts toward the
@@ -716,6 +777,8 @@ export interface DonationRow {
   recipientName: string | null;
   donorName: string | null;
   causeTitle: string | null;
+  /** DONATION, or COURSE_FEE for a place bought on a course. */
+  purpose: "DONATION" | "COURSE_FEE";
   createdAt: string;
   succeededAt: string | null;
   availableAt: string | null;
@@ -740,7 +803,7 @@ const shape = (audience: Audience) => (d: {
   id: string; grossCents: number; netCents: number; refundedCents: number;
   currency: string; status: string; message: string | null; isAnonymous: boolean;
   recipientNameSnapshot: string | null; donorNameSnapshot: string | null;
-  causeTitleSnapshot: string | null;
+  causeTitleSnapshot: string | null; purpose: "DONATION" | "COURSE_FEE";
   createdAt: Date; succeededAt: Date | null; availableAt: Date | null;
 }): DonationRow => ({
   id: d.id,
@@ -755,6 +818,7 @@ const shape = (audience: Audience) => (d: {
   // Redacted here, not in the component. See the note above `shape`.
   donorName: audience === "recipient" && d.isAnonymous ? null : d.donorNameSnapshot,
   causeTitle: d.causeTitleSnapshot,
+  purpose: d.purpose,
   createdAt: d.createdAt.toISOString(),
   succeededAt: d.succeededAt?.toISOString() ?? null,
   availableAt: d.availableAt?.toISOString() ?? null,
@@ -763,7 +827,7 @@ const shape = (audience: Audience) => (d: {
 const ROW_SELECT = {
   id: true, grossCents: true, netCents: true, refundedCents: true, currency: true,
   status: true, message: true, isAnonymous: true, recipientNameSnapshot: true,
-  donorNameSnapshot: true, causeTitleSnapshot: true, createdAt: true,
+  donorNameSnapshot: true, causeTitleSnapshot: true, purpose: true, createdAt: true,
   succeededAt: true, availableAt: true,
 } as const;
 

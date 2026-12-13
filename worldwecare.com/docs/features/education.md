@@ -8,7 +8,7 @@ It ships in parts:
 |---|---|---|
 | 1 | Subject categories, teacher profiles, courses with class sessions, review by the Education team, the catalogue, enrolment, a teacher's area and "My learning" | **Done** |
 | 2 | Parents and children: parent-managed student profiles, enrolling children, communication limits | **Done** |
-| 3 | Paid courses and donations to teachers (through the existing Stripe and payout system) | Later |
+| 3 | Paid courses and donations to teachers (through the existing Stripe and payout system) | **Done** (no payment keys entered) |
 | 4 | The live classroom (two-way video): needs a LiveKit server, so it is **pending** | Waiting for a server |
 
 ## Decisions taken without Robert's answer
@@ -26,6 +26,18 @@ Robert has not answered questions 5.1 to 5.11 in `questionsForRobert.md`. We use
 | 5.11 Subject categories | Robert's examples, seeded at launch: Homeschooling, Traditional Medicine, Arts and History, Agriculture and Farming, Literature, Mathematics and Engineering, Programming, Nutrition, Business, plus Other. The Education team can add, rename, reorder and retire them. |
 
 Questions 5.5 (LiveKit), 5.6 (recording) and 5.9 (certificates) belong to later parts.
+
+### Money (part 3), questions 1.1–1.7
+
+| Question | What we built |
+|---|---|
+| 1.1 Commission on paid courses | **No new commission.** A course fee is credited to the teacher like a donation. The platform takes its cut when the teacher withdraws, at the existing payout fee (Admin → Payments, "payout fee"). Changing it is a settings change, not code. |
+| 1.2 Commission on donations | Unchanged. Donations to teachers work like every other donation on the site. |
+| 1.3 Payment provider | The existing Stripe integration. **No keys were entered**; Robert's team adds them under Admin → Payments. |
+| 1.4 Currencies | **One currency for the whole site:** the one in the payment settings. Teachers set prices in it. |
+| 1.5 Refunds | **Option C: the Finance Admin decides**, with the existing refund button on Admin → Donations. Refunding a course fee ends the place it paid for. Leaving a paid course does not refund it, and the course page warns about this first. |
+| 1.6 Teacher payouts | The existing payout system: the hold period, the minimum and the payout methods are all in Admin → Payments. |
+| 1.7 Buying in the app | **Option A: on the website only.** The app shows the price and opens the course page in the browser. Donations to teachers work in both. |
 
 On class size (5.7), each course has an optional limit (1–1000) set by the teacher.
 
@@ -85,6 +97,37 @@ A child has a `StudentProfile`: only their first name and birth year. It belongs
 
 **Admin:** the admin course page shows how many enrolled students are children.
 
+## Paid courses and donations (part 3)
+
+Course fields:
+- `priceCents` (0 = free) must be within the platform's donation limits.
+- `acceptsDonations` (default on) turns donations to the teacher on or off.
+
+**Buying a place (website only):**
+- "Buy a place" calls `POST /api/user/education/courses/[id]/checkout` with the learner ("self" or a child, with the parent's consent).
+- The same checks as a free enrolment run first: age group, course full, already enrolled, the teacher's own course.
+- A `Donation` row is created:
+  - `purpose: COURSE_FEE`;
+  - the course and the learner;
+  - the amount is the course's price, never a number from the browser.
+- The buyer is sent to Stripe Checkout.
+
+**After payment:**
+- When Stripe confirms payment, the webhook credits the teacher exactly like a donation (same hold period, same payout).
+- `fulfillCoursePurchase` then enrols the learner:
+  - even if the course filled up meanwhile, because someone who paid gets their place;
+  - only once, even when Stripe repeats the event.
+- The buyer and the teacher are both notified.
+
+**Refunds:** a refund (from Admin → Donations, or from Stripe) cancels the enrolment that fee paid for. A free enrolment on a paid course is refused.
+
+**Donations to the teacher:**
+- They go through the existing donation checkout with `courseId`.
+- They credit the teacher, with the course title as the cause.
+- They're allowed when the course accepts them.
+
+**Statements:** the existing "given" and "received" pages list course fees as "Course: …", with `purpose` on each row.
+
 ## API
 
 Types are in `docs/api-types.ts` under the namespace `Education`.
@@ -100,6 +143,7 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 | POST | `/api/user/education/courses/[id]/archive` | The teacher | `{archived}` |
 | POST | `/api/user/education/courses/[id]/sessions` | The teacher | Add a class |
 | PATCH / POST | `/api/user/education/courses/[id]/sessions/[sessionId]` | The teacher | Edit / `{action:"cancel", reason?}` |
+| POST | `/api/user/education/courses/[id]/checkout` | Members | Stripe Checkout for a place on a paid course (`{learner, parentConsent}`) → `{url}` |
 | POST / DELETE | `/api/user/education/courses/[id]/enroll` | Members | Enrol `{learner: "self" or child id, parentConsent}` / leave `?learner=` |
 | GET | `/api/user/education/courses/[id]/roster` | The teacher | Students |
 | POST | `/api/user/education/courses/[id]/roster/[enrollmentId]` | The teacher | Remove a student |
@@ -143,7 +187,7 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 
 ## Tests
 
-`scratchpad/m5/edu_tests.py`: 85 checks against the local server, all passing (69 for part 1, 16 for part 2).
+`scratchpad/m5/edu_tests.py`: 98 checks against the local server, all passing (69 for part 1, 16 for part 2, 13 for part 3).
 
 **Teacher access:**
 - Only verified teachers can create a course or save a profile.
@@ -208,8 +252,24 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
   - removing the profile ends the enrolment.
 - **Admin:** the admin child count.
 
+**Paid courses (part 3):**
+- A price below the minimum is refused, and a teacher can set a price.
+- A free enrolment on a paid course is refused.
+- Checkout is refused while payments are off (as they are on the development machine) and needs a signed-in member.
+- The detail reports whether payments are on.
+
+The parts a real payment would exercise are tested by calling them directly (`scratchpad/m5/pay_unit.ts`):
+- the teacher can't buy their own course;
+- a child's purchase needs consent;
+- the purchase is prepared at the course price;
+- a paid fee enrols the child exactly once;
+- the same learner can't buy twice;
+- an unpaid fee enrols nobody;
+- a refund ends the place and recounts the course.
+
+A real Stripe payment has not been tried, because no keys are entered. Do one test purchase in Stripe's test mode once they are.
+
 ## Not done yet
 
-- **Paid courses and donations to teachers (part 3).** No payment keys are entered, and the commission is Robert's call (questions 1.1–1.7).
 - **The live classroom (part 4).** It needs a LiveKit server (question 5.5), so it is marked pending. Until then a teacher can use the existing one-way live streaming.
 - **Not started:** course materials, assignments, quizzes and certificates (5.9).

@@ -7,6 +7,10 @@
  *    teacher verified to work with children; the server says so if you're not.
  *  - Optional cover photo (member upload), class size (empty = no limit) and
  *    time zone (defaults to your teacher profile's, then UTC).
+ *  - Price per place in whole currency units (empty or 0 = free; sent as
+ *    `priceCents`, within the platform's donation limits, which the server
+ *    re-checks) and whether students may send the teacher a donation.
+ *    Students buy paid places on the website, not in the app (question 1.7).
  */
 import { useState } from "react";
 import { View } from "react-native";
@@ -26,6 +30,8 @@ import {
   useTeaching,
   useUpdateCourse,
 } from "@/features/education";
+import { money, parseAmountToCents, useDonationsConfig } from "@/features/money";
+import { SwitchCard } from "@/features/money/components/CauseKit";
 import { errorMessage, isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -100,6 +106,10 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
   const [coverUrl, setCoverUrl] = useState<string | null>(editing?.coverUrl ?? null);
   const [maxText, setMaxText] = useState(editing?.maxStudents ? String(editing.maxStudents) : "");
   const [timezone, setTimezone] = useState<string | null>(editing?.timezone ?? null);
+  const [priceText, setPriceText] = useState(
+    editing && editing.priceCents > 0 ? (editing.priceCents % 100 === 0 ? String(editing.priceCents / 100) : (editing.priceCents / 100).toFixed(2)) : "",
+  );
+  const [acceptsDonations, setAcceptsDonations] = useState(editing?.acceptsDonations ?? true);
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
@@ -116,6 +126,22 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
   const cleanMax = maxStudents ? maxStudents : null;
   const young = AUDIENCES.find((a) => a.value === audience)?.young ?? false;
 
+  // Price: whole units in the platform currency ("25"); empty or 0 = free. The limits are the donation limits.
+  const payCfg = useDonationsConfig();
+  const pay = payCfg.config;
+  const currency = (editing?.currency || pay.currency || "usd").toLowerCase();
+  const priceCents = priceText.trim() ? parseAmountToCents(priceText) : 0;
+  const priceError =
+    priceCents === null
+      ? t("mobile.edu.pay.priceFormat", "Enter the price as a number, like 25.")
+      : priceCents > 0 && payCfg.data && (priceCents < pay.minCents || priceCents > pay.maxCents)
+        ? t("mobile.edu.pay.priceRange", "A price must be between {min} and {max}, or empty for a free course.", {
+            min: money(pay.minCents, currency),
+            max: money(pay.maxCents, currency),
+          })
+        : null;
+  const cleanPrice = priceCents ?? 0;
+
   const dirty = editing
     ? title !== editing.title ||
       summary !== editing.summary ||
@@ -126,8 +152,10 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
       audience !== editing.audience ||
       coverUrl !== editing.coverUrl ||
       cleanMax !== (editing.maxStudents || null) ||
-      timezone !== editing.timezone
-    : !!(title || summary || description || language || categoryId || coverUrl || maxText);
+      timezone !== editing.timezone ||
+      priceCents !== editing.priceCents ||
+      acceptsDonations !== editing.acceptsDonations
+    : !!(title || summary || description || language || categoryId || coverUrl || maxText || priceText || !acceptsDonations);
 
   const blocker =
     tTitle.length < COURSE_LIMITS.titleMin
@@ -140,7 +168,9 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
             ? t("mobile.edu.needLanguage", "Say which language you teach it in.")
             : maxBad
               ? t("mobile.edu.needMax", "The class size must be a whole number up to {max}, or empty for no limit.", { max: t.number(COURSE_LIMITS.maxStudentsMax) })
-              : editing && !dirty
+              : priceError
+                ? priceError
+                : editing && !dirty
                 ? t("mobile.edu.noChanges", "Nothing has changed yet.")
                 : null;
 
@@ -173,6 +203,8 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         ...(coverUrl !== editing.coverUrl ? { coverUrl } : {}),
         ...(cleanMax !== (editing.maxStudents || null) ? { maxStudents: cleanMax } : {}),
         ...(timezone && timezone !== editing.timezone ? { timezone } : {}),
+        ...(cleanPrice !== editing.priceCents ? { priceCents: cleanPrice } : {}),
+        ...(acceptsDonations !== editing.acceptsDonations ? { acceptsDonations } : {}),
       };
       update.mutate(patch, {
         onSuccess: () => {
@@ -197,6 +229,8 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         ...(coverUrl ? { coverUrl } : {}),
         ...(cleanMax ? { maxStudents: cleanMax } : {}),
         ...(timezone ? { timezone } : {}),
+        priceCents: cleanPrice,
+        acceptsDonations,
       },
       {
         onSuccess: ({ item }) => {
@@ -310,6 +344,44 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         hint={t("mobile.edu.maxHint", "The most students who can enrol. Leave it empty for no limit.")}
         error={maxBad ? t("mobile.edu.needMax", "The class size must be a whole number up to {max}, or empty for no limit.", { max: t.number(COURSE_LIMITS.maxStudentsMax) }) : undefined}
       />
+
+      <View style={{ gap: spacing.sm + 2 }}>
+        <GroupHeading label={t("mobile.edu.pay.priceHeading", "Price and donations")} />
+        <TextField
+          label={t("mobile.edu.pay.priceLabel", "Price per place (optional)")}
+          value={priceText}
+          onChangeText={(v) => setPriceText(v.replace(/[^0-9.]/g, "").slice(0, 9))}
+          keyboardType="number-pad"
+          placeholder={t("mobile.edu.pay.free", "Free")}
+          leading={<AppText style={{ fontWeight: "700", fontSize: 16 }}>{currency === "usd" ? "$" : currency.toUpperCase()}</AppText>}
+          hint={
+            payCfg.data
+              ? t("mobile.edu.pay.priceHintRange", "In whole {currency}, between {min} and {max}. Leave it empty or 0 for a free course.", {
+                  currency: currency.toUpperCase(),
+                  min: money(pay.minCents, currency),
+                  max: money(pay.maxCents, currency),
+                })
+              : t("mobile.edu.pay.priceHint", "In whole {currency}. Leave it empty or 0 for a free course.", { currency: currency.toUpperCase() })
+          }
+          error={priceError ?? undefined}
+        />
+        <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+          {cleanPrice > 0
+            ? t("mobile.edu.pay.buyOnWebsiteTeacherHint", "Students buy places on the World We Care website, not in the app. Once they've paid, they're enrolled and you're told.")
+            : t("mobile.edu.pay.freeTeacherHint", "Free courses: students enrol straight from the app. Paid places are bought on the World We Care website.")}
+          {payCfg.data && !pay.enabled ? " " + t("mobile.edu.pay.paymentsOffTeacher", "Payments aren't switched on yet, so paid places and donations can't be paid for until they are.") : ""}
+        </AppText>
+        <SwitchCard
+          label={t("mobile.edu.pay.acceptDonations", "Accept donations")}
+          hint={
+            acceptsDonations
+              ? t("mobile.edu.pay.acceptDonationsOn", "Students can send you a thank-you donation from the course page.")
+              : t("mobile.edu.pay.acceptDonationsOff", "The course page won't ask for donations.")
+          }
+          value={acceptsDonations}
+          onValueChange={setAcceptsDonations}
+        />
+      </View>
 
       <TimeZoneField
         label={t("mobile.edu.courseTimezone", "Course time zone")}

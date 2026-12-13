@@ -2,6 +2,7 @@
  * One course in a list (catalogue, My learning, a teacher's page, My courses).
  * Category on top with the level (and the status on your own courses), then
  * the title, summary and cover, and teacher · next class · classes · students.
+ * The price ("Free" or e.g. "$25") sits with the pills.
  */
 import { memo } from "react";
 import { Pressable, View } from "react-native";
@@ -10,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
 import { AppText, Emoji, Icon, StatusPill, useCardLook } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
-import { classDay } from "../format";
+import { classDay, coursePrice } from "../format";
 import { AUDIENCE, COURSE_STATUS, LEVEL } from "../labels";
 
 export interface CourseCardProps {
@@ -40,12 +41,14 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
   const next = item.nextSessionAt ? t("mobile.edu.nextClass", "Next: {when}", { when: classDay(t, item.nextSessionAt) }) : null;
   const meta = [hideTeacher ? null : item.teacher.name, next, classes, students].filter(Boolean).join(" · ");
   const forWhom = learners ? t("mobile.edu.family.learningFor", "For {names}", { names: learners }) : null;
+  const paid = item.priceCents > 0;
+  const price = coursePrice(t, item.priceCents, item.currency);
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta: forWhom ? `${forWhom}. ${meta}` : meta })}
+      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta: [price, forWhom, meta].filter(Boolean).join(". ") })}
       style={({ pressed }) => [card, { padding: spacing.lg - 2, gap: spacing.sm, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm + 2, rowGap: spacing.xs }}>
@@ -61,6 +64,7 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
             </AppText>
           </View>
         ) : null}
+        <StatusPill label={price} color={paid ? statusColors.gold : statusColors.success} />
         <StatusPill label={t.msg(LEVEL[item.level])} color={statusColors.neutral} />
         {item.audience !== "ADULTS" ? <StatusPill label={t.msg(audience.label)} emoji={audience.emoji} color={statusColors.gold} /> : null}
         {statusShown ? <StatusPill label={t.msg(status.label)} color={status.color} /> : null}

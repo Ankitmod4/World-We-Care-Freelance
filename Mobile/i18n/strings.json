@@ -19240,11 +19240,6 @@
     "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+3)"
   },
   {
-    "key": "mobile.edu.becomeTeacherBody",
-    "english": "Get verified as a teacher to run free courses for the community.",
-    "context": "mobile:src/app/(app)/education/index.tsx"
-  },
-  {
     "key": "mobile.edu.becomeTeacherTitle",
     "english": "Want to teach?",
     "context": "mobile:src/app/(app)/education/index.tsx"
@@ -19980,11 +19975,6 @@
     "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
   },
   {
-    "key": "mobile.edu.family.whoForHint",
-    "english": "Courses are free. Enrol yourself or one of your children.",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
-  },
-  {
     "key": "mobile.edu.family.yearHint",
     "english": "Age {min}–{max} this year",
     "context": "mobile:src/app/(app)/education/family.tsx"
@@ -20058,11 +20048,6 @@
     "key": "mobile.edu.languagesPlaceholder",
     "english": "e.g. English, Portuguese",
     "context": "mobile:src/app/(app)/education/teach/profile.tsx"
-  },
-  {
-    "key": "mobile.edu.learningEmptyMessage",
-    "english": "Courses are free and taught by verified teachers.",
-    "context": "mobile:src/app/(app)/education/learning.tsx"
   },
   {
     "key": "mobile.edu.learningEmptyTitle",
@@ -20405,6 +20390,191 @@
     "context": "mobile:src/app/(app)/education/index.tsx"
   },
   {
+    "key": "mobile.edu.pay.acceptDonations",
+    "english": "Accept donations",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.acceptDonationsOff",
+    "english": "The course page won't ask for donations.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.acceptDonationsOn",
+    "english": "Students can send you a thank-you donation from the course page.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.backToCourse",
+    "english": "Back to the course",
+    "context": "mobile:src/features/money/recipient.ts"
+  },
+  {
+    "key": "mobile.edu.pay.becomeTeacherBody",
+    "english": "Get verified as a teacher to run free or paid courses for the community.",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.buyOnWebsite",
+    "english": "Buy on the website",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.buyOnWebsiteA11y",
+    "english": "Buy a place for {price} on the World We Care website",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.buyOnWebsiteHint",
+    "english": "Opens the course page in your browser",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.buyOnWebsiteTeacherHint",
+    "english": "Students buy places on the World We Care website, not in the app. Once they've paid, they're enrolled and you're told.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.coursePlace",
+    "english": "Course place",
+    "context": "mobile:src/features/money/components/Rows.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.coursePlaceRow",
+    "english": "Course place · {name}",
+    "context": "mobile:src/features/money/components/Rows.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.free",
+    "english": "Free",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.pay.freeCourse",
+    "english": "Free course",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.freeTeacherHint",
+    "english": "Free courses: students enrol straight from the app. Paid places are bought on the World We Care website.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.kindCourse",
+    "english": "Course teacher",
+    "context": "mobile:src/features/money/recipient.ts"
+  },
+  {
+    "key": "mobile.edu.pay.kindCourseNote",
+    "english": "Your gift goes to the teacher of this course, as a thank-you.",
+    "context": "mobile:src/features/money/recipient.ts"
+  },
+  {
+    "key": "mobile.edu.pay.learningEmptyMessage",
+    "english": "Courses are taught by verified teachers. Most are free; places on paid ones are bought on the website.",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.leaveChildPaidMessage",
+    "english": "Taking them off doesn't refund what you paid for their place, and getting them back in means buying a new place. To ask for a refund, contact World We Care support before you leave.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.leavePaidMessage",
+    "english": "Leaving doesn't refund what you paid for your place, and coming back means buying a new place. To ask for a refund, contact World We Care support before you leave.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.paymentsOff",
+    "english": "Payments aren't switched on yet",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.paymentsOffNote",
+    "english": "Places on this course can't be bought until payments are switched on. Please check back soon.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.paymentsOffTeacher",
+    "english": "Payments aren't switched on yet, so paid places and donations can't be paid for until they are.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.perPlace",
+    "english": "per place",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.priceFormat",
+    "english": "Enter the price as a number, like 25.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.priceHeading",
+    "english": "Price and donations",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.priceHint",
+    "english": "In whole {currency}. Leave it empty or 0 for a free course.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.priceHintRange",
+    "english": "In whole {currency}, between {min} and {max}. Leave it empty or 0 for a free course.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.priceLabel",
+    "english": "Price per place (optional)",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.pricePerPlace",
+    "english": "{price} per place",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.priceRange",
+    "english": "A price must be between {min} and {max}, or empty for a free course.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.subtitle",
+    "english": "Courses from verified teachers",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.pay.supportBody",
+    "english": "Send {name} a thank-you donation for their teaching. It's optional and separate from any course fee.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.supportButton",
+    "english": "Support this teacher",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.supportTitle",
+    "english": "Support this teacher",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.websiteNote",
+    "english": "Paid courses are bought on the World We Care website. Once paid, the course appears here.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.whoForFreeHint",
+    "english": "This course is free. Enrol yourself or one of your children.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.pay.whoForPaidHint",
+    "english": "A place costs {price}. Buy one for yourself or one of your children.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
     "key": "mobile.edu.pendingNote",
     "english": "The Education team is looking at it. Only you can see it until it's published.",
     "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
@@ -20658,11 +20828,6 @@
     "key": "mobile.edu.submitted",
     "english": "Sent. We'll tell you when the team has looked at it.",
     "context": "mobile:src/app/(app)/education/teach/[id].tsx"
-  },
-  {
-    "key": "mobile.edu.subtitle",
-    "english": "Free courses from verified teachers",
-    "context": "mobile:src/app/(app)/education/index.tsx"
   },
   {
     "key": "mobile.edu.summaryLabel",

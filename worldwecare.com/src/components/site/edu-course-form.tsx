@@ -8,6 +8,11 @@
  * Courses for teenagers, children or all ages need a teacher verified
  * to work with children; for anyone else those choices are shown but
  * disabled, with the reason, and the server refuses them regardless.
+ *
+ * Price (part 3): typed in whole currency units ("15" or "15.00") and
+ * sent as cents; empty or 0 is free. The platform's limits come from
+ * the public donations config as a hint; the server checks them again
+ * and its {error} is shown as is.
  */
 
 import { useEffect, useState } from "react";
@@ -18,8 +23,9 @@ import { Img } from "@/components/ui/img";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { parseAmountToCents } from "@/lib/money";
 import { PhotoAttach } from "./photo-attach";
-import { useT } from "./locale-context";
+import { useLocale, useT } from "./locale-context";
 import {
   EDU_AUDIENCES,
   EDU_BOX,
@@ -31,6 +37,7 @@ import {
   EDU_YOUNG,
   EduBack,
   ZoneSelect,
+  formatPrice,
   audienceLabel,
   browserZone,
   levelLabel,
@@ -68,6 +75,7 @@ export function EduCourseForm({
   onSaved?: (item: EduCourseDetail) => void;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const router = useRouter();
   const [title, setTitle] = useState(edit?.title ?? "");
   const [summary, setSummary] = useState(edit?.summary ?? "");
@@ -79,6 +87,10 @@ export function EduCourseForm({
   const [coverUrl, setCoverUrl] = useState<string | null>(edit?.coverUrl ?? null);
   const [maxStudents, setMaxStudents] = useState(edit?.maxStudents ? String(edit.maxStudents) : "");
   const [timezone, setTimezone] = useState(edit?.timezone ?? defaultTimezone ?? "UTC");
+  const [price, setPrice] = useState(edit && edit.priceCents > 0 ? (edit.priceCents / 100).toFixed(2) : "");
+  const [acceptsDonations, setAcceptsDonations] = useState(edit?.acceptsDonations ?? true);
+  /** The platform's payment limits and currency, for the hint. The server checks again. */
+  const [pay, setPay] = useState<{ enabled: boolean; minCents: number; maxCents: number; currency: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +98,21 @@ export function EduCourseForm({
   useEffect(() => {
     if (!edit && !defaultTimezone) setTimezone(browserZone());
   }, [edit, defaultTimezone]);
+
+  useEffect(() => {
+    let alive = true;
+    void fetch("/api/public/donations/config", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { enabled?: boolean; minCents?: number; maxCents?: number; currency?: string } | null) => {
+        if (alive && d && typeof d.minCents === "number" && typeof d.maxCents === "number") {
+          setPay({ enabled: !!d.enabled, minCents: d.minCents, maxCents: d.maxCents, currency: d.currency ?? "usd" });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // A retired category stays selectable on a course that already has it.
   const categoryOptions =
@@ -96,6 +123,12 @@ export function EduCourseForm({
   const maxNum = Number(maxStudents);
   const maxOk =
     maxStudents.trim() === "" || (Number.isInteger(maxNum) && maxNum >= 1 && maxNum <= EDU_LIMITS.maxStudentsMax);
+  const currency = edit?.currency ?? pay?.currency ?? "usd";
+  const priceTyped = price.trim();
+  const priceCents = priceTyped === "" ? 0 : parseAmountToCents(priceTyped);
+  const priceUnreadable = priceCents === null;
+  const priceOutOfRange =
+    !!pay && priceCents !== null && priceCents > 0 && (priceCents < pay.minCents || priceCents > pay.maxCents);
   const titleLen = title.trim().length;
   const summaryLen = summary.trim().length;
   const descLen = description.trim().length;
@@ -106,6 +139,7 @@ export function EduCourseForm({
     descLen >= EDU_LIMITS.descriptionMin &&
     langLen >= EDU_LIMITS.languageMin &&
     maxOk &&
+    !priceUnreadable &&
     (worksWithChildren || !EDU_YOUNG.includes(audience));
   const locked = !!edit && !edit.me.canEdit;
 
@@ -128,6 +162,8 @@ export function EduCourseForm({
           coverUrl: coverUrl ?? null,
           maxStudents: maxStudents.trim() === "" ? null : maxNum,
           timezone,
+          priceCents: priceCents ?? 0,
+          acceptsDonations,
         }),
       });
       const d = (await res.json().catch(() => ({}))) as { item?: EduCourseDetail; error?: string };
@@ -303,6 +339,56 @@ export function EduCourseForm({
           />
           <span className={EDU_HINT}>
             {t("edu.form.maxStudentsHint", "Leave empty for no limit (up to {n}).", { n: EDU_LIMITS.maxStudentsMax })}
+          </span>
+        </label>
+      </section>
+
+      <section className={EDU_BOX}>
+        <p className="text-[13px] font-semibold">{t("edu.pay.formTitle", "Price and donations")}</p>
+        <label className="block max-w-[260px]">
+          <span className={EDU_LABEL}>
+            {t("edu.pay.formPrice", "Price per place ({currency})", { currency: currency.toUpperCase() })}
+          </span>
+          <Input
+            inputMode="decimal"
+            value={price}
+            invalid={priceUnreadable || priceOutOfRange}
+            disabled={locked}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder={t("edu.pay.formPricePlaceholder", "0.00 (free)")}
+          />
+          <span className={EDU_HINT}>
+            {priceUnreadable
+              ? t("edu.pay.formPriceBad", "Enter a price like 15 or 15.00.")
+              : pay
+                ? t("edu.pay.formPriceRange", "Leave empty or 0 for a free course. A paid place costs between {min} and {max}.", {
+                    min: formatPrice(pay.minCents, currency, locale),
+                    max: formatPrice(pay.maxCents, currency, locale),
+                  })
+                : t("edu.pay.formPriceHint", "Leave empty or 0 for a free course.")}
+          </span>
+        </label>
+        {!!priceCents && priceCents > 0 && pay && !pay.enabled && (
+          <p className="rounded-[10px] bg-[color:var(--color-warning-soft)] px-3 py-2 text-[12px] text-[color:var(--color-warning-ink)]">
+            {t(
+              "edu.pay.formPaymentsOff",
+              "Payments aren't switched on yet, so students can't buy places until they are.",
+            )}
+          </p>
+        )}
+        <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-[13.5px]">
+          <input
+            type="checkbox"
+            checked={acceptsDonations}
+            disabled={locked}
+            onChange={(e) => setAcceptsDonations(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+          />
+          <span>
+            <span className="block font-medium">{t("edu.pay.formDonations", "Accept donations")}</span>
+            <span className="block text-[12px] text-[color:var(--color-text-muted)]">
+              {t("edu.pay.formDonationsHint", "Shows “Support this teacher” on the course page. Donations come to you.")}
+            </span>
           </span>
         </label>
       </section>

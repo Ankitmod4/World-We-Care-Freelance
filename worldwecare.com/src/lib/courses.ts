@@ -23,6 +23,13 @@ import { slugify } from "./geography-admin";
 import { validCourseCategoryId } from "./course-categories";
 import { EducationError, VERIFIED_TEACHER, cleanTimezone, requireTeacher, teacherStatus } from "./teachers";
 import { SELF, childAudienceBlock, selfAudienceBlock } from "./families";
+import { getPaymentSettings } from "./payments";
+
+/** What a course page needs to know about payments. Never the keys. */
+async function coursePayments(): Promise<{ enabled: boolean; currency: string; minCents: number; maxCents: number }> {
+  const p = await getPaymentSettings();
+  return { enabled: p.enabled, currency: p.currency, minCents: p.minDonationCents, maxCents: p.maxDonationCents };
+}
 
 export { EducationError };
 
@@ -67,6 +74,11 @@ export interface CourseCard {
   enrollmentCount: number;
   maxStudents: number | null;
   isFull: boolean;
+  /** 0 = free. In `currency`, in cents. */
+  priceCents: number;
+  /** The platform's currency (lower case, e.g. "usd"). */
+  currency: string;
+  acceptsDonations: boolean;
   publishedAt: string | null;
   isTeacher: boolean;
   enrolled: boolean;
@@ -104,6 +116,11 @@ export interface CourseDetail extends CourseCard {
     canEdit: boolean;
     canSubmit: boolean;
   };
+  /**
+   * Whether paid places and donations can be paid for right now. Paid
+   * courses are bought on the website (question 1.7); the app links there.
+   */
+  paymentsEnabled: boolean;
 }
 
 export interface CourseLearner {
@@ -131,6 +148,8 @@ const CARD_SELECT = {
   sessionCount: true,
   enrollmentCount: true,
   maxStudents: true,
+  priceCents: true,
+  acceptsDonations: true,
   publishedAt: true,
   category: { select: { id: true, name: true, slug: true, emoji: true, color: true } },
   teacher: { select: { displayName: true, avatarUrl: true } },
@@ -142,7 +161,7 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<Course
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const now = new Date();
-  const [mask, next, mine] = await Promise.all([
+  const [mask, next, mine, pay] = await Promise.all([
     getMasker(),
     prisma.courseSession.groupBy({
       by: ["courseId"],
@@ -155,6 +174,7 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<Course
           select: { courseId: true },
         })
       : Promise.resolve([]),
+    coursePayments(),
   ]);
   const nextBy = new Map(next.map((n) => [n.courseId, n._min.startsAt]));
   const enrolled = new Set(mine.map((m) => m.courseId));
@@ -175,6 +195,9 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<Course
     enrollmentCount: r.enrollmentCount,
     maxStudents: r.maxStudents,
     isFull: r.maxStudents !== null && r.enrollmentCount >= r.maxStudents,
+    priceCents: r.priceCents,
+    currency: pay.currency,
+    acceptsDonations: r.acceptsDonations,
     publishedAt: r.publishedAt?.toISOString() ?? null,
     isTeacher: !!viewerId && r.teacherId === viewerId,
     enrolled: enrolled.has(r.id),
@@ -361,6 +384,7 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
       canEdit: isTeacher && c.status !== "REMOVED",
       canSubmit: isTeacher && (c.status === "DRAFT" || c.status === "REJECTED"),
     },
+    paymentsEnabled: (await coursePayments()).enabled,
   };
 }
 
@@ -387,6 +411,22 @@ export interface CourseInput {
   coverUrl?: unknown;
   maxStudents?: unknown;
   timezone?: unknown;
+  priceCents?: unknown;
+  acceptsDonations?: unknown;
+}
+
+/** 0 (free), or a whole number of cents inside the platform's limits. */
+async function cleanPrice(v: unknown): Promise<number> {
+  if (v === null || v === undefined || v === "" || v === 0) return 0;
+  const n = typeof v === "number" ? v : Number(v);
+  const pay = await coursePayments();
+  if (!Number.isInteger(n) || n < pay.minCents || n > pay.maxCents) {
+    const cur = pay.currency.toUpperCase();
+    throw new EducationError(
+      `A price must be between ${(pay.minCents / 100).toFixed(2)} and ${(pay.maxCents / 100).toFixed(2)} ${cur}, or 0 for a free course.`,
+    );
+  }
+  return n;
 }
 
 function text(v: unknown, field: string, min: number, max: number): string {
@@ -467,6 +507,8 @@ export async function createCourse(teacher: { id: string; displayName: string },
       coverUrl: cleanCover(input.coverUrl),
       maxStudents: cleanMax(input.maxStudents),
       timezone,
+      priceCents: await cleanPrice(input.priceCents),
+      acceptsDonations: input.acceptsDonations === undefined ? true : input.acceptsDonations === true,
     },
     select: { id: true },
   });
@@ -519,6 +561,8 @@ export async function updateCourse(id: string, teacherId: string, input: CourseI
     if (!tz) throw new EducationError("Pick a time zone from the list.");
     data.timezone = tz;
   }
+  if (input.priceCents !== undefined) data.priceCents = await cleanPrice(input.priceCents);
+  if (input.acceptsDonations !== undefined) data.acceptsDonations = input.acceptsDonations === true;
   await noBannedWords(
     (data.title as string | undefined) ?? c.title,
     (data.summary as string | undefined) ?? c.summary,
@@ -712,6 +756,9 @@ export async function enroll(
   if (!(await teacherStatus(c.teacherId)).verified) throw new EducationError("This course isn't taking new students.");
   const blocked = enrollBlock(c, user.id, { child }, existing);
   if (blocked) throw new EducationError(blocked, 403);
+  if (c.priceCents > 0) {
+    throw new EducationError("This is a paid course. Buy a place on the World We Care website.", 403);
+  }
   if (child && opts.parentConsent !== true) {
     throw new EducationError("As their parent or guardian, confirm that you agree to your child joining this course.");
   }
@@ -892,4 +939,110 @@ export async function educationForExport(userId: string) {
     prisma.studentProfile.findMany({ where: { parentId: userId }, select: { id: true, name: true, birthYear: true, createdAt: true } }),
   ]);
   return { teacherProfile, coursesTaught, enrollments, children };
+}
+
+/* ── paid courses (part 3) ───────────────────────────────────── */
+
+/**
+ * Checks before sending a buyer to Stripe for a course fee. Returns the
+ * course and the learner key the fee will enrol. The same rules as a
+ * free enrolment, plus: the course must be paid, and a child needs the
+ * parent's consent now, because there is no second chance to ask.
+ */
+export async function prepareCoursePurchase(
+  courseId: string,
+  user: { id: string },
+  opts: { learner?: unknown; parentConsent?: unknown },
+): Promise<{ id: string; slug: string; title: string; teacherId: string; priceCents: number; learnerKey: string }> {
+  const c = await prisma.course.findFirst({ where: { OR: [{ id: courseId }, { slug: courseId }] } });
+  if (!c) throw new EducationError("That course isn't there any more.", 404);
+  if (c.priceCents <= 0) throw new EducationError("This course is free. Enrol instead.");
+  const key = typeof opts.learner === "string" && opts.learner && opts.learner !== SELF ? opts.learner : SELF;
+  const child = key === SELF ? null : await prisma.studentProfile.findFirst({ where: { id: key, parentId: user.id } });
+  if (key !== SELF && !child) throw new EducationError("That child's profile isn't there.", 404);
+  const existing = await prisma.courseEnrollment.findUnique({
+    where: { courseId_studentId_learnerKey: { courseId: c.id, studentId: user.id, learnerKey: key } },
+    select: { status: true },
+  });
+  if (existing?.status === "ACTIVE") throw new EducationError(child ? `${child.name} is already enrolled.` : "You're already enrolled.");
+  if (!(await teacherStatus(c.teacherId)).verified) throw new EducationError("This course isn't taking new students.");
+  const blocked = enrollBlock(c, user.id, { child }, existing);
+  if (blocked) throw new EducationError(blocked, 403);
+  if (child && opts.parentConsent !== true) {
+    throw new EducationError("As their parent or guardian, confirm that you agree to your child joining this course.");
+  }
+  return { id: c.id, slug: c.slug, title: c.title, teacherId: c.teacherId, priceCents: c.priceCents, learnerKey: key };
+}
+
+/**
+ * Called once a course fee is paid (from the Stripe webhook, only on
+ * the transition to SUCCEEDED). Enrols the learner even if the course
+ * filled up meanwhile: someone who has paid gets their place.
+ * Idempotent: a second call finds the enrolment already active.
+ */
+export async function fulfillCoursePurchase(donationId: string): Promise<boolean> {
+  const d = await prisma.donation.findUnique({
+    where: { id: donationId },
+    select: { purpose: true, status: true, courseId: true, courseLearnerKey: true, donorUserId: true, createdAt: true },
+  });
+  if (!d || d.purpose !== "COURSE_FEE" || d.status !== "SUCCEEDED" || !d.courseId || !d.donorUserId) return false;
+  const [course, buyer] = await Promise.all([
+    prisma.course.findUnique({ where: { id: d.courseId }, select: { id: true, slug: true, title: true, teacherId: true } }),
+    prisma.user.findUnique({ where: { id: d.donorUserId }, select: { displayName: true } }),
+  ]);
+  if (!course || !buyer) return false;
+  const key = d.courseLearnerKey || SELF;
+  const child = key === SELF ? null : await prisma.studentProfile.findFirst({ where: { id: key, parentId: d.donorUserId } });
+  if (key !== SELF && !child) return false; // the child's profile was removed before payment landed
+  const name = (child?.name ?? buyer.displayName).slice(0, 120);
+  await prisma.courseEnrollment.upsert({
+    where: { courseId_studentId_learnerKey: { courseId: course.id, studentId: d.donorUserId, learnerKey: key } },
+    create: {
+      courseId: course.id,
+      studentId: d.donorUserId,
+      studentNameSnapshot: name,
+      learnerKey: key,
+      studentProfileId: child?.id ?? null,
+      parentConsentAt: child ? d.createdAt : null,
+      paidDonationId: donationId,
+    },
+    update: {
+      status: "ACTIVE",
+      enrolledAt: new Date(),
+      cancelledAt: null,
+      removedReason: null,
+      studentNameSnapshot: name,
+      parentConsentAt: child ? d.createdAt : null,
+      paidDonationId: donationId,
+    },
+  });
+  await recountEnrollment(course.id);
+  await createUserNotification({
+    userId: d.donorUserId,
+    type: "COURSE_UPDATE",
+    title: child ? `${child.name} is enrolled in "${course.title.slice(0, 60)}"` : `You're enrolled in "${course.title.slice(0, 60)}"`,
+    body: "Your payment went through.",
+    actionUrl: `/education/courses/${course.slug}`,
+  });
+  await createUserNotification({
+    userId: course.teacherId,
+    type: "COURSE_UPDATE",
+    title: child
+      ? `${buyer.displayName} bought a place for their child ${child.name} in "${course.title.slice(0, 60)}"`
+      : `${buyer.displayName} bought a place in "${course.title.slice(0, 60)}"`,
+    actionUrl: `/education/teach/${course.id}`,
+  });
+  return true;
+}
+
+/** A refunded course fee ends the place it paid for. */
+export async function courseFeeRefunded(donationId: string): Promise<void> {
+  const rows = await prisma.courseEnrollment.findMany({
+    where: { paidDonationId: donationId, status: "ACTIVE" },
+    select: { id: true, courseId: true },
+  });
+  for (const r of rows) {
+    await prisma.courseEnrollment.update({ where: { id: r.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+    await recountEnrollment(r.courseId);
+  }
 }

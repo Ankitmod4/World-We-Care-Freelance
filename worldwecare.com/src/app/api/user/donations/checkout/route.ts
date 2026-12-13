@@ -52,6 +52,8 @@ export async function POST(request: NextRequest) {
       campaignId: typeof b.campaignId === "string" ? b.campaignId : null,
       eventId: typeof b.eventId === "string" ? b.eventId : null,
       liveStreamId: typeof b.liveStreamId === "string" ? b.liveStreamId : null,
+      // A donation to a course's teacher (buying a place has its own route).
+      courseId: typeof b.courseId === "string" ? b.courseId : null,
       donorUserId: viewer?.id ?? null,
       donorEmail:
         viewer?.email ?? (typeof b.donorEmail === "string" ? b.donorEmail : null),

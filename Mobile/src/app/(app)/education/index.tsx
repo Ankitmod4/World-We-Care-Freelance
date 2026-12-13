@@ -30,7 +30,7 @@ function TeachCard({ isTeacher }: { isTeacher: boolean }) {
           <AppText variant="caption" tone="muted">
             {isTeacher
               ? t("mobile.edu.teachBody", "Create courses, schedule classes and see who's enrolled.")
-              : t("mobile.edu.becomeTeacherBody", "Get verified as a teacher to run free courses for the community.")}
+              : t("mobile.edu.pay.becomeTeacherBody", "Get verified as a teacher to run free or paid courses for the community.")}
           </AppText>
         </View>
       </View>
@@ -71,7 +71,7 @@ export default function EducationHome() {
   const header = {
     area: "library" as const,
     title: t("mobile.edu.title", "Education"),
-    subtitle: t("mobile.edu.subtitle", "Free courses from verified teachers"),
+    subtitle: t("mobile.edu.pay.subtitle", "Courses from verified teachers"),
     action: { label: t("mobile.edu.browse", "Browse courses"), icon: "search" as const, onPress: () => eduRoutes.courses() },
   };
 

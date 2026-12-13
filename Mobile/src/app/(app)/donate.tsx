@@ -1,6 +1,6 @@
 /**
  * Donate flow (places-money.md → Donations → Start checkout).
- * Params: kind (charity | campaign | event | live | member), id, name, slug.
+ * Params: kind (charity | campaign | event | live | member | course), id, name, slug.
  * Form → POST /api/user/donations/checkout → Stripe Checkout in the in-app
  * browser → result (thanks / confirming / cancelled) from
  * GET /api/user/donations/session/[sessionId].
@@ -43,6 +43,7 @@ const KIND_ICON: Record<DonateTarget["kind"], IconName> = {
   event: "event",
   live: "live-tv",
   member: "person-outline",
+  course: "menu-book",
 };
 
 function RecipientCard({ target }: { target: DonateTarget }) {
@@ -120,7 +121,14 @@ function ResultView({ outcome, target, onRetry, onCheckAgain, checking, onOpen }
   const backLabel = back ? t.msg(back.label) : t("mobile.money.backToHome", "Back to home");
 
   const share = () => {
-    const path = target.kind === "campaign" && target.slug ? `/campaigns/${target.slug}` : target.kind === "event" && target.slug ? `/events/${target.slug}` : "/donate";
+    const path =
+      target.kind === "campaign" && target.slug
+        ? `/campaigns/${target.slug}`
+        : target.kind === "event" && target.slug
+          ? `/events/${target.slug}`
+          : target.kind === "course" && target.slug
+            ? `/education/courses/${target.slug}`
+            : "/donate";
     const url = `${env.apiUrl}${path}`;
     const who = name ?? "World We Care";
     void Share.share({ message: t("mobile.money.shareWhyMessage", "I just gave to {name}. Every gift helps someone feel cared for. {url}", { name: who, url }), url }).catch(() => undefined);

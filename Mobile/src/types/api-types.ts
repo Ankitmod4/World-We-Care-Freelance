@@ -2899,6 +2899,8 @@ export namespace PlacesMoney {
     campaignId?: string;
     eventId?: string;
     liveStreamId?: string;
+    /** A donation to a course's teacher (only if the course accepts donations). Buying a place uses Education.CourseCheckoutRequest. */
+    courseId?: string;
     donorEmail?: string; // used only when signed out
     message?: string; // max 500
     isAnonymous?: boolean;
@@ -2919,6 +2921,8 @@ export namespace PlacesMoney {
     recipientName: string | null;
     donorName: string | null;
     causeTitle: string | null;
+    /** COURSE_FEE = a place bought on a course (Education part 3). */
+    purpose: "DONATION" | "COURSE_FEE";
     createdAt: string;
     succeededAt: string | null;
     availableAt: string | null;
@@ -5242,6 +5246,12 @@ export namespace Education {
     enrollmentCount: number;
     maxStudents: number | null;
     isFull: boolean;
+    /** 0 = free. In `currency`, in cents. */
+    priceCents: number;
+    /** The platform's currency, lower case ("usd"). */
+    currency: string;
+    /** Students may give the teacher a donation (PlacesMoney.DonationCheckoutRequest with courseId). */
+    acceptsDonations: boolean;
     publishedAt: string | null;
     isTeacher: boolean;
     enrolled: boolean;
@@ -5277,7 +5287,17 @@ export namespace Education {
       canEdit: boolean;
       canSubmit: boolean;
     };
+    /** Paid places and donations can be paid right now (payments switched on). */
+    paymentsEnabled: boolean;
   }
+
+  /**
+   * POST /api/user/education/courses/[id]/checkout — a place on a PAID course (priceCents > 0), on the website
+   * only (question 1.7: the app opens the course page in the browser). Returns a Stripe Checkout URL; once paid,
+   * the learner is enrolled and both the buyer and the teacher are notified. POST /enroll refuses paid courses.
+   */
+  export interface CourseCheckoutRequest { learner?: string; parentConsent?: boolean }
+  export interface CourseCheckoutResponse { ok: true; url: string }
 
   /** Someone the member can enrol: themself or a child (part 2). */
   export interface Learner {
@@ -5354,6 +5374,10 @@ export namespace Education {
     maxStudents?: number | null;
     /** IANA; defaults to the teacher profile's, then UTC. */
     timezone?: string;
+    /** 0 = free; otherwise cents within the platform's donation limits. */
+    priceCents?: number;
+    /** Default true. */
+    acceptsDonations?: boolean;
   }
   /** GET/POST/PATCH /api/user/education/courses/[id] and every course action. */
   export interface CourseResponse { item: CourseDetail }

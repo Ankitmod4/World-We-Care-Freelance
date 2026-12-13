@@ -18,15 +18,23 @@ export const dynamic = "force-dynamic";
  * anything else is its teacher's (and enrolled students', once
  * archived); everyone else gets the 404.
  */
-export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CoursePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ paid?: string | string[] }>;
+}) {
   const { slug } = await params;
+  // ?paid=1: Stripe sent a buyer back. The webhook enrols them, which can take a few seconds.
+  const { paid } = await searchParams;
   const viewer = await getCurrentUser();
   const item = await getCourse(decodeURIComponent(slug), viewer?.id ?? null);
   if (!item) notFound();
 
   return (
     <EduFrame viewer={viewer} narrow>
-      <EduCourseClient item={item} signedIn={!!viewer} />
+      <EduCourseClient item={item} signedIn={!!viewer} justPaid={paid === "1"} />
     </EduFrame>
   );
 }

@@ -632,6 +632,7 @@ Conventions in this module:
     | campaignId | string | no | The campaign must exist and be `PUBLISHED` | – | `ccmp1` |
     | eventId | string | no | The event must be `APPROVED`. The recipient becomes the event host (or the charity if there is no host). | – | `cev1` |
     | liveStreamId | string | no | The stream must have status `LIVE`. The recipient becomes the stream owner (or the charity). | – | `cls1` |
+    | courseId | string | no | A published course that accepts donations. The recipient becomes its teacher ([education.md](education.md)). | – | `ccrs1` |
     | recipientUserId | string | no | Used when no event or stream is given. Must be an active, unbanned user. | null → WorldWeCare | `cus1` |
     | donorEmail | string | no | Used only when signed out (otherwise the account email). Cut to 320 and passed to Stripe as `customer_email`. | – | `guest@example.com` |
     | message | string | no | Trimmed, cut to 500 | null | `Keep it up!` |
@@ -659,7 +660,7 @@ Conventions in this module:
   | Give anonymously | switch | no | | |
   | Your email (guests) | email | no (recommended, it is where the receipt goes) | | |
 - **Business rules:**
-  - One cause per donation: more than one of `campaignId`, `eventId` and `liveStreamId` is refused. Campaign money always goes to WorldWeCare; an event pays its host and a live stream its broadcaster. A client `recipientUserId` is ignored whenever a cause is given.
+  - One cause per donation: more than one of `campaignId`, `eventId`, `liveStreamId` and `courseId` is refused. Buying a place on a paid course is a separate route that writes a donation row with `purpose: COURSE_FEE` ([education.md](education.md)); every row now has a `purpose`. Campaign money always goes to WorldWeCare; an event pays its host and a live stream its broadcaster. A client `recipientUserId` is ignored whenever a cause is given.
   - Donating to yourself is refused (`You can't donate to yourself.`).
   - The row is created first (`status PENDING`, `netCents 0`, name snapshots, `causeTitleSnapshot`), then the Stripe session. The Stripe line item name is "Donation — <cause>", "Donation to <recipient>" or "Donation to WorldWeCare". `managed_payments` is disabled. `metadata.donationId` is set on the session and the PaymentIntent. The idempotency key is `donation_<id>`.
   - If Stripe definitely refuses, the row is marked FAILED. On a timeout or unknown error the row stays PENDING and the webhook is the authority.

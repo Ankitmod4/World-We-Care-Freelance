@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies eleven migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 and 2). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies twelve migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 to 3). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -464,6 +464,21 @@ What changes for the team:
 - Parents can add their children (first name and birth year only) under **Education → Family**. They can enrol them in teens', children's and all-ages courses, ticking a consent box.
 - Teachers see the child's first name, age and parent, and can only message the parent.
 - Accounts stay 18+. Letting 16- and 17-year-olds have their own accounts would be a change to the terms, for Robert and his lawyer (questions 5.3 and 5.4).
+
+### Release with Education part 3 (paid courses and donations to teachers), 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261220000000_education_payments`:
+- a price and a donations switch on courses;
+- a purpose (donation or course fee), the course and the learner on donations;
+- the paying fee on enrolments.
+
+Every existing course is free and every existing donation stays a donation.
+
+What changes for the team:
+- Teachers can price a course. Members buy places **on the website** (Stripe Checkout), and the place is confirmed as soon as Stripe confirms the payment. The app shows the price and opens the website.
+- Students can donate to a course's teacher, unless the teacher switched that off.
+- Course fees credit the teacher like donations: same hold, same payout fee, same payouts. **The platform's cut is the existing payout fee** in Admin → Payments (question 1.1).
+- Refunds are the Finance Admin's call (question 1.5), from Admin → Donations. Refunding a course fee removes the student's place.
+- Nothing works until payments are switched on with Stripe keys in Admin → Payments. **Do one test purchase in Stripe test mode first.**
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

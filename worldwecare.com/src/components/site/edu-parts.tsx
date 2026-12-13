@@ -125,6 +125,40 @@ export function courseStatusLabel(t: TFunction, status: EduStatus): string {
   }
 }
 
+/* ── money ──────────────────────────────────────────────────── */
+
+/**
+ * A course price in the viewer's locale: 1500 + "usd" → "$15.00".
+ * Prices are in cents; the currency is the platform's (lower case).
+ */
+export function formatPrice(cents: number, currency: string, locale: string): string {
+  const cur = (currency || "usd").toUpperCase();
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency: cur }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${cur}`;
+  }
+}
+
+/** "Free", or the price. */
+export function usePriceLabel(): (cents: number, currency: string) => string {
+  const t = useT();
+  const { locale } = useLocale();
+  return (cents, currency) => (cents > 0 ? formatPrice(cents, currency, locale) : t("edu.pay.free", "Free"));
+}
+
+/** The price as a chip: brand-tinted when paid, quiet when free. */
+export function PriceChip({ cents, currency }: { cents: number; currency: string }) {
+  const price = usePriceLabel();
+  return cents > 0 ? (
+    <span className="inline-flex shrink-0 items-center rounded-full bg-[color:var(--color-brand-tint)] px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-[color:var(--color-brand-ink)]">
+      {price(cents, currency)}
+    </span>
+  ) : (
+    <Chip>{price(cents, currency)}</Chip>
+  );
+}
+
 /* ── time ───────────────────────────────────────────────────── */
 
 /**
@@ -307,6 +341,7 @@ export function CourseCardView({
         <div className="flex flex-wrap items-center gap-1.5">
           {course.category && <CategoryChip category={course.category} />}
           <Chip>{levelLabel(t, course.level)}</Chip>
+          <PriceChip cents={course.priceCents} currency={course.currency} />
         </div>
         <p className="mt-1.5 line-clamp-2 text-[14.5px] font-semibold leading-snug tracking-[-0.01em] group-hover:text-[color:var(--color-brand)]">
           {course.title}
