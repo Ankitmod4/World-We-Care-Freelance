@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies nine migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies ten migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education part 1). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -442,6 +442,20 @@ What changes for the team:
 - Members can post **Rescue help requests** and **First Responders incident reports** from the Cavalry page. Any member can offer to help on a Rescue request; only verified first responders can respond to an incident (question 3.6, our suggestion).
 - **Admin → Cavalry**: Rescue Admins see Rescue requests, First Responders Admins see incidents, Super Admins see both. The queue holds posts with a banned word and lists reported ones; admins can approve, take down (with a reason), restore, and mark posts resolved or closed. The dashboard shows what is waiting.
 - Incidents always show the local emergency number. Locations are rounded to about 1 km and photos need the poster's consent tick.
+
+### Release with Education part 1 (courses and teachers), 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261218000000_education_courses`:
+- five new tables: course categories, teacher profiles, courses, class sessions, enrolments;
+- new values in three lists;
+- the ten launch subjects, only if there are none.
+
+What changes for the team:
+- New **Education** section for members: `/education` on the website, Menu → Education in the app.
+  - Verified teachers can write courses with classes and send them for review.
+  - Members can browse, enrol and see their classes in My learning.
+- **Admin → Education** (Education Admins and Super Admins): the course review queue. Every new course waits here until it is published or sent back with a note, and published courses can be taken down. Also the subject categories.
+- Courses for teenagers and children need a teacher who is verified to work with children. Nobody can enrol in a children's course until parent accounts arrive (part 2).
+- Robert's questions 5.1, 5.2, 5.8, 5.10 and 5.11 were answered with our suggestions (see [docs/features/education.md](docs/features/education.md)).
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

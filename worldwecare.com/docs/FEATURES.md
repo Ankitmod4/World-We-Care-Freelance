@@ -18,6 +18,7 @@
    - [Verification: first responders, teachers, rescue organisations](features/verification.md)
    - [Confession Wall](features/confessions.md)
    - [Cavalry: Rescue and First Responders](features/cavalry.md)
+   - [Education](features/education.md)
 5. [Data Models](#5-data-models) → [`features/data-models.md`](features/data-models.md)
 6. [Complete API Reference](#6-complete-api-reference-quick-index)
 7. [Background Jobs, Webhooks & Scripts](#7-background-jobs-webhooks--scripts) → details in [`features/platform.md`](features/platform.md)
@@ -252,6 +253,8 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Cavalry: hub (emergency number, live by section, Cavalry rooms for verified members, verified organisations)
 - [ ] ✅ Cavalry: Rescue help requests and First Responders incident reports (emergency number, rounded location, photo consent, volunteers, updates, reports). See [cavalry.md](features/cavalry.md)
 - [ ] ✅ Cavalry: moderation queue by section (rescue.manage / responders.manage), reports, take down, team updates
+- [ ] ✅ Education: subjects, teacher profiles, courses with classes, review by the Education team, catalogue, enrolment, teaching area, My learning. See [education.md](features/education.md)
+- [ ] ⏳ Education: parents and children, paid courses and donations, live classroom (LiveKit, waiting for a server)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
@@ -516,6 +519,13 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/admin/confessions/block` | Confessions: Moderation | Admin | `confessions.moderate` | Block / unblock a post's author from the wall |
 | GET | `/api/admin/confessions/reports` | Confessions: Reports | Admin | `confessions.moderate` | The wall's report queue by status |
 | POST | `/api/admin/confessions/reports/[id]` | Confessions: Reports | Admin | `confessions.moderate` | Resolve / dismiss, optionally take down |
+| GET | `/api/admin/education/courses` | Education: Course review | Admin | `education.manage` | Review queue by status, search, counts |
+| GET | `/api/admin/education/courses/[id]` | Education: Course review | Admin | `education.manage` | Course, teacher's verification, classes, enrolments, history, actions |
+| POST | `/api/admin/education/courses/[id]/decision` | Education: Course review | Admin | `education.manage` | approve / reject (reason) / remove (reason) / restore |
+| GET | `/api/admin/course-categories` | Education: Subjects | Admin | `education.manage` | Subjects with course counts |
+| POST | `/api/admin/course-categories` | Education: Subjects | Admin | `education.manage` | Create a subject |
+| PATCH | `/api/admin/course-categories/[id]` | Education: Subjects | Admin | `education.manage` | Edit / retire |
+| DELETE | `/api/admin/course-categories/[id]` | Education: Subjects | Admin | `education.manage` | Delete an unused subject |
 | GET | `/api/admin/cavalry/requests` | Cavalry: Moderation | Admin | `rescue.manage` (Rescue) / `responders.manage` (First Responders) | Queue by filter (PENDING, REPORTED, ACTIVE, DONE, REMOVED, ALL), section, search; counts |
 | GET | `/api/admin/cavalry/requests/[id]` | Cavalry: Moderation | Admin | same, for the request's section | Request, updates, volunteers, reports, history, allowed actions |
 | POST | `/api/admin/cavalry/requests/[id]/decision` | Cavalry: Moderation | Admin | same | approve / remove (reason) / restore / resolve / close / reopen |
@@ -766,6 +776,28 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/user/live` | Live: Browse live now | Optional | public; signed-in adds blockedReason | PUBLIC+LIVE streams (max 30) + categories; ?countryId ?categoryId ?category(slug) |
 | POST | `/api/user/live` | Live: Create stream | Member | member with canStream, not banned, email verified (setting); the category's broadcast rule | Create IDLE stream (title, categoryId, summary, visibility) |
 | GET | `/api/user/cavalry` | Cavalry: hub | Optional | public | Rescue/First Responders sections (with open requests), emergency number (?country=XX), Cavalry rooms, verified organisations, responder count, viewer's verification |
+| GET | `/api/user/education` | Education: Home | Optional | public | Subjects, newest, starting soon, teacher count, what the viewer is |
+| GET | `/api/user/education/courses` | Education: Catalogue | Optional | public | Published courses by verified teachers; category, language, level, audience, teacher, search, sort |
+| POST | `/api/user/education/courses` | Education: Teaching | Member | verified teacher | Create a draft course |
+| GET | `/api/user/education/courses/[id]` | Education: Course | Optional | public when published; drafts for the teacher | Course with classes and what the viewer may do |
+| PATCH | `/api/user/education/courses/[id]` | Education: Teaching | Member | the teacher | Edit |
+| DELETE | `/api/user/education/courses/[id]` | Education: Teaching | Member | the teacher | Delete a never-published course |
+| POST | `/api/user/education/courses/[id]/submit` | Education: Teaching | Member | the teacher | Send for review |
+| POST | `/api/user/education/courses/[id]/archive` | Education: Teaching | Member | the teacher | Archive / unarchive |
+| POST | `/api/user/education/courses/[id]/sessions` | Education: Teaching | Member | the teacher | Add a class |
+| PATCH | `/api/user/education/courses/[id]/sessions/[sessionId]` | Education: Teaching | Member | the teacher | Edit a class |
+| POST | `/api/user/education/courses/[id]/sessions/[sessionId]` | Education: Teaching | Member | the teacher | Cancel a class |
+| POST | `/api/user/education/courses/[id]/enroll` | Education: Enrolment | Member | any member (not children's courses yet) | Enrol |
+| DELETE | `/api/user/education/courses/[id]/enroll` | Education: Enrolment | Member | the student | Leave |
+| GET | `/api/user/education/courses/[id]/roster` | Education: Teaching | Member | the teacher | Students |
+| POST | `/api/user/education/courses/[id]/roster/[enrollmentId]` | Education: Teaching | Member | the teacher | Remove a student |
+| GET | `/api/user/education/teaching` | Education: Teaching | Member | any member | My courses as a teacher |
+| GET | `/api/user/education/learning` | Education: My learning | Member | any member | My courses and upcoming classes |
+| GET | `/api/user/education/teachers` | Education: Teachers | Optional | public | Verified teachers |
+| GET | `/api/user/education/teachers/[userId]` | Education: Teachers | Optional | public | Teacher profile and courses |
+| GET | `/api/user/education/teacher-profile` | Education: Teaching | Member | any member | My teacher status and profile |
+| PUT | `/api/user/education/teacher-profile` | Education: Teaching | Member | verified teacher | Save my teacher profile |
+| GET | `/api/public/course-categories` | Education: Subjects | Public | none | Active subjects |
 | GET | `/api/user/cavalry/requests` | Cavalry: Requests | Optional | public | Help requests / incidents by section, status, kind, country, urgency, search; mine / volunteering; sort new or urgent |
 | POST | `/api/user/cavalry/requests` | Cavalry: Requests | Member | any verified member | Post a help request (Rescue) or incident (First Responders); held when it has a banned word |
 | GET | `/api/user/cavalry/requests/[id]` | Cavalry: Requests | Optional | public (held: author only) | Detail with emergency number, updates, volunteers, what the viewer may do |

@@ -79,6 +79,8 @@ function navText(t: TFunction): Record<string, string> {
     "nav.library.blurb": t("nav.library.blurb", "Short, uplifting clips"),
     "nav.live": t("nav.live", "Live"),
     "nav.live.blurb": t("nav.live.blurb", "On right now"),
+    "edu.nav": t("edu.nav", "Education"),
+    "edu.nav.blurb": t("edu.nav.blurb", "Courses from verified teachers"),
 
     "nav.near": t("nav.near", "Near you"),
     "nav.places": t("nav.places", "Places"),
@@ -125,6 +127,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/articles", key: "nav.articles", icon: "article" },
       { href: "/library", key: "nav.library", icon: "clip" },
       { href: "/live", key: "nav.live", icon: "live" },
+      { href: "/education", key: "edu.nav", icon: "school" },
     ],
   },
   {

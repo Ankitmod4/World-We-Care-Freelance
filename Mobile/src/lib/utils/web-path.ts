@@ -119,6 +119,24 @@ export function appRouteFor(path: string): Href | null {
   }
   const aid = p.match(/^\/cavalry\/requests\/([^/]+)$/);
   if (aid?.[1]) return `/cavalry/requests/${aid[1]}` as Href;
+  // Education (COURSE_UPDATE notifications): /education, /education/courses[/<slug>], /education/teach[/<id>],
+  // /education/teachers[/<userId>], /education/learning.
+  if (p === "/education") return "/education" as Href;
+  if (p === "/education/courses") {
+    const category = new URLSearchParams(search).get("category");
+    return category ? ({ pathname: "/education/courses", params: { category } } as Href) : ("/education/courses" as Href);
+  }
+  const course = p.match(/^\/education\/courses\/([^/]+)$/);
+  if (course?.[1]) return { pathname: "/education/courses/[slug]", params: { slug: decodeURIComponent(course[1]) } } as Href;
+  if (p === "/education/learning") return "/education/learning" as Href;
+  if (p === "/education/teach") return "/education/teach" as Href;
+  if (p === "/education/teach/new") return "/education/teach/new" as Href;
+  if (p === "/education/teach/profile") return "/education/teach/profile" as Href;
+  const teach = p.match(/^\/education\/teach\/([^/]+)$/);
+  if (teach?.[1]) return { pathname: "/education/teach/[id]", params: { id: teach[1] } } as Href;
+  if (p === "/education/teachers") return "/education/teachers" as Href;
+  const teacher = p.match(/^\/education\/teachers\/([^/]+)$/);
+  if (teacher?.[1]) return { pathname: "/education/teachers/[userId]", params: { userId: teacher[1] } } as Href;
   // Feed module (feed.md)
   const post = p.match(/^\/post\/([^/]+)$/);
   if (post?.[1]) return `/post/${post[1]}`;

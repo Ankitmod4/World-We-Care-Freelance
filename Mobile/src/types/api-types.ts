@@ -18,8 +18,8 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED";
-export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED";
+export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
 export type ReportTargetType = "POST" | "COMMENT";
@@ -35,7 +35,7 @@ export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
 export type ChatMemberRole = "MEMBER" | "MODERATOR";
 export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
 export type ChatMessageStatus = "PUBLISHED" | "PENDING" | "REMOVED";
-export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "SYSTEM";
+export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SYSTEM";
 export type ConfessionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type GratitudeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -520,7 +520,7 @@ export namespace Account {
     | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED"
     | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED"
-    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "SYSTEM";
+    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SYSTEM";
   export interface AccountNotification {
     id: string; type: AccountNotificationType; title: string; body: string | null;
     actionUrl: string | null; isRead: boolean; createdAt: string;
@@ -3189,6 +3189,8 @@ export namespace AdminCore {
       cavalryPending?: number;
       /** Cavalry posts with an open report (posts, not reports), in this admin's sections. */
       cavalryReported?: number;
+      /** Courses waiting for review (0 unless the admin has education.manage). */
+      coursesPending?: number;
     };
     recent: {
       signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
@@ -3299,7 +3301,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -3626,7 +3628,7 @@ export namespace AdminCore {
   export type AdminNotifType =
     | "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED"
     | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING"
-    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED";
+    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING";
   export interface AdminNotification {
     id: string;
     type: AdminNotifType;
@@ -5201,4 +5203,196 @@ export namespace Cavalry {
   }
   /** POST /api/admin/cavalry/reports/[id]. takeDown needs a reason (5+ characters). */
   export interface AidReportAction { action: "resolve" | "dismiss" | "takeDown"; reason?: string }
+}
+
+/* ═════════════════════════════════════════════════════════════════
+ * Education (docs/features/education.md)
+ * ═════════════════════════════════════════════════════════════════ */
+export namespace Education {
+  export type CourseStatus = "DRAFT" | "PENDING" | "PUBLISHED" | "REJECTED" | "ARCHIVED" | "REMOVED";
+  export type CourseLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
+  /** TEENS = 13–17, CHILDREN = under 13. TEENS, CHILDREN and ALL_AGES need a teacher verified to work with children. */
+  export type CourseAudience = "ADULTS" | "TEENS" | "CHILDREN" | "ALL_AGES";
+  /** COMPLETED is worked out from the time: a SCHEDULED class whose end has passed. */
+  export type SessionStatus = "SCHEDULED" | "CANCELLED" | "COMPLETED";
+  export type EnrollmentStatus = "ACTIVE" | "CANCELLED" | "REMOVED";
+
+  /** Limits (src/lib/courses.ts COURSE_LIMITS): title 5–160, summary 10–300, description 50–10000, language 2–40,
+   *  maxStudents 1–1000 or null, class title 2–160, class description ≤2000, class length 15–480 minutes, ≤200 classes. */
+
+  export interface Category { id: string; name: string; slug: string; description: string | null; emoji: string | null; color: string | null; courseCount: number }
+
+  export interface CourseCard {
+    id: string;
+    /** Use in links: /education/courses/<slug>. The API accepts the slug or the id. */
+    slug: string;
+    title: string;
+    summary: string;
+    category: { id: string; name: string; slug: string; emoji: string | null; color: string | null } | null;
+    language: string;
+    level: CourseLevel;
+    audience: CourseAudience;
+    /** A local /uploads/ path. */
+    coverUrl: string | null;
+    teacher: { id: string; name: string; avatarUrl: string | null };
+    status: CourseStatus;
+    nextSessionAt: string | null;
+    /** Classes not cancelled. */
+    sessionCount: number;
+    enrollmentCount: number;
+    maxStudents: number | null;
+    isFull: boolean;
+    publishedAt: string | null;
+    isTeacher: boolean;
+    enrolled: boolean;
+  }
+
+  export interface Session {
+    id: string;
+    title: string;
+    description: string | null;
+    /** UTC; show in the viewer's time zone. */
+    startsAt: string;
+    endsAt: string;
+    durationMin: number;
+    status: SessionStatus;
+    cancelledReason: string | null;
+  }
+
+  export interface CourseDetail extends CourseCard {
+    description: string;
+    /** The teacher's time zone (IANA), e.g. to say "7pm in Lisbon". */
+    timezone: string;
+    /** Teacher only: why it was sent back or taken down. */
+    reviewNote: string | null;
+    sessions: Session[];
+    me: {
+      isTeacher: boolean;
+      enrolled: boolean;
+      /** Null when the viewer can enrol; otherwise the sentence to show. */
+      enrollBlockedReason: string | null;
+      canEdit: boolean;
+      canSubmit: boolean;
+    };
+  }
+
+  export interface Teacher {
+    userId: string;
+    name: string;
+    avatarUrl: string | null;
+    headline: string;
+    bio: string | null;
+    subjects: string | null;
+    languages: string | null;
+    timezone: string | null;
+    website: string | null;
+    country: { name: string; code: string; emojiFlag: string | null } | null;
+    worksWithChildren: boolean;
+    publishedCourses: number;
+    studentCount: number;
+  }
+
+  /** GET /api/user/education (public). */
+  export interface HomeResponse {
+    categories: Category[];
+    newest: CourseCard[];
+    startingSoon: CourseCard[];
+    teacherCount: number;
+    me: { signedIn: boolean; isTeacher: boolean; worksWithChildren: boolean; enrolledCount: number };
+  }
+  /** GET /api/user/education/courses?category=<slug>&language=&level=&audience=&teacherId=&q=&sort=new|soon|popular&cursor= (public). */
+  export interface CourseListResponse { items: CourseCard[]; nextCursor: string | null; unknownCategory?: boolean }
+  /** GET /api/public/course-categories */
+  export interface CategoriesResponse { categories: Category[] }
+  /** POST /api/user/education/courses (verified teachers) and PATCH /[id] (all optional). */
+  export interface CourseInput {
+    title: string;
+    summary: string;
+    description: string;
+    /** Free text, e.g. "English". */
+    language: string;
+    categoryId?: string | null;
+    level?: CourseLevel;
+    audience?: CourseAudience;
+    /** From the image upload endpoint; null removes it. */
+    coverUrl?: string | null;
+    /** null or 0 = no limit. */
+    maxStudents?: number | null;
+    /** IANA; defaults to the teacher profile's, then UTC. */
+    timezone?: string;
+  }
+  /** GET/POST/PATCH /api/user/education/courses/[id] and every course action. */
+  export interface CourseResponse { item: CourseDetail }
+  /** POST /[id]/submit (DRAFT or REJECTED → PENDING). POST /[id]/archive { archived }. DELETE /[id] (never published, no students). */
+  export interface ArchiveRequest { archived: boolean }
+  /** POST /[id]/sessions; PATCH /[id]/sessions/[sessionId] (all optional). */
+  export interface SessionInput { title: string; description?: string | null; startsAt: string; durationMin: number }
+  /** POST /[id]/sessions/[sessionId] — enrolled students are told. */
+  export interface SessionCancelRequest { action: "cancel"; reason?: string }
+  /** POST /[id]/enroll (enrol) and DELETE /[id]/enroll (leave) return CourseResponse. */
+  export interface RosterStudent { id: string; studentId: string; name: string; avatarUrl: string | null; status: "ACTIVE" | "REMOVED"; enrolledAt: string; removedReason: string | null }
+  /** GET /[id]/roster (teacher); POST /[id]/roster/[enrollmentId] { reason? } removes a student. */
+  export interface RosterResponse { students: RosterStudent[] }
+  /** GET /api/user/education/teaching */
+  export interface TeachingResponse { courses: CourseCard[]; isTeacher: boolean; worksWithChildren: boolean }
+  /** GET /api/user/education/learning */
+  export interface LearningResponse {
+    courses: CourseCard[];
+    upcoming: (Session & { course: { id: string; slug: string; title: string } })[];
+  }
+  /** GET /api/user/education/teachers?q=&cursor= (public). */
+  export interface TeachersResponse { items: Teacher[]; nextCursor: string | null }
+  /** GET /api/user/education/teachers/[userId] (public). */
+  export interface TeacherResponse { teacher: Teacher; courses: CourseCard[] }
+  /** GET /api/user/education/teacher-profile; PUT takes TeacherProfileInput and returns the same. */
+  export interface MyTeacherProfile {
+    verified: boolean;
+    worksWithChildren: boolean;
+    profile: { headline: string; bio: string | null; subjects: string | null; languages: string | null; timezone: string | null; website: string | null };
+  }
+  export interface TeacherProfileInput { headline?: string; bio?: string | null; subjects?: string | null; languages?: string | null; timezone?: string | null; website?: string | null }
+
+  /* ── Admin (education.manage) ── */
+  export type CourseAdminFilter = "PENDING" | "PUBLISHED" | "REJECTED" | "ARCHIVED" | "REMOVED" | "DRAFT" | "ALL";
+  export type CourseDecision = "approve" | "reject" | "remove" | "restore";
+  /** GET /api/admin/education/courses?filter=&q=&page=&perPage= */
+  export interface AdminCourseListResponse {
+    filter: CourseAdminFilter;
+    counts: Record<CourseAdminFilter, number>;
+    total: number;
+    page: number;
+    perPage: number;
+    items: {
+      id: string; slug: string; title: string; summary: string; status: CourseStatus; audience: CourseAudience; level: CourseLevel; language: string;
+      category: { name: string; emoji: string | null } | null;
+      teacher: { id: string; name: string };
+      sessionCount: number; enrollmentCount: number;
+      submittedAt: string | null; publishedAt: string | null; updatedAt: string;
+    }[];
+  }
+  /** GET /api/admin/education/courses/[id]; also returned by the decision. */
+  export interface AdminCourseDetail {
+    item: {
+      id: string; slug: string; title: string; summary: string; description: string; language: string;
+      level: CourseLevel; audience: CourseAudience; coverUrl: string | null; maxStudents: number | null; timezone: string;
+      status: CourseStatus; reviewNote: string | null;
+      category: { id: string; name: string; emoji: string | null } | null;
+      teacher: { id: string; name: string };
+      sessionCount: number; enrollmentCount: number;
+      submittedAt: string | null; publishedAt: string | null; reviewedAt: string | null; createdAt: string; updatedAt: string;
+    };
+    /** The teacher's verification, to check before publishing (link: /admin/verifications/<id>). */
+    teacherVerification: { id: string; status: Verification.Status; worksWithChildren: boolean; subjects: string | null; decidedAt: string | null } | null;
+    sessions: { id: string; title: string; startsAt: string; durationMin: number; status: "SCHEDULED" | "CANCELLED" | "COMPLETED"; cancelledReason: string | null }[];
+    /** Counts by enrolment status. */
+    enrollments: Partial<Record<EnrollmentStatus, number>>;
+    history: { id: string; action: AdminAction; reason: string | null; adminName: string; createdAt: string }[];
+    actions: CourseDecision[];
+  }
+  /** POST /api/admin/education/courses/[id]/decision — reject and remove need a reason (5+ characters). */
+  export interface CourseDecisionRequest { decision: CourseDecision; reason?: string }
+  /** GET/POST /api/admin/course-categories, PATCH/DELETE /api/admin/course-categories/[id]. */
+  export interface AdminCategory extends Category { sortOrder: number; isActive: boolean; totalCourses: number }
+  export interface AdminCategoriesResponse { categories: AdminCategory[] }
+  export interface AdminCategoryInput { name?: string; description?: string | null; emoji?: string | null; color?: string | null; sortOrder?: number; isActive?: boolean }
 }

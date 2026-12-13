@@ -15,6 +15,8 @@ import { pendingVerificationCount } from "@/lib/verifications";
 import { pendingConfessionCount } from "@/lib/confessions-admin";
 import { openConfessionReportCount } from "@/lib/confession-reports";
 import { aidAttentionCounts } from "@/lib/aid-admin";
+import { pendingCourseCount } from "@/lib/courses-admin";
+import { allows } from "@/lib/admin-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -134,6 +136,8 @@ export async function GET(request: NextRequest) {
         confessionReports: await openConfessionReportCount(),
         // Cavalry help requests and incidents, in the sections this admin moderates.
         ...(await aidAttentionCounts(auth).then((c) => ({ cavalryPending: c.pending, cavalryReported: c.reported }))),
+        // Courses waiting for review; 0 for admins who don't review them.
+        coursesPending: allows(auth, "education.manage") ? await pendingCourseCount() : 0,
       },
       recent: {
         signups: recentSignups.map((u) => ({

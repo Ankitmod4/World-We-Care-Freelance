@@ -33,7 +33,8 @@ export type NavIconName =
   | "journal"
   | "spark"
   | "card"
-  | "shield";
+  | "shield"
+  | "school";
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
   // Broadcast waves, not a camera: this is "someone is on air right
@@ -161,6 +162,14 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
     <>
       <path d="M12 3.5l7 2.6v5.4c0 4.4-3 7.9-7 9.4-4-1.5-7-5-7-9.4V6.1l7-2.6z" />
       <path d="M12 8.5v6M9 11.5h6" />
+    </>
+  ),
+  // Education. A mortarboard: learning in general, not any one school.
+  school: (
+    <>
+      <path d="M2.5 9.5L12 5l9.5 4.5L12 14 2.5 9.5z" />
+      <path d="M6.5 11.5v4c1.4 1.3 3.3 2 5.5 2s4.1-.7 5.5-2v-4" />
+      <path d="M21.5 9.5v5" />
     </>
   ),
   user: (

@@ -260,6 +260,11 @@ model User {
   aidVolunteers AidVolunteer[] @relation("AidVolunteerUser")
   aidUpdates    AidUpdate[]    @relation("AidUpdateAuthor")
 
+  /// Education (docs/features/education.md).
+  teacherProfile    TeacherProfile?
+  coursesTaught     Course[]           @relation("CourseTeacher")
+  courseEnrollments CourseEnrollment[] @relation("CourseStudent")
+
   @@index([isActive, bannedAt])
   @@index([email])
   @@index([countryId])
@@ -410,6 +415,10 @@ enum AdminAction {
   AID_REQUEST_STATUS_CHANGED
   AID_UPDATE_REMOVED
   AID_REPORT_CLOSED
+  COURSE_APPROVED
+  COURSE_REJECTED
+  COURSE_REMOVED
+  COURSE_RESTORED
 }
 
 model AdminActionLog {
@@ -459,6 +468,7 @@ enum AdminNotifType {
   CONFESSION_REPORTED
   AID_REQUEST_PENDING
   AID_REQUEST_REPORTED
+  COURSE_PENDING
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 
@@ -1716,6 +1726,7 @@ enum UserNotifType {
   VERIFICATION_UPDATE
   CONFESSION_UPDATE
   AID_UPDATE
+  COURSE_UPDATE
   SYSTEM
 }
 
@@ -4088,4 +4099,172 @@ model AidReport {
   @@index([status, createdAt])
   @@index([requestId])
   @@map("aid_reports")
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════
+ * EDUCATION (docs/features/education.md)
+ * Verified teachers publish courses; members enrol. Paid courses,
+ * parents and the live classroom come in later parts.
+ * ═══════════════════════════════════════════════════════════════
+ */
+
+enum CourseStatus {
+  /// The teacher is still writing it.
+  DRAFT
+  /// Sent for review by an Education Admin.
+  PENDING
+  PUBLISHED
+  /// Sent back with a note; the teacher can edit and send it again.
+  REJECTED
+  /// The teacher took it off the catalogue. Enrolled students keep it.
+  ARCHIVED
+  /// Taken down by an admin.
+  REMOVED
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  ALL_LEVELS
+}
+
+enum CourseAudience {
+  ADULTS
+  /// 13 to 17.
+  TEENS
+  /// Under 13. Only teachers verified to work with children.
+  CHILDREN
+  ALL_AGES
+}
+
+enum CourseSessionStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
+enum CourseEnrollmentStatus {
+  ACTIVE
+  /// The student left.
+  CANCELLED
+  /// The teacher or an admin removed them.
+  REMOVED
+}
+
+model CourseCategory {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(80)
+  slug        String   @unique
+  description String?  @db.VarChar(300)
+  emoji       String?  @db.VarChar(16)
+  color       String?  @db.VarChar(7)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  courses Course[]
+
+  @@map("course_categories")
+}
+
+/// What a verified teacher shows the public. Separate from the
+/// verification answers, which only admins see.
+model TeacherProfile {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline  String   @default("") @db.VarChar(160)
+  bio       String?  @db.Text
+  subjects  String?  @db.VarChar(300)
+  languages String?  @db.VarChar(200)
+  /// IANA name, e.g. "Europe/London". Used to show class times.
+  timezone  String?  @db.VarChar(64)
+  website   String?  @db.VarChar(300)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("teacher_profiles")
+}
+
+model Course {
+  id                  String          @id @default(cuid())
+  slug                String          @unique
+  teacherId           String
+  teacher             User            @relation("CourseTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherNameSnapshot String          @db.VarChar(120)
+  categoryId          String?
+  category            CourseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  title       String         @db.VarChar(160)
+  summary     String         @db.VarChar(300)
+  description String         @db.Text
+  /// The language it is taught in, free text ("English", "Mandarin").
+  language    String         @db.VarChar(40)
+  level       CourseLevel    @default(ALL_LEVELS)
+  audience    CourseAudience @default(ADULTS)
+  coverUrl    String?        @db.Text
+  /// null = no limit.
+  maxStudents Int?
+  /// The teacher's time zone when they scheduled it (IANA).
+  timezone    String         @default("UTC") @db.VarChar(64)
+
+  status       CourseStatus @default(DRAFT)
+  /// Why it was sent back or taken down.
+  reviewNote   String?      @db.Text
+  reviewedById String?
+  reviewedAt   DateTime?
+  submittedAt  DateTime?
+  publishedAt  DateTime?
+
+  enrollmentCount Int @default(0)
+  sessionCount    Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions    CourseSession[]
+  enrollments CourseEnrollment[]
+
+  @@index([status, publishedAt])
+  @@index([teacherId, status])
+  @@index([categoryId, status])
+  @@map("courses")
+}
+
+model CourseSession {
+  id              String              @id @default(cuid())
+  courseId        String
+  course          Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title           String              @db.VarChar(160)
+  description     String?             @db.Text
+  startsAt        DateTime
+  durationMin     Int
+  status          CourseSessionStatus @default(SCHEDULED)
+  cancelledReason String?             @db.Text
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([courseId, startsAt])
+  @@index([status, startsAt])
+  @@map("course_sessions")
+}
+
+model CourseEnrollment {
+  id                  String                 @id @default(cuid())
+  courseId            String
+  course              Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  studentId           String
+  student             User                   @relation("CourseStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  studentNameSnapshot String                 @db.VarChar(120)
+  status              CourseEnrollmentStatus @default(ACTIVE)
+  enrolledAt          DateTime               @default(now())
+  cancelledAt         DateTime?
+  removedReason       String?                @db.Text
+
+  @@unique([courseId, studentId])
+  @@index([studentId, status])
+  @@index([courseId, status])
+  @@map("course_enrollments")
 }

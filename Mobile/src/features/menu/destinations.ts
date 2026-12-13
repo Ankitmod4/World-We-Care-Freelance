@@ -31,6 +31,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { href: "/library", title: msg("mobile.menu.video", "Video"), hint: msg("mobile.menu.libraryHint", "Clips"), icon: "smart-display", emoji: "🎬", tint: "#D946EF" },
   { href: "/live", title: msg("mobile.menu.live", "Live"), hint: msg("mobile.menu.liveHint", "On right now"), icon: "videocam", emoji: "📡", tint: "#EF4444" },
   { href: "/cavalry", title: msg("mobile.cavalry.menuTitle", "Cavalry"), hint: msg("mobile.cavalry.menuHint", "Rescue & first responders"), icon: "verified-user", emoji: "🛡️", tint: "#DC2626" },
+  { href: "/education", title: msg("mobile.edu.menuTitle", "Education"), hint: msg("mobile.edu.menuHint", "Free courses"), icon: "menu-book", emoji: "🎓", tint: "#2563EB" },
   { href: "/town-heroes", title: msg("mobile.menu.townHeroes", "Town heroes"), hint: msg("mobile.menu.townHeroesHint", "Local people"), icon: "emoji-events", emoji: "🦸", tint: "#F59E0B" },
   { href: "/gratitude", title: msg("mobile.menu.gratitude", "Gratitude"), hint: msg("mobile.menu.gratitudeHint", "Thank someone"), icon: "volunteer-activism", emoji: "💛", tint: "#EC4899" },
   { href: "/confessions", title: msg("mobile.menu.confessions", "Confessions"), hint: msg("mobile.menu.confessionsHint", "Say it anonymously"), icon: "format-quote", emoji: "💭", tint: "#7C3AED" },

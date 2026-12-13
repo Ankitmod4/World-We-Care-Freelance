@@ -31,6 +31,7 @@ import { refreshPreview } from "./dm";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 import { deleteAllVerificationFiles } from "./verifications";
 import { aidBeforeAccountDelete } from "./aid-requests";
+import { educationBeforeAccountDelete } from "./courses";
 
 /* ── email ───────────────────────────────────────────────────── */
 
@@ -668,6 +669,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
   // are let go (src/lib/aid-requests.ts). Before step 9, so the photos'
   // files are swept with their other uploads.
   await aidBeforeAccountDelete(userId).catch(() => undefined);
+  // Education: courses they were in are recounted; students of courses
+  // they taught are told (the courses go with them by cascade).
+  await educationBeforeAccountDelete(userId).catch(() => undefined);
 
   // 9. Their avatar, cover, and anything else they uploaded that the
   //    steps above didn't already claim.

@@ -8,6 +8,8 @@ import { pendingVerificationCount } from "@/lib/verifications";
 import { pendingConfessionCount } from "@/lib/confessions-admin";
 import { openConfessionReportCount } from "@/lib/confession-reports";
 import { aidAttentionCounts } from "@/lib/aid-admin";
+import { pendingCourseCount } from "@/lib/courses-admin";
+import { allows } from "@/lib/admin-permissions";
 import { Card, CardBody } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +68,7 @@ export default async function AdminHomePage({
     pendingConfessions,
     openConfessionReports,
     cavalry,
+    pendingCourses,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -122,6 +125,7 @@ export default async function AdminHomePage({
     openConfessionReportCount(),
     // Only the Cavalry sections this admin moderates.
     aidAttentionCounts(admin),
+    allows(admin, "education.manage") ? pendingCourseCount() : Promise.resolve(0),
   ]);
 
   const verifiedRate =
@@ -277,6 +281,7 @@ export default async function AdminHomePage({
             pendingConfessions={pendingConfessions}
             openConfessionReports={openConfessionReports}
             cavalry={cavalry}
+            pendingCourses={pendingCourses}
             unverified={usersUnverifiedOver3d}
             adminCount={adminCount}
             open={open}
@@ -371,6 +376,7 @@ function AttentionPanel({
   pendingConfessions,
   openConfessionReports,
   cavalry,
+  pendingCourses,
   unverified,
   adminCount,
   open,
@@ -380,6 +386,7 @@ function AttentionPanel({
   pendingConfessions: number;
   openConfessionReports: number;
   cavalry: { pending: number; reported: number };
+  pendingCourses: number;
   unverified: number;
   adminCount: number;
   open: (href: string) => boolean;
@@ -422,6 +429,14 @@ function AttentionPanel({
       label: `${cavalry.pending.toLocaleString()} Cavalry post${cavalry.pending === 1 ? "" : "s"} held for review`,
       hint: "Help requests or incidents with a banned word.",
       href: "/admin/cavalry",
+      tone: "warn",
+    });
+  }
+  if (pendingCourses > 0) {
+    items.push({
+      label: `${pendingCourses.toLocaleString()} course${pendingCourses === 1 ? "" : "s"} waiting for review`,
+      hint: "Teachers sent them to be published.",
+      href: "/admin/education",
       tone: "warn",
     });
   }

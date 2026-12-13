@@ -1,0 +1,557 @@
+"use client";
+
+/**
+ * The pieces the Education pages share: the words for levels,
+ * audiences and statuses, the course card, the class row, the teacher
+ * avatar, local-time formatting and the "get verified to teach" card.
+ *
+ * Shapes come from src/lib/courses.ts and src/lib/teachers.ts as TYPES
+ * only (erased at build time), so nothing from the database layer is
+ * pulled into the browser bundle. The few constants the forms need are
+ * repeated here for the same reason.
+ *
+ * LITERAL t() calls throughout, so the string extractor can see every
+ * key (see aid-parts.tsx).
+ */
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { CourseCard, CourseDetail, CourseSessionDto } from "@/lib/courses";
+import type { TeacherProfileDto } from "@/lib/teachers";
+import type { TFunction } from "@/lib/i18n-core";
+import { Img } from "@/components/ui/img";
+import { useLocale, useT } from "./locale-context";
+
+export type EduCourseCard = CourseCard;
+export type EduCourseDetail = CourseDetail;
+export type EduSession = CourseSessionDto;
+export type EduTeacher = TeacherProfileDto;
+export type EduLevel = CourseCard["level"];
+export type EduAudience = CourseCard["audience"];
+export type EduStatus = CourseCard["status"];
+
+export interface EduCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  emoji: string | null;
+  color: string | null;
+  courseCount: number;
+}
+
+export const EDU_LEVELS: EduLevel[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL_LEVELS"];
+export const EDU_AUDIENCES: EduAudience[] = ["ADULTS", "TEENS", "CHILDREN", "ALL_AGES"];
+/** Audiences that need a teacher verified to work with children. */
+export const EDU_YOUNG: EduAudience[] = ["TEENS", "CHILDREN", "ALL_AGES"];
+
+/** Mirrors COURSE_LIMITS in src/lib/courses.ts; the server checks again. */
+export const EDU_LIMITS = {
+  titleMin: 5,
+  titleMax: 160,
+  summaryMin: 10,
+  summaryMax: 300,
+  descriptionMin: 50,
+  descriptionMax: 10000,
+  languageMin: 2,
+  languageMax: 40,
+  maxStudentsMax: 1000,
+  sessionTitleMin: 2,
+  sessionTitleMax: 160,
+  sessionDescriptionMax: 2000,
+  sessionMinMinutes: 15,
+  sessionMaxMinutes: 480,
+} as const;
+
+export const EDU_CARD =
+  "rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card";
+export const EDU_SECTION_LABEL =
+  "text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)]";
+export const EDU_LABEL = "mb-1 block text-[12px] font-medium text-[color:var(--color-text-muted)]";
+export const EDU_HINT = "mt-1 block text-[11.5px] text-[color:var(--color-text-subtle)]";
+export const EDU_FIELD =
+  "h-11 w-full rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-[14px] outline-none focus:border-[color:var(--color-brand)]";
+export const EDU_BOX =
+  "space-y-3 rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-3.5";
+export const EDU_PRIMARY_LINK =
+  "inline-flex h-10 items-center rounded-full bg-[color:var(--color-brand)] px-5 text-[13.5px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]";
+export const EDU_SECONDARY_LINK =
+  "inline-flex h-10 items-center rounded-full border border-[color:var(--color-border)] px-4 text-[13px] font-semibold text-[color:var(--color-text)] transition-colors hover:border-[color:var(--color-brand)]";
+export const EDU_LINK_BTN =
+  "inline-flex h-9 items-center gap-1.5 rounded-full border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3.5 text-[13px] font-medium text-[color:var(--color-text)] transition-colors hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-brand)]";
+
+/* ── words ──────────────────────────────────────────────────── */
+
+export function levelLabel(t: TFunction, level: EduLevel): string {
+  switch (level) {
+    case "BEGINNER":
+      return t("edu.level.beginner", "Beginner");
+    case "INTERMEDIATE":
+      return t("edu.level.intermediate", "Intermediate");
+    case "ADVANCED":
+      return t("edu.level.advanced", "Advanced");
+    default:
+      return t("edu.level.all", "All levels");
+  }
+}
+
+export function audienceLabel(t: TFunction, audience: EduAudience): string {
+  switch (audience) {
+    case "ADULTS":
+      return t("edu.audience.adults", "Adults");
+    case "TEENS":
+      return t("edu.audience.teens", "Teenagers (13–17)");
+    case "CHILDREN":
+      return t("edu.audience.children", "Children (under 13)");
+    default:
+      return t("edu.audience.allAges", "All ages");
+  }
+}
+
+export function courseStatusLabel(t: TFunction, status: EduStatus): string {
+  switch (status) {
+    case "DRAFT":
+      return t("edu.status.draft", "Draft");
+    case "PENDING":
+      return t("edu.status.pending", "Waiting for review");
+    case "PUBLISHED":
+      return t("edu.status.published", "Published");
+    case "REJECTED":
+      return t("edu.status.rejected", "Sent back");
+    case "ARCHIVED":
+      return t("edu.status.archived", "Archived");
+    default:
+      return t("edu.status.removed", "Taken down");
+  }
+}
+
+/* ── time ───────────────────────────────────────────────────── */
+
+/**
+ * The viewer's own time zone. "UTC" on the server and on the first
+ * client render (so hydration matches), then the browser's zone.
+ */
+export function useViewerZone(): string {
+  const [zone, setZone] = useState("UTC");
+  useEffect(() => {
+    try {
+      setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+    } catch {
+      /* keep UTC */
+    }
+  }, []);
+  return zone;
+}
+
+/** "Tue 15 Dec 2026, 19:00" in `zone`. */
+export function formatWhen(
+  iso: string,
+  zone: string,
+  locale: string,
+  opts: { withZone?: boolean; timeOnly?: boolean } = {},
+): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const base: Intl.DateTimeFormatOptions = opts.timeOnly
+    ? { hour: "numeric", minute: "2-digit" }
+    : { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" };
+  try {
+    return new Intl.DateTimeFormat(locale, { ...base, timeZone: zone, ...(opts.withZone ? { timeZoneName: "short" } : {}) }).format(d);
+  } catch {
+    try {
+      return new Intl.DateTimeFormat("en-GB", { ...base, timeZone: "UTC" }).format(d) + " UTC";
+    } catch {
+      return d.toISOString();
+    }
+  }
+}
+
+/** A zone's readable name: "Europe/Lisbon" → "Lisbon". */
+export function zoneCity(zone: string): string {
+  const last = zone.split("/").pop() ?? zone;
+  return last.replace(/_/g, " ");
+}
+
+/** The "When" line: the viewer's local date and time, ticking to the browser zone after hydration. */
+export function LocalTime({ iso, withZone = false }: { iso: string; withZone?: boolean }) {
+  const zone = useViewerZone();
+  const { locale } = useLocale();
+  return (
+    <time dateTime={iso} className="tabular-nums">
+      {formatWhen(iso, zone, locale, { withZone })}
+    </time>
+  );
+}
+
+/* ── pills ──────────────────────────────────────────────────── */
+
+const PILL = "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold";
+
+export function CourseStatusPill({ status }: { status: EduStatus }) {
+  const t = useT();
+  const tone =
+    status === "PUBLISHED"
+      ? "bg-[color:var(--color-success-soft)] text-[color:var(--color-success-ink)]"
+      : status === "PENDING"
+        ? "bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)]"
+        : status === "REJECTED" || status === "REMOVED"
+          ? "bg-[color:var(--color-danger-soft)] text-[color:var(--color-danger-ink)]"
+          : status === "DRAFT"
+            ? "bg-[color:var(--color-brand-tint)] text-[color:var(--color-brand-ink)]"
+            : "bg-[color:var(--color-surface-muted)] text-[color:var(--color-text-muted)]";
+  return <span className={`${PILL} ${tone}`}>{courseStatusLabel(t, status)}</span>;
+}
+
+export function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[color:var(--color-surface-muted)] px-2 py-0.5 text-[11.5px] font-medium text-[color:var(--color-text-muted)]">
+      {children}
+    </span>
+  );
+}
+
+export function CategoryChip({ category }: { category: NonNullable<CourseCard["category"]> }) {
+  return (
+    <Chip>
+      {category.emoji && <span aria-hidden>{category.emoji}</span>}
+      {category.name}
+    </Chip>
+  );
+}
+
+/* ── people ─────────────────────────────────────────────────── */
+
+export function EduAvatar({ name, url, size = "md" }: { name: string; url: string | null; size?: "sm" | "md" | "lg" }) {
+  const cls =
+    size === "lg" ? "h-16 w-16 text-[20px]" : size === "md" ? "h-10 w-10 text-[13px]" : "h-8 w-8 text-[12px]";
+  return url ? (
+    <Img src={url} alt="" variant="thumb" className={`${cls} shrink-0 rounded-full object-cover`} />
+  ) : (
+    <span
+      className={`${cls} flex shrink-0 items-center justify-center rounded-full bg-[color:var(--color-brand-soft)] font-semibold text-[color:var(--color-brand-ink)]`}
+    >
+      {name.trim().slice(0, 2).toUpperCase() || "?"}
+    </span>
+  );
+}
+
+export function ChildrenBadge() {
+  const t = useT();
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[color:var(--color-success-soft)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-success-ink)]">
+      <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M5 10.5l3.2 3L15 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {t("edu.teacher.worksWithChildren", "Verified to teach children")}
+    </span>
+  );
+}
+
+/* ── the course card ────────────────────────────────────────── */
+
+export function CourseCardView({ course, showStatus = false, href }: { course: CourseCard; showStatus?: boolean; href?: string }) {
+  const t = useT();
+  const seats =
+    course.maxStudents !== null
+      ? course.isFull
+        ? t("edu.card.full", "Full")
+        : t("edu.card.seatsOf", "{n} of {max} places taken", { n: course.enrollmentCount, max: course.maxStudents })
+      : course.enrollmentCount === 1
+        ? t("edu.card.oneStudent", "1 student")
+        : t("edu.card.nStudents", "{n} students", { n: course.enrollmentCount });
+  return (
+    <Link
+      href={href ?? `/education/courses/${encodeURIComponent(course.slug)}`}
+      className={`${EDU_CARD} group flex flex-col overflow-hidden transition-all hover:border-[color:var(--color-border-strong)] hover:shadow-[var(--shadow-card)]`}
+    >
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-[color:var(--color-surface-muted)]">
+        {course.coverUrl ? (
+          <Img
+            src={course.coverUrl}
+            alt=""
+            variant="thumb"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div
+            className="flex h-full w-full items-center justify-center text-[34px]"
+            style={{ background: course.category?.color ? `${course.category.color}1f` : undefined }}
+            aria-hidden
+          >
+            {course.category?.emoji ?? "🎓"}
+          </div>
+        )}
+        {(showStatus || course.enrolled) && (
+          <div className="absolute left-2 top-2 flex gap-1">
+            {showStatus && <CourseStatusPill status={course.status} />}
+            {course.enrolled && (
+              <span className={`${PILL} bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]`}>
+                {t("edu.card.enrolled", "Enrolled")}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {course.category && <CategoryChip category={course.category} />}
+          <Chip>{levelLabel(t, course.level)}</Chip>
+        </div>
+        <p className="mt-1.5 line-clamp-2 text-[14.5px] font-semibold leading-snug tracking-[-0.01em] group-hover:text-[color:var(--color-brand)]">
+          {course.title}
+        </p>
+        <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[color:var(--color-text-muted)]">{course.summary}</p>
+        <div className="mt-auto pt-3">
+          <p className="flex items-center gap-2 text-[12.5px] text-[color:var(--color-text-muted)]">
+            <EduAvatar name={course.teacher.name} url={course.teacher.avatarUrl} size="sm" />
+            <span className="truncate font-medium text-[color:var(--color-text)]">{course.teacher.name}</span>
+          </p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-[color:var(--color-text-subtle)]">
+            {course.nextSessionAt ? (
+              <span>
+                {t("edu.card.next", "Next class:")} <LocalTime iso={course.nextSessionAt} />
+              </span>
+            ) : (
+              <span>{t("edu.card.noUpcoming", "No upcoming classes")}</span>
+            )}
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">{seats}</span>
+            <span aria-hidden>·</span>
+            <span>{course.language}</span>
+          </p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export function CourseGrid({ courses, showStatus = false, hrefFor }: { courses: CourseCard[]; showStatus?: boolean; hrefFor?: (c: CourseCard) => string }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {courses.map((c) => (
+        <CourseCardView key={c.id} course={c} showStatus={showStatus} href={hrefFor?.(c)} />
+      ))}
+    </div>
+  );
+}
+
+export function CourseGridSkeleton({ n = 6 }: { n?: number }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className={`${EDU_CARD} animate-pulse overflow-hidden`}>
+          <div className="aspect-[16/9] w-full bg-[color:var(--color-surface-muted)]" />
+          <div className="p-4">
+            <div className="mb-2 h-4 w-2/3 rounded bg-[color:var(--color-surface-muted)]" />
+            <div className="mb-1.5 h-3.5 w-full rounded bg-[color:var(--color-surface-muted)]" />
+            <div className="h-3.5 w-1/2 rounded bg-[color:var(--color-surface-muted)]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── a class row ────────────────────────────────────────────── */
+
+/**
+ * One class, in the viewer's time. Past and cancelled ones are greyed.
+ * `teacherZone`, when it differs from the viewer's, adds the teacher's
+ * own clock time underneath.
+ */
+export function SessionRow({
+  session: s,
+  teacherZone,
+  showClassroomNote = false,
+  heading,
+  children,
+}: {
+  session: CourseSessionDto;
+  teacherZone?: string | null;
+  showClassroomNote?: boolean;
+  /** A line above the title, e.g. the course a class belongs to. */
+  heading?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const t = useT();
+  const zone = useViewerZone();
+  const { locale } = useLocale();
+  const done = s.status !== "SCHEDULED";
+  const cancelled = s.status === "CANCELLED";
+  const differentZone = !!teacherZone && teacherZone !== zone;
+  return (
+    <li
+      className={
+        "flex flex-wrap items-start gap-3 rounded-[12px] border border-[color:var(--color-border-soft)] p-3 " +
+        (done ? "bg-[color:var(--color-surface-muted)] opacity-70" : "")
+      }
+    >
+      <div className="min-w-0 flex-1">
+        {heading && <div className="mb-0.5">{heading}</div>}
+        <p className="flex flex-wrap items-center gap-1.5">
+          <span className={`text-[14px] font-semibold ${cancelled ? "line-through" : ""}`}>{s.title}</span>
+          {cancelled && (
+            <span className={`${PILL} bg-[color:var(--color-danger-soft)] text-[color:var(--color-danger-ink)]`}>
+              {t("edu.session.cancelled", "Cancelled")}
+            </span>
+          )}
+          {s.status === "COMPLETED" && (
+            <span className={`${PILL} bg-[color:var(--color-surface-muted)] text-[color:var(--color-text-muted)]`}>
+              {t("edu.session.finished", "Finished")}
+            </span>
+          )}
+        </p>
+        <p className="mt-0.5 text-[12.5px] text-[color:var(--color-text-muted)]">
+          <time dateTime={s.startsAt} className="tabular-nums">
+            {formatWhen(s.startsAt, zone, locale)} – {formatWhen(s.endsAt, zone, locale, { timeOnly: true, withZone: true })}
+          </time>
+          <span aria-hidden> · </span>
+          <span className="tabular-nums">{t("edu.session.minutes", "{n} min", { n: s.durationMin })}</span>
+        </p>
+        {differentZone && (
+          <p className="mt-0.5 text-[11.5px] text-[color:var(--color-text-subtle)]">
+            {t("edu.session.teacherTime", "{time} for the teacher ({zone})", {
+              time: formatWhen(s.startsAt, teacherZone!, locale),
+              zone: zoneCity(teacherZone!),
+            })}
+          </p>
+        )}
+        {s.description && (
+          <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-snug text-[color:var(--color-text-muted)]">
+            {s.description}
+          </p>
+        )}
+        {cancelled && s.cancelledReason && (
+          <p className="mt-1 text-[12.5px] text-[color:var(--color-danger-ink)]">
+            {t("edu.session.reason", "Reason: {reason}", { reason: s.cancelledReason })}
+          </p>
+        )}
+        {showClassroomNote && !done && (
+          <p className="mt-1 text-[11.5px] italic text-[color:var(--color-text-subtle)]">
+            {t("edu.session.classroomNote", "The classroom link will appear here.")}
+          </p>
+        )}
+      </div>
+      {children && <div className="flex shrink-0 flex-wrap gap-1.5">{children}</div>}
+    </li>
+  );
+}
+
+/** Upcoming first (soonest at the top), then past and cancelled, most recent first. */
+export function sortSessions(sessions: CourseSessionDto[]): CourseSessionDto[] {
+  const upcoming = sessions
+    .filter((s) => s.status === "SCHEDULED")
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const rest = sessions
+    .filter((s) => s.status !== "SCHEDULED")
+    .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  return [...upcoming, ...rest];
+}
+
+/* ── calls to action ────────────────────────────────────────── */
+
+/** For a member who isn't a verified teacher: where to apply. */
+export function TeachVerifyCard({ signedIn = true }: { signedIn?: boolean }) {
+  const t = useT();
+  const href = signedIn ? "/settings/verification" : `/login?next=${encodeURIComponent("/settings/verification")}`;
+  return (
+    <div className={`${EDU_CARD} p-6 sm:p-8`}>
+      <h2 className="text-[17px] font-semibold tracking-[-0.01em]">
+        {t("edu.verify.title", "Teach on World We Care")}
+      </h2>
+      <p className="mt-1 max-w-[62ch] text-[13.5px] leading-relaxed text-[color:var(--color-text-muted)]">
+        {t(
+          "edu.verify.blurb",
+          "Courses are taught by verified teachers. Apply under Settings → Verification; once you're approved you can write courses and schedule classes. Teaching children or teenagers needs a background check as part of the application.",
+        )}
+      </p>
+      <Link href={href} className={`mt-4 ${EDU_PRIMARY_LINK}`}>
+        {t("edu.verify.cta", "Get verified as a teacher")}
+      </Link>
+    </div>
+  );
+}
+
+export function EduBack({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <nav className="mb-3 text-[13px]">
+      <Link href={href} className="text-[color:var(--color-brand)] hover:underline">
+        {children}
+      </Link>
+    </nav>
+  );
+}
+
+export function EduEmpty({ title, blurb, children }: { title: string; blurb?: string; children?: React.ReactNode }) {
+  return (
+    <div className={`${EDU_CARD} px-5 py-12 text-center`}>
+      <p className="text-[15px] font-semibold">{title}</p>
+      {blurb && <p className="mx-auto mt-1 max-w-[46ch] text-[13px] text-[color:var(--color-text-muted)]">{blurb}</p>}
+      {children && <div className="mt-3">{children}</div>}
+    </div>
+  );
+}
+
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/* ── the time zone picker ───────────────────────────────────── */
+
+/**
+ * Every IANA zone the browser knows (`Intl.supportedValuesOf`), filled
+ * in after hydration so the server and the browser agree on the first
+ * render. `value` is always an option, even before the list arrives.
+ */
+export function ZoneSelect({
+  value,
+  onChange,
+  allowEmpty = false,
+  emptyLabel,
+  id,
+  disabled,
+}: {
+  value: string;
+  onChange: (zone: string) => void;
+  allowEmpty?: boolean;
+  emptyLabel?: string;
+  id?: string;
+  disabled?: boolean;
+}) {
+  const [zones, setZones] = useState<string[]>([]);
+  useEffect(() => {
+    let list: string[] = [];
+    try {
+      const withValues = Intl as unknown as { supportedValuesOf?: (k: string) => string[] };
+      list = withValues.supportedValuesOf?.("timeZone") ?? [];
+    } catch {
+      list = [];
+    }
+    if (!list.includes("UTC")) list = ["UTC", ...list];
+    setZones(list);
+  }, []);
+  const options = value && !zones.includes(value) ? [value, ...zones] : zones;
+  return (
+    <select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={EDU_FIELD}>
+      {allowEmpty && <option value="">{emptyLabel ?? ""}</option>}
+      {options.map((z) => (
+        <option key={z} value={z}>
+          {z.replace(/_/g, " ")}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** The browser's own zone, or "UTC". Call from an effect or handler, not during render. */
+export function browserZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}

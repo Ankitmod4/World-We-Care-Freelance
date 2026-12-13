@@ -6,7 +6,7 @@
  */
 import { api } from "@/lib/api";
 import { msg, type Msg } from "@/lib/i18n";
-import type { AdminContent as AC, AdminCore, Confessions, MessagingLive as ML } from "@/types/api-types";
+import type { AdminContent as AC, AdminCore, Confessions, Education, MessagingLive as ML } from "@/types/api-types";
 
 type Ok = { ok: true };
 const id$ = (id: string) => encodeURIComponent(id);
@@ -145,8 +145,8 @@ export const reflectionsAdmin = {
   remove: (b: AC.AdminDailyReflectionDeleteRequest) => api.delete<Ok>("/api/admin/daily-reflections", b),
 };
 
-/* ── Taxonomy categories (articles, events, gratitude, town heroes, live, campaigns, petitions, confessions) ── */
-export type CategoryKind = "article" | "event" | "gratitude" | "hero" | "live" | "campaign" | "petition" | "confession";
+/* ── Taxonomy categories (articles, events, gratitude, town heroes, live, campaigns, petitions, confessions, courses) ── */
+export type CategoryKind = "article" | "event" | "gratitude" | "hero" | "live" | "campaign" | "petition" | "confession" | "course";
 
 /** One shape for the five category lists (fields a kind lacks are left undefined). */
 export interface AdminCategoryRow {
@@ -199,6 +199,7 @@ const CATEGORY_PATH: Record<CategoryKind, string> = {
   campaign: "/api/admin/campaign-categories",
   petition: "/api/admin/petition-categories",
   confession: "/api/admin/confession-categories",
+  course: "/api/admin/course-categories",
 };
 
 /**
@@ -215,6 +216,8 @@ export const CATEGORY_FEATURES: Record<CategoryKind, { color: boolean; active: b
   petition: { color: true, active: true },
   // Same rules as gratitude (worldwecare.com/src/lib/post-categories.ts): no colour; hidden on update only.
   confession: { color: false, active: true },
+  // worldwecare.com/src/lib/course-categories.ts: colour, and isActive on create and update.
+  course: { color: true, active: true },
 };
 
 async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
@@ -254,6 +257,15 @@ async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
       const r = await api.get<{ categories: Confessions.AdminCategory[] }>(path);
       return r.categories;
     }
+    case "course": {
+      const r = await api.get<Education.AdminCategoriesResponse>(path);
+      // `count` is every course filed under it (what blocks a delete); published ones are the second count.
+      return r.categories.map((c) => ({
+        ...c,
+        count: c.totalCourses,
+        secondary: { label: msg("mobile.admin.edu.categoriesPublishedCount", "{count} published"), value: c.courseCount },
+      }));
+    }
   }
 }
 
@@ -278,7 +290,7 @@ function categoryBody(kind: CategoryKind, v: AdminCategoryInput, creating: boole
     ...(f.color ? { color: text(v.color) } : {}),
     sortOrder: v.sortOrder,
     // isActive can only be sent on update for gratitude & hero categories.
-    ...(f.active && (!creating || kind === "event" || kind === "live" || kind === "campaign" || kind === "petition") ? { isActive: v.isActive } : {}),
+    ...(f.active && (!creating || kind === "event" || kind === "live" || kind === "campaign" || kind === "petition" || kind === "course") ? { isActive: v.isActive } : {}),
     ...cavalry,
   };
 }

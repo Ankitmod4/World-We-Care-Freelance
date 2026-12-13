@@ -55,6 +55,8 @@ const RULES = {
   verifications: ["responders.manage", "education.manage", "rescue.manage"],
   /** Cavalry help requests and incident reports (the server shows only the sections you moderate). */
   cavalry: ["rescue.manage", "responders.manage"],
+  /** Education: course review and course categories. */
+  education: "education.manage",
   live: "live.moderate",
   liveSettingsView: ["live.moderate", "live.settings"],
   donations: "finance.donations",

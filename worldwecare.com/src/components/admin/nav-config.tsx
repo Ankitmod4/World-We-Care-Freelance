@@ -119,6 +119,17 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
           { label: "Reports", href: "/admin/cavalry/reports" },
         ],
       },
+      /* Course review and subject categories. Shown to education.manage
+         (the page rule for /admin/education). */
+      {
+        label: "Education",
+        href: "/admin/education",
+        icon: <IconGradCap />,
+        children: [
+          { label: "Courses", href: "/admin/education" },
+          { label: "Categories", href: "/admin/education/categories" },
+        ],
+      },
       {
         label: "Posts",
         href: "/admin/posts",
@@ -456,6 +467,16 @@ function IconLifebuoy() {
       <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.4" />
       <circle cx="10" cy="10" r="3" stroke="currentColor" strokeWidth="1.4" />
       <path d="M5 5l2.9 2.9M15 5l-2.9 2.9M5 15l2.9-2.9M15 15l-2.9-2.9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A mortarboard: courses and the people who teach them. */
+function IconGradCap() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <path d="M10 4L2.5 7.5 10 11l7.5-3.5L10 4z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M5.5 9v3.8c0 1.2 2 2.2 4.5 2.2s4.5-1 4.5-2.2V9M17.5 7.5v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }

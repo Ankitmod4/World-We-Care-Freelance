@@ -1,0 +1,27 @@
+import { router, type Href } from "expo-router";
+
+export * from "./api";
+export { AUDIENCE, AUDIENCES, COURSE_LIMITS, COURSE_SORTS, COURSE_STATUS, DURATIONS, LEVEL, LEVELS, SESSION_STATUS } from "./labels";
+export { classDay, classWhen, clock, dayLabel, deviceTimeZone, differentZone, durationLabel, timeZones, zoneCity, zoneWithOffset } from "./format";
+export { CourseCard, type CourseCardProps } from "./components/CourseCard";
+export { SessionRow, type SessionRowProps } from "./components/SessionRow";
+export { TeacherCard, teacherCountry } from "./components/TeacherCard";
+export { TimeZoneField, type TimeZoneFieldProps } from "./components/TimeZoneField";
+export { SessionForm, type SessionFormProps } from "./components/SessionForm";
+
+/** Routes, so screens and notifications agree on the paths. */
+export const eduRoutes = {
+  home: () => router.push("/education" as Href),
+  courses: (params?: Record<string, string>) => router.push((params ? { pathname: "/education/courses", params } : "/education/courses") as Href),
+  course: (slug: string) => router.push({ pathname: "/education/courses/[slug]", params: { slug } } as Href),
+  teachers: () => router.push("/education/teachers" as Href),
+  teacher: (userId: string) => router.push({ pathname: "/education/teachers/[userId]", params: { userId } } as Href),
+  learning: () => router.push("/education/learning" as Href),
+  teach: () => router.push("/education/teach" as Href),
+  manage: (id: string) => router.push({ pathname: "/education/teach/[id]", params: { id } } as Href),
+  newCourse: () => router.push("/education/teach/new" as Href),
+  editCourse: (id: string) => router.push({ pathname: "/education/teach/new", params: { id } } as Href),
+  profile: () => router.push("/education/teach/profile" as Href),
+  /** Settings → Verification → Teacher. */
+  verify: () => router.push("/settings/verification/teacher" as Href),
+};

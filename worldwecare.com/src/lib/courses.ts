@@ -1,0 +1,790 @@
+/**
+ * Education, part 1: courses, class sessions and enrolment
+ * (docs/features/education.md).
+ *
+ * A verified teacher writes a course (DRAFT), adds its class sessions,
+ * and sends it for review (PENDING). An Education Admin publishes it or
+ * sends it back with a note (question 5.8: every new course is
+ * reviewed; once published, the teacher can keep editing it). Members
+ * enrol in published courses. Courses for children and teenagers need a
+ * teacher verified to work with children.
+ *
+ * Times are stored in UTC. Each course keeps the teacher's time zone,
+ * and the apps show every time in the viewer's own zone.
+ */
+
+import type { CourseAudience, CourseLevel, CourseSessionStatus, CourseStatus, Prisma } from "@prisma/client";
+import { randomBytes } from "crypto";
+import { prisma } from "./db";
+import { containsBannedWord, getMasker } from "./banned-words";
+import { createForAdminsAllowed } from "./admin-notifications";
+import { createManyUserNotifications, createUserNotification } from "./notifications";
+import { slugify } from "./geography-admin";
+import { validCourseCategoryId } from "./course-categories";
+import { EducationError, VERIFIED_TEACHER, cleanTimezone, requireTeacher, teacherStatus } from "./teachers";
+
+export { EducationError };
+
+export const COURSE_LEVELS: CourseLevel[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL_LEVELS"];
+export const COURSE_AUDIENCES: CourseAudience[] = ["ADULTS", "TEENS", "CHILDREN", "ALL_AGES"];
+/** Audiences that need a teacher verified to work with children. */
+const YOUNG: CourseAudience[] = ["TEENS", "CHILDREN", "ALL_AGES"];
+
+export const COURSE_LIMITS = {
+  titleMin: 5,
+  titleMax: 160,
+  summaryMin: 10,
+  summaryMax: 300,
+  descriptionMin: 50,
+  descriptionMax: 10000,
+  languageMax: 40,
+  maxStudentsMax: 1000,
+  sessionTitleMax: 160,
+  sessionDescriptionMax: 2000,
+  sessionMinMinutes: 15,
+  sessionMaxMinutes: 480,
+  sessionsMax: 200,
+} as const;
+
+/* ── shapes ────────────────────────────────────────────────────── */
+
+export interface CourseCard {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  category: { id: string; name: string; slug: string; emoji: string | null; color: string | null } | null;
+  language: string;
+  level: CourseLevel;
+  audience: CourseAudience;
+  coverUrl: string | null;
+  teacher: { id: string; name: string; avatarUrl: string | null };
+  status: CourseStatus;
+  /** The next class that hasn't started, or null. */
+  nextSessionAt: string | null;
+  sessionCount: number;
+  enrollmentCount: number;
+  maxStudents: number | null;
+  isFull: boolean;
+  publishedAt: string | null;
+  isTeacher: boolean;
+  enrolled: boolean;
+}
+
+export interface CourseSessionDto {
+  id: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  durationMin: number;
+  /** SCHEDULED becomes COMPLETED once its end has passed. */
+  status: CourseSessionStatus;
+  cancelledReason: string | null;
+}
+
+export interface CourseDetail extends CourseCard {
+  description: string;
+  timezone: string;
+  /** For the teacher: why it was sent back or taken down. */
+  reviewNote: string | null;
+  sessions: CourseSessionDto[];
+  me: {
+    isTeacher: boolean;
+    enrolled: boolean;
+    /** Null when the viewer can enrol. */
+    enrollBlockedReason: string | null;
+    canEdit: boolean;
+    canSubmit: boolean;
+  };
+}
+
+const CARD_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  summary: true,
+  language: true,
+  level: true,
+  audience: true,
+  coverUrl: true,
+  teacherId: true,
+  teacherNameSnapshot: true,
+  status: true,
+  sessionCount: true,
+  enrollmentCount: true,
+  maxStudents: true,
+  publishedAt: true,
+  category: { select: { id: true, name: true, slug: true, emoji: true, color: true } },
+  teacher: { select: { displayName: true, avatarUrl: true } },
+} satisfies Prisma.CourseSelect;
+
+type CardRow = Prisma.CourseGetPayload<{ select: typeof CARD_SELECT }>;
+
+async function toCards(rows: CardRow[], viewerId: string | null): Promise<CourseCard[]> {
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  const now = new Date();
+  const [mask, next, mine] = await Promise.all([
+    getMasker(),
+    prisma.courseSession.groupBy({
+      by: ["courseId"],
+      where: { courseId: { in: ids }, status: "SCHEDULED", startsAt: { gt: now } },
+      _min: { startsAt: true },
+    }),
+    viewerId
+      ? prisma.courseEnrollment.findMany({
+          where: { courseId: { in: ids }, studentId: viewerId, status: "ACTIVE" },
+          select: { courseId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const nextBy = new Map(next.map((n) => [n.courseId, n._min.startsAt]));
+  const enrolled = new Set(mine.map((m) => m.courseId));
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    title: mask(r.title),
+    summary: mask(r.summary),
+    category: r.category,
+    language: r.language,
+    level: r.level,
+    audience: r.audience,
+    coverUrl: r.coverUrl,
+    teacher: { id: r.teacherId, name: r.teacher?.displayName ?? r.teacherNameSnapshot, avatarUrl: r.teacher?.avatarUrl ?? null },
+    status: r.status,
+    nextSessionAt: nextBy.get(r.id)?.toISOString() ?? null,
+    sessionCount: r.sessionCount,
+    enrollmentCount: r.enrollmentCount,
+    maxStudents: r.maxStudents,
+    isFull: r.maxStudents !== null && r.enrollmentCount >= r.maxStudents,
+    publishedAt: r.publishedAt?.toISOString() ?? null,
+    isTeacher: !!viewerId && r.teacherId === viewerId,
+    enrolled: enrolled.has(r.id),
+  }));
+}
+
+function sessionDto(s: {
+  id: string;
+  title: string;
+  description: string | null;
+  startsAt: Date;
+  durationMin: number;
+  status: CourseSessionStatus;
+  cancelledReason: string | null;
+}): CourseSessionDto {
+  const ends = new Date(s.startsAt.getTime() + s.durationMin * 60_000);
+  return {
+    id: s.id,
+    title: s.title,
+    description: s.description,
+    startsAt: s.startsAt.toISOString(),
+    endsAt: ends.toISOString(),
+    durationMin: s.durationMin,
+    status: s.status === "SCHEDULED" && ends < new Date() ? "COMPLETED" : s.status,
+    cancelledReason: s.cancelledReason,
+  };
+}
+
+/* ── catalogue ─────────────────────────────────────────────────── */
+
+/** Published, by a teacher who is still verified. */
+const LIVE: Prisma.CourseWhereInput = { status: "PUBLISHED", teacher: VERIFIED_TEACHER };
+
+export interface CourseListQuery {
+  viewerId: string | null;
+  categoryId?: string | null;
+  language?: string | null;
+  level?: string | null;
+  audience?: string | null;
+  teacherId?: string | null;
+  q?: string | null;
+  sort?: "new" | "soon" | "popular";
+  cursor?: string | null;
+  take?: number;
+}
+
+export async function listCourses(q: CourseListQuery): Promise<{ items: CourseCard[]; nextCursor: string | null }> {
+  const take = Math.min(50, Math.max(1, q.take ?? 20));
+  const offset = q.cursor && /^o:\d{1,6}$/.test(q.cursor) ? Number(q.cursor.slice(2)) : 0;
+  const text = q.q?.trim().slice(0, 100);
+  const where: Prisma.CourseWhereInput = {
+    ...LIVE,
+    ...(q.categoryId ? { categoryId: q.categoryId } : {}),
+    ...(q.language?.trim() ? { language: { contains: q.language.trim().slice(0, 40) } } : {}),
+    ...(q.level && (COURSE_LEVELS as string[]).includes(q.level) ? { level: q.level as CourseLevel } : {}),
+    ...(q.audience && (COURSE_AUDIENCES as string[]).includes(q.audience) ? { audience: q.audience as CourseAudience } : {}),
+    ...(q.teacherId ? { teacherId: q.teacherId } : {}),
+    ...(text
+      ? { OR: [{ title: { contains: text } }, { summary: { contains: text } }, { description: { contains: text } }, { teacherNameSnapshot: { contains: text } }] }
+      : {}),
+  };
+  let rows: CardRow[];
+  if (q.sort === "soon") {
+    // Courses with a class coming up, soonest first, then the rest.
+    const soon = await prisma.courseSession.groupBy({
+      by: ["courseId"],
+      where: { status: "SCHEDULED", startsAt: { gt: new Date() }, course: where },
+      _min: { startsAt: true },
+      orderBy: { _min: { startsAt: "asc" } },
+      take: 500,
+    });
+    const order = soon.map((s) => s.courseId);
+    const page = order.slice(offset, offset + take + 1);
+    const found = await prisma.course.findMany({ where: { id: { in: page } }, select: CARD_SELECT });
+    const byId = new Map(found.map((f) => [f.id, f]));
+    rows = page.map((id) => byId.get(id)).filter((x): x is CardRow => !!x);
+  } else {
+    rows = await prisma.course.findMany({
+      where,
+      orderBy: q.sort === "popular" ? [{ enrollmentCount: "desc" }, { publishedAt: "desc" }] : [{ publishedAt: "desc" }, { id: "desc" }],
+      skip: offset,
+      take: take + 1,
+      select: CARD_SELECT,
+    });
+  }
+  const items = await toCards(rows.slice(0, take), q.viewerId);
+  return { items, nextCursor: rows.length > take ? `o:${offset + take}` : null };
+}
+
+async function enrollBlock(
+  c: { id: string; status: CourseStatus; teacherId: string; audience: CourseAudience; maxStudents: number | null; enrollmentCount: number },
+  viewerId: string | null,
+  enrollment: { status: string } | null,
+): Promise<string | null> {
+  if (!viewerId) return "Sign in to enrol.";
+  if (c.teacherId === viewerId) return "This is your own course.";
+  if (enrollment?.status === "ACTIVE") return null;
+  if (enrollment?.status === "REMOVED") return "The teacher has removed you from this course.";
+  if (c.status !== "PUBLISHED") return "This course isn't taking new students.";
+  if (c.audience === "CHILDREN") {
+    return "Children's courses open for enrolment with parent accounts, which are coming soon.";
+  }
+  if (c.maxStudents !== null && c.enrollmentCount >= c.maxStudents) return "This course is full.";
+  return null;
+}
+
+/** By slug or id. Published ones are public; anything else is for its teacher (and enrolled students, once archived). */
+export async function getCourse(slugOrId: string, viewerId: string | null): Promise<CourseDetail | null> {
+  const c = await prisma.course.findFirst({
+    where: { OR: [{ slug: slugOrId }, { id: slugOrId }] },
+    select: {
+      ...CARD_SELECT,
+      description: true,
+      timezone: true,
+      reviewNote: true,
+      teacher: { select: { displayName: true, avatarUrl: true, isActive: true, bannedAt: true } },
+    },
+  });
+  if (!c) return null;
+  const isTeacher = !!viewerId && c.teacherId === viewerId;
+  const enrollment = viewerId
+    ? await prisma.courseEnrollment.findUnique({
+        where: { courseId_studentId: { courseId: c.id, studentId: viewerId } },
+        select: { status: true },
+      })
+    : null;
+  const enrolled = enrollment?.status === "ACTIVE";
+  const teacherOk = !!c.teacher?.isActive && !c.teacher.bannedAt && (await teacherStatus(c.teacherId)).verified;
+  const visible =
+    isTeacher || (c.status === "PUBLISHED" && teacherOk) || (enrolled && (c.status === "PUBLISHED" || c.status === "ARCHIVED"));
+  if (!visible) return null;
+
+  const [card] = await toCards([c], viewerId);
+  const [mask, sessions] = await Promise.all([
+    getMasker(),
+    prisma.courseSession.findMany({ where: { courseId: c.id }, orderBy: { startsAt: "asc" }, take: COURSE_LIMITS.sessionsMax }),
+  ]);
+  return {
+    ...card,
+    title: isTeacher ? c.title : card.title,
+    summary: isTeacher ? c.summary : card.summary,
+    description: isTeacher ? c.description : mask(c.description),
+    timezone: c.timezone,
+    reviewNote: isTeacher ? c.reviewNote : null,
+    sessions: sessions.map(sessionDto),
+    me: {
+      isTeacher,
+      enrolled,
+      enrollBlockedReason: enrolled ? null : await enrollBlock(c, viewerId, enrollment),
+      canEdit: isTeacher && c.status !== "REMOVED",
+      canSubmit: isTeacher && (c.status === "DRAFT" || c.status === "REJECTED"),
+    },
+  };
+}
+
+/* ── teaching ──────────────────────────────────────────────────── */
+
+export async function listMyCourses(teacherId: string): Promise<CourseCard[]> {
+  const rows = await prisma.course.findMany({
+    where: { teacherId },
+    orderBy: { updatedAt: "desc" },
+    take: 200,
+    select: CARD_SELECT,
+  });
+  return toCards(rows, teacherId);
+}
+
+export interface CourseInput {
+  title?: unknown;
+  summary?: unknown;
+  description?: unknown;
+  categoryId?: unknown;
+  language?: unknown;
+  level?: unknown;
+  audience?: unknown;
+  coverUrl?: unknown;
+  maxStudents?: unknown;
+  timezone?: unknown;
+}
+
+function text(v: unknown, field: string, min: number, max: number): string {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (s.length < min) throw new EducationError(min <= 1 ? `${field} is required.` : `${field} needs at least ${min} characters.`);
+  if (s.length > max) throw new EducationError(`Keep the ${field.toLowerCase()} under ${max} characters.`);
+  return s;
+}
+
+function cleanCover(v: unknown): string | null {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v !== "string" || !v.startsWith("/uploads/") || v.includes("..") || v.length > 500) {
+    throw new EducationError("Upload the cover image first.");
+  }
+  return v;
+}
+
+function cleanMax(v: unknown): number | null {
+  if (v === null || v === undefined || v === "" || v === 0) return null;
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isInteger(n) || n < 1 || n > COURSE_LIMITS.maxStudentsMax) {
+    throw new EducationError(`The class size must be between 1 and ${COURSE_LIMITS.maxStudentsMax}, or empty for no limit.`);
+  }
+  return n;
+}
+
+async function assertAudience(teacherId: string, audience: CourseAudience): Promise<void> {
+  if (!YOUNG.includes(audience)) return;
+  const s = await teacherStatus(teacherId);
+  if (!s.worksWithChildren) {
+    throw new EducationError(
+      "Courses for children and teenagers need a teacher verified to work with children (with a background check). Update your verification under Settings → Verification.",
+      403,
+    );
+  }
+}
+
+async function noBannedWords(...parts: string[]): Promise<void> {
+  if (await containsBannedWord(parts.join("\n"))) {
+    throw new EducationError("Your course contains a word that isn't allowed on World We Care. Please reword it.");
+  }
+}
+
+async function newSlug(title: string): Promise<string> {
+  const base = (slugify(title) || "course").slice(0, 60);
+  return `${base}-${randomBytes(3).toString("hex")}`;
+}
+
+export async function createCourse(teacher: { id: string; displayName: string }, input: CourseInput): Promise<CourseDetail> {
+  await requireTeacher(teacher.id);
+  const title = text(input.title, "Title", COURSE_LIMITS.titleMin, COURSE_LIMITS.titleMax);
+  const summary = text(input.summary, "Summary", COURSE_LIMITS.summaryMin, COURSE_LIMITS.summaryMax);
+  const description = text(input.description, "Description", COURSE_LIMITS.descriptionMin, COURSE_LIMITS.descriptionMax);
+  const language = text(input.language, "Teaching language", 2, COURSE_LIMITS.languageMax);
+  const level = input.level === undefined ? "ALL_LEVELS" : input.level;
+  if (!(COURSE_LEVELS as unknown[]).includes(level)) throw new EducationError("Choose a level.");
+  const audience = input.audience === undefined ? "ADULTS" : input.audience;
+  if (!(COURSE_AUDIENCES as unknown[]).includes(audience)) throw new EducationError("Choose who the course is for.");
+  await assertAudience(teacher.id, audience as CourseAudience);
+  await noBannedWords(title, summary, description);
+  const profile = await prisma.teacherProfile.findUnique({ where: { userId: teacher.id }, select: { timezone: true } });
+  const timezone = cleanTimezone(input.timezone) ?? profile?.timezone ?? "UTC";
+
+  const row = await prisma.course.create({
+    data: {
+      slug: await newSlug(title),
+      teacherId: teacher.id,
+      teacherNameSnapshot: teacher.displayName.slice(0, 120),
+      categoryId: await validCourseCategoryId(input.categoryId).catch((e: Error) => {
+        throw new EducationError(e.message);
+      }),
+      title,
+      summary,
+      description,
+      language,
+      level: level as CourseLevel,
+      audience: audience as CourseAudience,
+      coverUrl: cleanCover(input.coverUrl),
+      maxStudents: cleanMax(input.maxStudents),
+      timezone,
+    },
+    select: { id: true },
+  });
+  return (await getCourse(row.id, teacher.id))!;
+}
+
+async function ownCourse(id: string, teacherId: string) {
+  const c = await prisma.course.findFirst({ where: { OR: [{ id }, { slug: id }] } });
+  if (!c) throw new EducationError("That course isn't there any more.", 404);
+  if (c.teacherId !== teacherId) throw new EducationError("Only the course's teacher can do that.", 403);
+  if (c.status === "REMOVED") throw new EducationError("This course was taken down by the Education team.", 403);
+  return c;
+}
+
+export async function updateCourse(id: string, teacherId: string, input: CourseInput): Promise<CourseDetail> {
+  await requireTeacher(teacherId);
+  const c = await ownCourse(id, teacherId);
+  const data: Prisma.CourseUpdateInput = {};
+  if (input.title !== undefined) data.title = text(input.title, "Title", COURSE_LIMITS.titleMin, COURSE_LIMITS.titleMax);
+  if (input.summary !== undefined) data.summary = text(input.summary, "Summary", COURSE_LIMITS.summaryMin, COURSE_LIMITS.summaryMax);
+  if (input.description !== undefined) {
+    data.description = text(input.description, "Description", COURSE_LIMITS.descriptionMin, COURSE_LIMITS.descriptionMax);
+  }
+  if (input.language !== undefined) data.language = text(input.language, "Teaching language", 2, COURSE_LIMITS.languageMax);
+  if (input.level !== undefined) {
+    if (!(COURSE_LEVELS as unknown[]).includes(input.level)) throw new EducationError("Choose a level.");
+    data.level = input.level as CourseLevel;
+  }
+  if (input.audience !== undefined) {
+    if (!(COURSE_AUDIENCES as unknown[]).includes(input.audience)) throw new EducationError("Choose who the course is for.");
+    await assertAudience(teacherId, input.audience as CourseAudience);
+    data.audience = input.audience as CourseAudience;
+  }
+  if (input.categoryId !== undefined) {
+    const categoryId = await validCourseCategoryId(input.categoryId).catch((e: Error) => {
+      throw new EducationError(e.message);
+    });
+    data.category = categoryId ? { connect: { id: categoryId } } : { disconnect: true };
+  }
+  if (input.coverUrl !== undefined) data.coverUrl = cleanCover(input.coverUrl);
+  if (input.maxStudents !== undefined) {
+    const max = cleanMax(input.maxStudents);
+    if (max !== null && max < c.enrollmentCount) {
+      throw new EducationError(`${c.enrollmentCount} students are already enrolled. The class size can't be smaller than that.`);
+    }
+    data.maxStudents = max;
+  }
+  if (input.timezone !== undefined) {
+    const tz = cleanTimezone(input.timezone);
+    if (!tz) throw new EducationError("Pick a time zone from the list.");
+    data.timezone = tz;
+  }
+  await noBannedWords(
+    (data.title as string | undefined) ?? c.title,
+    (data.summary as string | undefined) ?? c.summary,
+    (data.description as string | undefined) ?? c.description,
+  );
+  await prisma.course.update({ where: { id: c.id }, data });
+  return (await getCourse(c.id, teacherId))!;
+}
+
+/** DRAFT or REJECTED → PENDING; the Education team is told. */
+export async function submitCourse(id: string, teacherId: string): Promise<CourseDetail> {
+  await requireTeacher(teacherId);
+  const c = await ownCourse(id, teacherId);
+  if (c.status !== "DRAFT" && c.status !== "REJECTED") throw new EducationError("This course has already been sent for review.");
+  await assertAudience(teacherId, c.audience);
+  await prisma.course.update({ where: { id: c.id }, data: { status: "PENDING", submittedAt: new Date() } });
+  await createForAdminsAllowed("education.manage", {
+    type: "COURSE_PENDING",
+    title: "A course is waiting for review",
+    message: `"${c.title.slice(0, 80)}" by ${c.teacherNameSnapshot}`,
+    actionUrl: `/admin/education/courses/${c.id}`,
+  });
+  return (await getCourse(c.id, teacherId))!;
+}
+
+/** Take a published course off the catalogue, or put it back. */
+export async function setCourseArchived(id: string, teacherId: string, archived: boolean): Promise<CourseDetail> {
+  const c = await ownCourse(id, teacherId);
+  if (archived) {
+    if (c.status !== "PUBLISHED") throw new EducationError("Only a published course can be archived.");
+    await prisma.course.update({ where: { id: c.id }, data: { status: "ARCHIVED" } });
+  } else {
+    if (c.status !== "ARCHIVED") throw new EducationError("This course isn't archived.");
+    await requireTeacher(teacherId);
+    await prisma.course.update({ where: { id: c.id }, data: { status: "PUBLISHED" } });
+  }
+  return (await getCourse(c.id, teacherId))!;
+}
+
+/** Only a course nobody ever enrolled in, that was never published. */
+export async function deleteCourse(id: string, teacherId: string): Promise<void> {
+  const c = await ownCourse(id, teacherId);
+  if (c.publishedAt || (await prisma.courseEnrollment.count({ where: { courseId: c.id } })) > 0) {
+    throw new EducationError("A course that has been published can't be deleted. Archive it instead.");
+  }
+  await prisma.course.delete({ where: { id: c.id } });
+}
+
+/* ── sessions ─────────────────────────────────────────────────── */
+
+export interface SessionInput {
+  title?: unknown;
+  description?: unknown;
+  startsAt?: unknown;
+  durationMin?: unknown;
+}
+
+function cleanStart(v: unknown): Date {
+  const d = typeof v === "string" || typeof v === "number" ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) throw new EducationError("Pick a date and time for the class.");
+  if (d.getTime() < Date.now() - 60_000) throw new EducationError("The class has to start in the future.");
+  if (d.getTime() > Date.now() + 2 * 365 * 24 * 3600_000) throw new EducationError("Classes can be scheduled up to two years ahead.");
+  return d;
+}
+
+function cleanDuration(v: unknown): number {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isInteger(n) || n < COURSE_LIMITS.sessionMinMinutes || n > COURSE_LIMITS.sessionMaxMinutes) {
+    throw new EducationError(
+      `A class lasts between ${COURSE_LIMITS.sessionMinMinutes} minutes and ${COURSE_LIMITS.sessionMaxMinutes / 60} hours.`,
+    );
+  }
+  return n;
+}
+
+async function recountSessions(courseId: string): Promise<void> {
+  const n = await prisma.courseSession.count({ where: { courseId, status: { not: "CANCELLED" } } });
+  await prisma.course.update({ where: { id: courseId }, data: { sessionCount: n } });
+}
+
+async function studentIds(courseId: string): Promise<string[]> {
+  const rows = await prisma.courseEnrollment.findMany({ where: { courseId, status: "ACTIVE" }, select: { studentId: true } });
+  return rows.map((r) => r.studentId);
+}
+
+export async function addSession(courseId: string, teacherId: string, input: SessionInput): Promise<CourseDetail> {
+  await requireTeacher(teacherId);
+  const c = await ownCourse(courseId, teacherId);
+  if (c.status === "ARCHIVED") throw new EducationError("Put the course back on the catalogue before adding classes.");
+  if ((await prisma.courseSession.count({ where: { courseId: c.id } })) >= COURSE_LIMITS.sessionsMax) {
+    throw new EducationError(`A course can have up to ${COURSE_LIMITS.sessionsMax} classes.`);
+  }
+  const title = text(input.title, "Class title", 2, COURSE_LIMITS.sessionTitleMax);
+  const description =
+    typeof input.description === "string" && input.description.trim()
+      ? text(input.description, "Class description", 1, COURSE_LIMITS.sessionDescriptionMax)
+      : null;
+  await noBannedWords(title, description ?? "");
+  const startsAt = cleanStart(input.startsAt);
+  await prisma.courseSession.create({
+    data: { courseId: c.id, title, description, startsAt, durationMin: cleanDuration(input.durationMin) },
+  });
+  await recountSessions(c.id);
+  if (c.status === "PUBLISHED") {
+    await createManyUserNotifications(await studentIds(c.id), {
+      type: "COURSE_UPDATE",
+      title: `New class in "${c.title.slice(0, 60)}"`,
+      body: title,
+      actionUrl: `/education/courses/${c.slug}`,
+    });
+  }
+  return (await getCourse(c.id, teacherId))!;
+}
+
+async function ownSession(courseId: string, sessionId: string, teacherId: string) {
+  const c = await ownCourse(courseId, teacherId);
+  const s = await prisma.courseSession.findFirst({ where: { id: sessionId, courseId: c.id } });
+  if (!s) throw new EducationError("That class isn't there any more.", 404);
+  return { c, s };
+}
+
+export async function updateSession(courseId: string, sessionId: string, teacherId: string, input: SessionInput): Promise<CourseDetail> {
+  await requireTeacher(teacherId);
+  const { c, s } = await ownSession(courseId, sessionId, teacherId);
+  if (s.status !== "SCHEDULED") throw new EducationError("A cancelled class can't be changed.");
+  if (s.startsAt.getTime() + s.durationMin * 60_000 < Date.now()) throw new EducationError("This class has already happened.");
+  const data: Prisma.CourseSessionUpdateInput = {};
+  if (input.title !== undefined) data.title = text(input.title, "Class title", 2, COURSE_LIMITS.sessionTitleMax);
+  if (input.description !== undefined) {
+    data.description =
+      typeof input.description === "string" && input.description.trim()
+        ? text(input.description, "Class description", 1, COURSE_LIMITS.sessionDescriptionMax)
+        : null;
+  }
+  if (input.startsAt !== undefined) data.startsAt = cleanStart(input.startsAt);
+  if (input.durationMin !== undefined) data.durationMin = cleanDuration(input.durationMin);
+  await noBannedWords((data.title as string | undefined) ?? s.title, (data.description as string | null | undefined) ?? s.description ?? "");
+  await prisma.courseSession.update({ where: { id: s.id }, data });
+  const moved = data.startsAt && (data.startsAt as Date).getTime() !== s.startsAt.getTime();
+  if (moved && c.status === "PUBLISHED") {
+    await createManyUserNotifications(await studentIds(c.id), {
+      type: "COURSE_UPDATE",
+      title: `A class in "${c.title.slice(0, 60)}" moved`,
+      body: (data.title as string | undefined) ?? s.title,
+      actionUrl: `/education/courses/${c.slug}`,
+    });
+  }
+  return (await getCourse(c.id, teacherId))!;
+}
+
+export async function cancelSession(courseId: string, sessionId: string, teacherId: string, reason: unknown): Promise<CourseDetail> {
+  const { c, s } = await ownSession(courseId, sessionId, teacherId);
+  if (s.status === "CANCELLED") return (await getCourse(c.id, teacherId))!;
+  const why = typeof reason === "string" && reason.trim() ? reason.trim().slice(0, 500) : null;
+  await prisma.courseSession.update({ where: { id: s.id }, data: { status: "CANCELLED", cancelledReason: why } });
+  await recountSessions(c.id);
+  await createManyUserNotifications(await studentIds(c.id), {
+    type: "COURSE_UPDATE",
+    title: `A class in "${c.title.slice(0, 60)}" was cancelled`,
+    body: `${s.title}${why ? `: ${why}` : ""}`,
+    actionUrl: `/education/courses/${c.slug}`,
+  });
+  return (await getCourse(c.id, teacherId))!;
+}
+
+/* ── enrolment ────────────────────────────────────────────────── */
+
+async function recountEnrollment(courseId: string): Promise<void> {
+  const n = await prisma.courseEnrollment.count({ where: { courseId, status: "ACTIVE" } });
+  await prisma.course.update({ where: { id: courseId }, data: { enrollmentCount: n } });
+}
+
+export async function enroll(courseId: string, user: { id: string; displayName: string }): Promise<CourseDetail> {
+  const c = await prisma.course.findFirst({ where: { OR: [{ id: courseId }, { slug: courseId }] } });
+  if (!c) throw new EducationError("That course isn't there any more.", 404);
+  const existing = await prisma.courseEnrollment.findUnique({
+    where: { courseId_studentId: { courseId: c.id, studentId: user.id } },
+    select: { status: true },
+  });
+  if (existing?.status === "ACTIVE") return (await getCourse(c.id, user.id))!;
+  if (!(await teacherStatus(c.teacherId)).verified) throw new EducationError("This course isn't taking new students.");
+  const blocked = await enrollBlock(c, user.id, existing);
+  if (blocked) throw new EducationError(blocked, 403);
+  await prisma.courseEnrollment.upsert({
+    where: { courseId_studentId: { courseId: c.id, studentId: user.id } },
+    create: { courseId: c.id, studentId: user.id, studentNameSnapshot: user.displayName.slice(0, 120) },
+    update: { status: "ACTIVE", enrolledAt: new Date(), cancelledAt: null, studentNameSnapshot: user.displayName.slice(0, 120) },
+  });
+  await recountEnrollment(c.id);
+  // A full course can go over by one under a race; the count is recounted, not trusted.
+  await createUserNotification({
+    userId: c.teacherId,
+    type: "COURSE_UPDATE",
+    title: `${user.displayName} enrolled in "${c.title.slice(0, 60)}"`,
+    actionUrl: `/education/teach/${c.id}`,
+  });
+  return (await getCourse(c.id, user.id))!;
+}
+
+export async function leaveCourse(courseId: string, userId: string): Promise<CourseDetail | null> {
+  const c = await prisma.course.findFirst({ where: { OR: [{ id: courseId }, { slug: courseId }] }, select: { id: true } });
+  if (!c) throw new EducationError("That course isn't there any more.", 404);
+  const e = await prisma.courseEnrollment.findUnique({ where: { courseId_studentId: { courseId: c.id, studentId: userId } } });
+  if (e?.status === "ACTIVE") {
+    await prisma.courseEnrollment.update({ where: { id: e.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+    await recountEnrollment(c.id);
+  }
+  return getCourse(c.id, userId);
+}
+
+export async function listRoster(courseId: string, teacherId: string) {
+  const c = await ownCourse(courseId, teacherId);
+  const rows = await prisma.courseEnrollment.findMany({
+    where: { courseId: c.id, status: { in: ["ACTIVE", "REMOVED"] } },
+    orderBy: { enrolledAt: "asc" },
+    take: 2000,
+    select: {
+      id: true,
+      studentId: true,
+      studentNameSnapshot: true,
+      status: true,
+      enrolledAt: true,
+      removedReason: true,
+      student: { select: { displayName: true, avatarUrl: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    studentId: r.studentId,
+    name: r.student?.displayName ?? r.studentNameSnapshot,
+    avatarUrl: r.student?.avatarUrl ?? null,
+    status: r.status,
+    enrolledAt: r.enrolledAt.toISOString(),
+    removedReason: r.removedReason,
+  }));
+}
+
+export async function removeStudent(courseId: string, enrollmentId: string, teacherId: string, reason: unknown) {
+  const c = await ownCourse(courseId, teacherId);
+  const e = await prisma.courseEnrollment.findFirst({ where: { id: enrollmentId, courseId: c.id } });
+  if (!e) throw new EducationError("That student isn't enrolled.", 404);
+  if (e.status === "ACTIVE") {
+    const why = typeof reason === "string" && reason.trim() ? reason.trim().slice(0, 500) : null;
+    await prisma.courseEnrollment.update({ where: { id: e.id }, data: { status: "REMOVED", removedReason: why } });
+    await recountEnrollment(c.id);
+    await createUserNotification({
+      userId: e.studentId,
+      type: "COURSE_UPDATE",
+      title: `You were removed from "${c.title.slice(0, 60)}"`,
+      body: why,
+      actionUrl: "/education",
+    });
+  }
+  return listRoster(c.id, teacherId);
+}
+
+/** The student's side: what they're enrolled in, and their next classes. */
+export async function myLearning(userId: string) {
+  const enrolments = await prisma.courseEnrollment.findMany({
+    where: { studentId: userId, status: "ACTIVE", course: { status: { in: ["PUBLISHED", "ARCHIVED"] } } },
+    orderBy: { enrolledAt: "desc" },
+    take: 200,
+    select: { course: { select: CARD_SELECT } },
+  });
+  const courses = await toCards(enrolments.map((e) => e.course), userId);
+  const upcoming = await prisma.courseSession.findMany({
+    where: {
+      courseId: { in: courses.map((c) => c.id) },
+      status: "SCHEDULED",
+      startsAt: { gt: new Date(Date.now() - 4 * 3600_000) },
+    },
+    orderBy: { startsAt: "asc" },
+    take: 50,
+    select: { id: true, title: true, description: true, startsAt: true, durationMin: true, status: true, cancelledReason: true, courseId: true },
+  });
+  const byId = new Map(courses.map((c) => [c.id, c]));
+  return {
+    courses,
+    upcoming: upcoming
+      .map((s) => ({ ...sessionDto(s), course: { id: s.courseId, slug: byId.get(s.courseId)?.slug ?? "", title: byId.get(s.courseId)?.title ?? "" } }))
+      .filter((s) => s.status === "SCHEDULED"),
+  };
+}
+
+/* ── account deletion and export ─────────────────────────────── */
+
+/** Before a student's account goes: recount the courses they were in. Their own courses go by cascade. */
+export async function educationBeforeAccountDelete(userId: string): Promise<void> {
+  const active = await prisma.courseEnrollment.findMany({ where: { studentId: userId, status: "ACTIVE" }, select: { courseId: true } });
+  await prisma.courseEnrollment.deleteMany({ where: { studentId: userId } });
+  for (const a of active) await recountEnrollment(a.courseId).catch(() => undefined);
+  const taught = await prisma.course.findMany({ where: { teacherId: userId }, select: { id: true, title: true } });
+  for (const t of taught) {
+    await createManyUserNotifications(await studentIds(t.id), {
+      type: "COURSE_UPDATE",
+      title: `"${t.title.slice(0, 60)}" has ended`,
+      body: "The teacher has left World We Care.",
+      actionUrl: "/education",
+    }).catch(() => undefined);
+  }
+}
+
+export async function educationForExport(userId: string) {
+  const [teacherProfile, coursesTaught, enrollments] = await Promise.all([
+    prisma.teacherProfile.findUnique({ where: { userId } }),
+    prisma.course.findMany({
+      where: { teacherId: userId },
+      select: {
+        id: true, title: true, summary: true, description: true, language: true, level: true, audience: true,
+        status: true, createdAt: true, publishedAt: true,
+        sessions: { select: { title: true, startsAt: true, durationMin: true, status: true } },
+      },
+    }),
+    prisma.courseEnrollment.findMany({
+      where: { studentId: userId },
+      select: { courseId: true, status: true, enrolledAt: true, cancelledAt: true, course: { select: { title: true } } },
+    }),
+  ]);
+  return { teacherProfile, coursesTaught, enrollments };
+}

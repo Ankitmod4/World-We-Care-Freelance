@@ -21,6 +21,7 @@ const LAYOUTS: Readonly<Record<string, PageLayout>> = {
   "chatrooms/[slug]/index": "chat",
   "chatrooms/[slug]/members": "rows",
   donate: "form",
+  "education/teach/profile": "form",
   "journal/entry": "form",
   members: "rows",
   menu: "menu",

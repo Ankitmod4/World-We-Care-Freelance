@@ -4465,6 +4465,531 @@
     "context": "mobile:src/app/admin/donations.tsx"
   },
   {
+    "key": "mobile.admin.edu.audienceAdults",
+    "english": "Adults",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.audienceAllAges",
+    "english": "All ages",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.audienceChildren",
+    "english": "Children (under 13)",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.audienceTeens",
+    "english": "Teens (13–17)",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.cancelledReason",
+    "english": "Cancelled: “{reason}”",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.categories",
+    "english": "Subjects",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.categoriesCount",
+    "english": "{count} courses",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.categoriesEmpty",
+    "english": "Create one so teachers can file their courses.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.categoriesInUseBlocked",
+    "english": "{count} courses use it, so it can’t be deleted. Hide it instead.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.categoriesPublishedCount",
+    "english": "{count} published",
+    "context": "mobile:src/features/admin/api/admin-api.ts"
+  },
+  {
+    "key": "mobile.admin.edu.categoriesTile",
+    "english": "Course subjects",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.categoriesTileHint",
+    "english": "Education categories",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.categoriesTitle",
+    "english": "Course subjects",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.changedAgo",
+    "english": "changed {when}",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.childrenWarning",
+    "english": "This course is for {audience}, but the teacher isn't verified to work with children. Check their verification before publishing.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.classCount.one",
+    "english": "{count} class",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.classCount.other",
+    "english": "{count} classes",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.classesTitle",
+    "english": "Classes ({count})",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.coverA11y",
+    "english": "Course cover",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.createdOn",
+    "english": "Created {date}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.decided",
+    "english": "Saved. It's now: {status}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.decisionApprove",
+    "english": "Publish",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.decisionReject",
+    "english": "Send back",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.decisionRemove",
+    "english": "Take down",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.decisionRestore",
+    "english": "Restore",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.detailTitle",
+    "english": "Course",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.emptyMessage",
+    "english": "New courses wait here until someone on the Education team publishes them or sends them back.",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.emptyPending",
+    "english": "No courses waiting for review",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.emptyTitle",
+    "english": "No courses here",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.enrolActive",
+    "english": "{count} enrolled",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.enrolCancelled",
+    "english": "{count} left",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.enrolRemoved",
+    "english": "{count} removed by the teacher",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.filterAll",
+    "english": "All",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.filterArchived",
+    "english": "Archived",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.filterDraft",
+    "english": "Drafts",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.filterPending",
+    "english": "Waiting",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.filterPublished",
+    "english": "Published",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.filterRejected",
+    "english": "Sent back",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.filterRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.historyApproved",
+    "english": "Published",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.historyRejected",
+    "english": "Sent back",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.historyRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.historyRestored",
+    "english": "Restored",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.historyTitle",
+    "english": "History",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.language",
+    "english": "Taught in {language}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.levelAdvanced",
+    "english": "Advanced",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.levelAll",
+    "english": "All levels",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.levelBeginner",
+    "english": "Beginner",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.levelIntermediate",
+    "english": "Intermediate",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.maxStudents",
+    "english": "up to {count} students",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.minutes.one",
+    "english": "{count} minute",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.minutes.other",
+    "english": "{count} minutes",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.noClasses",
+    "english": "No classes scheduled yet.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.noHistory",
+    "english": "No reviewer has acted on it yet.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.noLimit",
+    "english": "no student limit",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.noMatch",
+    "english": "Nothing for “{query}”",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.noStudents",
+    "english": "Nobody has enrolled yet.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.notWithChildren",
+    "english": "Not verified for children",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.openMember",
+    "english": "Member page",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.openVerification",
+    "english": "Open verification",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.publishedAgo",
+    "english": "published {when}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.queuePending",
+    "english": "Courses",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.reasonTooShort",
+    "english": "Write at least {min} characters. The teacher reads this.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.rejectMessage",
+    "english": "The teacher is told what to change, with this note, and can send it again.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.rejectPlaceholder",
+    "english": "What needs to change",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.rejectTitle",
+    "english": "Send this course back?",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.removeMessage",
+    "english": "It disappears for members. The teacher is told, with this reason, and enrolled students are told it's no longer available.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.removeTitle",
+    "english": "Take this course down?",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.removedNoteLabel",
+    "english": "Reason the teacher was given",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.restoreMessagePending",
+    "english": "It goes back to the review queue and the teacher is told. A note for the history (optional).",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.restoreMessagePublished",
+    "english": "It's published again and the teacher is told. A note for the history (optional).",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.restoreTitle",
+    "english": "Put it back up?",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.reviewNoteLabel",
+    "english": "Note the teacher was given",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.reviewedAgo",
+    "english": "reviewed {when}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.searchLabel",
+    "english": "Search courses",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.searchPlaceholder",
+    "english": "Search the title, summary or teacher",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.sessionCancelled",
+    "english": "Cancelled",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.sessionCompleted",
+    "english": "Done",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.sessionScheduled",
+    "english": "Scheduled",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.statusArchived",
+    "english": "Archived",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.statusDraft",
+    "english": "Draft",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.statusPending",
+    "english": "Waiting for review",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.statusPublished",
+    "english": "Published",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.statusRejected",
+    "english": "Sent back",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.statusRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.studentCount.one",
+    "english": "{count} student",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.studentCount.other",
+    "english": "{count} students",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.studentsTitle",
+    "english": "Students",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.submittedAgo",
+    "english": "sent {when}",
+    "context": "mobile:src/app/admin/education/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.edu.subtitle",
+    "english": "Education course review",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.subtitleCounts",
+    "english": "{waiting} waiting · {published} published",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.tile",
+    "english": "Education",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.tileHint",
+    "english": "Course review & classes",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.timezone",
+    "english": "times in {zone}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.title",
+    "english": "Courses",
+    "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.verifApproved",
+    "english": "Verified teacher",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.verifDecided",
+    "english": "Decided {when}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.verifDraft",
+    "english": "Teacher verification: not sent",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.verifNeedsInfo",
+    "english": "Teacher verification: needs info",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.verifNone",
+    "english": "No teacher verification",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.verifRejected",
+    "english": "Teacher verification: rejected",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.verifSubjects",
+    "english": "Subjects: {subjects}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.verifSubmitted",
+    "english": "Teacher verification: waiting",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.verifSuspended",
+    "english": "Teacher verification: suspended",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
+    "key": "mobile.admin.edu.worksWithChildren",
+    "english": "Works with children",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
     "key": "mobile.admin.emailLogs.allTemplates",
     "english": "All templates",
     "context": "mobile:src/app/admin/email-logs.tsx"
@@ -18578,6 +19103,1456 @@
     "key": "mobile.discover.watching.other",
     "english": "{count} watching",
     "context": "mobile:src/app/(app)/(tabs)/discover.tsx"
+  },
+  {
+    "key": "mobile.edu.about",
+    "english": "About this course",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.aboutTeacher",
+    "english": "About",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.addClass",
+    "english": "Add a class",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.addClassButton",
+    "english": "Add class",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.adultsOnly",
+    "english": "Courses for teenagers, children or all ages need you to be verified to work with children. You can add that to your teacher verification under Settings → Verification.",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.adultsOnlyTitle",
+    "english": "Courses for adults",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.allCourses",
+    "english": "All courses",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.anyAudience",
+    "english": "Anyone",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.anyLevel",
+    "english": "Any level",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.archive",
+    "english": "Archive",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.archiveMessage",
+    "english": "It comes off the catalogue and stops taking new students. Enrolled students can still see it. You can put it back later.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.archiveTitle",
+    "english": "Archive this course?",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.archived",
+    "english": "Course archived.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.archivedNote",
+    "english": "It's off the catalogue. Enrolled students can still see it.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.audienceA11y",
+    "english": "Who it's for",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.audienceAdults",
+    "english": "Adults",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.audienceAdultsHint",
+    "english": "18 and over.",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.audienceAllAges",
+    "english": "All ages",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.audienceAllAgesHint",
+    "english": "Anyone, including children.",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.audienceChildren",
+    "english": "Children",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.audienceChildrenHint",
+    "english": "Under 13.",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.audienceLabel",
+    "english": "Who it's for",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.audienceTeens",
+    "english": "Teenagers",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.audienceTeensHint",
+    "english": "13 to 17.",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.back",
+    "english": "Go back",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+3)"
+  },
+  {
+    "key": "mobile.edu.becomeTeacherBody",
+    "english": "Get verified as a teacher to run free courses for the community.",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.becomeTeacherTitle",
+    "english": "Want to teach?",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.bio",
+    "english": "About you (optional)",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.browse",
+    "english": "Browse courses",
+    "context": "mobile:src/app/(app)/education/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.byTeacher",
+    "english": "By {name}",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.cancel",
+    "english": "Cancel",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.cancelClass",
+    "english": "Cancel class",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.cancelClassA11y",
+    "english": "Cancel {title}",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.cancelClassMessage",
+    "english": "Add a reason if you like. It shows on the course page.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.cancelClassStudents",
+    "english": "Your students will be told. Add a reason if you like.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.cancelClassTitle",
+    "english": "Cancel “{title}”?",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.cancelReasonPlaceholder",
+    "english": "Optional reason",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.cantEditMessage",
+    "english": "Only its teacher can edit it, and not after the Education team has taken it down.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.cantEditTitle",
+    "english": "This course can't be changed",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.cantEnrol",
+    "english": "Enrolment",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.cardA11y",
+    "english": "{title}, by {teacher}. {meta}. Open",
+    "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.categories",
+    "english": "Categories",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.categoriesA11y",
+    "english": "Course categories",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.categoryA11y.one",
+    "english": "{name}, {count} course",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.categoryA11y.other",
+    "english": "{name}, {count} courses",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.categoryLabel",
+    "english": "Category (optional)",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.childrenNotYet",
+    "english": "Children's courses can't take enrolments yet, but they are listed so families can find them.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.childrenNote",
+    "english": "Courses for teenagers, children or all ages need you to be verified to work with children.",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.classA11y",
+    "english": "{title}, {course}. Open the course",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.classAdded",
+    "english": "Class added.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classCancelled",
+    "english": "Class cancelled.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.classCount.one",
+    "english": "{count} class",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.classCount.other",
+    "english": "{count} classes",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.classDescription",
+    "english": "What you'll cover (optional)",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classFuture",
+    "english": "The class has to start in the future.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classLength",
+    "english": "How long",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classLocalHint",
+    "english": "That's {when} on your device.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classMoved",
+    "english": "Class saved. Your students have been told about the new time.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classNeedTime",
+    "english": "Pick a date and time.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classNeedTitle",
+    "english": "Give the class a title.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classSaved",
+    "english": "Class saved.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classStarts",
+    "english": "Starts ({city} time)",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classTitle",
+    "english": "Class title",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classTitlePlaceholder",
+    "english": "e.g. Week 1: Getting started",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.classes",
+    "english": "Classes",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.clear",
+    "english": "Clear",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.clearFilters",
+    "english": "Clear filters",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.clearSearch",
+    "english": "Clear search",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.closeSearch",
+    "english": "Close search",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.courseCount.one",
+    "english": "{count} course",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.courseCount.other",
+    "english": "{count} courses",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.courseTimezone",
+    "english": "Course time zone",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.courseTimezoneHint",
+    "english": "You'll pick class times on this clock. Students see them in their own time.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.courseTimezoneProfile",
+    "english": "Not set: uses your teacher profile's ({tz}).",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.courseTimezoneUtc",
+    "english": "Not set: uses UTC. Set one in your teacher profile, or pick one here.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.courseTitle",
+    "english": "Course",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.coursesTitle",
+    "english": "Courses",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.cover",
+    "english": "Cover photo",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.coverHint",
+    "english": "JPEG, PNG, WebP or GIF up to 8 MB. Wide pictures work best.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.coverOptional",
+    "english": "Cover photo · optional",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.createDraft",
+    "english": "Save draft",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.createHint",
+    "english": "It stays a private draft until you send it for review.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.delete",
+    "english": "Delete",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.deleteMessage",
+    "english": "The course and its classes are deleted for good.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.deleteTitle",
+    "english": "Delete this course?",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.deleted",
+    "english": "Course deleted.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.descriptionLabel",
+    "english": "Description",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.descriptionPlaceholder",
+    "english": "What students will learn, who it's for, what they need, and how the classes work.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.discard",
+    "english": "Discard",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.discardEditTitle",
+    "english": "Discard your changes?",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.discardMessage",
+    "english": "What you've written will be lost.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.discardTitle",
+    "english": "Discard this course?",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.draftNote",
+    "english": "Only you can see it. Send it for review from Manage course when it's ready.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.durationHours",
+    "english": "{h} h",
+    "context": "mobile:src/features/education/format.ts"
+  },
+  {
+    "key": "mobile.edu.durationHoursMin",
+    "english": "{h} h {m} min",
+    "context": "mobile:src/features/education/format.ts"
+  },
+  {
+    "key": "mobile.edu.durationMin",
+    "english": "{m} min",
+    "context": "mobile:src/features/education/format.ts"
+  },
+  {
+    "key": "mobile.edu.earlierClasses",
+    "english": "Earlier and cancelled",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.edit",
+    "english": "Edit details",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.editClass",
+    "english": "Change class",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.editClassA11y",
+    "english": "Change {title}",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.editCourse",
+    "english": "Edit course",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.editHint",
+    "english": "Only what you change is saved.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.editLive",
+    "english": "Changes show straight away to students and on the catalogue.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.editLiveTitle",
+    "english": "This course is live",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.emptyMessage",
+    "english": "Verified teachers are getting their first courses ready. Check back soon.",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.emptyTitle",
+    "english": "No courses yet",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.enrol",
+    "english": "Enrol for free",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.enrolled",
+    "english": "You're in. We'll remind you about the classes.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.enrolledAgo",
+    "english": "Enrolled {ago}",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.enrolledCount.one",
+    "english": "You're enrolled in {count} course",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.enrolledCount.other",
+    "english": "You're enrolled in {count} courses",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.enrolledHint",
+    "english": "We'll tell you when a class is added, moved or cancelled.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.enrolledPill",
+    "english": "Enrolled",
+    "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.fullPill",
+    "english": "Full",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.getVerified",
+    "english": "Get verified",
+    "context": "mobile:src/app/(app)/education/index.tsx (+4)"
+  },
+  {
+    "key": "mobile.edu.headline",
+    "english": "Headline",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.headlinePlaceholder",
+    "english": "e.g. Maths teacher with 10 years in secondary schools",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.languageFilter",
+    "english": "Teaching language",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.languageFilterPlaceholder",
+    "english": "e.g. English",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.languageLabel",
+    "english": "Teaching language",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.languagePlaceholder",
+    "english": "e.g. English",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.languages",
+    "english": "Languages you teach in (optional)",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.languagesPlaceholder",
+    "english": "e.g. English, Portuguese",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.learningEmptyMessage",
+    "english": "Courses are free and taught by verified teachers.",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.learningEmptyTitle",
+    "english": "You haven't enrolled in a course yet",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.learningSubtitle",
+    "english": "Your courses and next classes",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.leave",
+    "english": "Leave course",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.leaveMessage",
+    "english": "You'll stop hearing about its classes. You can enrol again later if there's room.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.leaveTitle",
+    "english": "Leave this course?",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.left",
+    "english": "You've left the course.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.levelAdvanced",
+    "english": "Advanced",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.levelAll",
+    "english": "All levels",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.levelBeginner",
+    "english": "Beginner",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.levelIntermediate",
+    "english": "Intermediate",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.levelLabel",
+    "english": "Level",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.loadMoreRetry",
+    "english": "Couldn't load more · Try again",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.longer",
+    "english": "15 minutes longer",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.manage",
+    "english": "Manage course",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.maxHint",
+    "english": "The most students who can enrol. Leave it empty for no limit.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.maxLabel",
+    "english": "Class size (optional)",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.maxPlaceholder",
+    "english": "No limit",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.menuHint",
+    "english": "Free courses",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.edu.menuTitle",
+    "english": "Education",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.edu.missingManage",
+    "english": "It may have been deleted.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.missingMessage",
+    "english": "It may have been archived or taken down.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.missingTitle",
+    "english": "This course isn't here",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.myCourses",
+    "english": "My courses",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.myLearning",
+    "english": "My learning",
+    "context": "mobile:src/app/(app)/education/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.myLearningEmpty",
+    "english": "Courses you enrol in and your next classes",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.needDescription",
+    "english": "Describe the course in at least {min} characters.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.needLanguage",
+    "english": "Say which language you teach it in.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.needMax",
+    "english": "The class size must be a whole number up to {max}, or empty for no limit.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.needSummary",
+    "english": "Write a short summary (at least {min} characters).",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.needTitle",
+    "english": "Give it a title (at least {min} characters).",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.newCourse",
+    "english": "New course",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.newCourses",
+    "english": "New courses",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.newCoursesEmpty",
+    "english": "No courses yet. Check back soon.",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.nextArchived",
+    "english": "It's off the catalogue and isn't taking new students. Enrolled students can still see it.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.nextClass",
+    "english": "Next: {when}",
+    "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.nextClasses",
+    "english": "Next classes",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.nextDraft",
+    "english": "Only you can see it. Add your classes, then send it for review.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.nextPending",
+    "english": "The Education team is reviewing it. We'll tell you when it's published or needs changes.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.nextPublished",
+    "english": "It's on the catalogue. Enrolled students are told when you add, move or cancel a class.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.nextRejected",
+    "english": "Make the changes the team asked for, then send it for review again.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.nextRemoved",
+    "english": "The Education team took it down. It can't be changed.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.noCategories",
+    "english": "No categories yet.",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noCategory",
+    "english": "No category",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.noChanges",
+    "english": "Nothing has changed yet.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.noClasses",
+    "english": "The teacher hasn't scheduled any classes yet.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.noClassesTeacher",
+    "english": "No classes coming up. Add one so students know when to show up.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.noCoursesYet",
+    "english": "You haven't made a course yet",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noCoursesYetMessage",
+    "english": "Start with a draft. Add classes, then send it to the Education team for review.",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noNextClasses",
+    "english": "None of your courses has a class coming up.",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.noResults",
+    "english": "No courses match",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noResultsFor",
+    "english": "Nothing for “{q}”",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noResultsHint",
+    "english": "Try another category, level or search.",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noStudentsUnpublished",
+    "english": "Students can enrol once the course is published.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.noStudentsYet",
+    "english": "Nobody has enrolled yet.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.noTeachersFor",
+    "english": "No teachers for “{q}”",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noTeachersHint",
+    "english": "Try a different name or subject.",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noTeachersMessage",
+    "english": "Are you a teacher? Get verified to run courses here.",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noTeachersTitle",
+    "english": "No teachers yet",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.noUpcoming",
+    "english": "No classes coming up right now.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.notTeacherMessage",
+    "english": "Apply as a teacher under Settings → Verification. Once the team approves you, you can create courses here.",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.notTeacherTitle",
+    "english": "Only verified teachers can run courses",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.notYourCourse",
+    "english": "This isn't your course",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.notYourCourseMessage",
+    "english": "Only its teacher can manage it.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.oneTeacher",
+    "english": "One teacher",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.openCourse",
+    "english": "Open the course",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.openStudent",
+    "english": "Open {name}'s profile",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.openTeacher",
+    "english": "Taught by {name}. Open their teacher page",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.openTeaching",
+    "english": "Open",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.pendingNote",
+    "english": "The Education team is looking at it. Only you can see it until it's published.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.placesLeft.one",
+    "english": "{count} place left",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.placesLeft.other",
+    "english": "{count} places left",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.profileIntro",
+    "english": "Shown on your teacher page and next to your courses.",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.profileSaved",
+    "english": "Teacher profile saved.",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.rejectedHint",
+    "english": "Courses marked “{status}” have a note from the team. Open one to read it.",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.removeReasonPlaceholder",
+    "english": "Optional reason",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.removeStudent",
+    "english": "Remove",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.removeStudentA11y",
+    "english": "Remove {name} from the course",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.removeStudentMessage",
+    "english": "They'll be told they're no longer on the course. Add a reason if you like.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.removeStudentTitle",
+    "english": "Remove {name}?",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.results",
+    "english": "Results",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.resultsFor",
+    "english": "Results for “{q}”",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.reviewNoteTitle",
+    "english": "Note from the Education team",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.save",
+    "english": "Save changes",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.saveClass",
+    "english": "Save class",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.saveProfile",
+    "english": "Save profile",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.saving",
+    "english": "Saving…",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.searchLabel",
+    "english": "Search courses",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.searchPlaceholder",
+    "english": "Search titles, summaries and teachers",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.searchTeachers",
+    "english": "Search teachers",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.searchTeachersPlaceholder",
+    "english": "Names, subjects and languages",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.sessionCancelled",
+    "english": "Cancelled",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.sessionCompleted",
+    "english": "Done",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.sessionScheduled",
+    "english": "Scheduled",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.shorter",
+    "english": "15 minutes shorter",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.sortA11y",
+    "english": "Sort courses",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.sortNew",
+    "english": "Newest",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.sortPopular",
+    "english": "Most popular",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.sortSoon",
+    "english": "Starting soon",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.startingSoon",
+    "english": "Starting soon",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.startingSoonEmpty",
+    "english": "No classes coming up yet.",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.statusArchived",
+    "english": "Archived",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.statusDraft",
+    "english": "Draft",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.statusPending",
+    "english": "Sent for review",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.statusPublished",
+    "english": "Published",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.statusRejected",
+    "english": "Needs changes",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.statusRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.studentCount.one",
+    "english": "{count} student",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+4)"
+  },
+  {
+    "key": "mobile.edu.studentCount.other",
+    "english": "{count} students",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+4)"
+  },
+  {
+    "key": "mobile.edu.studentRemoved",
+    "english": "{name} was removed from the course.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.studentRemovedLabel",
+    "english": "Removed",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.students",
+    "english": "Students",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.studentsOf",
+    "english": "{count}/{max} students",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.subjects",
+    "english": "Subjects (optional)",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.subjectsPlaceholder",
+    "english": "e.g. Maths, physics, exam prep",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.submit",
+    "english": "Send for review",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.submitMessage",
+    "english": "The Education team will check it before it goes on the catalogue. You can keep adding classes meanwhile.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.submitNoClasses",
+    "english": "It has no classes yet. You can still send it, but students like to see when the classes are.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.submitTitle",
+    "english": "Send for review?",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.submitted",
+    "english": "Sent. We'll tell you when the team has looked at it.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.subtitle",
+    "english": "Free courses from verified teachers",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.summaryLabel",
+    "english": "Summary",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.summaryPlaceholder",
+    "english": "One or two lines shown on the course card",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.taughtIn",
+    "english": "Taught in {language}",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.teachBody",
+    "english": "Create courses, schedule classes and see who's enrolled.",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.teachSubtitle",
+    "english": "Courses you run",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.teachTitle",
+    "english": "Your teaching",
+    "context": "mobile:src/app/(app)/education/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.teacherA11y",
+    "english": "{name}, {headline}. Open",
+    "context": "mobile:src/features/education/components/TeacherCard.tsx"
+  },
+  {
+    "key": "mobile.edu.teacherClock",
+    "english": "{time} in {city}",
+    "context": "mobile:src/features/education/components/SessionRow.tsx"
+  },
+  {
+    "key": "mobile.edu.teacherCount.one",
+    "english": "{count} verified teacher",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.teacherCount.other",
+    "english": "{count} verified teachers",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.teacherCourses",
+    "english": "Courses",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.teacherHint",
+    "english": "This is your course. Add classes, send it for review and see your students from Manage course.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.teacherMissingMessage",
+    "english": "They may no longer be teaching on World We Care.",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.teacherMissingTitle",
+    "english": "This teacher isn't here",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.teacherNoCourses",
+    "english": "No published courses right now.",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.teacherProfile",
+    "english": "Teacher profile",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.teacherProfileHint",
+    "english": "Headline, subjects, languages and time zone",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.teacherTitle",
+    "english": "Teacher",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.teachers",
+    "english": "Teachers",
+    "context": "mobile:src/app/(app)/education/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.teachersIntro",
+    "english": "Every teacher here has been verified by the World We Care team.",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.timezone",
+    "english": "Time zone",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.timezoneHint",
+    "english": "New courses use this time zone. Students see class times in their own.",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.timezoneUnset",
+    "english": "Not set: new courses use UTC. Your device is on {tz}.",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.title",
+    "english": "Education",
+    "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.titleLabel",
+    "english": "Course title",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.titlePlaceholder",
+    "english": "e.g. Conversational Spanish for beginners",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.tzDevice",
+    "english": "Your device's time zone",
+    "context": "mobile:src/features/education/components/TimeZoneField.tsx"
+  },
+  {
+    "key": "mobile.edu.tzNotSet",
+    "english": "Not set",
+    "context": "mobile:src/features/education/components/TimeZoneField.tsx"
+  },
+  {
+    "key": "mobile.edu.tzPlaceholder",
+    "english": "Choose a time zone",
+    "context": "mobile:src/features/education/components/TimeZoneField.tsx"
+  },
+  {
+    "key": "mobile.edu.unarchive",
+    "english": "Put back on the catalogue",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.unarchived",
+    "english": "Course is back on the catalogue.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.unknownCategory",
+    "english": "That category isn't there any more, so here are all courses.",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.verifiedTeacher",
+    "english": "Verified teacher",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.viewAsStudent",
+    "english": "See the course page",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.viewProfile",
+    "english": "Profile",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.website",
+    "english": "Website",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.websiteLabel",
+    "english": "Website (optional)",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.worksWithChildren",
+    "english": "Verified to teach children",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.you",
+    "english": "you",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.youngNeedsCheck",
+    "english": "Courses for teenagers, children or all ages need you to be verified to work with children. Update your teacher verification under Settings → Verification.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.youngNeedsCheckTitle",
+    "english": "Needs a children's check",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.yourCourseStatus",
+    "english": "Your course: {status}",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.yourCourses",
+    "english": "Your courses",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.youreEnrolled",
+    "english": "You're enrolled",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.zoneNoteOther",
+    "english": "Times are shown in your time zone ({mine}). The teacher's time zone is {theirs}.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.zoneNoteSame",
+    "english": "Times are shown in your time zone ({mine}), the same as the teacher's.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
   },
   {
     "key": "mobile.events.about",

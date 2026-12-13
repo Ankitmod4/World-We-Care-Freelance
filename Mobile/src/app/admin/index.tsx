@@ -69,6 +69,7 @@ label: msg("mobile.admin.home.group.content", "Content"),
       { title: msg("mobile.admin.home.tile.campaigns", "Campaigns"), hint: msg("mobile.admin.home.tile.campaignsHint", "Causes & attachments"), emoji: "📣", area: "campaigns", href: "/admin/campaigns", needs: "campaigns" },
       { title: msg("mobile.admin.home.tile.events", "Events"), hint: msg("mobile.admin.home.tile.eventsHint", "Calendar & RSVPs"), emoji: "📅", area: "events", href: "/admin/events", needs: "events" },
       { title: msg("mobile.admin.home.tile.petitions", "Petitions"), hint: msg("mobile.admin.home.tile.petitionsHint", "Review & close"), emoji: "📜", area: "petitions", href: "/admin/petitions", needs: "petitions" },
+      { title: msg("mobile.admin.edu.tile", "Education"), hint: msg("mobile.admin.edu.tileHint", "Course review & classes"), emoji: "🎓", area: "library", href: "/admin/education", needs: "education" },
       { title: msg("mobile.admin.home.tile.library", "Library"), hint: msg("mobile.admin.home.tile.libraryHint", "Themes, clips, comments"), emoji: "🎬", area: "saved", href: "/admin/library", needs: "library" },
       { title: msg("mobile.admin.home.tile.dailyReflections", "Daily reflections"), hint: msg("mobile.admin.home.tile.dailyReflectionsHint", "Quote & question calendar"), emoji: "🌤️", area: "journal", href: "/admin/reflections", needs: "reflections" },
     ],
@@ -94,6 +95,7 @@ label: msg("mobile.admin.home.group.taxonomies", "Taxonomies"),
       { title: msg("mobile.admin.home.tile.liveCategories", "Live categories"), hint: msg("mobile.admin.home.tile.liveCategoriesHint", "Stream topics"), emoji: "🎥", area: "live", href: "/admin/categories/live", needs: "live" },
       { title: msg("mobile.admin.home.tile.campaignCategories", "Campaign categories"), hint: msg("mobile.admin.home.tile.campaignCategoriesHint", "Kinds of causes"), emoji: "📣", area: "campaigns", href: "/admin/categories/campaign", needs: "campaigns" },
       { title: msg("mobile.admin.home.tile.petitionCategories", "Petition categories"), hint: msg("mobile.admin.home.tile.petitionCategoriesHint", "Petition topics"), emoji: "📜", area: "petitions", href: "/admin/categories/petition", needs: "petitions" },
+      { title: msg("mobile.admin.edu.categoriesTile", "Course subjects"), hint: msg("mobile.admin.edu.categoriesTileHint", "Education categories"), emoji: "📚", area: "library", href: "/admin/categories/course", needs: "education" },
       { title: msg("mobile.admin.home.tile.geography", "Geography"), hint: msg("mobile.admin.home.tile.geographyHint", "Regions → states"), emoji: "🌍", area: "search", href: "/admin/geography", needs: "geography" },
     ],
   },
@@ -222,7 +224,7 @@ export default function AdminHome() {
     >
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
-      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions", "cavalry"] as const).some(can) ? (
+      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions", "cavalry", "education"] as const).some(can) ? (
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -240,6 +242,8 @@ export default function AdminHome() {
           {/* Older servers leave the Cavalry counts out: no cards then. */}
           {can("cavalry") && (!qs || qs.cavalryPending !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queuePending", "Cavalry requests")} emoji="🛟" count={qs?.cavalryPending} href="/admin/cavalry" color={areas.live.strong} /> : null}
           {can("cavalry") && (!qs || qs.cavalryReported !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queueReported", "Reported Cavalry requests")} emoji="🚩" count={qs?.cavalryReported} href="/admin/cavalry/reports" color={statusColors.danger} /> : null}
+          {/* Older servers leave the course count out: no card then. */}
+          {can("education") && (!qs || qs.coursesPending !== undefined) ? <QueueCard label={t("mobile.admin.edu.queuePending", "Courses")} emoji="🎓" count={qs?.coursesPending} href="/admin/education" color={areas.library.strong} /> : null}
           {can("heroes") ? <QueueCard label={t("mobile.admin.home.queueTownHeroes", "Town heroes")} emoji="⭐" count={qs?.heroes} href="/admin/heroes" color={areas.social.strong} /> : null}
           {can("campaigns") ? <QueueCard label={t("mobile.admin.home.queueCampaigns", "Campaigns")} emoji="📣" count={qs?.campaigns} href="/admin/campaigns" color={areas.campaigns.strong} /> : null}
           {can("petitions") ? <QueueCard label={t("mobile.admin.home.queuePetitions", "Petitions")} emoji="📜" count={qs?.petitions} href="/admin/petitions" color={areas.petitions.strong} /> : null}

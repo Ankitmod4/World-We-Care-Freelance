@@ -119,7 +119,7 @@ export const PERMISSION_GROUPS = [
       {
         key: "education.manage",
         label: "Manage education",
-        description: "Review teachers' verification applications and their documents. Courses, categories and students come with the Education module.",
+        description: "Review teachers' verification applications and their documents, review and publish courses, take courses down, and manage the Education subject categories.",
       },
     ],
   },
@@ -294,6 +294,9 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
   // Cavalry requests: each section is checked again in src/lib/aid-admin.ts.
   { prefix: "/api/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
+  // Education: course review and subject categories.
+  { prefix: "/api/admin/education", rule: "education.manage" },
+  { prefix: "/api/admin/course-categories", rule: "education.manage" },
 
   // Live
   { prefix: "/api/admin/live", rule: "live.moderate" },
@@ -346,6 +349,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/live", rule: "live.moderate" },
   { prefix: "/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
   { prefix: "/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
+  { prefix: "/admin/education", rule: "education.manage" },
   { prefix: "/admin/donations", rule: "finance.donations" },
   { prefix: "/admin/payouts", rule: "finance.payouts" },
   { prefix: "/admin/geography", rule: "system.geography" },

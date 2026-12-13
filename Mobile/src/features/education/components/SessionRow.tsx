@@ -1,0 +1,83 @@
+/**
+ * One class: a date tile, the title, when (device time, plus the teacher's
+ * clock when their zone differs), how long, its status when it isn't
+ * scheduled, why it was cancelled, and the description. Teachers get
+ * actions on the right (`trailing`).
+ */
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import { useT } from "@/lib/i18n";
+import { useTheme } from "@/theme";
+import { AppText, DateTile, StatusPill } from "@/ui";
+import type { Education as Ed } from "@/types/api-types";
+import { classWhen, clock, differentZone, durationLabel, zoneCity } from "../format";
+import { SESSION_STATUS } from "../labels";
+
+export interface SessionRowProps {
+  session: Pick<Ed.Session, "title" | "description" | "startsAt" | "endsAt" | "durationMin" | "status" | "cancelledReason">;
+  /** The teacher's IANA zone: adds "19:00 in Lisbon" when it differs from the device. */
+  timezone?: string | null;
+  /** Course title above the class (My learning). */
+  courseTitle?: string;
+  divider?: boolean;
+  trailing?: ReactNode;
+  /** Hide the description (compact lists). */
+  compact?: boolean;
+}
+
+export function SessionRow({ session: s, timezone, courseTitle, divider, trailing, compact }: SessionRowProps) {
+  const { colors, spacing, scheme, gold } = useTheme();
+  const t = useT();
+  const d = new Date(s.startsAt);
+  const cancelled = s.status === "CANCELLED";
+  const done = s.status === "COMPLETED";
+  const status = SESSION_STATUS[s.status];
+  const teacherClock = differentZone(timezone) ? t("mobile.edu.teacherClock", "{time} in {city}", { time: clock(t, s.startsAt, timezone), city: zoneCity(timezone) }) : null;
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        gap: spacing.md,
+        paddingVertical: spacing.md - 2,
+        borderBottomWidth: divider ? 1 : 0,
+        borderBottomColor: scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border,
+        opacity: done ? 0.7 : 1,
+      }}
+    >
+      <DateTile month={t.date(d, { month: "short" })} day={d.getDate()} weekday={t.date(d, { weekday: "short" })} color={gold} size={46} />
+      <View style={{ flex: 1, gap: 2 }}>
+        {courseTitle ? (
+          <AppText style={{ color: gold, fontSize: 12, lineHeight: 16, fontWeight: "600", letterSpacing: 1, textTransform: "uppercase" }} numberOfLines={1}>
+            {courseTitle}
+          </AppText>
+        ) : null}
+        <AppText style={[{ fontSize: 15, lineHeight: 20, fontWeight: "600" }, cancelled ? { textDecorationLine: "line-through", color: colors.textMuted } : null]}>{s.title}</AppText>
+        <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 18 }}>
+          {classWhen(t, s.startsAt, s.endsAt)} · {durationLabel(t, s.durationMin)}
+        </AppText>
+        {teacherClock ? (
+          <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 17 }}>
+            {teacherClock}
+          </AppText>
+        ) : null}
+        {s.status !== "SCHEDULED" ? (
+          <View style={{ marginTop: spacing.xs }}>
+            <StatusPill label={t.msg(status.label)} color={status.color} />
+          </View>
+        ) : null}
+        {cancelled && s.cancelledReason ? (
+          <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18, marginTop: spacing.xxs }}>
+            “{s.cancelledReason}”
+          </AppText>
+        ) : null}
+        {!compact && s.description && !cancelled ? (
+          <AppText selectable style={{ fontSize: 14, lineHeight: 20, marginTop: spacing.xs }}>
+            {s.description}
+          </AppText>
+        ) : null}
+      </View>
+      {trailing ? <View style={{ alignSelf: "flex-start" }}>{trailing}</View> : null}
+    </View>
+  );
+}

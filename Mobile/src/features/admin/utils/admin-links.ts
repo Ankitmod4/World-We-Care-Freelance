@@ -57,6 +57,11 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   const aid = path.match(/^\/admin\/cavalry\/(?:requests\/)?([^/]+)$/);
   if (aid?.[1] && aid[1] !== "requests") return { pathname: "/admin/cavalry/[id]", params: { id: decodeURIComponent(aid[1]) } };
   if (path.startsWith("/admin/cavalry")) return "/admin/cavalry";
+  // Education: course subjects, one course (/admin/education/courses/<id>), the review queue.
+  if (path.startsWith("/admin/education/categories") || path.startsWith("/admin/course-categories")) return { pathname: "/admin/categories/[kind]", params: { kind: "course" } };
+  const course = path.match(/^\/admin\/education\/courses\/([^/]+)$/);
+  if (course?.[1]) return { pathname: "/admin/education/[id]", params: { id: decodeURIComponent(course[1]) } };
+  if (path.startsWith("/admin/education")) return "/admin/education";
   return null;
 }
 
@@ -90,6 +95,8 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
       return { icon: "flag", color: statusColors.danger };
     case "AID_REQUEST_PENDING":
       return { icon: "hourglass-top", color: statusColors.warning };
+    case "COURSE_PENDING":
+      return { icon: "menu-book", color: statusColors.warning };
   }
 }
 

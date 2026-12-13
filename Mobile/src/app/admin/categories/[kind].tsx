@@ -133,13 +133,24 @@ const KINDS: Record<CategoryKind, { title: Msg; count: Msg; inUse: Msg; empty: M
     descMax: 500,
     blocksDelete: false,
   },
+  course: {
+    title: msg("mobile.admin.edu.categoriesTitle", "Course subjects"),
+    count: msg("mobile.admin.edu.categoriesCount", "{count} courses"),
+    inUse: msg("mobile.admin.edu.categoriesInUseBlocked", "{count} courses use it, so it can’t be deleted. Hide it instead."),
+    empty: msg("mobile.admin.edu.categoriesEmpty", "Create one so teachers can file their courses."),
+    area: "library",
+    emoji: "📚",
+    nameMax: 80,
+    descMax: 300,
+    blocksDelete: true,
+  },
 };
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const EMPTY: AdminCategoryInput = { name: "", description: null, emoji: null, color: null, sortOrder: 0, isActive: true };
 
 function isKind(v: string | undefined): v is CategoryKind {
-  return v === "article" || v === "event" || v === "gratitude" || v === "hero" || v === "live" || v === "campaign" || v === "petition" || v === "confession";
+  return v === "article" || v === "event" || v === "gratitude" || v === "hero" || v === "live" || v === "campaign" || v === "petition" || v === "confession" || v === "course";
 }
 
 export default function CategoriesScreen() {

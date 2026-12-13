@@ -421,6 +421,7 @@ const NOTIF_ICON: Record<string, string> = {
   FOLLOW: "👤",
   DIRECT_MESSAGE: "✉️",
   AID_UPDATE: "🛟",
+  COURSE_UPDATE: "🎓",
   SYSTEM: "🔔",
 };
 
