@@ -3,25 +3,68 @@
  * Top to bottom: the emergency card (tap a number to call), "Get verified"
  * for members who aren't a verified responder or organisation, the Rescue
  * and First Responders sections (categories → Live filtered by that
- * category, streams on air, Go live when a category allows you), the
- * Cavalry chat rooms, and the verified organisations with the responder count.
+ * category, streams on air, Go live when a category allows you, and the
+ * open help requests / incident reports with "See all" and "Ask for help" /
+ * "Report an incident"), the Cavalry chat rooms, and the verified organisations with the responder count.
  * Refreshed every 30 s and on pull.
  */
 import { Pressable, ScrollView, View } from "react-native";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { BROADCAST_RULE_NOTE, EmergencyCard, FALLBACK_EMERGENCY, GetVerifiedCard, SECTIONS, VerifiedOnlyNote, useCavalryHub } from "@/features/cavalry";
+import { AidRequestCard, BROADCAST_RULE_NOTE, EmergencyCard, FALLBACK_EMERGENCY, GetVerifiedCard, REQUEST_SECTION, SECTIONS, VerifiedOnlyNote, useCavalryHub } from "@/features/cavalry";
 import { memberCount, RoomEmoji, roomColor, useTierStyles } from "@/features/chat";
 import { LiveCard } from "@/features/live";
 import { countryLabel } from "@/features/places";
 import { verifyLabels } from "@/features/verification";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { AppText, Avatar, Button, Chip, ErrorView, Icon, IconButton, ListRow, LoadingView, Page, SectionHeader, useCardLook, usePageGutter } from "@/ui";
+import { AppText, Avatar, Button, Chip, ErrorView, GroupHeading, Icon, IconButton, ListRow, LoadingView, Page, SectionHeader, useCardLook, usePageGutter } from "@/ui";
 import type { Cavalry as Cv } from "@/types/api-types";
 
 /** Live cards scroll sideways at this width. */
 const CARD_WIDTH = 210;
+
+/** A section's open help requests (Rescue) or incident reports (First Responders): count, the most urgent, See all, and the ask button. */
+function RequestsBlock({ section }: { section: Cv.Section }) {
+  const { spacing } = useTheme();
+  const card = useCardLook();
+  const t = useT();
+  const words = REQUEST_SECTION[section.section];
+  const { open, recent } = section.requests;
+  const seeAll = () => router.push({ pathname: "/cavalry/requests", params: { section: section.section } } as Href);
+  const ask = () => router.push({ pathname: "/cavalry/requests/new", params: { section: section.section } } as Href);
+  const rescue = section.section === "RESCUE";
+
+  return (
+    <View style={{ gap: spacing.sm + 2 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <GroupHeading label={t.msg(words.recentTitle)} count={open} />
+        </View>
+        <Button
+          title={t("mobile.cavalry.req.seeAll", "See all")}
+          variant="ghost"
+          size="sm"
+          onPress={seeAll}
+          accessibilityLabel={t("mobile.cavalry.req.seeAllA11y", "See all {title}", { title: t.msg(words.recentTitle) })}
+        />
+      </View>
+      {recent.length ? (
+        recent.map((r) => <AidRequestCard key={r.id} item={r} compact onPress={() => router.push({ pathname: "/cavalry/requests/[id]", params: { id: r.id } } as Href)} />)
+      ) : (
+        <View style={{ ...card, flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, padding: spacing.md + 2 }}>
+          <AppText style={{ fontSize: 22 }}>{words.emoji}</AppText>
+          <AppText variant="caption" tone="muted" style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
+            {rescue
+              ? t("mobile.cavalry.req.hubEmptyRescue", "No open help requests right now.")
+              : t("mobile.cavalry.req.hubEmptyIncident", "No open incident reports right now.")}
+          </AppText>
+        </View>
+      )}
+      <Button title={t.msg(words.ask)} icon={rescue ? "volunteer-activism" : "emergency"} size="sm" variant={rescue ? "tonal" : "danger"} onPress={ask} style={{ alignSelf: "flex-start" }} />
+    </View>
+  );
+}
 
 /** One of the two live sections: categories, streams on air, Go live or the "verified only" note. */
 function LiveSection({ section, signedIn }: { section: Cv.Section; signedIn: boolean }) {
@@ -103,6 +146,8 @@ function LiveSection({ section, signedIn }: { section: Cv.Section; signedIn: boo
       ) : refused ? (
         <VerifiedOnlyNote text={t.msg(BROADCAST_RULE_NOTE[refused.broadcastRule])} signedIn={signedIn} />
       ) : null}
+
+      <RequestsBlock section={section} />
     </View>
   );
 }

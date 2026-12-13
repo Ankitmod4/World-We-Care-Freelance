@@ -1545,6 +1545,816 @@
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
+    "key": "mobile.admin.cavalry.req.allSections",
+    "english": "Both sections",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.changedAgo",
+    "english": "changed {when}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.closeTitle",
+    "english": "Close this request?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.closedAgo",
+    "english": "closed {when}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.coords",
+    "english": "near {lat}, {lng}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.countDismissed.one",
+    "english": "{count} dismissed report",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.countDismissed.other",
+    "english": "{count} dismissed reports",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.countOpen.one",
+    "english": "{count} open report",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.countOpen.other",
+    "english": "{count} open reports",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.countResolved.one",
+    "english": "{count} resolved report",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.countResolved.other",
+    "english": "{count} resolved reports",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.decided",
+    "english": "Saved. It's now: {status}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.decisionApprove",
+    "english": "Approve",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.decisionClose",
+    "english": "Close",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.decisionRemove",
+    "english": "Take down",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.decisionReopen",
+    "english": "Reopen",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.decisionResolve",
+    "english": "Mark resolved",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.decisionRestore",
+    "english": "Restore",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.detailTitleIncident",
+    "english": "Incident report",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.detailTitleRescue",
+    "english": "Help request",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.dismissedToast",
+    "english": "Report dismissed",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.emptyMessage",
+    "english": "Help requests and incident reports held for review, and ones members have reported, show up here.",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.emptyPending",
+    "english": "Nothing waiting for review",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.emptyReported",
+    "english": "No reported requests",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.emptyTitle",
+    "english": "No requests here",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterActive",
+    "english": "Active",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterAll",
+    "english": "All",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterDismissed",
+    "english": "Dismissed",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterDone",
+    "english": "Resolved or closed",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterOpen",
+    "english": "Open",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterPending",
+    "english": "Waiting",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterReported",
+    "english": "Reported",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.filterResolved",
+    "english": "Resolved",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.heldWords",
+    "english": "Held: banned words",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.heldWordsHint",
+    "english": "It contains a word on the banned list, so it waits for a moderator.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.helpersOfNeeded",
+    "english": "{count} of {needed} helpers",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyApproved",
+    "english": "Approved",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyReportClosed",
+    "english": "Report closed",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyRestored",
+    "english": "Restored",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyStatusChanged",
+    "english": "Status changed",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyTitle",
+    "english": "History",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyUpdateRemoved",
+    "english": "Update removed",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindAccident",
+    "english": "Accident",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindAnimal",
+    "english": "Animal rescue",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindAnimalEmergency",
+    "english": "Animal emergency",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindClothing",
+    "english": "Clothing",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindCommunity",
+    "english": "Community help",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindCorruption",
+    "english": "Corruption",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindCrime",
+    "english": "Crime",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindFire",
+    "english": "Fire",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindFood",
+    "english": "Food",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindIncidentOther",
+    "english": "Other incident",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindMedical",
+    "english": "Medical help",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindMedicalEmergency",
+    "english": "Medical emergency",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindMissingPerson",
+    "english": "Missing person",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindNaturalDisaster",
+    "english": "Natural disaster",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindOther",
+    "english": "Other",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindShelter",
+    "english": "Shelter",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindSupplies",
+    "english": "Supplies",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindTransport",
+    "english": "Transport",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.liveStream",
+    "english": "Linked broadcast: {title}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.noHistory",
+    "english": "No moderator has acted on it yet.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.noMatch",
+    "english": "Nothing for “{query}”",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.noReports",
+    "english": "Nobody has reported it.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.noUpdates",
+    "english": "No updates yet.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.noVolunteers",
+    "english": "Nobody has offered to help yet.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.openMember",
+    "english": "Member page",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.openReports.one",
+    "english": "{count} open report",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.openReports.other",
+    "english": "{count} open reports",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.openRequest",
+    "english": "Open request",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.photoA11y",
+    "english": "Photo attached to the request",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.photoConsent",
+    "english": "The author confirmed everyone in the photo agreed to it being shared.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.photoNoConsent",
+    "english": "No photo consent recorded.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.postedBy",
+    "english": "Posted by {name}",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.postedOn",
+    "english": "Posted {date}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.queuePending",
+    "english": "Cavalry requests",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.queueReported",
+    "english": "Reported Cavalry requests",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reasonMisleading",
+    "english": "Misleading or fake",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reasonOther",
+    "english": "Something else",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reasonPrivacy",
+    "english": "Shares private details",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reasonSpam",
+    "english": "Spam",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reasonTooShort",
+    "english": "Write at least {min} characters. The author reads this.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reasonUnsafe",
+    "english": "Unsafe",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.removeMessage",
+    "english": "It disappears for members. The author is told, with this reason. Its open reports are closed too.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.removeTitle",
+    "english": "Take this request down?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.removedReasonLabel",
+    "english": "Reason the author was given",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.removedReasonLabelAgo",
+    "english": "Taken down {when}. Reason the author was given:",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reopenTitle",
+    "english": "Reopen this request?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportDismiss",
+    "english": "Dismiss",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportDismissTitle",
+    "english": "Dismiss this report?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportNoteMessage",
+    "english": "Note for the team (optional).",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportResolve",
+    "english": "Resolve",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportResolveA11y",
+    "english": "Resolve and leave it up",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportResolveTitle",
+    "english": "Resolve and leave it up?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportTakeDown",
+    "english": "Take down",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportTakeDownMessage",
+    "english": "The author is told, with this reason. Every open report on it closes too.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportTakeDownTitle",
+    "english": "Take the request down?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportedBy",
+    "english": "{ago} · by {name}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reporterNote",
+    "english": "Reporter: “{note}”",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reports",
+    "english": "Reports",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportsEmptyMessage",
+    "english": "When members report a help request or an incident, it shows up here.",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportsEmptyOpen",
+    "english": "No open reports",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportsEmptyOther",
+    "english": "Nothing here",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportsSubtitle",
+    "english": "Reported help requests and incidents",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportsTitle",
+    "english": "Reports ({count})",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportsTitlePage",
+    "english": "Request reports",
+    "context": "mobile:src/app/admin/cavalry/reports.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.reportsWithCount",
+    "english": "Reports · {count}",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.resolutionAgo",
+    "english": "{resolution} · {ago}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.resolveTitle",
+    "english": "Mark it resolved?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.resolvedAgo",
+    "english": "resolved {when}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.resolvedToast",
+    "english": "Report resolved",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.restoreMessage",
+    "english": "It reopens and the author is told. A note for the history (optional).",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.restoreTitle",
+    "english": "Put it back up?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.roleAdmin",
+    "english": "World We Care team",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.roleAuthor",
+    "english": "Author",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.roleOrganization",
+    "english": "Organisation",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.roleResponder",
+    "english": "Responder",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.roleVolunteer",
+    "english": "Volunteer",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.searchLabel",
+    "english": "Search requests",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.searchPlaceholder",
+    "english": "Search the title, words or city",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusChangedTo",
+    "english": "→ {status}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusClosed",
+    "english": "Closed",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusInProgress",
+    "english": "In progress",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusNoteMessage",
+    "english": "The author is told. A note (optional) is posted on the request as an update from the World We Care team.",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusNotePlaceholder",
+    "english": "Public note (optional)",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusOpen",
+    "english": "Open",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusPending",
+    "english": "Waiting for review",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.statusResolved",
+    "english": "Resolved",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.subtitle",
+    "english": "Rescue help requests and First Responders incidents",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.subtitleCounts",
+    "english": "{waiting} waiting · {reported} reported",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.takenDownToast",
+    "english": "Taken down, and its reports are closed",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.tile",
+    "english": "Cavalry requests",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.tileHint",
+    "english": "Help requests & incidents: review & reports",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.title",
+    "english": "Cavalry requests",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.titleRescue",
+    "english": "Help requests",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.titleResponders",
+    "english": "Incident reports",
+    "context": "mobile:src/app/admin/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateCount.one",
+    "english": "{count} update",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateCount.other",
+    "english": "{count} updates",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateRemove",
+    "english": "Remove",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateRemoveMessage",
+    "english": "It's hidden from members. Why (optional, for the history)?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateRemoveTitle",
+    "english": "Remove this update?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateRemoved",
+    "english": "Removed",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateRestore",
+    "english": "Restore",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateRestoreMessage",
+    "english": "Members can read it again. A note for the history (optional).",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateRestoreTitle",
+    "english": "Bring this update back?",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updateSaved",
+    "english": "Update saved",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.updatesTitle",
+    "english": "Updates ({count})",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.urgencyCritical",
+    "english": "Critical",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.urgencyHigh",
+    "english": "High",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.urgencyLow",
+    "english": "Low",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.urgencyMedium",
+    "english": "Medium",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.urgencyPill",
+    "english": "Urgency: {level}",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.volunteerAccepted",
+    "english": "Accepted",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.volunteerCount.one",
+    "english": "{count} helper",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.volunteerCount.other",
+    "english": "{count} helpers",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.volunteerDeclined",
+    "english": "Declined",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.volunteerOffered",
+    "english": "Offered",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.volunteerWithdrawn",
+    "english": "Withdrawn",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.volunteersTitle",
+    "english": "Helpers ({count})",
+    "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
     "key": "mobile.admin.cavalry.ruleAnyone",
     "english": "Anyone signed in",
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
@@ -13995,6 +14805,1241 @@
     "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
   },
   {
+    "key": "mobile.cavalry.req.accept",
+    "english": "Accept",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.accepted",
+    "english": "Accepted. {name} has been told, and you can message each other.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.acceptedOfNeeded",
+    "english": "{title} · {count} of {needed}",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.active",
+    "english": "Active",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.addLocation",
+    "english": "Add my approximate location",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.addLocationA11y",
+    "english": "Add my approximate location, optional",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.addUpdateLabel",
+    "english": "Post an update",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.addUpdatePlaceholder",
+    "english": "What's changed? Everyone following this is told.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.allKinds",
+    "english": "All kinds",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.anyUrgency",
+    "english": "Any urgency",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.approxLocation",
+    "english": "Approximate location, rounded to about 1 km",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.askForHelp",
+    "english": "Ask for help",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.back",
+    "english": "Go back",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.cavalry.req.bodyLabel",
+    "english": "Description",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.bodyPlaceholderIncident",
+    "english": "What happened, when, and whether anyone is hurt or in danger.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.bodyPlaceholderRescue",
+    "english": "What's needed, for whom, and by when. Helpers read this first.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.cantEditMessage",
+    "english": "Only the person who posted it can edit it, while it is open or in progress.",
+    "context": "mobile:src/app/(app)/cavalry/requests/new.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.cantEditTitle",
+    "english": "This can't be changed",
+    "context": "mobile:src/app/(app)/cavalry/requests/new.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.cardA11y",
+    "english": "{kind}, {urgency} urgency: {title}. Open",
+    "context": "mobile:src/features/cavalry/components/AidRequestCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.changeStatus",
+    "english": "Change status",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.cityLabel",
+    "english": "Town or area (optional)",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.cityPlaceholder",
+    "english": "e.g. Ikeja, Lagos",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.clear",
+    "english": "Clear",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.clearFilters",
+    "english": "Clear filters",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.closeSearch",
+    "english": "Close search",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.closedOn",
+    "english": "Closed {date}",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.consent",
+    "english": "Everyone recognisable in this photo agreed to it being shared.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.consentNeeded",
+    "english": "Needed to share the photo.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.countryDefault",
+    "english": "Leave it empty to use the country on your profile.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.decline",
+    "english": "Decline",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.declineMessage",
+    "english": "They'll be told you don't need their help this time.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.declineTitle",
+    "english": "Decline {name}'s offer?",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.declined",
+    "english": "Offer declined.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.delete",
+    "english": "Delete",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.deleteUpdate",
+    "english": "Delete your update",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.deleteUpdateMessage",
+    "english": "It will be removed from the timeline for everyone.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.deleteUpdateTitle",
+    "english": "Delete this update?",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.detailTitle",
+    "english": "Request",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.discard",
+    "english": "Discard",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.discardEditTitle",
+    "english": "Discard your changes?",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.discardMessage",
+    "english": "What you've written will be lost.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.discardTitle",
+    "english": "Discard this?",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.done",
+    "english": "Resolved or closed",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.edit",
+    "english": "Edit",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.editTitle",
+    "english": "Edit request",
+    "context": "mobile:src/app/(app)/cavalry/requests/new.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.emptyMineIncident",
+    "english": "You haven't reported an incident yet",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.emptyMineMessage",
+    "english": "When you do, you'll find it here, whatever its status.",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.emptyMineRescue",
+    "english": "You haven't asked for help yet",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.emptyVolunteeringMessage",
+    "english": "Requests you offer to help with, or respond to, show up here.",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.emptyVolunteeringTitle",
+    "english": "You haven't offered to help yet",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.fewer",
+    "english": "Fewer",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.hubEmptyIncident",
+    "english": "No open incident reports right now.",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.hubEmptyRescue",
+    "english": "No open help requests right now.",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentDetailTitle",
+    "english": "Incident report",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentEditTitle",
+    "english": "Edit incident report",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentEmptyMessage",
+    "english": "Anyone can report an incident. Verified first responders can respond.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentEmptyTitle",
+    "english": "No open incident reports",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentListSubtitle",
+    "english": "Reported by members, answered by verified first responders",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentListTitle",
+    "english": "Incident reports",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentNewTitle",
+    "english": "Report an incident",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentRecent",
+    "english": "Incident reports",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentRule",
+    "english": "Anyone can report an incident. Only verified first responders can respond to it.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx (+1)"
+  },
+  {
+    "key": "mobile.cavalry.req.incidentRuleTitle",
+    "english": "Who can respond",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.kind",
+    "english": "Kind",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.kindAccident",
+    "english": "Accident",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindAnimal",
+    "english": "Animal",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindAnimalEmergency",
+    "english": "Animal emergency",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindClothing",
+    "english": "Clothing",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindCommunity",
+    "english": "Community",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindCorruption",
+    "english": "Corruption",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindCrime",
+    "english": "Crime",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindFire",
+    "english": "Fire",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindFood",
+    "english": "Food",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindHint",
+    "english": "Be honest and specific. Reports go to our moderators.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.kindMedical",
+    "english": "Medical",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindMedicalEmergency",
+    "english": "Medical emergency",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindMissingPerson",
+    "english": "Missing person",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindNaturalDisaster",
+    "english": "Natural disaster",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindOther",
+    "english": "Other",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindShelter",
+    "english": "Shelter",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindSupplies",
+    "english": "Supplies",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindTransport",
+    "english": "Transport",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindsA11y",
+    "english": "Kinds",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.linkedStream",
+    "english": "Linked broadcast",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.loadMoreRetry",
+    "english": "Couldn't load more · Try again",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.locating",
+    "english": "Finding your location…",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.locationAdded",
+    "english": "Approximate location added",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.locationAskFailed",
+    "english": "Couldn't ask for your location.",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.locationExplainMessage",
+    "english": "We read your location once and round it to about 1 km before it is shared, so helpers know roughly where you are. Your exact spot is never sent.",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.locationExplainTitle",
+    "english": "Add your approximate location?",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.locationNotAllowed",
+    "english": "Location wasn't allowed. You can type the town instead.",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.locationNotFound",
+    "english": "Couldn't find your location. Check that location services are on, then try again.",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.locationRounded",
+    "english": "Rounded to about 1 km, so nobody can see your exact spot.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.locationTurnedOff",
+    "english": "Location is turned off for World We Care. You can allow it in Settings, or type the town instead.",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.locationUnavailable",
+    "english": "Location isn't available on this device.",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.locationUse",
+    "english": "Use my location",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.markedAs",
+    "english": "Marked as {status}",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.message",
+    "english": "Message",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.messageA11y",
+    "english": "Message {name}",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.missingMessage",
+    "english": "It may have been taken down, or it's still waiting for a moderator.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.missingTitle",
+    "english": "This isn't here",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.more",
+    "english": "More",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.needBody",
+    "english": "Describe it in at least {min} characters.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.needConsent",
+    "english": "Tick the consent box, or remove the photo.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.needKind",
+    "english": "Choose what kind of help this is.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.needTitle",
+    "english": "Give it a short title (at least {min} characters).",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.neededA11y",
+    "english": "{label}: {count}",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noAddress",
+    "english": "Don't give an exact address. A town or neighbourhood is enough; helpers can ask for details in a private message.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noChanges",
+    "english": "Nothing has changed yet.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noOffersYet",
+    "english": "No offers yet. We'll tell you when someone offers to help.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noRespondersYet",
+    "english": "No responders yet. We'll tell you when one responds.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noResults",
+    "english": "Nothing matches",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noResultsFor",
+    "english": "Nothing for “{q}”",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noResultsHint",
+    "english": "Try another kind, urgency or search.",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.noUpdates",
+    "english": "No updates yet.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.notNow",
+    "english": "Not now",
+    "context": "mobile:src/features/cavalry/location.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.offerHelp",
+    "english": "Offer to help",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.offerMessageLabel",
+    "english": "Message to {name} (optional)",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.offerMessagePlaceholder",
+    "english": "How you can help, and when",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.offerSent",
+    "english": "Sent. {name} will be told and can accept your offer.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.offeredHelp",
+    "english": "You offered to help",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.openMap",
+    "english": "Map",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.openMapA11y",
+    "english": "Open the approximate location on a map",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.openProfile",
+    "english": "Open {name}'s profile",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.openSettings",
+    "english": "Open Settings",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.optional",
+    "english": "Optional",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.pendingReview",
+    "english": "A moderator will look at it before it goes up. Only you can see it until then.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.pendingTitle",
+    "english": "Waiting for a quick check",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.pendingWords",
+    "english": "It has a word from our filter list, so a moderator will look at it before it goes up. Only you can see it until then. You can edit it meanwhile.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.photo",
+    "english": "Photo",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.photoA11y",
+    "english": "Photo with the request",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.photoConsented",
+    "english": "Shared with the consent of everyone recognisable in it.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.photoHint",
+    "english": "JPEG, PNG, WebP or GIF up to 8 MB. Never show anyone who didn't agree to it.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.photoOptional",
+    "english": "Photo · optional",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.pickKindIncident",
+    "english": "What happened?",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.pickKindRescue",
+    "english": "What do you need?",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.postIncident",
+    "english": "Report incident",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.postRescue",
+    "english": "Post help request",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.postUpdate",
+    "english": "Post update",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.posting",
+    "english": "Posting…",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonMisleading",
+    "english": "Fake or misleading",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonMisleadingHint",
+    "english": "The need or incident isn't real, or isn't as described.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonOther",
+    "english": "Other",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonOtherHint",
+    "english": "Something else the team should look at.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonPrivacy",
+    "english": "Shows someone without consent",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonPrivacyHint",
+    "english": "A photo or details of a person who didn't agree to it.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonSpam",
+    "english": "Spam",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonSpamHint",
+    "english": "Ads, scams or fundraising for something else.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonUnsafe",
+    "english": "Puts someone in danger",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reasonUnsafeHint",
+    "english": "It could lead people into harm, or gives away where someone vulnerable is.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.remove",
+    "english": "Remove",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.removedMessage",
+    "english": "It's no longer visible to others. Only you can see it.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.removedTitle",
+    "english": "Taken down by a moderator",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.report",
+    "english": "Report this",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.reportDuplicate",
+    "english": "You've already reported this. Thanks, the team has it.",
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.reportIncident",
+    "english": "Report an incident",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.reportPrivate",
+    "english": "Reports are private. The author isn't told who reported it. If someone is in danger right now, call your local emergency number first.",
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.reportThanks",
+    "english": "Thanks. Our moderators will take a look.",
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.reportTitle",
+    "english": "Report this request",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueDetailTitle",
+    "english": "Help request",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueEditTitle",
+    "english": "Edit help request",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueEmptyMessage",
+    "english": "If you or someone near you needs a hand, ask here.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueEmptyTitle",
+    "english": "No open help requests",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueIntro",
+    "english": "Tell people nearby what you need. Any member can offer to help, and you choose whose offer to accept.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueListSubtitle",
+    "english": "People and animals who need a hand nearby",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueListTitle",
+    "english": "Help requests",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueNewTitle",
+    "english": "Ask for help",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueRecent",
+    "english": "Help requests",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.rescueRule",
+    "english": "Any member can offer to help. The person who asked chooses whose offer to accept.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.resolvedOn",
+    "english": "Resolved {date}",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.respond",
+    "english": "Respond",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.responded",
+    "english": "You offered to respond",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.respondersNeededHint",
+    "english": "How many verified first responders you'd like. Only verified first responders can respond.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.respondersNeededLabel",
+    "english": "Responders needed",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.respondersOf",
+    "english": "{count}/{needed} responders",
+    "context": "mobile:src/features/cavalry/components/AidRequestCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.respondersTitle",
+    "english": "Responders",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.results",
+    "english": "Results",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.resultsFor",
+    "english": "Results for “{q}”",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.roleAdmin",
+    "english": "World We Care team",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.roleAuthor",
+    "english": "Author",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.roleOrganization",
+    "english": "Organisation",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.roleResponder",
+    "english": "Responder",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.roleVolunteer",
+    "english": "Volunteer",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.save",
+    "english": "Save changes",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.saving",
+    "english": "Saving…",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.scopeA11y",
+    "english": "Whose requests",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.scopeAll",
+    "english": "All",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.scopeMine",
+    "english": "Mine",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.scopeVolunteering",
+    "english": "Volunteering",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.searchLabel",
+    "english": "Search requests",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.searchPlaceholder",
+    "english": "Search titles, descriptions and towns",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.sectionA11y",
+    "english": "Rescue or first responders",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.seeAll",
+    "english": "See all",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.seeAllA11y",
+    "english": "See all {title}",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.sortNew",
+    "english": "Newest",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.sortUrgent",
+    "english": "Most urgent",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusChanged",
+    "english": "Status changed to {status}.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.statusClosed",
+    "english": "Closed",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusClosedHint",
+    "english": "No longer needed, without being resolved.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusConfirm",
+    "english": "Change status",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.statusInProgress",
+    "english": "In progress",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusInProgressHint",
+    "english": "Help is on the way or under way.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusNotePlaceholder",
+    "english": "Optional note",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.statusOpen",
+    "english": "Open",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusOpenHint",
+    "english": "Still needs help.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusPending",
+    "english": "Waiting for a check",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusPromptMessage",
+    "english": "Add a note for the people following this, if you like. It goes on the updates timeline.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.statusPromptTitle",
+    "english": "Mark as {status}?",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.statusRemoved",
+    "english": "Taken down",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusResolved",
+    "english": "Resolved",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.statusResolvedHint",
+    "english": "Sorted. Thank you, everyone.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.streamA11y",
+    "english": "Linked broadcast: {title}. Open",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.titleLabel",
+    "english": "Title",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.titlePlaceholderIncident",
+    "english": "e.g. Flooding on the main road",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.titlePlaceholderRescue",
+    "english": "e.g. Family of four needs food this week",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.updateDeleted",
+    "english": "Update deleted.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.updatePosted",
+    "english": "Update posted.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.updatedAgo",
+    "english": "updated {ago}",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.updatesA11y.one",
+    "english": "{count} update",
+    "context": "mobile:src/features/cavalry/components/AidRequestCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.updatesA11y.other",
+    "english": "{count} updates",
+    "context": "mobile:src/features/cavalry/components/AidRequestCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.updatesTitle",
+    "english": "Updates",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.urgencyA11y",
+    "english": "Urgency",
+    "context": "mobile:src/app/(app)/cavalry/requests/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.urgencyCritical",
+    "english": "Critical",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.urgencyHigh",
+    "english": "High",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.urgencyLabel",
+    "english": "How urgent is it?",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.urgencyLow",
+    "english": "Low",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.urgencyMedium",
+    "english": "Medium",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.urgencyPill",
+    "english": "{urgency} urgency",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.volAccepted",
+    "english": "Accepted",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.volDeclined",
+    "english": "Declined",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.volOffered",
+    "english": "Offered",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.volWithdrawn",
+    "english": "Withdrawn",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.volunteersNeededHint",
+    "english": "0 means you're not asking for volunteers, only sharing the need. Any member can offer to help when this is more than 0.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.volunteersNeededLabel",
+    "english": "Volunteers needed",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.volunteersOf",
+    "english": "{count}/{needed} volunteers",
+    "context": "mobile:src/features/cavalry/components/AidRequestCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.volunteersTitle",
+    "english": "Volunteers",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.waitLocation",
+    "english": "Finding your location…",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.waitingAnswer",
+    "english": "Waiting for {name} to answer. We'll tell you when they do.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.whereLabel",
+    "english": "Where",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.withdraw",
+    "english": "Withdraw",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.withdrawMessage",
+    "english": "{name} will see that you can't help after all.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.withdrawTitle",
+    "english": "Withdraw your offer?",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.withdrawn",
+    "english": "Offer withdrawn.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.you",
+    "english": "you",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.youAccepted",
+    "english": "{name} accepted your offer",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.youAcceptedHint",
+    "english": "Message them to sort out the details. Post updates below so everyone following knows how it's going.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.youReported",
+    "english": "You reported this. Our moderators will take a look.",
+    "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
+  },
+  {
     "key": "mobile.cavalry.responderCount.one",
     "english": "{count} verified first responder on World We Care",
     "context": "mobile:src/app/(app)/cavalry/index.tsx"
@@ -15337,7 +17382,7 @@
   {
     "key": "mobile.common.cancel",
     "english": "Cancel",
-    "context": "mobile:src/app/(app)/money/methods.tsx (+12)"
+    "context": "mobile:src/app/(app)/money/methods.tsx (+13)"
   },
   {
     "key": "mobile.common.errorGeneric",
@@ -17392,7 +19437,7 @@
   {
     "key": "mobile.feed.close",
     "english": "Close",
-    "context": "mobile:src/features/feed/components/CountryFilter.tsx (+2)"
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx (+3)"
   },
   {
     "key": "mobile.feed.closeMenu",
@@ -17962,12 +20007,12 @@
   {
     "key": "mobile.feed.reportNotesLabel",
     "english": "Anything else? (optional)",
-    "context": "mobile:src/features/feed/components/ReportSheet.tsx"
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx (+1)"
   },
   {
     "key": "mobile.feed.reportNotesPlaceholder",
     "english": "Add details that help the moderators",
-    "context": "mobile:src/features/feed/components/ReportSheet.tsx"
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx (+1)"
   },
   {
     "key": "mobile.feed.reportPost",
@@ -18042,12 +20087,12 @@
   {
     "key": "mobile.feed.sendReport",
     "english": "Send report",
-    "context": "mobile:src/features/feed/components/ReportSheet.tsx"
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx (+1)"
   },
   {
     "key": "mobile.feed.sending",
     "english": "Sending…",
-    "context": "mobile:src/features/feed/components/PostCommentRow.tsx (+1)"
+    "context": "mobile:src/features/cavalry/components/AidReportSheet.tsx (+2)"
   },
   {
     "key": "mobile.feed.sharePost",

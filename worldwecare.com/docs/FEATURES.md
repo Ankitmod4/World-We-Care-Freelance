@@ -250,7 +250,8 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Live: Broadcasting infrastructure (WHIP/HLS/recording) (browser and native app WHIP publishing)
 - [ ] ✅ Cavalry: Rescue and First Responders live categories (who may broadcast, safety notice, verified-only donations, verified badges). See [cavalry.md](features/cavalry.md)
 - [ ] ✅ Cavalry: hub (emergency number, live by section, Cavalry rooms for verified members, verified organisations)
-- [ ] ⏳ Cavalry: help requests and incident reports (part 2)
+- [ ] ✅ Cavalry: Rescue help requests and First Responders incident reports (emergency number, rounded location, photo consent, volunteers, updates, reports). See [cavalry.md](features/cavalry.md)
+- [ ] ✅ Cavalry: moderation queue by section (rescue.manage / responders.manage), reports, take down, team updates
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
@@ -515,6 +516,12 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/admin/confessions/block` | Confessions: Moderation | Admin | `confessions.moderate` | Block / unblock a post's author from the wall |
 | GET | `/api/admin/confessions/reports` | Confessions: Reports | Admin | `confessions.moderate` | The wall's report queue by status |
 | POST | `/api/admin/confessions/reports/[id]` | Confessions: Reports | Admin | `confessions.moderate` | Resolve / dismiss, optionally take down |
+| GET | `/api/admin/cavalry/requests` | Cavalry: Moderation | Admin | `rescue.manage` (Rescue) / `responders.manage` (First Responders) | Queue by filter (PENDING, REPORTED, ACTIVE, DONE, REMOVED, ALL), section, search; counts |
+| GET | `/api/admin/cavalry/requests/[id]` | Cavalry: Moderation | Admin | same, for the request's section | Request, updates, volunteers, reports, history, allowed actions |
+| POST | `/api/admin/cavalry/requests/[id]/decision` | Cavalry: Moderation | Admin | same | approve / remove (reason) / restore / resolve / close / reopen |
+| POST | `/api/admin/cavalry/updates/[updateId]` | Cavalry: Moderation | Admin | same | Remove / restore an update |
+| GET | `/api/admin/cavalry/reports` | Cavalry: Reports | Admin | same | Report queue by status, in the admin's sections |
+| POST | `/api/admin/cavalry/reports/[id]` | Cavalry: Reports | Admin | same | Resolve / dismiss / take down (reason) |
 | GET | `/api/admin/confessions/settings` | Confessions: Settings | Admin | `confessions.moderate` | `{ requireApproval }` |
 | PUT | `/api/admin/confessions/settings` | Confessions: Settings | Admin | `confessions.moderate` | Hold every new confession for review, or only ones with banned words |
 | DELETE | `/api/admin/daily-reflections` | Daily Reflections | Admin | `content.reflections` | Delete quote/question (JSON body) |
@@ -758,7 +765,18 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/user/link-preview` | Utilities: Link preview | Member | verified member | Open Graph preview for ?url= |
 | GET | `/api/user/live` | Live: Browse live now | Optional | public; signed-in adds blockedReason | PUBLIC+LIVE streams (max 30) + categories; ?countryId ?categoryId ?category(slug) |
 | POST | `/api/user/live` | Live: Create stream | Member | member with canStream, not banned, email verified (setting); the category's broadcast rule | Create IDLE stream (title, categoryId, summary, visibility) |
-| GET | `/api/user/cavalry` | Cavalry: hub | Optional | public | Rescue/First Responders sections, emergency number (?country=XX), Cavalry rooms, verified organisations, responder count, viewer's verification |
+| GET | `/api/user/cavalry` | Cavalry: hub | Optional | public | Rescue/First Responders sections (with open requests), emergency number (?country=XX), Cavalry rooms, verified organisations, responder count, viewer's verification |
+| GET | `/api/user/cavalry/requests` | Cavalry: Requests | Optional | public | Help requests / incidents by section, status, kind, country, urgency, search; mine / volunteering; sort new or urgent |
+| POST | `/api/user/cavalry/requests` | Cavalry: Requests | Member | any verified member | Post a help request (Rescue) or incident (First Responders); held when it has a banned word |
+| GET | `/api/user/cavalry/requests/[id]` | Cavalry: Requests | Optional | public (held: author only) | Detail with emergency number, updates, volunteers, what the viewer may do |
+| PATCH | `/api/user/cavalry/requests/[id]` | Cavalry: Requests | Member | author | Edit |
+| POST | `/api/user/cavalry/requests/[id]/status` | Cavalry: Requests | Member | author | Open / in progress / resolved / closed, optional note |
+| POST | `/api/user/cavalry/requests/[id]/volunteer` | Cavalry: Volunteers | Member | Rescue: any member (when volunteers are asked for); incidents: verified first responders | Offer to help / respond |
+| DELETE | `/api/user/cavalry/requests/[id]/volunteer` | Cavalry: Volunteers | Member | the volunteer | Withdraw |
+| POST | `/api/user/cavalry/requests/[id]/volunteers/[volunteerId]` | Cavalry: Volunteers | Member | author | Accept / decline |
+| POST | `/api/user/cavalry/requests/[id]/updates` | Cavalry: Updates | Member | author, accepted volunteers, verified responders and organisations | Add an update |
+| DELETE | `/api/user/cavalry/requests/[id]/updates/[updateId]` | Cavalry: Updates | Member | its writer | Delete |
+| POST | `/api/user/cavalry/requests/[id]/report` | Cavalry: Reports | Member | not the author | Report (misleading, unsafe, privacy, spam, other) |
 | GET | `/api/user/live/[slug]` | Live: Watch stream | Member | any verified member (session cookie) | Stream card + HLS watchUrl while LIVE |
 | GET | `/api/user/live/[slug]/comments` | Live: Chat comments | Member | any verified member (session cookie) | Recent comments (10-100, default 50) or ?after tail; canPost |
 | POST | `/api/user/live/[slug]/comments` | Live: Chat comments | Member | any verified member; stream must be LIVE | Post comment (max 500 chars, 12/min) |

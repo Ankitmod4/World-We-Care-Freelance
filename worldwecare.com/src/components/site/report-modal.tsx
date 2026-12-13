@@ -11,7 +11,10 @@ import { serverText } from "@/lib/i18n-core";
 
 const NOTES_MAX = 2000;
 
-type Reported = "post" | "comment" | "message" | "member" | "event" | "petition" | "campaign" | "hero" | "stream" | "confession";
+type Reported = "post" | "comment" | "message" | "member" | "event" | "petition" | "campaign" | "hero" | "stream" | "confession" | "aid";
+
+/** A reason list of its own, for things whose server takes different reasons (Cavalry requests). */
+export type ReportReasonOption = { value: string; label: string; hint: string };
 
 /**
  * A quiet "Report" and its dialog, for anything but a feed post. Looks
@@ -99,6 +102,7 @@ export function ReportModal({
   what = "post",
   endpoint,
   extra,
+  reasons,
   onClose,
   onDone,
   onError,
@@ -107,12 +111,14 @@ export function ReportModal({
   what?: Reported;
   endpoint?: string;
   extra?: Record<string, string>;
+  /** Overrides the shared list (lib/report-reasons.ts). */
+  reasons?: ReportReasonOption[];
   onClose: () => void;
   onDone: (duplicate: boolean) => void;
   onError: (msg: string) => void;
 }) {
   const t = useT();
-  const REASONS = reportReasons(t);
+  const REASONS: ReportReasonOption[] = reasons ?? reportReasons(t);
   const titles: Record<Reported, string> = {
     post: t("report.title", "Report this post"),
     comment: t("report.comment", "Report this comment"),
@@ -124,6 +130,7 @@ export function ReportModal({
     hero: t("report.hero", "Report this story"),
     stream: t("report.stream", "Report this broadcast"),
     confession: t("confess.reportTitle", "Report this confession"),
+    aid: t("cavalry.req.reportTitle", "Report this request"),
   };
   const [reason, setReason] = useState<string>("");
   const [notes, setNotes] = useState("");
@@ -154,13 +161,15 @@ export function ReportModal({
       const d = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         duplicate?: boolean;
+        /** The Cavalry requests' name for `duplicate`. */
+        alreadyReported?: boolean;
         error?: string;
       };
       if (!res.ok || !d.ok) {
         onError(serverText(t, d?.error) || "Couldn't file the report.");
         return;
       }
-      onDone(!!d.duplicate);
+      onDone(!!d.duplicate || !!d.alreadyReported);
     } catch {
       onError("Network error. Try again.");
     } finally {

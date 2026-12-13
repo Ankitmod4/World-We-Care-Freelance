@@ -31,6 +31,7 @@ const ROUTES: ReadonlySet<string> = new Set([
   "live/index",
   "live/mine",
   "cavalry/index",
+  "cavalry/requests/index",
   "u/[id]/index",
   "u/[id]/connections",
   "progress/index",

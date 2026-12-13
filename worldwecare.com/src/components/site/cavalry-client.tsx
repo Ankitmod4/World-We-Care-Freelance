@@ -22,6 +22,7 @@ import { PageHeading } from "./page-heading";
 import { useT } from "./locale-context";
 import { TranslatedContent } from "./translated-content";
 import { LiveCard, broadcastRuleReason } from "./live-clients";
+import { AidCard } from "./aid-parts";
 
 type Section = CavalryHub["sections"][number];
 type Category = Section["categories"][number];
@@ -173,12 +174,24 @@ function SectionBlock({
         "Broadcasts from verified paramedics, firefighters, search and rescue teams and other trained responders.",
       );
 
+  const newHref = `/cavalry/requests/new?section=${section.section}`;
+
   return (
     <section className="mb-8">
-      <header className="mb-3">
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
-        <p className="mt-0.5 max-w-[62ch] text-[13px] text-[color:var(--color-text-muted)]">{blurb}</p>
+      <header className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
+          <p className="mt-0.5 max-w-[62ch] text-[13px] text-[color:var(--color-text-muted)]">{blurb}</p>
+        </div>
+        <Link
+          href={signedIn ? newHref : `/login?next=${encodeURIComponent(newHref)}`}
+          className="inline-flex h-9 items-center rounded-full bg-[color:var(--color-brand)] px-4 text-[13px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]"
+        >
+          {rescue ? t("cavalry.req.askForHelp", "Ask for help") : t("cavalry.req.reportIncident", "Report an incident")}
+        </Link>
       </header>
+
+      <SectionRequests section={section} />
 
       {section.categories.length === 0 ? (
         <div className={`${CARD} p-6 text-center`}>
@@ -213,6 +226,49 @@ function SectionBlock({
           </>
         ))}
     </section>
+  );
+}
+
+/** Open help requests (Rescue) or incidents (First Responders): the count, the most urgent few, and "See all". */
+function SectionRequests({ section }: { section: Section }) {
+  const t = useT();
+  const rescue = section.section === "RESCUE";
+  const { open, recent } = section.requests;
+  return (
+    <div className="mb-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className={SECTION_LABEL}>
+          {rescue
+            ? open === 1
+              ? t("cavalry.req.hubOneOpenRequest", "1 open help request")
+              : t("cavalry.req.hubNOpenRequests", "{n} open help requests", { n: open })
+            : open === 1
+              ? t("cavalry.req.hubOneOpenIncident", "1 open incident")
+              : t("cavalry.req.hubNOpenIncidents", "{n} open incidents", { n: open })}
+        </h3>
+        <Link
+          href={`/cavalry/requests?section=${section.section}`}
+          className="text-[13px] font-medium text-[color:var(--color-brand)] hover:underline"
+        >
+          {t("cavalry.req.seeAll", "See all")}
+        </Link>
+      </div>
+      {recent.length === 0 ? (
+        <div className={`${CARD} p-6 text-center`}>
+          <p className="text-[13.5px] text-[color:var(--color-text-muted)]">
+            {rescue
+              ? t("cavalry.req.hubNoRequests", "No open help requests right now.")
+              : t("cavalry.req.hubNoIncidents", "No open incidents right now.")}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {recent.map((r) => (
+            <AidCard key={r.id} item={r} compact />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

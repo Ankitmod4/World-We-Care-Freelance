@@ -18,8 +18,8 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED";
-export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED";
+export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
 export type ReportTargetType = "POST" | "COMMENT";
@@ -35,7 +35,7 @@ export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
 export type ChatMemberRole = "MEMBER" | "MODERATOR";
 export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
 export type ChatMessageStatus = "PUBLISHED" | "PENDING" | "REMOVED";
-export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "SYSTEM";
+export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "SYSTEM";
 export type ConfessionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type GratitudeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -520,7 +520,7 @@ export namespace Account {
     | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED"
     | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED"
-    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "SYSTEM";
+    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "SYSTEM";
   export interface AccountNotification {
     id: string; type: AccountNotificationType; title: string; body: string | null;
     actionUrl: string | null; isRead: boolean; createdAt: string;
@@ -3185,6 +3185,10 @@ export namespace AdminCore {
       confessions?: number;
       /** Open reports on the Confession Wall. Absent on older servers. */
       confessionReports?: number;
+      /** Cavalry posts held for review, in the sections this admin moderates. */
+      cavalryPending?: number;
+      /** Cavalry posts with an open report (posts, not reports), in this admin's sections. */
+      cavalryReported?: number;
     };
     recent: {
       signups: { id: string; displayName: string; email: string; createdAt: string; verified: boolean }[];
@@ -3295,7 +3299,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -3622,7 +3626,7 @@ export namespace AdminCore {
   export type AdminNotifType =
     | "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED"
     | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING"
-    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED";
+    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED";
   export interface AdminNotification {
     id: string;
     type: AdminNotifType;
@@ -4951,6 +4955,8 @@ export namespace Cavalry {
     categories: MessagingLive.LiveCategory[];
     /** Public broadcasts on air in this section, busiest first (up to 12). */
     live: MessagingLive.LiveStreamCard[];
+    /** Help requests (Rescue) or incidents (First Responders) still open, and the five most urgent. */
+    requests: { open: number; recent: AidRequestCard[] };
   }
 
   export interface Organization {
@@ -4987,4 +4993,212 @@ export namespace Cavalry {
       cavalryVerified: boolean;
     };
   }
+
+  /* ── Help requests (Rescue) and incident reports (First Responders) ── */
+
+  export type RescueKind = "FOOD" | "SHELTER" | "CLOTHING" | "MEDICAL" | "ANIMAL" | "TRANSPORT" | "SUPPLIES" | "COMMUNITY" | "OTHER";
+  export type IncidentKind =
+    | "NATURAL_DISASTER" | "ACCIDENT" | "FIRE" | "MEDICAL_EMERGENCY" | "ANIMAL_EMERGENCY" | "MISSING_PERSON" | "CRIME" | "CORRUPTION" | "OTHER";
+  export type AidUrgency = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  export type AidStatus = "PENDING" | "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "REMOVED";
+  export type AidVolunteerStatus = "OFFERED" | "ACCEPTED" | "DECLINED" | "WITHDRAWN";
+  export type AidReportReason = "MISLEADING" | "UNSAFE" | "PRIVACY" | "SPAM" | "OTHER";
+  /** Why someone could post an update. */
+  export type AidUpdateRole = "AUTHOR" | "VOLUNTEER" | "RESPONDER" | "ORGANIZATION" | "ADMIN";
+
+  /** Limits (src/lib/aid-kinds.ts): title 5–160, description 20–5000, update 2–2000, volunteer message ≤500, volunteersNeeded 0–500, city ≤120, report notes ≤1000. */
+  export interface AidCountry { id: string; name: string; code: string; emojiFlag: string | null }
+
+  export interface AidRequestCard {
+    id: string;
+    section: MessagingLive.CavalrySection;
+    kind: RescueKind | IncidentKind;
+    title: string;
+    /** First 280 characters, masked. */
+    excerpt: string;
+    urgency: AidUrgency;
+    status: AidStatus;
+    /** Only for the author: "WORDS" when held for a banned word. */
+    heldReason: string | null;
+    /** Null when the author's account is gone or suspended; use authorName. */
+    author: { id: string; name: string; avatarUrl: string | null; verified: Verification.Kind[] } | null;
+    authorName: string;
+    country: AidCountry | null;
+    city: string | null;
+    /** Only set when the author confirmed consent. A local /uploads/ path. */
+    photoUrl: string | null;
+    /** 0 = not asking for volunteers (Rescue). For incidents, responders wanted. */
+    volunteersNeeded: number;
+    /** Accepted offers. */
+    volunteerCount: number;
+    updateCount: number;
+    createdAt: string;
+    updatedAt: string;
+    isOwn: boolean;
+  }
+
+  export interface AidUpdate {
+    id: string;
+    authorId: string | null;
+    authorName: string;
+    authorRole: AidUpdateRole;
+    /** Empty when the update only changed the status. */
+    body: string;
+    statusChange: AidStatus | null;
+    createdAt: string;
+    canDelete: boolean;
+  }
+
+  export interface AidVolunteer {
+    id: string;
+    userId: string;
+    name: string;
+    avatarUrl: string | null;
+    verified: Verification.Kind[];
+    status: AidVolunteerStatus;
+    /** Only the author sees it. */
+    message: string | null;
+    createdAt: string;
+  }
+
+  export interface AidRequestDetail extends AidRequestCard {
+    /** Unmasked for the author, masked for everyone else. */
+    body: string;
+    /** Rounded to about 1 km. */
+    lat: number | null;
+    lng: number | null;
+    photoConsent: boolean;
+    liveStream: { slug: string; title: string; status: MessagingLive.LiveStreamStatus } | null;
+    resolvedAt: string | null;
+    closedAt: string | null;
+    /** For the request's country. Show it first, above everything else. */
+    emergency: EmergencyNumbers;
+    updates: AidUpdate[];
+    /** The author sees every offer (not withdrawn) with messages; others see accepted ones only. */
+    volunteers: AidVolunteer[];
+    me: {
+      volunteer: { id: string; status: AidVolunteerStatus } | null;
+      /** Null when the viewer can offer to help; otherwise the sentence to show. */
+      volunteerBlockedReason: string | null;
+      canUpdate: boolean;
+      canChangeStatus: boolean;
+      canEdit: boolean;
+      canReport: boolean;
+      reported: boolean;
+    };
+  }
+
+  /**
+   * GET /api/user/cavalry/requests?section=&status=active|done|all&kind=&countryId=&urgency=&q=
+   *     &sort=new|urgent&mine=1&volunteering=1&cursor=   (public)
+   */
+  export interface AidListResponse { items: AidRequestCard[]; nextCursor: string | null }
+
+  /** POST /api/user/cavalry/requests (PATCH /[id] takes the same fields, all optional, without section). */
+  export interface AidRequestInput {
+    section: MessagingLive.CavalrySection;
+    kind: RescueKind | IncidentKind;
+    title: string;
+    body: string;
+    urgency?: AidUrgency;
+    /** Defaults to the member's profile country. */
+    countryId?: string | null;
+    city?: string | null;
+    /** Both or neither; rounded to 2 decimals on the server. */
+    lat?: number | null;
+    lng?: number | null;
+    /** From the image upload endpoint; needs photoConsent: true. null removes it. */
+    photoUrl?: string | null;
+    photoConsent?: boolean;
+    volunteersNeeded?: number;
+    /** One of the author's own broadcasts; null unlinks. */
+    liveStreamSlug?: string | null;
+  }
+  /** GET/POST/PATCH responses, and every action below. */
+  export interface AidItemResponse { item: AidRequestDetail }
+  /** POST /[id]/status (author). */
+  export interface AidStatusRequest { status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED"; note?: string }
+  /** POST /[id]/volunteer — offer (Rescue: any member when volunteersNeeded > 0; incidents: verified responders). DELETE withdraws. */
+  export interface AidVolunteerRequest { message?: string }
+  /** POST /[id]/volunteers/[volunteerId] (author). */
+  export interface AidVolunteerDecision { action: "accept" | "decline" }
+  /** POST /[id]/updates — author, accepted volunteers, verified responders/organisations. DELETE /[id]/updates/[updateId] removes your own. */
+  export interface AidUpdateRequest { body: string }
+  /** POST /[id]/report. */
+  export interface AidReportRequest { reason: AidReportReason; notes?: string }
+  export interface AidReportResponse { ok: true; alreadyReported: boolean }
+
+  /* ── Admin (rescue.manage for RESCUE, responders.manage for FIRST_RESPONDERS) ── */
+
+  export type AidAdminFilter = "PENDING" | "REPORTED" | "ACTIVE" | "DONE" | "REMOVED" | "ALL";
+  export type AidDecision = "approve" | "remove" | "restore" | "resolve" | "close" | "reopen";
+
+  export interface AidAdminListItem {
+    id: string;
+    section: MessagingLive.CavalrySection;
+    kind: string;
+    title: string;
+    excerpt: string;
+    urgency: AidUrgency;
+    status: AidStatus;
+    heldReason: string | null;
+    author: { id: string | null; name: string };
+    country: { name: string; code: string; emojiFlag: string | null } | null;
+    city: string | null;
+    volunteerCount: number;
+    updateCount: number;
+    openReports: number;
+    createdAt: string;
+  }
+  /** GET /api/admin/cavalry/requests?filter=&section=&q=&page=&perPage= */
+  export interface AidAdminListResponse {
+    /** The sections this admin moderates. */
+    sections: MessagingLive.CavalrySection[];
+    filter: AidAdminFilter;
+    counts: Record<AidAdminFilter, number>;
+    total: number;
+    page: number;
+    perPage: number;
+    items: AidAdminListItem[];
+  }
+  /** GET /api/admin/cavalry/requests/[id]; also returned by every admin action. */
+  export interface AidAdminDetail {
+    item: {
+      id: string; section: MessagingLive.CavalrySection; kind: string; title: string; body: string;
+      urgency: AidUrgency; status: AidStatus; heldReason: string | null;
+      author: { id: string | null; name: string };
+      country: { name: string; code: string; emojiFlag: string | null } | null;
+      city: string | null; lat: number | null; lng: number | null;
+      photoUrl: string | null; photoConsent: boolean;
+      volunteersNeeded: number; volunteerCount: number; updateCount: number;
+      liveStream: { slug: string; title: string; status: MessagingLive.LiveStreamStatus } | null;
+      removedAt: string | null; removedReason: string | null;
+      resolvedAt: string | null; closedAt: string | null;
+      createdAt: string; updatedAt: string;
+    };
+    updates: { id: string; authorId: string | null; authorName: string; authorRole: AidUpdateRole; body: string; statusChange: AidStatus | null; removed: boolean; createdAt: string }[];
+    volunteers: { id: string; userId: string; name: string; status: AidVolunteerStatus; message: string | null; createdAt: string }[];
+    reports: { id: string; reason: AidReportReason; notes: string | null; status: ReportStatus; reporterName: string; resolution: string | null; resolvedAt: string | null; createdAt: string }[];
+    history: { id: string; action: AdminAction; reason: string | null; adminName: string; createdAt: string }[];
+    /** What the admin can do next. */
+    actions: AidDecision[];
+  }
+  /** POST /api/admin/cavalry/requests/[id]/decision. remove needs a reason (5+ characters). */
+  export interface AidDecisionRequest { decision: AidDecision; reason?: string }
+  /** POST /api/admin/cavalry/updates/[updateId]. */
+  export interface AidUpdateModeration { action: "remove" | "restore"; reason?: string }
+  /** GET /api/admin/cavalry/reports?status=OPEN|RESOLVED|DISMISSED|ALL&page=&perPage= */
+  export interface AidAdminReportsResponse {
+    status: ReportStatus | "ALL";
+    total: number;
+    page: number;
+    perPage: number;
+    items: {
+      id: string; reason: AidReportReason; notes: string | null; status: ReportStatus; reporterName: string;
+      resolution: string | null; createdAt: string;
+      request: { id: string; title: string; section: MessagingLive.CavalrySection; status: AidStatus; authorNameSnapshot: string };
+    }[];
+  }
+  /** POST /api/admin/cavalry/reports/[id]. takeDown needs a reason (5+ characters). */
+  export interface AidReportAction { action: "resolve" | "dismiss" | "takeDown"; reason?: string }
 }

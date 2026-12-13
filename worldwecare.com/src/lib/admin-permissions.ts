@@ -103,12 +103,12 @@ export const PERMISSION_GROUPS = [
       {
         key: "rescue.manage",
         label: "Manage rescue",
-        description: "Review rescue organisations' verification applications and their documents. Rescue requests, volunteers and updates come with the Rescue module.",
+        description: "Review rescue organisations' verification applications and their documents, and moderate Rescue help requests: the review queue, reports, updates and taking requests down.",
       },
       {
         key: "responders.manage",
         label: "Manage first responders",
-        description: "Review first responders' verification applications and their documents. Emergency activity reports come with the First Responders module.",
+        description: "Review first responders' verification applications and their documents, and moderate First Responders incident reports: the review queue, reports, updates and taking incidents down.",
       },
     ],
   },
@@ -292,6 +292,8 @@ export const API_RULES: readonly PathRule[] = [
   // route also checks the application's own kind: an Education Admin
   // sees teachers only.
   { prefix: "/api/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
+  // Cavalry requests: each section is checked again in src/lib/aid-admin.ts.
+  { prefix: "/api/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
 
   // Live
   { prefix: "/api/admin/live", rule: "live.moderate" },
@@ -343,6 +345,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/daily-reflections", rule: "content.reflections" },
   { prefix: "/admin/live", rule: "live.moderate" },
   { prefix: "/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
+  { prefix: "/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
   { prefix: "/admin/donations", rule: "finance.donations" },
   { prefix: "/admin/payouts", rule: "finance.payouts" },
   { prefix: "/admin/geography", rule: "system.geography" },

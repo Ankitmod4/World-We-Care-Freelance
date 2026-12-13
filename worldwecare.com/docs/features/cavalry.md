@@ -6,8 +6,8 @@ It ships in two parts:
 
 | Part | What | Status |
 |---|---|---|
-| 1 | Cavalry live categories (who may broadcast, safety notices, verified-only donations), the Cavalry hub, Cavalry chat rooms for verified members, emergency numbers | **Done** (this document) |
-| 2 | Help requests and incident reports (Rescue requests, First Responders incidents, volunteers, updates, reports, admin queues) | Next commit |
+| 1 | Cavalry live categories (who may broadcast, safety notices, verified-only donations), the Cavalry hub, Cavalry chat rooms for verified members, emergency numbers | **Done** |
+| 2 | Help requests and incident reports (Rescue requests, First Responders incidents, volunteers, updates, reports, admin queues) | **Done** |
 
 ## What we found when we reviewed Cavalry
 
@@ -24,7 +24,7 @@ Robert has not answered questions 3.1 to 3.7 in `questionsForRobert.md`. We used
 | 3.3 Who can go live in First Responders | **Verified first responders only.** Other members can watch, comment and (in part 2) report an incident. | Same, on First Responders |
 | 3.4 Responder verification | Done in module 2: ID plus a qualification, 18 or over. See [verification.md](verification.md). | `src/lib/verification-kinds.ts` |
 | 3.5 Rescue donations | **Yes, but only to verified** first responders and rescue organisations, in both categories. Donating to anyone else's stream in these categories is refused. | Admin → Live → Categories → "Donations only to verified…" |
-| 3.6 Volunteers | Part 2. Default: any member can volunteer for a Rescue request. Only verified responders can respond to First Responders incidents. | Part 2 |
+| 3.6 Volunteers | **Any member** can offer to help on a Rescue request that asks for volunteers. Only **verified first responders** can respond to a First Responders incident. The person who posted accepts or declines each offer. | `volunteerBlock()` in `src/lib/aid-requests.ts` |
 | 3.7 Emergency alerts | **Only the emergency number is shown.** No alerts to nearby responders: that needs push notifications, location consent and a legal review. Left as an open question. | n/a |
 
 Also decided:
@@ -91,6 +91,21 @@ For a country not in the table we show 112 and 911, which most mobile networks r
 | POST | `/api/user/donations/checkout` | Member | Refused for a `donationsVerifiedOnly` stream whose owner isn't verified |
 | GET/POST | `/api/admin/live-categories` | `live.moderate` | New fields in and out; bad values give 400 |
 | PATCH | `/api/admin/live-categories/[id]` | `live.moderate` | Same; `null` clears `section` and `safetyNotice` |
+| GET | `/api/user/cavalry/requests` | Anyone | Requests by `section`, `status` (active/done/all), `kind`, `countryId`, `urgency`, `q`, `sort` (new/urgent), `mine=1`, `volunteering=1`; `cursor` paging. Hub sections also carry `requests: {open, recent}` |
+| POST | `/api/user/cavalry/requests` | Member | Post a help request or incident (`AidRequestInput`). `PENDING` when held |
+| GET / PATCH | `/api/user/cavalry/requests/[id]` | Anyone / author | Detail with emergency number, updates, volunteers and `me` (what the viewer may do) / edit |
+| POST | `/api/user/cavalry/requests/[id]/status` | Author | Open, in progress, resolved, closed; optional note |
+| POST / DELETE | `/api/user/cavalry/requests/[id]/volunteer` | Member | Offer to help or respond / withdraw |
+| POST | `/api/user/cavalry/requests/[id]/volunteers/[volunteerId]` | Author | Accept or decline an offer |
+| POST | `/api/user/cavalry/requests/[id]/updates` | Author, accepted volunteers, verified responders and organisations | Add an update |
+| DELETE | `/api/user/cavalry/requests/[id]/updates/[updateId]` | Its writer | Delete your update |
+| POST | `/api/user/cavalry/requests/[id]/report` | Member | Report (misleading, unsafe, privacy, spam, other) |
+| GET | `/api/admin/cavalry/requests` | `rescue.manage` / `responders.manage` | The queue for the admin's sections, with counts per filter |
+| GET | `/api/admin/cavalry/requests/[id]` | Same | Everything, including removed updates, reports and history; `actions` allowed |
+| POST | `/api/admin/cavalry/requests/[id]/decision` | Same | approve, remove (reason), restore, resolve, close, reopen |
+| POST | `/api/admin/cavalry/updates/[updateId]` | Same | Remove or restore an update |
+| GET | `/api/admin/cavalry/reports` | Same | The report queue by status |
+| POST | `/api/admin/cavalry/reports/[id]` | Same | Resolve, dismiss, or take down (reason) |
 
 Types are in `docs/api-types.ts`:
 - namespace `Cavalry`;
@@ -105,6 +120,83 @@ Types are in `docs/api-types.ts`:
 | Watching | `/live/[slug]`: safety notice, verified badge, donate hidden when the owner can't receive | `(app)/live/[slug]`, the same |
 | Cavalry room | "Get verified" instead of "Join" for members who aren't | The same |
 | Admin | Admin → Live → Categories: section, who can go live, safety notice, verified-only donations. Admin → Live: verified and section badges | Admin → Categories → Live; Admin → Live |
+| Help requests and incidents | `/cavalry/requests` (Rescue, First Responders, Mine, Volunteering), `/cavalry/requests/new?section=`, `/cavalry/requests/[id]`, `/cavalry/requests/[id]/edit`; the hub shows each section's open count and most urgent posts | `(app)/cavalry/requests`, `…/new` (also edits with `?id=`), `…/[id]`; the same on the hub |
+| Cavalry moderation | `/admin/cavalry`, `/admin/cavalry/[id]`, `/admin/cavalry/reports`; sidebar → Cavalry; dashboard attention items | Admin → Cavalry requests, its detail and reports; queue cards on the admin home |
+
+## Help requests and incident reports (part 2)
+
+One table, `AidRequest`, with a `section`:
+- **Rescue help request:** "this family needs food", "an injured dog on my street". Kinds: food, shelter, clothing, medical, animal, transport, supplies, community, other.
+- **First Responders incident report:** "flooding on the high street", "a crash on the A64". Kinds: natural disaster, accident, fire, medical emergency, animal emergency, missing person, crime, corruption, other. **Any member can report an incident**; only verified first responders can respond (Q3.3).
+
+Every request has a title (5–160), a description (20–5000), an urgency (low, medium, high, critical), a country (defaults to the member's), an optional city, and an optional approximate location.
+
+**Privacy and safety:**
+- The location is **rounded to two decimals (about 1 km)** before it is saved, so it never points at a doorstep. The forms tell members not to give an exact address.
+- A photo must be one of our own uploads and needs a **consent tick** ("everyone recognisable agreed"). Without the tick it is refused. When the author deletes their account the photos go too.
+- Every incident shows the **emergency number for its country** first, with "World We Care is not an emergency service".
+- A banned word in the title, text or city **holds** the post (`PENDING`) for the section's admins; editing it out puts it back up.
+
+**Statuses:** `PENDING` (held) → `OPEN` → `IN_PROGRESS` → `RESOLVED` or `CLOSED`, and `REMOVED` by a moderator. The author moves it along and can reopen; each change is added to the timeline with an optional note.
+
+**Volunteers:** an offer (with an optional message only the author sees) is `OFFERED` until the author accepts or declines it. The volunteer is told either way; an accepted volunteer is told to message the author to arrange details (through the normal direct messages, so nobody's phone number or address is published). Anyone can withdraw their offer. `volunteerCount` counts accepted offers.
+
+**Updates:** a timeline under the request. Who can post one:
+- the author;
+- accepted volunteers;
+- verified first responders;
+- verified rescue organisations.
+
+Each update shows why its writer could post it (role badge). The author and accepted volunteers are notified of new updates (`AID_UPDATE`).
+
+**Reports:** misleading (fake or misleading request), unsafe (puts someone in danger), privacy (shows someone without consent), spam, other. One open report per member per request. Reports go to the section's admins.
+
+**Link to live:** the author can link one of their own broadcasts, shown on the request.
+
+### Moderation
+
+`/admin/cavalry` on the website, Admin → Cavalry in the app. Admins see the sections their roles cover:
+
+| Section | Permission | Role |
+|---|---|---|
+| Rescue | `rescue.manage` | Rescue Admin |
+| First Responders | `responders.manage` | First Responders Admin |
+
+Super Admins see both.
+
+**Queue filters:**
+- held;
+- reported;
+- active;
+- done;
+- removed;
+- all.
+
+**Admin actions on a request:**
+- approve a held post;
+- take it down (needs a reason; closes its open reports);
+- restore;
+- mark it resolved, closed or reopened (posted as a "World We Care team" update);
+- remove or restore single updates;
+- resolve, dismiss or take down from a report.
+
+The author is notified of each decision. Every action is in the audit log and on the request's page. The dashboard shows held and reported Cavalry posts for the admin's sections.
+
+### Account deletion and data export
+
+When a member deletes their account:
+- their offers go;
+- the requests they had been accepted on are recounted;
+- their open requests are closed;
+- their name on requests and updates becomes "Deleted member";
+- their photos are removed;
+- reports they filed lose the link to them.
+
+The data export has a `cavalry` section with:
+- the member's requests;
+- offers;
+- updates;
+- reports filed.
 
 ## Tests
 
@@ -122,6 +214,24 @@ These checks were run against the local server (`scratchpad/m4/cav_tests.py`, 38
 
 The rule matrix (`ruleAllows` for every rule × verification combination) and the emergency table were checked with a separate script.
 
+Part 2: `scratchpad/m4/aid_tests.py`, 70 checks, all passing. They cover:
+- **Validation:** bad section, wrong kind for the section, short title or text, remote photo, photo without consent, half a location, someone else's broadcast.
+- **Posting:** location rounding, the default country and its emergency number, a banned word holding an incident (hidden from others and from the list).
+- **Lists:** search, and the urgent sort.
+- **Volunteers:**
+  - any member offering on Rescue;
+  - only the author accepting;
+  - the public seeing only accepted volunteers, without their messages;
+  - an unverified member refused on an incident while a verified responder can respond and withdraw.
+- **Updates:** who may post (author, accepted volunteer and verified responder allowed; an outsider refused), notifications, deleting your own.
+- **Status:** status changes are author-only.
+- **Reports:** reporting and de-duplication.
+- **Admin access:** section-scoped admin access (a Rescue Admin can't see incidents; a Finance Admin gets 403), notifications to the right admins.
+- **Admin actions:** approve with history; take down through a report; restore; removing an update; resolving as the team; dashboard counts.
+- **Hub summary.**
+- **Data export.**
+- **Account deletion:** a deleted volunteer is recounted, and a deleted author's open incident is closed and their photo dropped.
+
 Not tested end to end locally, because streaming and donations are switched off on the development machine:
 - going live with an allowed rule;
 - the donation refusal.
@@ -130,7 +240,8 @@ The code paths are small and covered by the rule checks.
 
 ## Not done yet
 
-- Part 2: help requests, incident reports, volunteers (next commit).
+- Members can't pick the location on a map yet; they can give a city or use "my approximate location".
+- No automatic hold when a request gets many reports; moderators act on the report queue.
 - Alerts to nearby responders (question 3.7).
-- A way to report misleading fundraising on a stream specifically. Members can report a stream today through the general report flow, and part 2 adds reports on requests.
+- A way to report misleading fundraising on a stream specifically. Members can report a stream through the general report flow, and help requests have their own "misleading" report reason.
 - The legal content policy and safety guidelines wording is for Robert's lawyer. The two seeded safety notices are a starting point and can be edited in the admin panel.

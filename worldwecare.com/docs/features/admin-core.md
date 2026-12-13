@@ -1486,7 +1486,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
   - Auth required: yes — any admin
   - Response:
     ```ts
-    interface AdminNotification { id: string; type: "USER_SIGNED_UP"|"USER_EMAIL_VERIFIED"|"USER_BANNED"|"USER_DELETED"|"POST_REPORTED"|"POST_REMOVED"|"CONFESSION_PENDING"|"EVENT_PENDING"|"PLACE_PENDING"|"PLACE_REPORTED"|"PETITION_PENDING"|"CAMPAIGN_PENDING"|"VERIFICATION_PENDING"|"CONFESSION_REPORTED"; title: string; message: string|null; actionUrl: string|null; readAt: string|null; createdAt: string }
+    interface AdminNotification { id: string; type: "USER_SIGNED_UP"|"USER_EMAIL_VERIFIED"|"USER_BANNED"|"USER_DELETED"|"POST_REPORTED"|"POST_REMOVED"|"CONFESSION_PENDING"|"EVENT_PENDING"|"PLACE_PENDING"|"PLACE_REPORTED"|"PETITION_PENDING"|"CAMPAIGN_PENDING"|"VERIFICATION_PENDING"|"CONFESSION_REPORTED"|"AID_REQUEST_PENDING"|"AID_REQUEST_REPORTED"; title: string; message: string|null; actionUrl: string|null; readAt: string|null; createdAt: string }
     interface AdminBellPayload { unread: number; items: AdminNotification[] }
     ```
     ```json
@@ -1529,7 +1529,7 @@ Page middleware (`src/middleware.ts`) redirects `/admin/*` (except `/admin/login
     - campaign, event, petition and place pending — `*_PENDING`
     - place report — `PLACE_REPORTED`
 
-    See the module JSON for source lines. `USER_EMAIL_VERIFIED`, `USER_BANNED`, `USER_DELETED` and `POST_REMOVED` exist in the enum but are never emitted. `VERIFICATION_PENDING` is sent to admins who review that kind ([verification.md](verification.md)); `CONFESSION_PENDING` and `CONFESSION_REPORTED` to Confession Moderators ([confessions.md](confessions.md)).
+    See the module JSON for source lines. `USER_EMAIL_VERIFIED`, `USER_BANNED`, `USER_DELETED` and `POST_REMOVED` exist in the enum but are never emitted. `VERIFICATION_PENDING` is sent to admins who review that kind ([verification.md](verification.md)); `CONFESSION_PENDING` and `CONFESSION_REPORTED` to Confession Moderators ([confessions.md](confessions.md)); `AID_REQUEST_PENDING` and `AID_REQUEST_REPORTED` to the admins of that Cavalry section ([cavalry.md](cavalry.md)).
 - **Edge cases / notes for the mobile app:**
   - `actionUrl` values are web admin paths (e.g. `/admin/users/<id>`, `/admin/events?status=PENDING`). Map them to native screens.
   - On mobile, either use an SSE client library with a cookie header or poll `GET /api/admin/notifications` instead.

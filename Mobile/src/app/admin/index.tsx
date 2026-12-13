@@ -34,6 +34,7 @@ label: msg("mobile.admin.home.group.peopleSafety", "People & safety"),
     tiles: [
       { title: msg("mobile.admin.home.tile.members", "Members"), hint: msg("mobile.admin.home.tile.membersHint", "Accounts, bans, activity"), emoji: "👥", area: "social", href: "/admin/users", needs: "members" },
       { title: msg("mobile.admin.home.tile.verifications", "Verifications"), hint: msg("mobile.admin.home.tile.verificationsHint", "Responders, teachers, organisations"), emoji: "🪪", area: "admin", href: "/admin/verifications", needs: "verifications" },
+      { title: msg("mobile.admin.cavalry.req.tile", "Cavalry requests"), hint: msg("mobile.admin.cavalry.req.tileHint", "Help requests & incidents: review & reports"), emoji: "🛟", area: "live", href: "/admin/cavalry", needs: "cavalry" },
       { title: msg("mobile.admin.home.tile.postModeration", "Post moderation"), hint: msg("mobile.admin.home.tile.postModerationHint", "Wall posts & comments"), emoji: "🧹", area: "profile", href: "/admin/posts", needs: "posts" },
       { title: msg("mobile.admin.home.tile.reports", "Reports"), hint: msg("mobile.admin.home.tile.reportsHint", "Flagged posts & comments"), emoji: "🚩", area: "danger", href: "/admin/reports", needs: "posts" },
       { title: msg("mobile.admin.home.tile.memberReports", "Other reports"), hint: msg("mobile.admin.home.tile.memberReportsHint", "Members, messages, comments, events…"), emoji: "💬", area: "danger", href: "/admin/comment-reports", needs: "posts" },
@@ -221,7 +222,7 @@ export default function AdminHome() {
     >
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
-      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions"] as const).some(can) ? (
+      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions", "cavalry"] as const).some(can) ? (
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -236,6 +237,9 @@ export default function AdminHome() {
           {/* Older servers leave the Confession Wall counts out: no cards then. */}
           {can("confessions") && (!qs || qs.confessions !== undefined) ? <QueueCard label={t("mobile.admin.confess.queueHeld", "Confessions")} emoji="🤫" count={qs?.confessions} href="/admin/confessions" color={areas.journal.strong} /> : null}
           {can("confessions") && (!qs || qs.confessionReports !== undefined) ? <QueueCard label={t("mobile.admin.confess.queueReports", "Confession reports")} emoji="🚩" count={qs?.confessionReports} href="/admin/confessions/reports" color={statusColors.danger} /> : null}
+          {/* Older servers leave the Cavalry counts out: no cards then. */}
+          {can("cavalry") && (!qs || qs.cavalryPending !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queuePending", "Cavalry requests")} emoji="🛟" count={qs?.cavalryPending} href="/admin/cavalry" color={areas.live.strong} /> : null}
+          {can("cavalry") && (!qs || qs.cavalryReported !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queueReported", "Reported Cavalry requests")} emoji="🚩" count={qs?.cavalryReported} href="/admin/cavalry/reports" color={statusColors.danger} /> : null}
           {can("heroes") ? <QueueCard label={t("mobile.admin.home.queueTownHeroes", "Town heroes")} emoji="⭐" count={qs?.heroes} href="/admin/heroes" color={areas.social.strong} /> : null}
           {can("campaigns") ? <QueueCard label={t("mobile.admin.home.queueCampaigns", "Campaigns")} emoji="📣" count={qs?.campaigns} href="/admin/campaigns" color={areas.campaigns.strong} /> : null}
           {can("petitions") ? <QueueCard label={t("mobile.admin.home.queuePetitions", "Petitions")} emoji="📜" count={qs?.petitions} href="/admin/petitions" color={areas.petitions.strong} /> : null}

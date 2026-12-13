@@ -32,6 +32,7 @@ const ICON: Record<string, string> = {
   EVENT_CANCELLED: "📅",
   FOLLOW: "👤",
   DIRECT_MESSAGE: "✉️",
+  AID_UPDATE: "🛟",
   SYSTEM: "🔔",
 };
 

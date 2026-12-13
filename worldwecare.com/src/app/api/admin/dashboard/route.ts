@@ -14,6 +14,7 @@ import { openCommentReportCount } from "@/lib/comment-reports";
 import { pendingVerificationCount } from "@/lib/verifications";
 import { pendingConfessionCount } from "@/lib/confessions-admin";
 import { openConfessionReportCount } from "@/lib/confession-reports";
+import { aidAttentionCounts } from "@/lib/aid-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +132,8 @@ export async function GET(request: NextRequest) {
         // The Confession Wall: held confessions, and open reports on it.
         confessions: await pendingConfessionCount(),
         confessionReports: await openConfessionReportCount(),
+        // Cavalry help requests and incidents, in the sections this admin moderates.
+        ...(await aidAttentionCounts(auth).then((c) => ({ cavalryPending: c.pending, cavalryReported: c.reported }))),
       },
       recent: {
         signups: recentSignups.map((u) => ({

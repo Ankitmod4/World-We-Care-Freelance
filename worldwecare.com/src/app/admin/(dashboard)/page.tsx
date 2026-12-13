@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { pendingVerificationCount } from "@/lib/verifications";
 import { pendingConfessionCount } from "@/lib/confessions-admin";
 import { openConfessionReportCount } from "@/lib/confession-reports";
+import { aidAttentionCounts } from "@/lib/aid-admin";
 import { Card, CardBody } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +65,7 @@ export default async function AdminHomePage({
     pendingVerifications,
     pendingConfessions,
     openConfessionReports,
+    cavalry,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -118,6 +120,8 @@ export default async function AdminHomePage({
     pendingVerificationCount(admin),
     pendingConfessionCount(),
     openConfessionReportCount(),
+    // Only the Cavalry sections this admin moderates.
+    aidAttentionCounts(admin),
   ]);
 
   const verifiedRate =
@@ -272,6 +276,7 @@ export default async function AdminHomePage({
             pendingVerifications={pendingVerifications}
             pendingConfessions={pendingConfessions}
             openConfessionReports={openConfessionReports}
+            cavalry={cavalry}
             unverified={usersUnverifiedOver3d}
             adminCount={adminCount}
             open={open}
@@ -365,6 +370,7 @@ function AttentionPanel({
   pendingVerifications,
   pendingConfessions,
   openConfessionReports,
+  cavalry,
   unverified,
   adminCount,
   open,
@@ -373,6 +379,7 @@ function AttentionPanel({
   pendingVerifications: number;
   pendingConfessions: number;
   openConfessionReports: number;
+  cavalry: { pending: number; reported: number };
   unverified: number;
   adminCount: number;
   open: (href: string) => boolean;
@@ -407,6 +414,22 @@ function AttentionPanel({
       label: `${openConfessionReports.toLocaleString()} open confession report${openConfessionReports === 1 ? "" : "s"}`,
       hint: "On the Confession Wall.",
       href: "/admin/confessions/reports",
+      tone: "warn",
+    });
+  }
+  if (cavalry.pending > 0) {
+    items.push({
+      label: `${cavalry.pending.toLocaleString()} Cavalry post${cavalry.pending === 1 ? "" : "s"} held for review`,
+      hint: "Help requests or incidents with a banned word.",
+      href: "/admin/cavalry",
+      tone: "warn",
+    });
+  }
+  if (cavalry.reported > 0) {
+    items.push({
+      label: `${cavalry.reported.toLocaleString()} reported Cavalry post${cavalry.reported === 1 ? "" : "s"}`,
+      hint: "Misleading, unsafe or shared without consent.",
+      href: "/admin/cavalry?filter=REPORTED",
       tone: "warn",
     });
   }

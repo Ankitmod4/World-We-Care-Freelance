@@ -107,6 +107,18 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
          (responders.manage, education.manage or rescue.manage): the
          page rule for /admin/verifications already says so. */
       { label: "Verifications", href: "/admin/verifications", icon: <IconShieldCheck /> },
+      /* Rescue help requests and First Responders incident reports.
+         Shown to rescue.manage or responders.manage (the page rule for
+         /admin/cavalry); each admin only sees their own sections. */
+      {
+        label: "Cavalry",
+        href: "/admin/cavalry",
+        icon: <IconLifebuoy />,
+        children: [
+          { label: "Requests", href: "/admin/cavalry" },
+          { label: "Reports", href: "/admin/cavalry/reports" },
+        ],
+      },
       {
         label: "Posts",
         href: "/admin/posts",
@@ -433,6 +445,17 @@ function IconShieldCheck() {
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
       <path d="M10 2.5l6 2.3v4.6c0 3.8-2.6 6.6-6 8.1-3.4-1.5-6-4.3-6-8.1V4.8l6-2.3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
       <path d="M7.3 10l1.9 1.9 3.6-3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A lifebuoy: someone asking for help, or an emergency. */
+function IconLifebuoy() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="10" cy="10" r="3" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M5 5l2.9 2.9M15 5l-2.9 2.9M5 15l2.9-2.9M15 15l-2.9-2.9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }

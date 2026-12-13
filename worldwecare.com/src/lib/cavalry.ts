@@ -21,12 +21,16 @@ import { listLive, type StreamCard } from "./live-streams";
 import { emergencyNumbersFor, type EmergencyNumbers } from "./emergency-numbers";
 import { isCavalryVerified } from "./broadcast-rules";
 import { verifiedKinds } from "./verifications";
+import { aidSummary, type AidRequestCard } from "./aid-requests";
+import { getHiddenIds } from "./blocks";
 
 export interface CavalrySectionView {
   section: CavalrySection;
   categories: PublicLiveCategory[];
   /** Public broadcasts on air in this section's categories. */
   live: StreamCard[];
+  /** Help requests (Rescue) or incidents (First Responders) still open, and the most urgent few. */
+  requests: { open: number; recent: AidRequestCard[] };
 }
 
 export interface CavalryOrganization {
@@ -148,7 +152,8 @@ export async function getCavalryHub(opts: {
   const kinds = opts.viewerId ? await verifiedKinds(opts.viewerId) : [];
   const viewerKinds = opts.viewerId ? kinds : null;
 
-  const [cats, code, organizations, responderCount, rooms] = await Promise.all([
+  const blocked = opts.viewerId ? await getHiddenIds(opts.viewerId) : [];
+  const [cats, code, organizations, responderCount, rooms, requests] = await Promise.all([
     listPublicCategories(viewerKinds),
     viewerCountryCode(opts.viewerId, opts.countryHint ?? null),
     listCavalryOrganizations(),
@@ -161,6 +166,7 @@ export async function getCavalryHub(opts: {
       take: 30,
       select: { slug: true, name: true, description: true, emoji: true, color: true, memberCount: true },
     }),
+    aidSummary(opts.viewerId, blocked),
   ]);
 
   const sections: CavalrySectionView[] = [];
@@ -176,7 +182,7 @@ export async function getCavalryHub(opts: {
       .flat()
       .sort((a, b) => b.viewerCount - a.viewerCount)
       .slice(0, LIVE_PER_SECTION);
-    sections.push({ section, categories, live });
+    sections.push({ section, categories, live, requests: requests[section] });
   }
 
   return {

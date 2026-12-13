@@ -16,7 +16,7 @@ export const openVerification = () => router.push("/settings/verification" as Hr
 type Tone = keyof typeof statusColors;
 
 /** A tinted box with an icon, a title and a line or two (same look as the Confession Wall notes). */
-function Tinted({ tone, icon, title, children }: { tone: Tone; icon: IconName; title: string; children?: ReactNode }) {
+export function Tinted({ tone, icon, title, children }: { tone: Tone; icon: IconName; title: string; children?: ReactNode }) {
   const { spacing, radius } = useTheme();
   const status = useStatusColors();
   return (

@@ -53,6 +53,8 @@ const RULES = {
   reflections: "content.reflections",
   /** The verification queue (any of the three kinds; the server shows only the kinds you review). */
   verifications: ["responders.manage", "education.manage", "rescue.manage"],
+  /** Cavalry help requests and incident reports (the server shows only the sections you moderate). */
+  cavalry: ["rescue.manage", "responders.manage"],
   live: "live.moderate",
   liveSettingsView: ["live.moderate", "live.settings"],
   donations: "finance.donations",

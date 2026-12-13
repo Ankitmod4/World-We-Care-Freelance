@@ -108,6 +108,17 @@ export function appRouteFor(path: string): Href | null {
   if (live?.[1]) return `/live/${live[1]}`;
   // Cavalry: Rescue and First Responders (cavalry.md).
   if (p === "/cavalry") return "/cavalry";
+  // Help requests and incident reports (AID_UPDATE notifications): /cavalry/requests[?section=], /cavalry/requests/<id>.
+  if (p === "/cavalry/requests") {
+    const section = new URLSearchParams(search).get("section");
+    return section ? ({ pathname: "/cavalry/requests", params: { section } } as Href) : ("/cavalry/requests" as Href);
+  }
+  if (p === "/cavalry/requests/new") {
+    const section = new URLSearchParams(search).get("section");
+    return section ? ({ pathname: "/cavalry/requests/new", params: { section } } as Href) : ("/cavalry/requests/new" as Href);
+  }
+  const aid = p.match(/^\/cavalry\/requests\/([^/]+)$/);
+  if (aid?.[1]) return `/cavalry/requests/${aid[1]}` as Href;
   // Feed module (feed.md)
   const post = p.match(/^\/post\/([^/]+)$/);
   if (post?.[1]) return `/post/${post[1]}`;

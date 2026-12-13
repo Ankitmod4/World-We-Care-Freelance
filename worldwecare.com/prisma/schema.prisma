@@ -17,19 +17,19 @@ enum AdminRole {
 }
 
 model AdminUser {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  displayName  String
-  role         AdminRole @default(ADMIN)
-  isActive     Boolean   @default(true)
-  lastLoginAt  DateTime?
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  displayName       String
+  role              AdminRole @default(ADMIN)
+  isActive          Boolean   @default(true)
+  lastLoginAt       DateTime?
   /// Cookies issued before this moment are rejected. Stamped when the
   /// password is reset and when the account is deactivated, so a
   /// stolen cookie dies with the old password.
   sessionsValidFrom DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   // Audit trail — every mutation this admin performs on a User row
   // is recorded here so we can answer "who deactivated this account?"
@@ -103,8 +103,8 @@ model User {
   //     no longer sign in, admin can flip back).
   //   • bannedAt set    → hard-banned; login endpoint rejects with a
   //     specific error surfaced to the user.
-  isActive  Boolean   @default(true)
-  bannedAt  DateTime?
+  isActive          Boolean   @default(true)
+  bannedAt          DateTime?
   /// Set when the MEMBER deactivated their own account (not staff).
   /// Only then does signing in with the right password switch it back
   /// on. Any admin status change clears it, so staff decisions stick.
@@ -120,8 +120,8 @@ model User {
   /// Maintained in follows.ts (follow/unfollow) and blocks.ts (a block
   /// severs edges in both directions). `npm run follows:recount`
   /// rebuilds it from the rows if the two ever drift.
-  followerCount Int @default(0)
-  banReason String?   @db.Text
+  followerCount Int     @default(0)
+  banReason     String? @db.Text
 
   // Email verification. Signup can complete without verifying, but
   // some features (posting to Support-tier rooms, etc.) will gate on
@@ -157,7 +157,7 @@ model User {
   /// Named `colorThemeId`, not `themeId`, because `themeId` already
   /// means a LibraryTheme everywhere else in this schema — a content
   /// taxonomy that has nothing to do with colour.
-  colorThemeId   String? @db.VarChar(32)
+  colorThemeId      String? @db.VarChar(32)
   /// "light" | "dark" | "system" | null.
   ///
   /// All three choices are stored as themselves. NULL is the fourth
@@ -171,11 +171,11 @@ model User {
   /// opened the menu moves with it. Collapsing the two, which this
   /// column briefly did, makes the second impossible to tell from the
   /// first.
-  appearanceMode String? @db.VarChar(8)
+  appearanceMode    String? @db.VarChar(8)
   /// How deep the chosen theme's brand colour runs — 0 lightest, 4
   /// darkest, 2 the default. A second axis on colorThemeId rather than
   /// twelve more themes: see the tone note in src/lib/theming.ts.
-  brandTone      Int     @default(2)
+  brandTone         Int     @default(2)
   /// Preset behind the profile header when there is no cover photo
   /// ("solid:violet", "gradient:aurora", "pattern:dots-night"…). Ids are
   /// listed in src/lib/profile-backgrounds.ts; null = the default artwork.
@@ -218,12 +218,12 @@ model User {
 
   /// The daily digest. Opt-in, per the plan — an email nobody asked
   /// for is not a kindness.
-  digestEnabled Boolean @default(false)
+  digestEnabled    Boolean   @default(false)
   /// Local hour, 0-23, in `timezone`.
-  digestHour    Int     @default(8)
+  digestHour       Int       @default(8)
   /// IANA name, e.g. "Europe/Dublin". Null means UTC, which is why the
   /// digest asks for it the first time somebody turns this on.
-  timezone      String? @db.VarChar(64)
+  timezone         String?   @db.VarChar(64)
   /// The last LOCAL date a digest went out, so a runner that fires
   /// every hour cannot send twice in one day.
   digestLastSentOn DateTime? @db.Date
@@ -232,19 +232,19 @@ model User {
   streaks            UserStreak[]
   badges             UserBadge[]
   activities         UserActivity[]
-  adminActions       AdminActionLog[]    @relation("AdminActionTarget")
+  adminActions       AdminActionLog[]          @relation("AdminActionTarget")
   verificationTokens VerificationToken[]
-  posts              Post[]              @relation("PostAuthor")
-  comments           PostComment[]       @relation("CommentAuthor")
+  posts              Post[]                    @relation("PostAuthor")
+  comments           PostComment[]             @relation("CommentAuthor")
   likes              PostLike[]
   saves              PostSave[]
-  reportsFiled       PostReport[]        @relation("Reporter")
+  reportsFiled       PostReport[]              @relation("Reporter")
   dailyReflections   DailyReflection[]
   /// Stored payout details are personal data with no value to us once
   /// the account is gone — cascade so deletion actually deletes them.
   /// Donation and Payout rows deliberately do NOT cascade: they are
   /// financial records and must outlive the account.
-  payoutMethods      PayoutMethod[]      @relation("UserPayoutMethods")
+  payoutMethods      PayoutMethod[]            @relation("UserPayoutMethods")
   /// Verification applications (responder, teacher, organisation) and
   /// their private documents. Cascade: identity papers have no reason
   /// to outlive the account (the files on disk go in deleteAccount).
@@ -254,6 +254,11 @@ model User {
   /// on the Confession Wall. Reading is unaffected.
   confessionsBlockedAt     DateTime?
   confessionsBlockedReason String?   @db.Text
+
+  /// Cavalry part 2 (docs/features/cavalry.md).
+  aidRequests   AidRequest[]   @relation("AidRequestAuthor")
+  aidVolunteers AidVolunteer[] @relation("AidVolunteerUser")
+  aidUpdates    AidUpdate[]    @relation("AidUpdateAuthor")
 
   @@index([isActive, bannedAt])
   @@index([email])
@@ -399,6 +404,12 @@ enum AdminAction {
   CONFESSION_AUTHOR_REVEALED
   CONFESSION_POSTING_BLOCKED
   CONFESSION_POSTING_UNBLOCKED
+  AID_REQUEST_APPROVED
+  AID_REQUEST_REMOVED
+  AID_REQUEST_RESTORED
+  AID_REQUEST_STATUS_CHANGED
+  AID_UPDATE_REMOVED
+  AID_REPORT_CLOSED
 }
 
 model AdminActionLog {
@@ -417,7 +428,7 @@ model AdminActionLog {
   createdAt    DateTime    @default(now())
 
   admin      AdminUser? @relation("AdminActor", fields: [adminId], references: [id], onDelete: SetNull)
-  targetUser User?     @relation("AdminActionTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  targetUser User?      @relation("AdminActionTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
 
   @@index([adminId, createdAt])
   @@index([targetUserId, createdAt])
@@ -446,6 +457,8 @@ enum AdminNotifType {
   CAMPAIGN_PENDING
   VERIFICATION_PENDING
   CONFESSION_REPORTED
+  AID_REQUEST_PENDING
+  AID_REQUEST_REPORTED
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 
@@ -530,8 +543,8 @@ model Post {
   saves    PostSave[]
   reports  PostReport[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   /// Set only when the author edits the text (likes/moderation move updatedAt, not this).
   editedAt  DateTime?
 
@@ -543,26 +556,26 @@ model Post {
 }
 
 model PostComment {
-  id                   String     @id @default(cuid())
+  id                   String                @id @default(cuid())
   postId               String
   authorId             String?
   authorNameSnapshot   String
   authorAvatarSnapshot String?
-  body                 String     @db.Text
-  isAnonymous          Boolean    @default(false)
-  status               PostStatus @default(PUBLISHED)
-  removedReason        String?    @db.Text
+  body                 String                @db.Text
+  isAnonymous          Boolean               @default(false)
+  status               PostStatus            @default(PUBLISHED)
+  removedReason        String?               @db.Text
   /// Was declared long before anything wrote it. Reactions are what
   /// finally fill it in — recounted from the rows, never incremented.
-  likeCount            Int        @default(0)
+  likeCount            Int                   @default(0)
   reactions            PostCommentReaction[]
-  reportCount          Int        @default(0)
+  reportCount          Int                   @default(0)
 
   post   Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
   author User? @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   /// Set only when the author edits the text (likes/moderation move updatedAt, not this).
   editedAt  DateTime?
 
@@ -610,7 +623,7 @@ model PostLike {
   postId    String
   userId    String
   type      Reaction @default(LIKE)
-  createdAt DateTime     @default(now())
+  createdAt DateTime @default(now())
 
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1063,8 +1076,8 @@ model DailyQuestion {
 // queries, and `sharedPostId` is the only way a word of it reaches
 // anyone else — set explicitly, by the member, one entry at a time.
 model DailyReflection {
-  id     String @id @default(cuid())
-  userId String
+  id         String  @id @default(cuid())
+  userId     String
   /// Optional now. Set when the entry answers that day's question,
   /// null when the member just wrote something.
   questionId String?
@@ -1702,6 +1715,7 @@ enum UserNotifType {
   TOWN_HERO_REJECTED
   VERIFICATION_UPDATE
   CONFESSION_UPDATE
+  AID_UPDATE
   SYSTEM
 }
 
@@ -1857,20 +1871,20 @@ model ConfessionSupport {
 // Comments post instantly (banned-word masked), only confessions are
 // moderated. Commenter may also be anonymous.
 model ConfessionComment {
-  id                   String   @id @default(cuid())
+  id                   String  @id @default(cuid())
   confessionId         String
   authorId             String
   authorNameSnapshot   String
   authorAvatarSnapshot String?
-  body                 String   @db.Text
-  isAnonymous          Boolean  @default(false)
-  likeCount            Int      @default(0)
+  body                 String  @db.Text
+  isAnonymous          Boolean @default(false)
+  likeCount            Int     @default(0)
 
   /// Taken down by a moderator: hidden, with its replies, but kept so it
   /// can be restored and so a report still shows what was said.
-  removedAt            DateTime?
-  removedReason        String?  @db.Text
-  removedBy            String? // AdminUser.id (loose FK)
+  removedAt     DateTime?
+  removedReason String?   @db.Text
+  removedBy     String? // AdminUser.id (loose FK)
 
   /// Threading, one level deep — a reply to a reply is re-parented to
   /// the top-level comment. Confession comments were flat until the
@@ -1880,10 +1894,10 @@ model ConfessionComment {
   parent   ConfessionComment?  @relation("ConfessionCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies  ConfessionComment[] @relation("ConfessionCommentReplies")
 
-  createdAt            DateTime @default(now())
+  createdAt DateTime @default(now())
 
   reactions  ConfessionCommentReaction[]
-  confession Confession @relation(fields: [confessionId], references: [id], onDelete: Cascade)
+  confession Confession                  @relation(fields: [confessionId], references: [id], onDelete: Cascade)
 
   @@index([confessionId, createdAt])
   @@index([parentId, createdAt])
@@ -2029,13 +2043,13 @@ model GratitudeEntry {
 /// lost to the simpler position that a reply deserves the same
 /// response as anything else somebody writes here.
 model GratitudeComment {
-  id                   String   @id @default(cuid())
+  id                   String  @id @default(cuid())
   entryId              String
   authorId             String
   authorNameSnapshot   String
   authorAvatarSnapshot String?
-  body                 String   @db.Text
-  isAnonymous          Boolean  @default(false)
+  body                 String  @db.Text
+  isAnonymous          Boolean @default(false)
 
   parentId String?
   parent   GratitudeComment?  @relation("GratitudeCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
@@ -2046,7 +2060,7 @@ model GratitudeComment {
   updatedAt DateTime @updatedAt
 
   reactions GratitudeCommentReaction[]
-  entry     GratitudeEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  entry     GratitudeEntry             @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
   /// The thread query: one entry, oldest first.
   @@index([entryId, createdAt])
@@ -2232,7 +2246,7 @@ model Article {
   /// of the writing and sit where the author put them; this is a set
   /// at the end, for the photographs that go with a piece rather than
   /// inside it.
-  photos Json?
+  photos   Json?
   // Optional YouTube / Vimeo URL rendered as an embed in the reader.
   videoUrl String?
 
@@ -2845,7 +2859,7 @@ model Campaign {
   // The case for the cause. Markdown, rendered by the shared renderer.
   body    String? @db.Text
 
-  coverUrl     String?
+  coverUrl String?
 
   /// Extra photos beyond the cover: [{ url, alt? }]. Same shape and
   /// same meaning as Event.photos and Petition.photos — the FIRST
@@ -3030,7 +3044,7 @@ model Place {
   photos Json?
 
   /// Local shops that donate get a badge rather than a separate type.
-  isDonor  Boolean @default(false)
+  isDonor Boolean @default(false)
 
   status            PlaceStatus @default(PENDING)
   reviewNote        String?     @db.Text
@@ -3226,16 +3240,16 @@ model LiveCategory {
   /// Which part of Cavalry this category belongs to, or null for an
   /// ordinary category. The Cavalry page lists the streams of every
   /// category in each section.
-  section CavalrySection?
+  section               CavalrySection?
   /// Who may start a broadcast in it. Checked when a stream is created
   /// and again when it goes live (a suspended verification stops it).
-  broadcastRule LiveBroadcastRule @default(ANYONE)
+  broadcastRule         LiveBroadcastRule @default(ANYONE)
   /// Shown to the broadcaster before they go live, and to viewers on
   /// the stream page: what not to do, who to call first.
-  safetyNotice String? @db.Text
+  safetyNotice          String?           @db.Text
   /// Donations to its broadcasts go only to verified responders and
   /// organisations (Robert's question 3.5). Others get no tip jar.
-  donationsVerifiedOnly Boolean @default(false)
+  donationsVerifiedOnly Boolean           @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3711,11 +3725,11 @@ model TownHero {
 
   // ── who they are ──
   /// The nominee's name as the nominator wrote it. NOT a User.
-  heroName String  @db.VarChar(120)
+  heroName  String  @db.VarChar(120)
   /// Free text, deliberately. "Cork", "Blackpool", "the north side"
   /// — a nominator should not have to find their town in a dropdown
   /// before they can say thank you.
-  town     String? @db.VarChar(120)
+  town      String? @db.VarChar(120)
   /// Optional scope so /town-heroes can narrow like events and
   /// petitions do. Loose, like Place and Event — no relation.
   countryId String?
@@ -3749,21 +3763,21 @@ model TownHero {
   // Loose FK plus a snapshot, the house pattern: the nomination has
   // to keep reading correctly after the nominator deletes their
   // account, and it must not become a broken join.
-  nominatedByUserId    String?
-  nominatorSnapshot    String? @db.VarChar(120)
+  nominatedByUserId String?
+  nominatorSnapshot String? @db.VarChar(120)
   /// The nominator can stay out of it. Redacted on the way out, never
   /// at rest — a moderator still has to be able to see who sent it.
-  isAnonymous          Boolean @default(false)
+  isAnonymous       Boolean @default(false)
 
   // ── moderation ──
-  status          TownHeroStatus @default(PENDING)
-  rejectionReason String?        @db.Text
-  reviewedAt      DateTime?
+  status            TownHeroStatus @default(PENDING)
+  rejectionReason   String?        @db.Text
+  reviewedAt        DateTime?
   reviewedByAdminId String?
   /// Stamped on the first APPROVED transition and never moved after,
   /// like Article.publishedAt — re-approving an edited hero must not
   /// shove it back to the top of the list.
-  approvedAt      DateTime?
+  approvedAt        DateTime?
 
   isFeatured Boolean   @default(false)
   featuredAt DateTime?
@@ -3869,13 +3883,13 @@ model VerificationApplication {
   /// The kind's own answers (src/lib/verification-kinds.ts), validated on save.
   details     Json?
 
-  submittedAt DateTime?
-  decidedAt   DateTime?
+  submittedAt  DateTime?
+  decidedAt    DateTime?
   /// Who decided last. Kept when the admin is deleted (the events say who).
-  decidedById String?
+  decidedById  String?
   /// The last message the applicant was sent: why it was rejected,
   /// what more is needed, why it was suspended.
-  decisionNote String? @db.Text
+  decisionNote String?   @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3924,4 +3938,154 @@ model VerificationEvent {
 
   @@index([applicationId, createdAt])
   @@map("verification_events")
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════
+ * CAVALRY PART 2: help requests (Rescue) and incident reports
+ * (First Responders). docs/features/cavalry.md
+ * ═══════════════════════════════════════════════════════════════
+ */
+
+enum AidUrgency {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AidStatus {
+  /// Held for a moderator (banned word, or the section holds everything).
+  PENDING
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  /// Closed by the author or an admin without being resolved.
+  CLOSED
+  /// Taken down by a moderator.
+  REMOVED
+}
+
+enum AidVolunteerStatus {
+  OFFERED
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+/// A Rescue help request or a First Responders incident report.
+model AidRequest {
+  id         String         @id @default(cuid())
+  section    CavalrySection
+  /// One of the section's kinds (src/lib/aid-kinds.ts).
+  kind       String         @db.VarChar(30)
+  title      String         @db.VarChar(160)
+  body       String         @db.Text
+  urgency    AidUrgency     @default(MEDIUM)
+  status     AidStatus      @default(OPEN)
+  /// Why it is PENDING: "WORDS" or "REVIEW".
+  heldReason String?        @db.VarChar(20)
+
+  /// null once the author's account is deleted.
+  authorId           String?
+  author             User?   @relation("AidRequestAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  authorNameSnapshot String  @db.VarChar(120)
+
+  countryId String?
+  stateId   String?
+  city      String? @db.VarChar(120)
+  /// Rounded to 2 decimals (about 1 km) before saving, never exact.
+  lat       Float?
+  lng       Float?
+
+  /// A local upload (/uploads/...). Only with photoConsent.
+  photoUrl     String? @db.Text
+  /// The author confirmed everyone recognisable agreed to the photo.
+  photoConsent Boolean @default(false)
+
+  /// 0 = no volunteers asked for.
+  volunteersNeeded Int @default(0)
+  volunteerCount   Int @default(0)
+  updateCount      Int @default(0)
+
+  /// The author's own broadcast about this, if any.
+  liveStreamId String?
+
+  resolvedAt    DateTime?
+  closedAt      DateTime?
+  removedAt     DateTime?
+  removedReason String?   @db.Text
+  removedById   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  volunteers AidVolunteer[]
+  updates    AidUpdate[]
+  reports    AidReport[]
+
+  @@index([section, status, createdAt])
+  @@index([countryId, section, status])
+  @@index([authorId])
+  @@map("aid_requests")
+}
+
+model AidVolunteer {
+  id               String             @id @default(cuid())
+  requestId        String
+  request          AidRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User               @relation("AidVolunteerUser", fields: [userId], references: [id], onDelete: Cascade)
+  userNameSnapshot String             @db.VarChar(120)
+  status           AidVolunteerStatus @default(OFFERED)
+  message          String?            @db.VarChar(500)
+  decidedAt        DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@unique([requestId, userId])
+  @@index([userId, status])
+  @@map("aid_volunteers")
+}
+
+model AidUpdate {
+  id                 String     @id @default(cuid())
+  requestId          String
+  request            AidRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorId           String?
+  author             User?      @relation("AidUpdateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  authorNameSnapshot String     @db.VarChar(120)
+  /// AUTHOR, VOLUNTEER, RESPONDER, ORGANIZATION or ADMIN: why they could post it.
+  authorRole         String     @db.VarChar(20)
+  body               String     @db.Text
+  /// Set when the update also moved the status.
+  statusChange       AidStatus?
+  removedAt          DateTime?
+  removedById        String?
+  createdAt          DateTime   @default(now())
+
+  @@index([requestId, createdAt])
+  @@map("aid_updates")
+}
+
+model AidReport {
+  id           String       @id @default(cuid())
+  requestId    String
+  request      AidRequest   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  reporterId   String?
+  /// MISLEADING (fake or misleading request), UNSAFE (puts someone in danger), PRIVACY (shows someone without consent), SPAM, OTHER.
+  reason       String       @db.VarChar(20)
+  notes        String?      @db.Text
+  status       ReportStatus @default(OPEN)
+  /// requestId while OPEN, null once closed.
+  openKey      String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String?      @db.Text
+  createdAt    DateTime     @default(now())
+
+  @@unique([reporterId, openKey])
+  @@index([status, createdAt])
+  @@index([requestId])
+  @@map("aid_reports")
 }

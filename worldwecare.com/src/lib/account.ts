@@ -30,6 +30,7 @@ import { removeAllPushTokens } from "./push";
 import { refreshPreview } from "./dm";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 import { deleteAllVerificationFiles } from "./verifications";
+import { aidBeforeAccountDelete } from "./aid-requests";
 
 /* ── email ───────────────────────────────────────────────────── */
 
@@ -662,6 +663,11 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     }),
     prisma.confessionReport.updateMany({ where: { authorId: userId }, data: { authorId: null } }),
   ].map((p) => p.catch(() => undefined)));
+
+  // Cavalry: their offers go, their open requests close, their photos
+  // are let go (src/lib/aid-requests.ts). Before step 9, so the photos'
+  // files are swept with their other uploads.
+  await aidBeforeAccountDelete(userId).catch(() => undefined);
 
   // 9. Their avatar, cover, and anything else they uploaded that the
   //    steps above didn't already claim.

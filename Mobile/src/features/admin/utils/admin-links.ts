@@ -52,6 +52,11 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   const confession = path.match(/^\/admin\/confessions\/([^/]+)$/);
   if (confession?.[1]) return { pathname: "/admin/confessions/[id]", params: { id: decodeURIComponent(confession[1]) } };
   if (path.startsWith("/admin/confessions")) return "/admin/confessions";
+  // Cavalry help requests and incident reports: the report queue, one request, the queue.
+  if (path.startsWith("/admin/cavalry/reports")) return "/admin/cavalry/reports";
+  const aid = path.match(/^\/admin\/cavalry\/(?:requests\/)?([^/]+)$/);
+  if (aid?.[1] && aid[1] !== "requests") return { pathname: "/admin/cavalry/[id]", params: { id: decodeURIComponent(aid[1]) } };
+  if (path.startsWith("/admin/cavalry")) return "/admin/cavalry";
   return null;
 }
 
@@ -81,7 +86,10 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
     case "VERIFICATION_PENDING":
       return { icon: "verified-user", color: statusColors.warning };
     case "CONFESSION_REPORTED":
+    case "AID_REQUEST_REPORTED":
       return { icon: "flag", color: statusColors.danger };
+    case "AID_REQUEST_PENDING":
+      return { icon: "hourglass-top", color: statusColors.warning };
   }
 }
 

@@ -11,7 +11,28 @@ export * from "./api/admin-core-api";
 export { verificationsAdmin, type VerificationListQuery, type VerificationListStatus } from "./api/verifications-api";
 export { confessionsAdmin, type ConfessionListQuery, type ConfessionReportsQuery } from "./api/confessions-api";
 export { CONFESSION_STATUS, CONFESSION_REPORTED, HELD_REASON, REPORT_TARGET, REPORT_TARGET_STATE, HISTORY_ACTION } from "./utils/confession-labels";
-export { CAVALRY_SECTION, CAVALRY_SECTIONS, CAVALRY_SECTION_DEFAULTS, BROADCAST_RULE, BROADCAST_RULES, OWNER_VERIFIED } from "./utils/cavalry-labels";
+export {
+  CAVALRY_SECTION,
+  CAVALRY_SECTIONS,
+  CAVALRY_SECTION_DEFAULTS,
+  BROADCAST_RULE,
+  BROADCAST_RULES,
+  OWNER_VERIFIED,
+  RESCUE_KIND,
+  INCIDENT_KIND,
+  aidKindLabel,
+  AID_URGENCY,
+  AID_STATUS,
+  AID_FILTER,
+  AID_FILTERS,
+  AID_HELD_REASON,
+  AID_REPORT_REASON,
+  AID_UPDATE_ROLE,
+  AID_VOLUNTEER_STATUS,
+  AID_DECISION,
+  AID_HISTORY_ACTION,
+} from "./utils/cavalry-labels";
+export { cavalryRequestsAdmin, type AidAdminListQuery, type AidAdminReportsQuery } from "./api/cavalry-requests-api";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
 export { useAdminBell } from "./hooks/use-admin-bell";
 export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./components/OneTimeSecret";
