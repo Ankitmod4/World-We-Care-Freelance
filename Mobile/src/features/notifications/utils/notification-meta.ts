@@ -62,6 +62,10 @@ export function notificationMeta(type: Account.AccountNotificationType): Notific
       return { icon: "menu-book", color: areas.library.color };
     case "SUPPORT_UPDATE":
       return { icon: "support-agent", color: areas.profile.color };
+    case "ANNOUNCEMENT":
+      return { icon: "campaign", color: areas.admin.color };
+    case "CLASS_REMINDER":
+      return { icon: "schedule", color: areas.library.color };
     case "SYSTEM":
     // A type newer than this version of the app.
     default:

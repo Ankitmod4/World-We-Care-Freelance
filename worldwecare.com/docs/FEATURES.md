@@ -20,6 +20,8 @@
    - [Cavalry: Rescue and First Responders](features/cavalry.md)
    - [Education](features/education.md)
    - [Support: tickets, complaints, disputes and appeals](features/support.md)
+   - [Notifications: preferences, announcements, class reminders](features/notifications.md)
+   - [Finance reports](features/finance-reports.md)
 5. [Data Models](#5-data-models) → [`features/data-models.md`](features/data-models.md)
 6. [Complete API Reference](#6-complete-api-reference-quick-index)
 7. [Background Jobs, Webhooks & Scripts](#7-background-jobs-webhooks--scripts) → details in [`features/platform.md`](features/platform.md)
@@ -259,6 +261,8 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Education: paid courses (website checkout, enrolled on payment, refund ends the place) and donations to teachers
 - [ ] ✅ Education: joining classes (broadcast in the Classes category or an https meeting link, join window, attendance)
 - [ ] ⏳ Education: two-way live classroom (LiveKit, waiting for a server)
+- [ ] ✅ Finance reports: date ranges, by cause, payouts and platform fees, CSV exports. See [finance-reports.md](features/finance-reports.md)
+- [ ] ✅ Notifications: push/email preferences by group, team announcements, class reminders. See [notifications.md](features/notifications.md)
 - [ ] ✅ Support: tickets, complaints, payment disputes and appeals (members and the support team; Finance answers disputes). See [support.md](features/support.md)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
@@ -524,6 +528,10 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/admin/confessions/block` | Confessions: Moderation | Admin | `confessions.moderate` | Block / unblock a post's author from the wall |
 | GET | `/api/admin/confessions/reports` | Confessions: Reports | Admin | `confessions.moderate` | The wall's report queue by status |
 | POST | `/api/admin/confessions/reports/[id]` | Confessions: Reports | Admin | `confessions.moderate` | Resolve / dismiss, optionally take down |
+| GET | `/api/admin/finance/report` | Finance: Reports | Admin | `finance.donations` / `finance.payouts` | Money in, by cause, payouts, platform fees, series, top recipients |
+| GET | `/api/admin/finance/export` | Finance: Reports | Admin | same | Donations or payouts CSV |
+| GET | `/api/admin/announcements` | Notifications: Announcements | Admin | `members.announce` | History and audience sizes |
+| POST | `/api/admin/announcements` | Notifications: Announcements | Admin | `members.announce` | Send an announcement |
 | GET | `/api/admin/support/tickets` | Support | Admin | `support.manage`; `finance.donations` (disputes only) | Queue with counts |
 | GET | `/api/admin/support/tickets/[id]` | Support | Admin | same | Ticket, member, conversation with staff notes, history |
 | PATCH | `/api/admin/support/tickets/[id]` | Support | Admin | same | Status, priority, assignee |
@@ -785,6 +793,8 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/user/live` | Live: Browse live now | Optional | public; signed-in adds blockedReason | PUBLIC+LIVE streams (max 30) + categories; ?countryId ?categoryId ?category(slug) |
 | POST | `/api/user/live` | Live: Create stream | Member | member with canStream, not banned, email verified (setting); the category's broadcast rule | Create IDLE stream (title, categoryId, summary, visibility) |
 | GET | `/api/user/cavalry` | Cavalry: hub | Optional | public | Rescue/First Responders sections (with open requests), emergency number (?country=XX), Cavalry rooms, verified organisations, responder count, viewer's verification |
+| GET | `/api/user/settings/notifications` | Notifications: Preferences | Member | any member | My push and email settings by group |
+| PUT | `/api/user/settings/notifications` | Notifications: Preferences | Member | any member | Change them |
 | GET | `/api/user/support/tickets` | Support | Member | any member | My requests, with unread replies |
 | POST | `/api/user/support/tickets` | Support | Member | any member | Open a request (help, complaint, payment dispute, appeal) |
 | GET | `/api/user/support/tickets/[id]` | Support | Member | the member (own) | The conversation |

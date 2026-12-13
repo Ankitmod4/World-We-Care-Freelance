@@ -8,7 +8,7 @@ import { msg, type Msg } from "@/lib/i18n";
 import { getJson, setJson } from "@/lib/utils/storage";
 import { useSession } from "@/features/auth";
 import { themeSwatches } from "@/theme";
-import type { Account } from "@/types/api-types";
+import type { Account, NotificationSettings } from "@/types/api-types";
 
 export const settingsApi = {
   get: () => api.get<Account.AccountSettingsResponse>("/api/user/settings"),
@@ -28,6 +28,10 @@ export const settingsApi = {
   remove: (body: Account.AccountDeleteRequest) => api.post<Account.AccountDeleteResponse>("/api/user/settings/delete", body),
   /** A 10-minute link to "Download your data"; the phone's browser fetches the file. */
   dataExportLink: () => api.post<Account.AccountDataExportLinkResponse>("/api/user/settings/export", {}),
+  /** Push / email switches per notification group. The in-app list always keeps everything. */
+  getNotificationPrefs: () => api.get<NotificationSettings.PrefsResponse>("/api/user/settings/notifications"),
+  /** Merged into the saved switches; answers with the whole set. */
+  notificationPrefs: (body: NotificationSettings.PrefsUpdate) => api.put<NotificationSettings.PrefsResponse>("/api/user/settings/notifications", body),
 };
 
 export function useSettings() {
@@ -74,6 +78,7 @@ export function useSavePreferences() {
 
 const appearanceKey = [...queryKeys.settings.all, "appearance"] as const;
 const digestKey = [...queryKeys.settings.all, "digest"] as const;
+const notificationPrefsKey = [...queryKeys.settings.all, "notifications"] as const;
 
 /** Saved theme / tone / mode from the server (follows the member across devices). */
 export function useAppearance() {
@@ -190,5 +195,50 @@ export function useSaveDigest() {
   return useMutation({
     mutationFn: settingsApi.digest,
     onSuccess: (r) => qc.setQueryData<Account.AccountDigestResponse>(digestKey, r),
+  });
+}
+
+/** Push / email switches per notification group (social, messages, events…). */
+export function useNotificationPrefs() {
+  return useQuery({ queryKey: notificationPrefsKey, queryFn: settingsApi.getNotificationPrefs });
+}
+
+/**
+ * Saves one or more switches. The screen shows the change at once; a failed
+ * save puts the old value back (the caller toasts the error).
+ */
+export function useSaveNotificationPrefs() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: notificationPrefsKey,
+    mutationFn: settingsApi.notificationPrefs,
+    onMutate: async (body) => {
+      await qc.cancelQueries({ queryKey: notificationPrefsKey });
+      const prev = qc.getQueryData<NotificationSettings.PrefsResponse>(notificationPrefsKey);
+      if (prev) {
+        qc.setQueryData<NotificationSettings.PrefsResponse>(notificationPrefsKey, {
+          ...prev,
+          prefs: { push: { ...prev.prefs.push, ...body.push }, email: { ...prev.prefs.email, ...body.email } },
+        });
+      }
+      return { prev };
+    },
+    onError: (_e, body, ctx) => {
+      // Put back only the switches this save touched.
+      const prev = ctx?.prev;
+      if (!prev) return;
+      qc.setQueryData<NotificationSettings.PrefsResponse>(notificationPrefsKey, (cur) => {
+        if (!cur) return prev;
+        const push = { ...cur.prefs.push };
+        const email = { ...cur.prefs.email };
+        for (const g of Object.keys(body.push ?? {}) as NotificationSettings.Group[]) push[g] = prev.prefs.push[g];
+        for (const g of Object.keys(body.email ?? {}) as NotificationSettings.Group[]) email[g] = prev.prefs.email[g];
+        return { ...cur, prefs: { push, email } };
+      });
+    },
+    onSuccess: (r) => {
+      // Quick taps overlap: an earlier answer would undo a later switch on screen.
+      if (qc.isMutating({ mutationKey: notificationPrefsKey }) <= 1) qc.setQueryData<NotificationSettings.PrefsResponse>(notificationPrefsKey, r);
+    },
   });
 }

@@ -111,6 +111,9 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
          Shown to support.manage, and to finance.donations for payment
          disputes (the page rule for /admin/support). */
       { label: "Support", href: "/admin/support", icon: <IconHeadset /> },
+      /* A message from the team to a group of members. Shown to
+         members.announce (the page rule for /admin/announcements). */
+      { label: "Announcements", href: "/admin/announcements", icon: <IconBell /> },
       /* Rescue help requests and First Responders incident reports.
          Shown to rescue.manage or responders.manage (the page rule for
          /admin/cavalry); each admin only sees their own sections. */
@@ -227,6 +230,10 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Donations", href: "/admin/donations", icon: <IconCard /> },
       { label: "Payouts", href: "/admin/payouts", icon: <IconWallet /> },
+      /* Totals, a chart and CSV exports for any range. Shown to
+         finance.donations or finance.payouts (the page rule for
+         /admin/finance). */
+      { label: "Finance reports", href: "/admin/finance", icon: <IconChart /> },
     ],
   },
   {
@@ -443,6 +450,16 @@ function IconWallet() {
   );
 }
 
+/** Rising columns on a baseline: totals over time. */
+function IconChart() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <path d="M3 16.5h14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M6 13.5v-3M10 13.5V6.5M14 13.5v-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** A list with a clock: who did what, when. */
 function IconLog() {
   return (
@@ -460,6 +477,16 @@ function IconShieldCheck() {
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
       <path d="M10 2.5l6 2.3v4.6c0 3.8-2.6 6.6-6 8.1-3.4-1.5-6-4.3-6-8.1V4.8l6-2.3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
       <path d="M7.3 10l1.9 1.9 3.6-3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A bell with a ring: a message from the team to members. Campaigns already owns the megaphone. */
+function IconBell() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+      <path d="M5.5 13.5V9a4.5 4.5 0 019 0v4.5l1.5 1.5H4l1.5-1.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M8.5 17a1.6 1.6 0 003 0M16.5 4.5l1-1M3.5 4.5l-1-1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }

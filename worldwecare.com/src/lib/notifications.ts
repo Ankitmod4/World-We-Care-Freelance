@@ -9,6 +9,7 @@ import { getMasker } from "./banned-words";
 import { isBlockedBy } from "./blocks";
 import { prisma } from "./db";
 import { sendPushToUsers } from "./push";
+import { wantedBy } from "./notification-prefs";
 
 /**
  * Mirror a freshly written notification to the members' phones.
@@ -18,13 +19,19 @@ import { sendPushToUsers } from "./push";
  */
 function pushFor(
   userIds: string[],
-  n: { title: string; body?: string | null; actionUrl?: string | null },
+  n: { type: UserNotifType; title: string; body?: string | null; actionUrl?: string | null },
 ): void {
-  void sendPushToUsers(userIds, {
-    title: n.title,
-    body: n.body ?? null,
-    data: { url: n.actionUrl ?? null },
-  });
+  // Members can mute a group of pushes (src/lib/notification-prefs.ts);
+  // the row above is kept either way.
+  void wantedBy(userIds, n.type, "push")
+    .then((ids) =>
+      sendPushToUsers(ids, {
+        title: n.title,
+        body: n.body ?? null,
+        data: { url: n.actionUrl ?? null },
+      }),
+    )
+    .catch(() => undefined);
 }
 
 /** Banned words are starred out here too: these quote what people write. */

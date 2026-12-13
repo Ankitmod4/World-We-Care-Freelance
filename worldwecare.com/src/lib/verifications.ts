@@ -779,7 +779,7 @@ export async function decideVerification(
   const notice = memberNotice(kind, d, message);
   const actionUrl = `/settings/verification/${KIND_SLUG[kind]}`;
   await createUserNotification({ userId: row.userId, type: "VERIFICATION_UPDATE", title: notice.title, body: notice.body, actionUrl });
-  emailNotice([row.userId], { ...notice, actionUrl, actionLabel: "See your application" });
+  emailNotice([row.userId], { ...notice, type: "VERIFICATION_UPDATE", actionUrl, actionLabel: "See your application" });
 
   return getVerificationAdmin(admin, row.id);
 }

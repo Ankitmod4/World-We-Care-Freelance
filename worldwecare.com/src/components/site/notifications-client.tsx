@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteShell, type ShellViewer } from "./site-shell";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,8 @@ const ICON: Record<string, string> = {
   AID_UPDATE: "🛟",
   COURSE_UPDATE: "🎓",
   SUPPORT_UPDATE: "🎧",
+  ANNOUNCEMENT: "📣",
+  CLASS_REMINDER: "⏰",
   SYSTEM: "🔔",
 };
 
@@ -94,9 +97,17 @@ export function NotificationsClient({ viewer }: { viewer: ShellViewer }) {
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("notifications.title", "Notifications")}</h1>
           <p className="text-[13px] text-[color:var(--color-text-muted)] mt-0.5">{t("notifications.blurb", "Replies, mentions, reactions and alerts.")}</p>
         </div>
-        {items.some((n) => !n.isRead) && (
-          <Button variant="secondary" size="sm" onClick={markAll}>{t("notifications.markAllRead", "Mark all read")}</Button>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {items.some((n) => !n.isRead) && (
+            <Button variant="secondary" size="sm" onClick={markAll}>{t("notifications.markAllRead", "Mark all read")}</Button>
+          )}
+          <Link
+            href="/settings/notifications"
+            className="inline-flex min-h-9 items-center rounded-[10px] px-2.5 text-[13px] font-medium text-[color:var(--color-text-muted)] hover:bg-[color:var(--color-surface-hover)] hover:text-[color:var(--color-text)]"
+          >
+            {t("notifprefs.manage", "Settings")}
+          </Link>
+        </div>
       </header>
 
       {loading ? (
@@ -124,7 +135,9 @@ export function NotificationsClient({ viewer }: { viewer: ShellViewer }) {
               <div className="min-w-0 flex-1">
                 <p className={cn("text-[13.5px] tracking-[-0.01em]", !n.isRead ? "font-semibold" : "font-medium")}><TranslatedContent kind="notification" id={n.id} field="title" text={n.title} toggle={false} /></p>
                 {n.body && (
-          <p className="text-[12.5px] text-[color:var(--color-text-muted)] truncate">
+          /* An announcement is the whole message, not a summary of
+             something elsewhere, so it is shown in full. */
+          <p className={cn("text-[12.5px] text-[color:var(--color-text-muted)]", n.type === "ANNOUNCEMENT" ? "whitespace-pre-line break-words" : "truncate")}>
             <TranslatedContent kind="notification" id={n.id} field="body" text={n.body} toggle={false} />
           </p>
         )}

@@ -66,6 +66,10 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   const ticket = path.match(/^\/admin\/support\/(?:tickets\/)?([^/]+)$/);
   if (ticket?.[1] && ticket[1] !== "tickets") return { pathname: "/admin/support/[id]", params: { id: decodeURIComponent(ticket[1]) } };
   if (path.startsWith("/admin/support")) return "/admin/support";
+  // Announcements to members (members.announce).
+  if (path.startsWith("/admin/announcements")) return "/admin/announcements";
+  // Finance reports (finance.donations or finance.payouts).
+  if (path.startsWith("/admin/finance")) return "/admin/finance";
   return null;
 }
 

@@ -8,6 +8,7 @@
 import { prisma } from "./db";
 import { getMasker } from "./banned-words";
 import { sendPushToUsers } from "./push";
+import { wantedBy } from "./notification-prefs";
 import { isFollowing } from "./follows";
 import { encodeCursor as encodeChatCursor, newerThan, type Cursor } from "./cursor";
 import { tooFast } from "./spam-guard";
@@ -299,11 +300,14 @@ export async function sendMessage(
     if (unread === 1) {
       const me = await prisma.user.findUnique({ where: { id: viewerId }, select: { displayName: true } });
       const name = (await getMasker())(me?.displayName ?? "Someone");
-      void sendPushToUsers([theirs.userId], {
-        title: theirs.isAccepted ? "New message" : "New message request",
-        body: theirs.isAccepted ? `${name} sent you a message.` : `${name} would like to message you.`,
-        data: { url: `/messages/${viewerId}` },
-      });
+      // Respect a muted "messages" group (src/lib/notification-prefs.ts).
+      void wantedBy([theirs.userId], "DIRECT_MESSAGE", "push").then((ids) =>
+        sendPushToUsers(ids, {
+          title: theirs.isAccepted ? "New message" : "New message request",
+          body: theirs.isAccepted ? `${name} sent you a message.` : `${name} would like to message you.`,
+          data: { url: `/messages/${viewerId}` },
+        }),
+      );
     }
   }
 

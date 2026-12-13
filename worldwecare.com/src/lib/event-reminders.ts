@@ -7,6 +7,8 @@
  */
 import { prisma } from "./db";
 import { tellAttendees } from "./events";
+import { createManyUserNotifications } from "./notifications";
+import { emailNotice } from "./member-emails";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -56,11 +58,62 @@ export async function sendDueReminders(now = new Date()): Promise<number> {
   return sent;
 }
 
+/**
+ * Class reminders (Education): the day before and an hour before, to
+ * everyone enrolled (a child's reminder goes to the parent) and to the
+ * teacher. Same claim-first rule as events, so nobody hears it twice.
+ */
+export async function sendDueClassReminders(now = new Date()): Promise<number> {
+  const sessions = await prisma.courseSession.findMany({
+    where: {
+      status: "SCHEDULED",
+      startsAt: { gt: now, lte: new Date(now.getTime() + 24 * HOUR) },
+      hourReminderAt: null,
+      course: { status: "PUBLISHED" },
+    },
+    select: {
+      id: true,
+      title: true,
+      startsAt: true,
+      dayReminderAt: true,
+      hourReminderAt: true,
+      course: { select: { id: true, slug: true, title: true, timezone: true, teacherId: true } },
+    },
+  });
+  let sent = 0;
+  for (const s of sessions) {
+    const due = dueReminder(s, now);
+    if (!due) continue;
+    const field = due === "day" ? "dayReminderAt" : "hourReminderAt";
+    const claimed = await prisma.courseSession.updateMany({ where: { id: s.id, [field]: null }, data: { [field]: now } });
+    if (!claimed.count) continue;
+    const enrolled = await prisma.courseEnrollment.findMany({
+      where: { courseId: s.course.id, status: "ACTIVE" },
+      select: { studentId: true },
+    });
+    const ids = [...new Set([...enrolled.map((e) => e.studentId), s.course.teacherId])];
+    const notice = {
+      type: "CLASS_REMINDER" as const,
+      title: due === "day" ? `Class tomorrow: ${s.course.title}` : `Class starting soon: ${s.course.title}`,
+      body: `${s.title} · ${when(s.startsAt, s.course.timezone)}`,
+      actionUrl: `/education/courses/${s.course.slug}`,
+    };
+    await createManyUserNotifications(ids, notice);
+    // Email the day before only; an hour before, the push is enough.
+    if (due === "day") emailNotice(ids, { ...notice, actionLabel: "See the class" });
+    sent += 1;
+  }
+  return sent;
+}
+
 const g = globalThis as { __eventReminders?: NodeJS.Timeout };
 
 export function startEventReminders(): void {
   if (g.__eventReminders) return;
-  const run = () => void sendDueReminders().catch((err) => console.warn("[reminders]", err));
+  const run = () => {
+    void sendDueReminders().catch((err) => console.warn("[reminders]", err));
+    void sendDueClassReminders().catch((err) => console.warn("[class reminders]", err));
+  };
   g.__eventReminders = setInterval(run, EVERY);
   g.__eventReminders.unref();
   run();

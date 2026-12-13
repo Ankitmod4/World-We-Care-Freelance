@@ -155,6 +155,12 @@ export function SettingsClient({ viewer }: { viewer: ShellViewer }) {
               onChanged={load}
             />
             <VerificationLink />
+            <SectionLink
+              href="/settings/notifications"
+              icon="bell"
+              title={t("notifprefs.settingsLink", "Notifications")}
+              hint={t("notifprefs.settingsLinkHint", "Choose what reaches your phone and your inbox.")}
+            />
             <AppearanceSection say={say} />
             <PreferencesSection
               settings={settings}
@@ -175,7 +181,7 @@ export function SettingsClient({ viewer }: { viewer: ShellViewer }) {
 
 /* ── the building blocks ─────────────────────────────────────── */
 
-function Group({
+export function Group({
   icon,
   title,
   subtitle,
@@ -228,7 +234,7 @@ function Group({
 }
 
 /** label / value / action, on one line. The spine of the whole page. */
-function Row({
+export function Row({
   label,
   hint,
   value,
@@ -365,7 +371,7 @@ function Switch({
   );
 }
 
-function Toast({ tone, children }: { tone: "ok" | "bad"; children: React.ReactNode }) {
+export function Toast({ tone, children }: { tone: "ok" | "bad"; children: React.ReactNode }) {
   return (
     <div
       role="status"
@@ -385,7 +391,7 @@ function Toast({ tone, children }: { tone: "ok" | "bad"; children: React.ReactNo
   );
 }
 
-function Skeleton() {
+export function Skeleton() {
   return (
     <div className="space-y-4">
       {[0, 1, 2].map((i) => (
@@ -473,19 +479,41 @@ function AccountSection({
 function VerificationLink() {
   const t = useT();
   return (
-    <Link
+    <SectionLink
       href="/settings/verification"
+      icon="star"
+      title={t("verify.settingsLink", "Verification")}
+      hint={t("verify.settingsLinkHint", "Get verified as a first responder, teacher or rescue organisation.")}
+    />
+  );
+}
+
+/** A whole card that opens a settings section with a page of its own. */
+function SectionLink({
+  href,
+  icon,
+  title,
+  hint,
+}: {
+  href: string;
+  icon: NavIconName;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <Link
+      href={href}
       className="flex items-center gap-3 rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] px-5 py-4 shadow-card transition-colors hover:bg-[color:var(--color-surface-hover)]"
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--color-brand)]/10 text-[color:var(--color-brand)]">
-        <NavIcon name="star" size={17} />
+        <NavIcon name={icon} size={17} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[15.5px] font-semibold leading-tight tracking-[-0.015em]">
-          {t("verify.settingsLink", "Verification")}
+          {title}
         </span>
         <span className="mt-1 block text-[12.5px] leading-relaxed text-[color:var(--color-text-muted)]">
-          {t("verify.settingsLinkHint", "Get verified as a first responder, teacher or rescue organisation.")}
+          {hint}
         </span>
       </span>
       <span aria-hidden className="text-[18px] text-[color:var(--color-text-subtle)]">

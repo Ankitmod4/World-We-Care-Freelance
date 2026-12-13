@@ -119,7 +119,11 @@ export default function SettingsScreen() {
               subtitle={t("mobile.verify.settingsHint", "First responder, teacher or rescue organisation")}
               onPress={() => router.push("/settings/verification" as Href)}
             />
-            <SettingsRow title={t("mobile.settings.notifications", "Notifications")} onPress={() => router.push("/settings/notifications" as Href)} />
+            <SettingsRow
+              title={t("mobile.settings.notifications", "Notifications")}
+              subtitle={t("mobile.notifprefs.settingsHint", "Push and email, topic by topic")}
+              onPress={() => router.push("/settings/notifications" as Href)}
+            />
             <SettingsRow
               title={t("mobile.settings.digest", "Daily digest email")}
               subtitle={digestOn ? t("mobile.settings.digestAt", "Every day at {time} · change", { time: digestTime }) : undefined}

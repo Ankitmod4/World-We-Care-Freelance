@@ -10,6 +10,8 @@ import { prisma } from "./db";
 import { appUrlFromEnv } from "./app-url";
 import { sendEmail } from "./email";
 import { getSetting } from "./settings";
+import type { UserNotifType } from "@prisma/client";
+import { wantedBy } from "./notification-prefs";
 
 async function common() {
   const [siteName, supportEmail] = await Promise.all([
@@ -27,6 +29,8 @@ export interface EmailNotice {
   actionUrl?: string | null;
   /** The button's words, e.g. "See the event". */
   actionLabel: string;
+  /** The notification type, so members who muted its group by email are skipped. */
+  type?: UserNotifType;
 }
 
 /**
@@ -35,9 +39,11 @@ export interface EmailNotice {
  * proved is theirs.
  */
 export function emailNotice(userIds: string[], notice: EmailNotice): void {
-  const ids = [...new Set(userIds)].filter(Boolean);
-  if (!ids.length) return;
+  const unique = [...new Set(userIds)].filter(Boolean);
+  if (!unique.length) return;
   void (async () => {
+    const ids = notice.type ? await wantedBy(unique, notice.type, "email") : unique;
+    if (!ids.length) return;
     const [{ siteName, appUrl }, mask, users] = await Promise.all([
       common(),
       getMasker(),

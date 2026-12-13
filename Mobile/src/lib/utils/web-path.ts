@@ -57,6 +57,8 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/profile") return "/profile";
   if (p === "/blocked") return "/settings/blocked";
   if (p === "/settings" || p === "/settings/account") return "/settings";
+  // Notification preferences (push / email per group).
+  if (p === "/settings/notifications") return "/settings/notifications" as Href;
   // Verification (VERIFICATION_UPDATE notifications): /settings/verification[/responder|teacher|organization].
   if (p === "/settings/verification") return "/settings/verification" as Href;
   const verification = p.match(/^\/settings\/verification\/([^/]+)$/);

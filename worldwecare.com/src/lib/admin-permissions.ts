@@ -43,6 +43,11 @@ export const PERMISSION_GROUPS = [
         label: "Change member emails and delete members",
         description: "Change the email address on a member's account, or delete the account.",
       },
+      {
+        key: "members.announce",
+        label: "Send announcements",
+        description: "Send a notification to every member, or to teachers, responders, organisations, parents or students.",
+      },
     ],
   },
   {
@@ -297,6 +302,9 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/education", rule: "education.manage" },
   // Support: Finance admins see payment disputes only (src/lib/support.ts ticketScope).
   { prefix: "/api/admin/support", rule: ["support.manage", "finance.donations"] },
+  { prefix: "/api/admin/announcements", rule: "members.announce" },
+  // Finance reports and CSV exports.
+  { prefix: "/api/admin/finance", rule: ["finance.donations", "finance.payouts"] },
   { prefix: "/api/admin/course-categories", rule: "education.manage" },
 
   // Live
@@ -352,6 +360,8 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
   { prefix: "/admin/education", rule: "education.manage" },
   { prefix: "/admin/support", rule: ["support.manage", "finance.donations"] },
+  { prefix: "/admin/announcements", rule: "members.announce" },
+  { prefix: "/admin/finance", rule: ["finance.donations", "finance.payouts"] },
   { prefix: "/admin/donations", rule: "finance.donations" },
   { prefix: "/admin/payouts", rule: "finance.payouts" },
   { prefix: "/admin/geography", rule: "system.geography" },

@@ -228,6 +228,11 @@ model User {
   /// every hour cannot send twice in one day.
   digestLastSentOn DateTime? @db.Date
 
+  /// Which notification groups may reach this member by push and by
+  /// email (src/lib/notification-prefs.ts). Null = everything on. The
+  /// in-app list always keeps every notification.
+  notificationPrefs Json?
+
   // Relations
   streaks            UserStreak[]
   badges             UserBadge[]
@@ -425,6 +430,7 @@ enum AdminAction {
   COURSE_REMOVED
   COURSE_RESTORED
   SUPPORT_TICKET_UPDATED
+  ANNOUNCEMENT_SENT
 }
 
 model AdminActionLog {
@@ -1735,6 +1741,8 @@ enum UserNotifType {
   AID_UPDATE
   COURSE_UPDATE
   SUPPORT_UPDATE
+  ANNOUNCEMENT
+  CLASS_REMINDER
   SYSTEM
 }
 
@@ -4277,6 +4285,9 @@ model CourseSession {
   /// only to the teacher and enrolled students, and only around class time.
   liveStreamId    String?
   meetingUrl      String?             @db.VarChar(500)
+  /// When the day-before and hour-before reminders went out (claimed once).
+  dayReminderAt   DateTime?
+  hourReminderAt  DateTime?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
@@ -4436,4 +4447,22 @@ model SupportMessage {
 
   @@index([ticketId, createdAt])
   @@map("support_messages")
+}
+
+/// A message the team sent to a group of members (members.announce).
+model Announcement {
+  id             String   @id @default(cuid())
+  title          String   @db.VarChar(120)
+  body           String   @db.Text
+  /// A site path ("/education") or an https link.
+  actionUrl      String?  @db.VarChar(300)
+  /// ALL, TEACHERS, RESPONDERS, ORGANIZATIONS, PARENTS or STUDENTS.
+  audience       String   @db.VarChar(20)
+  sentById       String
+  sentByName     String   @db.VarChar(120)
+  recipientCount Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("announcements")
 }

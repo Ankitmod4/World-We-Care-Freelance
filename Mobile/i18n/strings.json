@@ -20,6 +20,216 @@
     "context": "mobile:src/features/admin/components/AccessPicker.tsx"
   },
   {
+    "key": "mobile.admin.announce.audience",
+    "english": "Who gets it",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceA11y.one",
+    "english": "{audience}, {count} member",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceA11y.other",
+    "english": "{audience}, {count} members",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceAll",
+    "english": "All members",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceOrganizations",
+    "english": "Organisations",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceParents",
+    "english": "Parents",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceResponders",
+    "english": "First responders",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceStudents",
+    "english": "Students",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.audienceTeachers",
+    "english": "Teachers",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.bodyError",
+    "english": "Between 3 and 1,000 characters.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.composeHint",
+    "english": "Lands in each member's notifications, and as a push for those who keep announcements on.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.composeTitle",
+    "english": "New announcement",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.confirmMessage",
+    "english": "“{title}” goes to {audience} straight away. It can't be taken back.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.confirmSend",
+    "english": "Send",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.confirmTitle.one",
+    "english": "Send to {count} member?",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.confirmTitle.other",
+    "english": "Send to {count} members?",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.confirmTitleUnknown",
+    "english": "Send this announcement?",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.counter",
+    "english": "{used} / {max}",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.emptyMessage",
+    "english": "What you send shows up here, with how many members it reached.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.emptyTitle",
+    "english": "No announcements yet",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.fieldBody",
+    "english": "Message",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.fieldLink",
+    "english": "Link (optional)",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.fieldTitle",
+    "english": "Title",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.history",
+    "english": "Sent",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.linkError",
+    "english": "Use a site path like /events, or a full https:// link.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.linkHint",
+    "english": "Where tapping it goes: a site path like /events, or an https:// link.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.linksTo",
+    "english": "Opens {link}",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.nobody",
+    "english": "Nobody is in this audience yet.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.recipients.one",
+    "english": "{count} member",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.recipients.other",
+    "english": "{count} members",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.send",
+    "english": "Send announcement",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.sendCount.one",
+    "english": "Send to {count} member",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.sendCount.other",
+    "english": "Send to {count} members",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.sending",
+    "english": "Sending…",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.sent.one",
+    "english": "Sent to {count} member.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.sent.other",
+    "english": "Sent to {count} members.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.sentBy",
+    "english": "{name} · {when}",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.subtitle",
+    "english": "Tell members something, all at once",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.tile",
+    "english": "Announcements",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.tileHint",
+    "english": "Tell all members, or one group",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.title",
+    "english": "Announcements",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
+    "key": "mobile.admin.announce.titleError",
+    "english": "Between 3 and 120 characters.",
+    "context": "mobile:src/app/admin/announcements.tsx"
+  },
+  {
     "key": "mobile.admin.articlesAllCategories",
     "english": "All categories",
     "context": "mobile:src/app/admin/articles/index.tsx"
@@ -6113,6 +6323,281 @@
     "key": "mobile.admin.fieldsWednesday",
     "english": "Wednesday",
     "context": "mobile:src/features/admin/components/AdminFields.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.byCause",
+    "english": "By cause",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causeCampaign",
+    "english": "Campaigns",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causeCount.one",
+    "english": "{count} payment",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causeCount.other",
+    "english": "{count} payments",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causeCourse",
+    "english": "Donations to courses",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causeCourseFee",
+    "english": "Course fees",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causeEvent",
+    "english": "Events",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causeMember",
+    "english": "Members directly",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.causePlatform",
+    "english": "World We Care itself",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.exportHint",
+    "english": "The donations and payouts CSV files for this range download on the website.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.exportTitle",
+    "english": "Spreadsheets for the accountant",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.groupDay",
+    "english": "By day",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.groupLabel",
+    "english": "Group by",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.groupMonth",
+    "english": "By month",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.groupWeek",
+    "english": "By week",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.legendIn",
+    "english": "Money in",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.legendOut",
+    "english": "Paid out",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noAccess",
+    "english": "Finance reports need the donations or payouts permission.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noAccessTitle",
+    "english": "Not for your role",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noMovement",
+    "english": "No money came in or went out in this range.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noRecipients",
+    "english": "No member received money in this range.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noteCurrency",
+    "english": "All amounts are in {currency}.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noteDates",
+    "english": "Money in is dated by when it was paid; payouts by when they were sent. Days are in UTC.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noteLive",
+    "english": "The site runs on live Stripe keys, so test-card money is left out.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.notePlatform",
+    "english": "The platform's cut is the payout fee taken when a member withdraws. Money given to World We Care itself also counts as platform income.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.noteTest",
+    "english": "The site runs on Stripe test keys, so only test money is counted.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.notesTitle",
+    "english": "How to read this",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.openWeb",
+    "english": "Download on the website",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.overTime",
+    "english": "Over time",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.periodSummary",
+    "english": "{period}: {in} in ({count} payments), {refunded} refunded, {out} paid out, {fees} in payout fees",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.platformSplit",
+    "english": "Platform income: {fees} in payout fees + {direct} given to World We Care.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.range30d",
+    "english": "30 days",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.range7d",
+    "english": "7 days",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.rangeLabel",
+    "english": "Date range",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.rangeLastMonth",
+    "english": "Last month",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.rangeMonth",
+    "english": "This month",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.rangeShown",
+    "english": "{from} to {to} (UTC)",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.rangeYear",
+    "english": "This year",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.recipientA11y",
+    "english": "{name}, {amount} credited from {count} payments. Open member.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statCredited",
+    "english": "Credited to members",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statDisputes",
+    "english": "Disputes",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statIn.one",
+    "english": "Money in · {count} payment",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statIn.other",
+    "english": "Money in · {count} payments",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statPaidOut.one",
+    "english": "Paid out · {count} payout",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statPaidOut.other",
+    "english": "Paid out · {count} payouts",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statPlatform",
+    "english": "Platform income",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statRefunded",
+    "english": "Refunded",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.statStripeFees",
+    "english": "Stripe fees",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.subtitle",
+    "english": "Money in, refunds, payouts and what the platform kept",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.tapBar",
+    "english": "Tap a column for its numbers.",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.tile",
+    "english": "Finance reports",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.tileHint",
+    "english": "Money in, refunds, payouts, platform income",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.title",
+    "english": "Finance reports",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.topRecipients",
+    "english": "Top recipients",
+    "context": "mobile:src/app/admin/finance.tsx"
+  },
+  {
+    "key": "mobile.admin.finance.weekOf",
+    "english": "Week of {date}",
+    "context": "mobile:src/app/admin/finance.tsx"
   },
   {
     "key": "mobile.admin.forbidden",
@@ -28420,6 +28905,146 @@
     "context": "mobile:src/app/(app)/(tabs)/notifications.tsx"
   },
   {
+    "key": "mobile.notifprefs.account",
+    "english": "Verification and support",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.accountHint",
+    "english": "Your verification requests and replies to your support tickets",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.announcements",
+    "english": "Announcements",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.announcementsHint",
+    "english": "News from the World We Care team",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.cavalry",
+    "english": "Cavalry",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.cavalryHint",
+    "english": "Updates on help requests you made or offered to help with",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.devicePushOff",
+    "english": "Push is off on this device, so the Push switches only apply to your other devices until you turn it on above.",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.education",
+    "english": "Education",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.educationHint",
+    "english": "Course updates and reminders before your classes start",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.email",
+    "english": "Email",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.emailA11y",
+    "english": "Email for {group}",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.events",
+    "english": "Events",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.eventsHint",
+    "english": "Reminders, changes and cancellations, and reviews of events you submit",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.heading",
+    "english": "What to send me",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.messages",
+    "english": "Messages",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.messagesHint",
+    "english": "Direct messages, and replies, mentions and reactions in chat rooms",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.money",
+    "english": "Donations and payouts",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.moneyHint",
+    "english": "Donations you receive and updates on your payouts",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.noEmailA11y",
+    "english": "No email for {group}",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.note",
+    "english": "These switches decide what reaches you by push and email. The list in the app always keeps every notification. Crisis alerts and notices about your account's security always come through, whatever you choose here.",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.push",
+    "english": "Push",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.pushA11y",
+    "english": "Push for {group}",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.saveFailed",
+    "english": "Couldn't save that change. Try again.",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.settingsHint",
+    "english": "Push and email, topic by topic",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.social",
+    "english": "Likes, comments and follows",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.socialHint",
+    "english": "Reactions to your posts, replies to your comments, new followers",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.submissions",
+    "english": "Your submissions",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
+    "key": "mobile.notifprefs.submissionsHint",
+    "english": "Places, petitions, campaigns, town heroes and confessions you sent in",
+    "context": "mobile:src/app/(app)/settings/notifications.tsx"
+  },
+  {
     "key": "mobile.petitions.addYourName",
     "english": "Add your name",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
@@ -32698,11 +33323,6 @@
     "key": "mobile.settings.notifications",
     "english": "Notifications",
     "context": "mobile:src/app/(app)/settings/index.tsx (+1)"
-  },
-  {
-    "key": "mobile.settings.notificationsHint",
-    "english": "Replies, follows, messages and updates about things you started. You can turn push off any time; the list in the app always keeps them.",
-    "context": "mobile:src/app/(app)/settings/notifications.tsx"
   },
   {
     "key": "mobile.settings.password",

@@ -66,6 +66,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   "admin/email-logs": "notifications",
   "admin/email-templates": "notifications",
   "admin/events": "events",
+  "admin/finance": "admin",
   "admin/geography": "search",
   "admin/gratitude": "notifications",
   "admin/confessions": "admin",
@@ -85,6 +86,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   "admin/roles": "admin",
   "admin/settings": "settings",
   "admin/support": "admin",
+  "admin/announcements": "admin",
   "admin/translations": "search",
   "admin/users": "social",
 };

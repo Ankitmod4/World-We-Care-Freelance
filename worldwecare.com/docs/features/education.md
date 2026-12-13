@@ -304,6 +304,10 @@ A real Stripe payment has not been tried, because no keys are entered. Do one te
 - **Attendance:** it is recorded once and is visible to the teacher only.
 - **Classes live category:** members can't broadcast in it; teachers can.
 
+## Reminders
+
+Enrolled learners (or their parents) and the teacher get a reminder the day before and an hour before each class ([notifications.md](notifications.md)).
+
 ## Not done yet
 
 - **The two-way live classroom.** It needs a LiveKit server (question 5.5), so it is marked pending. Until then classes use a broadcast or a meeting link (part 4).

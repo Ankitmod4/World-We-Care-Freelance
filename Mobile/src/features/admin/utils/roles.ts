@@ -61,10 +61,14 @@ const RULES = {
   support: ["support.manage", "finance.donations"],
   /** Every kind of ticket (not just payment disputes). */
   supportAll: "support.manage",
+  /** Sending an announcement to members (all, or one audience). */
+  announcements: "members.announce",
   live: "live.moderate",
   liveSettingsView: ["live.moderate", "live.settings"],
   donations: "finance.donations",
   payouts: "finance.payouts",
+  /** Finance reports: money in, refunds, payouts and the platform's income. */
+  finance: ["finance.donations", "finance.payouts"],
   geography: "system.geography",
   translations: "system.translations",
   media: ["system.settings", "system.ffmpeg"],
