@@ -8,10 +8,15 @@
  * Each course says who in the family is in it ("You", "Mia", or
  * both). With more than one learner, a row of chips filters the page
  * to one of them; ?learner=self|<child id> opens it filtered.
+ *
+ * Learning material (module 7): each course card says how much
+ * material it has (a link to the course's material page), and "New
+ * material" lists the newest pieces across all of them.
  */
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PageHeading } from "./page-heading";
 import { useToast } from "./confession-parts";
 import { useT } from "./locale-context";
@@ -29,11 +34,13 @@ import {
   type EduCourseCard,
   type EduSession,
 } from "./edu-parts";
+import { LocalDate, MaterialIcon, materialType, materialTypeLabel, type EduMaterial } from "./edu-material-parts";
 
 type Upcoming = EduSession & { course: { id: string; slug: string; title: string } };
 /** "self" has name null. */
 type LearnerRef = { key: string; name: string | null };
-type LearningCourse = EduCourseCard & { learners: LearnerRef[] };
+type LearningCourse = EduCourseCard & { learners: LearnerRef[]; materialCount: number };
+type RecentMaterial = EduMaterial & { course: { id: string; slug: string; title: string } };
 
 const SELF = "self";
 const ALL = "";
@@ -50,13 +57,16 @@ function chipClass(on: boolean): string {
 export function EduLearningClient({
   courses,
   upcoming,
+  recentMaterials = [],
   initialLearner = null,
 }: {
   courses: LearningCourse[];
   upcoming: Upcoming[];
+  recentMaterials?: RecentMaterial[];
   initialLearner?: string | null;
 }) {
   const t = useT();
+  const router = useRouter();
   const zone = useViewerZone();
   const [toast, notify] = useToast();
   const nameOf = (l: LearnerRef) => (l.key === SELF || !l.name ? t("edu.family.you", "You") : l.name);
@@ -75,6 +85,8 @@ export function EduLearningClient({
   const shown = filter === ALL ? courses : courses.filter((c) => c.learners.some((l) => l.key === filter));
   const shownIds = new Set(shown.map((c) => c.id));
   const shownUpcoming = filter === ALL ? upcoming : upcoming.filter((s) => shownIds.has(s.course.id));
+  const shownMaterials = filter === ALL ? recentMaterials : recentMaterials.filter((m) => shownIds.has(m.course.id));
+  const materialsHref = (slug: string) => `/education/courses/${encodeURIComponent(slug)}/materials`;
   const filterName = learners.find((l) => l.key === filter);
   const courseById = new Map(courses.map((c) => [c.id, c]));
   /** Who in the family can join a class: those enrolled in its course (you first), narrowed by the filter. */
@@ -83,6 +95,28 @@ export function EduLearningClient({
       .filter((l) => filter === ALL || l.key === filter)
       .sort((a, b) => (a.key === SELF ? -1 : b.key === SELF ? 1 : 0))
       .map((l) => ({ key: l.key, label: nameOf(l) }));
+
+  /**
+   * The card's last line: who is in it and its learning material. The
+   * whole card is already a link, so the material one is a button that
+   * navigates (a link inside a link isn't allowed).
+   */
+  const footerFor = (c: LearningCourse) => (
+    <div className="space-y-1.5">
+      {whoFor(c)}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          router.push(materialsHref(c.slug));
+        }}
+        className="inline-flex items-center gap-1 text-[12px] font-semibold text-[color:var(--color-brand)] hover:underline"
+      >
+        {t("edu.materials.courseLink", "Learning material ({n})", { n: c.materialCount })}
+      </button>
+    </div>
+  );
 
   const whoFor = (c: LearningCourse) =>
     c.learners.length === 0 ? null : (
@@ -172,6 +206,46 @@ export function EduLearningClient({
         )}
       </section>
 
+      {recentMaterials.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.01em]">
+            {t("edu.materials.recentTitle", "New material")}
+          </h2>
+          {shownMaterials.length === 0 ? (
+            <div className={`${EDU_CARD} p-6 text-center`}>
+              <p className="text-[13.5px] text-[color:var(--color-text-muted)]">
+                {t("edu.materials.recentNone", "No new material.")}
+              </p>
+            </div>
+          ) : (
+            <ul className={`${EDU_CARD} divide-y divide-[color:var(--color-border-soft)] overflow-hidden`}>
+              {shownMaterials.map((m) => {
+                const type = materialType(m);
+                return (
+                  <li key={m.id}>
+                    <Link
+                      href={materialsHref(m.course.slug)}
+                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[color:var(--color-surface-muted)]"
+                    >
+                      <MaterialIcon type={type} size="sm" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-semibold">{m.title}</span>
+                        <span className="block truncate text-[12px] text-[color:var(--color-text-muted)]">
+                          {m.course.title} · {materialTypeLabel(t, type)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[12px] text-[color:var(--color-text-subtle)]">
+                        <LocalDate iso={m.createdAt} />
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
       <section>
         <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.01em]">{t("edu.learning.courses", "My courses")}</h2>
         {courses.length === 0 ? (
@@ -193,7 +267,7 @@ export function EduLearningClient({
             title={t("edu.family.noneFor", "No courses for {name}", { name: filterName ? nameOf(filterName) : "" })}
           />
         ) : (
-          <CourseGrid courses={shown} footerFor={whoFor} />
+          <CourseGrid courses={shown} footerFor={footerFor} />
         )}
       </section>
 

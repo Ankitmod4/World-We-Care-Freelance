@@ -39,9 +39,22 @@
  *   GET    /api/user/education/courses/[id]/roster               → RosterResponse
  *   GET    /api/user/education/courses/[id]/sessions/[sid]/attendance → AttendanceResponse
  *   POST   /api/user/education/courses/[id]/roster/[eid] { reason? } → RosterResponse
+ *
+ * Learning material (the teacher and enrolled learners; [id] may be the slug):
+ *   GET    /api/user/education/courses/[id]/materials            → MaterialsResponse (403 for anyone else)
+ *   POST   /api/user/education/courses/[id]/materials            → { item } (teacher; multipart { file, title?, note?, sessionId? }
+ *                                                                  or JSON MaterialLinkInput)
+ *   PATCH  /api/user/education/courses/[id]/materials/[mid]      → { item } (teacher)
+ *   DELETE /api/user/education/courses/[id]/materials/[mid]      → { ok } (teacher)
+ *   POST   /api/user/education/courses/[id]/materials/[mid]/link → MaterialFileLink (a five-minute relative url)
  */
+import { Platform } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
+import * as WebBrowser from "expo-web-browser";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { xhrUpload } from "@/features/media/api/xhr-upload";
+import { api, buildUrl } from "@/lib/api";
 import type { Education as Ed } from "@/types/api-types";
 
 const e = encodeURIComponent;
@@ -77,7 +90,29 @@ export const educationKeys = {
   roster: (id: string) => ["education", "roster", id] as const,
   children: ["education", "children"] as const,
   attendance: (courseId: string, sessionId: string) => ["education", "attendance", courseId, sessionId] as const,
+  materials: ["education", "materials"] as const,
+  /** A course's learning material, under the slug or id the screen was opened with. */
+  materialList: (slugOrId: string) => ["education", "materials", slugOrId] as const,
 };
+
+/** A file picked for learning material. */
+export interface PickedMaterialFile {
+  uri: string;
+  name: string;
+  mimeType: string;
+  /** Bytes, when the picker knows it. */
+  size: number | null;
+  /** The browser File (web document picker only). */
+  file?: File;
+}
+
+export interface UploadMaterialInput {
+  file: PickedMaterialFile;
+  title?: string;
+  note?: string;
+  sessionId?: string;
+  onProgress?: (fraction: number) => void;
+}
 
 export const educationApi = {
   home: (signal?: AbortSignal) => api.get<Ed.HomeResponse>(BASE, undefined, signal),
@@ -123,6 +158,27 @@ export const educationApi = {
   join: (id: string, sessionId: string, b: Ed.JoinRequest) => api.post<Ed.JoinResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sessionId)}/join`, b),
   attendance: (id: string, sessionId: string, signal?: AbortSignal) =>
     api.get<Ed.AttendanceResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sessionId)}/attendance`, undefined, signal),
+  materials: (id: string, signal?: AbortSignal) => api.get<Ed.MaterialsResponse>(`${BASE}/courses/${e(id)}/materials`, undefined, signal),
+  addMaterialLink: (id: string, b: Ed.MaterialLinkInput) => api.post<{ item: Ed.Material }>(`${BASE}/courses/${e(id)}/materials`, b),
+  updateMaterial: (id: string, materialId: string, b: Ed.MaterialUpdateInput) => api.patch<{ item: Ed.Material }>(`${BASE}/courses/${e(id)}/materials/${e(materialId)}`, b),
+  removeMaterial: (id: string, materialId: string) => api.delete<{ ok: true }>(`${BASE}/courses/${e(id)}/materials/${e(materialId)}`),
+  materialLink: (id: string, materialId: string) => api.post<Ed.MaterialFileLink>(`${BASE}/courses/${e(id)}/materials/${e(materialId)}/link`),
+
+  /** Sends one file (XHR: Expo's fetch can't stream local files). */
+  async uploadMaterial(id: string, { file, title, note, sessionId, onProgress }: UploadMaterialInput): Promise<{ item: Ed.Material }> {
+    const form = new FormData();
+    if (title?.trim()) form.append("title", title.trim());
+    if (note?.trim()) form.append("note", note.trim());
+    if (sessionId) form.append("sessionId", sessionId);
+    if (Platform.OS === "web") {
+      const blob = file.file ?? (await (await fetch(file.uri)).blob());
+      form.append("file", blob, file.name);
+    } else {
+      // React Native's FormData takes { uri, name, type } for files.
+      form.append("file", { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+    }
+    return xhrUpload<{ item: Ed.Material }>(`${BASE}/courses/${e(id)}/materials`, form, { onProgress });
+  },
 };
 
 const FIVE_MIN = 5 * 60_000;
@@ -318,3 +374,97 @@ export const useAttendance = (courseId: string, sessionId: string, enabled = tru
     queryFn: ({ signal }) => educationApi.attendance(courseId, sessionId, signal),
     enabled: !!courseId && !!sessionId && enabled,
   });
+
+/* ── learning material ─────────────────────────────────────── */
+
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** What the server takes (it checks the bytes too): PDF, photos, Word, PowerPoint, Excel. */
+export const MATERIAL_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", DOCX, PPTX, XLSX] as const;
+
+const MATERIAL_EXT_MIME: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  docx: DOCX,
+  pptx: PPTX,
+  xlsx: XLSX,
+};
+
+function materialMime(name: string, given: string | null | undefined): string {
+  const g = (given ?? "").toLowerCase();
+  if (g && g !== "application/octet-stream") return g;
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  return MATERIAL_EXT_MIME[ext] ?? (g || "application/octet-stream");
+}
+
+/** Opens the files picker (PDF, photo, Word, PowerPoint, Excel). Null when cancelled. */
+export async function pickMaterialFile(): Promise<PickedMaterialFile | null> {
+  const res = await DocumentPicker.getDocumentAsync({ type: [...MATERIAL_MIME_TYPES], copyToCacheDirectory: true, multiple: false });
+  if (res.canceled) return null;
+  const a = res.assets[0];
+  if (!a) return null;
+  return { uri: a.uri, name: a.name || "file", mimeType: materialMime(a.name, a.mimeType), size: typeof a.size === "number" ? a.size : null, file: a.file };
+}
+
+/** Opens the photo library. Asks for a JPEG rendition so iPhone HEIC photos are accepted. Null when cancelled. */
+export async function pickMaterialPhoto(): Promise<PickedMaterialFile | null> {
+  const res = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    allowsEditing: false,
+    quality: 0.9,
+    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+  });
+  if (res.canceled) return null;
+  const a = res.assets[0];
+  if (!a) return null;
+  const mimeType = a.mimeType && a.mimeType !== "image/heic" && a.mimeType !== "image/heif" ? a.mimeType : "image/jpeg";
+  const ext = mimeType === "image/jpeg" ? "jpg" : (mimeType.split("/")[1] ?? "jpg");
+  const name = a.fileName && !/\.hei[cf]$/i.test(a.fileName) ? a.fileName : `photo.${ext}`;
+  return { uri: a.uri, name, mimeType, size: typeof a.fileSize === "number" ? a.fileSize : null };
+}
+
+/** Opens an address in the system browser; a relative one (a five-minute file link) goes to the API host. */
+export async function openInBrowser(url: string): Promise<void> {
+  await WebBrowser.openBrowserAsync(/^https?:\/\//i.test(url) ? url : buildUrl(url));
+}
+
+/** Opens a piece of learning material: a link as it is, a file through a five-minute link (no cookie needed). */
+export async function openMaterial(courseId: string, m: Ed.Material): Promise<void> {
+  if (m.kind === "LINK") {
+    if (m.url) await openInBrowser(m.url);
+    return;
+  }
+  const { url } = await educationApi.materialLink(courseId, m.id);
+  await openInBrowser(url);
+}
+
+/** A course's learning material (the teacher and enrolled learners; 403 for anyone else). Takes the slug or the id. */
+export const useMaterials = (slugOrId: string) =>
+  useQuery({ queryKey: educationKeys.materialList(slugOrId), queryFn: ({ signal }) => educationApi.materials(slugOrId, signal), enabled: !!slugOrId });
+
+/** Material changed: every material list, the course (its count) and My learning refetch. */
+function refreshMaterials(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: educationKeys.materials });
+  void qc.invalidateQueries({ queryKey: ["education", "course"] });
+  void qc.invalidateQueries({ queryKey: educationKeys.learning });
+}
+
+function useMaterialAction<V, R>(fn: (v: V) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => refreshMaterials(qc) });
+}
+
+/** Add a file (the teacher). */
+export const useUploadMaterial = (courseId: string) => useMaterialAction((v: UploadMaterialInput) => educationApi.uploadMaterial(courseId, v));
+/** Add a link (the teacher). */
+export const useAddMaterialLink = (courseId: string) => useMaterialAction((b: Ed.MaterialLinkInput) => educationApi.addMaterialLink(courseId, b));
+/** Change a material's title, note, class or (links) address. */
+export const useUpdateMaterial = (courseId: string) =>
+  useMaterialAction((v: { materialId: string; body: Ed.MaterialUpdateInput }) => educationApi.updateMaterial(courseId, v.materialId, v.body));
+/** Remove a material for good. */
+export const useRemoveMaterial = (courseId: string) => useMaterialAction((materialId: string) => educationApi.removeMaterial(courseId, materialId));

@@ -176,9 +176,16 @@ export function EduManageClient({
           </div>
           <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">{item.title}</h1>
         </div>
-        <Link href={`/education/courses/${encodeURIComponent(item.slug)}`} className={EDU_LINK_BTN}>
-          {t("edu.manage.viewPage", "View course page")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/education/courses/${encodeURIComponent(item.slug)}/materials`} className={EDU_LINK_BTN}>
+            {item.me.materialCount !== null
+              ? t("edu.materials.courseLink", "Learning material ({n})", { n: item.me.materialCount })
+              : t("edu.materials.title", "Learning material")}
+          </Link>
+          <Link href={`/education/courses/${encodeURIComponent(item.slug)}`} className={EDU_LINK_BTN}>
+            {t("edu.manage.viewPage", "View course page")}
+          </Link>
+        </div>
       </header>
 
       {/* ── review ── */}

@@ -522,6 +522,17 @@ What changes for the team:
 - On a member's page, **Suspend** signs them out and blocks sign-in for 1 to 365 days, with a reason. It lifts by itself, and their posts stay up. **Ban** is still the permanent option.
 - **Admin → Audit log** is now open to anyone with "See the audit log", not only Super Admins. It can be filtered by member and searched.
 
+### Release with learning material for courses, 13 Dec 2026
+Nothing to add to `.env`: files use the `DOCUMENTS_SECRET` added on 13 Dec. `npm run db:migrate` applies `20261225000000_course_materials`:
+- the `course_materials` table;
+- one new audit action.
+
+Files are stored encrypted in `storage/private/course-material/`, which is in the daily backup. Never delete that folder, and never change `DOCUMENTS_SECRET`.
+
+What changes for the team:
+- Teachers can add files (PDF, photos, Word, PowerPoint, Excel, up to 20 MB) and links to a course or a class. Enrolled students and parents see them on the course and in My learning.
+- **Admin → Education → a course** lists its material. The Education team can open any file, and can remove material with a reason; the teacher is told.
+
 ### Deployed to the live server, 13 Dec 2026
 Every release from 10 to 13 Dec went live together as master `e01e6e9`. See [section 0](#0-where-things-stand).
 

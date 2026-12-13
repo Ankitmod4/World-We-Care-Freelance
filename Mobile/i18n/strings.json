@@ -4895,6 +4895,11 @@
     "context": "mobile:src/features/admin/utils/education-labels.ts"
   },
   {
+    "key": "mobile.admin.edu.historyMaterialRemoved",
+    "english": "Material removed",
+    "context": "mobile:src/features/admin/utils/education-labels.ts"
+  },
+  {
     "key": "mobile.admin.edu.historyRejected",
     "english": "Sent back",
     "context": "mobile:src/features/admin/utils/education-labels.ts"
@@ -4940,6 +4945,61 @@
     "context": "mobile:src/features/admin/utils/education-labels.ts"
   },
   {
+    "key": "mobile.admin.edu.materialForClass",
+    "english": "for “{title}”",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialOpen",
+    "english": "Open",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialOpenA11y",
+    "english": "Open {title}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialReasonTooShort",
+    "english": "Write at least {min} characters.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialRemove",
+    "english": "Remove",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialRemoveA11y",
+    "english": "Remove {title}",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialRemoveMessage",
+    "english": "The teacher and the students won't see it any more. The reason is kept in the audit log.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialRemovePlaceholder",
+    "english": "Why it's being removed",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialRemoveTitle",
+    "english": "Remove “{title}”?",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialRemoved",
+    "english": "Material removed.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.materialsTitle",
+    "english": "Learning material ({count})",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
     "key": "mobile.admin.edu.maxStudents",
     "english": "up to {count} students",
     "context": "mobile:src/app/admin/education/[id].tsx"
@@ -4973,6 +5033,11 @@
     "key": "mobile.admin.edu.noMatch",
     "english": "Nothing for “{query}”",
     "context": "mobile:src/app/admin/education/index.tsx"
+  },
+  {
+    "key": "mobile.admin.edu.noMaterials",
+    "english": "The teacher hasn't added any material.",
+    "context": "mobile:src/app/admin/education/[id].tsx"
   },
   {
     "key": "mobile.admin.edu.noStudents",
@@ -11547,6 +11612,11 @@
   {
     "key": "mobile.admin.security.action.courseApproved",
     "english": "Course approved",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.courseMaterialRemoved",
+    "english": "Course material removed",
     "context": "mobile:src/features/admin/utils/audit-labels.ts"
   },
   {
@@ -20877,7 +20947,7 @@
   {
     "key": "mobile.edu.back",
     "english": "Go back",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+3)"
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+4)"
   },
   {
     "key": "mobile.edu.becomeTeacherTitle",
@@ -20902,7 +20972,7 @@
   {
     "key": "mobile.edu.cancel",
     "english": "Cancel",
-    "context": "mobile:src/features/education/components/SessionForm.tsx"
+    "context": "mobile:src/features/education/components/Materials.tsx (+1)"
   },
   {
     "key": "mobile.edu.cancelClass",
@@ -21910,6 +21980,366 @@
     "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
   },
   {
+    "key": "mobile.edu.materials.addFile",
+    "english": "Add a file",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.addFileHint",
+    "english": "PDF, Word, PowerPoint, Excel or a photo",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.addFileTitle",
+    "english": "Add a file",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.addHeading",
+    "english": "Share material with your students",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.addLink",
+    "english": "Add a link",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.addLinkButton",
+    "english": "Add link",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.addLinkTitle",
+    "english": "Add a link",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.addPhoto",
+    "english": "Add a photo",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.added",
+    "english": "Material added. Your students have been told.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.cardCount.one",
+    "english": "{count} piece of learning material",
+    "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.cardCount.other",
+    "english": "{count} pieces of learning material",
+    "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.classA11y",
+    "english": "Class: {title}, {when}",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.classLabel",
+    "english": "Which class is it for?",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.editA11y",
+    "english": "Change {title}",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.editTitle",
+    "english": "Change material",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.emptyLearner",
+    "english": "The teacher hasn't shared any material yet. We'll tell you when they do.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.emptyTeacher",
+    "english": "Add files and links your students can open any time: notes, slides, worksheets, videos.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.emptyTitle",
+    "english": "No learning material yet",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.fileTooBig",
+    "english": "That file is over {mb} MB. Choose a smaller one.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.fileType",
+    "english": "Send a PDF, a photo (JPEG, PNG or WebP), or a Word, PowerPoint or Excel file.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.forAClass",
+    "english": "For a class",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.forbidden",
+    "english": "Learning material is for the course's teacher and enrolled students.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.forbiddenTitle",
+    "english": "Not open to you",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.full",
+    "english": "{used} of {max} used. Remove a piece to add another.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.general",
+    "english": "General",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.manageCount.one",
+    "english": "{count} piece · add files and links for your students",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.manageCount.other",
+    "english": "{count} pieces · add files and links for your students",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.manageEmpty",
+    "english": "Add files and links for your students",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.needHttps",
+    "english": "The link must start with https://.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.needTitle",
+    "english": "Give the material a title.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.newA11y",
+    "english": "{title}, {type}, in {course}. Open the course's material",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.newHeading",
+    "english": "New material",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.noClass",
+    "english": "General (the whole course)",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.noClassesHint",
+    "english": "Add classes to the course to put material under one of them.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.noteLabel",
+    "english": "Note (optional)",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.notePlaceholder",
+    "english": "e.g. Read pages 1–10 before the class",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.openA11y",
+    "english": "{title}, {meta}. Open",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.openFailed",
+    "english": "Couldn't open it. Try again.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.opening",
+    "english": "Opening…",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.pickAgain",
+    "english": "Change",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.pickFailed",
+    "english": "Couldn't open the picker. Try again.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.remove",
+    "english": "Remove",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.removeA11y",
+    "english": "Remove {title}",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.removeMessage",
+    "english": "Your students won't see it any more. This can't be undone.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.removeTitle",
+    "english": "Remove “{title}”?",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.removed",
+    "english": "Material removed.",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.rowLearner",
+    "english": "Files and links from the teacher",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.rowLearnerEmpty",
+    "english": "Nothing shared yet",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.rowTeacher",
+    "english": "Files and links for your students",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.rowTitle",
+    "english": "Learning material ({count})",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.materials.save",
+    "english": "Save",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.saved",
+    "english": "Material saved.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.sizeKB",
+    "english": "{n} KB",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.sizeMB",
+    "english": "{n} MB",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.title",
+    "english": "Learning material",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.materials.titleHint",
+    "english": "Left empty, the file name is used.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.titleLabel",
+    "english": "Title",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.titleOptional",
+    "english": "Title (optional)",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.titlePlaceholder",
+    "english": "e.g. Week 1 reading",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.typeExcel",
+    "english": "Excel sheet",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.typeFile",
+    "english": "File",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.typeImage",
+    "english": "Photo",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.typeLink",
+    "english": "Link",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.typePdf",
+    "english": "PDF",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.typePowerPoint",
+    "english": "PowerPoint",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.typeWord",
+    "english": "Word document",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.upload",
+    "english": "Upload",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.uploading",
+    "english": "Uploading…",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.uploadingPercent",
+    "english": "Uploading… {percent}%",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.urlHint",
+    "english": "A video, a shared folder, an article… Only your students see it.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.urlLabel",
+    "english": "Link (https)",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.materials.used",
+    "english": "{used} of {max} used · files up to {mb} MB",
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+  },
+  {
     "key": "mobile.edu.maxHint",
     "english": "The most students who can enrol. Leave it empty for no limit.",
     "context": "mobile:src/app/(app)/education/teach/new.tsx"
@@ -21942,12 +22372,12 @@
   {
     "key": "mobile.edu.missingMessage",
     "english": "It may have been archived or taken down.",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
   },
   {
     "key": "mobile.edu.missingTitle",
     "english": "This course isn't here",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+2)"
   },
   {
     "key": "mobile.edu.myCourses",
@@ -22162,7 +22592,7 @@
   {
     "key": "mobile.edu.openCourse",
     "english": "Open the course",
-    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx (+1)"
   },
   {
     "key": "mobile.edu.openStudent",

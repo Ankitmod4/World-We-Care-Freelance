@@ -10,6 +10,7 @@
 import type { CourseStatus, Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { logAdminAction } from "./admin-action-log";
+import { listMaterialsAdmin } from "./course-materials";
 import { createManyUserNotifications, createUserNotification } from "./notifications";
 import { EducationError } from "./teachers";
 
@@ -101,7 +102,7 @@ export async function getCourseAdmin(id: string) {
     },
   });
   if (!c) throw new EducationError("That course isn't there.", 404);
-  const [teacherApp, enrollments, childEnrollments, logs] = await Promise.all([
+  const [teacherApp, enrollments, childEnrollments, logs, materials] = await Promise.all([
     prisma.verificationApplication.findUnique({
       where: { userId_kind: { userId: c.teacherId, kind: "TEACHER" } },
       select: { id: true, status: true, details: true, decidedAt: true },
@@ -114,6 +115,7 @@ export async function getCourseAdmin(id: string) {
       take: 100,
       select: { id: true, action: true, reason: true, createdAt: true, admin: { select: { displayName: true } } },
     }),
+    listMaterialsAdmin(id),
   ]);
   const d = (teacherApp?.details && typeof teacherApp.details === "object" ? teacherApp.details : {}) as Record<string, unknown>;
   return {
@@ -165,6 +167,8 @@ export async function getCourseAdmin(id: string) {
     enrollments: Object.fromEntries(enrollments.map((e) => [e.status, e._count._all])) as Record<string, number>,
     /** Active enrolments that are children enrolled by a parent. */
     childEnrollments,
+    /** Learning material (files open with POST …/materials/[id]/link). */
+    materials,
     history: logs.map((l) => ({
       id: l.id,
       action: l.action,

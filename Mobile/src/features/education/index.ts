@@ -10,6 +10,18 @@ export { TimeZoneField, type TimeZoneFieldProps } from "./components/TimeZoneFie
 export { SessionForm, type SessionFormProps } from "./components/SessionForm";
 export { ClassroomPanel, hasClassroom, openClassroom, type ClassLearner, type ClassroomPanelProps } from "./components/Classroom";
 export { AttendancePanel, type AttendancePanelProps } from "./components/Attendance";
+export {
+  MaterialForm,
+  MaterialRow,
+  fileType,
+  linkHost,
+  materialLook,
+  materialType,
+  useMaterialSize,
+  type MaterialFormProps,
+  type MaterialRowProps,
+  type MaterialType,
+} from "./components/Materials";
 
 /** Routes, so screens and notifications agree on the paths. */
 export const eduRoutes = {
@@ -23,6 +35,8 @@ export const eduRoutes = {
   family: () => router.push("/education/family" as Href),
   teach: () => router.push("/education/teach" as Href),
   manage: (id: string) => router.push({ pathname: "/education/teach/[id]", params: { id } } as Href),
+  /** A course's learning material (the teacher and enrolled learners). Takes the slug or the id. */
+  materials: (slug: string) => router.push({ pathname: "/education/courses/materials/[slug]", params: { slug } } as Href),
   newCourse: () => router.push("/education/teach/new" as Href),
   editCourse: (id: string) => router.push({ pathname: "/education/teach/new", params: { id } } as Href),
   profile: () => router.push("/education/teach/profile" as Href),

@@ -15,6 +15,7 @@
  * "Attendance": who joined out of how many are enrolled
  * (GET …/sessions/[sid]/attendance).
  * Which actions show comes from `item.me` and the status; the server decides.
+ * "Learning material" opens the materials page (add files and links).
  */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -42,7 +43,7 @@ import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useTheme } from "@/theme";
-import { AppText, Avatar, Button, EmptyState, ErrorView, GroupHeading, Icon, IconButton, LoadingView, Page, StatusPill, promptText, toast, useCardLook } from "@/ui";
+import { AppText, Avatar, Button, EmptyState, ErrorView, GroupHeading, Icon, IconButton, ListRow, LoadingView, Page, StatusPill, promptText, toast, useCardLook } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/education/teach" as Href));
@@ -102,6 +103,7 @@ export default function ManageCourseScreen() {
     >
       <StatusCard item={item} />
       <Actions item={item} />
+      <MaterialsLink item={item} />
       <ClassesSection item={item} />
       <Roster item={item} />
     </Page>
@@ -225,6 +227,28 @@ function Actions({ item }: { item: Ed.CourseDetail }) {
         <Button title={t("mobile.edu.unarchive", "Put back on the catalogue")} icon="restore" variant="secondary" size="sm" loading={archive.isPending} onPress={() => void toggleArchive(false)} />
       ) : null}
       {canDelete ? <Button title={t("mobile.edu.delete", "Delete")} icon="delete-outline" variant="danger" size="sm" loading={del.isPending} onPress={() => void remove()} /> : null}
+    </View>
+  );
+}
+
+/** "Learning material" → the materials page, where the teacher adds files and links. */
+function MaterialsLink({ item }: { item: Ed.CourseDetail }) {
+  const { spacing } = useTheme();
+  const card = useCardLook();
+  const t = useT();
+  const count = item.me.materialCount;
+  return (
+    <View style={{ ...card, paddingHorizontal: spacing.md + 2 }}>
+      <ListRow
+        icon="folder-open"
+        title={t("mobile.edu.materials.title", "Learning material")}
+        subtitle={
+          count
+            ? t.plural("mobile.edu.materials.manageCount", count, { one: "{count} piece · add files and links for your students", other: "{count} pieces · add files and links for your students" })
+            : t("mobile.edu.materials.manageEmpty", "Add files and links for your students")
+        }
+        onPress={() => eduRoutes.materials(item.slug)}
+      />
     </View>
   );
 }

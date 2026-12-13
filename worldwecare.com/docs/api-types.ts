@@ -18,7 +18,7 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
 export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
@@ -3318,7 +3318,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -5325,6 +5325,8 @@ export namespace Education {
       learners: Learner[];
       canEdit: boolean;
       canSubmit: boolean;
+      /** How much learning material there is. Null unless the member is the teacher or enrolled (link: …/materials). */
+      materialCount: number | null;
     };
     /** Paid places and donations can be paid right now (payments switched on). */
     paymentsEnabled: boolean;
@@ -5458,9 +5460,54 @@ export namespace Education {
   /** GET /api/user/education/learning */
   export interface LearningResponse {
     /** One per course; `learners` says who in the family is in it ("self" has name null). */
-    courses: (CourseCard & { learners: { key: string; name: string | null }[] })[];
+    courses: (CourseCard & { learners: { key: string; name: string | null }[]; materialCount: number })[];
     upcoming: (Session & { course: { id: string; slug: string; title: string } })[];
+    /** The newest learning material across their courses (up to 10). */
+    recentMaterials: (Material & { course: { id: string; slug: string; title: string } })[];
   }
+
+  /* ── Learning material (module 7) ── */
+  export type MaterialKind = "FILE" | "LINK";
+  /**
+   * A file (PDF, photo, Word, PowerPoint, Excel; up to 20 MB, stored encrypted) or an https link.
+   * Seen by the teacher, enrolled learners (or their parent) and the Education team.
+   */
+  export interface Material {
+    id: string;
+    kind: MaterialKind;
+    title: string;
+    note: string | null;
+    /** LINK: the address. FILE: null; get a five-minute link with POST …/materials/[materialId]/link. */
+    url: string | null;
+    fileName: string | null;
+    mime: string | null;
+    bytes: number | null;
+    /** FILE: PDFs and photos open in the browser; Office files download. */
+    opensInline: boolean;
+    /** The class it belongs to, if any. */
+    session: { id: string; title: string; startsAt: string } | null;
+    createdAt: string;
+    updatedAt: string;
+  }
+  export interface MaterialLimits { perCourse: number; fileMaxMb: number; titleMax: number; noteMax: number }
+  /** GET /api/user/education/courses/[id]/materials — 403 unless the teacher or enrolled. */
+  export interface MaterialsResponse {
+    course: { id: string; slug: string; title: string; status: CourseStatus };
+    /** The teacher can add, edit and remove. */
+    canManage: boolean;
+    limits: MaterialLimits;
+    items: Material[];
+  }
+  /**
+   * POST /api/user/education/courses/[id]/materials (teacher) → { item: Material } (201).
+   * A file: multipart/form-data { file, title?, note?, sessionId? } (title defaults to the file name).
+   * A link: JSON MaterialLinkInput.
+   */
+  export interface MaterialLinkInput { title: string; url: string; note?: string | null; sessionId?: string | null }
+  /** PATCH /api/user/education/courses/[id]/materials/[materialId] → { item }. `url` for links only. DELETE → { ok: true }. */
+  export interface MaterialUpdateInput { title?: string; note?: string | null; sessionId?: string | null; url?: string }
+  /** POST …/materials/[materialId]/link (member or admin route) → a five-minute address to open the file. */
+  export interface MaterialFileLink { url: string; expiresAt: string }
   /** GET /api/user/education/teachers?q=&cursor= (public). */
   export interface TeachersResponse { items: Teacher[]; nextCursor: string | null }
   /** GET /api/user/education/teachers/[userId] (public). */
@@ -5509,6 +5556,8 @@ export namespace Education {
     enrollments: Partial<Record<EnrollmentStatus, number>>;
     /** Active enrolments that are children enrolled by a parent. */
     childEnrollments: number;
+    /** Learning material. Files: POST /api/admin/education/courses/[id]/materials/[materialId]/link. Remove: DELETE the material with { reason }. */
+    materials: Material[];
     history: { id: string; action: AdminAction; reason: string | null; adminName: string; createdAt: string }[];
     actions: CourseDecision[];
   }

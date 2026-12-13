@@ -18,6 +18,9 @@
  * shows its live broadcast and/or video meeting and "Join class" from 15
  * minutes before the start (ClassroomPanel; it asks who is joining when
  * several of the family are enrolled).
+ *
+ * Learning material: the teacher and enrolled learners (`me.materialCount`
+ * isn't null) get a "Learning material (N)" row to the materials page.
  */
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -46,7 +49,7 @@ import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Avatar, Button, EmptyState, Emoji, ErrorView, GroupHeading, Icon, IconButton, LoadingView, Page, StatusPill, toast, useCardLook } from "@/ui";
+import { AppText, Avatar, Button, EmptyState, Emoji, ErrorView, GroupHeading, Icon, IconButton, ListRow, LoadingView, Page, StatusPill, toast, useCardLook } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/education" as Href));
@@ -91,6 +94,7 @@ export default function CourseScreen() {
       <TeacherBanner item={item} />
       <CourseHeader item={item} />
       <EnrolBox item={item} />
+      <MaterialsRow item={item} />
       <SupportTeacher item={item} />
       <ZoneNote item={item} />
       <View style={{ gap: spacing.sm }}>
@@ -436,6 +440,31 @@ function BuyOnWebsite({ item, price }: { item: Ed.CourseDetail; price: string })
           ? t("mobile.edu.pay.websiteNote", "Paid courses are bought on the World We Care website. Once paid, the course appears here.")
           : t("mobile.edu.pay.paymentsOffNote", "Places on this course can't be bought until payments are switched on. Please check back soon.")}
       </AppText>
+    </View>
+  );
+}
+
+/** "Learning material (N)" → the materials page; only for the teacher and enrolled learners. */
+function MaterialsRow({ item }: { item: Ed.CourseDetail }) {
+  const { spacing } = useTheme();
+  const card = useCardLook();
+  const t = useT();
+  const count = item.me.materialCount;
+  if (count === null) return null;
+  return (
+    <View style={{ ...card, paddingHorizontal: spacing.md + 2 }}>
+      <ListRow
+        icon="folder-open"
+        title={t("mobile.edu.materials.rowTitle", "Learning material ({count})", { count: t.number(count) })}
+        subtitle={
+          item.me.isTeacher
+            ? t("mobile.edu.materials.rowTeacher", "Files and links for your students")
+            : count
+              ? t("mobile.edu.materials.rowLearner", "Files and links from the teacher")
+              : t("mobile.edu.materials.rowLearnerEmpty", "Nothing shared yet")
+        }
+        onPress={() => eduRoutes.materials(item.slug)}
+      />
     </View>
   );
 }

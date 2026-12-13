@@ -68,6 +68,7 @@ export const ADMIN_ACTION: Record<AdminAction, Msg> = {
   COURSE_REJECTED: msg("mobile.admin.security.action.courseRejected", "Course rejected"),
   COURSE_REMOVED: msg("mobile.admin.security.action.courseRemoved", "Course removed"),
   COURSE_RESTORED: msg("mobile.admin.security.action.courseRestored", "Course restored"),
+  COURSE_MATERIAL_REMOVED: msg("mobile.admin.security.action.courseMaterialRemoved", "Course material removed"),
   SUPPORT_TICKET_UPDATED: msg("mobile.admin.security.action.supportTicketUpdated", "Support ticket updated"),
   ANNOUNCEMENT_SENT: msg("mobile.admin.security.action.announcementSent", "Announcement sent"),
 };

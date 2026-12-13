@@ -21,7 +21,12 @@ export default async function LearningPage({ searchParams }: { searchParams: Pro
   const learner = typeof sp.learner === "string" ? sp.learner : null;
   return (
     <EduFrame viewer={viewer}>
-      <EduLearningClient courses={data.courses} upcoming={data.upcoming} initialLearner={learner} />
+      <EduLearningClient
+        courses={data.courses}
+        upcoming={data.upcoming}
+        recentMaterials={data.recentMaterials}
+        initialLearner={learner}
+      />
     </EduFrame>
   );
 }

@@ -570,11 +570,18 @@ export function EduCourseClient({
               </>
             )}
 
-            {me.isTeacher && (
+            {(me.isTeacher || me.materialCount !== null) && (
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link href={`/education/teach/${item.id}`} className={EDU_LINK_BTN}>
-                  {t("edu.course.manage", "Manage this course")}
-                </Link>
+                {me.materialCount !== null && (
+                  <Link href={`/education/courses/${encodeURIComponent(item.slug)}/materials`} className={EDU_LINK_BTN}>
+                    {t("edu.materials.courseLink", "Learning material ({n})", { n: me.materialCount })}
+                  </Link>
+                )}
+                {me.isTeacher && (
+                  <Link href={`/education/teach/${item.id}`} className={EDU_LINK_BTN}>
+                    {t("edu.course.manage", "Manage this course")}
+                  </Link>
+                )}
               </div>
             )}
           </div>

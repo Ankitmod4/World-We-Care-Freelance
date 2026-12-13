@@ -51,7 +51,7 @@ Robert has shared several important requirements and ideas for the next phase of
 
 - **The two-way live classroom** (audio and video for everyone, screen sharing, presentations, class chat, questions and answers, classroom moderation). This needs a LiveKit server (question 5.5). Until then, a class uses one of the teacher's own live streams or a meeting link, such as Zoom or Google Meet. Joining and attendance already work.
 - **Class recordings** (question 5.6). Not started.
-- **Course materials, assignments, quizzes and certificates** (question 5.9). Not started.
+- **Assignments, quizzes and certificates** (question 5.9). Not started. Learning material (files and links for each course and class) was added on 13 December 2026.
 
 ### Cavalry, Rescue and First Responders
 

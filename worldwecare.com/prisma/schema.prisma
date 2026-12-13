@@ -433,6 +433,7 @@ enum AdminAction {
   COURSE_REJECTED
   COURSE_REMOVED
   COURSE_RESTORED
+  COURSE_MATERIAL_REMOVED
   SUPPORT_TICKET_UPDATED
   ANNOUNCEMENT_SENT
   USER_SUSPENDED
@@ -4269,6 +4270,7 @@ model Course {
 
   sessions    CourseSession[]
   enrollments CourseEnrollment[]
+  materials   CourseMaterial[]
 
   @@index([status, publishedAt])
   @@index([teacherId, status])
@@ -4298,6 +4300,7 @@ model CourseSession {
   updatedAt       DateTime            @updatedAt
 
   attendance CourseAttendance[]
+  materials  CourseMaterial[]
 
   @@index([courseId, startsAt])
   @@index([status, startsAt])
@@ -4333,6 +4336,41 @@ model CourseEnrollment {
   @@index([courseId, status])
   @@index([studentProfileId])
   @@map("course_enrollments")
+}
+
+enum CourseMaterialKind {
+  FILE
+  LINK
+}
+
+/// Learning material for a course (module 7): a file, stored encrypted
+/// outside public/ like verification documents, or an https link. Only
+/// the teacher, enrolled learners and the Education team see it.
+model CourseMaterial {
+  id           String             @id @default(cuid())
+  courseId     String
+  course       Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Optional: the class it belongs to.
+  sessionId    String?
+  session      CourseSession?     @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  kind         CourseMaterialKind
+  title        String             @db.VarChar(120)
+  note         String?            @db.VarChar(500)
+  /// LINK only.
+  url          String?            @db.VarChar(500)
+  /// FILE only. The teacher's file name, for display.
+  originalName String?            @db.VarChar(200)
+  mime         String?            @db.VarChar(120)
+  bytes        Int?
+  sha256       String?            @db.Char(64)
+  /// Path under the private store. Never a URL.
+  storageKey   String?            @unique @db.VarChar(191)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([courseId, createdAt])
+  @@index([sessionId])
+  @@map("course_materials")
 }
 
 /// A child a parent manages. No login, no messages: the teacher deals

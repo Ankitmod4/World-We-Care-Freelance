@@ -24,6 +24,7 @@ import { validCourseCategoryId } from "./course-categories";
 import { EducationError, VERIFIED_TEACHER, cleanTimezone, requireTeacher, teacherStatus } from "./teachers";
 import { SELF, childAudienceBlock, selfAudienceBlock } from "./families";
 import { getPaymentSettings } from "./payments";
+import { deleteMaterialFilesFor, materialCount, materialsForExport, materialsForLearning } from "./course-materials";
 
 /** What a course page needs to know about payments. Never the keys. */
 async function coursePayments(): Promise<{ enabled: boolean; currency: string; minCents: number; maxCents: number }> {
@@ -167,6 +168,8 @@ export interface CourseDetail extends CourseCard {
     learners: CourseLearner[];
     canEdit: boolean;
     canSubmit: boolean;
+    /** How much learning material there is. Null unless the member is the teacher or enrolled. */
+    materialCount: number | null;
   };
   /**
    * Whether paid places and donations can be paid for right now. Paid
@@ -430,6 +433,7 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
       learners,
       canEdit: isTeacher && c.status !== "REMOVED",
       canSubmit: isTeacher && (c.status === "DRAFT" || c.status === "REJECTED"),
+      materialCount: isTeacher || anyEnrolled ? await materialCount(c.id) : null,
     },
     paymentsEnabled: (await coursePayments()).enabled,
   };
@@ -655,6 +659,7 @@ export async function deleteCourse(id: string, teacherId: string): Promise<void>
   if (c.publishedAt || (await prisma.courseEnrollment.count({ where: { courseId: c.id } })) > 0) {
     throw new EducationError("A course that has been published can't be deleted. Archive it instead.");
   }
+  await deleteMaterialFilesFor({ courseId: c.id });
   await prisma.course.delete({ where: { id: c.id } });
 }
 
@@ -958,10 +963,12 @@ export async function myLearning(userId: string) {
     rowsBy.set(e.course.id, e.course);
     learnersBy.set(e.course.id, [...(learnersBy.get(e.course.id) ?? []), { key: e.learnerKey, name: e.studentProfile?.name ?? null }]);
   }
+  const material = await materialsForLearning([...rowsBy.keys()]);
   const courses = (await toCards([...rowsBy.values()], userId)).map((c) => ({
     ...c,
     /** Who is enrolled: "self" (name null) and/or children. */
     learners: learnersBy.get(c.id) ?? [],
+    materialCount: material.counts.get(c.id) ?? 0,
   }));
   const upcoming = await prisma.courseSession.findMany({
     where: {
@@ -983,6 +990,11 @@ export async function myLearning(userId: string) {
     upcoming: upcoming
       .map((s) => ({ ...sessionDto(s, rooms), course: { id: s.courseId, slug: byId.get(s.courseId)?.slug ?? "", title: byId.get(s.courseId)?.title ?? "" } }))
       .filter((s) => s.status === "SCHEDULED"),
+    /** The newest learning material across their courses. */
+    recentMaterials: material.recent.map((m) => ({
+      ...m,
+      course: { id: m.course.id, slug: byId.get(m.course.id)?.slug ?? "", title: byId.get(m.course.id)?.title ?? "" },
+    })),
   };
 }
 
@@ -993,6 +1005,8 @@ export async function educationBeforeAccountDelete(userId: string): Promise<void
   const active = await prisma.courseEnrollment.findMany({ where: { studentId: userId, status: "ACTIVE" }, select: { courseId: true } });
   await prisma.courseEnrollment.deleteMany({ where: { studentId: userId } });
   for (const a of active) await recountEnrollment(a.courseId).catch(() => undefined);
+  // Their own courses' material files (the rows go with the courses).
+  await deleteMaterialFilesFor({ teacherId: userId }).catch(() => undefined);
   const taught = await prisma.course.findMany({ where: { teacherId: userId }, select: { id: true, title: true } });
   for (const t of taught) {
     await createManyUserNotifications(await studentIds(t.id), {
@@ -1005,7 +1019,7 @@ export async function educationBeforeAccountDelete(userId: string): Promise<void
 }
 
 export async function educationForExport(userId: string) {
-  const [teacherProfile, coursesTaught, enrollments, children] = await Promise.all([
+  const [teacherProfile, coursesTaught, enrollments, children, materials] = await Promise.all([
     prisma.teacherProfile.findUnique({ where: { userId } }),
     prisma.course.findMany({
       where: { teacherId: userId },
@@ -1023,8 +1037,9 @@ export async function educationForExport(userId: string) {
       },
     }),
     prisma.studentProfile.findMany({ where: { parentId: userId }, select: { id: true, name: true, birthYear: true, createdAt: true } }),
+    materialsForExport(userId),
   ]);
-  return { teacherProfile, coursesTaught, enrollments, children };
+  return { teacherProfile, coursesTaught, enrollments, children, materials };
 }
 
 /* ── paid courses (part 3) ───────────────────────────────────── */

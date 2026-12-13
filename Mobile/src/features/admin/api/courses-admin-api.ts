@@ -6,6 +6,8 @@
  * types) and worldwecare.com/src/lib/courses-admin.ts.
  * Course categories go through categoriesAdmin with the "course" kind.
  * The decision answers with the whole course (AdminCourseDetail).
+ * Learning material: open a file through a five-minute link, or remove a
+ * piece with a reason (3+ characters; recorded in the audit log).
  */
 import { api } from "@/lib/api";
 import type { Education as Ed } from "@/types/api-types";
@@ -25,4 +27,9 @@ export const coursesAdmin = {
   get: (id: string) => api.get<Ed.AdminCourseDetail>(`/api/admin/education/courses/${id$(id)}`),
   /** `reject` and `remove` need a reason (≥5 characters); the teacher reads it. */
   decide: (id: string, b: Ed.CourseDecisionRequest) => api.post<Ed.AdminCourseDetail>(`/api/admin/education/courses/${id$(id)}/decision`, b),
+  /** A five-minute relative address to open a material's file. */
+  materialLink: (id: string, materialId: string) => api.post<Ed.MaterialFileLink>(`/api/admin/education/courses/${id$(id)}/materials/${id$(materialId)}/link`),
+  /** Removes a piece of learning material; `reason` needs 3+ characters. */
+  removeMaterial: (id: string, materialId: string, reason: string) =>
+    api.delete<{ ok: true }>(`/api/admin/education/courses/${id$(id)}/materials/${id$(materialId)}`, { reason }),
 };

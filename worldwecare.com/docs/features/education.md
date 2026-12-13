@@ -11,6 +11,7 @@ It ships in parts:
 | 3 | Paid courses and donations to teachers (through the existing Stripe and payout system) | **Done** (no payment keys entered) |
 | 4 | Joining classes: a broadcast or meeting link per class, a join window, attendance | **Done** |
 | 5 | The two-way live classroom (LiveKit): needs a server | **Pending**, waiting for a server |
+| 6 | Learning material: files and links for a course or a class | **Done** |
 
 ## Decisions taken without Robert's answer
 
@@ -149,6 +150,26 @@ Only the teacher and enrolled learners see where a class happens (`classroom` on
 
 When the LiveKit server exists, the same join button will open the built-in classroom instead. Nothing else has to change.
 
+## Learning material (part 6)
+
+The requirement says a student's dashboard shows "available learning material". The teacher adds it to a course, and can tie a piece to one class.
+
+**What can be added:**
+- a **file**: PDF, photo (JPEG, PNG, WebP), Word, PowerPoint or Excel, up to **20 MB**. The type is checked from the file's contents, not its name. Bigger files, such as videos, are shared as a link;
+- a **link** (https), for example a video or a shared folder.
+
+Each piece has a title (from the file name if left empty), an optional note and an optional class. A course can have up to **50** pieces.
+
+**Who sees it:** the teacher, every account with an active place on the course (a student, or the parent of an enrolled child) while it is published or archived, and the Education team. Nobody else, not even signed-in members, can list it or open a file. A student who leaves loses access.
+
+**Files are private.** Paid-course material mustn't be reachable by anyone who has the address, so files are stored the same way as verification documents: encrypted, outside the public folder, using `DOCUMENTS_SECRET`. They open through a link that works for five minutes. PDFs and photos open in the browser; Office files download.
+
+**Notifications:** enrolled learners are told when new material is added to a published course.
+
+**Education team:** the course page in the admin lists the material. An admin can open any file, and can remove a piece with a reason. The teacher is told why, and it's recorded in the course history (`COURSE_MATERIAL_REMOVED`).
+
+**My learning** shows how much material each course has and the ten newest pieces.
+
 ## API
 
 Types are in `docs/api-types.ts` under the namespace `Education`.
@@ -171,7 +192,10 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 | GET | `/api/user/education/courses/[id]/roster` | The teacher | Students |
 | POST | `/api/user/education/courses/[id]/roster/[enrollmentId]` | The teacher | Remove a student |
 | GET | `/api/user/education/teaching` | Members | My courses as a teacher |
-| GET | `/api/user/education/learning` | Members | My courses and upcoming classes |
+| GET | `/api/user/education/learning` | Members | My courses (with `materialCount`), upcoming classes and the newest material |
+| GET / POST | `/api/user/education/courses/[id]/materials` | Teacher and enrolled learners / the teacher | List / add a file (multipart `{file, title?, note?, sessionId?}`) or a link (JSON `{title, url, note?, sessionId?}`) |
+| PATCH / DELETE | `/api/user/education/courses/[id]/materials/[materialId]` | The teacher | Edit title, note, class, link address / remove |
+| POST | `/api/user/education/courses/[id]/materials/[materialId]/link` | Teacher and enrolled learners | A five-minute link to open a file |
 | GET | `/api/user/education/teachers`, `/teachers/[userId]` | Anyone | Teachers directory and profile |
 | GET / PUT | `/api/user/education/teacher-profile` | Members / verified teachers | My teacher profile |
 | GET / POST | `/api/user/education/students` | Members | My children's profiles / add one (`{name, birthYear}`) |
@@ -180,6 +204,8 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 | GET | `/api/admin/education/courses` | `education.manage` | Review queue by status, search, counts |
 | GET | `/api/admin/education/courses/[id]` | `education.manage` | Course, teacher's verification, classes, enrolments, history, actions |
 | POST | `/api/admin/education/courses/[id]/decision` | `education.manage` | approve / reject (reason) / remove (reason) / restore |
+| POST | `/api/admin/education/courses/[id]/materials/[materialId]/link` | `education.manage` | Open a file |
+| DELETE | `/api/admin/education/courses/[id]/materials/[materialId]` | `education.manage` | Remove material `{reason}`; the teacher is told |
 | GET / POST | `/api/admin/course-categories` | `education.manage` | Subjects |
 | PATCH / DELETE | `/api/admin/course-categories/[id]` | `education.manage` | Edit / delete an unused subject |
 
@@ -189,6 +215,7 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 |---|---|---|
 | Home | `/education` | Menu → Education |
 | Catalogue and course | `/education/courses`, `/education/courses/[slug]` | the same screens |
+| Learning material | `/education/courses/[slug]/materials` | the same screen, from the course and from My learning |
 | Teachers | `/education/teachers`, `/education/teachers/[userId]` | the same screens |
 | My learning | `/education/learning` | the same screen |
 | Family | `/education/family` | the same screen |
@@ -203,10 +230,10 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 - the class counts are recounted.
 
 **When a teacher deletes their account:**
-- their courses and classes go with it;
+- their courses and classes go with it, and their material files are deleted from the server;
 - their students are told the course has ended.
 
-**Data export:** the data export has an `education` section with the teacher profile, courses taught (with their classes), enrolments (with consent times) and children's profiles.
+**Data export:** the data export has an `education` section with the teacher profile, courses taught (with their classes), enrolments (with consent times), children's profiles, and the list of learning material they added (not the files).
 
 ## Tests
 
@@ -304,6 +331,15 @@ A real Stripe payment has not been tried, because no keys are entered. Do one te
 - **Attendance:** it is recorded once and is visible to the teacher only.
 - **Classes live category:** members can't broadcast in it; teachers can.
 
+**Learning material** (`scratchpad/m7/mat_tests.py`, 42 checks):
+- uploads are checked by content: a web page named `.pdf` and empty or oversized files are refused; Word files are recognised;
+- files are stored encrypted (the plain bytes aren't on disk) and open, decrypted, through a five-minute link that can't be tampered with;
+- http links and classes from another course are refused;
+- signed-out (401), not enrolled (403) and students (can't add or remove) are kept out; a student who leaves loses access;
+- the course page and My learning show the count and newest material, and students are told about new material;
+- the Education team can open and remove material (reason needed, teacher told, in the history); the Support team can't;
+- removing material, or the teacher deleting their account, deletes the files from the server.
+
 ## Reminders
 
 Enrolled learners (or their parents) and the teacher get a reminder the day before and an hour before each class ([notifications.md](notifications.md)).
@@ -312,4 +348,4 @@ Enrolled learners (or their parents) and the teacher get a reminder the day befo
 
 - **The two-way live classroom.** It needs a LiveKit server (question 5.5), so it is marked pending. Until then classes use a broadcast or a meeting link (part 4).
 - **Class recordings (question 5.6).** Not started.
-- **Not started:** course materials, assignments, quizzes and certificates (5.9).
+- **Not started:** assignments, quizzes and certificates (5.9). Learning material is done (part 6).

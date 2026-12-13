@@ -34,6 +34,8 @@ const LIMITS = {
   emailChange: [5, HOUR],
   /** Private documents for a verification application. */
   document: [30, HOUR],
+  /** Course learning material (files and links). */
+  material: [60, HOUR],
 } as const;
 
 /** Null when it's fine to go on; otherwise the 429 to return. */

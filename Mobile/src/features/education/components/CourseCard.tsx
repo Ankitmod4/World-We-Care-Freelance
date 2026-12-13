@@ -23,9 +23,11 @@ export interface CourseCardProps {
   hideTeacher?: boolean;
   /** Who in the family is on the course (My learning), e.g. "You, Mia". */
   learners?: string;
+  /** How much learning material the course has (My learning); shown when above 0. */
+  materialCount?: number;
 }
 
-export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, hideTeacher, learners }: CourseCardProps) {
+export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, hideTeacher, learners, materialCount }: CourseCardProps) {
   const { colors, spacing, gold } = useTheme();
   const card = useCardLook();
   const a = useArea("library");
@@ -41,6 +43,9 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
   const next = item.nextSessionAt ? t("mobile.edu.nextClass", "Next: {when}", { when: classDay(t, item.nextSessionAt) }) : null;
   const meta = [hideTeacher ? null : item.teacher.name, next, classes, students].filter(Boolean).join(" · ");
   const forWhom = learners ? t("mobile.edu.family.learningFor", "For {names}", { names: learners }) : null;
+  const materials = materialCount
+    ? t.plural("mobile.edu.materials.cardCount", materialCount, { one: "{count} piece of learning material", other: "{count} pieces of learning material" })
+    : null;
   const paid = item.priceCents > 0;
   const price = coursePrice(t, item.priceCents, item.currency);
 
@@ -48,7 +53,7 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta: [price, forWhom, meta].filter(Boolean).join(". ") })}
+      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta: [price, forWhom, materials, meta].filter(Boolean).join(". ") })}
       style={({ pressed }) => [card, { padding: spacing.lg - 2, gap: spacing.sm, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm + 2, rowGap: spacing.xs }}>
@@ -93,6 +98,15 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
           <Icon name="group" size={15} color={colors.textMuted} />
           <AppText style={{ flex: 1, fontSize: 13, lineHeight: 18, fontWeight: "600" }} numberOfLines={2}>
             {forWhom}
+          </AppText>
+        </View>
+      ) : null}
+
+      {materials ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs + 2 }}>
+          <Icon name="folder-open" size={15} color={colors.textMuted} />
+          <AppText tone="muted" style={{ flex: 1, fontSize: 13, lineHeight: 18 }} numberOfLines={1}>
+            {materials}
           </AppText>
         </View>
       ) : null}

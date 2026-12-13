@@ -80,4 +80,5 @@ export const COURSE_HISTORY_ACTION: Partial<Record<AdminAction, Msg>> = {
   COURSE_REJECTED: msg("mobile.admin.edu.historyRejected", "Sent back"),
   COURSE_REMOVED: msg("mobile.admin.edu.historyRemoved", "Taken down"),
   COURSE_RESTORED: msg("mobile.admin.edu.historyRestored", "Restored"),
+  COURSE_MATERIAL_REMOVED: msg("mobile.admin.edu.historyMaterialRemoved", "Material removed"),
 };

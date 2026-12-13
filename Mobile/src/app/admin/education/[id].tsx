@@ -10,10 +10,15 @@
  *
  * CHILDREN. A course for teens, children or all ages needs a teacher
  * verified to work with children: the screen warns when they aren't.
+ *
+ * LEARNING MATERIAL. Each piece opens in the browser (a file through a
+ * five-minute link, recorded in the audit log). Removing one needs a reason
+ * of 3+ characters; the course reloads afterwards.
  */
 import { View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   adminKey,
@@ -32,15 +37,18 @@ import {
   useAdminMutation,
   useAdminQuery,
 } from "@/features/admin";
-import { isApiError } from "@/lib/api";
+import { linkHost, materialLook, materialType, useMaterialSize } from "@/features/education";
+import { buildUrl, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, type ButtonProps, Card, ErrorView, Icon, LoadingView, Page, promptText, StatusPill, toast } from "@/ui";
+import { AppText, Button, type ButtonProps, Card, ErrorView, Icon, IconTile, LoadingView, Page, promptText, StatusPill, toast } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 
 const REASON_MIN = 5;
+/** Removing learning material needs a reason this long. */
+const MATERIAL_REASON_MIN = 3;
 const MAX_TEXT = 2000;
 
 type Session = Ed.AdminCourseDetail["sessions"][number];
@@ -113,6 +121,21 @@ export default function AdminEducationCourseDetail() {
     invalidate: lists,
     onSuccess: (r) => qc.setQueryData(key, r),
   });
+
+  // A file opens through a five-minute signed link (recorded in the audit log); a link opens as it is.
+  const openMaterial = useAdminMutation(
+    async (m: Ed.Material) => {
+      const url = m.kind === "LINK" ? (m.url ?? "") : (await coursesAdmin.materialLink(id, m.id)).url;
+      if (url) await WebBrowser.openBrowserAsync(/^https?:\/\//i.test(url) ? url : buildUrl(url));
+    },
+    { invalidate: [] },
+  );
+  const removeMaterial = useAdminMutation((v: { materialId: string; reason: string }) => coursesAdmin.removeMaterial(id, v.materialId, v.reason), {
+    success: t("mobile.admin.edu.materialRemoved", "Material removed."),
+    invalidate: [],
+    onSuccess: () => void q.refetch(),
+  });
+  const size = useMaterialSize();
 
   if (q.isPending) return <LoadingView />;
   const d = q.data;
@@ -187,7 +210,75 @@ export default function AdminEducationCourseDetail() {
     );
   };
 
+  const dropMaterial = async (m: Ed.Material) => {
+    const reason = await askReason({
+      title: t("mobile.admin.edu.materialRemoveTitle", "Remove “{title}”?", { title: m.title }),
+      message: t("mobile.admin.edu.materialRemoveMessage", "The teacher and the students won't see it any more. The reason is kept in the audit log."),
+      confirmText: t("mobile.admin.edu.materialRemove", "Remove"),
+      placeholder: t("mobile.admin.edu.materialRemovePlaceholder", "Why it's being removed"),
+      min: MATERIAL_REASON_MIN,
+      tooShort: t("mobile.admin.edu.materialReasonTooShort", "Write at least {min} characters.", { min: t.number(MATERIAL_REASON_MIN) }),
+      destructive: true,
+    });
+    if (reason === null) return;
+    removeMaterial.mutate({ materialId: m.id, reason });
+  };
+
   /* ── pieces ── */
+
+  const materialRow = (m: Ed.Material) => {
+    const look = materialLook(materialType(m));
+    const meta = [
+      t.msg(look.label),
+      m.kind === "LINK" ? linkHost(m.url) : m.bytes ? size(m.bytes) : null,
+      m.session ? t("mobile.admin.edu.materialForClass", "for “{title}”", { title: m.session.title }) : null,
+      timeAgo(m.createdAt),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const opening = openMaterial.isPending && openMaterial.variables?.id === m.id;
+    const removing = removeMaterial.isPending && removeMaterial.variables?.materialId === m.id;
+    return (
+      <View key={m.id} style={{ gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderSoft }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+          <IconTile icon={look.icon} size={36} />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <AppText variant="label" selectable>
+              {m.title}
+            </AppText>
+            {m.note ? <AppText selectable>{m.note}</AppText> : null}
+            <AppText variant="caption" tone="muted">
+              {meta}
+            </AppText>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          <Button
+            title={t("mobile.admin.edu.materialOpen", "Open")}
+            icon="open-in-new"
+            size="sm"
+            variant="tonal"
+            color={a.color}
+            textColor={a.text}
+            loading={opening}
+            disabled={openMaterial.isPending}
+            onPress={() => openMaterial.mutate(m)}
+            accessibilityLabel={t("mobile.admin.edu.materialOpenA11y", "Open {title}", { title: m.title })}
+          />
+          <Button
+            title={t("mobile.admin.edu.materialRemove", "Remove")}
+            icon="delete-outline"
+            size="sm"
+            variant="danger"
+            loading={removing}
+            disabled={removeMaterial.isPending}
+            onPress={() => void dropMaterial(m)}
+            accessibilityLabel={t("mobile.admin.edu.materialRemoveA11y", "Remove {title}", { title: m.title })}
+          />
+        </View>
+      </View>
+    );
+  };
 
   const sessionRow = (s: Session) => {
     const ss = COURSE_SESSION_STATUS[sessionStatus(s)];
@@ -349,6 +440,12 @@ export default function AdminEducationCourseDetail() {
         <AppText variant="cardTitle">{t("mobile.admin.edu.classesTitle", "Classes ({count})", { count: t.number(d.sessions.length) })}</AppText>
         {d.sessions.length === 0 ? <AppText tone="muted">{t("mobile.admin.edu.noClasses", "No classes scheduled yet.")}</AppText> : null}
         {d.sessions.map(sessionRow)}
+      </Card>
+
+      <Card>
+        <AppText variant="cardTitle">{t("mobile.admin.edu.materialsTitle", "Learning material ({count})", { count: t.number((d.materials ?? []).length) })}</AppText>
+        {(d.materials ?? []).length === 0 ? <AppText tone="muted">{t("mobile.admin.edu.noMaterials", "The teacher hasn't added any material.")}</AppText> : null}
+        {(d.materials ?? []).map(materialRow)}
       </Card>
 
       <Card>

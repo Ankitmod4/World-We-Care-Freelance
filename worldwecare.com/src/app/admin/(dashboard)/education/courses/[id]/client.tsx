@@ -7,6 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Img } from "@/components/ui/img";
 import { useT } from "@/components/site/locale-context";
 import { useCanOpen } from "@/components/admin/admin-access";
+import {
+  MaterialIcon,
+  formatFileSize,
+  materialType,
+  materialTypeLabel,
+  openMaterialFile,
+} from "@/components/site/edu-material-parts";
 import { cn } from "@/lib/utils";
 import {
   AudiencePill,
@@ -43,6 +50,10 @@ const DECISION_VARIANT: Record<CourseDecision, "primary" | "secondary" | "danger
  *
  * Sending back and taking down need a reason the teacher reads.
  * Taking down also tells every enrolled student it is gone.
+ *
+ * Learning material: the teacher's files and links. Files open through
+ * a five-minute link; "Remove" takes one down with a reason the
+ * teacher is told.
  */
 export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
   const t = useT();
@@ -77,6 +88,49 @@ export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
     setDetail(r.data);
     toast.push(true, L.decisions[decision].done);
     return null;
+  };
+
+  /* ── learning material ── */
+
+  type MaterialItem = CourseDetail["materials"][number];
+
+  const openMaterial = async (m: MaterialItem) => {
+    if (busy) return;
+    setBusy(`open:${m.id}`);
+    const err = await openMaterialFile(`/api/admin/education/courses/${item.id}/materials/${m.id}/link`, t);
+    setBusy(null);
+    if (err === "signin") toast.push(false, t("admin.edu.materials.signedOut", "Your session has ended. Sign in again."));
+    else if (err) toast.push(false, err);
+  };
+
+  const startRemoveMaterial = (m: MaterialItem) => {
+    setModal({
+      title: t("admin.edu.materials.removeTitle", "Remove “{title}”", { title: m.title }),
+      confirmLabel: t("admin.edu.materials.remove", "Remove"),
+      intro: t(
+        "admin.edu.materials.removeIntro",
+        "The material is deleted for everyone. The teacher is told, with your reason.",
+      ),
+      label: t("admin.edu.reasonForTeacher", "Reason (the teacher reads this)"),
+      minLength: 3,
+      danger: true,
+      submit: async (reason) => {
+        const res = await fetch(`/api/admin/education/courses/${item.id}/materials/${m.id}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason }),
+        }).catch(() => null);
+        const d = (await res?.json().catch(() => null)) as { error?: string } | null;
+        if (!res?.ok) {
+          if (res?.status === 404) await reload();
+          return d?.error ?? failed;
+        }
+        await reload();
+        setModal(null);
+        toast.push(true, t("admin.edu.materials.removed", "Material removed. The teacher has been told."));
+        return null;
+      },
+    });
   };
 
   const startDecision = (d: CourseDecision) => {
@@ -288,6 +342,102 @@ export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
                       )}
                     </li>
                   ))}
+                </ol>
+              )}
+            </CardBody>
+          </Card>
+
+          {/* Learning material */}
+          <Card>
+            <CardBody className="p-5 sm:p-6">
+              <SectionTitle>
+                {t("admin.edu.materials.title", "Learning material")}
+                {detail.materials.length > 0 && (
+                  <span className="ml-1.5 text-[13px] font-normal text-[color:var(--color-text-muted)] tabular-nums">
+                    {detail.materials.length}
+                  </span>
+                )}
+              </SectionTitle>
+              <p className="mt-1 text-[12.5px] text-[color:var(--color-text-muted)]">
+                {t(
+                  "admin.edu.materials.hint",
+                  "Files and links the teacher shares with enrolled students. Files open for five minutes.",
+                )}
+              </p>
+              {detail.materials.length === 0 ? (
+                <p className="mt-4 text-[13.5px] text-[color:var(--color-text-subtle)]">
+                  {t("admin.edu.materials.none", "No learning material.")}
+                </p>
+              ) : (
+                <ol className="mt-3 space-y-2">
+                  {detail.materials.map((m) => {
+                    const type = materialType(m);
+                    return (
+                      <li
+                        key={m.id}
+                        className="rounded-[12px] border px-3.5 py-3 bg-[color:var(--color-surface)] border-[color:var(--color-border-soft)]"
+                      >
+                        <div className="flex items-start gap-3">
+                          <MaterialIcon type={type} size="sm" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13.5px] font-medium break-words">{m.title}</p>
+                            <p className="mt-0.5 text-[12px] text-[color:var(--color-text-muted)]">
+                              {materialTypeLabel(t, type)}
+                              {m.kind === "FILE" && m.bytes !== null && ` · ${formatFileSize(m.bytes)}`}
+                              {m.kind === "FILE" && m.fileName && (
+                                <span className="break-all">{` · ${m.fileName}`}</span>
+                              )}
+                              {m.kind === "LINK" && m.url && <span className="break-all">{` · ${m.url}`}</span>}
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] text-[color:var(--color-text-subtle)]">
+                              {m.session ? (
+                                <>
+                                  {t("admin.edu.materials.forClass", "For the class “{title}”", { title: m.session.title })}
+                                  {" ("}
+                                  <When iso={m.session.startsAt} withTime />
+                                  {")"}
+                                </>
+                              ) : (
+                                t("admin.edu.materials.general", "General, not for one class")
+                              )}
+                              {" · "}
+                              {t("admin.edu.materials.added", "Added")} <When iso={m.createdAt} />
+                            </p>
+                            {m.note && (
+                              <p className="mt-1 text-[12.5px] text-[color:var(--color-text-muted)] whitespace-pre-wrap break-words">
+                                {m.note}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap justify-end gap-2">
+                          {m.kind === "LINK" && m.url ? (
+                            <a
+                              href={m.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex h-8 items-center rounded-[10px] border border-[color:var(--color-border)] px-3 text-[13px] font-medium hover:bg-[color:var(--color-surface-hover)]"
+                            >
+                              {t("admin.edu.materials.open", "Open")} ↗
+                            </a>
+                          ) : (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              loading={busy === `open:${m.id}`}
+                              disabled={busy !== null}
+                              onClick={() => void openMaterial(m)}
+                            >
+                              {t("admin.edu.materials.open", "Open")}
+                            </Button>
+                          )}
+                          <Button variant="danger" size="sm" disabled={busy !== null} onClick={() => startRemoveMaterial(m)}>
+                            {t("admin.edu.materials.remove", "Remove")}
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ol>
               )}
             </CardBody>

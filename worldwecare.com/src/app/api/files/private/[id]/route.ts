@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkPrivateFileLink, readPrivateFile } from "@/lib/private-files";
+import { opensInline } from "@/lib/course-materials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,10 +36,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!checkPrivateFileLink(id, sp.get("exp"), sp.get("v"), sp.get("sig"))) {
     return gone(403, "This link has expired. Go back and open the document again.");
   }
-  const doc = await prisma.verificationDocument.findUnique({
-    where: { id },
-    select: { storageKey: true, mime: true, originalName: true },
-  });
+  // A verification document, or a course's learning material (lib/course-materials).
+  const doc =
+    (await prisma.verificationDocument.findUnique({
+      where: { id },
+      select: { storageKey: true, mime: true, originalName: true },
+    })) ??
+    (await prisma.courseMaterial
+      .findUnique({ where: { id }, select: { storageKey: true, mime: true, originalName: true } })
+      .then((m) => (m?.storageKey && m.mime ? { storageKey: m.storageKey, mime: m.mime, originalName: m.originalName || "material" } : null)));
   if (!doc) return gone(404, "This document no longer exists.");
   const bytes = await readPrivateFile(doc.storageKey);
   if (!bytes) return gone(410, "This document can't be opened any more. Ask the member to upload it again.");
@@ -50,7 +56,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ...HEADERS,
       "Content-Type": doc.mime,
       "Content-Length": String(bytes.length),
-      "Content-Disposition": `inline; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(doc.originalName)}`,
+      // PDFs and photos open in the browser; Office files download.
+      "Content-Disposition": `${opensInline(doc.mime) ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(doc.originalName)}`,
       // Images: nothing may load or run. PDFs open in the browser's own viewer.
       "Content-Security-Policy": doc.mime === "application/pdf" ? "frame-ancestors 'none'" : "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'",
     },
