@@ -20,6 +20,246 @@
     "context": "mobile:src/features/admin/components/AccessPicker.tsx"
   },
   {
+    "key": "mobile.admin.activity.anAdmin",
+    "english": "an admin",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.checkNow",
+    "english": "Check now",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.deactivated",
+    "english": "Deactivated",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.empty",
+    "english": "Nothing unusual right now.",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.emptyMessage",
+    "english": "Members are checked every hour. Tap Check now to check straight away.",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.emptyReviewed",
+    "english": "Nothing reviewed yet.",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.firstNoticed",
+    "english": "First noticed {first} · last seen {last}",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.intro",
+    "english": "Members whose recent activity looks unusual. Nothing happens to them automatically: look at their activity and act from their page.",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.joinedLastSignIn",
+    "english": "Joined {joined} · last sign-in {seen}",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.joinedNeverSignedIn",
+    "english": "Joined {joined} · never signed in",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.lastChecked",
+    "english": "Last checked {ago}",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.markReviewed",
+    "english": "Mark reviewed",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.memberCardHint",
+    "english": "Open the unusual activity list",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.activity.memberCardTitle",
+    "english": "Unusual activity",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.activity.notChecked",
+    "english": "Not checked since the server restarted. It checks every hour.",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.openMember",
+    "english": "Member page",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.openMemberA11y",
+    "english": "Open {name}'s page. Score {score}.",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.reopen",
+    "english": "Reopen",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.reopenedToast",
+    "english": "Reopened",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.reviewMessage",
+    "english": "It stays closed unless their activity gets more unusual. Note for the team (optional):",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.reviewNote",
+    "english": "“{note}”",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.reviewTitle",
+    "english": "Mark {name} as reviewed?",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.reviewedBy",
+    "english": "Reviewed by {name} {ago}",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.reviewedToast",
+    "english": "Marked reviewed",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.scanDone",
+    "english": "Checked. {flagged} flagged, {newlyOpen} new, {cleared} cleared.",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.score",
+    "english": "Score {score}",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.signal.bannedWords.one",
+    "english": "{count} post held for banned words this week",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.bannedWords.other",
+    "english": "{count} posts held for banned words this week",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.blocked.one",
+    "english": "Blocked by {count} member this week",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.blocked.other",
+    "english": "Blocked by {count} members this week",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.newAndBusy.one",
+    "english": "{count} post or comment in their first 3 days",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.newAndBusy.other",
+    "english": "{count} posts and comments in their first 3 days",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.quickPayout",
+    "english": "Asked for a payout within 2 weeks of joining",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.refunds.one",
+    "english": "{count} of their donations refunded or disputed this month",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.refunds.other",
+    "english": "{count} of their donations refunded or disputed this month",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.reported.one",
+    "english": "Reported by {count} member this week",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.reported.other",
+    "english": "Reported by {count} members this week",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.strangers.one",
+    "english": "Started {count} new conversation in a day",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.signal.strangers.other",
+    "english": "Started {count} new conversations in a day",
+    "context": "mobile:src/features/admin/utils/activity-labels.ts"
+  },
+  {
+    "key": "mobile.admin.activity.statusOpen",
+    "english": "Open",
+    "context": "mobile:src/app/admin/activity.tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.activity.statusReviewed",
+    "english": "Reviewed",
+    "context": "mobile:src/app/admin/activity.tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.activity.suspendedUntil",
+    "english": "Suspended until {date}",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.tabAll",
+    "english": "All",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.tabOpen",
+    "english": "Open",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.tabReviewed",
+    "english": "Reviewed",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.tile",
+    "english": "Unusual activity",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.tileHint",
+    "english": "Members whose activity looks unusual",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.activity.title",
+    "english": "Unusual activity",
+    "context": "mobile:src/app/admin/activity.tsx"
+  },
+  {
     "key": "mobile.admin.announce.audience",
     "english": "Who gets it",
     "context": "mobile:src/app/admin/announcements.tsx"
@@ -1945,6 +2185,11 @@
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
   },
   {
+    "key": "mobile.admin.cavalry.req.historyMarkedSensitive",
+    "english": "Content warning added",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
     "key": "mobile.admin.cavalry.req.historyRemoved",
     "english": "Taken down",
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
@@ -1968,6 +2213,11 @@
     "key": "mobile.admin.cavalry.req.historyTitle",
     "english": "History",
     "context": "mobile:src/app/admin/cavalry/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.historyUnmarkedSensitive",
+    "english": "Content warning removed",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
   },
   {
     "key": "mobile.admin.cavalry.req.historyUpdateRemoved",
@@ -11490,6 +11740,11 @@
     "context": "mobile:src/features/admin/components/OneTimeSecret.tsx"
   },
   {
+    "key": "mobile.admin.security.action.activityReviewed",
+    "english": "Reviewed unusual activity",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
     "key": "mobile.admin.security.action.adminAccessChanged",
     "english": "Admin access changed",
     "context": "mobile:src/features/admin/utils/audit-labels.ts"
@@ -11605,8 +11860,18 @@
     "context": "mobile:src/features/admin/utils/audit-labels.ts"
   },
   {
+    "key": "mobile.admin.security.action.contentMarkedSensitive",
+    "english": "Content warning added",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
     "key": "mobile.admin.security.action.contentRejected",
     "english": "Content rejected",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.contentUnmarkedSensitive",
+    "english": "Content warning removed",
     "context": "mobile:src/features/admin/utils/audit-labels.ts"
   },
   {
@@ -12088,6 +12353,91 @@
     "key": "mobile.admin.security.unsuspendTitle",
     "english": "End {name}'s suspension?",
     "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.add",
+    "english": "Add content warning",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.addConfirm",
+    "english": "Add warning",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.addMessage",
+    "english": "Viewers are warned before they see the photos, video or broadcast. The author is told and can't remove it. Reason (optional, shown to the author):",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.addTitle",
+    "english": "Add a content warning?",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.added",
+    "english": "Content warning added. The author has been told.",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.categoryLabel",
+    "english": "New broadcasts start with a content warning",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.categoryOff",
+    "english": "Off: the broadcaster can tick it when their stream may show injury, violence or death.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.categoryOn",
+    "english": "On: the “Content warning” box starts ticked. The broadcaster can untick it.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.categoryPill",
+    "english": "Content warning by default",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.pill",
+    "english": "Content warning",
+    "context": "mobile:src/app/admin/live.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.pillLocked",
+    "english": "Content warning (moderator)",
+    "context": "mobile:src/app/admin/live.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.reasonPlaceholder",
+    "english": "Optional reason",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.remove",
+    "english": "Remove content warning",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.removeConfirm",
+    "english": "Remove warning",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.removeMessage",
+    "english": "It shows without a warning again. The author can add one back.",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.removeTitle",
+    "english": "Remove the content warning?",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
+  },
+  {
+    "key": "mobile.admin.sensitive.removed",
+    "english": "Content warning removed.",
+    "context": "mobile:src/features/admin/components/AdminContentWarning.tsx"
   },
   {
     "key": "mobile.admin.settings.cache.defaultTtlSeconds",
@@ -33903,6 +34253,146 @@
     "key": "mobile.search.truncated",
     "english": "Showing the top results for each kind. Add more words to narrow it down.",
     "context": "mobile:src/app/(app)/search.tsx"
+  },
+  {
+    "key": "mobile.sensitive.add",
+    "english": "Add content warning",
+    "context": "mobile:src/features/content/content-warnings.tsx (+1)"
+  },
+  {
+    "key": "mobile.sensitive.added",
+    "english": "Content warning added.",
+    "context": "mobile:src/features/content/content-warnings.tsx"
+  },
+  {
+    "key": "mobile.sensitive.badge",
+    "english": "Sensitive",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.field",
+    "english": "Content warning",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.fieldHint",
+    "english": "This may show injury, violence or death",
+    "context": "mobile:src/features/feed/components/PostCard.tsx (+1)"
+  },
+  {
+    "key": "mobile.sensitive.hiddenA11y",
+    "english": "Sensitive content, hidden",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.lockedByModerator",
+    "english": "A moderator added this warning",
+    "context": "mobile:src/features/content/content-warnings.tsx (+2)"
+  },
+  {
+    "key": "mobile.sensitive.lockedHint",
+    "english": "Only a moderator can remove it",
+    "context": "mobile:src/features/feed/components/PostCard.tsx"
+  },
+  {
+    "key": "mobile.sensitive.message",
+    "english": "This may show injury, violence or death.",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.prefHide",
+    "english": "Don't show it in feeds and lists",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.prefHideHint",
+    "english": "Left out of the feed, Live and help requests. If you open one from a link, you're warned first.",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.prefShow",
+    "english": "Show it straight away",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.prefShowHint",
+    "english": "No cover. A small “Sensitive” label still shows.",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.prefWarn",
+    "english": "Warn me first (recommended)",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.prefWarnHint",
+    "english": "Photos, videos and broadcasts are covered until you tap View.",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.remove",
+    "english": "Remove content warning",
+    "context": "mobile:src/features/content/content-warnings.tsx (+1)"
+  },
+  {
+    "key": "mobile.sensitive.removed",
+    "english": "Content warning removed.",
+    "context": "mobile:src/features/content/content-warnings.tsx"
+  },
+  {
+    "key": "mobile.sensitive.saveFailed",
+    "english": "Couldn't save that change. Try again.",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.settingsHeading",
+    "english": "When something has a content warning",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.settingsHint",
+    "english": "Content warnings on posts, broadcasts and help requests",
+    "context": "mobile:src/app/(app)/settings/index.tsx"
+  },
+  {
+    "key": "mobile.sensitive.settingsIntro",
+    "english": "Some posts, broadcasts and help requests carry a content warning because they may show injury, violence or death. Choose how you see them.",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.settingsNote",
+    "english": "Your own posts, broadcasts and requests always show as they are. Members are 18 or over.",
+    "context": "mobile:src/app/(app)/settings/sensitive-content.tsx"
+  },
+  {
+    "key": "mobile.sensitive.settingsTitle",
+    "english": "Sensitive content",
+    "context": "mobile:src/app/(app)/settings/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.sensitive.signIn",
+    "english": "Sign in to see this. Members are 18 or over.",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.signInA11y",
+    "english": "Hidden: sign in to see this",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.title",
+    "english": "Sensitive content",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.view",
+    "english": "View",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
+  },
+  {
+    "key": "mobile.sensitive.viewA11y",
+    "english": "View sensitive content",
+    "context": "mobile:src/ui/SensitiveGate.tsx"
   },
   {
     "key": "mobile.settings.admin",

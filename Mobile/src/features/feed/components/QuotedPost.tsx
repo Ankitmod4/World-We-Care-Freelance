@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useTheme } from "@/theme";
-import { AppText, Avatar, RichText, Skeleton } from "@/ui";
+import { AppText, Avatar, RichText, SensitiveGate, Skeleton } from "@/ui";
 import type { Feed } from "@/types/api-types";
 import { feelingOf, splitFeeling } from "../feelings";
 import { usePost } from "../hooks/use-feed";
@@ -57,7 +57,11 @@ export function PostPreview({ post, lines = 4, showPhoto = true }: { post: Feed.
         </View>
       </View>
       {text ? <RichText text={text} numberOfLines={lines} /> : null}
-      {photo ? <Image source={mediaUrl(photo)} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 12 }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
+      {photo ? (
+        <SensitiveGate key={post.id} gate={post.contentGate} previewUri={mediaUrl(photo)} rounded={12}>
+          <Image source={mediaUrl(photo)} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 12 }} contentFit="cover" accessibilityIgnoresInvertColors />
+        </SensitiveGate>
+      ) : null}
     </>
   );
 }

@@ -33,6 +33,7 @@ const GROUPS: readonly { label: Msg; tiles: readonly Tile[] }[] = [
 label: msg("mobile.admin.home.group.peopleSafety", "People & safety"),
     tiles: [
       { title: msg("mobile.admin.home.tile.members", "Members"), hint: msg("mobile.admin.home.tile.membersHint", "Accounts, bans, activity"), emoji: "👥", area: "social", href: "/admin/users", needs: "members" },
+      { title: msg("mobile.admin.activity.tile", "Unusual activity"), hint: msg("mobile.admin.activity.tileHint", "Members whose activity looks unusual"), emoji: "🔎", area: "danger", href: "/admin/activity", needs: "manageMembers" },
       { title: msg("mobile.admin.home.tile.verifications", "Verifications"), hint: msg("mobile.admin.home.tile.verificationsHint", "Responders, teachers, organisations"), emoji: "🪪", area: "admin", href: "/admin/verifications", needs: "verifications" },
       { title: msg("mobile.admin.cavalry.req.tile", "Cavalry requests"), hint: msg("mobile.admin.cavalry.req.tileHint", "Help requests & incidents: review & reports"), emoji: "🛟", area: "live", href: "/admin/cavalry", needs: "cavalry" },
       { title: msg("mobile.admin.support.tile", "Support tickets"), hint: msg("mobile.admin.support.tileHint", "Help, complaints, payment disputes, appeals"), emoji: "🎧", area: "admin", href: "/admin/support", needs: "support" },

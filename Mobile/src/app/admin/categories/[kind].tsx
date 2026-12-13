@@ -276,13 +276,14 @@ export default function CategoriesScreen() {
                       .filter(Boolean)
                       .join(" · ")}
                   </AppText>
-                  {section || rule || c.cavalry?.donationsVerifiedOnly ? (
+                  {section || rule || c.cavalry?.donationsVerifiedOnly || c.cavalry?.sensitiveDefault ? (
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs }}>
                       {section ? <StatusPill emoji={section.emoji} label={t.msg(section.label)} color={section.color} /> : null}
                       {rule ? <StatusPill emoji="🔒" label={t("mobile.admin.cavalry.liveRulePill", "Go live: {who}", { who: t.msg(rule.short) })} color={statusColors.neutral} /> : null}
                       {c.cavalry?.donationsVerifiedOnly ? (
                         <StatusPill emoji="✅" label={t("mobile.admin.cavalry.donationsVerifiedPill", "Donations: verified only")} color={statusColors.success} />
                       ) : null}
+                      {c.cavalry?.sensitiveDefault ? <StatusPill label={t("mobile.admin.sensitive.categoryPill", "Content warning by default")} color={statusColors.warning} /> : null}
                     </View>
                   ) : null}
                 </View>
@@ -446,6 +447,21 @@ export default function CategoriesScreen() {
                         value={cav.donationsVerifiedOnly}
                         onValueChange={(x) => patchCavalry({ donationsVerifiedOnly: x })}
                         accessibilityLabel={t("mobile.admin.cavalry.donationsLabel", "Donations only to verified responders and organisations")}
+                      />
+                    </View>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                      <View style={{ flex: 1, gap: spacing.xxs }}>
+                        <AppText variant="label">{t("mobile.admin.sensitive.categoryLabel", "New broadcasts start with a content warning")}</AppText>
+                        <AppText variant="caption" tone="muted">
+                          {cav.sensitiveDefault
+                            ? t("mobile.admin.sensitive.categoryOn", "On: the “Content warning” box starts ticked. The broadcaster can untick it.")
+                            : t("mobile.admin.sensitive.categoryOff", "Off: the broadcaster can tick it when their stream may show injury, violence or death.")}
+                        </AppText>
+                      </View>
+                      <Toggle
+                        value={cav.sensitiveDefault}
+                        onValueChange={(x) => patchCavalry({ sensitiveDefault: x })}
+                        accessibilityLabel={t("mobile.admin.sensitive.categoryLabel", "New broadcasts start with a content warning")}
                       />
                     </View>
                   </View>

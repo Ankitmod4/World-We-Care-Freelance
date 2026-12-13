@@ -52,6 +52,7 @@ const ROUTES: ReadonlySet<string> = new Set([
   "settings/preferences",
   "settings/digest",
   "settings/notifications",
+  "settings/sensitive-content",
   "places/index",
   "town-heroes/index",
   "chatrooms/index",

@@ -98,6 +98,9 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: <IconUsers />,
         children: [
           { label: "Members", href: "/admin/users" },
+          /* Members whose recent activity looks unusual. Shown to
+             members.manage (the page rule for /admin/activity). */
+          { label: "Unusual activity", href: "/admin/activity" },
           { label: "Admins", href: "/admin/admins" },
           { label: "Roles", href: "/admin/roles" },
           { label: "Banned words", href: "/admin/banned-words" },

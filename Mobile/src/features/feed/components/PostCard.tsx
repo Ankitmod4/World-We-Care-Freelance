@@ -12,22 +12,23 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { VideoPlayer, REACTIONS, useOptimisticReaction, useOptimisticToggle, type ReactionState, type ToggleState } from "@/features/content";
+import { VideoPlayer, REACTIONS, setOwnContentWarning, useOptimisticReaction, useOptimisticToggle, type ReactionState, type ToggleState } from "@/features/content";
 import { useSession } from "@/features/auth";
 import { FollowButton, useConfirmBlock, useIsFollowing } from "@/features/social";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
+import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { alpha, hitSlopFor, statusColors, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Icon, RichText, StatusPill, toast, useCardLook, type IconName } from "@/ui";
+import { AppText, Avatar, Button, Icon, RichText, SensitiveBadge, SensitiveGate, StatusPill, toast, useCardLook, type IconName } from "@/ui";
 import type { Content as C, Feed } from "@/types/api-types";
 import { feedApi } from "../api/feed-api";
 import { feelingOf, splitFeeling } from "../feelings";
 import { splitRepost } from "../repost";
 import { useTranslation } from "../hooks/use-feed";
 import { patchPost, removePostFromCache, firstUrl } from "../post-cache";
-import { ActionSheet } from "./ActionSheet";
+import { ActionSheet, type SheetAction } from "./ActionSheet";
 import { EditTextSheet } from "./EditTextSheet";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { PostImageGrid } from "./PostImages";
@@ -53,6 +54,10 @@ export type PostCardPost = Pick<
   video?: Feed.FeedAttachedVideo | null;
   /** Feed.FeedPost has it; account lists may not. */
   isEdited?: boolean;
+  /** Content warning (Feed.FeedPost; account lists may not have them). */
+  sensitive?: boolean;
+  sensitiveLocked?: boolean;
+  contentGate?: Feed.FeedPost["contentGate"];
 };
 
 /** Same limit as the composer and the server (posts-write.ts BODY_MAX). */
@@ -220,6 +225,51 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
     }
   };
 
+  /** Author: add or remove the content warning (a moderator's one stays). */
+  const toggleWarning = async () => {
+    const r = await setOwnContentWarning("post", post.id, !post.sensitive);
+    if (r) patchPost(qc, post.id, { sensitive: r.sensitive, sensitiveLocked: r.sensitiveLocked });
+  };
+  // Lists without the field (account lists) can't tell, so they don't offer it.
+  const warningAction: SheetAction[] =
+    post.sensitive === undefined
+      ? []
+      : post.sensitive && post.sensitiveLocked
+        ? [{ label: t("mobile.sensitive.lockedByModerator", "A moderator added this warning"), hint: t("mobile.sensitive.lockedHint", "Only a moderator can remove it"), icon: "privacy-tip", onPress: () => undefined }]
+        : [
+            {
+              label: post.sensitive ? t("mobile.sensitive.remove", "Remove content warning") : t("mobile.sensitive.add", "Add content warning"),
+              hint: t("mobile.sensitive.fieldHint", "This may show injury, violence or death"),
+              icon: post.sensitive ? "visibility" : "visibility-off",
+              onPress: () => void toggleWarning(),
+            },
+          ];
+
+  /* media, behind the content warning when the server says so */
+  const gate = post.contentGate ?? "NONE";
+  const hasMedia = post.images.length > 0 || !!post.video;
+  const mediaBlock =
+    hasMedia || (gate === "SIGN_IN" && post.sensitive) ? (
+      <SensitiveGate
+        key={post.id}
+        gate={gate}
+        previewUri={mediaUrl(post.images[0]?.url ?? post.video?.posterUrl)}
+        aspectRatio={post.video?.width && post.video.height ? post.video.width / post.video.height : post.video ? 16 / 9 : 4 / 3}
+      >
+        {post.images.length > 0 ? <PostImageGrid images={post.images} /> : null}
+        {post.video ? (
+          <VideoPlayer
+            videoUrl={post.video.url}
+            posterUrl={post.video.posterUrl}
+            aspectRatio={post.video.width && post.video.height ? post.video.width / post.video.height : undefined}
+            title={t("mobile.feed.videoFrom", "Video from {name}", { name })}
+            color={gold}
+            paused={!visible}
+          />
+        ) : null}
+      </SensitiveGate>
+    ) : null;
+
   const bodyBlock = body ? (
     <View style={{ gap: spacing.xs }}>
       <RichText text={body} numberOfLines={collapsible && !expanded ? COLLAPSE_LINES : undefined} selectable={full} />
@@ -281,6 +331,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
                 {meta}
               </AppText>
               {post.isFeatured ? <StatusPill label={t("mobile.feed.featured", "Featured")} color={statusColors.gold} /> : null}
+              <SensitiveBadge sensitive={post.sensitive} />
             </View>
           </View>
         </Pressable>
@@ -331,17 +382,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
       ) : null}
 
       {/* media */}
-      {post.images.length > 0 ? <PostImageGrid images={post.images} /> : null}
-      {post.video ? (
-        <VideoPlayer
-          videoUrl={post.video.url}
-          posterUrl={post.video.posterUrl}
-          aspectRatio={post.video.width && post.video.height ? post.video.width / post.video.height : undefined}
-          title={t("mobile.feed.videoFrom", "Video from {name}", { name })}
-          color={gold}
-          paused={!visible}
-        />
-      ) : null}
+      {mediaBlock}
       {link ? <LinkPreviewCard url={link} color={gold} /> : null}
       {repost ? <QuotedPost id={repost.id} /> : null}
 
@@ -366,6 +407,7 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
             ? [
                 { label: t("mobile.feed.sharePost", "Share post"), icon: "ios-share", onPress: share },
                 { label: t("mobile.feed.editPost", "Edit post"), hint: t("mobile.feed.editPostHint", "Change the text — photos and video stay"), icon: "edit", onPress: () => setEditing(true) },
+                ...warningAction,
                 { label: t("mobile.feed.deletePost", "Delete post"), hint: t("mobile.feed.deletePostHint", "Removes it for everyone"), icon: "delete-outline", destructive: true, onPress: () => void remove() },
               ]
             : [

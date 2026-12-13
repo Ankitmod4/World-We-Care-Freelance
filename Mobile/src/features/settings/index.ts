@@ -8,7 +8,7 @@ import { msg, type Msg } from "@/lib/i18n";
 import { getJson, setJson } from "@/lib/utils/storage";
 import { useSession } from "@/features/auth";
 import { themeSwatches } from "@/theme";
-import type { Account, NotificationSettings } from "@/types/api-types";
+import type { Account, ContentWarnings, NotificationSettings } from "@/types/api-types";
 
 export const settingsApi = {
   get: () => api.get<Account.AccountSettingsResponse>("/api/user/settings"),
@@ -32,6 +32,9 @@ export const settingsApi = {
   getNotificationPrefs: () => api.get<NotificationSettings.PrefsResponse>("/api/user/settings/notifications"),
   /** Merged into the saved switches; answers with the whole set. */
   notificationPrefs: (body: NotificationSettings.PrefsUpdate) => api.put<NotificationSettings.PrefsResponse>("/api/user/settings/notifications", body),
+  /** Sensitive content: warn first (default), show straight away, or leave it out of feeds and lists. */
+  getSensitivePref: () => api.get<ContentWarnings.SettingResponse>("/api/user/settings/sensitive-content"),
+  sensitivePref: (body: ContentWarnings.SettingResponse) => api.put<ContentWarnings.SettingResponse>("/api/user/settings/sensitive-content", body),
 };
 
 export function useSettings() {
@@ -79,6 +82,7 @@ export function useSavePreferences() {
 const appearanceKey = [...queryKeys.settings.all, "appearance"] as const;
 const digestKey = [...queryKeys.settings.all, "digest"] as const;
 const notificationPrefsKey = [...queryKeys.settings.all, "notifications"] as const;
+const sensitivePrefKey = [...queryKeys.settings.all, "sensitive-content"] as const;
 
 /** Saved theme / tone / mode from the server (follows the member across devices). */
 export function useAppearance() {
@@ -239,6 +243,41 @@ export function useSaveNotificationPrefs() {
     onSuccess: (r) => {
       // Quick taps overlap: an earlier answer would undo a later switch on screen.
       if (qc.isMutating({ mutationKey: notificationPrefsKey }) <= 1) qc.setQueryData<NotificationSettings.PrefsResponse>(notificationPrefsKey, r);
+    },
+  });
+}
+
+/** How sensitive posts, broadcasts and help requests are shown to this member. */
+export function useSensitivePref() {
+  return useQuery({ queryKey: sensitivePrefKey, queryFn: settingsApi.getSensitivePref });
+}
+
+/**
+ * Saves the choice. The screen shows it at once; a failed save puts the old
+ * one back (the caller toasts the error). Feeds and lists refetch, since what
+ * they show (or leave out) follows the choice.
+ */
+export function useSaveSensitivePref() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: sensitivePrefKey,
+    mutationFn: settingsApi.sensitivePref,
+    onMutate: async (body) => {
+      await qc.cancelQueries({ queryKey: sensitivePrefKey });
+      const prev = qc.getQueryData<ContentWarnings.SettingResponse>(sensitivePrefKey);
+      qc.setQueryData<ContentWarnings.SettingResponse>(sensitivePrefKey, body);
+      return { prev };
+    },
+    onError: (_e, _body, ctx) => {
+      if (ctx?.prev) qc.setQueryData<ContentWarnings.SettingResponse>(sensitivePrefKey, ctx.prev);
+    },
+    onSuccess: (r) => {
+      if (qc.isMutating({ mutationKey: sensitivePrefKey }) <= 1) qc.setQueryData<ContentWarnings.SettingResponse>(sensitivePrefKey, r);
+      void qc.invalidateQueries({ queryKey: queryKeys.feed.all });
+      void qc.invalidateQueries({ queryKey: ["live"] });
+      void qc.invalidateQueries({ queryKey: ["cavalry"] });
+      void qc.invalidateQueries({ queryKey: ["profile"] });
+      void qc.invalidateQueries({ queryKey: ["saved"] });
     },
   });
 }

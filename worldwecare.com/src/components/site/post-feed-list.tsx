@@ -219,6 +219,7 @@ export function PostFeedList({
           onReport={() => setReportTarget(p)}
           onDelete={() => onDeletePost(p.id)}
           onBlock={!p.isOwn && !p.isAnonymous && p.authorId ? () => onBlockAuthor(p.authorId!) : undefined}
+          onToast={pushToast}
         />
       ))}
 

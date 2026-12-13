@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { AdminRow, adminKey, CAVALRY_SECTION, liveAdmin, OWNER_VERIFIED, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { AdminContentWarning, AdminRow, adminKey, CAVALRY_SECTION, liveAdmin, OWNER_VERIFIED, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -96,6 +96,12 @@ export default function AdminLive() {
               {s.visibility === "UNLISTED" ? <StatusPill label={t("mobile.admin.liveUnlisted", "Unlisted")} color={a.second} /> : null}
               {s.recording ? <StatusPill label={t("mobile.admin.liveRecording", "● Recording")} color={a.color} /> : null}
               {!s.ownerCanStream ? <StatusPill label={t("mobile.admin.liveHostBlocked", "Host blocked")} color={statusColors.danger} /> : null}
+              {s.sensitive ? (
+                <StatusPill
+                  label={s.sensitiveLocked ? t("mobile.admin.sensitive.pillLocked", "Content warning (moderator)") : t("mobile.admin.sensitive.pill", "Content warning")}
+                  color={statusColors.warning}
+                />
+              ) : null}
               {s.category?.section ? (
                 <StatusPill emoji={CAVALRY_SECTION[s.category.section].emoji} label={t.msg(CAVALRY_SECTION[s.category.section].label)} color={CAVALRY_SECTION[s.category.section].color} />
               ) : null}
@@ -123,6 +129,7 @@ export default function AdminLive() {
           actions={
             <>
               {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveView", "View")} icon="open-in-new" variant="ghost" size="sm" color={a.text} onPress={() => router.push(`/live/${s.slug}`)} /> : null}
+              <AdminContentWarning kind="stream" id={s.id} sensitive={s.sensitive} invalidate={[["admin", "live"]]} />
               {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveEndNow", "End now")} icon="stop-circle" variant="danger" size="sm" disabled={end.isPending} onPress={() => void endIt(s)} /> : null}
               {s.ownerUserId ? (
                 s.ownerCanStream ? (

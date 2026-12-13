@@ -7,6 +7,8 @@
  * e.g. Cavalry ones for verified responders) are greyed out with the reason;
  * the chosen category's safety notice shows above the button.
  * `?category=<id or slug>` preselects a category (the Cavalry hub passes one).
+ * The "Content warning" switch starts from the chosen category's
+ * `sensitiveDefault` and follows it whenever the category changes.
  */
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
@@ -18,7 +20,7 @@ import { confirmAction } from "@/lib/utils/confirm";
 import { BROADCAST_RULE_NOTE, SafetyNotice, VerifiedOnlyNote } from "@/features/cavalry";
 import { LIVE_SUMMARY_MAX, LIVE_TITLE_MAX, liveApi, liveKeys, useLiveCategories, useMyStreams } from "@/features/live";
 import { useTheme } from "@/theme";
-import { AppText, Button, Chip, EmptyState, ErrorView, Icon, LoadingView, Page, SectionHeader, TextField, toast, useCardLook } from "@/ui";
+import { AppText, Button, Chip, ContentWarningField, EmptyState, ErrorView, Icon, LoadingView, Page, SectionHeader, TextField, toast, useCardLook } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 const VISIBILITY = [
@@ -58,6 +60,9 @@ export default function GoLiveScreen() {
   const categoryId = picked || preselected;
 
   const selected = cats.data?.find((c) => c.id === categoryId);
+  // The member's own choice counts only for the category it was made in; otherwise the category's default.
+  const [warning, setWarning] = useState<{ categoryId: string; on: boolean } | null>(null);
+  const sensitive = warning && warning.categoryId === categoryId ? warning.on : !!selected?.sensitiveDefault;
   // Categories closed to this member, grouped by why ("Only verified first responders…").
   const refused = useMemo(() => {
     const byRule = new Map<string, { rule: L.LiveBroadcastRule; names: string[] }>();
@@ -101,7 +106,7 @@ export default function GoLiveScreen() {
   const submit = () => {
     if (blocker || create.isPending) return;
     setServerError(null);
-    create.mutate({ title: trimmed, categoryId, summary: summary.trim() || null, visibility });
+    create.mutate({ title: trimmed, categoryId, summary: summary.trim() || null, visibility, sensitive });
   };
 
   const leave = async () => {
@@ -242,6 +247,8 @@ export default function GoLiveScreen() {
             : t("mobile.live.visibilityUnlistedHint", "Unlisted: only people with the link can watch. It never shows on Live.")}
         </AppText>
       </View>
+
+      <ContentWarningField value={sensitive} onChange={(on) => setWarning({ categoryId, on })} />
 
       <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
         <SafetyNotice text={selected?.safetyNotice} />

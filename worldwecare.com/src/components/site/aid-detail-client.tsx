@@ -32,6 +32,7 @@ import { ReportModal, type ReportReasonOption } from "./report-modal";
 import { VerifiedBadge } from "./live-clients";
 import { useToast } from "./confession-parts";
 import { useT } from "./locale-context";
+import { OwnSensitiveToggle, SensitiveBadge, SensitiveGate } from "./sensitive-gate";
 import {
   AID_CARD,
   AID_SECTION_LABEL,
@@ -245,6 +246,7 @@ export function AidDetailClient({ item: initial, signedIn }: { item: Item; signe
           <KindChip kind={item.kind} />
           <UrgencyPill urgency={item.urgency} />
           <AidStatusPill status={item.status} />
+          {item.sensitive && <SensitiveBadge />}
         </div>
 
         <h1 className="mt-2.5 text-[21px] font-semibold leading-snug tracking-[-0.02em]">{item.title}</h1>
@@ -266,7 +268,12 @@ export function AidDetailClient({ item: initial, signedIn }: { item: Item; signe
           </div>
         </div>
 
-        {item.photoUrl && <EntryImage src={item.photoUrl} whole />}
+        {/* Signed out and sensitive: the server left the photo out, so the gate shows "Sign in to see this". */}
+        {(item.photoUrl || item.contentGate === "SIGN_IN") && (
+          <SensitiveGate gate={item.contentGate} signInNext={`/cavalry/requests/${item.id}`}>
+            {item.photoUrl && <EntryImage src={item.photoUrl} whole />}
+          </SensitiveGate>
+        )}
 
         <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{item.body}</p>
 
@@ -323,13 +330,31 @@ export function AidDetailClient({ item: initial, signedIn }: { item: Item; signe
         )}
 
         {/* The author's controls, and the report link for everyone else. */}
-        {(me.canEdit || me.canChangeStatus || me.canReport) && (
+        {(me.canEdit || me.canChangeStatus || me.canReport || item.isOwn) && (
           <div className="mt-4 border-t border-[color:var(--color-border-soft)] pt-3">
             <div className="flex flex-wrap items-center gap-2">
               {me.canEdit && (
                 <Link href={`/cavalry/requests/${item.id}/edit`} className={LINK_BTN}>
                   {t("cavalry.req.edit", "Edit")}
                 </Link>
+              )}
+              {item.isOwn && (
+                <OwnSensitiveToggle
+                  kind="aid"
+                  id={item.id}
+                  sensitive={item.sensitive}
+                  locked={item.sensitiveLocked}
+                  buttonClassName={LINK_BTN}
+                  onChanged={(r) => {
+                    setItem((i) => ({ ...i, sensitive: r.sensitive, sensitiveLocked: r.sensitiveLocked }));
+                    notify(
+                      r.sensitive
+                        ? t("content.sensitive.added", "Content warning added.")
+                        : t("content.sensitive.removed", "Content warning removed."),
+                    );
+                  }}
+                  onError={notify}
+                />
               )}
               {me.canChangeStatus &&
                 statusChoices.map((s) => (

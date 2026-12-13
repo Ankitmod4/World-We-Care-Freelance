@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { PhotoAttach } from "./photo-attach";
+import { SensitiveCheckbox } from "./sensitive-gate";
 import { useT } from "./locale-context";
 import {
   AID_CARD,
@@ -87,6 +88,7 @@ export function AidComposerClient({
   const [photoUrl, setPhotoUrl] = useState<string | null>(edit?.photoUrl ?? null);
   const [consent, setConsent] = useState(edit?.photoConsent ?? false);
   const [streamSlug, setStreamSlug] = useState(edit?.liveStream?.slug ?? "");
+  const [sensitive, setSensitive] = useState(edit?.sensitive ?? false);
   const [countries, setCountries] = useState<CountryOption[]>([]);
   const [streams, setStreams] = useState<MyStream[]>([]);
   const [saving, setSaving] = useState(false);
@@ -164,6 +166,7 @@ export function AidComposerClient({
       photoConsent: !!photoUrl && consent,
       volunteersNeeded: needed === "" ? 0 : neededNum,
       liveStreamSlug: streamSlug || null,
+      sensitive,
     };
     if (!edit) {
       payload.section = section;
@@ -463,6 +466,13 @@ export function AidComposerClient({
               {photoUrl && !consent && (
                 <span className={HINT}>{t("cavalry.req.photoConsentNeeded", "Tick the box to post with this photo, or remove it.")}</span>
               )}
+              <SensitiveCheckbox
+                checked={sensitive}
+                onChange={setSensitive}
+                disabled={saving}
+                locked={!!edit?.sensitiveLocked && sensitive}
+                className="mt-2 rounded-[12px] border border-[color:var(--color-border)] px-3 py-2.5"
+              />
             </div>
 
             {streamOptions.length > 0 && (

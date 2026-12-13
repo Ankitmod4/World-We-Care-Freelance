@@ -6,6 +6,7 @@
  * restart) never send the same reminder twice.
  */
 import { prisma } from "./db";
+import { maybeScanActivity } from "./activity-monitor";
 import { tellAttendees } from "./events";
 import { createManyUserNotifications } from "./notifications";
 import { emailNotice } from "./member-emails";
@@ -113,6 +114,8 @@ export function startEventReminders(): void {
   const run = () => {
     void sendDueReminders().catch((err) => console.warn("[reminders]", err));
     void sendDueClassReminders().catch((err) => console.warn("[class reminders]", err));
+    // Unusual activity: at most once an hour (lib/activity-monitor).
+    void maybeScanActivity().catch((err) => console.warn("[activity]", err));
   };
   g.__eventReminders = setInterval(run, EVERY);
   g.__eventReminders.unref();

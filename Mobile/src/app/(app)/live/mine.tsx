@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
+import { OwnContentWarningButton } from "@/features/content";
 import { LiveCard, liveApi, liveKeys, useMyStreams } from "@/features/live";
 import { useTheme } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, Icon, LoadingView, Page, SectionHeader, toast, useCardLook } from "@/ui";
@@ -55,14 +56,17 @@ export default function MyStreamsScreen() {
       showStatus
       onPress={() => router.push(item.status === "ENDED" ? `/live/${item.slug}` : `/live/studio/${item.slug}`)}
       footer={
-        item.status === "ENDED" ? (
-          <Button title={t("mobile.live.viewChat", "View chat")} size="sm" variant="secondary" icon="chat-bubble-outline" onPress={() => router.push(`/live/${item.slug}`)} />
-        ) : (
-          <>
-            <Button title={item.status === "LIVE" ? t("mobile.live.openStudio", "Open studio") : t("mobile.live.openBroadcast", "Open broadcast")} size="sm" variant="secondary" icon="tune" onPress={() => router.push(`/live/studio/${item.slug}`)} />
-            <Button title={t("mobile.live.end", "End")} size="sm" variant="danger" icon="stop-circle" loading={ending === item.id} loadingTitle={t("mobile.live.ending", "Ending…")} onPress={() => void end(item)} />
-          </>
-        )
+        <>
+          {item.status === "ENDED" ? (
+            <Button title={t("mobile.live.viewChat", "View chat")} size="sm" variant="secondary" icon="chat-bubble-outline" onPress={() => router.push(`/live/${item.slug}`)} />
+          ) : (
+            <>
+              <Button title={item.status === "LIVE" ? t("mobile.live.openStudio", "Open studio") : t("mobile.live.openBroadcast", "Open broadcast")} size="sm" variant="secondary" icon="tune" onPress={() => router.push(`/live/studio/${item.slug}`)} />
+              <Button title={t("mobile.live.end", "End")} size="sm" variant="danger" icon="stop-circle" loading={ending === item.id} loadingTitle={t("mobile.live.ending", "Ending…")} onPress={() => void end(item)} />
+            </>
+          )}
+          <OwnContentWarningButton kind="stream" id={item.id} sensitive={item.sensitive} locked={item.sensitiveLocked} onChanged={() => void qc.invalidateQueries({ queryKey: liveKeys.all })} />
+        </>
       }
     />
   );

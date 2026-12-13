@@ -8,6 +8,8 @@ import { Img } from "@/components/ui/img";
 import { useT } from "@/components/site/locale-context";
 import { useCanOpen } from "@/components/admin/admin-access";
 import { cn } from "@/lib/utils";
+import { AdminSensitiveControl } from "@/components/admin/sensitive-control";
+import { SensitiveBadge } from "@/components/site/sensitive-gate";
 import {
   HeldPill,
   KindPill,
@@ -64,6 +66,16 @@ export function CavalryDetailClient({ initial }: { initial: AidDetail }) {
   const [busy, setBusy] = useState<string | null>(null);
 
   const { item } = detail;
+  /*
+    The admin detail doesn't carry the warning yet, so it is read from
+    the item when present and otherwise learned from the first change.
+  */
+  const fromItem = item as typeof item & { sensitive?: boolean; sensitiveLocked?: boolean };
+  const [sensitive, setSensitive] = useState<{ sensitive: boolean; sensitiveLocked: boolean } | null>(
+    typeof fromItem.sensitive === "boolean"
+      ? { sensitive: fromItem.sensitive, sensitiveLocked: !!fromItem.sensitiveLocked }
+      : null,
+  );
   const failed = t("admin.cavalry.req.failed", "That didn't work. Try again.");
 
   const reload = useCallback(async () => {
@@ -227,6 +239,7 @@ export function CavalryDetailClient({ initial }: { initial: AidDetail }) {
           <UrgencyPill urgency={item.urgency} L={L} />
           <StatusPill status={item.status} L={L} />
           {item.heldReason && <HeldPill reason={item.heldReason} L={L} />}
+          {sensitive?.sensitive && <SensitiveBadge />}
           {openReportCount > 0 && (
             <Pill tone="danger">{t("admin.cavalry.req.openReports", "Open reports: {n}", { n: openReportCount })}</Pill>
           )}
@@ -517,6 +530,32 @@ export function CavalryDetailClient({ initial }: { initial: AidDetail }) {
                   {t("admin.cavalry.req.viewOnSite", "See it on the site")} ↗
                 </a>
               )}
+            </CardBody>
+          </Card>
+
+          {/* Content warning */}
+          <Card>
+            <CardBody className="p-5">
+              <SectionTitle>{t("admin.sensitive.title", "Content warning")}</SectionTitle>
+              <div className="mt-2">
+                <AdminSensitiveControl
+                  kind="aid"
+                  id={item.id}
+                  sensitive={sensitive?.sensitive}
+                  locked={sensitive?.sensitiveLocked}
+                  onChanged={(r) => {
+                    setSensitive(r);
+                    toast.push(
+                      true,
+                      r.sensitive
+                        ? t("admin.sensitive.added", "Content warning added. The author has been told.")
+                        : t("admin.sensitive.removed", "Content warning removed."),
+                    );
+                    void reload();
+                  }}
+                  onError={(m) => toast.push(false, m)}
+                />
+              </div>
             </CardBody>
           </Card>
 

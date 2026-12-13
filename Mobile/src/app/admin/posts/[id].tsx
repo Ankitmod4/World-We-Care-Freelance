@@ -2,7 +2,7 @@ import { ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { VideoPlayer } from "@/features/content";
-import { adminKey, humanize, postsAdmin, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { AdminContentWarning, adminKey, humanize, postsAdmin, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
@@ -97,6 +97,7 @@ export default function AdminPostDetail() {
                 disabled={act.isPending}
                 onPress={() => act.mutate({ action: p.isFeatured ? "unfeature" : "feature" })}
               />
+              <AdminContentWarning kind="post" id={p.id} sensitive={p.sensitive} invalidate={invalidate} />
               {p.authorId ? <Button title={t("mobile.admin.posts.author", "Author")} icon="person" variant="ghost" size="sm" color={a.text} onPress={() => router.push({ pathname: "/admin/users/[id]", params: { id: p.authorId ?? "" } })} /> : null}
             </View>
           </Card>

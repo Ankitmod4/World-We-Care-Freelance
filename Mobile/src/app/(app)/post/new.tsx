@@ -25,7 +25,7 @@ import { getT, msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { alpha, fonts, statusColors, useStatusColors, useTheme } from "@/theme";
-import { AppText, Avatar, Button, Chip, Icon, Page, toast, useCardLook, type IconName } from "@/ui";
+import { AppText, Avatar, Button, Chip, ContentWarningField, Icon, Page, toast, useCardLook, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 
 const BODY_MAX = 5000;
@@ -76,6 +76,7 @@ export default function NewPostScreen() {
   const [video, setVideo] = useState<VideoState>({ phase: "idle" });
   const { anonymous: anon, setAnonymous: setAnon, isPending: anonPending } = useAnonymousSwitch();
   const [countryId, setCountryId] = useState("");
+  const [sensitive, setSensitive] = useState(false);
   const [sending, setSending] = useState(false);
 
   const limits = useQuery({ queryKey: ["video", "limits"], queryFn: videoApi.limits, staleTime: HOUR });
@@ -254,6 +255,7 @@ export default function NewPostScreen() {
         ...(images.length ? { images } : {}),
         ...(video.phase === "ready" ? { videoAssetId: video.id } : {}),
         ...(countryId ? { countryId } : {}),
+        ...(sensitive ? { sensitive: true } : {}),
       });
       posted.current = true;
       disablePrevention();
@@ -417,6 +419,8 @@ export default function NewPostScreen() {
           </AppText>
         ) : null}
       </View>
+
+      <ContentWarningField value={sensitive} onChange={setSensitive} />
 
       <View style={{ gap: spacing.sm }}>
         <Button title={t("mobile.post.post", "Post")} loadingTitle={t("mobile.post.posting", "Posting…")} loading={sending} disabled={!!blocker} onPress={() => void submit()} />

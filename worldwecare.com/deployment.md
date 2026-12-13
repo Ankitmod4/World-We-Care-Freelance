@@ -533,6 +533,29 @@ What changes for the team:
 - Teachers can add files (PDF, photos, Word, PowerPoint, Excel, up to 20 MB) and links to a course or a class. Enrolled students and parents see them on the course and in My learning.
 - **Admin → Education → a course** lists its material. The Education team can open any file, and can remove material with a reason; the teacher is told.
 
+### Release with content warnings and the age limit, 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261226000000_content_warnings`:
+- `sensitive` and `sensitiveLocked` on posts, live streams and help requests;
+- the member's `sensitiveContent` setting;
+- `sensitiveDefault` on live categories, switched on for First Responders;
+- two new audit actions.
+
+What changes for the team:
+- Authors can tick "Content warning" on posts, broadcasts and help requests. Members see sensitive media blurred behind "tap to view" unless they change **Settings → Sensitive content**. Signed-out visitors don't see sensitive media at all, because members are 18 or over.
+- Moderators can add a warning (it's then locked, and the author is told) or remove one: Community Moderators on posts, Live Streaming Moderators on broadcasts, the Rescue and First Responders admins on help requests.
+- **Admin → Live → Categories** has "New broadcasts start with a content warning".
+
+### Release with the unusual-activity monitor, 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261227000000_activity_monitor`:
+- the `activity_flags` table;
+- one admin notification type and one audit action.
+
+The check runs inside the app every hour, so no cron job is needed.
+
+What changes for the team:
+- **Admin → Unusual activity** (anyone with Manage members) lists members with many reports or blocks, brand-new accounts messaging lots of strangers, repeated banned words, refunds or disputes, or a payout soon after joining.
+- Mark a flag reviewed once you've looked. It reopens if things get worse. Nothing is done to members automatically.
+
 ### Deployed to the live server, 13 Dec 2026
 Every release from 10 to 13 Dec went live together as master `e01e6e9`. See [section 0](#0-where-things-stand).
 

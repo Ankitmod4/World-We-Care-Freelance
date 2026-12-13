@@ -27,6 +27,7 @@
 
 import type { AidStatus, AidUrgency, AidVolunteerStatus, CavalrySection, Prisma, VerificationKind } from "@prisma/client";
 import { prisma } from "./db";
+import { gateFor, hidesSensitive, viewerPref, type ContentGate } from "./sensitive";
 import { containsBannedWord, getMasker } from "./banned-words";
 import { createForAdminsAllowed } from "./admin-notifications";
 import { createManyUserNotifications, createUserNotification } from "./notifications";
@@ -91,6 +92,12 @@ export interface AidRequestCard {
   createdAt: string;
   updatedAt: string;
   isOwn: boolean;
+  /** Content warning (lib/sensitive): may show injury, violence or death. */
+  sensitive: boolean;
+  /** A moderator set the warning; the author can't remove it. */
+  sensitiveLocked: boolean;
+  /** NONE as normal; WARN behind "Sensitive content: tap to view"; SIGN_IN signed out (members are 18+), photo left out. */
+  contentGate: ContentGate;
 }
 
 export interface AidUpdateDto {
@@ -146,6 +153,8 @@ export interface AidRequestDetail extends AidRequestCard {
 
 const CARD_SELECT = {
   id: true,
+  sensitive: true,
+  sensitiveLocked: true,
   section: true,
   kind: true,
   title: true,
@@ -192,13 +201,15 @@ async function badgesFor(userIds: (string | null)[]): Promise<Map<string, Verifi
 }
 
 async function toCards(rows: CardRow[], viewerId: string | null): Promise<AidRequestCard[]> {
-  const [mask, countries, badges] = await Promise.all([
+  const [mask, countries, badges, pref] = await Promise.all([
     getMasker(),
     countriesById(rows.map((r) => r.countryId)),
     badgesFor(rows.map((r) => r.authorId)),
+    viewerPref(viewerId),
   ]);
   return rows.map((r) => {
     const isOwn = !!viewerId && r.authorId === viewerId;
+    const contentGate = gateFor(r.sensitive, pref, isOwn);
     const live = r.author && r.author.isActive && !r.author.bannedAt ? r.author : null;
     return {
       id: r.id,
@@ -216,13 +227,17 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<AidReq
       country: r.countryId ? (countries.get(r.countryId) ?? null) : null,
       city: r.city,
       // A photo is only ever shown with the author's consent tick.
-      photoUrl: r.photoConsent ? r.photoUrl : null,
+      // Signed out and marked sensitive: no photo (members are 18+).
+      photoUrl: r.photoConsent && contentGate !== "SIGN_IN" ? r.photoUrl : null,
       volunteersNeeded: r.volunteersNeeded,
       volunteerCount: r.volunteerCount,
       updateCount: r.updateCount,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
       isOwn,
+      sensitive: r.sensitive,
+      sensitiveLocked: r.sensitiveLocked,
+      contentGate,
     };
   });
 }
@@ -276,6 +291,10 @@ export async function listAidRequests(q: AidListQuery): Promise<{ items: AidRequ
       : {}),
     ...(q.blockedIds?.length && !q.mine ? { NOT: { authorId: { in: q.blockedIds } } } : {}),
   };
+  // "Don't show sensitive content": left out of lists, except their own and ones they help with.
+  if (!q.mine && !q.volunteering && hidesSensitive(await viewerPref(q.viewerId))) {
+    where.AND = [{ OR: [{ sensitive: false }, ...(q.viewerId ? [{ authorId: q.viewerId }] : [])] }];
+  }
 
   let rows: CardRow[];
   if (q.sort === "urgent") {
@@ -480,6 +499,8 @@ export interface AidInput {
   photoConsent?: unknown;
   volunteersNeeded?: unknown;
   liveStreamSlug?: unknown;
+  /** Content warning (boolean). */
+  sensitive?: unknown;
 }
 
 function text(v: unknown, field: string, min: number, max: number): string {
@@ -583,6 +604,7 @@ export async function createAidRequest(
       ...photo,
       volunteersNeeded,
       liveStreamId,
+      sensitive: input.sensitive === true,
     },
     select: { id: true },
   });
@@ -627,6 +649,13 @@ export async function updateAidRequest(id: string, userId: string, input: AidInp
   if (input.photoUrl !== undefined) Object.assign(data, cleanPhoto(input.photoUrl, input.photoConsent));
   if (input.volunteersNeeded !== undefined) data.volunteersNeeded = cleanNeeded(input.volunteersNeeded);
   if (input.liveStreamSlug !== undefined) data.liveStreamId = await cleanStream(input.liveStreamSlug, userId);
+  if (input.sensitive !== undefined) {
+    if (typeof input.sensitive !== "boolean") throw new AidError("sensitive must be true or false.");
+    if (!input.sensitive && r.sensitiveLocked) {
+      throw new AidError("A moderator added the content warning, so it can't be removed.", 403);
+    }
+    data.sensitive = input.sensitive;
+  }
 
   const title = (data.title as string | undefined) ?? r.title;
   const body = (data.body as string | undefined) ?? r.body;

@@ -7,3 +7,4 @@ export { Cover, CategoryFilter, type CoverProps, type CategoryOption } from "./c
 export { VideoPlayer, type VideoPlayerProps } from "./components/VideoPlayer";
 export { MiniCard, MiniCardSkeleton, Rail, MINI_CARD_WIDTH, type MiniCardProps, type RailProps } from "./components/Rail";
 export { CategoryChips } from "./components/Cover";
+export { contentWarningsApi, setOwnContentWarning, OwnContentWarningButton, type OwnContentWarningButtonProps } from "./content-warnings";

@@ -9,8 +9,11 @@
  * Cavalry: the category's safety notice above the player, a verified badge
  * by the host, and no Donate button when the category only takes donations
  * for verified responders / organisations and the host is neither.
+ * Content warning: the player (and the recording) sit behind SensitiveGate
+ * when the server says WARN / SIGN_IN; the host can add or remove it here.
  */
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { ReportButton } from "@/features/feed/components/ReportButton";
@@ -21,10 +24,10 @@ import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { SafetyNotice } from "@/features/cavalry";
 import { DonateButton } from "@/features/money";
-import { VideoPlayer } from "@/features/content";
-import { donationsOpen, liveWebPath, LiveChat, LivePlayer, StreamStatusPill, useLiveChat, useLiveRecordings, useLiveStream, useLiveViewers, VerifiedOwnerBadge } from "@/features/live";
+import { OwnContentWarningButton, VideoPlayer } from "@/features/content";
+import { donationsOpen, liveKeys, liveWebPath, LiveChat, LivePlayer, StreamStatusPill, useLiveChat, useLiveRecordings, useLiveStream, useLiveViewers, VerifiedOwnerBadge } from "@/features/live";
 import { useTheme } from "@/theme";
-import { AppText, Avatar, Button, Chip, EmptyState, ErrorView, IconButton, LoadingView, useBottomSpace, useCardLook, usePageGutter } from "@/ui";
+import { AppText, Avatar, Button, Chip, EmptyState, ErrorView, IconButton, LoadingView, SensitiveBadge, SensitiveGate, useBottomSpace, useCardLook, usePageGutter } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 function shareStream(s: L.LiveStreamCard) {
@@ -107,11 +110,13 @@ function RecordingCard({ stream }: { stream: L.LiveStreamCard }) {
           ))}
         </View>
       ) : null}
-      <VideoPlayer key={current.url} videoUrl={current.url} title={
-          segs.length > 1
-            ? t("mobile.live.recordingOfPart", "Recording of {title}, part {n}", { title: stream.title, n: t.number(part + 1) })
-            : t("mobile.live.recordingOf", "Recording of {title}", { title: stream.title })
-        } color="#8B7CFF" />
+      <SensitiveGate gate={stream.contentGate}>
+        <VideoPlayer key={current.url} videoUrl={current.url} title={
+            segs.length > 1
+              ? t("mobile.live.recordingOfPart", "Recording of {title}, part {n}", { title: stream.title, n: t.number(part + 1) })
+              : t("mobile.live.recordingOf", "Recording of {title}", { title: stream.title })
+          } color="#8B7CFF" />
+      </SensitiveGate>
       <AppText variant="caption" tone="muted">
         {t("mobile.live.recordedAgo", "{duration} · recorded {ago}", { duration: formatDuration(current.durationSec), ago: timeAgo(current.start) })}
       </AppText>
@@ -126,6 +131,7 @@ export default function WatchStreamScreen() {
   const bottom = useBottomSpace();
   const gutter = usePageGutter();
   const { width } = useWindowDimensions();
+  const qc = useQueryClient();
   const q = useLiveStream(slug);
   const s = q.data?.stream;
   const viewers = useLiveViewers(slug, s?.status);
@@ -185,6 +191,7 @@ export default function WatchStreamScreen() {
             {t("mobile.live.startingSoon", "Starting soon")}
           </AppText>
         )}
+        <SensitiveBadge sensitive={s.sensitive} />
         {s.recording && s.status === "LIVE" ? (
           <AppText variant="caption" style={{ color: gold, fontWeight: "600" }} accessibilityLabel={t("mobile.live.beingRecordedA11y", "This broadcast is being recorded")}>
             {t("mobile.live.recordingBadge", "● Recording")}
@@ -213,6 +220,7 @@ export default function WatchStreamScreen() {
           </View>
         </Pressable>
         {s.isMine && s.status !== "ENDED" ? <Button title={t("mobile.live.studio", "Studio")} size="sm" variant="tonal" icon="tune" onPress={() => router.push(`/live/studio/${s.slug}`)} /> : null}
+        {s.isMine ? <OwnContentWarningButton kind="stream" id={s.id} sensitive={s.sensitive} locked={s.sensitiveLocked} onChanged={() => void qc.invalidateQueries({ queryKey: liveKeys.all })} /> : null}
         <DonateButton kind="live" id={s.id} name={s.ownerName} slug={s.slug} when={donatable && canDonate} variant="tonal" />
       </View>
       {donatable && !canDonate ? (
@@ -238,7 +246,9 @@ export default function WatchStreamScreen() {
         <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: gutter > 24 ? spacing.xl : gutter, paddingBottom: bottom + spacing.md }}>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.lg }}>
             {safety}
-            <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} />
+            <SensitiveGate key={s.id} gate={s.status === "LIVE" ? s.contentGate : "NONE"}>
+              <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} />
+            </SensitiveGate>
             <RecordingCard stream={s} />
             {info}
             {leaveButton}
@@ -248,7 +258,9 @@ export default function WatchStreamScreen() {
       ) : (
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bottom + spacing.lg }}>
           {safety ? <View style={{ paddingHorizontal: gutter, paddingBottom: spacing.md }}>{safety}</View> : null}
-          <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} rounded={0} />
+          <SensitiveGate key={s.id} gate={s.status === "LIVE" ? s.contentGate : "NONE"} rounded={0}>
+            <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} rounded={0} />
+          </SensitiveGate>
           <View style={{ gap: spacing.lg, paddingHorizontal: gutter, paddingTop: spacing.lg }}>
             <RecordingCard stream={s} />
             {info}

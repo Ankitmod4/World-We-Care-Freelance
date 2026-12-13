@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useCan, useCanOpen } from "@/components/admin/admin-access";
 import { Img } from "@/components/ui/img";
+import { MemberActivityBox } from "../../activity/member-box";
 
 interface UserDto {
   id: string;
@@ -155,6 +156,7 @@ export function UserDetailClient({
 
         {/* Right rail — actions */}
         <div className="xl:col-span-1 space-y-4 sm:space-y-6">
+          {canManage && <MemberActivityBox userId={user.id} />}
           {canManage && <ActionsPanel
             user={user}
             canDelete={canAccounts}
@@ -1102,6 +1104,14 @@ function humanAction(a: string): string {
       return "Suspended";
     case "USER_UNSUSPENDED":
       return "Suspension ended";
+    case "ACTIVITY_REVIEWED":
+      return "Reviewed unusual activity";
+    case "CONTENT_MARKED_SENSITIVE":
+      return "Added a content warning";
+    case "CONTENT_UNMARKED_SENSITIVE":
+      return "Removed a content warning";
+    case "COURSE_MATERIAL_REMOVED":
+      return "Removed learning material";
     default: {
       // Anything newer: AID_REQUEST_APPROVED → "Aid request approved".
       const s = a.toLowerCase().replace(/_/g, " ");

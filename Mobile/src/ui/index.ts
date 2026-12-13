@@ -57,3 +57,4 @@ export {
 export { DateTimeField, type DateTimeFieldProps, type DateTimeMode } from "./DateTimeField";
 export { dateToWallDay, dateToWallInput, fromWall, isValidTimeZone, toWall, wallInputToDate, type WallTime } from "./date-wall";
 export { ART, fallbackArt, type ArtName } from "./art";
+export { SensitiveGate, SensitiveBadge, ContentWarningField, type ContentGate, type SensitiveGateProps, type ContentWarningFieldProps } from "./SensitiveGate";

@@ -50,6 +50,9 @@ export interface PostRow {
   isAnonymous: boolean;
   status: PostStatus;
   isFeatured: boolean;
+  /** Content warning (detail only). */
+  sensitive?: boolean;
+  sensitiveLocked?: boolean;
   removedReason: string | null;
   likeCount: number;
   commentCount: number;
@@ -215,6 +218,8 @@ export async function getPost(id: string): Promise<PostRow | null> {
     isAnonymous: p.isAnonymous,
     status: p.status,
     isFeatured: p.isFeatured,
+    sensitive: p.sensitive,
+    sensitiveLocked: p.sensitiveLocked,
     removedReason: p.removedReason,
     likeCount: p.likeCount,
     commentCount: p.commentCount,

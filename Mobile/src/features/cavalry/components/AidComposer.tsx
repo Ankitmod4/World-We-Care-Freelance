@@ -9,6 +9,7 @@
  *  - Volunteers / responders needed (0–500). Rescue: any member can offer when > 0.
  *    Incidents: only verified first responders can respond.
  *  - Optional photo (POST /api/user/upload) that needs the consent tick.
+ *  - "Content warning" switch (may show injury, violence or death). A moderator's one stays on.
  *  - A banned word holds it for a moderator: the item comes back PENDING and we say so.
  */
 import { useState } from "react";
@@ -20,7 +21,7 @@ import { errorMessage } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { useTheme } from "@/theme";
-import { AppText, Button, Checkbox, Chip, GroupHeading, Icon, IconButton, Page, SegmentedControl, TextField, toast, useCardLook } from "@/ui";
+import { AppText, Button, Checkbox, Chip, ContentWarningField, GroupHeading, Icon, IconButton, Page, SegmentedControl, TextField, toast, useCardLook } from "@/ui";
 import type { Cavalry as Cv, MessagingLive as L } from "@/types/api-types";
 import { FALLBACK_EMERGENCY, useCavalryHub, useCreateAidRequest, useUpdateAidRequest } from "../api";
 import { AID_LIMITS, kindsFor, REQUEST_SECTION, URGENCIES, type AidKind } from "../labels";
@@ -58,6 +59,7 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
   const [needed, setNeeded] = useState(editing?.volunteersNeeded ?? 1);
   const [photoUrl, setPhotoUrl] = useState<string | null>(editing?.photoUrl ?? null);
   const [consent, setConsent] = useState(!!editing?.photoUrl && editing.photoConsent);
+  const [sensitive, setSensitive] = useState(editing?.sensitive ?? false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
@@ -79,7 +81,8 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
       city !== (editing.city ?? "") ||
       coordsChanged ||
       needed !== editing.volunteersNeeded ||
-      photoChanged
+      photoChanged ||
+      sensitive !== editing.sensitive
     : !!(kind || title || body || city || countryId || coords || photoUrl);
 
   const blocker = !kind
@@ -144,6 +147,7 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
         ...(coordsChanged ? { lat: coords?.lat ?? null, lng: coords?.lng ?? null } : {}),
         ...(needed !== editing.volunteersNeeded ? { volunteersNeeded: needed } : {}),
         ...(photoChanged ? { photoUrl, photoConsent: photoUrl ? consent : false } : {}),
+        ...(sensitive !== editing.sensitive ? { sensitive } : {}),
       };
       update.mutate(patch, {
         onSuccess: ({ item }) =>
@@ -169,6 +173,7 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
         ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
         ...(photoUrl ? { photoUrl, photoConsent: consent } : {}),
         volunteersNeeded: needed,
+        ...(sensitive ? { sensitive: true } : {}),
       },
       {
         onSuccess: ({ item }) =>
@@ -350,6 +355,8 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
           />
         ) : null}
       </View>
+
+      <ContentWarningField value={sensitive} onChange={setSensitive} locked={editing?.sensitiveLocked} />
 
       <Button
         title={editing ? t("mobile.cavalry.req.save", "Save changes") : rescue ? t("mobile.cavalry.req.postRescue", "Post help request") : t("mobile.cavalry.req.postIncident", "Report incident")}

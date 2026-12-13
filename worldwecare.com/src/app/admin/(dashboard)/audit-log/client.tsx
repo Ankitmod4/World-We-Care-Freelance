@@ -31,8 +31,17 @@ interface MemberOption {
   email: string;
 }
 
+/** Actions whose code doesn't read well on its own. */
+const ACTION_LABELS: Record<string, string> = {
+  ACTIVITY_REVIEWED: "Reviewed unusual activity",
+  CONTENT_MARKED_SENSITIVE: "Added a content warning",
+  CONTENT_UNMARKED_SENSITIVE: "Removed a content warning",
+  COURSE_MATERIAL_REMOVED: "Removed learning material",
+};
+
 /** USER_PASSWORD_RESET_SENT → "User password reset sent". */
 function actionLabel(a: string): string {
+  if (ACTION_LABELS[a]) return ACTION_LABELS[a];
   const s = a.toLowerCase().replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

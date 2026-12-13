@@ -271,6 +271,7 @@ export function FeedClient({ viewer }: { viewer: FeedViewer }) {
                 onReport={() => setReportTarget(p)}
                 onDelete={() => onDeletePost(p.id)}
                 onBlock={!p.isOwn && !p.isAnonymous && p.authorId ? () => onBlockAuthor(p.authorId!) : undefined}
+                onToast={pushToast}
               />
               {i === 2 && <EventsStrip />}
               {i === 5 && <ChatroomStrip />}

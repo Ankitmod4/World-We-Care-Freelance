@@ -48,6 +48,8 @@ interface Category {
   broadcastRule: LiveBroadcastRule;
   safetyNotice: string | null;
   donationsVerifiedOnly: boolean;
+  /** New broadcasts start with the content warning ticked. */
+  sensitiveDefault?: boolean;
 }
 
 /** The Cavalry half of a category form. "" is "no section". */
@@ -56,6 +58,7 @@ interface CavalryDraft {
   broadcastRule: LiveBroadcastRule;
   safetyNotice: string;
   donationsVerifiedOnly: boolean;
+  sensitiveDefault: boolean;
 }
 
 const EMPTY_CAVALRY: CavalryDraft = {
@@ -63,6 +66,7 @@ const EMPTY_CAVALRY: CavalryDraft = {
   broadcastRule: "ANYONE",
   safetyNotice: "",
   donationsVerifiedOnly: false,
+  sensitiveDefault: false,
 };
 
 /** Request body for the Cavalry fields. Empty section and notice are sent as null to clear them. */
@@ -72,6 +76,7 @@ function cavalryBody(d: CavalryDraft) {
     broadcastRule: d.broadcastRule,
     safetyNotice: d.safetyNotice.trim() || null,
     donationsVerifiedOnly: d.donationsVerifiedOnly,
+    sensitiveDefault: d.sensitiveDefault,
   };
 }
 
@@ -96,6 +101,7 @@ function toEditDraft(c: Category): EditDraft {
     broadcastRule: c.broadcastRule ?? "ANYONE",
     safetyNotice: c.safetyNotice ?? "",
     donationsVerifiedOnly: c.donationsVerifiedOnly ?? false,
+    sensitiveDefault: c.sensitiveDefault ?? false,
   };
 }
 
@@ -355,6 +361,11 @@ export function AdminLiveCategoriesClient() {
                           {C.verifiedDonations}
                         </span>
                       )}
+                      {c.sensitiveDefault && (
+                        <span className="rounded-full bg-[color:var(--color-warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--color-warning-ink)]">
+                          {t("admin.sensitive.categoryBadge", "Content warning")}
+                        </span>
+                      )}
                     </p>
                     <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">
                       /{c.slug} · order {c.sortOrder} · {c.streamCount}{" "}
@@ -481,6 +492,7 @@ function CavalryFields({
       broadcastRule: value.broadcastRule,
       safetyNotice: value.safetyNotice,
       donationsVerifiedOnly: value.donationsVerifiedOnly,
+      sensitiveDefault: value.sensitiveDefault,
       ...patch,
     });
   const noticeLength = value.safetyNotice.length;
@@ -585,6 +597,25 @@ function CavalryFields({
           )}
         />
       </div>
+      <label className="flex cursor-pointer items-start gap-2.5">
+        <input
+          type="checkbox"
+          checked={value.sensitiveDefault}
+          onChange={(e) => set({ sensitiveDefault: e.target.checked })}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+        />
+        <span className="min-w-0">
+          <span className="block text-[13px] font-medium">
+            {t("admin.sensitive.categoryDefault", "New broadcasts start with a content warning")}
+          </span>
+          <span className="block text-[11.5px] text-[color:var(--color-text-subtle)]">
+            {t(
+              "admin.sensitive.categoryDefaultHint",
+              "The go-live form starts with \"Content warning\" ticked. The broadcaster can untick it.",
+            )}
+          </span>
+        </span>
+      </label>
     </div>
   );
 }

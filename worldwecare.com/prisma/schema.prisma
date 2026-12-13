@@ -98,6 +98,10 @@ model User {
   // Anonymous-mode toggle — per-post overrides, this is the default.
   anonymousByDefault Boolean @default(false)
 
+  /// How sensitive content is shown to this member (module 7): with a warning, straight away, or not at all.
+  sensitiveContent SensitiveContentPref @default(WARN)
+  activityFlag     ActivityFlag?
+
   // Moderation state.
   //   • isActive false  → soft-deactivated (account frozen, user can
   //     no longer sign in, admin can flip back).
@@ -434,6 +438,9 @@ enum AdminAction {
   COURSE_REMOVED
   COURSE_RESTORED
   COURSE_MATERIAL_REMOVED
+  CONTENT_MARKED_SENSITIVE
+  CONTENT_UNMARKED_SENSITIVE
+  ACTIVITY_REVIEWED
   SUPPORT_TICKET_UPDATED
   ANNOUNCEMENT_SENT
   USER_SUSPENDED
@@ -489,6 +496,7 @@ enum AdminNotifType {
   AID_REQUEST_REPORTED
   COURSE_PENDING
   SUPPORT_TICKET
+  SUSPICIOUS_ACTIVITY
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 
@@ -548,6 +556,10 @@ model Post {
   video                Json?
   isAnonymous          Boolean    @default(false)
   status               PostStatus @default(PUBLISHED)
+  /// Content warning (module 7): may show injury, violence, accidents or death.
+  /// Set by the author, or by a moderator (then locked, so the author can't untick it).
+  sensitive            Boolean    @default(false)
+  sensitiveLocked      Boolean    @default(false)
   removedReason        String?    @db.Text
 
   // Denorm counters — cheap for the feed, refreshed on write.
@@ -3284,6 +3296,8 @@ model LiveCategory {
   /// Donations to its broadcasts go only to verified responders and
   /// organisations (Robert's question 3.5). Others get no tip jar.
   donationsVerifiedOnly Boolean           @default(false)
+  /// New broadcasts in this category start with the content warning ticked.
+  sensitiveDefault      Boolean           @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3296,6 +3310,47 @@ model LiveCategory {
 
 /// The two halves of Cavalry (Robert's question 3.1, option A: Cavalry
 /// is the section that holds both).
+enum ActivityFlagStatus {
+  OPEN
+  REVIEWED
+}
+
+/// A member whose recent activity looks unusual (module 7, "monitor
+/// suspicious activities"): many reports or blocks, a brand-new account
+/// messaging many strangers, repeated banned words, refunds and
+/// disputes, a payout soon after joining. Worked out by
+/// lib/activity-monitor every hour; one row per member, kept up to date.
+model ActivityFlag {
+  id            String             @id @default(cuid())
+  userId        String             @unique
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Sum of the signal weights. Higher = look first.
+  score         Int
+  /// [{ kind, count, weight }]
+  signals       Json
+  status        ActivityFlagStatus @default(OPEN)
+  firstSeenAt   DateTime           @default(now())
+  lastSeenAt    DateTime           @default(now())
+  /// When an admin last looked and marked it reviewed, and the score then:
+  /// it reopens when the score goes higher.
+  reviewedAt    DateTime?
+  reviewedById  String?
+  reviewNote    String?            @db.Text
+  scoreAtReview Int?
+
+  @@index([status, score])
+  @@map("activity_flags")
+}
+
+enum SensitiveContentPref {
+  /// Blurred behind "Sensitive content: tap to view".
+  WARN
+  /// Shown straight away.
+  SHOW
+  /// Left out of feeds and lists.
+  HIDE
+}
+
 enum CavalrySection {
   RESCUE
   FIRST_RESPONDERS
@@ -3366,6 +3421,11 @@ model LiveStream {
   recordingStoppedAt DateTime?
   /// Set by the retention sweep so the row survives the media.
   recordingDeletedAt DateTime?
+
+  /// Content warning (module 7): may show injury, violence, accidents or death.
+  /// Set by the author, or by a moderator (then locked, so the author can't untick it).
+  sensitive       Boolean @default(false)
+  sensitiveLocked Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4053,6 +4113,11 @@ model AidRequest {
   photoUrl     String? @db.Text
   /// The author confirmed everyone recognisable agreed to the photo.
   photoConsent Boolean @default(false)
+
+  /// Content warning (module 7): may show injury, violence, accidents or death.
+  /// Set by the author, or by a moderator (then locked, so the author can't untick it).
+  sensitive       Boolean @default(false)
+  sensitiveLocked Boolean @default(false)
 
   /// 0 = no volunteers asked for.
   volunteersNeeded Int @default(0)

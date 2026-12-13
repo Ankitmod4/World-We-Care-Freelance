@@ -2,12 +2,15 @@ import { useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Share, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
+  activityAdmin,
   adminActionLabel,
   adminKey,
   emailTemplatesAdmin,
   ImageField,
   liveAdmin,
   readableDateTime,
+  signalEmoji,
+  signalText,
   useAdminCan,
   useAdminMutation,
   useAdminQuery,
@@ -26,6 +29,7 @@ import {
   Card,
   Checkbox,
   Chip,
+  Emoji,
   ErrorView,
   FormSection,
   GradientButton,
@@ -109,6 +113,9 @@ export default function AdminUserDetail() {
   // The chosen template's {{variables}}, so the admin can fill or override them (blank = server default).
   const tplDetail = useAdminQuery(adminKey("email-template", templateId), () => emailTemplatesAdmin.get(templateId), !!templateId);
   const tplVars = tplDetail.data?.item.variables ?? [];
+  // Their unusual-activity flag, if any (members.manage; a 403 just leaves the card out).
+  const flag = useAdminQuery(adminKey("activity", "user", id), () => activityAdmin.list({ status: "ALL", userId: id }), canManage && !!id);
+  const flagItem = flag.data?.items[0];
   const u = user.data?.item;
 
   const loaded = useMemo<Form | undefined>(() => (u ? { displayName: u.displayName, email: u.email, anonymousByDefault: u.anonymousByDefault, avatarUrl: u.avatarUrl } : undefined), [u]);
@@ -329,6 +336,34 @@ export default function AdminUserDetail() {
           />
         ) : null}
       </Card>
+
+      {flagItem ? (
+        <Card
+          color={flagItem.status === "OPEN" ? statusColors.warning : statusColors.neutral}
+          onPress={() => router.push("/admin/activity")}
+          accessibilityLabel={`${t("mobile.admin.activity.memberCardTitle", "Unusual activity")}. ${flagItem.signals.map(signalText).join(". ")}`}
+        >
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
+            <Icon name="report" size={18} color={flagItem.status === "OPEN" ? statusColors.warning : colors.textMuted} />
+            <AppText variant="cardTitle" style={{ flex: 1 }}>
+              {t("mobile.admin.activity.memberCardTitle", "Unusual activity")}
+            </AppText>
+            <StatusPill
+              label={flagItem.status === "OPEN" ? t("mobile.admin.activity.statusOpen", "Open") : t("mobile.admin.activity.statusReviewed", "Reviewed")}
+              color={flagItem.status === "OPEN" ? statusColors.warning : statusColors.success}
+            />
+          </View>
+          {flagItem.signals.map((s) => (
+            <View key={s.kind} style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.xs }}>
+              <Emoji size={15}>{signalEmoji(s.kind)}</Emoji>
+              <AppText style={{ flex: 1 }}>{signalText(s)}</AppText>
+            </View>
+          ))}
+          <AppText variant="caption" tone="muted">
+            {t("mobile.admin.activity.memberCardHint", "Open the unusual activity list")}
+          </AppText>
+        </Card>
+      ) : null}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         <StatTile emoji="📈" value={u.activityCount} label={t("mobile.admin.users.activityEvents", "Activity events")} color={a.color} />

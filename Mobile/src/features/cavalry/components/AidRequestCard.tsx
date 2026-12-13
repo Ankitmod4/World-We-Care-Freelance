@@ -3,6 +3,7 @@
  * list and on the hub. Kind and urgency on top, then the title and a short
  * excerpt, the photo (only ever there when its author confirmed consent),
  * and where · when · how many helpers. Your own non-open ones get a status pill.
+ * With a content warning the photo is blurred here (the detail page has View).
  */
 import { memo } from "react";
 import { Pressable, View } from "react-native";
@@ -12,7 +13,7 @@ import { useT } from "@/lib/i18n";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useTheme } from "@/theme";
-import { AppText, Emoji, Icon, StatusPill, useCardLook } from "@/ui";
+import { AppText, Emoji, Icon, SensitiveBadge, SensitiveGate, StatusPill, useCardLook } from "@/ui";
 import type { Cavalry as Cv } from "@/types/api-types";
 import { AID_STATUS, kindMeta, URGENCY } from "../labels";
 
@@ -63,6 +64,7 @@ export const AidRequestCard = memo(function AidRequestCard({ item, onPress, comp
         </View>
         <StatusPill label={t.msg(urgency.label)} color={urgency.color} />
         {showStatus ? <StatusPill label={t.msg(status.label)} color={status.color} /> : null}
+        <SensitiveBadge sensitive={item.sensitive} />
       </View>
 
       <View style={{ flexDirection: "row", gap: spacing.md }}>
@@ -77,9 +79,11 @@ export const AidRequestCard = memo(function AidRequestCard({ item, onPress, comp
           )}
         </View>
         {photo ? (
-          <View style={{ width: 72, height: 72, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceMuted }}>
-            <Image source={photo} style={{ width: 72, height: 72 }} contentFit="cover" cachePolicy="memory-disk" transition={150} accessibilityIgnoresInvertColors />
-          </View>
+          <SensitiveGate key={item.id} gate={item.contentGate} previewUri={photo} compact rounded={radius.md} style={{ width: 72, height: 72 }}>
+            <View style={{ width: 72, height: 72, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceMuted }}>
+              <Image source={photo} style={{ width: 72, height: 72 }} contentFit="cover" cachePolicy="memory-disk" transition={150} accessibilityIgnoresInvertColors />
+            </View>
+          </SensitiveGate>
         ) : null}
       </View>
 

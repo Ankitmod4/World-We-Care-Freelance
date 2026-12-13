@@ -37,6 +37,8 @@ export interface CreatePostInput {
    */
   videoAssetId?: string | null;
   countryId?: string | null;
+  /** Content warning: may show injury, violence or death (lib/sensitive). */
+  sensitive?: boolean;
 }
 
 /** Kept as a name here because callers import it; one definition. */
@@ -94,6 +96,7 @@ export async function createPost(input: CreatePostInput): Promise<CreatePostOutc
           : undefined,
       video: video ? (video as unknown as Prisma.InputJsonObject) : undefined,
       countryId: input.countryId ?? null,
+      sensitive: input.sensitive === true,
     },
   });
 

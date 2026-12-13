@@ -204,6 +204,8 @@ export async function getAidAdmin(admin: AdminAccess, id: string) {
       urgency: r.urgency,
       status: r.status,
       heldReason: r.heldReason,
+      sensitive: r.sensitive,
+      sensitiveLocked: r.sensitiveLocked,
       author: { id: r.authorId, name: r.authorNameSnapshot },
       country,
       city: r.city,

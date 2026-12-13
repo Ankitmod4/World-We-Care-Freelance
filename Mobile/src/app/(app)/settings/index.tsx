@@ -143,6 +143,11 @@ export default function SettingsScreen() {
                 onPress={() => router.push("/settings/preferences")}
               />
               <SettingsRow
+                title={t("mobile.sensitive.settingsTitle", "Sensitive content")}
+                subtitle={t("mobile.sensitive.settingsHint", "Content warnings on posts, broadcasts and help requests")}
+                onPress={() => router.push("/settings/sensitive-content" as Href)}
+              />
+              <SettingsRow
                 title={t("mobile.settings.blocked", "Blocked members")}
                 value={blockedCount ? t.number(blockedCount) : undefined}
                 valueTone="muted"

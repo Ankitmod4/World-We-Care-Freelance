@@ -69,6 +69,9 @@ export const ADMIN_ACTION: Record<AdminAction, Msg> = {
   COURSE_REMOVED: msg("mobile.admin.security.action.courseRemoved", "Course removed"),
   COURSE_RESTORED: msg("mobile.admin.security.action.courseRestored", "Course restored"),
   COURSE_MATERIAL_REMOVED: msg("mobile.admin.security.action.courseMaterialRemoved", "Course material removed"),
+  CONTENT_MARKED_SENSITIVE: msg("mobile.admin.security.action.contentMarkedSensitive", "Content warning added"),
+  CONTENT_UNMARKED_SENSITIVE: msg("mobile.admin.security.action.contentUnmarkedSensitive", "Content warning removed"),
+  ACTIVITY_REVIEWED: msg("mobile.admin.security.action.activityReviewed", "Reviewed unusual activity"),
   SUPPORT_TICKET_UPDATED: msg("mobile.admin.security.action.supportTicketUpdated", "Support ticket updated"),
   ANNOUNCEMENT_SENT: msg("mobile.admin.security.action.announcementSent", "Announcement sent"),
 };

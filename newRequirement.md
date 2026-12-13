@@ -41,11 +41,14 @@ Robert has shared several important requirements and ideas for the next phase of
 
 - **Answers to `questionsForRobert.md`.** Robert hasn't answered yet, so we used our suggested answers. Each choice is written down in the module's doc and can be changed.
 - **Content policy and liability text.** The rules for raw and uncensored content, the Confession Wall and the Rescue and First Responders safety guidelines need Robert's lawyer. The safety notices on screen now are placeholders that admins can edit.
-- **"Sensitive content, tap to view" warning** on graphic streams and posts (question 4.1). Not built; waiting on Robert's decision.
-- **Hiding sensitive content from under-18s** (question 4.2). Not built. Today all account holders must be 18 or over, and children only learn through a parent's account.
+- **Robert's decision on content warnings and the age limit** (questions 4.1 and 4.2). Built on 13 December 2026 using our suggestion: posts, broadcasts and help requests can carry a "tap to view" warning, and sensitive media is shown only to signed-in members (all 18 or over). See `docs/features/content-warnings.md`. Robert and his lawyer may want different rules.
 - **Faces, children and private details in streams** (question 4.3). The software doesn't detect this. Such streams are handled by member reports and removal.
 - **Letting 16- and 17-year-olds have their own accounts.** This would change the terms, so it is left to Robert and his lawyer.
 - **Opening the new sections country by country** (question 7.2). They are open in every country.
+
+### Platform management
+
+- **Spotting many accounts from the same place.** The unusual-activity monitor (added 13 December 2026) flags members from their activity. We don't record IP addresses or devices, which would need a privacy-policy change.
 
 ### Education
 

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { VideoUpload, type UploadedVideo } from "@/components/ui/video-upload";
 import { cn } from "@/lib/utils";
 import type { FeedPost } from "./post-card";
+import { SensitiveCheckbox } from "./sensitive-gate";
 import type { FeedViewer } from "./feed-page";
 import { Img } from "@/components/ui/img";
 import { useT } from "./locale-context";
@@ -48,6 +49,7 @@ export function Composer({
   const [expanded, setExpanded] = useState(false);
   const [body, setBody] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [sensitive, setSensitive] = useState(false);
   const [images, setImages] = useState<PendingImage[]>([]);
   // One video per post, and never alongside images — two different
   // media layouts in one card is a mess to read and a mess to build.
@@ -69,6 +71,7 @@ export function Composer({
     setExpanded(false);
     setBody("");
     setIsAnonymous(false);
+    setSensitive(false);
     setImages([]);
     setVideo(null);
     setVideoOpen(false);
@@ -131,6 +134,7 @@ export function Composer({
       body: JSON.stringify({
         body,
         isAnonymous,
+        sensitive,
         images,
         videoAssetId: video?.id ?? null,
         countryId: countryId ?? undefined,
@@ -178,6 +182,10 @@ export function Composer({
       countryName: countryName,
       countryCode: countryCode,
       createdAt: new Date().toISOString(),
+      sensitive,
+      sensitiveLocked: false,
+      // Your own post is always shown as normal, with the label.
+      contentGate: "NONE",
     });
     collapse();
     onToast("ok", t("composer.posted", "Posted."));
@@ -299,6 +307,8 @@ export function Composer({
               ))}
             </div>
           )}
+
+          <SensitiveCheckbox checked={sensitive} onChange={setSensitive} className="mt-3 text-[color:var(--color-text-muted)]" />
         </div>
       </div>
 

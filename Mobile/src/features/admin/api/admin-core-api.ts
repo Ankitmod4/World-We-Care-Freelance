@@ -5,7 +5,7 @@
  * live in admin-api.ts / video-upload.ts.
  */
 import { api, request } from "@/lib/api";
-import type { AdminCore as A } from "@/types/api-types";
+import type { ActivityMonitor as AM, AdminCore as A, ContentWarnings as CW } from "@/types/api-types";
 
 type Ok = { ok: true };
 const id$ = (id: string) => encodeURIComponent(id);
@@ -67,6 +67,23 @@ export const usersAdmin = {
   status: (id: string, b: A.AdminUserStatusRequest) => api.post<A.AdminUserItemResponse>(`/api/admin/users/${id$(id)}/status`, b),
 };
 
+/* ── Unusual activity (members.manage) ── */
+export interface ActivityListQuery {
+  /** Default OPEN. */
+  status?: AM.Status | "ALL";
+  page?: number;
+  /** That member's flag only (the member screen's card). */
+  userId?: string;
+}
+export const activityAdmin = {
+  /** Highest score first; `counts` per status for the tabs. */
+  list: (q: ActivityListQuery) => api.get<AM.ListResponse>("/api/admin/activity", { ...q }),
+  /** Check every member now instead of waiting for the hourly check. */
+  scan: () => api.post<AM.ScanResponse>("/api/admin/activity/scan"),
+  /** "review" closes it until the score goes higher (audit log: ACTIVITY_REVIEWED); "reopen" puts it back. */
+  review: (id: string, b: AM.ReviewRequest) => api.post<Ok>(`/api/admin/activity/${id$(id)}`, b),
+};
+
 /* ── Audit log (system.audit) ── */
 export interface AdminAuditListQuery extends A.AdminPageQuery {
   adminId?: string;
@@ -95,6 +112,12 @@ export const postsAdmin = {
   reports: (q: A.AdminReportListQuery) => api.get<A.AdminReportListResponse>("/api/admin/posts/reports", { ...q }),
   resolveReport: (id: string, b: A.AdminReportResolveRequest) => api.post<Ok>(`/api/admin/posts/reports/${id$(id)}`, b),
   reportCount: () => api.get<A.AdminReportCountResponse>("/api/admin/posts/reports/count"),
+};
+
+/* ── Content warnings (posts, broadcasts, help requests) ── */
+export const contentWarningsAdmin = {
+  /** Adding locks it (the author can't remove it) and tells the author; removing unlocks it. */
+  set: (b: CW.AdminRequest) => api.put<CW.Result>("/api/admin/content/sensitive", b),
 };
 
 /* ── Reports on everything except feed posts and places ── */

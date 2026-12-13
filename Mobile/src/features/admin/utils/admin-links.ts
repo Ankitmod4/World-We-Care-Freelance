@@ -66,6 +66,8 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   const ticket = path.match(/^\/admin\/support\/(?:tickets\/)?([^/]+)$/);
   if (ticket?.[1] && ticket[1] !== "tickets") return { pathname: "/admin/support/[id]", params: { id: decodeURIComponent(ticket[1]) } };
   if (path.startsWith("/admin/support")) return "/admin/support";
+  // Unusual activity (SUSPICIOUS_ACTIVITY notifications, members.manage).
+  if (path.startsWith("/admin/activity")) return "/admin/activity";
   // Announcements to members (members.announce).
   if (path.startsWith("/admin/announcements")) return "/admin/announcements";
   // The audit log (system.audit).
@@ -109,6 +111,8 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
       return { icon: "menu-book", color: statusColors.warning };
     case "SUPPORT_TICKET":
       return { icon: "support-agent", color: statusColors.warning };
+    case "SUSPICIOUS_ACTIVITY":
+      return { icon: "report", color: statusColors.danger };
   }
 }
 

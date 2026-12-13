@@ -267,6 +267,9 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/users", rule: "members.accounts", methods: ["DELETE"] },
 
   // Community
+  // Content warnings: the exact permission per kind is checked in lib/sensitive.
+  { prefix: "/api/admin/content/sensitive", rule: ["community.posts", "live.moderate", "rescue.manage", "responders.manage"] },
+  { prefix: "/api/admin/activity", rule: "members.manage" },
   { prefix: "/api/admin/posts", rule: "community.posts" },
   { prefix: "/api/admin/posts", rule: "community.purge", methods: ["DELETE"] },
   { prefix: "/api/admin/comment-reports", rule: "community.posts" },
@@ -360,6 +363,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
   { prefix: "/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
   { prefix: "/admin/education", rule: "education.manage" },
+  { prefix: "/admin/activity", rule: "members.manage" },
   { prefix: "/admin/support", rule: ["support.manage", "finance.donations"] },
   { prefix: "/admin/announcements", rule: "members.announce" },
   { prefix: "/admin/finance", rule: ["finance.donations", "finance.payouts"] },

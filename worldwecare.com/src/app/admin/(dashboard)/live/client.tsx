@@ -21,6 +21,8 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Img } from "@/components/ui/img";
 import { useT } from "@/components/site/locale-context";
+import { AdminSensitiveControl } from "@/components/admin/sensitive-control";
+import { SensitiveBadge } from "@/components/site/sensitive-gate";
 import {
   SECTION_TONE,
   VERIFIED_TONE,
@@ -52,6 +54,9 @@ interface Row {
   /** The owner's approved verifications, for the verified badge. */
   ownerVerified?: VerificationKind[];
   category?: { name: string; section: CavalrySection | null } | null;
+  /** Content warning (lib/sensitive). */
+  sensitive?: boolean;
+  sensitiveLocked?: boolean;
 }
 
 const FILTERS = ["ALL", "LIVE", "IDLE", "ENDED"] as const;
@@ -262,6 +267,7 @@ export function LiveAdmin() {
                             {C.sections[r.category.section]}
                           </span>
                         )}
+                        {r.sensitive && <SensitiveBadge />}
                         {!r.ownerCanStream && (
                           <span className="rounded-full bg-[color:var(--color-warning-soft)] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--color-warning-ink)]">
                             Blocked
@@ -340,6 +346,22 @@ export function LiveAdmin() {
                           {r.ownerCanStream ? "Block broadcaster" : "Unblock broadcaster"}
                         </button>
                       )}
+                      <AdminSensitiveControl
+                        variant="row"
+                        kind="stream"
+                        id={r.id}
+                        sensitive={r.sensitive}
+                        locked={r.sensitiveLocked}
+                        onChanged={(res) => {
+                          say(
+                            res.sensitive
+                              ? t("admin.sensitive.added", "Content warning added. The author has been told.")
+                              : t("admin.sensitive.removed", "Content warning removed."),
+                          );
+                          void load();
+                        }}
+                        onError={setError}
+                      />
                     </div>
                   </div>
                 </li>

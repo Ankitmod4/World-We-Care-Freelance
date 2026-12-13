@@ -292,6 +292,12 @@ function TypeIcon({ type }: { type: string }) {
       fg: "text-[color:var(--color-text-subtle)]",
       icon: <TrashIcon />,
     },
+    // Unusual activity (actionUrl /admin/activity).
+    SUSPICIOUS_ACTIVITY: {
+      bg: "bg-[color:var(--color-warning-soft)]",
+      fg: "text-[color:var(--color-warning-ink)]",
+      icon: <AlertIcon />,
+    },
   };
   const conf = map[type] ?? {
     bg: "bg-[color:var(--color-surface-hover)]",
@@ -332,6 +338,15 @@ function BanIcon() {
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden>
       <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.4" />
       <path d="M5 5l10 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+function AlertIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden>
+      <path d="M10 3.2l7 12.3H3l7-12.3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M10 8.2v3.3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="10" cy="13.7" r="0.9" fill="currentColor" />
     </svg>
   );
 }

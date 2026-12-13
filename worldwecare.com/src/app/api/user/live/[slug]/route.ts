@@ -40,7 +40,8 @@ export async function GET(
     // Only handed out while the stream is actually live — a manifest
     // URL for an ended stream is a 404 that looks like a bug.
     watchUrl:
-      isConfigured(c) && stream.status === "LIVE"
+      // Signed out and the broadcast carries a content warning: members only (18+).
+      isConfigured(c) && stream.status === "LIVE" && stream.contentGate !== "SIGN_IN"
         ? hlsUrl(c, pathForStream(c, stream.slug))
         : null,
   });

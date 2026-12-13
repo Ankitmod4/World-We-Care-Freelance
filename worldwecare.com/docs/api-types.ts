@@ -18,8 +18,8 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
-export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "CONTENT_MARKED_SENSITIVE" | "CONTENT_UNMARKED_SENSITIVE" | "ACTIVITY_REVIEWED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
+export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET" | "SUSPICIOUS_ACTIVITY";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
 export type ReportTargetType = "POST" | "COMMENT";
@@ -745,6 +745,12 @@ export namespace Feed {
     /** ISO 8601 of the author's last edit, or null. Derived from updatedAt > createdAt (no editedAt column yet), so a counter write can also set it. */
     editedAt: string | null;
     isEdited: boolean;
+    /** Content warning: may show injury, violence or death (ContentWarnings namespace). */
+    sensitive: boolean;
+    /** A moderator added the warning; the owner can't remove it. */
+    sensitiveLocked: boolean;
+    /** How to show it to this viewer (ContentWarnings.Gate). */
+    contentGate: ContentWarnings.Gate;
   }
 
   export interface FeedPage {
@@ -761,6 +767,8 @@ export namespace Feed {
     /** Id of a READY VideoAsset owned by caller. */
     videoAssetId?: string;
     countryId?: string;
+    /** Content warning. Change later with PUT /api/user/content/sensitive. */
+    sensitive?: boolean;
   }
 
   export interface FeedCreatePostResponse {
@@ -1676,6 +1684,12 @@ export namespace MessagingLive {
     category: LiveStreamCategoryRef | null;
     /** The owner's approved verifications, for the verified badge. */
     ownerVerified: Verification.Kind[];
+    /** Content warning: may show injury, violence or death (ContentWarnings namespace). */
+    sensitive: boolean;
+    /** A moderator added the warning; the owner can't remove it. */
+    sensitiveLocked: boolean;
+    /** How to show it to this viewer (ContentWarnings.Gate). */
+    contentGate: ContentWarnings.Gate;
   }
 
   export interface LiveCategory {
@@ -1690,6 +1704,8 @@ export namespace MessagingLive {
     /** Show before going live and above the player. */
     safetyNotice: string | null;
     donationsVerifiedOnly: boolean;
+    /** Tick "Content warning" by default in the go-live form (First Responders). */
+    sensitiveDefault: boolean;
     /** Whether the viewer may broadcast here; null when signed out. Grey out false in the picker. */
     canBroadcast: boolean | null;
     liveCount: number;
@@ -1723,6 +1739,8 @@ export namespace MessagingLive {
     summary?: string | null;
     /** Anything other than "UNLISTED" → server default (setting stream.defaultVisibility). */
     visibility?: LiveVisibility;
+    /** Content warning. Omitted → the category's sensitiveDefault. */
+    sensitive?: boolean;
   }
 
   export interface LiveCreateResponse {
@@ -3318,7 +3336,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "CONTENT_MARKED_SENSITIVE" | "CONTENT_UNMARKED_SENSITIVE" | "ACTIVITY_REVIEWED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -3360,6 +3378,9 @@ export namespace AdminCore {
     isAnonymous: boolean;
     status: AdminPostStatus;
     isFeatured: boolean;
+    /** Content warning (detail only). */
+    sensitive?: boolean;
+    sensitiveLocked?: boolean;
     removedReason: string | null;
     likeCount: number;
     commentCount: number;
@@ -3627,6 +3648,8 @@ export namespace AdminCore {
     recording: boolean;
     category: AdminStreamCategory | null;
     ownerVerified: Verification.Kind[];
+    sensitive: boolean;
+    sensitiveLocked: boolean;
     countryId: string | null;
     createdAt: string;
     endedBy: "OWNER" | "ADMIN" | "LIMIT" | "STALE" | null;
@@ -3645,7 +3668,7 @@ export namespace AdminCore {
   export type AdminNotifType =
     | "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED"
     | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING"
-    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET";
+    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET" | "SUSPICIOUS_ACTIVITY";
   export interface AdminNotification {
     id: string;
     type: AdminNotifType;
@@ -4449,6 +4472,8 @@ export namespace AdminContent {
     /** Up to 1000 characters. */
     safetyNotice: string | null;
     donationsVerifiedOnly: boolean;
+    /** New broadcasts start with the content warning ticked. */
+    sensitiveDefault: boolean;
   }
   export interface AdminLiveCategoriesResponse { categories: AdminLiveCategory[] }
   /** POST /api/admin/live-categories (name required) and PATCH /api/admin/live-categories/:id. Omitted = unchanged; null clears. */
@@ -4459,6 +4484,7 @@ export namespace AdminContent {
     broadcastRule?: MessagingLive.LiveBroadcastRule;
     safetyNotice?: string | null;
     donationsVerifiedOnly?: boolean;
+    sensitiveDefault?: boolean;
   }
 
   /* ── Daily reflections ────────────────────────────────── */
@@ -5054,6 +5080,12 @@ export namespace Cavalry {
     createdAt: string;
     updatedAt: string;
     isOwn: boolean;
+    /** Content warning: may show injury, violence or death (ContentWarnings namespace). */
+    sensitive: boolean;
+    /** A moderator added the warning; the owner can't remove it. */
+    sensitiveLocked: boolean;
+    /** How to show it to this viewer (ContentWarnings.Gate). */
+    contentGate: ContentWarnings.Gate;
   }
 
   export interface AidUpdate {
@@ -5132,6 +5164,8 @@ export namespace Cavalry {
     volunteersNeeded?: number;
     /** One of the author's own broadcasts; null unlinks. */
     liveStreamSlug?: string | null;
+    /** Content warning. Can't be set false when a moderator locked it (403). */
+    sensitive?: boolean;
   }
   /** GET/POST/PATCH responses, and every action below. */
   export interface AidItemResponse { item: AidRequestDetail }
@@ -5185,6 +5219,8 @@ export namespace Cavalry {
     item: {
       id: string; section: MessagingLive.CavalrySection; kind: string; title: string; body: string;
       urgency: AidUrgency; status: AidStatus; heldReason: string | null;
+      /** Content warning; sensitiveLocked = set by a moderator. */
+      sensitive: boolean; sensitiveLocked: boolean;
       author: { id: string | null; name: string };
       country: { name: string; code: string; emojiFlag: string | null } | null;
       city: string | null; lat: number | null; lng: number | null;
@@ -5706,4 +5742,73 @@ export namespace NotificationSettings {
   /** POST /api/admin/announcements → 201 { id, recipients }. title 3–120, body 3–1000, actionUrl "/path" or https. */
   export interface AnnouncementInput { title: string; body: string; audience: Audience; actionUrl?: string | null }
   export interface AnnouncementSent { id: string; recipients: number }
+}
+
+/* ═════════════════════════════════════════════════════════════════
+ * Content warnings and the age limit (docs/features/content-warnings.md)
+ * ═════════════════════════════════════════════════════════════════ */
+export namespace ContentWarnings {
+  /**
+   * How to show sensitive content to this viewer:
+   * - NONE: as normal (not sensitive, it's the viewer's own, or they chose SHOW). Show a small "Sensitive" label when `sensitive`.
+   * - WARN: blur photos/video/player behind "Sensitive content: may show injury, violence or death. Tap to view."
+   * - SIGN_IN: signed out. Members are 18 or over, so signing in is the age check. Photos and video aren't sent
+   *   (images [], video null, photoUrl null, live watchUrl null); show "Sign in to see this. Members are 18 or over."
+   */
+  export type Gate = "NONE" | "WARN" | "SIGN_IN";
+  /** The member's choice: WARN (default), SHOW straight away, HIDE from feeds and lists (opened directly it is WARN). */
+  export type Pref = "WARN" | "SHOW" | "HIDE";
+  /** GET /api/user/settings/sensitive-content; PUT takes { pref } and returns the same. */
+  export interface SettingResponse { pref: Pref }
+  export type Kind = "post" | "stream" | "aid";
+  /** PUT /api/user/content/sensitive — the author, on their own post, broadcast or help request. 403 to remove a locked one. */
+  export interface OwnRequest { kind: Kind; id: string; sensitive: boolean }
+  /**
+   * PUT /api/admin/content/sensitive — posts: community.posts; broadcasts: live.moderate; help requests: the section's
+   * permission. Adding locks it and tells the author; removing unlocks it.
+   */
+  export interface AdminRequest { kind: Kind; id: string; sensitive: boolean; reason?: string }
+  export interface Result { sensitive: boolean; sensitiveLocked: boolean }
+}
+
+/* ═════════════════════════════════════════════════════════════════
+ * Unusual activity (docs/features/activity-monitor.md) — admin only, members.manage
+ * ═════════════════════════════════════════════════════════════════ */
+export namespace ActivityMonitor {
+  /**
+   * REPORTED: content reported by 3+ different members in 7 days · BLOCKED: blocked by 3+ members in 7 days ·
+   * STRANGERS: started 10+ new conversations in 24 hours · NEW_AND_BUSY: account under 3 days old with 20+ posts and comments ·
+   * BANNED_WORDS: 3+ confessions or help requests held for banned words in 7 days · REFUNDS: 2+ of their donations refunded
+   * or disputed in 30 days · QUICK_PAYOUT: asked for a payout within 14 days of joining.
+   */
+  export type SignalKind = "REPORTED" | "BLOCKED" | "STRANGERS" | "NEW_AND_BUSY" | "BANNED_WORDS" | "REFUNDS" | "QUICK_PAYOUT";
+  export interface Signal { kind: SignalKind; count: number; weight: number }
+  export type Status = "OPEN" | "REVIEWED";
+  export interface Flag {
+    id: string;
+    user: { id: string; displayName: string; email: string; avatarUrl: string | null; createdAt: string; lastLoginAt: string | null; isActive: boolean; suspendedUntil: string | null };
+    /** Sum of weights; higher = look first. */
+    score: number;
+    signals: Signal[];
+    status: Status;
+    firstSeenAt: string;
+    lastSeenAt: string;
+    reviewedAt: string | null;
+    reviewedBy: string | null;
+    reviewNote: string | null;
+  }
+  /** GET /api/admin/activity?status=OPEN|REVIEWED|ALL&page=&userId= (userId: that member's flag only). */
+  export interface ListResponse {
+    status: Status | "ALL";
+    counts: Record<Status, number>;
+    total: number; page: number; perPage: number;
+    /** When this server process last checked (hourly). Null right after a restart. */
+    lastScanAt: string | null;
+    rules: Record<SignalKind, { windowDays?: number; accountDays?: number; min: number; weight: number }>;
+    items: Flag[];
+  }
+  /** POST /api/admin/activity/scan → check now. */
+  export interface ScanResponse { flagged: number; newlyOpen: number; cleared: number }
+  /** POST /api/admin/activity/[id]. "review" closes it until the score goes higher (audit log: ACTIVITY_REVIEWED). */
+  export interface ReviewRequest { action: "review" | "reopen"; note?: string }
 }

@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
     images?: unknown;
     videoAssetId?: unknown;
     countryId?: unknown;
+    sensitive?: unknown;
   };
 
   if (typeof body.body !== "string") {
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
       images,
       videoAssetId: typeof body.videoAssetId === "string" ? body.videoAssetId : null,
       countryId: typeof body.countryId === "string" ? body.countryId : null,
+      sensitive: body.sensitive === true,
     });
     return NextResponse.json({ ok: true, id: result.id }, { status: 201 });
   } catch (err) {

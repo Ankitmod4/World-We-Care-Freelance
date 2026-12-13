@@ -161,6 +161,15 @@ export function SettingsClient({ viewer }: { viewer: ShellViewer }) {
               title={t("notifprefs.settingsLink", "Notifications")}
               hint={t("notifprefs.settingsLinkHint", "Choose what reaches your phone and your inbox.")}
             />
+            <SectionLink
+              href="/settings/sensitive-content"
+              icon="shield"
+              title={t("sensitiveprefs.settingsLink", "Sensitive content")}
+              hint={t(
+                "sensitiveprefs.settingsLinkHint",
+                "Choose how posts, broadcasts and requests that may show injury, violence or death are shown.",
+              )}
+            />
             <AppearanceSection say={say} />
             <PreferencesSection
               settings={settings}

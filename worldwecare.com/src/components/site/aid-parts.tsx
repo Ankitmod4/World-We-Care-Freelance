@@ -17,6 +17,7 @@ import type { TFunction } from "@/lib/i18n-core";
 import { timeAgo } from "@/lib/time-ago";
 import { Img } from "@/components/ui/img";
 import { useT } from "./locale-context";
+import { SensitiveBadge, SensitiveGate } from "./sensitive-gate";
 
 export type AidSection = AidRequestCard["section"];
 export type AidUrgencyValue = AidRequestCard["urgency"];
@@ -258,6 +259,7 @@ export function AidCard({ item, compact = false }: { item: AidRequestCard; compa
           <KindChip kind={item.kind} />
           <UrgencyPill urgency={item.urgency} />
           {item.status !== "OPEN" && <AidStatusPill status={item.status} />}
+          {item.sensitive && <SensitiveBadge />}
         </div>
         <p className="mt-1.5 text-[14.5px] font-semibold leading-snug tracking-[-0.01em] group-hover:text-[color:var(--color-brand)]">
           {item.title}
@@ -284,12 +286,14 @@ export function AidCard({ item, compact = false }: { item: AidRequestCard; compa
         </p>
       </div>
       {item.photoUrl && (
-        <Img
-          src={item.photoUrl}
-          alt=""
-          variant="thumb"
-          className={`shrink-0 rounded-[12px] border border-[color:var(--color-border-soft)] object-cover ${compact ? "h-14 w-14" : "h-20 w-20 sm:h-24 sm:w-24"}`}
-        />
+        <SensitiveGate gate={item.contentGate} variant="thumb">
+          <Img
+            src={item.photoUrl}
+            alt=""
+            variant="thumb"
+            className={`shrink-0 rounded-[12px] border border-[color:var(--color-border-soft)] object-cover ${compact ? "h-14 w-14" : "h-20 w-20 sm:h-24 sm:w-24"}`}
+          />
+        </SensitiveGate>
       )}
     </Link>
   );

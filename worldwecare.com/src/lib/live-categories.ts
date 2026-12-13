@@ -39,6 +39,8 @@ export interface LiveCategoryRow {
   broadcastRule: LiveBroadcastRule;
   safetyNotice: string | null;
   donationsVerifiedOnly: boolean;
+  /** New broadcasts start with the content warning ticked. */
+  sensitiveDefault: boolean;
   /** Broadcasts filed under it, ever — the admin's "is this used?" number. */
   streamCount: number;
   /** Public and LIVE right now — what the browse chips count. */
@@ -58,6 +60,8 @@ export interface PublicLiveCategory {
   /** Shown before going live and above the player. */
   safetyNotice: string | null;
   donationsVerifiedOnly: boolean;
+  /** The go-live form starts with "Content warning" ticked. */
+  sensitiveDefault: boolean;
   /**
    * Whether the viewer may broadcast here. Null for signed-out
    * visitors; the picker greys out the categories that are false.
@@ -115,6 +119,7 @@ export async function listPublicCategories(
         broadcastRule: true,
         safetyNotice: true,
         donationsVerifiedOnly: true,
+        sensitiveDefault: true,
       },
     }),
     // One grouped count beats N per-category counts, and matches the
@@ -189,6 +194,7 @@ export async function listCategories(): Promise<LiveCategoryRow[]> {
     broadcastRule: c.broadcastRule,
     safetyNotice: c.safetyNotice,
     donationsVerifiedOnly: c.donationsVerifiedOnly,
+    sensitiveDefault: c.sensitiveDefault,
     streamCount: c._count.streams,
     liveCount: liveBy.get(c.id) ?? 0,
   }));
@@ -206,6 +212,7 @@ export interface CategoryInput {
   broadcastRule?: LiveBroadcastRule;
   safetyNotice?: string | null;
   donationsVerifiedOnly?: boolean;
+  sensitiveDefault?: boolean;
 }
 
 /**
@@ -214,9 +221,9 @@ export interface CategoryInput {
  */
 export function cavalryFieldsFromBody(b: Record<string, unknown>): Pick<
   CategoryInput,
-  "section" | "broadcastRule" | "safetyNotice" | "donationsVerifiedOnly"
+  "section" | "broadcastRule" | "safetyNotice" | "donationsVerifiedOnly" | "sensitiveDefault"
 > {
-  const out: Pick<CategoryInput, "section" | "broadcastRule" | "safetyNotice" | "donationsVerifiedOnly"> = {};
+  const out: Pick<CategoryInput, "section" | "broadcastRule" | "safetyNotice" | "donationsVerifiedOnly" | "sensitiveDefault"> = {};
   if (b.section !== undefined) {
     if (b.section === null || b.section === "") out.section = null;
     else if (isCavalrySection(b.section)) out.section = b.section;
@@ -237,6 +244,10 @@ export function cavalryFieldsFromBody(b: Record<string, unknown>): Pick<
       throw new Error("donationsVerifiedOnly must be true or false.");
     }
     out.donationsVerifiedOnly = b.donationsVerifiedOnly;
+  }
+  if (b.sensitiveDefault !== undefined) {
+    if (typeof b.sensitiveDefault !== "boolean") throw new Error("sensitiveDefault must be true or false.");
+    out.sensitiveDefault = b.sensitiveDefault;
   }
   return out;
 }
@@ -280,6 +291,7 @@ export async function createCategory(input: CategoryInput) {
       broadcastRule: input.broadcastRule ?? "ANYONE",
       safetyNotice: cleanNotice(input.safetyNotice),
       donationsVerifiedOnly: input.donationsVerifiedOnly ?? false,
+      sensitiveDefault: input.sensitiveDefault ?? false,
     },
   });
 }
@@ -312,6 +324,7 @@ export async function updateCategory(id: string, input: Partial<CategoryInput>) 
   if (typeof input.donationsVerifiedOnly === "boolean") {
     data.donationsVerifiedOnly = input.donationsVerifiedOnly;
   }
+  if (typeof input.sensitiveDefault === "boolean") data.sensitiveDefault = input.sensitiveDefault;
   return prisma.liveCategory.update({ where: { id }, data });
 }
 

@@ -32,6 +32,7 @@ import type { CavalrySection, VerificationKind } from "@prisma/client";
 import { whyRuleBlocks } from "./broadcast-rules";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
+import { gateFor, hidesSensitive, viewerPref, type ContentGate, type ViewerPref } from "./sensitive";
 import type { Prisma } from "@prisma/client";
 import {
   disableRecording,
@@ -106,6 +107,12 @@ export interface StreamCard {
    * "Verified organisation" badge. Empty when there are none.
    */
   ownerVerified: VerificationKind[];
+  /** Content warning (lib/sensitive): may show injury, violence or death. */
+  sensitive: boolean;
+  /** A moderator set the warning; the owner can't remove it. */
+  sensitiveLocked: boolean;
+  /** NONE as normal; WARN behind "Sensitive content: tap to view"; SIGN_IN signed out (members are 18+): don't play it. */
+  contentGate: ContentGate;
 }
 
 export interface StreamCategory {
@@ -151,6 +158,8 @@ const CARD_SELECT = {
   viewerPeak: true,
   recordingStartedAt: true,
   recordingEnabled: true,
+  sensitive: true,
+  sensitiveLocked: true,
   category: {
     select: {
       id: true,
@@ -181,6 +190,8 @@ type CardRow = {
   viewerPeak: number;
   recordingStartedAt: Date | null;
   recordingEnabled: boolean;
+  sensitive: boolean;
+  sensitiveLocked: boolean;
   category: StreamCategory | null;
 };
 
@@ -203,7 +214,8 @@ async function ownerBadges(rows: { ownerUserId: string | null }[]): Promise<Badg
   return out;
 }
 
-function toCard(r: CardRow, viewerId?: string | null, badges?: Badges): StreamCard {
+function toCard(r: CardRow, viewerId?: string | null, badges?: Badges, pref?: ViewerPref): StreamCard {
+  const isMine = !!viewerId && r.ownerUserId === viewerId;
   return {
     id: r.id,
     slug: r.slug,
@@ -218,11 +230,15 @@ function toCard(r: CardRow, viewerId?: string | null, badges?: Badges): StreamCa
     endedAt: r.endedAt?.toISOString() ?? null,
     viewerCount: r.viewerCount,
     viewerPeak: r.viewerPeak,
-    isMine: !!viewerId && r.ownerUserId === viewerId,
+    isMine,
     recording: !!r.recordingStartedAt,
     recordingEnabled: r.recordingEnabled,
     category: r.category,
     ownerVerified: (r.ownerUserId && badges?.get(r.ownerUserId)) || [],
+    sensitive: r.sensitive,
+    sensitiveLocked: r.sensitiveLocked,
+    // No viewer passed (owner-only paths) → treat as a member with the default.
+    contentGate: gateFor(r.sensitive, pref === undefined && !viewerId ? "WARN" : pref, isMine),
   };
 }
 
@@ -235,19 +251,22 @@ export async function listLive(opts: {
   categoryId?: string | null;
   take?: number;
 } = {}): Promise<StreamCard[]> {
+  const pref = await viewerPref(opts.viewerId);
   const rows = await prisma.liveStream.findMany({
     where: {
       visibility: "PUBLIC",
       status: "LIVE",
       ...(opts.countryId ? { countryId: opts.countryId } : {}),
       ...(opts.categoryId ? { categoryId: opts.categoryId } : {}),
+      // "Don't show sensitive content": left out, except their own.
+      ...(hidesSensitive(pref) ? { OR: [{ sensitive: false }, { ownerUserId: opts.viewerId ?? "" }] } : {}),
     },
     orderBy: [{ viewerCount: "desc" }, { startedAt: "desc" }],
     take: Math.min(60, Math.max(1, opts.take ?? 30)),
     select: CARD_SELECT,
   });
   const badges = await ownerBadges(rows);
-  return rows.map((r) => toCard(r, opts.viewerId, badges));
+  return rows.map((r) => toCard(r, opts.viewerId, badges, pref));
 }
 
 /** Everything one member owns, live or not. */
@@ -274,7 +293,7 @@ export async function getBySlug(
   viewerId?: string | null,
 ): Promise<StreamCard | null> {
   const r = await prisma.liveStream.findUnique({ where: { slug }, select: CARD_SELECT });
-  return r ? toCard(r, viewerId, await ownerBadges([r])) : null;
+  return r ? toCard(r, viewerId, await ownerBadges([r]), await viewerPref(viewerId)) : null;
 }
 
 /* ── creating ────────────────────────────────────────────────── */
@@ -288,6 +307,8 @@ export interface CreateInput {
   summary?: string | null;
   visibility?: "PUBLIC" | "UNLISTED";
   countryId?: string | null;
+  /** Content warning. Omitted → the category's default (First Responders starts ticked). */
+  sensitive?: boolean;
 }
 
 /**
@@ -352,7 +373,7 @@ export async function createStream(input: CreateInput): Promise<StreamCard> {
   if (!categoryId) throw new Error("Choose a category so people can find your stream.");
   const category = await prisma.liveCategory.findFirst({
     where: { id: categoryId, isActive: true },
-    select: { id: true, broadcastRule: true },
+    select: { id: true, broadcastRule: true, sensitiveDefault: true },
   });
   if (!category) throw new Error("That category isn't available any more — pick another.");
   // Some categories (First Responders) are for verified members only.
@@ -392,6 +413,7 @@ export async function createStream(input: CreateInput): Promise<StreamCard> {
       // Rule 3: the cap this stream lives under is decided now.
       maxDurationMin: c.maxDurationMin,
       recordingEnabled: c.autoRecord,
+      sensitive: input.sensitive ?? category.sensitiveDefault,
     },
     select: CARD_SELECT,
   });

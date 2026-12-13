@@ -17,6 +17,7 @@ import { prisma } from "./db";
 import { getHiddenIds, isBlockedBy } from "./blocks";
 import { getMasker } from "./banned-words";
 import { createUserNotification } from "./notifications";
+import { gateFor, hidesSensitive, viewerPref, type ContentGate, type ViewerPref } from "./sensitive";
 
 export interface FeedPost {
   id: string;
@@ -47,6 +48,16 @@ export interface FeedPost {
   /** When the author last edited the text (`Post.editedAt`), or null. */
   editedAt: string | null;
   isEdited: boolean;
+  /** Content warning (lib/sensitive): may show injury, violence or death. */
+  sensitive: boolean;
+  /** A moderator set the warning; the author can't remove it. */
+  sensitiveLocked: boolean;
+  /**
+   * How to show it to this viewer: NONE as normal; WARN blurred behind
+   * "Sensitive content: tap to view"; SIGN_IN signed out (members are 18+),
+   * media left out.
+   */
+  contentGate: ContentGate;
 }
 
 /**
@@ -158,13 +169,20 @@ function toFeedPost(
     createdAt: Date;
     editedAt?: Date | null;
     country?: { name: string; code: string } | null;
+    sensitive?: boolean;
+    sensitiveLocked?: boolean;
   },
   viewerId: string | null,
   liked: boolean,
   saved: boolean,
   myReaction: ReactionType | null = null,
+  pref?: ViewerPref,
 ): FeedPost {
   const editedAt = editedStamp(p.editedAt);
+  const isOwn = viewerId !== null && p.authorId === viewerId;
+  const contentGate = gateFor(!!p.sensitive, pref, isOwn);
+  // Signed out: sensitive photos and videos aren't sent at all (the age check is signing in).
+  const signIn = contentGate === "SIGN_IN";
   // Anonymous posts never carry the real author over the wire (the
   // snapshot holds the real name). `isOwn` is still worked out from the
   // real author id so members can edit/delete their own anonymous posts.
@@ -174,8 +192,8 @@ function toFeedPost(
     authorName: p.isAnonymous ? ANONYMOUS_NAME : p.authorNameSnapshot,
     authorAvatar: p.isAnonymous ? null : p.authorAvatarSnapshot,
     body: p.body,
-    images: parseImages(p.images),
-    video: parseVideo(p.video),
+    images: signIn ? [] : parseImages(p.images),
+    video: signIn ? null : parseVideo(p.video),
     isAnonymous: p.isAnonymous,
     isFeatured: p.isFeatured,
     likeCount: p.likeCount,
@@ -184,12 +202,15 @@ function toFeedPost(
     liked,
     myReaction,
     saved,
-    isOwn: viewerId !== null && p.authorId === viewerId,
+    isOwn,
     countryName: p.country?.name ?? null,
     countryCode: p.country?.code ?? null,
     createdAt: p.createdAt.toISOString(),
     editedAt,
     isEdited: editedAt !== null,
+    sensitive: !!p.sensitive,
+    sensitiveLocked: !!p.sensitiveLocked,
+    contentGate,
   };
 }
 
@@ -305,6 +326,13 @@ export async function listFeed(opts: FeedOptions): Promise<FeedPage> {
     ];
   }
 
+  // "Don't show sensitive content": left out, except the member's own.
+  const pref = await viewerPref(opts.viewerId);
+  if (hidesSensitive(pref)) {
+    const and = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
+    where.AND = [...and, { OR: [{ sensitive: false }, ...(opts.viewerId ? [{ authorId: opts.viewerId }] : [])] }];
+  }
+
   const rows = await prisma.post.findMany({
     where,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -330,6 +358,7 @@ export async function listFeed(opts: FeedOptions): Promise<FeedPage> {
       liked.has(p.id),
       saved.has(p.id),
       liked.get(p.id) ?? null,
+      pref,
     );
     dto.body = mask(dto.body);
     return dto;
@@ -376,7 +405,7 @@ export async function getPost(
     myReaction = (l?.type as ReactionType | undefined) ?? null;
   }
   const mask = await getMasker();
-  const dto = toFeedPost(p, viewerId, liked, saved, myReaction);
+  const dto = toFeedPost(p, viewerId, liked, saved, myReaction, await viewerPref(viewerId));
   dto.body = mask(dto.body);
   await hydrateLiveAuthors([dto]);
   return dto;
@@ -428,6 +457,7 @@ export async function listSaved(opts: {
   );
 
   const mask = await getMasker();
+  const pref = await viewerPref(opts.viewerId);
   const items = slice.map((row) => {
     const dto = toFeedPost(
       row.post,
@@ -435,6 +465,7 @@ export async function listSaved(opts: {
       liked.has(row.postId),
       true,
       liked.get(row.postId) ?? null,
+      pref,
     );
     dto.body = mask(dto.body);
     return dto;

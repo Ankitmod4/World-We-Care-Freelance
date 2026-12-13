@@ -11,6 +11,7 @@
  */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
@@ -26,6 +27,7 @@ import {
   VOLUNTEER_STATUS,
   AID_LIMITS,
   cavalryApi,
+  cavalryKeys,
   editAidRequest,
   kindMeta,
   placeLabel,
@@ -37,6 +39,7 @@ import {
   useAidVolunteer,
   useAidWithdraw,
 } from "@/features/cavalry";
+import { OwnContentWarningButton } from "@/features/content";
 import { ActionSheet } from "@/features/feed/components/ActionSheet";
 import { LivePill } from "@/features/live";
 import { errorMessage, isApiError } from "@/lib/api";
@@ -45,7 +48,7 @@ import { confirmAction } from "@/lib/utils/confirm";
 import { mediaUrl } from "@/lib/utils/media";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useTheme } from "@/theme";
-import { AppText, Avatar, Button, EmptyState, Emoji, ErrorView, GroupHeading, Icon, IconButton, LoadingView, Page, StatusPill, TextField, promptText, toast, useCardLook } from "@/ui";
+import { AppText, Avatar, Button, EmptyState, Emoji, ErrorView, GroupHeading, Icon, IconButton, LoadingView, Page, SensitiveBadge, SensitiveGate, StatusPill, TextField, promptText, toast, useCardLook } from "@/ui";
 import type { Cavalry as Cv } from "@/types/api-types";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/cavalry/requests" as Href));
@@ -182,6 +185,7 @@ function RequestCard({ item }: { item: Cv.AidRequestDetail }) {
         </View>
         <StatusPill label={t("mobile.cavalry.req.urgencyPill", "{urgency} urgency", { urgency: t.msg(urgency.label) })} color={urgency.color} />
         <StatusPill label={t.msg(status.label)} color={status.color} />
+        <SensitiveBadge sensitive={item.sensitive} />
       </View>
 
       <AppText accessibilityRole="header" style={{ fontSize: 20, lineHeight: 26, fontWeight: "700" }} selectable>
@@ -217,20 +221,26 @@ function RequestCard({ item }: { item: Cv.AidRequestDetail }) {
 
       {photo ? (
         <View style={{ gap: spacing.xs }}>
-          <View style={{ borderRadius: radius.lg, overflow: "hidden", aspectRatio: 4 / 3, backgroundColor: colors.surfaceMuted }}>
-            <Image
-              source={photo}
-              style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              transition={150}
-              accessibilityLabel={t("mobile.cavalry.req.photoA11y", "Photo with the request")}
-            />
-          </View>
+          <SensitiveGate key={item.id} gate={item.contentGate} previewUri={photo} aspectRatio={4 / 3} rounded={radius.lg}>
+            <View style={{ borderRadius: radius.lg, overflow: "hidden", aspectRatio: 4 / 3, backgroundColor: colors.surfaceMuted }}>
+              <Image
+                source={photo}
+                style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={150}
+                accessibilityLabel={t("mobile.cavalry.req.photoA11y", "Photo with the request")}
+              />
+            </View>
+          </SensitiveGate>
           <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 17 }}>
             {t("mobile.cavalry.req.photoConsented", "Shared with the consent of everyone recognisable in it.")}
           </AppText>
         </View>
+      ) : item.contentGate === "SIGN_IN" && item.sensitive ? (
+        <SensitiveGate gate="SIGN_IN" aspectRatio={16 / 9} rounded={radius.lg}>
+          {null}
+        </SensitiveGate>
       ) : null}
 
       {place || hasCoords ? (
@@ -294,9 +304,10 @@ function RequestCard({ item }: { item: Cv.AidRequestDetail }) {
 function AuthorActions({ item }: { item: Cv.AidRequestDetail }) {
   const { spacing } = useTheme();
   const t = useT();
+  const qc = useQueryClient();
   const [picking, setPicking] = useState(false);
   const status = useAidStatus(item.id);
-  if (!item.me.canEdit && !item.me.canChangeStatus) return null;
+  if (!item.me.canEdit && !item.me.canChangeStatus && !item.isOwn) return null;
 
   const choose = async (next: Cv.AidStatusRequest["status"]) => {
     const label = t.msg(AID_STATUS[next].label);
@@ -331,6 +342,19 @@ function AuthorActions({ item }: { item: Cv.AidRequestDetail }) {
           size="sm"
           loading={status.isPending}
           onPress={() => setPicking(true)}
+        />
+      ) : null}
+      {item.isOwn ? (
+        <OwnContentWarningButton
+          kind="aid"
+          id={item.id}
+          sensitive={item.sensitive}
+          locked={item.sensitiveLocked}
+          onChanged={(r) => {
+            qc.setQueryData<Cv.AidRequestDetail>(cavalryKeys.request(item.id), (old) => (old ? { ...old, sensitive: r.sensitive, sensitiveLocked: r.sensitiveLocked } : old));
+            void qc.invalidateQueries({ queryKey: cavalryKeys.requests });
+            void qc.invalidateQueries({ queryKey: cavalryKeys.hub });
+          }}
         />
       ) : null}
       <ActionSheet

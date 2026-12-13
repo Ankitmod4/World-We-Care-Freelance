@@ -23,6 +23,8 @@
    - [Notifications: preferences, announcements, class reminders](features/notifications.md)
    - [Finance reports](features/finance-reports.md)
    - [Security: suspensions and the audit log](features/security.md)
+   - [Content warnings and the age limit](features/content-warnings.md)
+   - [Unusual activity](features/activity-monitor.md)
 5. [Data Models](#5-data-models) → [`features/data-models.md`](features/data-models.md)
 6. [Complete API Reference](#6-complete-api-reference-quick-index)
 7. [Background Jobs, Webhooks & Scripts](#7-background-jobs-webhooks--scripts) → details in [`features/platform.md`](features/platform.md)
@@ -262,6 +264,9 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Education: paid courses (website checkout, enrolled on payment, refund ends the place) and donations to teachers
 - [ ] ✅ Education: joining classes (broadcast in the Classes category or an https meeting link, join window, attendance)
 - [ ] ⏳ Education: two-way live classroom (LiveKit, waiting for a server)
+- [ ] ✅ Education: learning material (files stored encrypted, and links, per course or class)
+- [ ] ✅ Content warnings on posts, broadcasts and help requests; members choose warn, show or hide; sensitive media only for signed-in members (18+). See [content-warnings.md](features/content-warnings.md)
+- [ ] ✅ Unusual activity: hourly check for many reports or blocks, messaging strangers, banned words, refunds, quick payouts; team reviews. See [activity-monitor.md](features/activity-monitor.md)
 - [ ] ✅ Security: time-limited suspensions (lift by themselves), audit log open to `system.audit` with member and text filters. See [security.md](features/security.md)
 - [ ] ✅ Finance reports: date ranges, by cause, payouts and platform fees, CSV exports. See [finance-reports.md](features/finance-reports.md)
 - [ ] ✅ Notifications: push/email preferences by group, team announcements, class reminders. See [notifications.md](features/notifications.md)

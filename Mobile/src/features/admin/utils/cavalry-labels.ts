@@ -164,4 +164,6 @@ export const AID_HISTORY_ACTION: Partial<Record<AdminAction, Msg>> = {
   AID_REQUEST_STATUS_CHANGED: msg("mobile.admin.cavalry.req.historyStatusChanged", "Status changed"),
   AID_UPDATE_REMOVED: msg("mobile.admin.cavalry.req.historyUpdateRemoved", "Update removed"),
   AID_REPORT_CLOSED: msg("mobile.admin.cavalry.req.historyReportClosed", "Report closed"),
+  CONTENT_MARKED_SENSITIVE: msg("mobile.admin.cavalry.req.historyMarkedSensitive", "Content warning added"),
+  CONTENT_UNMARKED_SENSITIVE: msg("mobile.admin.cavalry.req.historyUnmarkedSensitive", "Content warning removed"),
 };

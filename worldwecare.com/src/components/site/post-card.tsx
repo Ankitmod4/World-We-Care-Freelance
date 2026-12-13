@@ -15,6 +15,7 @@ import { useT, useLocale } from "./locale-context";
 import { countryLabel } from "@/lib/country-name";
 import { timeAgo } from "@/lib/time-ago";
 import { TranslationToggle, useTranslatedContent } from "./translated-content";
+import { SensitiveBadge, SensitiveGate, putOwnSensitive, type ContentGate } from "./sensitive-gate";
 
 export interface FeedPost {
   id: string;
@@ -43,6 +44,12 @@ export interface FeedPost {
   countryName: string | null;
   countryCode: string | null;
   createdAt: string;
+  /** Content warning (src/lib/sensitive.ts): may show injury, violence or death. */
+  sensitive?: boolean;
+  /** A moderator set the warning; the author can't remove it. */
+  sensitiveLocked?: boolean;
+  /** NONE as normal; WARN blurred until "View"; SIGN_IN signed out, media left out. */
+  contentGate?: ContentGate;
 }
 
 /**
@@ -66,6 +73,7 @@ export function PostCard({
   onReport,
   onDelete,
   onBlock,
+  onToast,
 }: {
   post: FeedPost;
   viewer?: { id: string; displayName: string; avatarUrl: string | null };
@@ -75,9 +83,29 @@ export function PostCard({
   onReport: () => void;
   onDelete?: () => void;
   onBlock?: () => void;
+  /** For the content-warning toggle on your own post. */
+  onToast?: (tone: "ok" | "warn" | "info", message: string) => void;
 }) {
   const t = useT();
   const { locale } = useLocale();
+  // The author can add or remove the warning from the menu; kept here
+  // so the lists don't each need a handler for it.
+  const [sens, setSens] = useState({ sensitive: !!post.sensitive, locked: !!post.sensitiveLocked });
+  const toggleSensitive = async () => {
+    try {
+      const r = await putOwnSensitive(t, "post", post.id, !sens.sensitive);
+      setSens({ sensitive: r.sensitive, locked: r.sensitiveLocked });
+      onToast?.(
+        "info",
+        r.sensitive
+          ? t("content.sensitive.added", "Content warning added.")
+          : t("content.sensitive.removed", "Content warning removed."),
+      );
+    } catch (e) {
+      if (onToast) onToast("warn", (e as Error).message);
+      else window.alert((e as Error).message);
+    }
+  };
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
   const [commentCount, setCommentCount] = useState(post.commentCount);
@@ -120,6 +148,7 @@ export function PostCard({
                 {t("post.featured", "Featured")}
               </span>
             )}
+            {sens.sensitive && <SensitiveBadge />}
           </div>
           <p className="text-[11.5px] text-[color:var(--color-text-subtle)] mt-0.5">
             {/* Date.now()-based, so the server and the browser can land
@@ -141,6 +170,9 @@ export function PostCard({
           onReport={onReport}
           onDelete={onDelete ? () => setConfirmDelete(true) : undefined}
           onBlock={onBlock}
+          sensitive={sens.sensitive}
+          sensitiveLocked={sens.locked}
+          onToggleSensitive={() => void toggleSensitive()}
         />
       </header>
 
@@ -167,6 +199,11 @@ export function PostCard({
         </>
       )}
 
+      {/* A text-only post has nothing to blur; signed out, the media was left out so the box always shows. */}
+      <SensitiveGate
+        gate={post.video || post.images.length > 0 || post.contentGate === "SIGN_IN" ? post.contentGate : "NONE"}
+        signInNext={`/post/${post.id}`}
+      >
       {post.video && (
         <div className="mt-3">
           <VideoPlayer
@@ -216,6 +253,7 @@ export function PostCard({
           ))}
         </div>
       )}
+      </SensitiveGate>
 
       <footer className="mt-4 flex items-center gap-1 text-[13px]">
         <ReactionButton
@@ -371,11 +409,17 @@ function PostMenu({
   onReport,
   onDelete,
   onBlock,
+  sensitive,
+  sensitiveLocked,
+  onToggleSensitive,
 }: {
   isOwn: boolean;
   onReport: () => void;
   onDelete?: () => void;
   onBlock?: () => void;
+  sensitive: boolean;
+  sensitiveLocked: boolean;
+  onToggleSensitive: () => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -416,6 +460,25 @@ function PostMenu({
           role="menu"
           className="absolute right-0 top-full mt-1 w-48 rounded-[12px] bg-[color:var(--color-surface)] border border-[color:var(--color-border)] shadow-[var(--shadow-elevated)] py-1 z-10"
         >
+          {isOwn &&
+            (sensitive && sensitiveLocked ? (
+              <p className="px-3 py-2 text-[12.5px] text-[color:var(--color-text-subtle)]">
+                {t("content.sensitive.lockedNote", "A moderator added this warning")}
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onToggleSensitive();
+                }}
+                className="w-full text-left min-h-9 px-3 text-[13px] hover:bg-[color:var(--color-surface-hover)]"
+              >
+                {sensitive
+                  ? t("content.sensitive.remove", "Remove content warning")
+                  : t("content.sensitive.add", "Add content warning")}
+              </button>
+            ))}
           {isOwn ? (
             onDelete ? (
               <button

@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
 import { PostImages } from "@/components/admin/post-images";
 import { VideoPlayer } from "@/components/ui/video-player";
 import { Img } from "@/components/ui/img";
+import { useT } from "@/components/site/locale-context";
+import { AdminSensitiveControl } from "@/components/admin/sensitive-control";
+import { SensitiveBadge } from "@/components/site/sensitive-gate";
 
 interface Post {
   id: string;
@@ -38,6 +41,9 @@ interface Post {
   countryName: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Content warning; not every admin API sends it yet (then unknown). */
+  sensitive?: boolean;
+  sensitiveLocked?: boolean;
 }
 
 interface Comment {
@@ -158,6 +164,7 @@ function PostCard({
                 </span>
               )}
               <StatusChip status={post.status} />
+              {post.sensitive && <SensitiveBadge />}
               {post.isFeatured && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-ink)] text-[10.5px] font-medium">
                   Featured
@@ -364,6 +371,7 @@ function ActionsRail({
   onDelete: () => void;
   onToast: (msg: string) => void;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [confirmingPurge, setConfirmingPurge] = useState(false);
@@ -456,6 +464,29 @@ function ActionsRail({
               </Button>
             </>
           )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardBody className="p-5 space-y-2">
+          <p className="text-[15px] font-semibold tracking-[-0.01em]">
+            {t("admin.sensitive.title", "Content warning")}
+          </p>
+          <AdminSensitiveControl
+            kind="post"
+            id={post.id}
+            sensitive={post.sensitive}
+            locked={post.sensitiveLocked}
+            onChanged={(r) => {
+              onToast(
+                r.sensitive
+                  ? t("admin.sensitive.added", "Content warning added. The author has been told.")
+                  : t("admin.sensitive.removed", "Content warning removed."),
+              );
+              onChange();
+            }}
+            onError={onToast}
+          />
         </CardBody>
       </Card>
 

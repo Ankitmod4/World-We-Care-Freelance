@@ -30,6 +30,14 @@ import { serverText } from "@/lib/i18n-core";
 import { TranslatedContent } from "./translated-content";
 import { DonateButton } from "./donate-button";
 import { ReportLink } from "./report-modal";
+import { useToast } from "./confession-parts";
+import {
+  OwnSensitiveToggle,
+  SensitiveBadge,
+  SensitiveCheckbox,
+  SensitiveSignInBox,
+  SensitiveWarnOverlay,
+} from "./sensitive-gate";
 
 /**
  * The height the player and the chat share once they sit side by
@@ -57,6 +65,8 @@ export interface LiveCategory {
   /** Shown before going live and above the player. */
   safetyNotice?: string | null;
   donationsVerifiedOnly?: boolean;
+  /** The go-live form starts with "Content warning" ticked. */
+  sensitiveDefault?: boolean;
   /** Null signed out; false means this member may not go live here. */
   canBroadcast?: boolean | null;
 }
@@ -626,6 +636,7 @@ export function LiveCard({
             {t("live.unlisted", "Unlisted")}
           </span>
         )}
+        {stream.sensitive && <SensitiveBadge className="absolute bottom-2 left-2" />}
       </Link>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
@@ -689,6 +700,9 @@ export function LiveWatch({
   const [stream, setStream] = useState(initial);
   const [watchUrl, setWatchUrl] = useState<string | null>(null);
   const [viewers, setViewers] = useState(initial.viewerCount);
+  // Content warning: the player waits behind "View" (nothing loads until then).
+  const [revealed, setRevealed] = useState(false);
+  const [toast, notify] = useToast();
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/user/live/${slug}`, { cache: "no-store" }).catch(() => null);
@@ -736,10 +750,21 @@ export function LiveWatch({
         <div
           className={`overflow-hidden rounded-[14px] bg-[#0b0f10] shadow-card aspect-video lg:aspect-auto ${STAGE_H}`}
         >
-          <HlsPlayer
-            src={stream.status === "LIVE" ? watchUrl : null}
-            className="h-full w-full"
-          />
+          {stream.contentGate === "SIGN_IN" ? (
+            // Signed out: the server sends no watch URL, so no player at all.
+            <div className="flex h-full w-full items-center justify-center p-4">
+              <SensitiveSignInBox next={`/live/${slug}`} className="w-full max-w-md" />
+            </div>
+          ) : stream.contentGate === "WARN" && !revealed ? (
+            <div className="relative h-full w-full">
+              <SensitiveWarnOverlay onView={() => setRevealed(true)} />
+            </div>
+          ) : (
+            <HlsPlayer
+              src={stream.status === "LIVE" ? watchUrl : null}
+              className="h-full w-full"
+            />
+          )}
         </div>
 
         <div className={STAGE_H}>
@@ -775,6 +800,7 @@ export function LiveWatch({
                     {t("live.recording", "Recording")}
                   </span>
                 )}
+                {stream.sensitive && <SensitiveBadge />}
               </p>
             </div>
 
@@ -859,17 +885,37 @@ export function LiveWatch({
             )}
           </div>
 
-          {stream.isMine && stream.status !== "ENDED" && (
-            <div className="mt-4">
-              <Button size="sm" onClick={() => router.push(`/live/${slug}/broadcast`)}>
-                {t("live.openControls", "Open the broadcast controls")}
-              </Button>
+          {stream.isMine && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {stream.status !== "ENDED" && (
+                <Button size="sm" onClick={() => router.push(`/live/${slug}/broadcast`)}>
+                  {t("live.openControls", "Open the broadcast controls")}
+                </Button>
+              )}
+              <OwnSensitiveToggle
+                kind="stream"
+                id={stream.id}
+                sensitive={stream.sensitive}
+                locked={stream.sensitiveLocked}
+                buttonClassName="inline-flex h-9 items-center rounded-full border border-[color:var(--color-border)] px-3.5 text-[13px] font-medium text-[color:var(--color-text-muted)] transition-colors hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-brand)] disabled:opacity-50"
+                onChanged={(r) => {
+                  setStream((s) => ({ ...s, sensitive: r.sensitive, sensitiveLocked: r.sensitiveLocked }));
+                  notify(
+                    r.sensitive
+                      ? t("content.sensitive.added", "Content warning added.")
+                      : t("content.sensitive.removed", "Content warning removed."),
+                  );
+                }}
+                onError={notify}
+              />
             </div>
           )}
         </div>
       </div>
 
       {stream.status === "ENDED" && signedIn && <Recordings slug={slug} />}
+
+      {toast}
 
       <p className="text-[12px] text-[color:var(--color-text-subtle)]">
         {t(
@@ -1039,6 +1085,7 @@ export function NewStream({
   const [visibility, setVisibility] = useState(defaultVisibility);
   const [categories, setCategories] = useState<LiveCategory[] | null>(null);
   const [categoryId, setCategoryId] = useState("");
+  const [sensitive, setSensitive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -1062,6 +1109,13 @@ export function NewStream({
   const selected = categories?.find((c) => c.id === categoryId) ?? null;
   const locked = (categories ?? []).filter((c) => c.canBroadcast === false);
 
+  // The content warning starts as the chosen category says (First
+  // Responders starts ticked), and follows it when the category changes.
+  const sensitiveDefault = !!selected?.sensitiveDefault;
+  useEffect(() => {
+    setSensitive(sensitiveDefault);
+  }, [categoryId, sensitiveDefault]);
+
   const create = async () => {
     // Belt and braces — the button is disabled without one, but a
     // stream with no category is unbrowsable and the server refuses it
@@ -1075,7 +1129,7 @@ export function NewStream({
     const res = await fetch("/api/user/live", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, summary, visibility, categoryId }),
+      body: JSON.stringify({ title, summary, visibility, categoryId, sensitive }),
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
@@ -1230,6 +1284,8 @@ export function NewStream({
             />
           </div>
         </fieldset>
+
+        <SensitiveCheckbox checked={sensitive} onChange={setSensitive} disabled={busy} />
 
         {selected?.safetyNotice && <SafetyNotice text={selected.safetyNotice} />}
 

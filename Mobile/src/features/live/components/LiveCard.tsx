@@ -11,7 +11,7 @@ import { Cover } from "@/features/content";
 import { useT, type TFunction } from "@/lib/i18n";
 import { isJustNow, timeAgo } from "@/lib/utils/time-ago";
 import { useTheme } from "@/theme";
-import { AppText, useCardLook } from "@/ui";
+import { AppText, SensitiveBadge, useCardLook } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 import { safeHex } from "../hooks";
 import { LivePill, MediaPill, RecordingPill, StreamStatusPill, VerifiedOwnerBadge, ViewerPill } from "./LiveBadges";
@@ -105,8 +105,9 @@ export function LiveCard({ stream, onPress, footer, showStatus }: LiveCardProps)
               {[stream.category?.name, meta].filter(Boolean).join(" · ")}
             </AppText>
           ) : null}
-          <View style={{ marginTop: spacing.xs + 2 }}>
+          <View style={{ marginTop: spacing.xs + 2, flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
             <StreamStatusPill status={stream.status} />
+            <SensitiveBadge sensitive={stream.sensitive} />
           </View>
         </Pressable>
         {footer ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg - 2, paddingBottom: spacing.lg - 2, paddingTop: spacing.xs }}>{footer}</View> : null}
@@ -131,6 +132,11 @@ export function LiveCard({ stream, onPress, footer, showStatus }: LiveCardProps)
           {meta}
         </AppText>
         <VerifiedOwnerBadge stream={stream} compact />
+        {stream.sensitive ? (
+          <View style={{ marginTop: spacing.xs }}>
+            <SensitiveBadge sensitive />
+          </View>
+        ) : null}
         {stream.summary ? (
           <AppText variant="caption" tone="subtle" numberOfLines={2}>
             {stream.summary}

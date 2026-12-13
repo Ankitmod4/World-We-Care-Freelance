@@ -14,6 +14,7 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  AdminContentWarning,
   adminKey,
   AID_DECISION,
   AID_HELD_REASON,
@@ -375,7 +376,10 @@ export default function AdminCavalryRequestDetail() {
             <AppText selectable>{item.removedReason}</AppText>
           </View>
         ) : null}
-        {d.actions.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>{d.actions.map(decisionButton)}</View> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {d.actions.map(decisionButton)}
+          <AdminContentWarning kind="aid" id={item.id} sensitive={item.sensitive} invalidate={[key, ...lists]} />
+        </View>
       </Card>
 
       <Card>
