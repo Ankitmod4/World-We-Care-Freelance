@@ -29,3 +29,62 @@ Robert has shared several important requirements and ideas for the next phase of
 **Long-Term Vision for WorldWeCare:** Robert's larger goal is to make WorldWeCare a global community platform that brings together people who want to share knowledge, support others, respond to real-world problems, and create positive change. He believes that education, community support, access to information, and public participation can help people become more independent and connected. He also expressed his dissatisfaction with established institutions, media, politicians, pharmaceutical companies, and large corporations that he believes have too much influence over people's lives. His vision is for communities to have more control over how they learn, organize, exchange knowledge, and support one another. He understands that this cannot happen overnight and that the platform will need to grow gradually, with new systems and structures introduced as the community becomes larger. From his perspective, WorldWeCare should become more than a social networking application. It should become a place where people can learn, contribute, communicate, organize lawful community initiatives, and build a stronger support network.
 
 **Overall Development Understanding:** These discussions introduce several major development areas that need to be reviewed and planned separately. The Confession Wall will require anonymous posting, feeds, comments, reactions, reporting, and moderation. The Rescue and First Responders categories will require changes to the existing Live Streaming module, category management, member permissions, verification, and safety controls. The Cavalry section needs a complete functionality review to identify what is already working and what is missing. The Education Platform will require a much larger system involving teacher and student accounts, parent access, profile verification, course management, class scheduling, live classrooms, donations, paid enrollment, payment processing, and administration dashboards. The backend will also need suitable database structures, role-based access, APIs, notification systems, and integration between modules. The Education Platform and Live Streaming features are likely to take the most development time because they involve real-time functionality, several user roles, and multiple connected workflows. Before estimating the final timeline, we should review the current application, identify reusable components, confirm the exact scope of each module, and separate the work into development phases. This will help ensure that the new features are built as complete and usable systems rather than just being added to the interface.
+
+
+---
+
+## What has not been completed yet
+
+*Status as of 13 December 2026.* Every section of this document has been built. The items below are **not finished**: they are either waiting on Robert, his lawyer or a server, or were left for a later phase. Each module's own list is in `worldwecare.com/docs/features/`.
+
+### Waiting on Robert or his lawyer
+
+- **Answers to `questionsForRobert.md`.** Robert hasn't answered yet, so we used our suggested answers. Each choice is written down in the module's doc and can be changed.
+- **Content policy and liability text.** The rules for raw and uncensored content, the Confession Wall and the Rescue and First Responders safety guidelines need Robert's lawyer. The safety notices on screen now are placeholders that admins can edit.
+- **"Sensitive content, tap to view" warning** on graphic streams and posts (question 4.1). Not built; waiting on Robert's decision.
+- **Hiding sensitive content from under-18s** (question 4.2). Not built. Today all account holders must be 18 or over, and children only learn through a parent's account.
+- **Faces, children and private details in streams** (question 4.3). The software doesn't detect this. Such streams are handled by member reports and removal.
+- **Letting 16- and 17-year-olds have their own accounts.** This would change the terms, so it is left to Robert and his lawyer.
+- **Opening the new sections country by country** (question 7.2). They are open in every country.
+
+### Education
+
+- **The two-way live classroom** (audio and video for everyone, screen sharing, presentations, class chat, questions and answers, classroom moderation). This needs a LiveKit server (question 5.5). Until then, a class uses one of the teacher's own live streams or a meeting link, such as Zoom or Google Meet. Joining and attendance already work.
+- **Class recordings** (question 5.6). Not started.
+- **Course materials, assignments, quizzes and certificates** (question 5.9). Not started.
+
+### Cavalry, Rescue and First Responders
+
+- **Alerts to nearby responders in an emergency** (question 3.7). Not built; only the local emergency number is shown. It needs location consent and a legal review.
+- **Picking a location on a map** for a help request. Members type a city or use their approximate location.
+- **Automatically hiding a help request that gets many reports.** Moderators act on the report queue by hand.
+- **A "misleading fundraising" report reason on live streams.** Streams use the general report button. Help requests already have this reason.
+
+### Confession Wall
+
+- **Automatic detection of phone numbers and addresses** in confessions. Left to reports.
+- **A "Translate" button** on confessions and their comments.
+
+### Verification
+
+- **A public "verified" badge on member profiles.** Badges already show on streams and in the organisation directory.
+- **Expiry dates on verifications, and automatic clean-up of old rejected applications.** A data-retention rule is needed first.
+
+### Support, notifications, finance
+
+- **Attachments on support tickets**, and **replying to a ticket by email**.
+- **Appeals from banned members.** They can't sign in to open a ticket, so they use the contact email.
+- **Scheduled announcements and quiet hours for push notifications.** Announcements go out straight away.
+- **Tax reports and invoices.**
+- **A different commission for each teacher.** One payout fee applies to everyone.
+- **Automatic payouts through Stripe Connect.** The Finance team still sends payouts by hand.
+
+### Not yet tested or deployed
+
+- **Real payments.** No Stripe keys have been entered, so paid courses and donations to teachers have never been tried with a real payment. Once keys are added in Admin → Payments, do one test purchase in Stripe's test mode.
+- **Manual check on screen.** Every page was checked to load, but nobody has clicked through the new website screens or tried the app on a phone.
+- **The live server.** The new modules are on GitHub (`master`) but not on the live site yet. Before deploying:
+  - add `DOCUMENTS_SECRET` to `.env`;
+  - run `npm run db:migrate` once, which applies 16 migrations.
+
+  The steps are in `worldwecare.com/deployment.md`.

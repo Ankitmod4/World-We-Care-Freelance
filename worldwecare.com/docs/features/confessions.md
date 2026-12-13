@@ -182,7 +182,6 @@ The dashboard (`GET /api/admin/dashboard`) adds `queues.confessions` (waiting) a
 
 - **Content policy text.** The rules on naming people, threats and illegal content need Robert's lawyer (requirement "Raw and uncensored content").
 - **No automatic detection of personal details** (phone numbers, addresses). It is left to reports for now.
-- **No appeal flow** for a removed confession or a blocked member. This is planned with support tickets and appeals (module 6).
 - **No "Translate" button on confessions or their comments.** `src/lib/content-kinds.ts` has no confession kinds yet; adding them (and the server look-ups) would turn it on.
 - **Blocking from a comment** works in the API, but the screens only offer it for the confession's author, because the detail doesn't say whether a commenter is already blocked.
 - **The website and app home feeds do not show confessions.** They live on their own wall, as Robert asked.
