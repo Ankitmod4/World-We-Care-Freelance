@@ -29,6 +29,20 @@ export const COURSE_LIMITS = {
   cancelReasonMax: 500,
 } as const;
 
+/** Children's profiles, the same as the server (worldwecare.com/src/lib/families.ts). */
+export const FAMILY_LIMITS = {
+  maxChildren: 10,
+  minAge: 3,
+  maxAge: 17,
+  nameMax: 60,
+} as const;
+
+/** Birth years the server accepts for a child (ages 3 to 17 this year), youngest first. */
+export function childBirthYears(now = new Date()): number[] {
+  const y = now.getUTCFullYear();
+  return Array.from({ length: 16 }, (_, i) => y - 3 - i);
+}
+
 /** A course's status pill. */
 export const COURSE_STATUS: Record<Ed.CourseStatus, { label: Msg; color: string }> = {
   DRAFT: { label: msg("mobile.edu.statusDraft", "Draft"), color: statusColors.neutral },

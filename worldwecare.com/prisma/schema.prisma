@@ -264,6 +264,8 @@ model User {
   teacherProfile    TeacherProfile?
   coursesTaught     Course[]           @relation("CourseTeacher")
   courseEnrollments CourseEnrollment[] @relation("CourseStudent")
+  /// Children a parent manages (accounts are 18+, so learners under 18 are profiles).
+  studentProfiles   StudentProfile[]
 
   @@index([isActive, bannedAt])
   @@index([email])
@@ -4255,16 +4257,43 @@ model CourseEnrollment {
   id                  String                 @id @default(cuid())
   courseId            String
   course              Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// The account that enrolled: the student themself, or the parent of a child.
   studentId           String
   student             User                   @relation("CourseStudent", fields: [studentId], references: [id], onDelete: Cascade)
   studentNameSnapshot String                 @db.VarChar(120)
+  /// Set when a parent enrolled one of their children.
+  studentProfileId    String?
+  studentProfile      StudentProfile?        @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  /// "self", or the child's profile id: one enrolment per learner per course.
+  learnerKey          String                 @default("self") @db.VarChar(40)
+  /// When the parent confirmed their consent for a child.
+  parentConsentAt     DateTime?
   status              CourseEnrollmentStatus @default(ACTIVE)
   enrolledAt          DateTime               @default(now())
   cancelledAt         DateTime?
   removedReason       String?                @db.Text
 
-  @@unique([courseId, studentId])
+  @@unique([courseId, studentId, learnerKey])
   @@index([studentId, status])
   @@index([courseId, status])
+  @@index([studentProfileId])
   @@map("course_enrollments")
+}
+
+/// A child a parent manages. No login, no messages: the teacher deals
+/// with the parent (question 5.4). Only the first name and birth year.
+model StudentProfile {
+  id        String   @id @default(cuid())
+  parentId  String
+  parent    User     @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  /// First name or nickname, shown to the teacher.
+  name      String   @db.VarChar(60)
+  birthYear Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  enrollments CourseEnrollment[]
+
+  @@index([parentId])
+  @@map("student_profiles")
 }

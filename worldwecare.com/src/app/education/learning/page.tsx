@@ -12,14 +12,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = "force-dynamic";
 
-/** The student's side: courses they're enrolled in and their next classes. Signed in only. */
-export default async function LearningPage() {
+/** The student's side: courses they (and their children) are enrolled in and their next classes. Signed in only. */
+export default async function LearningPage({ searchParams }: { searchParams: Promise<{ learner?: string | string[] }> }) {
   const viewer = await getCurrentUser();
   if (!viewer) redirect(`/login?next=${encodeURIComponent("/education/learning")}`);
-  const data = await myLearning(viewer.id);
+  const [data, sp] = await Promise.all([myLearning(viewer.id), searchParams]);
+  // ?learner=self|<child id> opens the page filtered to one of the family (from /education/family).
+  const learner = typeof sp.learner === "string" ? sp.learner : null;
   return (
     <EduFrame viewer={viewer}>
-      <EduLearningClient courses={data.courses} upcoming={data.upcoming} />
+      <EduLearningClient courses={data.courses} upcoming={data.upcoming} initialLearner={learner} />
     </EduFrame>
   );
 }

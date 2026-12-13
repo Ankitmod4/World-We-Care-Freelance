@@ -2,8 +2,9 @@
  * One course: GET /api/user/education/courses/[slugOrId] → { item }.
  *
  * Top to bottom: the cover, the course (category, level, audience, title,
- * summary, teacher → their page, language, size), what you can do (enrol,
- * leave, the reason you can't, or Manage for the teacher), the time-zone
+ * summary, teacher → their page, language, size), what you can do ("Who is
+ * this for?": you and each of your children with enrol, leave or the reason
+ * they can't; a child needs your consent first. Manage for the teacher), the time-zone
  * note, the description, and the classes (upcoming, then earlier ones).
  * Which buttons show comes from `item.me`; the server decides, not the app.
  */
@@ -179,9 +180,9 @@ function CourseHeader({ item }: { item: Ed.CourseDetail }) {
   );
 }
 
-/** Enrol, leave, the reason you can't, or Manage for the teacher. */
+/** Who is this for? You and each of your children (enrol, leave, or why not), or Manage for the teacher. */
 function EnrolBox({ item }: { item: Ed.CourseDetail }) {
-  const { spacing } = useTheme();
+  const { colors, spacing, scheme } = useTheme();
   const card = useCardLook();
   const t = useT();
   const enroll = useEnroll(item.id);
@@ -198,54 +199,153 @@ function EnrolBox({ item }: { item: Ed.CourseDetail }) {
     );
   }
 
-  if (item.me.enrolled) {
-    const quit = async () => {
-      const ok = await confirmAction({
-        title: t("mobile.edu.leaveTitle", "Leave this course?"),
-        message: t("mobile.edu.leaveMessage", "You'll stop hearing about its classes. You can enrol again later if there's room."),
-        confirmText: t("mobile.edu.leave", "Leave course"),
-        destructive: true,
-      });
-      if (!ok) return;
-      leave.mutate(undefined, {
-        onSuccess: () => toast(t("mobile.edu.left", "You've left the course."), "success"),
-        onError: (err) => toast(errorMessage(err), "error"),
-      });
-    };
-    return (
-      <View style={[card, { padding: spacing.lg - 2, gap: spacing.md }]}>
-        <View style={{ gap: 2 }}>
-          <AppText style={{ fontSize: 15.5, lineHeight: 21, fontWeight: "700" }}>{t("mobile.edu.youreEnrolled", "You're enrolled")}</AppText>
-          <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 19 }}>
-            {t("mobile.edu.enrolledHint", "We'll tell you when a class is added, moved or cancelled.")}
-          </AppText>
-        </View>
-        <Button title={t("mobile.edu.leave", "Leave course")} icon="close" variant="secondary" size="sm" loading={leave.isPending} onPress={() => void quit()} style={{ alignSelf: "flex-start" }} />
-      </View>
-    );
-  }
-
-  if (item.me.enrollBlockedReason) {
-    return (
+  const learners = item.me.learners;
+  if (!learners.length) {
+    return item.me.enrollBlockedReason ? (
       <CavalryNotice tone="neutral" icon="info-outline" title={t("mobile.edu.cantEnrol", "Enrolment")}>
         {item.me.enrollBlockedReason}
       </CavalryNotice>
-    );
+    ) : null;
   }
 
-  const join = () =>
-    enroll.mutate(undefined, {
-      onSuccess: () => toast(t("mobile.edu.enrolled", "You're in. We'll remind you about the classes."), "success"),
+  const hasChildren = learners.some((l) => l.isChild);
+  const anyEnrolled = learners.some((l) => l.enrolled);
+  const busyKey = enroll.isPending ? enroll.variables?.learner : leave.isPending ? leave.variables : undefined;
+
+  const join = async (l: Ed.Learner) => {
+    if (l.isChild) {
+      const ok = await confirmAction({
+        title: t("mobile.edu.family.consentTitle", "Enrol {name}?", { name: l.name }),
+        message: t("mobile.edu.family.consent", "I am this child's parent or guardian and agree to them joining this course."),
+        confirmText: t("mobile.edu.family.consentConfirm", "I agree, enrol"),
+      });
+      if (!ok) return;
+    }
+    enroll.mutate(
+      { learner: l.key, parentConsent: l.isChild ? true : undefined },
+      {
+        onSuccess: () =>
+          toast(
+            l.isChild
+              ? t("mobile.edu.family.childEnrolled", "{name} is enrolled. We'll remind you about the classes.", { name: l.name })
+              : t("mobile.edu.enrolled", "You're in. We'll remind you about the classes."),
+            "success",
+          ),
+        onError: (err) => toast(errorMessage(err), "error"),
+      },
+    );
+  };
+
+  const quit = async (l: Ed.Learner) => {
+    const ok = await confirmAction(
+      l.isChild
+        ? {
+            title: t("mobile.edu.family.leaveTitle", "Take {name} off this course?", { name: l.name }),
+            message: t("mobile.edu.family.leaveMessage", "You'll stop hearing about its classes for them. You can enrol them again later if there's room."),
+            confirmText: t("mobile.edu.family.leave", "Take off course"),
+            destructive: true,
+          }
+        : {
+            title: t("mobile.edu.leaveTitle", "Leave this course?"),
+            message: t("mobile.edu.leaveMessage", "You'll stop hearing about its classes. You can enrol again later if there's room."),
+            confirmText: t("mobile.edu.leave", "Leave course"),
+            destructive: true,
+          },
+    );
+    if (!ok) return;
+    leave.mutate(l.key, {
+      onSuccess: () => toast(l.isChild ? t("mobile.edu.family.childLeft", "{name} has left the course.", { name: l.name }) : t("mobile.edu.left", "You've left the course."), "success"),
       onError: (err) => toast(errorMessage(err), "error"),
     });
+  };
 
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Button title={t("mobile.edu.enrol", "Enrol for free")} icon="check" variant="aurora" loading={enroll.isPending} onPress={join} />
-      {item.maxStudents ? (
-        <AppText tone="muted" align="center" style={{ fontSize: 13, lineHeight: 18 }}>
-          {t.plural("mobile.edu.placesLeft", Math.max(0, item.maxStudents - item.enrollmentCount), { one: "{count} place left", other: "{count} places left" })}
+    <View style={[card, { padding: spacing.lg - 2, gap: spacing.sm }]}>
+      <View style={{ gap: 2 }}>
+        <AppText accessibilityRole="header" style={{ fontSize: 15.5, lineHeight: 21, fontWeight: "700" }}>
+          {t("mobile.edu.family.whoFor", "Who is this for?")}
         </AppText>
+        <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 19 }}>
+          {anyEnrolled
+            ? t("mobile.edu.enrolledHint", "We'll tell you when a class is added, moved or cancelled.")
+            : item.maxStudents
+              ? t.plural("mobile.edu.placesLeft", Math.max(0, item.maxStudents - item.enrollmentCount), { one: "{count} place left", other: "{count} places left" })
+              : t("mobile.edu.family.whoForHint", "Courses are free. Enrol yourself or one of your children.")}
+        </AppText>
+      </View>
+
+      <View>
+        {learners.map((l, i) => {
+          const busy = busyKey === l.key;
+          const name = l.isChild ? l.name : t("mobile.edu.family.youName", "{name} (you)", { name: l.name });
+          const status = l.enrolled
+            ? t("mobile.edu.family.enrolledStatus", "Enrolled")
+            : l.blockedReason
+              ? l.blockedReason
+              : l.isChild
+                ? t("mobile.edu.family.yourChild", "Your child")
+                : t("mobile.edu.family.yourself", "Yourself");
+          return (
+            <View
+              key={l.key}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.md,
+                paddingVertical: spacing.sm + 2,
+                borderBottomWidth: i < learners.length - 1 ? 1 : 0,
+                borderBottomColor: scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border,
+              }}
+            >
+              <Avatar name={l.name} size={36} />
+              <View style={{ flex: 1, gap: 1 }}>
+                <AppText style={{ fontSize: 14.5, lineHeight: 19, fontWeight: "600" }} numberOfLines={1}>
+                  {name}
+                </AppText>
+                <AppText tone={l.enrolled ? undefined : "muted"} style={{ fontSize: 13, lineHeight: 17, ...(l.enrolled ? { color: statusColors.success } : null) }}>
+                  {status}
+                </AppText>
+              </View>
+              {l.enrolled ? (
+                <Button
+                  title={t("mobile.edu.family.leaveShort", "Leave")}
+                  variant="secondary"
+                  size="xs"
+                  loading={busy}
+                  disabled={!!busyKey && !busy}
+                  onPress={() => void quit(l)}
+                  accessibilityLabel={l.isChild ? t("mobile.edu.family.leaveA11y", "Take {name} off this course", { name: l.name }) : t("mobile.edu.leave", "Leave course")}
+                />
+              ) : l.blockedReason ? null : (
+                <Button
+                  title={t("mobile.edu.family.enrolShort", "Enrol")}
+                  icon="check"
+                  size="xs"
+                  loading={busy}
+                  disabled={!!busyKey && !busy}
+                  onPress={() => void join(l)}
+                  accessibilityLabel={l.isChild ? t("mobile.edu.family.enrolA11y", "Enrol {name}", { name: l.name }) : t("mobile.edu.enrol", "Enrol for free")}
+                />
+              )}
+            </View>
+          );
+        })}
+      </View>
+
+      {item.audience !== "ADULTS" ? (
+        <Pressable
+          onPress={eduRoutes.family}
+          accessibilityRole="link"
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingTop: spacing.xs, opacity: pressed ? 0.7 : 1 })}
+        >
+          <Icon name={hasChildren ? "groups" : "group-add"} size={18} color={colors.textMuted} />
+          <AppText tone="muted" style={{ flex: 1, fontSize: 13.5, lineHeight: 19 }}>
+            {hasChildren
+              ? t("mobile.edu.family.manageLink", "Manage your children")
+              : t("mobile.edu.family.addLink", "Learning for a child? Add them to your family first. Children learn through your account.")}
+          </AppText>
+          <Icon name="chevron-right" size={18} color={colors.textMuted} />
+        </Pressable>
       ) : null}
     </View>
   );

@@ -1,10 +1,16 @@
 "use client";
 
 /**
- * /education/learning: the courses a member is enrolled in, and their
- * next classes across all of them, in the member's own time.
+ * /education/learning: the courses a member and their children are
+ * enrolled in, and the next classes across all of them, in the
+ * member's own time.
+ *
+ * Each course says who in the family is in it ("You", "Mia", or
+ * both). With more than one learner, a row of chips filters the page
+ * to one of them; ?learner=self|<child id> opens it filtered.
  */
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { PageHeading } from "./page-heading";
 import { useT } from "./locale-context";
@@ -12,6 +18,7 @@ import {
   CourseGrid,
   EDU_CARD,
   EDU_PRIMARY_LINK,
+  EDU_SECONDARY_LINK,
   EduBack,
   EduEmpty,
   SessionRow,
@@ -22,18 +29,103 @@ import {
 } from "./edu-parts";
 
 type Upcoming = EduSession & { course: { id: string; slug: string; title: string } };
+/** "self" has name null. */
+type LearnerRef = { key: string; name: string | null };
+type LearningCourse = EduCourseCard & { learners: LearnerRef[] };
 
-export function EduLearningClient({ courses, upcoming }: { courses: EduCourseCard[]; upcoming: Upcoming[] }) {
+const SELF = "self";
+const ALL = "";
+
+function chipClass(on: boolean): string {
+  return (
+    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors " +
+    (on
+      ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-tint)] text-[color:var(--color-brand-ink)]"
+      : "border-[color:var(--color-border)] text-[color:var(--color-text-muted)] hover:text-[color:var(--color-text)]")
+  );
+}
+
+export function EduLearningClient({
+  courses,
+  upcoming,
+  initialLearner = null,
+}: {
+  courses: LearningCourse[];
+  upcoming: Upcoming[];
+  initialLearner?: string | null;
+}) {
   const t = useT();
   const zone = useViewerZone();
+  const nameOf = (l: LearnerRef) => (l.key === SELF || !l.name ? t("edu.family.you", "You") : l.name);
+
+  // Everyone in the family who is in at least one course: you first, then the children.
+  const learners = useMemo(() => {
+    const seen = new Map<string, LearnerRef>();
+    for (const c of courses) for (const l of c.learners) if (!seen.has(l.key)) seen.set(l.key, l);
+    return [...seen.values()].sort((a, b) => (a.key === SELF ? -1 : b.key === SELF ? 1 : 0));
+  }, [courses]);
+
+  const [filter, setFilter] = useState<string>(
+    initialLearner && learners.some((l) => l.key === initialLearner) ? initialLearner : ALL,
+  );
+
+  const shown = filter === ALL ? courses : courses.filter((c) => c.learners.some((l) => l.key === filter));
+  const shownIds = new Set(shown.map((c) => c.id));
+  const shownUpcoming = filter === ALL ? upcoming : upcoming.filter((s) => shownIds.has(s.course.id));
+  const filterName = learners.find((l) => l.key === filter);
+
+  const whoFor = (c: LearningCourse) =>
+    c.learners.length === 0 ? null : (
+      <p className="flex flex-wrap items-center gap-1 text-[12px] text-[color:var(--color-text-muted)]">
+        <span>{t("edu.family.forLabel", "For:")}</span>
+        {[...c.learners]
+          .sort((a, b) => (a.key === SELF ? -1 : b.key === SELF ? 1 : 0))
+          .map((l) => (
+            <span
+              key={l.key}
+              className="inline-flex items-center rounded-full bg-[color:var(--color-brand-tint)] px-2 py-0.5 text-[11.5px] font-semibold text-[color:var(--color-brand-ink)]"
+            >
+              {nameOf(l)}
+            </span>
+          ))}
+      </p>
+    );
 
   return (
     <>
       <EduBack href="/education">{t("edu.backHome", "← Education")}</EduBack>
       <PageHeading
         title={t("edu.learning.title", "My learning")}
-        intro={t("edu.learning.intro", "The courses you're enrolled in and your next classes.")}
+        intro={t("edu.family.learningIntro", "The courses you and your children are enrolled in, and the next classes.")}
+        actions={
+          <Link href="/education/family" className={EDU_SECONDARY_LINK}>
+            {t("edu.family.homeLink", "My children")}
+          </Link>
+        }
       />
+
+      {learners.length > 1 && (
+        <div
+          role="group"
+          aria-label={t("edu.family.filterLabel", "Show courses for")}
+          className="mb-5 flex gap-1.5 overflow-x-auto pb-1"
+        >
+          <button type="button" aria-pressed={filter === ALL} onClick={() => setFilter(ALL)} className={chipClass(filter === ALL)}>
+            {t("edu.family.everyone", "Everyone")}
+          </button>
+          {learners.map((l) => (
+            <button
+              key={l.key}
+              type="button"
+              aria-pressed={filter === l.key}
+              onClick={() => setFilter(l.key)}
+              className={chipClass(filter === l.key)}
+            >
+              {nameOf(l)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <section className="mb-8">
         <header className="mb-3">
@@ -42,7 +134,7 @@ export function EduLearningClient({ courses, upcoming }: { courses: EduCourseCar
             {t("edu.learning.zoneNote", "Times are in your time zone ({zone}).", { zone: zoneCity(zone) })}
           </p>
         </header>
-        {upcoming.length === 0 ? (
+        {shownUpcoming.length === 0 ? (
           <div className={`${EDU_CARD} p-6 text-center`}>
             <p className="text-[13.5px] text-[color:var(--color-text-muted)]">
               {t("edu.learning.noUpcoming", "No classes coming up.")}
@@ -50,7 +142,7 @@ export function EduLearningClient({ courses, upcoming }: { courses: EduCourseCar
           </div>
         ) : (
           <ul className="space-y-2">
-            {upcoming.map((s) => (
+            {shownUpcoming.map((s) => (
               <SessionRow
                 key={s.id}
                 session={s}
@@ -76,12 +168,21 @@ export function EduLearningClient({ courses, upcoming }: { courses: EduCourseCar
             title={t("edu.learning.empty", "You haven't enrolled in a course yet")}
             blurb={t("edu.learning.emptyBlurb", "Find something you'd like to learn. Every course is free.")}
           >
-            <Link href="/education/courses" className={EDU_PRIMARY_LINK}>
-              {t("edu.home.browseAll", "Browse all courses")}
-            </Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/education/courses" className={EDU_PRIMARY_LINK}>
+                {t("edu.home.browseAll", "Browse all courses")}
+              </Link>
+              <Link href="/education/family" className={EDU_SECONDARY_LINK}>
+                {t("edu.family.addChildLink", "Add a child")}
+              </Link>
+            </div>
           </EduEmpty>
+        ) : shown.length === 0 ? (
+          <EduEmpty
+            title={t("edu.family.noneFor", "No courses for {name}", { name: filterName ? nameOf(filterName) : "" })}
+          />
         ) : (
-          <CourseGrid courses={courses} />
+          <CourseGrid courses={shown} footerFor={whoFor} />
         )}
       </section>
     </>

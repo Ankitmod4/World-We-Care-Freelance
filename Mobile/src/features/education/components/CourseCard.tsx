@@ -8,7 +8,7 @@ import { Pressable, View } from "react-native";
 import { Cover } from "@/features/content";
 import { useT } from "@/lib/i18n";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Emoji, StatusPill, useCardLook } from "@/ui";
+import { AppText, Emoji, Icon, StatusPill, useCardLook } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 import { classDay } from "../format";
 import { AUDIENCE, COURSE_STATUS, LEVEL } from "../labels";
@@ -20,10 +20,12 @@ export interface CourseCardProps {
   showStatus?: boolean;
   /** Leave out the teacher's name (on the teacher's own page). */
   hideTeacher?: boolean;
+  /** Who in the family is on the course (My learning), e.g. "You, Mia". */
+  learners?: string;
 }
 
-export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, hideTeacher }: CourseCardProps) {
-  const { spacing, gold } = useTheme();
+export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, hideTeacher, learners }: CourseCardProps) {
+  const { colors, spacing, gold } = useTheme();
   const card = useCardLook();
   const a = useArea("library");
   const t = useT();
@@ -37,12 +39,13 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
   const classes = t.plural("mobile.edu.classCount", item.sessionCount, { one: "{count} class", other: "{count} classes" });
   const next = item.nextSessionAt ? t("mobile.edu.nextClass", "Next: {when}", { when: classDay(t, item.nextSessionAt) }) : null;
   const meta = [hideTeacher ? null : item.teacher.name, next, classes, students].filter(Boolean).join(" · ");
+  const forWhom = learners ? t("mobile.edu.family.learningFor", "For {names}", { names: learners }) : null;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta })}
+      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta: forWhom ? `${forWhom}. ${meta}` : meta })}
       style={({ pressed }) => [card, { padding: spacing.lg - 2, gap: spacing.sm, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm + 2, rowGap: spacing.xs }}>
@@ -80,6 +83,15 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
       <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }} numberOfLines={2}>
         {meta}
       </AppText>
+
+      {forWhom ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs + 2 }}>
+          <Icon name="group" size={15} color={colors.textMuted} />
+          <AppText style={{ flex: 1, fontSize: 13, lineHeight: 18, fontWeight: "600" }} numberOfLines={2}>
+            {forWhom}
+          </AppText>
+        </View>
+      ) : null}
     </Pressable>
   );
 });

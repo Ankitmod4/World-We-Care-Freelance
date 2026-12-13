@@ -8,6 +8,8 @@
  * Top to bottom: where the course stands (status, the team's note, what
  * happens next), its actions (view, edit, send for review, archive or put
  * back, delete a draft), the classes (add, change, cancel), and the students.
+ * A child on the roster shows their age and parent; the teacher can message
+ * the parent, never the child (children have no account).
  * Which actions show comes from `item.me` and the status; the server decides.
  */
 import { useState } from "react";
@@ -37,6 +39,7 @@ import { AppText, Avatar, Button, EmptyState, ErrorView, GroupHeading, Icon, Ico
 import type { Education as Ed } from "@/types/api-types";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/education/teach" as Href));
+const openDm = (userId: string, name: string) => router.push({ pathname: "/messages/[userId]", params: { userId, name } });
 
 export default function ManageCourseScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
@@ -342,7 +345,12 @@ function Roster({ item }: { item: Ed.CourseDetail }) {
   const kick = async (s: Ed.RosterStudent) => {
     const reason = await promptText({
       title: t("mobile.edu.removeStudentTitle", "Remove {name}?", { name: s.name }),
-      message: t("mobile.edu.removeStudentMessage", "They'll be told they're no longer on the course. Add a reason if you like."),
+      message: s.parent
+        ? t("mobile.edu.family.removeChildMessage", "{parent}, their parent, will be told {name} is no longer on the course. Add a reason if you like.", {
+            parent: s.parent.name,
+            name: s.name,
+          })
+        : t("mobile.edu.removeStudentMessage", "They'll be told they're no longer on the course. Add a reason if you like."),
       placeholder: t("mobile.edu.removeReasonPlaceholder", "Optional reason"),
       confirmText: t("mobile.edu.removeStudent", "Remove"),
       destructive: true,
@@ -370,6 +378,15 @@ function Roster({ item }: { item: Ed.CourseDetail }) {
         <View style={[card, { paddingHorizontal: spacing.md + 2 }]}>
           {list.map((s, i) => {
             const gone = s.status !== "ACTIVE";
+            const parent = s.parent;
+            const child = parent
+              ? [
+                  s.childAge !== null
+                    ? t("mobile.edu.family.childAge", "Child, age {age}", { age: t.number(s.childAge) })
+                    : t("mobile.edu.family.child", "Child"),
+                  t("mobile.edu.family.parentLabel", "parent: {name}", { name: parent.name }),
+                ].join(" · ")
+              : null;
             return (
               <View
                 key={s.id}
@@ -384,9 +401,13 @@ function Roster({ item }: { item: Ed.CourseDetail }) {
                 }}
               >
                 <Pressable
-                  onPress={() => router.push({ pathname: "/u/[id]", params: { id: s.studentId } })}
+                  onPress={() => router.push({ pathname: "/u/[id]", params: { id: parent ? parent.id : s.studentId } })}
                   accessibilityRole="link"
-                  accessibilityLabel={t("mobile.edu.openStudent", "Open {name}'s profile", { name: s.name })}
+                  accessibilityLabel={
+                    parent
+                      ? t("mobile.edu.family.openParent", "{name}, {details}. Open their parent's profile", { name: s.name, details: child ?? "" })
+                      : t("mobile.edu.openStudent", "Open {name}'s profile", { name: s.name })
+                  }
                   style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, opacity: pressed ? 0.7 : 1 })}
                 >
                   <Avatar uri={s.avatarUrl} name={s.name} size={40} />
@@ -394,6 +415,11 @@ function Roster({ item }: { item: Ed.CourseDetail }) {
                     <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "600" }} numberOfLines={1}>
                       {s.name}
                     </AppText>
+                    {child ? (
+                      <AppText tone="muted" style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={2}>
+                        {child}
+                      </AppText>
+                    ) : null}
                     <AppText tone="muted" style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={2}>
                       {gone
                         ? [t("mobile.edu.studentRemovedLabel", "Removed"), s.removedReason].filter(Boolean).join(" · ")
@@ -402,14 +428,26 @@ function Roster({ item }: { item: Ed.CourseDetail }) {
                   </View>
                 </Pressable>
                 {gone ? null : (
-                  <Button
-                    title={t("mobile.edu.removeStudent", "Remove")}
-                    variant="secondary"
-                    size="xs"
-                    disabled={remove.isPending}
-                    onPress={() => void kick(s)}
-                    accessibilityLabel={t("mobile.edu.removeStudentA11y", "Remove {name} from the course", { name: s.name })}
-                  />
+                  <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
+                    {parent ? (
+                      <Button
+                        title={t("mobile.edu.family.messageParent", "Message parent")}
+                        icon="chat-bubble-outline"
+                        variant="secondary"
+                        size="xs"
+                        onPress={() => openDm(parent.id, parent.name)}
+                        accessibilityLabel={t("mobile.edu.family.messageParentA11y", "Message {parent}, {name}'s parent", { parent: parent.name, name: s.name })}
+                      />
+                    ) : null}
+                    <Button
+                      title={t("mobile.edu.removeStudent", "Remove")}
+                      variant="secondary"
+                      size="xs"
+                      disabled={remove.isPending}
+                      onPress={() => void kick(s)}
+                      accessibilityLabel={t("mobile.edu.removeStudentA11y", "Remove {name} from the course", { name: s.name })}
+                    />
+                  </View>
                 )}
               </View>
             );

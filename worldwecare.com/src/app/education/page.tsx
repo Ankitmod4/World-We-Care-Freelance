@@ -27,7 +27,12 @@ export default async function EducationPage() {
     listCourses({ viewerId, sort: "soon", take: 6 }),
     prisma.user.count({ where: VERIFIED_TEACHER }),
     viewerId ? teacherStatus(viewerId) : Promise.resolve({ verified: false, worksWithChildren: false }),
-    viewerId ? prisma.courseEnrollment.count({ where: { studentId: viewerId, status: "ACTIVE" } }) : Promise.resolve(0),
+    // Courses, not enrolments: a course the member and a child are both in counts once.
+    viewerId
+      ? prisma.courseEnrollment
+          .findMany({ where: { studentId: viewerId, status: "ACTIVE" }, distinct: ["courseId"], select: { courseId: true } })
+          .then((rows) => rows.length)
+      : Promise.resolve(0),
   ]);
 
   return (

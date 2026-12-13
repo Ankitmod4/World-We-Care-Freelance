@@ -4535,6 +4535,16 @@
     "context": "mobile:src/app/admin/education/index.tsx"
   },
   {
+    "key": "mobile.admin.edu.childEnrollments.one",
+    "english": "{count} child enrolled by a parent",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.edu.childEnrollments.other",
+    "english": "{count} children enrolled by parents",
+    "context": "mobile:src/app/admin/education/[id].tsx"
+  },
+  {
     "key": "mobile.admin.edu.childrenWarning",
     "english": "This course is for {audience}, but the teacher isn't verified to work with children. Check their verification before publishing.",
     "context": "mobile:src/app/admin/education/[id].tsx"
@@ -19247,7 +19257,7 @@
   {
     "key": "mobile.edu.browse",
     "english": "Browse courses",
-    "context": "mobile:src/app/(app)/education/index.tsx (+1)"
+    "context": "mobile:src/app/(app)/education/family.tsx (+2)"
   },
   {
     "key": "mobile.edu.byTeacher",
@@ -19668,6 +19678,336 @@
     "key": "mobile.edu.enrolledPill",
     "english": "Enrolled",
     "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.family.add",
+    "english": "Add a child",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.addButton",
+    "english": "Add child",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.addFirstTitle",
+    "english": "Add your child",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.addLink",
+    "english": "Learning for a child? Add them to your family first. Children learn through your account.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.addTitle",
+    "english": "Add a child",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.added",
+    "english": "{name} was added. You can enrol them from a course page.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.age",
+    "english": "Age {age}",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.ageRange",
+    "english": "Age {min}–{max}",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.birthYear",
+    "english": "Birth year",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.birthYearHint",
+    "english": "For ages {min} to {max}. Adults learn on their own account.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.birthYearPlaceholder",
+    "english": "Choose a year",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.born",
+    "english": "born {year}",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.cancel",
+    "english": "Cancel",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.child",
+    "english": "Child",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.family.childAge",
+    "english": "Child, age {age}",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.family.childEnrolled",
+    "english": "{name} is enrolled. We'll remind you about the classes.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.childLeft",
+    "english": "{name} has left the course.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.children",
+    "english": "Children",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.consent",
+    "english": "I am this child's parent or guardian and agree to them joining this course.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.consentConfirm",
+    "english": "I agree, enrol",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.consentTitle",
+    "english": "Enrol {name}?",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.editA11y",
+    "english": "Change {name}",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.editTitle",
+    "english": "Change {name}",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.enrolA11y",
+    "english": "Enrol {name}",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.enrolHint",
+    "english": "To enrol a child, open a course for teenagers, children or all ages and choose them under “Who is this for?”.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.enrolShort",
+    "english": "Enrol",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.enrolledStatus",
+    "english": "Enrolled",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.full",
+    "english": "You've added {count} children, the most one account can have.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.howBody",
+    "english": "Children learn through your account. Teachers only ever contact you, never your child. We only keep your child's first name and birth year.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.howTitle",
+    "english": "How it works",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.inCourses.one",
+    "english": "in {count} course",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.inCourses.other",
+    "english": "in {count} courses",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.learningFor",
+    "english": "For {names}",
+    "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.family.leave",
+    "english": "Take off course",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.leaveA11y",
+    "english": "Take {name} off this course",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.leaveMessage",
+    "english": "You'll stop hearing about its classes for them. You can enrol them again later if there's room.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.leaveShort",
+    "english": "Leave",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.leaveTitle",
+    "english": "Take {name} off this course?",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.manageLink",
+    "english": "Manage your children",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.messageParent",
+    "english": "Message parent",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.family.messageParentA11y",
+    "english": "Message {parent}, {name}'s parent",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.family.name",
+    "english": "First name or nickname",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.nameHint",
+    "english": "Just a first name. No surname needed.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.namePlaceholder",
+    "english": "e.g. Mia",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.openParent",
+    "english": "{name}, {details}. Open their parent's profile",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.family.parentLabel",
+    "english": "parent: {name}",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.family.remove",
+    "english": "Remove",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.removeA11y",
+    "english": "Remove {name}",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.removeChildMessage",
+    "english": "{parent}, their parent, will be told {name} is no longer on the course. Add a reason if you like.",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.family.removeEnrolled.one",
+    "english": "Their profile is deleted and their place on {count} course ends. Their teacher is no longer able to see them.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.removeEnrolled.other",
+    "english": "Their profile is deleted and their places on {count} courses end. Their teachers are no longer able to see them.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.removeMessage",
+    "english": "Their profile is deleted. You can add them again later.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.removeTitle",
+    "english": "Remove {name}?",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.removed",
+    "english": "{name} was removed.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.rowSubtitle",
+    "english": "Add your children to enrol them in courses for young people",
+    "context": "mobile:src/app/(app)/education/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.family.save",
+    "english": "Save",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.saved",
+    "english": "Saved.",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.subtitle",
+    "english": "Enrol them in courses for young people",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.title",
+    "english": "Your children",
+    "context": "mobile:src/app/(app)/education/family.tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.family.whoFor",
+    "english": "Who is this for?",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.whoForHint",
+    "english": "Courses are free. Enrol yourself or one of your children.",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.yearHint",
+    "english": "Age {min}–{max} this year",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.family.you",
+    "english": "You",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.family.youName",
+    "english": "{name} (you)",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.yourChild",
+    "english": "Your child",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.family.yourself",
+    "english": "Yourself",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
   },
   {
     "key": "mobile.edu.fullPill",
@@ -20538,11 +20878,6 @@
     "key": "mobile.edu.yourCourses",
     "english": "Your courses",
     "context": "mobile:src/app/(app)/education/learning.tsx"
-  },
-  {
-    "key": "mobile.edu.youreEnrolled",
-    "english": "You're enrolled",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
   },
   {
     "key": "mobile.edu.zoneNoteOther",

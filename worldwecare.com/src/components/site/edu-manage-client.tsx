@@ -11,7 +11,9 @@
  *  • Classes: add, edit and cancel (with a reason students are sent).
  *    The teacher types a time in their own device's clock; it goes to
  *    the server as a UTC ISO string.
- *  • Students: the roster, with remove.
+ *  • Students: the roster, with remove. A child (enrolled by a parent)
+ *    shows their age and the parent; the teacher messages the parent,
+ *    never the child, who has no account.
  *
  * Every course action answers with the whole course again, so the
  * page replaces what it has with what came back.
@@ -52,9 +54,15 @@ import {
 
 interface RosterStudent {
   id: string;
+  /** The account to contact: the student, or a child's parent. */
   studentId: string;
+  /** The student's name, or a child's first name. */
   name: string;
   avatarUrl: string | null;
+  /** Set for a child: the parent, the only person the teacher deals with. */
+  parent: { id: string; name: string } | null;
+  /** A child's age this year, or null for an adult. */
+  childAge: number | null;
   status: "ACTIVE" | "REMOVED";
   enrolledAt: string;
   removedReason: string | null;
@@ -637,19 +645,41 @@ function Roster({
         <ul className="mt-3 space-y-2">
           {active.map((x) => (
             <li key={x.id} className="flex flex-wrap items-center gap-3 rounded-[12px] border border-[color:var(--color-border-soft)] p-3">
-              <EduAvatar name={x.name} url={x.avatarUrl} size="sm" />
+              <EduAvatar name={x.name} url={x.parent ? null : x.avatarUrl} size="sm" />
               <div className="min-w-0 flex-1">
-                <Link href={`/u/${x.studentId}`} className="block truncate text-[13.5px] font-semibold hover:text-[color:var(--color-brand)]">
-                  {x.name}
-                </Link>
+                {x.parent ? (
+                  <>
+                    <p className="block truncate text-[13.5px] font-semibold">{x.name}</p>
+                    <p className="text-[12px] text-[color:var(--color-text-muted)]">
+                      {x.childAge !== null
+                        ? t("edu.family.rosterChildAge", "Child, age {age}", { age: x.childAge })
+                        : t("edu.family.rosterChild", "Child")}
+                      <span aria-hidden> · </span>
+                      {t("edu.family.rosterParent", "parent:")}{" "}
+                      <Link href={`/u/${x.parent.id}`} className="font-medium hover:text-[color:var(--color-brand)]">
+                        {x.parent.name}
+                      </Link>
+                    </p>
+                  </>
+                ) : (
+                  <Link href={`/u/${x.studentId}`} className="block truncate text-[13.5px] font-semibold hover:text-[color:var(--color-brand)]">
+                    {x.name}
+                  </Link>
+                )}
                 <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">
                   {t("edu.manage.enrolledAgo", "Enrolled {when}", { when: timeAgo(t, x.enrolledAt) })}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1.5">
-                <Link href={`/messages/${x.studentId}`} className={EDU_LINK_BTN}>
-                  {t("edu.manage.message", "Message")}
-                </Link>
+                {x.parent ? (
+                  <Link href={`/messages/${x.parent.id}`} className={EDU_LINK_BTN}>
+                    {t("edu.family.messageParent", "Message parent")}
+                  </Link>
+                ) : (
+                  <Link href={`/messages/${x.studentId}`} className={EDU_LINK_BTN}>
+                    {t("edu.manage.message", "Message")}
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -672,7 +702,9 @@ function Roster({
             {t("edu.manage.removeTitle", "Remove {name} from this course?", { name: removing.name })}
           </p>
           <p className="mt-0.5 text-[12.5px] text-[color:var(--color-text-muted)]">
-            {t("edu.manage.removeBlurb", "They get a notification and can't enrol again.")}
+            {removing.parent
+              ? t("edu.family.removeChildBlurb", "Their parent gets a notification and can't enrol them again.")
+              : t("edu.manage.removeBlurb", "They get a notification and can't enrol again.")}
           </p>
           <Textarea
             className="mt-2"
@@ -680,7 +712,11 @@ function Roster({
             value={reason}
             maxLength={500}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={t("edu.manage.removeReasonPlaceholder", "Reason (optional, sent to them)")}
+            placeholder={
+              removing.parent
+                ? t("edu.family.removeReasonParent", "Reason (optional, sent to the parent)")
+                : t("edu.manage.removeReasonPlaceholder", "Reason (optional, sent to them)")
+            }
             aria-label={t("edu.manage.cancelReason", "Reason")}
           />
           <div className="mt-2 flex justify-end gap-2">
@@ -703,6 +739,12 @@ function Roster({
             {removed.map((x) => (
               <li key={x.id} className="text-[12.5px] text-[color:var(--color-text-muted)]">
                 <span className="font-medium">{x.name}</span>
+                {x.parent && (
+                  <span>
+                    {" "}
+                    ({t("edu.family.rosterParent", "parent:")} {x.parent.name})
+                  </span>
+                )}
                 {x.removedReason && <span> · {x.removedReason}</span>}
               </li>
             ))}

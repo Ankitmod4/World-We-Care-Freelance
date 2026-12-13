@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies ten migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education part 1). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies eleven migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 and 2). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -456,6 +456,14 @@ What changes for the team:
 - **Admin → Education** (Education Admins and Super Admins): the course review queue. Every new course waits here until it is published or sent back with a note, and published courses can be taken down. Also the subject categories.
 - Courses for teenagers and children need a teacher who is verified to work with children. Nobody can enrol in a children's course until parent accounts arrive (part 2).
 - Robert's questions 5.1, 5.2, 5.8, 5.10 and 5.11 were answered with our suggestions (see [docs/features/education.md](docs/features/education.md)).
+
+### Release with Education part 2 (parents and children), 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261219000000_education_families`. It adds a table for children's profiles and three new columns on course enrolments. Existing enrolments become the member's own.
+
+What changes for the team:
+- Parents can add their children (first name and birth year only) under **Education → Family**. They can enrol them in teens', children's and all-ages courses, ticking a consent box.
+- Teachers see the child's first name, age and parent, and can only message the parent.
+- Accounts stay 18+. Letting 16- and 17-year-olds have their own accounts would be a change to the terms, for Robert and his lawyer (questions 5.3 and 5.4).
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

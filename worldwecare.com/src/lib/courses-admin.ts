@@ -101,12 +101,13 @@ export async function getCourseAdmin(id: string) {
     },
   });
   if (!c) throw new EducationError("That course isn't there.", 404);
-  const [teacherApp, enrollments, logs] = await Promise.all([
+  const [teacherApp, enrollments, childEnrollments, logs] = await Promise.all([
     prisma.verificationApplication.findUnique({
       where: { userId_kind: { userId: c.teacherId, kind: "TEACHER" } },
       select: { id: true, status: true, details: true, decidedAt: true },
     }),
     prisma.courseEnrollment.groupBy({ by: ["status"], where: { courseId: id }, _count: { _all: true } }),
+    prisma.courseEnrollment.count({ where: { courseId: id, status: "ACTIVE", studentProfileId: { not: null } } }),
     prisma.adminActionLog.findMany({
       where: { meta: { path: "$.courseId", equals: id } },
       orderBy: { createdAt: "desc" },
@@ -162,6 +163,8 @@ export async function getCourseAdmin(id: string) {
       cancelledReason: s.cancelledReason,
     })),
     enrollments: Object.fromEntries(enrollments.map((e) => [e.status, e._count._all])) as Record<string, number>,
+    /** Active enrolments that are children enrolled by a parent. */
+    childEnrollments,
     history: logs.map((l) => ({
       id: l.id,
       action: l.action,

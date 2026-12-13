@@ -5,9 +5,11 @@
  *
  * What the viewer may do comes from `item.me`, worked out on the
  * server (src/lib/courses.ts), never re-derived here:
- *  • enrolled               → "You're enrolled" and Leave
- *  • enrollBlockedReason    → the sentence, in place of the button
- *  • otherwise              → Enrol
+ *  • signed out             → enrollBlockedReason and "Sign in"
+ *  • learners               → "Who is this for?": the member and each
+ *                             child, with Enrol / Leave or the
+ *                             learner's blockedReason. Enrolling a
+ *                             child asks the parent's consent first.
  *  • isTeacher              → "Manage this course"
  *
  * Enrol and Leave return the whole course again, so the page simply
@@ -32,6 +34,7 @@ import {
   EDU_SECTION_LABEL,
   EduAvatar,
   EduBack,
+  EDU_YOUNG,
   SessionRow,
   audienceLabel,
   levelLabel,
@@ -41,29 +44,46 @@ import {
   type EduCourseDetail,
 } from "./edu-parts";
 
+type Learner = EduCourseDetail["me"]["learners"][number];
+
 export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDetail; signedIn: boolean }) {
   const t = useT();
   const router = useRouter();
   const [toast, notify] = useToast();
   const [item, setItem] = useState<EduCourseDetail>(initial);
-  const [busy, setBusy] = useState<"enroll" | "leave" | null>(null);
-  const [confirmLeave, setConfirmLeave] = useState(false);
+  /** "enroll:<key>" or "leave:<key>" while a call is out. */
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState<Learner | null>(null);
+  /** The child whose consent box is open, and whether it's ticked. */
+  const [consentFor, setConsentFor] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
   const zone = useViewerZone();
   const me = item.me;
   const base = `/api/user/education/courses/${item.id}/enroll`;
   const signInHref = `/login?next=${encodeURIComponent(`/education/courses/${item.slug}`)}`;
 
-  const act = async (kind: "enroll" | "leave") => {
+  const act = async (kind: "enroll" | "leave", learner: Learner) => {
     if (busy) return;
-    setBusy(kind);
+    setBusy(`${kind}:${learner.key}`);
     try {
-      const res = await fetch(base, { method: kind === "enroll" ? "POST" : "DELETE" });
+      const res =
+        kind === "enroll"
+          ? await fetch(base, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(
+                learner.isChild ? { learner: learner.key, parentConsent: consent } : { learner: "self" },
+              ),
+            })
+          : await fetch(`${base}?learner=${encodeURIComponent(learner.key)}`, { method: "DELETE" });
       const d = (await res.json().catch(() => ({}))) as { item?: EduCourseDetail | null; error?: string };
       if (!res.ok) {
         notify(serverText(t, d?.error) || t("edu.actionFailed", "That didn't work. Try again."));
         return;
       }
-      if (kind === "leave") setConfirmLeave(false);
+      if (kind === "leave") setConfirmLeave(null);
+      setConsentFor(null);
+      setConsent(false);
       if (!d.item) {
         // Left a course that is no longer on the catalogue: nothing to show here.
         router.push("/education/learning");
@@ -72,8 +92,12 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
       setItem(d.item);
       notify(
         kind === "enroll"
-          ? t("edu.course.enrolledToast", "You're enrolled. You'll be told if a class changes.")
-          : t("edu.course.leftToast", "You've left the course."),
+          ? learner.isChild
+            ? t("edu.family.childEnrolledToast", "{name} is enrolled. You'll be told if a class changes.", { name: learner.name })
+            : t("edu.course.enrolledToast", "You're enrolled. You'll be told if a class changes.")
+          : learner.isChild
+            ? t("edu.family.childLeftToast", "{name} has left the course.", { name: learner.name })
+            : t("edu.course.leftToast", "You've left the course."),
       );
     } catch {
       notify(t("edu.network", "Network error. Try again."));
@@ -84,7 +108,16 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
 
   const sessions = sortSessions(item.sessions);
   const upcoming = item.sessions.filter((s) => s.status === "SCHEDULED").length;
-  const showRoomNote = me.enrolled || me.isTeacher;
+  const learners = me.learners ?? [];
+  const showRoomNote = me.enrolled || me.isTeacher || learners.some((l) => l.enrolled);
+  const children = learners.filter((l) => l.isChild);
+  const forYoung = EDU_YOUNG.includes(item.audience);
+  // When nobody can join for the same reason (own course, not taking students), say it once.
+  const sharedBlock =
+    learners.length > 0 &&
+    learners.every((l) => !l.enrolled && l.blockedReason && l.blockedReason === learners[0].blockedReason)
+      ? learners[0].blockedReason
+      : null;
 
   return (
     <>
@@ -173,24 +206,8 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
 
           {/* Enrol / leave */}
           <div className="mt-4 border-t border-[color:var(--color-border-soft)] pt-4">
-            {me.enrolled ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--color-success-soft)] px-3 py-1 text-[13px] font-medium text-[color:var(--color-success-ink)]">
-                  {t("edu.course.youreEnrolled", "You're enrolled")}
-                </span>
-                <Button variant="secondary" size="sm" onClick={() => setConfirmLeave(true)} disabled={!!busy}>
-                  {t("edu.course.leave", "Leave course")}
-                </Button>
-              </div>
-            ) : me.enrollBlockedReason ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <p className="flex items-start gap-1.5 text-[13px] leading-snug text-[color:var(--color-text-muted)]">
-                  <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden className="mt-0.5 shrink-0">
-                    <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.4" />
-                    <path d="M10 9v4.5M10 6.5v.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                  </svg>
-                  <span>{serverText(t, me.enrollBlockedReason)}</span>
-                </p>
+            {!signedIn || learners.length === 0 ? (
+              <BlockedLine reason={me.enrollBlockedReason ?? ""}>
                 {!signedIn && (
                   <Link
                     href={signInHref}
@@ -199,16 +216,138 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
                     {t("edu.signIn", "Sign in")}
                   </Link>
                 )}
-              </div>
+              </BlockedLine>
+            ) : sharedBlock ? (
+              <BlockedLine reason={sharedBlock} />
             ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <Button loading={busy === "enroll"} onClick={() => void act("enroll")}>
-                  {t("edu.course.enroll", "Enrol")}
-                </Button>
-                <span className="text-[12.5px] text-[color:var(--color-text-muted)]">
+              <>
+                <h2 className={EDU_SECTION_LABEL}>{t("edu.family.whoFor", "Who is this for?")}</h2>
+                <ul className="mt-2 space-y-2">
+                  {learners.map((l) => {
+                    const open = consentFor === l.key;
+                    return (
+                      <li
+                        key={l.key}
+                        className="rounded-[12px] border border-[color:var(--color-border-soft)] p-3"
+                      >
+                        <div className="flex flex-wrap items-center gap-3">
+                          <EduAvatar name={l.name} url={null} size="sm" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13.5px] font-semibold">
+                              {l.isChild ? l.name : t("edu.family.you", "You")}
+                            </p>
+                            {l.enrolled ? (
+                              <p className="text-[12px] text-[color:var(--color-success-ink)]">
+                                {l.isChild
+                                  ? t("edu.family.childIsEnrolled", "Enrolled by you")
+                                  : t("edu.course.youreEnrolled", "You're enrolled")}
+                              </p>
+                            ) : l.blockedReason ? (
+                              <p className="text-[12px] leading-snug text-[color:var(--color-text-muted)]">
+                                {serverText(t, l.blockedReason)}
+                              </p>
+                            ) : (
+                              <p className="text-[12px] text-[color:var(--color-text-subtle)]">
+                                {l.isChild
+                                  ? t("edu.family.yourChild", "Your child")
+                                  : t("edu.family.yourself", "Yourself")}
+                              </p>
+                            )}
+                          </div>
+                          {l.enrolled ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setConfirmLeave(l)}
+                              disabled={!!busy}
+                            >
+                              {l.isChild ? t("edu.family.takeOut", "Take out") : t("edu.course.leave", "Leave course")}
+                            </Button>
+                          ) : !l.blockedReason && !open ? (
+                            <Button
+                              size="sm"
+                              loading={busy === `enroll:${l.key}`}
+                              disabled={!!busy}
+                              onClick={() => {
+                                if (l.isChild) {
+                                  setConsentFor(l.key);
+                                  setConsent(false);
+                                } else {
+                                  void act("enroll", l);
+                                }
+                              }}
+                            >
+                              {t("edu.course.enroll", "Enrol")}
+                            </Button>
+                          ) : null}
+                        </div>
+
+                        {open && (
+                          <div className="mt-3 rounded-[12px] bg-[color:var(--color-surface-muted)] p-3">
+                            <label className="flex items-start gap-2.5 text-[13px] leading-snug">
+                              <input
+                                type="checkbox"
+                                checked={consent}
+                                onChange={(e) => setConsent(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+                              />
+                              <span>
+                                {t(
+                                  "edu.family.consent",
+                                  "I am this child's parent or guardian and agree to them joining this course.",
+                                )}
+                              </span>
+                            </label>
+                            <p className="mt-1.5 pl-[26px] text-[12px] text-[color:var(--color-text-muted)]">
+                              {t(
+                                "edu.family.consentNote",
+                                "The teacher sees {name}'s first name and age, and contacts only you.",
+                                { name: l.name },
+                              )}
+                            </p>
+                            <div className="mt-2.5 flex justify-end gap-2">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={!!busy}
+                                onClick={() => {
+                                  setConsentFor(null);
+                                  setConsent(false);
+                                }}
+                              >
+                                {t("edu.cancel", "Cancel")}
+                              </Button>
+                              <Button
+                                size="sm"
+                                disabled={!consent}
+                                loading={busy === `enroll:${l.key}`}
+                                onClick={() => void act("enroll", l)}
+                              >
+                                {t("edu.family.enrollChild", "Enrol {name}", { name: l.name })}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2 text-[12.5px] text-[color:var(--color-text-muted)]">
                   {t("edu.course.free", "Free. You can leave at any time.")}
-                </span>
-              </div>
+                </p>
+                {forYoung && !me.isTeacher && (
+                  <p className="mt-1 text-[12.5px] text-[color:var(--color-text-muted)]">
+                    {children.length === 0
+                      ? t("edu.family.noChildrenHint", "Enrolling a child? Add them to your family first.")
+                      : t("edu.family.childrenHint", "Children learn through your account. Teachers contact only you.")}{" "}
+                    <Link href="/education/family" className="font-medium text-[color:var(--color-brand)] hover:underline">
+                      {children.length === 0
+                        ? t("edu.family.addChildLink", "Add a child")
+                        : t("edu.family.manageLink", "Manage my children")}
+                    </Link>
+                  </p>
+                )}
+              </>
             )}
 
             {me.isTeacher && (
@@ -264,13 +403,24 @@ export function EduCourseClient({ item: initial, signedIn }: { item: EduCourseDe
 
       {confirmLeave && (
         <ConfirmDialog
-          title={t("edu.course.leaveTitle", "Leave this course?")}
-          message={t("edu.course.leaveBody", "You'll stop getting updates about its classes. You can enrol again while it has room.")}
-          confirmLabel={t("edu.course.leave", "Leave course")}
+          title={
+            confirmLeave.isChild
+              ? t("edu.family.takeOutTitle", "Take {name} out of this course?", { name: confirmLeave.name })
+              : t("edu.course.leaveTitle", "Leave this course?")
+          }
+          message={
+            confirmLeave.isChild
+              ? t(
+                  "edu.family.takeOutBody",
+                  "They come off the class list and you stop getting updates for them. You can enrol them again while it has room.",
+                )
+              : t("edu.course.leaveBody", "You'll stop getting updates about its classes. You can enrol again while it has room.")
+          }
+          confirmLabel={confirmLeave.isChild ? t("edu.family.takeOut", "Take out") : t("edu.course.leave", "Leave course")}
           cancelLabel={t("edu.cancel", "Cancel")}
-          loading={busy === "leave"}
-          onConfirm={() => void act("leave")}
-          onCancel={() => setConfirmLeave(false)}
+          loading={busy === `leave:${confirmLeave.key}`}
+          onConfirm={() => void act("leave", confirmLeave)}
+          onCancel={() => setConfirmLeave(null)}
         />
       )}
 
@@ -284,6 +434,25 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
     <div>
       <dt className={EDU_SECTION_LABEL}>{label}</dt>
       <dd className="mt-1">{children}</dd>
+    </div>
+  );
+}
+
+/** A reason nobody can enrol, with an optional action beside it. */
+function BlockedLine({ reason, children }: { reason: string; children?: React.ReactNode }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {reason && (
+        <p className="flex items-start gap-1.5 text-[13px] leading-snug text-[color:var(--color-text-muted)]">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden className="mt-0.5 shrink-0">
+            <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M10 9v4.5M10 6.5v.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          <span>{serverText(t, reason)}</span>
+        </p>
+      )}
+      {children}
     </div>
   );
 }

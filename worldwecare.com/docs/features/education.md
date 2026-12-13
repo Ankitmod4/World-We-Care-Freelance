@@ -6,8 +6,8 @@ It ships in parts:
 
 | Part | What | Status |
 |---|---|---|
-| 1 | Subject categories, teacher profiles, courses with class sessions, review by the Education team, the catalogue, enrolment, a teacher's area and "My learning" | **Done** (this document) |
-| 2 | Parents and children: parent-managed student profiles, enrolling children, communication limits | Next |
+| 1 | Subject categories, teacher profiles, courses with class sessions, review by the Education team, the catalogue, enrolment, a teacher's area and "My learning" | **Done** |
+| 2 | Parents and children: parent-managed student profiles, enrolling children, communication limits | **Done** |
 | 3 | Paid courses and donations to teachers (through the existing Stripe and payout system) | Later |
 | 4 | The live classroom (two-way video): needs a LiveKit server, so it is **pending** | Waiting for a server |
 
@@ -19,12 +19,13 @@ Robert has not answered questions 5.1 to 5.11 in `questionsForRobert.md`. We use
 |---|---|
 | 5.1 Who can be a teacher | A member with an **approved teacher verification** (module 2: ID plus a qualification, 18 or over). Nobody else can create a course. If the verification is suspended, their courses leave the catalogue at once. |
 | 5.2 Teaching children | Only teachers who said they will work with children (and so had to send a background check) can create courses for **teenagers, children or all ages**. |
-| 5.3 Age groups | Part 2. Until then, children's courses can be published but nobody can enrol in them ("parent accounts are coming soon"). |
+| 5.3 Age groups | Our terms already require account holders to be **18 or over**, so every learner under 18 learns **through a parent's account**. A parent adds a profile for each child (first name and birth year only, ages 3–17, up to 10) and enrols them, ticking a consent box each time. Teens' courses take children aged 13–17, children's courses under 13, "all ages" anyone. Allowing 16- and 17-year-olds their own accounts is a change to the terms, so it is left to Robert and his lawyer. |
+| 5.4 Teachers and children | Children have no account, so a teacher **cannot message a child**: the roster shows the child's first name and age with their parent, and "Message parent" is the only contact. The class chat comes with the live classroom (part 4). |
 | 5.8 Course approval | **Every new course is reviewed** before it is published. Once published, the teacher can keep editing it and adding classes. Banned words are refused in every edit. |
 | 5.10 Languages | Free text on each course ("English", "Mandarin"), so no list has to be agreed first. |
 | 5.11 Subject categories | Robert's examples, seeded at launch: Homeschooling, Traditional Medicine, Arts and History, Agriculture and Farming, Literature, Mathematics and Engineering, Programming, Nutrition, Business, plus Other. The Education team can add, rename, reorder and retire them. |
 
-Questions 5.4 (teacher–child messages), 5.5 (LiveKit), 5.6 (recording), 5.7 (class size) and 5.9 (certificates) belong to later parts.
+Questions 5.5 (LiveKit), 5.6 (recording) and 5.9 (certificates) belong to later parts.
 
 On class size (5.7), each course has an optional limit (1–1000) set by the teacher.
 
@@ -69,6 +70,21 @@ On class size (5.7), each course has an optional limit (1–1000) set by the tea
 
 Nothing is paid yet, and there is no classroom link yet. Classes show "The classroom link will appear here".
 
+## Parents and children (part 2)
+
+A child has a `StudentProfile`: only their first name and birth year. It belongs to the parent's account and has no login.
+
+**Enrolling:**
+- On a course, "Who is this for?" lists the member and each of their children (`me.learners`), with an enrol button or the reason they can't join (wrong age group, full, removed by the teacher).
+- Enrolling a child needs the parent's consent tick; `parentConsentAt` is recorded.
+- Each enrolment has a `learnerKey` (the child's id, or "self" for the parent), so the parent and each child can be in the same course once each.
+
+**What the teacher sees:** the child's first name, their age this year and the parent, on the roster. Notifications about the child go to the parent.
+
+**Managing children:** `/education/family` (in the app: Education → Family) lists, adds, edits and removes children. Removing a child ends their enrolments.
+
+**Admin:** the admin course page shows how many enrolled students are children.
+
 ## API
 
 Types are in `docs/api-types.ts` under the namespace `Education`.
@@ -84,13 +100,15 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 | POST | `/api/user/education/courses/[id]/archive` | The teacher | `{archived}` |
 | POST | `/api/user/education/courses/[id]/sessions` | The teacher | Add a class |
 | PATCH / POST | `/api/user/education/courses/[id]/sessions/[sessionId]` | The teacher | Edit / `{action:"cancel", reason?}` |
-| POST / DELETE | `/api/user/education/courses/[id]/enroll` | Members | Enrol / leave |
+| POST / DELETE | `/api/user/education/courses/[id]/enroll` | Members | Enrol `{learner: "self" or child id, parentConsent}` / leave `?learner=` |
 | GET | `/api/user/education/courses/[id]/roster` | The teacher | Students |
 | POST | `/api/user/education/courses/[id]/roster/[enrollmentId]` | The teacher | Remove a student |
 | GET | `/api/user/education/teaching` | Members | My courses as a teacher |
 | GET | `/api/user/education/learning` | Members | My courses and upcoming classes |
 | GET | `/api/user/education/teachers`, `/teachers/[userId]` | Anyone | Teachers directory and profile |
 | GET / PUT | `/api/user/education/teacher-profile` | Members / verified teachers | My teacher profile |
+| GET / POST | `/api/user/education/students` | Members | My children's profiles / add one (`{name, birthYear}`) |
+| PATCH / DELETE | `/api/user/education/students/[id]` | The parent | Edit / remove (ends the child's enrolments) |
 | GET | `/api/public/course-categories` | Anyone | Active subjects |
 | GET | `/api/admin/education/courses` | `education.manage` | Review queue by status, search, counts |
 | GET | `/api/admin/education/courses/[id]` | `education.manage` | Course, teacher's verification, classes, enrolments, history, actions |
@@ -106,24 +124,26 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 | Catalogue and course | `/education/courses`, `/education/courses/[slug]` | the same screens |
 | Teachers | `/education/teachers`, `/education/teachers/[userId]` | the same screens |
 | My learning | `/education/learning` | the same screen |
+| Family | `/education/family` | the same screen |
 | Teaching | `/education/teach`, `/teach/profile`, `/teach/new`, `/teach/[id]` | the same screens |
 | Admin | `/admin/education` (review queue), `/admin/education/courses/[id]`, `/admin/education/categories` | Admin → Education, and Categories → Courses |
 
 ## Account deletion and data export
 
 **When a student deletes their account:**
-- their enrolments go;
+- their enrolments go, including their children's;
+- their children's profiles go;
 - the class counts are recounted.
 
 **When a teacher deletes their account:**
 - their courses and classes go with it;
 - their students are told the course has ended.
 
-**Data export:** the data export has an `education` section with the teacher profile, courses taught (with their classes) and enrolments.
+**Data export:** the data export has an `education` section with the teacher profile, courses taught (with their classes), enrolments (with consent times) and children's profiles.
 
 ## Tests
 
-`scratchpad/m5/edu_tests.py`: 69 checks against the local server, all passing.
+`scratchpad/m5/edu_tests.py`: 85 checks against the local server, all passing (69 for part 1, 16 for part 2).
 
 **Teacher access:**
 - Only verified teachers can create a course or save a profile.
@@ -168,9 +188,28 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 
 **Data:** dashboard count, data export, and account deletion for a student and for a teacher.
 
+**Families (part 2):**
+- **Child profiles:**
+  - an adult's birth year is refused;
+  - a name is required;
+  - children are private to their parent.
+- **Who can join a children's course:**
+  - an adult can't join it;
+  - an 8-year-old can, a 15-year-old can't;
+  - consent is required;
+  - another parent can't enrol your child.
+- **The teacher's roster:**
+  - it shows the child with their age and parent, and never an avatar;
+  - the teacher is told when a child is enrolled.
+- **Changes:**
+  - My learning lists the child;
+  - renaming the child updates the roster;
+  - the child can leave the course;
+  - removing the profile ends the enrolment.
+- **Admin:** the admin child count.
+
 ## Not done yet
 
-- **Parents and children (part 2).**
 - **Paid courses and donations to teachers (part 3).** No payment keys are entered, and the commission is Robert's call (questions 1.1–1.7).
 - **The live classroom (part 4).** It needs a LiveKit server (question 5.5), so it is marked pending. Until then a teacher can use the existing one-way live streaming.
 - **Not started:** course materials, assignments, quizzes and certificates (5.9).

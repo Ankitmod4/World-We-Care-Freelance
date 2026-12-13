@@ -120,6 +120,7 @@ export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
   const enrolled = detail.enrollments.ACTIVE ?? 0;
   const left = detail.enrollments.CANCELLED ?? 0;
   const removedStudents = detail.enrollments.REMOVED ?? 0;
+  const childEnrolled = detail.childEnrollments ?? 0;
   const scheduledClasses = detail.sessions.filter((s) => s.status !== "CANCELLED").length;
   const onSite = item.status === "PUBLISHED" || item.status === "ARCHIVED";
 
@@ -468,6 +469,13 @@ export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
                 <Row label={L.enrollmentStatuses.CANCELLED}>{left.toLocaleString()}</Row>
                 <Row label={L.enrollmentStatuses.REMOVED}>{removedStudents.toLocaleString()}</Row>
               </dl>
+              {childEnrolled > 0 && (
+                <p className="mt-3 pt-3 border-t border-[color:var(--color-border-soft)] text-[12.5px] text-[color:var(--color-text-muted)]">
+                  {childEnrolled === 1
+                    ? t("admin.edu.oneChildEnrolled", "1 child enrolled by a parent")
+                    : t("admin.edu.nChildrenEnrolled", "{n} children enrolled by parents", { n: childEnrolled.toLocaleString() })}
+                </p>
+              )}
             </CardBody>
           </Card>
         </div>

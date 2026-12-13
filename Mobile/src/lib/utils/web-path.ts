@@ -120,7 +120,7 @@ export function appRouteFor(path: string): Href | null {
   const aid = p.match(/^\/cavalry\/requests\/([^/]+)$/);
   if (aid?.[1]) return `/cavalry/requests/${aid[1]}` as Href;
   // Education (COURSE_UPDATE notifications): /education, /education/courses[/<slug>], /education/teach[/<id>],
-  // /education/teachers[/<userId>], /education/learning.
+  // /education/teachers[/<userId>], /education/learning, /education/family.
   if (p === "/education") return "/education" as Href;
   if (p === "/education/courses") {
     const category = new URLSearchParams(search).get("category");
@@ -129,6 +129,7 @@ export function appRouteFor(path: string): Href | null {
   const course = p.match(/^\/education\/courses\/([^/]+)$/);
   if (course?.[1]) return { pathname: "/education/courses/[slug]", params: { slug: decodeURIComponent(course[1]) } } as Href;
   if (p === "/education/learning") return "/education/learning" as Href;
+  if (p === "/education/family") return "/education/family" as Href;
   if (p === "/education/teach") return "/education/teach" as Href;
   if (p === "/education/teach/new") return "/education/teach/new" as Href;
   if (p === "/education/teach/profile") return "/education/teach/profile" as Href;

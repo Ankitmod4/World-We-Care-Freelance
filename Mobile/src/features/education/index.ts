@@ -1,7 +1,7 @@
 import { router, type Href } from "expo-router";
 
 export * from "./api";
-export { AUDIENCE, AUDIENCES, COURSE_LIMITS, COURSE_SORTS, COURSE_STATUS, DURATIONS, LEVEL, LEVELS, SESSION_STATUS } from "./labels";
+export { AUDIENCE, AUDIENCES, COURSE_LIMITS, FAMILY_LIMITS, COURSE_SORTS, COURSE_STATUS, DURATIONS, LEVEL, LEVELS, SESSION_STATUS, childBirthYears } from "./labels";
 export { classDay, classWhen, clock, dayLabel, deviceTimeZone, differentZone, durationLabel, timeZones, zoneCity, zoneWithOffset } from "./format";
 export { CourseCard, type CourseCardProps } from "./components/CourseCard";
 export { SessionRow, type SessionRowProps } from "./components/SessionRow";
@@ -17,6 +17,8 @@ export const eduRoutes = {
   teachers: () => router.push("/education/teachers" as Href),
   teacher: (userId: string) => router.push({ pathname: "/education/teachers/[userId]", params: { userId } } as Href),
   learning: () => router.push("/education/learning" as Href),
+  /** Your children's profiles (parents enrol them). */
+  family: () => router.push("/education/family" as Href),
   teach: () => router.push("/education/teach" as Href),
   manage: (id: string) => router.push({ pathname: "/education/teach/[id]", params: { id } } as Href),
   newCourse: () => router.push("/education/teach/new" as Href),

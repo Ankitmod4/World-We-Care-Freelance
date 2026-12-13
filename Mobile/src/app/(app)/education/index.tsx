@@ -1,7 +1,7 @@
 /**
  * Education home (GET /api/user/education).
  * Top to bottom: categories (→ the catalogue filtered by that category),
- * My learning, Starting soon and New courses rails, the teachers
+ * My learning, your children (signed in), Starting soon and New courses rails, the teachers
  * directory, and the Teach card: verified teachers go to their teaching
  * area, everyone else is pointed to Settings → Verification.
  */
@@ -120,6 +120,15 @@ export default function EducationHome() {
           onPress={eduRoutes.learning}
           divider
         />
+        {home.me.signedIn ? (
+          <ListRow
+            icon="groups"
+            title={t("mobile.edu.family.title", "Your children")}
+            subtitle={t("mobile.edu.family.rowSubtitle", "Add your children to enrol them in courses for young people")}
+            onPress={eduRoutes.family}
+            divider
+          />
+        ) : null}
         <ListRow
           icon="people-outline"
           title={t("mobile.edu.teachers", "Teachers")}

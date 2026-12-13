@@ -249,7 +249,18 @@ export function ChildrenBadge() {
 
 /* ── the course card ────────────────────────────────────────── */
 
-export function CourseCardView({ course, showStatus = false, href }: { course: CourseCard; showStatus?: boolean; href?: string }) {
+export function CourseCardView({
+  course,
+  showStatus = false,
+  href,
+  footer,
+}: {
+  course: CourseCard;
+  showStatus?: boolean;
+  href?: string;
+  /** A last line inside the card, e.g. who in the family is enrolled. */
+  footer?: React.ReactNode;
+}) {
   const t = useT();
   const seats =
     course.maxStudents !== null
@@ -319,17 +330,28 @@ export function CourseCardView({ course, showStatus = false, href }: { course: C
             <span aria-hidden>·</span>
             <span>{course.language}</span>
           </p>
+          {footer && <div className="mt-2 border-t border-[color:var(--color-border-soft)] pt-2">{footer}</div>}
         </div>
       </div>
     </Link>
   );
 }
 
-export function CourseGrid({ courses, showStatus = false, hrefFor }: { courses: CourseCard[]; showStatus?: boolean; hrefFor?: (c: CourseCard) => string }) {
+export function CourseGrid<C extends CourseCard>({
+  courses,
+  showStatus = false,
+  hrefFor,
+  footerFor,
+}: {
+  courses: C[];
+  showStatus?: boolean;
+  hrefFor?: (c: C) => string;
+  footerFor?: (c: C) => React.ReactNode;
+}) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {courses.map((c) => (
-        <CourseCardView key={c.id} course={c} showStatus={showStatus} href={hrefFor?.(c)} />
+        <CourseCardView key={c.id} course={c} showStatus={showStatus} href={hrefFor?.(c)} footer={footerFor?.(c)} />
       ))}
     </div>
   );

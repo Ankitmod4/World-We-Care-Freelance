@@ -338,6 +338,11 @@ export default function AdminEducationCourseDetail() {
         ) : (
           <AppText>{enrolLines.map((s) => t.msg(COURSE_ENROLLMENT_STATUS[s], { count: t.number(d.enrollments[s] ?? 0) })).join(" · ")}</AppText>
         )}
+        {d.childEnrollments > 0 ? (
+          <AppText tone="muted">
+            {t.plural("mobile.admin.edu.childEnrollments", d.childEnrollments, { one: "{count} child enrolled by a parent", other: "{count} children enrolled by parents" })}
+          </AppText>
+        ) : null}
       </Card>
 
       <Card>

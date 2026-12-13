@@ -49,6 +49,11 @@ export function EduHomeClient({ data }: { data: EduHomeData }) {
                 </span>
               </Link>
             )}
+            {me.signedIn && (
+              <Link href="/education/family" className={EDU_SECONDARY_LINK}>
+                {t("edu.family.homeLink", "My children")}
+              </Link>
+            )}
             <Link
               href="/education/courses"
               className="inline-flex h-10 items-center rounded-full bg-[color:var(--color-brand)] px-4 text-[13px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]"

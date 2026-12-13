@@ -254,7 +254,8 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Cavalry: Rescue help requests and First Responders incident reports (emergency number, rounded location, photo consent, volunteers, updates, reports). See [cavalry.md](features/cavalry.md)
 - [ ] ✅ Cavalry: moderation queue by section (rescue.manage / responders.manage), reports, take down, team updates
 - [ ] ✅ Education: subjects, teacher profiles, courses with classes, review by the Education team, catalogue, enrolment, teaching area, My learning. See [education.md](features/education.md)
-- [ ] ⏳ Education: parents and children, paid courses and donations, live classroom (LiveKit, waiting for a server)
+- [ ] ✅ Education: parents and children (children's profiles, enrolling with consent, teacher sees the parent only)
+- [ ] ⏳ Education: paid courses and donations, live classroom (LiveKit, waiting for a server)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
@@ -795,6 +796,10 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | GET | `/api/user/education/learning` | Education: My learning | Member | any member | My courses and upcoming classes |
 | GET | `/api/user/education/teachers` | Education: Teachers | Optional | public | Verified teachers |
 | GET | `/api/user/education/teachers/[userId]` | Education: Teachers | Optional | public | Teacher profile and courses |
+| GET | `/api/user/education/students` | Education: Family | Member | any member | My children's profiles |
+| POST | `/api/user/education/students` | Education: Family | Member | any member | Add a child (name, birth year; ages 3–17) |
+| PATCH | `/api/user/education/students/[id]` | Education: Family | Member | the parent | Edit a child |
+| DELETE | `/api/user/education/students/[id]` | Education: Family | Member | the parent | Remove a child and end their enrolments |
 | GET | `/api/user/education/teacher-profile` | Education: Teaching | Member | any member | My teacher status and profile |
 | PUT | `/api/user/education/teacher-profile` | Education: Teaching | Member | verified teacher | Save my teacher profile |
 | GET | `/api/public/course-categories` | Education: Subjects | Public | none | Active subjects |

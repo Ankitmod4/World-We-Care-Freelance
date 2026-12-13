@@ -5268,13 +5268,47 @@ export namespace Education {
     sessions: Session[];
     me: {
       isTeacher: boolean;
+      /** The member themself is enrolled. */
       enrolled: boolean;
-      /** Null when the viewer can enrol; otherwise the sentence to show. */
+      /** Null when the member can enrol themself; otherwise the sentence to show. */
       enrollBlockedReason: string | null;
+      /** The member ("self") and each of their children, with whether they're in and why not. Empty when signed out. */
+      learners: Learner[];
       canEdit: boolean;
       canSubmit: boolean;
     };
   }
+
+  /** Someone the member can enrol: themself or a child (part 2). */
+  export interface Learner {
+    /** "self", or the child's profile id. Send as `learner` to enrol. */
+    key: string;
+    name: string;
+    isChild: boolean;
+    enrolled: boolean;
+    /** Null when this learner can be enrolled (or already is). */
+    blockedReason: string | null;
+  }
+
+  /** A child a parent manages. Accounts are 18+, so learners under 18 are profiles (docs/features/education.md). */
+  export interface ChildProfile {
+    id: string;
+    name: string;
+    birthYear: number;
+    /** Their age this year is between these (from the birth year). */
+    ageMin: number;
+    ageMax: number;
+    activeEnrollments: number;
+  }
+  /** GET /api/user/education/students; POST { name, birthYear } (ages 3–17, up to 10); PATCH/DELETE /students/[id]. All return this. */
+  export interface ChildrenResponse { children: ChildProfile[] }
+  export interface ChildInput { name: string; birthYear: number }
+  /**
+   * POST /api/user/education/courses/[id]/enroll. A child needs parentConsent: true.
+   * DELETE /api/user/education/courses/[id]/enroll?learner=self|<child id> leaves.
+   * Audiences: ADULTS = the member; TEENS = children 13–17; CHILDREN = under 13; ALL_AGES = anyone.
+   */
+  export interface EnrollRequest { learner?: string; parentConsent?: boolean }
 
   export interface Teacher {
     userId: string;
@@ -5330,14 +5364,29 @@ export namespace Education {
   /** POST /[id]/sessions/[sessionId] — enrolled students are told. */
   export interface SessionCancelRequest { action: "cancel"; reason?: string }
   /** POST /[id]/enroll (enrol) and DELETE /[id]/enroll (leave) return CourseResponse. */
-  export interface RosterStudent { id: string; studentId: string; name: string; avatarUrl: string | null; status: "ACTIVE" | "REMOVED"; enrolledAt: string; removedReason: string | null }
+  export interface RosterStudent {
+    id: string;
+    /** The account to contact: the student, or a child's parent. */
+    studentId: string;
+    /** The student's name, or the child's first name. */
+    name: string;
+    avatarUrl: string | null;
+    /** Set for a child: the parent, the only person the teacher deals with. */
+    parent: { id: string; name: string } | null;
+    /** A child's age this year, or null for an adult. */
+    childAge: number | null;
+    status: "ACTIVE" | "REMOVED";
+    enrolledAt: string;
+    removedReason: string | null;
+  }
   /** GET /[id]/roster (teacher); POST /[id]/roster/[enrollmentId] { reason? } removes a student. */
   export interface RosterResponse { students: RosterStudent[] }
   /** GET /api/user/education/teaching */
   export interface TeachingResponse { courses: CourseCard[]; isTeacher: boolean; worksWithChildren: boolean }
   /** GET /api/user/education/learning */
   export interface LearningResponse {
-    courses: CourseCard[];
+    /** One per course; `learners` says who in the family is in it ("self" has name null). */
+    courses: (CourseCard & { learners: { key: string; name: string | null }[] })[];
     upcoming: (Session & { course: { id: string; slug: string; title: string } })[];
   }
   /** GET /api/user/education/teachers?q=&cursor= (public). */
@@ -5386,6 +5435,8 @@ export namespace Education {
     sessions: { id: string; title: string; startsAt: string; durationMin: number; status: "SCHEDULED" | "CANCELLED" | "COMPLETED"; cancelledReason: string | null }[];
     /** Counts by enrolment status. */
     enrollments: Partial<Record<EnrollmentStatus, number>>;
+    /** Active enrolments that are children enrolled by a parent. */
+    childEnrollments: number;
     history: { id: string; action: AdminAction; reason: string | null; adminName: string; createdAt: string }[];
     actions: CourseDecision[];
   }

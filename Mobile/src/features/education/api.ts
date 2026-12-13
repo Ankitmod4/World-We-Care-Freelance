@@ -12,9 +12,15 @@
  *   GET    /api/public/course-categories                         → CategoriesResponse
  *
  * Members:
- *   POST   /api/user/education/courses/[id]/enroll               → CourseResponse (enrol)
- *   DELETE /api/user/education/courses/[id]/enroll               → CourseResponse (leave)
+ *   POST   /api/user/education/courses/[id]/enroll { learner, parentConsent } → CourseResponse (enrol)
+ *   DELETE /api/user/education/courses/[id]/enroll?learner=self|<child id>  → CourseResponse (leave)
  *   GET    /api/user/education/learning                          → LearningResponse
+ *
+ * Parents (accounts are 18+, so children are profiles on the parent's account):
+ *   GET    /api/user/education/students                          → ChildrenResponse
+ *   POST   /api/user/education/students { name, birthYear }      → ChildrenResponse
+ *   PATCH  /api/user/education/students/[id] { name?, birthYear? } → ChildrenResponse
+ *   DELETE /api/user/education/students/[id]                     → ChildrenResponse (their enrolments end)
  *
  * Verified teachers (others get 403 pointing to Settings → Verification):
  *   GET    /api/user/education/teaching                          → TeachingResponse
@@ -66,6 +72,7 @@ export const educationKeys = {
   teaching: ["education", "teaching"] as const,
   profile: ["education", "teacher-profile"] as const,
   roster: (id: string) => ["education", "roster", id] as const,
+  children: ["education", "children"] as const,
 };
 
 export const educationApi = {
@@ -90,8 +97,12 @@ export const educationApi = {
   teachers: (q: string, cursor?: string, signal?: AbortSignal) => api.get<Ed.TeachersResponse>(`${BASE}/teachers`, { q: q || undefined, cursor }, signal),
   teacher: (userId: string, signal?: AbortSignal) => api.get<Ed.TeacherResponse>(`${BASE}/teachers/${e(userId)}`, undefined, signal),
   learning: (signal?: AbortSignal) => api.get<Ed.LearningResponse>(`${BASE}/learning`, undefined, signal),
-  enroll: (id: string) => api.post<Ed.CourseResponse>(`${BASE}/courses/${e(id)}/enroll`),
-  leave: (id: string) => api.delete<Ed.CourseResponse>(`${BASE}/courses/${e(id)}/enroll`),
+  enroll: (id: string, b: Ed.EnrollRequest) => api.post<Ed.CourseResponse>(`${BASE}/courses/${e(id)}/enroll`, b),
+  leave: (id: string, learner: string) => api.delete<Ed.CourseResponse>(`${BASE}/courses/${e(id)}/enroll?learner=${e(learner)}`),
+  children: (signal?: AbortSignal) => api.get<Ed.ChildrenResponse>(`${BASE}/students`, undefined, signal),
+  addChild: (b: Ed.ChildInput) => api.post<Ed.ChildrenResponse>(`${BASE}/students`, b),
+  updateChild: (id: string, b: Partial<Ed.ChildInput>) => api.patch<Ed.ChildrenResponse>(`${BASE}/students/${e(id)}`, b),
+  removeChild: (id: string) => api.delete<Ed.ChildrenResponse>(`${BASE}/students/${e(id)}`),
   teaching: (signal?: AbortSignal) => api.get<Ed.TeachingResponse>(`${BASE}/teaching`, undefined, signal),
   profile: (signal?: AbortSignal) => api.get<Ed.MyTeacherProfile>(`${BASE}/teacher-profile`, undefined, signal),
   saveProfile: (b: Ed.TeacherProfileInput) => api.put<Ed.MyTeacherProfile>(`${BASE}/teacher-profile`, b),
@@ -169,10 +180,42 @@ function useCourseAction<V>(fn: (v: V) => Promise<Ed.CourseResponse>) {
   return useMutation({ mutationFn: fn, onSuccess: ({ item }) => storeCourse(qc, item) });
 }
 
-/** Enrol in a course. */
-export const useEnroll = (id: string) => useCourseAction((_: void) => educationApi.enroll(id));
-/** Leave a course. */
-export const useLeaveCourse = (id: string) => useCourseAction((_: void) => educationApi.leave(id));
+/** The learner key for the member themself. */
+export const SELF_LEARNER = "self";
+
+/** Enrol yourself or a child (`learner` = "self" or the child's id; a child needs `parentConsent: true`). */
+export const useEnroll = (id: string) =>
+  useCourseAction((v: { learner: string; parentConsent?: boolean }) => educationApi.enroll(id, v.learner === SELF_LEARNER ? { learner: v.learner } : { learner: v.learner, parentConsent: !!v.parentConsent }));
+/** Take yourself or a child off a course. */
+export const useLeaveCourse = (id: string) => useCourseAction((learner: string) => educationApi.leave(id, learner));
+
+/* ── family ────────────────────────────────────────────────── */
+
+/** Your children's profiles (first name and birth year). */
+export const useChildren = (enabled = true) =>
+  useQuery({ queryKey: educationKeys.children, queryFn: async ({ signal }) => (await educationApi.children(signal)).children, enabled });
+
+/** Every family change returns the list; courses and My learning refetch (learners and enrolments move). */
+function useFamilyAction<V>(fn: (v: V) => Promise<Ed.ChildrenResponse>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: ({ children }) => {
+      qc.setQueryData(educationKeys.children, children);
+      void qc.invalidateQueries({ queryKey: ["education", "course"] });
+      void qc.invalidateQueries({ queryKey: educationKeys.courses });
+      void qc.invalidateQueries({ queryKey: educationKeys.learning });
+      void qc.invalidateQueries({ queryKey: educationKeys.home });
+    },
+  });
+}
+
+/** Add a child (ages 3–17, up to 10). */
+export const useAddChild = () => useFamilyAction((b: Ed.ChildInput) => educationApi.addChild(b));
+/** Change a child's first name or birth year. */
+export const useUpdateChild = () => useFamilyAction((v: { id: string; body: Partial<Ed.ChildInput> }) => educationApi.updateChild(v.id, v.body));
+/** Remove a child's profile; their enrolments end. */
+export const useRemoveChild = () => useFamilyAction((id: string) => educationApi.removeChild(id));
 
 /* ── teaching ──────────────────────────────────────────────── */
 

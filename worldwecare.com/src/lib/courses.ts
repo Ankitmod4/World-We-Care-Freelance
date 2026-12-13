@@ -22,6 +22,7 @@ import { createManyUserNotifications, createUserNotification } from "./notificat
 import { slugify } from "./geography-admin";
 import { validCourseCategoryId } from "./course-categories";
 import { EducationError, VERIFIED_TEACHER, cleanTimezone, requireTeacher, teacherStatus } from "./teachers";
+import { SELF, childAudienceBlock, selfAudienceBlock } from "./families";
 
 export { EducationError };
 
@@ -91,12 +92,28 @@ export interface CourseDetail extends CourseCard {
   sessions: CourseSessionDto[];
   me: {
     isTeacher: boolean;
+    /** The member themself is enrolled. */
     enrolled: boolean;
-    /** Null when the viewer can enrol. */
+    /** Null when the member can enrol themself. */
     enrollBlockedReason: string | null;
+    /**
+     * Who the member can enrol: themself and each of their children,
+     * with whether they're in and, if not, why they can't join.
+     */
+    learners: CourseLearner[];
     canEdit: boolean;
     canSubmit: boolean;
   };
+}
+
+export interface CourseLearner {
+  /** "self", or the child's profile id. */
+  key: string;
+  name: string;
+  isChild: boolean;
+  enrolled: boolean;
+  /** Null when this learner can be enrolled (or already is). */
+  blockedReason: string | null;
 }
 
 const CARD_SELECT = {
@@ -247,21 +264,57 @@ export async function listCourses(q: CourseListQuery): Promise<{ items: CourseCa
   return { items, nextCursor: rows.length > take ? `o:${offset + take}` : null };
 }
 
-async function enrollBlock(
-  c: { id: string; status: CourseStatus; teacherId: string; audience: CourseAudience; maxStudents: number | null; enrollmentCount: number },
+type EnrolCourse = { id: string; status: CourseStatus; teacherId: string; audience: CourseAudience; maxStudents: number | null; enrollmentCount: number };
+
+/** Why `learner` can't be enrolled, or null. `enrollment` is that learner's existing row, if any. */
+function enrollBlock(
+  c: EnrolCourse,
   viewerId: string | null,
+  learner: { child: { birthYear: number } | null },
   enrollment: { status: string } | null,
-): Promise<string | null> {
+): string | null {
   if (!viewerId) return "Sign in to enrol.";
   if (c.teacherId === viewerId) return "This is your own course.";
   if (enrollment?.status === "ACTIVE") return null;
-  if (enrollment?.status === "REMOVED") return "The teacher has removed you from this course.";
-  if (c.status !== "PUBLISHED") return "This course isn't taking new students.";
-  if (c.audience === "CHILDREN") {
-    return "Children's courses open for enrolment with parent accounts, which are coming soon.";
+  if (enrollment?.status === "REMOVED") {
+    return learner.child ? "The teacher has removed this child from the course." : "The teacher has removed you from this course.";
   }
+  if (c.status !== "PUBLISHED") return "This course isn't taking new students.";
+  const audience = learner.child ? childAudienceBlock(c.audience, learner.child.birthYear) : selfAudienceBlock(c.audience);
+  if (audience) return audience;
   if (c.maxStudents !== null && c.enrollmentCount >= c.maxStudents) return "This course is full.";
   return null;
+}
+
+/** The member and their children, with each one's enrolment state for this course. */
+async function learnersFor(c: EnrolCourse, viewerId: string | null): Promise<CourseLearner[]> {
+  if (!viewerId) return [];
+  const [me, children, rows] = await Promise.all([
+    prisma.user.findUnique({ where: { id: viewerId }, select: { displayName: true } }),
+    prisma.studentProfile.findMany({ where: { parentId: viewerId }, orderBy: { createdAt: "asc" } }),
+    prisma.courseEnrollment.findMany({ where: { courseId: c.id, studentId: viewerId }, select: { learnerKey: true, status: true } }),
+  ]);
+  const byKey = new Map(rows.map((r) => [r.learnerKey, r]));
+  const out: CourseLearner[] = [];
+  const mine = byKey.get(SELF) ?? null;
+  out.push({
+    key: SELF,
+    name: me?.displayName ?? "Me",
+    isChild: false,
+    enrolled: mine?.status === "ACTIVE",
+    blockedReason: enrollBlock(c, viewerId, { child: null }, mine),
+  });
+  for (const ch of children) {
+    const row = byKey.get(ch.id) ?? null;
+    out.push({
+      key: ch.id,
+      name: ch.name,
+      isChild: true,
+      enrolled: row?.status === "ACTIVE",
+      blockedReason: enrollBlock(c, viewerId, { child: ch }, row),
+    });
+  }
+  return out;
 }
 
 /** By slug or id. Published ones are public; anything else is for its teacher (and enrolled students, once archived). */
@@ -278,16 +331,13 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
   });
   if (!c) return null;
   const isTeacher = !!viewerId && c.teacherId === viewerId;
-  const enrollment = viewerId
-    ? await prisma.courseEnrollment.findUnique({
-        where: { courseId_studentId: { courseId: c.id, studentId: viewerId } },
-        select: { status: true },
-      })
-    : null;
-  const enrolled = enrollment?.status === "ACTIVE";
+  const learners = await learnersFor(c, viewerId);
+  const self = learners.find((l) => l.key === SELF);
+  const enrolled = !!self?.enrolled;
+  const anyEnrolled = learners.some((l) => l.enrolled);
   const teacherOk = !!c.teacher?.isActive && !c.teacher.bannedAt && (await teacherStatus(c.teacherId)).verified;
   const visible =
-    isTeacher || (c.status === "PUBLISHED" && teacherOk) || (enrolled && (c.status === "PUBLISHED" || c.status === "ARCHIVED"));
+    isTeacher || (c.status === "PUBLISHED" && teacherOk) || (anyEnrolled && (c.status === "PUBLISHED" || c.status === "ARCHIVED"));
   if (!visible) return null;
 
   const [card] = await toCards([c], viewerId);
@@ -306,7 +356,8 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
     me: {
       isTeacher,
       enrolled,
-      enrollBlockedReason: enrolled ? null : await enrollBlock(c, viewerId, enrollment),
+      enrollBlockedReason: viewerId ? (self?.blockedReason ?? null) : "Sign in to enrol.",
+      learners,
       canEdit: isTeacher && c.status !== "REMOVED",
       canSubmit: isTeacher && (c.status === "DRAFT" || c.status === "REJECTED"),
     },
@@ -640,37 +691,64 @@ async function recountEnrollment(courseId: string): Promise<void> {
   await prisma.course.update({ where: { id: courseId }, data: { enrollmentCount: n } });
 }
 
-export async function enroll(courseId: string, user: { id: string; displayName: string }): Promise<CourseDetail> {
+/**
+ * Enrol the member (learner "self") or one of their children (the
+ * child's profile id). A child needs `parentConsent: true`.
+ */
+export async function enroll(
+  courseId: string,
+  user: { id: string; displayName: string },
+  opts: { learner?: unknown; parentConsent?: unknown } = {},
+): Promise<CourseDetail> {
   const c = await prisma.course.findFirst({ where: { OR: [{ id: courseId }, { slug: courseId }] } });
   if (!c) throw new EducationError("That course isn't there any more.", 404);
-  const existing = await prisma.courseEnrollment.findUnique({
-    where: { courseId_studentId: { courseId: c.id, studentId: user.id } },
-    select: { status: true },
-  });
+  const key = typeof opts.learner === "string" && opts.learner && opts.learner !== SELF ? opts.learner : SELF;
+  const child =
+    key === SELF ? null : await prisma.studentProfile.findFirst({ where: { id: key, parentId: user.id } });
+  if (key !== SELF && !child) throw new EducationError("That child's profile isn't there.", 404);
+  const where = { courseId_studentId_learnerKey: { courseId: c.id, studentId: user.id, learnerKey: key } };
+  const existing = await prisma.courseEnrollment.findUnique({ where, select: { status: true } });
   if (existing?.status === "ACTIVE") return (await getCourse(c.id, user.id))!;
   if (!(await teacherStatus(c.teacherId)).verified) throw new EducationError("This course isn't taking new students.");
-  const blocked = await enrollBlock(c, user.id, existing);
+  const blocked = enrollBlock(c, user.id, { child }, existing);
   if (blocked) throw new EducationError(blocked, 403);
+  if (child && opts.parentConsent !== true) {
+    throw new EducationError("As their parent or guardian, confirm that you agree to your child joining this course.");
+  }
+  const name = (child?.name ?? user.displayName).slice(0, 120);
+  const now = new Date();
   await prisma.courseEnrollment.upsert({
-    where: { courseId_studentId: { courseId: c.id, studentId: user.id } },
-    create: { courseId: c.id, studentId: user.id, studentNameSnapshot: user.displayName.slice(0, 120) },
-    update: { status: "ACTIVE", enrolledAt: new Date(), cancelledAt: null, studentNameSnapshot: user.displayName.slice(0, 120) },
+    where,
+    create: {
+      courseId: c.id,
+      studentId: user.id,
+      studentNameSnapshot: name,
+      learnerKey: key,
+      studentProfileId: child?.id ?? null,
+      parentConsentAt: child ? now : null,
+    },
+    update: { status: "ACTIVE", enrolledAt: now, cancelledAt: null, studentNameSnapshot: name, parentConsentAt: child ? now : null },
   });
   await recountEnrollment(c.id);
   // A full course can go over by one under a race; the count is recounted, not trusted.
   await createUserNotification({
     userId: c.teacherId,
     type: "COURSE_UPDATE",
-    title: `${user.displayName} enrolled in "${c.title.slice(0, 60)}"`,
+    title: child
+      ? `${user.displayName} enrolled their child ${child.name} in "${c.title.slice(0, 60)}"`
+      : `${user.displayName} enrolled in "${c.title.slice(0, 60)}"`,
     actionUrl: `/education/teach/${c.id}`,
   });
   return (await getCourse(c.id, user.id))!;
 }
 
-export async function leaveCourse(courseId: string, userId: string): Promise<CourseDetail | null> {
+export async function leaveCourse(courseId: string, userId: string, learner?: unknown): Promise<CourseDetail | null> {
   const c = await prisma.course.findFirst({ where: { OR: [{ id: courseId }, { slug: courseId }] }, select: { id: true } });
   if (!c) throw new EducationError("That course isn't there any more.", 404);
-  const e = await prisma.courseEnrollment.findUnique({ where: { courseId_studentId: { courseId: c.id, studentId: userId } } });
+  const key = typeof learner === "string" && learner ? learner : SELF;
+  const e = await prisma.courseEnrollment.findUnique({
+    where: { courseId_studentId_learnerKey: { courseId: c.id, studentId: userId, learnerKey: key } },
+  });
   if (e?.status === "ACTIVE") {
     await prisma.courseEnrollment.update({ where: { id: e.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
     await recountEnrollment(c.id);
@@ -691,18 +769,28 @@ export async function listRoster(courseId: string, teacherId: string) {
       status: true,
       enrolledAt: true,
       removedReason: true,
+      studentProfile: { select: { name: true, birthYear: true } },
       student: { select: { displayName: true, avatarUrl: true } },
     },
   });
-  return rows.map((r) => ({
-    id: r.id,
-    studentId: r.studentId,
-    name: r.student?.displayName ?? r.studentNameSnapshot,
-    avatarUrl: r.student?.avatarUrl ?? null,
-    status: r.status,
-    enrolledAt: r.enrolledAt.toISOString(),
-    removedReason: r.removedReason,
-  }));
+  const year = new Date().getUTCFullYear();
+  return rows.map((r) => {
+    const child = r.studentProfile;
+    return {
+      id: r.id,
+      /** The account to contact: the student, or a child's parent. */
+      studentId: r.studentId,
+      name: child?.name ?? r.student?.displayName ?? r.studentNameSnapshot,
+      avatarUrl: child ? null : (r.student?.avatarUrl ?? null),
+      /** Set for a child: their parent, who is the only person the teacher deals with. */
+      parent: child ? { id: r.studentId, name: r.student?.displayName ?? "Parent" } : null,
+      /** A child's age this year (from the birth year), or null for an adult. */
+      childAge: child ? year - child.birthYear : null,
+      status: r.status,
+      enrolledAt: r.enrolledAt.toISOString(),
+      removedReason: r.removedReason,
+    };
+  });
 }
 
 export async function removeStudent(courseId: string, enrollmentId: string, teacherId: string, reason: unknown) {
@@ -716,7 +804,9 @@ export async function removeStudent(courseId: string, enrollmentId: string, teac
     await createUserNotification({
       userId: e.studentId,
       type: "COURSE_UPDATE",
-      title: `You were removed from "${c.title.slice(0, 60)}"`,
+      title: e.studentProfileId
+        ? `${e.studentNameSnapshot} was removed from "${c.title.slice(0, 60)}"`
+        : `You were removed from "${c.title.slice(0, 60)}"`,
       body: why,
       actionUrl: "/education",
     });
@@ -729,10 +819,21 @@ export async function myLearning(userId: string) {
   const enrolments = await prisma.courseEnrollment.findMany({
     where: { studentId: userId, status: "ACTIVE", course: { status: { in: ["PUBLISHED", "ARCHIVED"] } } },
     orderBy: { enrolledAt: "desc" },
-    take: 200,
-    select: { course: { select: CARD_SELECT } },
+    take: 400,
+    select: { learnerKey: true, studentProfile: { select: { name: true } }, course: { select: CARD_SELECT } },
   });
-  const courses = await toCards(enrolments.map((e) => e.course), userId);
+  // One card per course, listing which of the family are in it.
+  const learnersBy = new Map<string, { key: string; name: string | null }[]>();
+  const rowsBy = new Map<string, CardRow>();
+  for (const e of enrolments) {
+    rowsBy.set(e.course.id, e.course);
+    learnersBy.set(e.course.id, [...(learnersBy.get(e.course.id) ?? []), { key: e.learnerKey, name: e.studentProfile?.name ?? null }]);
+  }
+  const courses = (await toCards([...rowsBy.values()], userId)).map((c) => ({
+    ...c,
+    /** Who is enrolled: "self" (name null) and/or children. */
+    learners: learnersBy.get(c.id) ?? [],
+  }));
   const upcoming = await prisma.courseSession.findMany({
     where: {
       courseId: { in: courses.map((c) => c.id) },
@@ -771,7 +872,7 @@ export async function educationBeforeAccountDelete(userId: string): Promise<void
 }
 
 export async function educationForExport(userId: string) {
-  const [teacherProfile, coursesTaught, enrollments] = await Promise.all([
+  const [teacherProfile, coursesTaught, enrollments, children] = await Promise.all([
     prisma.teacherProfile.findUnique({ where: { userId } }),
     prisma.course.findMany({
       where: { teacherId: userId },
@@ -783,8 +884,12 @@ export async function educationForExport(userId: string) {
     }),
     prisma.courseEnrollment.findMany({
       where: { studentId: userId },
-      select: { courseId: true, status: true, enrolledAt: true, cancelledAt: true, course: { select: { title: true } } },
+      select: {
+        courseId: true, learnerKey: true, status: true, enrolledAt: true, cancelledAt: true, parentConsentAt: true,
+        course: { select: { title: true } },
+      },
     }),
+    prisma.studentProfile.findMany({ where: { parentId: userId }, select: { id: true, name: true, birthYear: true, createdAt: true } }),
   ]);
-  return { teacherProfile, coursesTaught, enrollments };
+  return { teacherProfile, coursesTaught, enrollments, children };
 }

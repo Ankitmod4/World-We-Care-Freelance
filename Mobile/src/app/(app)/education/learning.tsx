@@ -1,19 +1,46 @@
 /**
  * My learning: GET /api/user/education/learning → { courses, upcoming }.
  * Your next classes across every course (tap → the course), then the
- * courses you're enrolled in.
+ * courses you or your children are in (with who is in each), and a link
+ * to your children's profiles.
  */
 import { Pressable, View } from "react-native";
 import { CourseCard, SessionRow, eduRoutes, useLearning } from "@/features/education";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { AppText, EmptyState, ErrorView, GroupHeading, LoadingView, Page, useCardLook } from "@/ui";
+import { AppText, EmptyState, ErrorView, GroupHeading, ListRow, LoadingView, Page, useCardLook } from "@/ui";
+import type { Education as Ed } from "@/types/api-types";
+
+/** Link to your children's profiles. */
+function FamilyRow() {
+  const { spacing } = useTheme();
+  const card = useCardLook();
+  const t = useT();
+  return (
+    <View style={{ ...card, paddingHorizontal: spacing.md + 2 }}>
+      <ListRow
+        icon="groups"
+        title={t("mobile.edu.family.title", "Your children")}
+        subtitle={t("mobile.edu.family.rowSubtitle", "Add your children to enrol them in courses for young people")}
+        onPress={eduRoutes.family}
+      />
+    </View>
+  );
+}
+
+/** "You, Mia" */
+function useLearnerNames() {
+  const t = useT();
+  return (learners: Ed.LearningResponse["courses"][number]["learners"]) =>
+    learners.map((l) => l.name ?? t("mobile.edu.family.you", "You")).join(", ");
+}
 
 export default function LearningScreen() {
   const { spacing, scheme, colors } = useTheme();
   const card = useCardLook();
   const t = useT();
   const q = useLearning();
+  const names = useLearnerNames();
   const data = q.data;
 
   const header = {
@@ -40,9 +67,13 @@ export default function LearningScreen() {
           actionLabel={t("mobile.edu.browse", "Browse courses")}
           onAction={() => eduRoutes.courses()}
         />
+        <FamilyRow />
       </Page>
     );
   }
+
+  // Say who is in each course once a child is in any of them (otherwise it's always "You").
+  const family = data.courses.some((c) => c.learners.some((l) => l.name !== null));
 
   return (
     <Page {...header} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
@@ -76,9 +107,11 @@ export default function LearningScreen() {
       <View style={{ gap: spacing.md }}>
         <GroupHeading label={t("mobile.edu.yourCourses", "Your courses")} count={data.courses.length} />
         {data.courses.map((c) => (
-          <CourseCard key={c.id} item={c} onPress={() => eduRoutes.course(c.slug)} />
+          <CourseCard key={c.id} item={c} learners={family && c.learners.length ? names(c.learners) : undefined} onPress={() => eduRoutes.course(c.slug)} />
         ))}
       </View>
+
+      <FamilyRow />
     </Page>
   );
 }
