@@ -19,7 +19,7 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 
 ## 0. Where things stand
 
-Last updated **8 Dec 2026**. Live code: master `75c4135`.
+Last updated **13 Dec 2026**. Live code: master `e01e6e9` (every module from the new-requirements document).
 
 ### Done on the server
 - Latest code deployed and built. All three database migrations are recorded, so `npm run db:migrate` reports "up to date".
@@ -34,7 +34,9 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies sixteen migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 to 4, support tickets, notifications, suspensions). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
+**Deployed on 13 Dec 2026:** master `e01e6e9`. `DOCUMENTS_SECRET` was added to `.env` (the old `.env` is kept as `/root/backups/env-before-modules-*`). `npm run db:migrate` applied all the new migrations, and the website's translation list was updated. Health check OK. Tell the team what changed for them (see the 13 Dec releases in [section 9](#9-release-history)).
+
+**Fixed the same day:** since the 10 Dec move to a git clone, nginx, the backup and both cron jobs still used the old copy in the repository root (`/var/www/worldwecare.com/public/uploads` and the 7 Dec code there). All four now use the app folder `/var/www/worldwecare.com/worldwecare.com`. Nothing was lost: both upload folders were identical. The old copies of the config are in `/root/backups/*-before-subfolder`.
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -71,11 +73,11 @@ The September version's folder was deleted on 7 Dec; its code is still in `/root
 | | |
 |---|---|
 | Server | Hostinger VPS `srv1929956`, IP **2.25.118.85**, Ubuntu 24.04 |
-| App folder | `/var/www/worldwecare.com` (not a git checkout) |
+| App folder | `/var/www/worldwecare.com/worldwecare.com`. `/var/www/worldwecare.com` is a git clone of the whole repository; the website is its `worldwecare.com/` subfolder. The other files in the clone's root are an old copy from 7 Dec, unused. |
 | Process | pm2 app **`world`** (`npm start`, port 3000) |
 | Database | MySQL 8, database `worldwecare`, on the same server |
 | nginx site | `/etc/nginx/sites-available/worldwecare.com` |
-| Uploads | `/var/www/worldwecare.com/public/uploads/`, served by nginx directly |
+| Uploads | `/var/www/worldwecare.com/worldwecare.com/public/uploads/`, served by nginx directly |
 | Backups | `/root/backups/` (daily, kept 7 days) |
 | Domain | Registered at GoDaddy. **DNS is on Cloudflare**, so DNS records are added there, not in Hostinger. |
 | Software | Node 24, npm 11, MySQL 8.0, nginx 1.24, ffmpeg, MediaMTX 1.22.1 |
@@ -123,7 +125,7 @@ Don't set `DEV_CORS_ORIGINS` on the live server.
 ### Rules for the app
 - **Run one copy only, not a cluster.** Speed limits, the video queue and the settings cache are kept in memory.
 - `public/uploads/` holds every member's photos and videos. It's not in git. **Never delete it, and never run `git clean` in the app folder.**
-- `storage/private/` (or `PRIVATE_STORAGE_DIR`) holds members' encrypted verification documents. Same rules: not in git, never delete it, and **add it to the backups** (the daily backup today covers the database and `public/uploads/` only).
+- `storage/private/` (or `PRIVATE_STORAGE_DIR`) holds members' encrypted verification documents. Same rules: not in git, never delete it, and it is in the daily backup (with the database and `public/uploads/`).
 - Event reminders, restarting interrupted video conversions and closing abandoned live streams all run inside the app. No cron needed for them.
 - Health check: `GET /api/public/health` answers `{"ok":true}` when the site can reach the database, and 503 when it can't.
 
@@ -131,33 +133,22 @@ Don't set `DEV_CORS_ORIGINS` on the live server.
 
 ## 2. Every deploy
 
-The app folder isn't a git checkout. Build the new version beside the running one, then swap, so the site is down only for the restart.
-
-On your computer, from the repository root:
-```
-git archive --format=tar.gz -o wwc.tar.gz HEAD:worldwecare.com
-scp wwc.tar.gz root@2.25.118.85:/root/
-```
+The server folder is a git clone, so a deploy is a pull and a rebuild. Always work in the `worldwecare.com/` subfolder: building in the clone's root fails, because it holds an old copy of the code.
 
 On the server:
 ```
 /root/wwc-backup.sh                                   # 1. back up first
-rm -rf /var/www/worldwecare-new && mkdir -p /var/www/worldwecare-new
-tar xzf /root/wwc.tar.gz -C /var/www/worldwecare-new
-cp /var/www/worldwecare.com/.env /var/www/worldwecare-new/
-cd /var/www/worldwecare-new
-npm ci --include=dev                                  # 2. packages (build needs the dev ones)
-npm run db:migrate                                    # 3. new database changes only
-npm run build                                         # 4. also runs prisma generate
-mkdir -p public                                       # 5. public/ isn't in git; it only holds uploads
-pm2 stop world
-mv /var/www/worldwecare.com/public/uploads public/uploads
-rm -rf /var/www/worldwecare-old
-mv /var/www/worldwecare.com /var/www/worldwecare-old
-mv /var/www/worldwecare-new /var/www/worldwecare.com
+cd /var/www/worldwecare.com
+git fetch origin && git merge --ff-only origin/master # 2. new code (never git clean: uploads aren't in git)
+cd worldwecare.com
+npm ci --include=dev                                  # 3. only if package-lock.json changed
+npm run db:migrate                                    # 4. new database changes only
+npm run build                                         # 5. also runs prisma generate
 pm2 restart world --update-env && pm2 save
 curl -s https://worldwecare.com/api/public/health     # 6. must print {"ok":true}
 ```
+
+The site keeps running during the build, but pages can fail for the minute or two it takes, until the restart. If the build fails, fix it and build again before restarting.
 
 Then:
 1. Do any one-off steps for the release in [section 9](#9-release-history).
@@ -167,7 +158,7 @@ Then:
 Notes:
 - **Never run `prisma db push` on the live database.** Only `npm run db:migrate`.
 - npm 11 on the server skips packages' install scripts. That's fine: `npm run build` runs `prisma generate` itself.
-- The previous version stays in `/var/www/worldwecare-old` until the next deploy replaces it. Delete it by hand once the new one has run fine for a week. To go back to it: `pm2 stop world`, move `public/uploads` back into `worldwecare-old`, swap the two folders back, `pm2 restart world`. Database migrations aren't undone by this. Restore from `/root/backups` if a migration has to be reversed.
+- To go back to an earlier version: `git checkout <commit>` in the clone, then `npm run build` and `pm2 restart world`. Database migrations aren't undone by this. Restore from `/root/backups` if a migration has to be reversed.
 - Optional before building: `npm test`, `npm run typecheck`, `npm run check:boundary`. None of them need the database.
 
 ---
@@ -195,7 +186,7 @@ Installed in root's crontab (`crontab -l`):
 | Remove unused uploads (older than 24 hours, used by nothing) | daily 03:30 | `npm run -s media:sweep:apply` | `/var/log/worldwecare-sweep.log` |
 | Backup: database dump and `public/uploads/`, kept 7 days | daily 02:00 | `/root/wwc-backup.sh` | `/var/log/worldwecare-backup.log` |
 
-Both app jobs run with `cd /var/www/worldwecare.com`. The backup script logs in to MySQL with `/root/.wwc-db.cnf` (root-only). If the database password changes, update that file too.
+Both app jobs run with `cd /var/www/worldwecare.com/worldwecare.com`. The backup also covers `storage/private/` once it exists. The backup script logs in to MySQL with `/root/.wwc-db.cnf` (root-only). If the database password changes, update that file too.
 
 The backups are on the same server. Copy them somewhere else now and then; a server failure would take them with it.
 
@@ -530,6 +521,9 @@ Nothing to add to `.env`. `npm run db:migrate` applies `20261224000000_suspensio
 What changes for the team:
 - On a member's page, **Suspend** signs them out and blocks sign-in for 1 to 365 days, with a reason. It lifts by itself, and their posts stay up. **Ban** is still the permanent option.
 - **Admin → Audit log** is now open to anyone with "See the audit log", not only Super Admins. It can be filtered by member and searched.
+
+### Deployed to the live server, 13 Dec 2026
+Every release from 10 to 13 Dec went live together as master `e01e6e9`. See [section 0](#0-where-things-stand).
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.
