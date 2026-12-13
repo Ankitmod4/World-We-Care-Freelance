@@ -1,7 +1,7 @@
 /** GET list / POST create live-stream categories. */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { createCategory, listCategories } from "@/lib/live-categories";
+import { cavalryFieldsFromBody, createCategory, listCategories } from "@/lib/live-categories";
 import { publicError } from "@/lib/public-error";
 
 export async function GET(request: NextRequest) {
@@ -25,6 +25,7 @@ export async function POST(request: NextRequest) {
       color: typeof b.color === "string" ? b.color : null,
       sortOrder: typeof b.sortOrder === "number" ? b.sortOrder : undefined,
       isActive: typeof b.isActive === "boolean" ? b.isActive : undefined,
+      ...cavalryFieldsFromBody(b),
     });
     return NextResponse.json({ ok: true, id: cat.id }, { status: 201 });
   } catch (err) {

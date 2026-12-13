@@ -5,6 +5,7 @@ import { msg, useT, type Msg } from "@/lib/i18n";
 import { useReducedMotion, useStatusColors, useTheme, type statusColors } from "@/theme";
 import { AppText, Icon, StatusPill } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
+import { ownerBadgeKind } from "../api";
 
 /** The designs' live red (pill fills). */
 export const LIVE_RED = "#E5344F";
@@ -118,4 +119,24 @@ export function StreamStatusPill({ status }: { status: L.LiveStreamStatus }) {
   const { fill } = useStatusColors();
   const s = STATUS[status];
   return <StatusPill label={t.msg(s.label)} color={fill[s.tone]} />;
+}
+
+/**
+ * "Verified first responder" / "Verified organisation" by a stream owner's
+ * name (Cavalry). Nothing when the owner has neither verification.
+ * `compact` = the small line on a LiveCard.
+ */
+export function VerifiedOwnerBadge({ stream, compact = false }: { stream: Pick<L.LiveStreamCard, "ownerVerified">; compact?: boolean }) {
+  const { spacing, gold } = useTheme();
+  const t = useT();
+  const kind = ownerBadgeKind(stream);
+  if (!kind) return null;
+  const label = kind === "RESPONDER" ? t("mobile.cavalry.verifiedResponder", "Verified first responder") : t("mobile.cavalry.verifiedOrganisation", "Verified organisation");
+  const size = compact ? 12.5 : 13.5;
+  return (
+    <View accessible accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs }}>
+      <Icon name="verified" size={compact ? 14 : 16} color={gold} />
+      <AppText style={{ fontSize: size, lineHeight: size + 4, fontWeight: "600", color: gold }}>{label}</AppText>
+    </View>
+  );
 }

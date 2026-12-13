@@ -7,6 +7,8 @@
  * record that a checkout was started, and counts for nothing.
  */
 
+import { isCavalryVerified } from "./broadcast-rules";
+import { verifiedKinds } from "./verifications";
 import type { DonationStatus, Prisma } from "@prisma/client";
 import type Stripe from "stripe";
 import { prisma } from "./db";
@@ -161,10 +163,27 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
   if (input.liveStreamId) {
     const stream = await prisma.liveStream.findUnique({
       where: { id: input.liveStreamId },
-      select: { id: true, title: true, status: true, ownerUserId: true },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        ownerUserId: true,
+        category: { select: { donationsVerifiedOnly: true } },
+      },
     });
     if (!stream || stream.status !== "LIVE") {
       throw new DonationRefused("That broadcast isn't accepting donations.");
+    }
+    // Cavalry categories take donations only for verified first
+    // responders and rescue organisations (docs/features/cavalry.md).
+    // A team broadcast (no owner) is the charity's own and is allowed.
+    if (stream.category?.donationsVerifiedOnly && stream.ownerUserId) {
+      const kinds = await verifiedKinds(stream.ownerUserId);
+      if (!isCavalryVerified(kinds)) {
+        throw new DonationRefused(
+          "Donations here go only to verified first responders and rescue organisations.",
+        );
+      }
     }
     causeTitle = stream.title;
     // No owner means the team is broadcasting — the money is the

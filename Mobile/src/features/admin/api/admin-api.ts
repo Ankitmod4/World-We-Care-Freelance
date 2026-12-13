@@ -6,7 +6,7 @@
  */
 import { api } from "@/lib/api";
 import { msg, type Msg } from "@/lib/i18n";
-import type { AdminContent as AC, AdminCore, Confessions } from "@/types/api-types";
+import type { AdminContent as AC, AdminCore, Confessions, MessagingLive as ML } from "@/types/api-types";
 
 type Ok = { ok: true };
 const id$ = (id: string) => encodeURIComponent(id);
@@ -162,7 +162,22 @@ export interface AdminCategoryRow {
   count: number;
   /** Second count where the API has one (upcoming events, public heroes, live streams). */
   secondary?: { label: Msg; value: number };
+  /** Live categories only: the Cavalry fields. */
+  cavalry?: CavalryCategoryFields;
 }
+
+/** Live categories only: Cavalry section, who can go live, safety notice, donation rule. */
+export interface CavalryCategoryFields {
+  /** Null = an ordinary category. */
+  section: ML.CavalrySection | null;
+  broadcastRule: ML.LiveBroadcastRule;
+  safetyNotice: string | null;
+  donationsVerifiedOnly: boolean;
+}
+
+/** The server limit on a live category's safety notice. */
+export const SAFETY_NOTICE_MAX = 1000;
+export const CAVALRY_FIELDS_DEFAULT: CavalryCategoryFields = { section: null, broadcastRule: "ANYONE", safetyNotice: null, donationsVerifiedOnly: false };
 
 export interface AdminCategoryInput {
   name: string;
@@ -171,6 +186,8 @@ export interface AdminCategoryInput {
   color: string | null;
   sortOrder: number;
   isActive: boolean;
+  /** Set for kinds with the `cavalry` feature (live). */
+  cavalry?: CavalryCategoryFields;
 }
 
 const CATEGORY_PATH: Record<CategoryKind, string> = {
@@ -184,13 +201,16 @@ const CATEGORY_PATH: Record<CategoryKind, string> = {
   confession: "/api/admin/confession-categories",
 };
 
-/** What each kind supports (from the request types in admin-content.md). */
-export const CATEGORY_FEATURES: Record<CategoryKind, { color: boolean; active: boolean }> = {
+/**
+ * What each kind supports (from the request types in admin-content.md).
+ * `cavalry`: section, who can go live, safety notice and donation rule (live only).
+ */
+export const CATEGORY_FEATURES: Record<CategoryKind, { color: boolean; active: boolean; cavalry?: boolean }> = {
   article: { color: true, active: false },
   event: { color: true, active: true },
   gratitude: { color: false, active: true },
   hero: { color: true, active: true },
-  live: { color: true, active: true },
+  live: { color: true, active: true, cavalry: true },
   campaign: { color: true, active: true },
   petition: { color: true, active: true },
   // Same rules as gratitude (worldwecare.com/src/lib/post-categories.ts): no colour; hidden on update only.
@@ -218,7 +238,12 @@ async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
     }
     case "live": {
       const r = await api.get<AC.AdminLiveCategoriesResponse>(path);
-      return r.categories.map((c) => ({ ...c, count: c.streamCount, secondary: { label: msg("mobile.admin.categoriesLiveNowCount", "{count} live now"), value: c.liveCount } }));
+      return r.categories.map((c) => ({
+        ...c,
+        count: c.streamCount,
+        secondary: { label: msg("mobile.admin.categoriesLiveNowCount", "{count} live now"), value: c.liveCount },
+        cavalry: { section: c.section, broadcastRule: c.broadcastRule, safetyNotice: c.safetyNotice, donationsVerifiedOnly: c.donationsVerifiedOnly },
+      }));
     }
     case "campaign":
     case "petition": {
@@ -235,6 +260,15 @@ async function listCategories(kind: CategoryKind): Promise<AdminCategoryRow[]> {
 /** Builds the request body with only the fields this kind accepts. */
 function categoryBody(kind: CategoryKind, v: AdminCategoryInput, creating: boolean) {
   const f = CATEGORY_FEATURES[kind];
+  const cavalry: Pick<AC.AdminLiveCategoryInput, "section" | "broadcastRule" | "safetyNotice" | "donationsVerifiedOnly"> | null =
+    f.cavalry && v.cavalry
+      ? {
+          section: v.cavalry.section,
+          broadcastRule: v.cavalry.broadcastRule,
+          safetyNotice: v.cavalry.safetyNotice?.trim() || null,
+          donationsVerifiedOnly: v.cavalry.donationsVerifiedOnly,
+        }
+      : null;
   // Town-hero categories take plain strings (no nulls) per their request type.
   const text = (s: string | null) => (kind === "hero" ? (s ?? "") : s);
   return {
@@ -245,6 +279,7 @@ function categoryBody(kind: CategoryKind, v: AdminCategoryInput, creating: boole
     sortOrder: v.sortOrder,
     // isActive can only be sent on update for gratitude & hero categories.
     ...(f.active && (!creating || kind === "event" || kind === "live" || kind === "campaign" || kind === "petition") ? { isActive: v.isActive } : {}),
+    ...cavalry,
   };
 }
 

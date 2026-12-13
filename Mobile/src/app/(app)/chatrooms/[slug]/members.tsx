@@ -5,12 +5,14 @@
  * 403 { locked: true } → join first.
  * Room moderators also see pending join requests (CRISIS / CAVALRY rooms):
  * GET …/requests, POST …/requests/[userId] { action: approve | decline }.
+ * CAVALRY rooms the viewer can't join yet (joinNeedsVerification) → "Get verified".
  */
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { isLockedError, memberCount, roomTitle, useChatMembers, useChatRoom, useDecideJoinRequest, useJoinRequests, useJoinRoom, useLeaveRoom } from "@/features/chat";
 import { useSession } from "@/features/auth";
+import { openVerification } from "@/features/cavalry";
 import { InboxRow, RowDivider } from "@/features/messages";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -204,6 +206,14 @@ export default function RoomMembers() {
               emoji="⏳"
               title={t("mobile.chat.requestPendingTitle", "Request sent — pending")}
               message={t("mobile.chat.requestPendingMembers", "A moderator will review your request. You'll see who's here once you're in.")}
+            />
+          ) : r?.joinNeedsVerification ? (
+            <EmptyState
+              emoji="🛡️"
+              title={t("mobile.cavalry.roomVerifiedOnlyTitle", "For verified members only")}
+              message={t("mobile.cavalry.roomNeedsVerification", "This room is for verified first responders and rescue organisations. Get verified to join.")}
+              actionLabel={t("mobile.cavalry.getVerified", "Get verified")}
+              onAction={openVerification}
             />
           ) : (
             <EmptyState

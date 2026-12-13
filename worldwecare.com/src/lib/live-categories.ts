@@ -12,9 +12,18 @@
  * while the broadcasts already filed under it keep their label.
  */
 
-import type { Prisma } from "@prisma/client";
+import type { CavalrySection, LiveBroadcastRule, Prisma, VerificationKind } from "@prisma/client";
 import { prisma } from "./db";
 import { slugify } from "./geography-admin";
+import { isBroadcastRule, ruleAllows } from "./broadcast-rules";
+
+export const CAVALRY_SECTIONS: CavalrySection[] = ["RESCUE", "FIRST_RESPONDERS"];
+
+export function isCavalrySection(v: unknown): v is CavalrySection {
+  return typeof v === "string" && (CAVALRY_SECTIONS as string[]).includes(v);
+}
+
+const SAFETY_NOTICE_MAX = 1000;
 
 export interface LiveCategoryRow {
   id: string;
@@ -25,6 +34,11 @@ export interface LiveCategoryRow {
   color: string | null;
   sortOrder: number;
   isActive: boolean;
+  /** Which Cavalry section this category belongs to, if any. */
+  section: CavalrySection | null;
+  broadcastRule: LiveBroadcastRule;
+  safetyNotice: string | null;
+  donationsVerifiedOnly: boolean;
   /** Broadcasts filed under it, ever — the admin's "is this used?" number. */
   streamCount: number;
   /** Public and LIVE right now — what the browse chips count. */
@@ -39,6 +53,16 @@ export interface PublicLiveCategory {
   description: string | null;
   emoji: string | null;
   color: string | null;
+  section: CavalrySection | null;
+  broadcastRule: LiveBroadcastRule;
+  /** Shown before going live and above the player. */
+  safetyNotice: string | null;
+  donationsVerifiedOnly: boolean;
+  /**
+   * Whether the viewer may broadcast here. Null for signed-out
+   * visitors; the picker greys out the categories that are false.
+   */
+  canBroadcast: boolean | null;
   /** Broadcasts on air in this category right now. */
   liveCount: number;
   /** People watching across those broadcasts, summed. */
@@ -71,10 +95,14 @@ async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
  * start and end, and would hide the taxonomy from someone deciding
  * what to stream.
  */
-export async function listPublicCategories(): Promise<PublicLiveCategory[]> {
+export async function listPublicCategories(
+  /** The viewer's verified kinds, or null when signed out. */
+  viewerKinds: readonly VerificationKind[] | null = null,
+  opts: { section?: CavalrySection } = {},
+): Promise<PublicLiveCategory[]> {
   const [cats, counts] = await Promise.all([
     prisma.liveCategory.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...(opts.section ? { section: opts.section } : {}) },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: {
         id: true,
@@ -83,6 +111,10 @@ export async function listPublicCategories(): Promise<PublicLiveCategory[]> {
         description: true,
         emoji: true,
         color: true,
+        section: true,
+        broadcastRule: true,
+        safetyNotice: true,
+        donationsVerifiedOnly: true,
       },
     }),
     // One grouped count beats N per-category counts, and matches the
@@ -109,6 +141,7 @@ export async function listPublicCategories(): Promise<PublicLiveCategory[]> {
 
   return cats.map((c) => ({
     ...c,
+    canBroadcast: viewerKinds ? ruleAllows(c.broadcastRule, viewerKinds) : null,
     liveCount: liveBy.get(c.id) ?? 0,
     viewerCount: viewersBy.get(c.id) ?? 0,
   }));
@@ -152,6 +185,10 @@ export async function listCategories(): Promise<LiveCategoryRow[]> {
     color: c.color,
     sortOrder: c.sortOrder,
     isActive: c.isActive,
+    section: c.section,
+    broadcastRule: c.broadcastRule,
+    safetyNotice: c.safetyNotice,
+    donationsVerifiedOnly: c.donationsVerifiedOnly,
     streamCount: c._count.streams,
     liveCount: liveBy.get(c.id) ?? 0,
   }));
@@ -164,6 +201,52 @@ export interface CategoryInput {
   color?: string | null;
   sortOrder?: number;
   isActive?: boolean;
+  /** Null takes it out of Cavalry. */
+  section?: CavalrySection | null;
+  broadcastRule?: LiveBroadcastRule;
+  safetyNotice?: string | null;
+  donationsVerifiedOnly?: boolean;
+}
+
+/**
+ * Pull the Cavalry fields out of a request body, rejecting bad values
+ * instead of silently dropping them. Undefined means "leave it".
+ */
+export function cavalryFieldsFromBody(b: Record<string, unknown>): Pick<
+  CategoryInput,
+  "section" | "broadcastRule" | "safetyNotice" | "donationsVerifiedOnly"
+> {
+  const out: Pick<CategoryInput, "section" | "broadcastRule" | "safetyNotice" | "donationsVerifiedOnly"> = {};
+  if (b.section !== undefined) {
+    if (b.section === null || b.section === "") out.section = null;
+    else if (isCavalrySection(b.section)) out.section = b.section;
+    else throw new Error("Unknown section.");
+  }
+  if (b.broadcastRule !== undefined) {
+    if (!isBroadcastRule(b.broadcastRule)) throw new Error("Unknown broadcast rule.");
+    out.broadcastRule = b.broadcastRule;
+  }
+  if (b.safetyNotice !== undefined) {
+    if (b.safetyNotice !== null && typeof b.safetyNotice !== "string") {
+      throw new Error("Safety notice must be text.");
+    }
+    out.safetyNotice = b.safetyNotice;
+  }
+  if (b.donationsVerifiedOnly !== undefined) {
+    if (typeof b.donationsVerifiedOnly !== "boolean") {
+      throw new Error("donationsVerifiedOnly must be true or false.");
+    }
+    out.donationsVerifiedOnly = b.donationsVerifiedOnly;
+  }
+  return out;
+}
+
+function cleanNotice(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim();
+  if (v.length > SAFETY_NOTICE_MAX) {
+    throw new Error(`Keep the safety notice under ${SAFETY_NOTICE_MAX} characters.`);
+  }
+  return v || null;
 }
 
 /** Accept "#abc" / "#aabbcc" only — this lands in an inline style. */
@@ -193,6 +276,10 @@ export async function createCategory(input: CategoryInput) {
       color: cleanColor(input.color),
       sortOrder: input.sortOrder ?? 0,
       isActive: input.isActive ?? true,
+      section: input.section ?? null,
+      broadcastRule: input.broadcastRule ?? "ANYONE",
+      safetyNotice: cleanNotice(input.safetyNotice),
+      donationsVerifiedOnly: input.donationsVerifiedOnly ?? false,
     },
   });
 }
@@ -219,6 +306,12 @@ export async function updateCategory(id: string, input: Partial<CategoryInput>) 
   if (input.color !== undefined) data.color = cleanColor(input.color);
   if (typeof input.sortOrder === "number") data.sortOrder = input.sortOrder;
   if (typeof input.isActive === "boolean") data.isActive = input.isActive;
+  if (input.section !== undefined) data.section = input.section;
+  if (input.broadcastRule !== undefined) data.broadcastRule = input.broadcastRule;
+  if (input.safetyNotice !== undefined) data.safetyNotice = cleanNotice(input.safetyNotice);
+  if (typeof input.donationsVerifiedOnly === "boolean") {
+    data.donationsVerifiedOnly = input.donationsVerifiedOnly;
+  }
   return prisma.liveCategory.update({ where: { id }, data });
 }
 

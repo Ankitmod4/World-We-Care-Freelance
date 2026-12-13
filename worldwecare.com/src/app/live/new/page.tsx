@@ -15,10 +15,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = "force-dynamic";
 
-export default async function NewStreamPage() {
+export default async function NewStreamPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string | string[] }>;
+}) {
   const t = await getT();
+  const { category } = await searchParams;
+  const wanted = typeof category === "string" && category ? category : null;
   const viewer = await getCurrentUser();
-  if (!viewer) redirect("/login?next=/live/new");
+  if (!viewer) {
+    redirect(`/login?next=${encodeURIComponent(wanted ? `/live/new?category=${encodeURIComponent(wanted)}` : "/live/new")}`);
+  }
 
   // Checked here as well as in the API: someone who can't stream
   // should be told before they fill in a form, not after.
@@ -36,7 +44,7 @@ export default async function NewStreamPage() {
             </p>
           </div>
         ) : (
-          <NewStream defaultVisibility={c.defaultVisibility} />
+          <NewStream defaultVisibility={c.defaultVisibility} initialCategory={wanted} />
         )}
       </div>
     </SiteShell>

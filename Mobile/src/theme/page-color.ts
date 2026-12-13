@@ -19,6 +19,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   // Member screens
   articles: "articles",
   campaigns: "campaigns",
+  cavalry: "live",
   chatrooms: "chat",
   donate: "money",
   events: "events",

@@ -6,6 +6,9 @@
  * broadcast was recorded, a "Watch recording" card
  * (GET /api/user/live/[slug]/recordings → signed MP4 links, played with the
  * shared VideoPlayer, inline on every platform).
+ * Cavalry: the category's safety notice above the player, a verified badge
+ * by the host, and no Donate button when the category only takes donations
+ * for verified responders / organisations and the host is neither.
  */
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
@@ -16,9 +19,10 @@ import { env } from "@/config/env";
 import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
+import { SafetyNotice } from "@/features/cavalry";
 import { DonateButton } from "@/features/money";
 import { VideoPlayer } from "@/features/content";
-import { liveWebPath, LiveChat, LivePlayer, StreamStatusPill, useLiveChat, useLiveRecordings, useLiveStream, useLiveViewers } from "@/features/live";
+import { donationsOpen, liveWebPath, LiveChat, LivePlayer, StreamStatusPill, useLiveChat, useLiveRecordings, useLiveStream, useLiveViewers, VerifiedOwnerBadge } from "@/features/live";
 import { useTheme } from "@/theme";
 import { AppText, Avatar, Button, Chip, EmptyState, ErrorView, IconButton, LoadingView, useBottomSpace, useCardLook, usePageGutter } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
@@ -153,6 +157,9 @@ export default function WatchStreamScreen() {
 
   const count = viewers.data?.viewers ?? s.viewerCount;
   const wide = width >= 960;
+  const donatable = s.status === "LIVE" && !s.isMine;
+  const canDonate = donationsOpen(s);
+  const safety = s.category?.safetyNotice ? <SafetyNotice text={s.category.safetyNotice} /> : null;
   const refresh = () => {
     void q.refetch();
     void chat.refetch();
@@ -198,6 +205,7 @@ export default function WatchStreamScreen() {
           <Avatar uri={s.ownerAvatar} name={s.ownerName} size={40} />
           <View style={{ flex: 1 }}>
             <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700" }}>{s.ownerName}</AppText>
+            <VerifiedOwnerBadge stream={s} compact />
             <AppText variant="caption" tone="muted">
               {s.category ? `${s.category.name}` : t("mobile.live.live", "Live")}
               {s.visibility === "UNLISTED" ? t("mobile.live.unlistedSuffix", " · Unlisted") : ""}
@@ -205,8 +213,13 @@ export default function WatchStreamScreen() {
           </View>
         </Pressable>
         {s.isMine && s.status !== "ENDED" ? <Button title={t("mobile.live.studio", "Studio")} size="sm" variant="tonal" icon="tune" onPress={() => router.push(`/live/studio/${s.slug}`)} /> : null}
-        <DonateButton kind="live" id={s.id} name={s.ownerName} slug={s.slug} when={s.status === "LIVE" && !s.isMine} variant="tonal" />
+        <DonateButton kind="live" id={s.id} name={s.ownerName} slug={s.slug} when={donatable && canDonate} variant="tonal" />
       </View>
+      {donatable && !canDonate ? (
+        <AppText variant="caption" tone="muted">
+          {t("mobile.cavalry.donationsVerifiedOnly", "Donations in this category go only to verified first responders and rescue organisations.")}
+        </AppText>
+      ) : null}
       {s.summary ? (
         <AppText tone="muted" numberOfLines={wide ? 6 : 3}>
           {s.summary}
@@ -224,6 +237,7 @@ export default function WatchStreamScreen() {
       {wide ? (
         <View style={{ flex: 1, flexDirection: "row", gap: spacing.lg, paddingHorizontal: gutter > 24 ? spacing.xl : gutter, paddingBottom: bottom + spacing.md }}>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.lg }}>
+            {safety}
             <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} />
             <RecordingCard stream={s} />
             {info}
@@ -233,6 +247,7 @@ export default function WatchStreamScreen() {
         </View>
       ) : (
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bottom + spacing.lg }}>
+          {safety ? <View style={{ paddingHorizontal: gutter, paddingBottom: spacing.md }}>{safety}</View> : null}
           <LivePlayer stream={s} watchUrl={q.data.watchUrl} viewers={count} onPlaybackError={() => void q.refetch()} rounded={0} />
           <View style={{ gap: spacing.lg, paddingHorizontal: gutter, paddingTop: spacing.lg }}>
             <RecordingCard stream={s} />

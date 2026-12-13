@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies seven migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification and Confession Wall releases).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies eight migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry part 1). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -415,6 +415,25 @@ What changes for the team:
 - Confession Moderators (and Super Admins) get **Admin → Confessions**: the queue, the wall's own reports, categories and that setting.
 - A moderator can find out who wrote an anonymous post only after it has been reported, by giving a reason. Every lookup is in the audit log and on the confession's page.
 - Robert's open questions 2.1 to 2.4 were answered with our suggestions (see [docs/features/confessions.md](docs/features/confessions.md)). Change them there if he decides otherwise.
+
+### Release with Cavalry part 1 (Rescue and First Responders live), 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261216000000_cavalry_live`:
+- four new columns on `live_categories`;
+- the **Rescue** and **First Responders** live categories. If a category with slug `rescue` or `first-responders` already exists, it is given the new rules instead of being duplicated.
+
+Every existing live category stays open to anyone, with no section.
+
+What changes for the team:
+- New **Cavalry** page for members: `/cavalry` on the website, Menu → Cavalry in the app. It shows the local emergency number first.
+- On **Admin → Live → Categories** each category now has:
+  - a Cavalry section;
+  - "Who can go live";
+  - a safety notice;
+  - "Donations only to verified responders and organisations".
+- First Responders is for verified first responders only. Rescue is open to everyone. In both, donations go only to verified responders and organisations.
+- **Cavalry chat rooms** now let verified first responders and rescue organisations in straight away, and turn everyone else away with a pointer to verification. Requests that were already waiting can still be approved.
+- Have someone check the emergency numbers in `src/lib/emergency-numbers.ts` for each country we launch in.
+- Robert's questions 3.1, 3.2, 3.3 and 3.5 were answered with our suggestions. 3.7 (alerts to nearby responders) is left open. See [docs/features/cavalry.md](docs/features/cavalry.md).
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

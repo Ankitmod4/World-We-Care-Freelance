@@ -187,7 +187,8 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
       categoryName: string | null; memberCount: number; messageCount: number;
       membershipStatus: "PENDING" | "ACTIVE" | "BANNED" | null; firstPostApproved: boolean;
       isMember: boolean; isModerator: boolean; banned: boolean; canRead: boolean; canPost: boolean;
-      joinNeedsApproval: boolean;  // CRISIS / CAVALRY: Join sends a request
+      joinNeedsApproval: boolean;  // CRISIS: Join sends a request
+      joinNeedsVerification: boolean; // CAVALRY: viewer isn't a verified responder/organisation; join will be refused
       requestPending: boolean;     // the viewer's join request is waiting (membershipStatus PENDING)
       postNeedsApproval: boolean;  // the viewer's next message will be held for a moderator
       pendingRequests: number;     // join requests waiting — moderators only, else 0
@@ -210,13 +211,14 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Room tiers:**
     - `PUBLIC`: anyone signed in can read and post. Membership is auto-created on first post.
     - `SUPPORT`: join (instant) to read or post; the member's first message is held for a moderator.
-    - `CRISIS`, `CAVALRY`: joining sends a request (membership `PENDING`) that a room moderator or an admin approves; the first message is held too.
+    - `CRISIS`: joining sends a request (membership `PENDING`) that a room moderator or an admin approves; the first message is held too.
+    - `CAVALRY`: verified first responders and rescue organisations join at once; everyone else is refused and pointed at Settings → Verification ([cavalry.md](cavalry.md)). The first message is held too.
   - `postNeedsApproval` is true for an ACTIVE non-moderator in a non-PUBLIC room who has no approved first post and no PUBLISHED message there yet.
 - **Edge cases / notes for the mobile app:** ARCHIVED rooms can still be fetched by slug, but `canPost` is false and join/post return `This room is archived.` Moderator roles (per-room `MODERATOR`) are assigned by admins. No member API in this module changes roles.
 - **Status:** ✅ Complete
 
 ## Chat Rooms → Join / leave room
-- **Description:** Join creates an `ACTIVE` membership — or, in `CRISIS` and `CAVALRY` rooms, a `PENDING` join request that a room moderator or an admin approves. Leave deletes the membership (or withdraws a pending request); a ban is never cleared by leaving.
+- **Description:** Join creates an `ACTIVE` membership — or, in `CRISIS` rooms, a `PENDING` join request that a room moderator or an admin approves. `CAVALRY` rooms admit verified first responders and rescue organisations at once and refuse everyone else ([cavalry.md](cavalry.md)). Leave deletes the membership (or withdraws a pending request); a ban is never cleared by leaving.
 - **Who can use it:** Any verified member. Members `BANNED` in that room cannot join. Approving/declining requests: the room's ACTIVE `MODERATOR`s (member API below) and admins (admin members API).
 - **Source files:** `src/app/api/user/chatrooms/[slug]/join/route.ts`, `.../leave/route.ts`, `.../requests/route.ts`, `.../requests/[userId]/route.ts`, `src/lib/chat-user.ts` (`joinRoom`, `leaveRoom`, `joinNeedsApproval`, `listJoinRequests`, `decideJoinRequest`), `src/lib/chat-admin.ts` (`updateMember`), `src/app/api/admin/chat/rooms/[id]/members/[memberId]/route.ts`, `src/app/admin/(dashboard)/chatrooms/[id]/client.tsx` (Members tab: "Join request" chip + **Approve join**). Mobile: `Mobile/src/app/(app)/chatrooms/[slug]/index.tsx`, `.../members.tsx`, `Mobile/src/features/chat/components/RoomCard.tsx`.
 - **User flow:**
@@ -243,7 +245,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - Admins: `PATCH /api/admin/chat/rooms/[id]/members/[memberId] { "status": "ACTIVE" }` approves a PENDING member; `DELETE` declines (see admin-core.md).
 - **Form fields:** none.
 - **Business rules:**
-  - Tier rules (the most conservative reading of the code comments — `chat-user.ts` header, the CHATROOMS note in `schema.prisma`, the tier hints): `PUBLIC` and `SUPPORT` join instantly; `CRISIS` ("trained responders only") and `CAVALRY` ("verified members") create a `PENDING` membership. The first-post hold (see Send message) applies to every non-PUBLIC tier, including after a join was approved.
+  - Tier rules (the most conservative reading of the code comments — `chat-user.ts` header, the CHATROOMS note in `schema.prisma`, the tier hints): `PUBLIC` and `SUPPORT` join instantly; `CRISIS` ("trained responders only") creates a `PENDING` membership; `CAVALRY` ("verified members") checks verification instead (verified responder or organisation joins at once, anyone else gets an error). The first-post hold (see Send message) applies to every non-PUBLIC tier, including after a join was approved.
   - Join is idempotent: an existing ACTIVE membership returns `joined: true`; an existing PENDING one returns `pending: true`.
   - A new ACTIVE membership gets `firstPostApproved = (tier === PUBLIC)`, `lastReadAt = now`, and increments `memberCount`. A PENDING one does **not** count in `memberCount` until approved.
   - A new request notifies the room's ACTIVE moderators (in-app `SYSTEM`, "Join request in `<room>`"). Admins see it in the room's "Pending members" count (there is no chat `AdminNotifType`; adding one is a schema change).

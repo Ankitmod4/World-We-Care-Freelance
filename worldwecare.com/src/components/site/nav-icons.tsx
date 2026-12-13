@@ -32,7 +32,8 @@ export type NavIconName =
   | "star"
   | "journal"
   | "spark"
-  | "card";
+  | "card"
+  | "shield";
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
   // Broadcast waves, not a camera: this is "someone is on air right
@@ -152,6 +153,14 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
     <>
       <circle cx="12" cy="12" r="3.2" />
       <path d="M19.4 15a1.6 1.6 0 00.32 1.77l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.6 1.6 0 00-1.77-.32 1.6 1.6 0 00-1 1.47V21a2 2 0 01-4 0v-.11a1.6 1.6 0 00-1.05-1.46 1.6 1.6 0 00-1.77.32l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.6 1.6 0 004.6 15a1.6 1.6 0 00-1.47-1H3a2 2 0 010-4h.11A1.6 1.6 0 004.6 8.9a1.6 1.6 0 00-.33-1.77l-.06-.06a2 2 0 012.83-2.83l.06.06a1.6 1.6 0 001.77.33H9a1.6 1.6 0 001-1.47V3a2 2 0 014 0v.11a1.6 1.6 0 001 1.47 1.6 1.6 0 001.77-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.6 1.6 0 00-.33 1.77V9a1.6 1.6 0 001.47 1H21a2 2 0 010 4h-.11a1.6 1.6 0 00-1.47 1z" />
+    </>
+  ),
+  // Cavalry (Rescue and First Responders). A shield with a cross:
+  // protection and first aid, without borrowing any service's emblem.
+  shield: (
+    <>
+      <path d="M12 3.5l7 2.6v5.4c0 4.4-3 7.9-7 9.4-4-1.5-7-5-7-9.4V6.1l7-2.6z" />
+      <path d="M12 8.5v6M9 11.5h6" />
     </>
   ),
   user: (

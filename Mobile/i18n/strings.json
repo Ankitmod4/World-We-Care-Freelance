@@ -1500,6 +1500,146 @@
     "context": "mobile:src/app/admin/categories/[kind].tsx"
   },
   {
+    "key": "mobile.admin.cavalry.donationsLabel",
+    "english": "Donations only to verified responders and organisations",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.donationsOff",
+    "english": "Off: any stream here can take donations.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.donationsOn",
+    "english": "On: other members' streams here can't take donations.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.donationsVerifiedPill",
+    "english": "Donations: verified only",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.formHeading",
+    "english": "Rescue and First Responders",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.liveRulePill",
+    "english": "Go live: {who}",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.noticeHint",
+    "english": "Shown to broadcasters before they go live and to viewers above the player. {count} of {max} characters.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.noticeLabel",
+    "english": "Safety notice",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.noticeTooLong",
+    "english": "Keep the safety notice under {max} characters.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleAnyone",
+    "english": "Anyone signed in",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleAnyoneShort",
+    "english": "Anyone",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleHint",
+    "english": "Members who don't qualify are told to apply under Settings → Verification.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleLabel",
+    "english": "Who can go live",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleOrganization",
+    "english": "Verified rescue organisations only",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleOrganizationShort",
+    "english": "Organisations only",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleResponder",
+    "english": "Verified first responders only",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleResponderOrOrg",
+    "english": "Verified first responders or rescue organisations",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleResponderOrOrgShort",
+    "english": "Responders or organisations",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleResponderShort",
+    "english": "Responders only",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleVerified",
+    "english": "Any verified member (responder, teacher or organisation)",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleVerifiedShort",
+    "english": "Verified members only",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.sectionFirstResponders",
+    "english": "First Responders",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.sectionHint",
+    "english": "Categories in a section are listed on its Cavalry page.",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.sectionLabel",
+    "english": "Section",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.sectionNone",
+    "english": "None (an ordinary category)",
+    "context": "mobile:src/app/admin/categories/[kind].tsx"
+  },
+  {
+    "key": "mobile.admin.cavalry.sectionRescue",
+    "english": "Rescue",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.verifiedOrganisation",
+    "english": "Verified organisation",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.verifiedResponder",
+    "english": "Verified responder",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
     "key": "mobile.admin.chat.add",
     "english": "Add",
     "context": "mobile:src/app/admin/chat/index.tsx"
@@ -13698,6 +13838,271 @@
     "key": "mobile.causes.uploading",
     "english": "Uploading…",
     "context": "mobile:src/features/money/components/CauseKit.tsx"
+  },
+  {
+    "key": "mobile.cavalry.ambulance",
+    "english": "Ambulance",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.callEmergencyA11y",
+    "english": "Call emergency services, {number}",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.callNumber",
+    "english": "Call {number}",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.callServiceA11y",
+    "english": "Call {service}, {number}",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.cantDial",
+    "english": "This device can't make calls. Dial {number} from a phone.",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.categoriesA11y",
+    "english": "{section} categories",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.categoryA11y.one",
+    "english": "{name}, {count} live. Open in Live",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.categoryA11y.other",
+    "english": "{name}, {count} live. Open in Live",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.categoryClosedA11y",
+    "english": "{name}. {reason}",
+    "context": "mobile:src/app/(app)/live/new.tsx"
+  },
+  {
+    "key": "mobile.cavalry.closedCategories",
+    "english": "{categories}: {reason}",
+    "context": "mobile:src/app/(app)/live/new.tsx"
+  },
+  {
+    "key": "mobile.cavalry.donationsVerifiedOnly",
+    "english": "Donations in this category go only to verified first responders and rescue organisations.",
+    "context": "mobile:src/app/(app)/live/[slug].tsx"
+  },
+  {
+    "key": "mobile.cavalry.emergencyTitle",
+    "english": "Someone in danger?",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.emptyRescue",
+    "english": "Nobody is live in Rescue right now.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.emptyResponders",
+    "english": "No first responders are live right now.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.fallbackHint",
+    "english": "We don't know which country you're in, so this is {number}, which works from most mobile phones. If it doesn't connect, try {alternate}.",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.fire",
+    "english": "Fire",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.getVerified",
+    "english": "Get verified",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+2)"
+  },
+  {
+    "key": "mobile.cavalry.getVerifiedBody",
+    "english": "Get verified to go live here, join the Cavalry rooms and receive donations.",
+    "context": "mobile:src/features/cavalry/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.cavalry.getVerifiedTitle",
+    "english": "Are you a first responder or rescue group?",
+    "context": "mobile:src/features/cavalry/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.cavalry.goLiveIn",
+    "english": "Go live in {section}",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.liveInA11y",
+    "english": "Live in {section}",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.menuHint",
+    "english": "Rescue & first responders",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.cavalry.menuTitle",
+    "english": "Cavalry",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.cavalry.noCategories",
+    "english": "No categories here yet.",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.noOrgs",
+    "english": "No organisations have been verified yet.",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.noRooms",
+    "english": "There are no Cavalry rooms yet.",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.notEmergencyService",
+    "english": "World We Care is not an emergency service. If someone's life is in danger, call your local emergency number first.",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.openWebsite",
+    "english": "Open {name}'s website",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.orgA11y",
+    "english": "{name}. Open profile",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.orgsTitle",
+    "english": "Verified organisations",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.police",
+    "english": "Police",
+    "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
+  },
+  {
+    "key": "mobile.cavalry.responderCount.one",
+    "english": "{count} verified first responder on World We Care",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.responderCount.other",
+    "english": "{count} verified first responders on World We Care",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.roomNeedsVerification",
+    "english": "This room is for verified first responders and rescue organisations. Get verified to join.",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.cavalry.roomVerifiedOnlyTitle",
+    "english": "For verified members only",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.cavalry.roomsLocked",
+    "english": "Rooms for verified first responders and rescue organisations. You can join once you're verified.",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.roomsTitle",
+    "english": "Cavalry chat rooms",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.roomsVerified",
+    "english": "Rooms for verified first responders and rescue organisations to coordinate.",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.ruleAnyone",
+    "english": "You can't go live in this category right now.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.ruleOrganisation",
+    "english": "Only verified rescue organisations can go live here.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.ruleResponder",
+    "english": "Only verified first responders can go live here.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.ruleResponderOrOrg",
+    "english": "Only verified first responders and rescue organisations can go live here.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.ruleVerified",
+    "english": "Only verified members can go live here.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.safetyTitle",
+    "english": "Safety first",
+    "context": "mobile:src/features/cavalry/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.cavalry.sectionRescue",
+    "english": "Rescue",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.sectionRescueBlurb",
+    "english": "People and animals being helped right now, live from the scene.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.sectionResponders",
+    "english": "First responders",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.sectionRespondersBlurb",
+    "english": "Paramedics, firefighters and rescue teams, live from their work.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.subtitle",
+    "english": "Rescue and first responders",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.title",
+    "english": "Cavalry",
+    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+  },
+  {
+    "key": "mobile.cavalry.verifiedOnlyTitle",
+    "english": "Verified members only",
+    "context": "mobile:src/features/cavalry/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.cavalry.verifiedOrganisation",
+    "english": "Verified organisation",
+    "context": "mobile:src/features/live/components/LiveBadges.tsx"
+  },
+  {
+    "key": "mobile.cavalry.verifiedResponder",
+    "english": "Verified first responder",
+    "context": "mobile:src/features/live/components/LiveBadges.tsx"
   },
   {
     "key": "mobile.chat.actionPreview",

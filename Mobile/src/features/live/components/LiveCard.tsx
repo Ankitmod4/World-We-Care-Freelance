@@ -14,7 +14,7 @@ import { useTheme } from "@/theme";
 import { AppText, useCardLook } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 import { safeHex } from "../hooks";
-import { LivePill, MediaPill, RecordingPill, StreamStatusPill, ViewerPill } from "./LiveBadges";
+import { LivePill, MediaPill, RecordingPill, StreamStatusPill, VerifiedOwnerBadge, ViewerPill } from "./LiveBadges";
 
 export function streamPalette(stream: Pick<L.LiveStreamCard, "category">, fallback: { color: string; deep: string }) {
   const c = safeHex(stream.category?.color);
@@ -130,6 +130,7 @@ export function LiveCard({ stream, onPress, footer, showStatus }: LiveCardProps)
         <AppText variant="caption" tone="muted" style={{ fontSize: 13.5 }}>
           {meta}
         </AppText>
+        <VerifiedOwnerBadge stream={stream} compact />
         {stream.summary ? (
           <AppText variant="caption" tone="subtle" numberOfLines={2}>
             {stream.summary}

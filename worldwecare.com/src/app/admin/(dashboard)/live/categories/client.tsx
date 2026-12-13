@@ -7,13 +7,31 @@
  * bearing: with no active category here, nobody can start a broadcast
  * at all. The empty state says so rather than looking like a page
  * nobody has got round to filling in.
+ *
+ * A category can also belong to a Cavalry section (Rescue or First
+ * Responders), which brings its own rules: who may go live, a safety
+ * notice shown to broadcasters and viewers, and whether donations go
+ * only to verified responders and organisations.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardBody } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { useT } from "@/components/site/locale-context";
+import {
+  BROADCAST_RULES,
+  CAVALRY_SECTIONS,
+  SAFETY_NOTICE_MAX,
+  SECTION_TONE,
+  VERIFIED_TONE,
+  cavalryLabels,
+  type CavalrySection,
+  type LiveBroadcastRule,
+} from "../cavalry-labels";
 
 interface Category {
   id: string;
@@ -26,17 +44,78 @@ interface Category {
   isActive: boolean;
   streamCount: number;
   liveCount: number;
+  section: CavalrySection | null;
+  broadcastRule: LiveBroadcastRule;
+  safetyNotice: string | null;
+  donationsVerifiedOnly: boolean;
 }
 
+/** The Cavalry half of a category form. "" is "no section". */
+interface CavalryDraft {
+  section: CavalrySection | "";
+  broadcastRule: LiveBroadcastRule;
+  safetyNotice: string;
+  donationsVerifiedOnly: boolean;
+}
+
+const EMPTY_CAVALRY: CavalryDraft = {
+  section: "",
+  broadcastRule: "ANYONE",
+  safetyNotice: "",
+  donationsVerifiedOnly: false,
+};
+
+/** Request body for the Cavalry fields. Empty section and notice are sent as null to clear them. */
+function cavalryBody(d: CavalryDraft) {
+  return {
+    section: d.section || null,
+    broadcastRule: d.broadcastRule,
+    safetyNotice: d.safetyNotice.trim() || null,
+    donationsVerifiedOnly: d.donationsVerifiedOnly,
+  };
+}
+
+interface EditDraft extends CavalryDraft {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  description: string;
+  sortOrder: string;
+}
+
+function toEditDraft(c: Category): EditDraft {
+  return {
+    id: c.id,
+    name: c.name,
+    emoji: c.emoji ?? "",
+    color: c.color ?? "",
+    description: c.description ?? "",
+    sortOrder: String(c.sortOrder),
+    section: c.section ?? "",
+    broadcastRule: c.broadcastRule ?? "ANYONE",
+    safetyNotice: c.safetyNotice ?? "",
+    donationsVerifiedOnly: c.donationsVerifiedOnly ?? false,
+  };
+}
+
+const LABEL = "mb-1 block text-[12px] font-medium text-[color:var(--color-text-muted)]";
+
 export function AdminLiveCategoriesClient() {
+  const t = useT();
+  const C = cavalryLabels(t);
   const [cats, setCats] = useState<Category[] | null>(null);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
   const [color, setColor] = useState("");
   const [description, setDescription] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
+  const [cavalry, setCavalry] = useState<CavalryDraft>(EMPTY_CAVALRY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [edit, setEdit] = useState<EditDraft | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/live-categories", { cache: "no-store" });
@@ -62,6 +141,7 @@ export function AdminLiveCategoriesClient() {
         color: color || null,
         description: description || null,
         sortOrder: Number.parseInt(sortOrder, 10) || 0,
+        ...cavalryBody(cavalry),
       }),
     });
     const d = (await res.json().catch(() => ({}))) as { error?: string };
@@ -75,6 +155,7 @@ export function AdminLiveCategoriesClient() {
     setColor("");
     setDescription("");
     setSortOrder("0");
+    setCavalry(EMPTY_CAVALRY);
     void load();
   };
 
@@ -93,10 +174,39 @@ export function AdminLiveCategoriesClient() {
     void load();
   };
 
-  const rename = (c: Category) => {
-    const next = window.prompt("Rename category", c.name);
-    if (next === null || !next.trim()) return;
-    void patch(c.id, { name: next });
+  const startEdit = (c: Category) => {
+    setEditError(null);
+    setEdit(edit?.id === c.id ? null : toEditDraft(c));
+  };
+
+  const saveEdit = async () => {
+    if (!edit) return;
+    if (!edit.name.trim()) {
+      setEditError(t("admin.cavalry.edit.nameRequired", "Give the category a name."));
+      return;
+    }
+    setEditSaving(true);
+    setEditError(null);
+    const res = await fetch(`/api/admin/live-categories/${edit.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: edit.name,
+        emoji: edit.emoji || null,
+        color: edit.color || null,
+        description: edit.description || null,
+        sortOrder: Number.parseInt(edit.sortOrder, 10) || 0,
+        ...cavalryBody(edit),
+      }),
+    }).catch(() => null);
+    setEditSaving(false);
+    if (!res?.ok) {
+      const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+      setEditError(d?.error ?? "Update failed");
+      return;
+    }
+    setEdit(null);
+    void load();
   };
 
   const remove = async (c: Category) => {
@@ -108,6 +218,7 @@ export function AdminLiveCategoriesClient() {
       setError(d.error ?? "Delete failed");
       return;
     }
+    if (edit?.id === c.id) setEdit(null);
     void load();
   };
 
@@ -138,9 +249,7 @@ export function AdminLiveCategoriesClient() {
         <CardBody className="p-4">
           <div className="flex flex-wrap items-end gap-2">
             <label className="block min-w-[180px] flex-1">
-              <span className="mb-1 block text-[12px] font-medium text-[color:var(--color-text-muted)]">
-                New category
-              </span>
+              <span className={LABEL}>New category</span>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -148,15 +257,11 @@ export function AdminLiveCategoriesClient() {
               />
             </label>
             <label className="block w-20">
-              <span className="mb-1 block text-[12px] font-medium text-[color:var(--color-text-muted)]">
-                Emoji
-              </span>
+              <span className={LABEL}>Emoji</span>
               <Input value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="☕" />
             </label>
             <label className="block w-28">
-              <span className="mb-1 block text-[12px] font-medium text-[color:var(--color-text-muted)]">
-                Colour
-              </span>
+              <span className={LABEL}>Colour</span>
               <Input
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
@@ -164,9 +269,7 @@ export function AdminLiveCategoriesClient() {
               />
             </label>
             <label className="block w-20">
-              <span className="mb-1 block text-[12px] font-medium text-[color:var(--color-text-muted)]">
-                Order
-              </span>
+              <span className={LABEL}>Order</span>
               <Input
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value)}
@@ -176,7 +279,7 @@ export function AdminLiveCategoriesClient() {
             <Button onClick={create} loading={saving}>Add</Button>
           </div>
           <label className="mt-2 block">
-            <span className="mb-1 block text-[12px] font-medium text-[color:var(--color-text-muted)]">
+            <span className={LABEL}>
               Description — shown under the picker when it&apos;s selected
             </span>
             <Input
@@ -185,6 +288,7 @@ export function AdminLiveCategoriesClient() {
               placeholder="Quiet company while you get on with your day."
             />
           </label>
+          <CavalryFields value={cavalry} onChange={setCavalry} />
           {error && (
             <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]">{error}</p>
           )}
@@ -205,66 +309,319 @@ export function AdminLiveCategoriesClient() {
         <Card>
           <CardBody className="divide-y divide-[color:var(--color-border-soft)] p-0">
             {cats.map((c) => (
-              <div
-                key={c.id}
-                className={`flex items-center gap-3 px-4 py-3 ${c.isActive ? "" : "opacity-60"}`}
-              >
-                <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px]"
-                  style={
-                    c.color
-                      ? { backgroundColor: `${c.color}1f`, color: c.color }
-                      : undefined
-                  }
+              <div key={c.id}>
+                <div
+                  className={`flex items-center gap-3 px-4 py-3 ${c.isActive ? "" : "opacity-60"}`}
                 >
-                  {c.emoji ?? "•"}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-medium">
-                    {c.name}
-                    {!c.isActive && (
-                      <span className="ml-2 rounded-full bg-[color:var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--color-text-subtle)]">
-                        Retired
-                      </span>
-                    )}
-                    {c.liveCount > 0 && (
-                      <span className="ml-2 rounded-full bg-[color:var(--color-danger)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-on-danger)]">
-                        {c.liveCount} live
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">
-                    /{c.slug} · order {c.sortOrder} · {c.streamCount}{" "}
-                    {c.streamCount === 1 ? "broadcast" : "broadcasts"}
-                    {c.description ? ` · ${c.description}` : ""}
-                  </p>
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px]"
+                    style={
+                      c.color
+                        ? { backgroundColor: `${c.color}1f`, color: c.color }
+                        : undefined
+                    }
+                  >
+                    {c.emoji ?? "•"}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-medium">
+                      <span className="truncate">{c.name}</span>
+                      {!c.isActive && (
+                        <span className="rounded-full bg-[color:var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--color-text-subtle)]">
+                          Retired
+                        </span>
+                      )}
+                      {c.liveCount > 0 && (
+                        <span className="rounded-full bg-[color:var(--color-danger)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-on-danger)]">
+                          {c.liveCount} live
+                        </span>
+                      )}
+                      {c.section && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${SECTION_TONE[c.section]}`}
+                        >
+                          {C.sections[c.section]}
+                        </span>
+                      )}
+                      {c.broadcastRule && c.broadcastRule !== "ANYONE" && (
+                        <span className="rounded-full bg-[color:var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--color-text-muted)]">
+                          {C.ruleShort[c.broadcastRule]}
+                        </span>
+                      )}
+                      {c.donationsVerifiedOnly && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${VERIFIED_TONE}`}
+                        >
+                          {C.verifiedDonations}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">
+                      /{c.slug} · order {c.sortOrder} · {c.streamCount}{" "}
+                      {c.streamCount === 1 ? "broadcast" : "broadcasts"}
+                      {c.description ? ` · ${c.description}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(c)}
+                    aria-expanded={edit?.id === c.id}
+                    className="text-[12.5px] font-medium text-[color:var(--color-brand)] hover:underline"
+                  >
+                    {edit?.id === c.id
+                      ? t("admin.cavalry.edit.close", "Close")
+                      : t("admin.cavalry.edit.open", "Edit")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void patch(c.id, { isActive: !c.isActive })}
+                    className="text-[12.5px] font-medium text-[color:var(--color-text-muted)] hover:underline"
+                  >
+                    {c.isActive ? "Retire" : "Restore"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remove(c)}
+                    className="text-[12.5px] font-medium text-[color:var(--color-danger)] hover:underline"
+                  >
+                    Delete
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => rename(c)}
-                  className="text-[12.5px] font-medium text-[color:var(--color-brand)] hover:underline"
-                >
-                  Rename
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void patch(c.id, { isActive: !c.isActive })}
-                  className="text-[12.5px] font-medium text-[color:var(--color-text-muted)] hover:underline"
-                >
-                  {c.isActive ? "Retire" : "Restore"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void remove(c)}
-                  className="text-[12.5px] font-medium text-[color:var(--color-danger)] hover:underline"
-                >
-                  Delete
-                </button>
+
+                {edit?.id === c.id && (
+                  <div className="border-t border-[color:var(--color-border-soft)] bg-[color:var(--color-surface-muted)] px-4 py-4">
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="block min-w-[180px] flex-1">
+                        <span className={LABEL}>{t("admin.cavalry.edit.name", "Name")}</span>
+                        <Input
+                          value={edit.name}
+                          onChange={(e) => setEdit({ ...edit, name: e.target.value })}
+                        />
+                      </label>
+                      <label className="block w-20">
+                        <span className={LABEL}>{t("admin.cavalry.edit.emoji", "Emoji")}</span>
+                        <Input
+                          value={edit.emoji}
+                          onChange={(e) => setEdit({ ...edit, emoji: e.target.value })}
+                        />
+                      </label>
+                      <label className="block w-28">
+                        <span className={LABEL}>{t("admin.cavalry.edit.colour", "Colour")}</span>
+                        <Input
+                          value={edit.color}
+                          onChange={(e) => setEdit({ ...edit, color: e.target.value })}
+                          placeholder="#0ea5e9"
+                        />
+                      </label>
+                      <label className="block w-20">
+                        <span className={LABEL}>{t("admin.cavalry.edit.order", "Order")}</span>
+                        <Input
+                          value={edit.sortOrder}
+                          onChange={(e) => setEdit({ ...edit, sortOrder: e.target.value })}
+                          inputMode="numeric"
+                        />
+                      </label>
+                    </div>
+                    <label className="mt-2 block">
+                      <span className={LABEL}>
+                        {t(
+                          "admin.cavalry.edit.description",
+                          "Description — shown under the picker when it's selected",
+                        )}
+                      </span>
+                      <Input
+                        value={edit.description}
+                        onChange={(e) => setEdit({ ...edit, description: e.target.value })}
+                      />
+                    </label>
+                    <CavalryFields
+                      value={edit}
+                      onChange={(next) => setEdit({ ...edit, ...next })}
+                    />
+                    {editError && (
+                      <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]">
+                        {editError}
+                      </p>
+                    )}
+                    <div className="mt-3 flex justify-end gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setEdit(null)}>
+                        {t("admin.cavalry.edit.cancel", "Cancel")}
+                      </Button>
+                      <Button size="sm" onClick={() => void saveEdit()} loading={editSaving}>
+                        {t("admin.cavalry.edit.save", "Save changes")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </CardBody>
         </Card>
       )}
+    </div>
+  );
+}
+
+/**
+ * Section, who can go live, safety notice and the donations rule.
+ * The same block in the create form and the edit form.
+ */
+function CavalryFields({
+  value,
+  onChange,
+}: {
+  value: CavalryDraft;
+  onChange: (next: CavalryDraft) => void;
+}) {
+  const t = useT();
+  const C = cavalryLabels(t);
+  const set = (patch: Partial<CavalryDraft>) =>
+    onChange({
+      section: value.section,
+      broadcastRule: value.broadcastRule,
+      safetyNotice: value.safetyNotice,
+      donationsVerifiedOnly: value.donationsVerifiedOnly,
+      ...patch,
+    });
+  const noticeLength = value.safetyNotice.length;
+
+  return (
+    <div className="mt-3 space-y-3 border-t border-[color:var(--color-border-soft)] pt-3">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)]">
+        {t("admin.cavalry.form.heading", "Cavalry (Rescue and First Responders)")}
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <label className="block sm:w-48">
+          <span className={LABEL}>{t("admin.cavalry.form.section", "Section")}</span>
+          <Select
+            value={value.section}
+            onChange={(v) => set({ section: v as CavalrySection | "" })}
+          >
+            <option value="">{t("admin.cavalry.form.sectionNone", "None")}</option>
+            {CAVALRY_SECTIONS.map((s) => (
+              <option key={s} value={s}>
+                {C.sections[s]}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="block min-w-0 flex-1">
+          <span className={LABEL}>{t("admin.cavalry.form.rule", "Who can go live")}</span>
+          <Select
+            value={value.broadcastRule}
+            onChange={(v) => set({ broadcastRule: v as LiveBroadcastRule })}
+          >
+            {BROADCAST_RULES.map((r) => (
+              <option key={r} value={r}>
+                {C.rules[r]}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
+      <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">
+        {t(
+          "admin.cavalry.form.ruleHint",
+          "Members are verified as responders or organisations under Admin → Verifications.",
+        )}{" "}
+        <Link href="/admin/verifications" className="text-[color:var(--color-brand)] hover:underline">
+          {t("admin.cavalry.form.ruleHintLink", "Open verifications")}
+        </Link>
+      </p>
+      <label className="block">
+        <span className="mb-1 flex items-baseline justify-between gap-2 text-[12px] font-medium text-[color:var(--color-text-muted)]">
+          <span>
+            {t(
+              "admin.cavalry.form.notice",
+              "Safety notice — shown to broadcasters before they go live and to viewers above the player",
+            )}
+          </span>
+          <span
+            className={`shrink-0 tabular-nums ${
+              noticeLength > SAFETY_NOTICE_MAX
+                ? "text-[color:var(--color-danger)]"
+                : "text-[color:var(--color-text-subtle)]"
+            }`}
+          >
+            {t("admin.cavalry.form.noticeCount", "{n} / {max}", {
+              n: noticeLength,
+              max: SAFETY_NOTICE_MAX,
+            })}
+          </span>
+        </span>
+        <Textarea
+          rows={3}
+          value={value.safetyNotice}
+          maxLength={SAFETY_NOTICE_MAX}
+          invalid={noticeLength > SAFETY_NOTICE_MAX}
+          onChange={(e) => set({ safetyNotice: e.target.value })}
+          placeholder={t(
+            "admin.cavalry.form.noticePlaceholder",
+            "e.g. Stay at a safe distance. Never put yourself in danger to film.",
+          )}
+        />
+      </label>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium">
+            {t(
+              "admin.cavalry.form.donations",
+              "Donations only to verified responders and organisations",
+            )}
+          </p>
+          <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">
+            {t(
+              "admin.cavalry.form.donationsHint",
+              "When on, viewers can donate on a stream here only if its owner is a verified first responder or rescue organisation.",
+            )}
+          </p>
+        </div>
+        <Switch
+          checked={value.donationsVerifiedOnly}
+          onChange={(next) => set({ donationsVerifiedOnly: next })}
+          label={t(
+            "admin.cavalry.form.donations",
+            "Donations only to verified responders and organisations",
+          )}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** A native select, styled like the admin filter selects. */
+function Select({
+  value,
+  onChange,
+  children,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-11 w-full appearance-none rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] pl-3 pr-9 text-sm text-[color:var(--color-text)] focus:border-[color:var(--color-brand)] focus:outline-none focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"
+      >
+        {children}
+      </select>
+      <svg
+        className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 text-[color:var(--color-text-subtle)]"
+        viewBox="0 0 12 12"
+        fill="none"
+        aria-hidden
+      >
+        <path
+          d="M3 5l3 3 3-3"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     </div>
   );
 }

@@ -150,7 +150,7 @@ The dashboard (`GET /api/admin/dashboard`) adds `queues.verifications`: the appl
 
 ## Not done yet
 
-- **Nothing uses the verified status yet.** The Rescue, First Responders and Education modules will check it. That includes who can go live in First Responders (Q3.3) and Cavalry membership (Q3.1).
+- **Where the verified status is used:** Cavalry ([cavalry.md](cavalry.md)) checks it for who may go live in a category, who may receive donations on Rescue and First Responders streams, who may join Cavalry chat rooms, and the verified badges on streams and the organisation directory. Education will check teacher verification.
 - **No automatic clean-up of old rejected applications.** Their documents stay until the member removes them or deletes their account. A retention rule is needed (requirement section 9, "data retention").
 - **No public "verified" badge on profiles yet.**
 - **No expiry date** on a verification. Re-verification is started by an admin (`REQUEST_INFO` on an approved application).

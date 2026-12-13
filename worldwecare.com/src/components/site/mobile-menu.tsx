@@ -91,6 +91,7 @@ const DESTINATIONS: Destination[] = [
   // badge, the recording pill. A different red here would read as a
   // different thing.
   { key: "menu.live",        href: "/live",        icon: "live",      tint: "#EF4444" },
+  { key: "cavalry.menu",     href: "/cavalry",     icon: "shield",    tint: "#E11D48" },
   { key: "menu.townHeroes",  href: "/town-heroes", icon: "star",      tint: "#F59E0B" },
   { key: "menu.gratitude",   href: "/gratitude",   icon: "heart",     tint: "#EC4899" },
   { key: "confess.menu",     href: "/confessions", icon: "confess",   tint: "#64748B" },
@@ -120,6 +121,8 @@ function destText(t: TFunction): Record<string, string> {
     "menu.library.hint": t("menu.library.hint", "Clips"),
     "menu.live": t("menu.live", "Live"),
     "menu.live.hint": t("menu.live.hint", "On right now"),
+    "cavalry.menu": t("cavalry.menu", "Cavalry"),
+    "cavalry.menu.hint": t("cavalry.menu.hint", "Rescue & responders"),
     "menu.townHeroes": t("menu.townHeroes", "Town Heroes"),
     "menu.townHeroes.hint": t("menu.townHeroes.hint", "Local people"),
     "menu.gratitude": t("menu.gratitude", "Gratitude"),

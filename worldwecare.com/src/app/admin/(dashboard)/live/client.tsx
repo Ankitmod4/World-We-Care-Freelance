@@ -20,6 +20,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Img } from "@/components/ui/img";
+import { useT } from "@/components/site/locale-context";
+import {
+  SECTION_TONE,
+  VERIFIED_TONE,
+  cavalryLabels,
+  type CavalrySection,
+  type VerificationKind,
+} from "./cavalry-labels";
 
 interface Row {
   id: string;
@@ -41,6 +49,9 @@ interface Row {
   recording: boolean;
   path: string;
   ownerCanStream: boolean;
+  /** The owner's approved verifications, for the verified badge. */
+  ownerVerified?: VerificationKind[];
+  category?: { name: string; section: CavalrySection | null } | null;
 }
 
 const FILTERS = ["ALL", "LIVE", "IDLE", "ENDED"] as const;
@@ -60,6 +71,8 @@ const STATUS_TONE: Record<Row["status"], string> = {
 };
 
 export function LiveAdmin() {
+  const t = useT();
+  const C = cavalryLabels(t);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [q, setQ] = useState("");
@@ -242,6 +255,13 @@ export function LiveAdmin() {
                             Recording
                           </span>
                         )}
+                        {r.category?.section && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ${SECTION_TONE[r.category.section]}`}
+                          >
+                            {C.sections[r.category.section]}
+                          </span>
+                        )}
                         {!r.ownerCanStream && (
                           <span className="rounded-full bg-[color:var(--color-warning-soft)] px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--color-warning-ink)]">
                             Blocked
@@ -261,6 +281,20 @@ export function LiveAdmin() {
                           r.ownerName
                         )}
                         {r.startedAt ? ` · started ${fmt(r.startedAt)}` : ""}
+                        {r.ownerVerified?.includes("RESPONDER") && (
+                          <span
+                            className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[10.5px] font-semibold ${VERIFIED_TONE}`}
+                          >
+                            ✓ {C.verifiedResponder}
+                          </span>
+                        )}
+                        {r.ownerVerified?.includes("ORGANIZATION") && (
+                          <span
+                            className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[10.5px] font-semibold ${VERIFIED_TONE}`}
+                          >
+                            ✓ {C.verifiedOrganization}
+                          </span>
+                        )}
                       </p>
 
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] tabular-nums text-[color:var(--color-text-subtle)]">

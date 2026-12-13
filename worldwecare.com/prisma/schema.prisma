@@ -3223,6 +3223,20 @@ model LiveCategory {
   sortOrder Int     @default(0)
   isActive  Boolean @default(true)
 
+  /// Which part of Cavalry this category belongs to, or null for an
+  /// ordinary category. The Cavalry page lists the streams of every
+  /// category in each section.
+  section CavalrySection?
+  /// Who may start a broadcast in it. Checked when a stream is created
+  /// and again when it goes live (a suspended verification stops it).
+  broadcastRule LiveBroadcastRule @default(ANYONE)
+  /// Shown to the broadcaster before they go live, and to viewers on
+  /// the stream page: what not to do, who to call first.
+  safetyNotice String? @db.Text
+  /// Donations to its broadcasts go only to verified responders and
+  /// organisations (Robert's question 3.5). Others get no tip jar.
+  donationsVerifiedOnly Boolean @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -3230,6 +3244,26 @@ model LiveCategory {
 
   @@index([isActive, sortOrder])
   @@map("live_categories")
+}
+
+/// The two halves of Cavalry (Robert's question 3.1, option A: Cavalry
+/// is the section that holds both).
+enum CavalrySection {
+  RESCUE
+  FIRST_RESPONDERS
+}
+
+/// Who may broadcast in a live category.
+enum LiveBroadcastRule {
+  ANYONE
+  /// Any approved verification: responder, teacher or organisation.
+  VERIFIED
+  /// Approved first responders only.
+  VERIFIED_RESPONDER
+  /// Approved first responders or rescue organisations.
+  VERIFIED_RESPONDER_OR_ORGANIZATION
+  /// Approved rescue organisations only.
+  VERIFIED_ORGANIZATION
 }
 
 model LiveStream {

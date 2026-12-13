@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/user-auth";
 import { whyNotAllowed } from "@/lib/live-streams";
 import { listPublicCategories } from "@/lib/live-categories";
+import { verifiedKinds } from "@/lib/verifications";
 import { SiteShell } from "@/components/site/site-shell";
 import { SiteHeader } from "@/components/site/site-header";
 import { LiveCategories } from "@/components/site/live-clients";
@@ -29,7 +30,7 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
   const { category } = await searchParams;
   const viewer = await getCurrentUser();
   const [categories, blockedReason] = await Promise.all([
-    listPublicCategories(),
+    viewer ? verifiedKinds(viewer.id).then((k) => listPublicCategories(k)) : listPublicCategories(),
     viewer ? whyNotAllowed(viewer.id) : Promise.resolve(null),
     // Read on the server, like every other page's banner, so the
     // header never paints the built-in copy and then swap to the

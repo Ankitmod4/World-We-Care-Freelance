@@ -4,6 +4,7 @@ import { getCurrentUser, requireUser } from "@/lib/user-auth";
 import { createStream, listLive, maybeSweepStreams, whyNotAllowed } from "@/lib/live-streams";
 import { categoryIdForSlug, listPublicCategories } from "@/lib/live-categories";
 import { publicError } from "@/lib/public-error";
+import { verifiedKinds } from "@/lib/verifications";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   const [streams, categories] = await Promise.all([
     unknownCategory ? Promise.resolve([]) : listLive({ viewerId: viewer?.id ?? null, countryId, categoryId }),
-    listPublicCategories(),
+    viewer ? verifiedKinds(viewer.id).then((k) => listPublicCategories(k)) : listPublicCategories(),
   ]);
 
   return NextResponse.json({

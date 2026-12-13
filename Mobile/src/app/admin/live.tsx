@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { adminKey, liveAdmin, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { AdminRow, adminKey, CAVALRY_SECTION, liveAdmin, OWNER_VERIFIED, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { router } from "expo-router";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AdminRow } from "@/features/admin";
 import { Button, EmptyState, ErrorView, LoadingView, PageList, promptText, SearchField, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
@@ -97,6 +96,13 @@ export default function AdminLive() {
               {s.visibility === "UNLISTED" ? <StatusPill label={t("mobile.admin.liveUnlisted", "Unlisted")} color={a.second} /> : null}
               {s.recording ? <StatusPill label={t("mobile.admin.liveRecording", "● Recording")} color={a.color} /> : null}
               {!s.ownerCanStream ? <StatusPill label={t("mobile.admin.liveHostBlocked", "Host blocked")} color={statusColors.danger} /> : null}
+              {s.category?.section ? (
+                <StatusPill emoji={CAVALRY_SECTION[s.category.section].emoji} label={t.msg(CAVALRY_SECTION[s.category.section].label)} color={CAVALRY_SECTION[s.category.section].color} />
+              ) : null}
+              {(s.ownerVerified ?? []).map((k) => {
+                const badge = OWNER_VERIFIED[k];
+                return badge ? <StatusPill key={k} emoji={badge.emoji} label={t.msg(badge.label)} color={statusColors.success} /> : null;
+              })}
             </>
           }
           meta={[

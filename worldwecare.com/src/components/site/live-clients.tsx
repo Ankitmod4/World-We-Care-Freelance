@@ -51,6 +51,102 @@ export interface LiveCategory {
   color: string | null;
   liveCount: number;
   viewerCount: number;
+  /** Set for the Cavalry categories (Rescue, First Responders). */
+  section?: "RESCUE" | "FIRST_RESPONDERS" | null;
+  broadcastRule?: BroadcastRule;
+  /** Shown before going live and above the player. */
+  safetyNotice?: string | null;
+  donationsVerifiedOnly?: boolean;
+  /** Null signed out; false means this member may not go live here. */
+  canBroadcast?: boolean | null;
+}
+
+export type BroadcastRule =
+  | "ANYONE"
+  | "VERIFIED"
+  | "VERIFIED_RESPONDER"
+  | "VERIFIED_RESPONDER_OR_ORGANIZATION"
+  | "VERIFIED_ORGANIZATION";
+
+/**
+ * Why a member can't go live in a category, in words. Each rule's
+ * sentence is a literal t() call so the extractor can see it.
+ */
+export function broadcastRuleReason(t: ReturnType<typeof useT>, rule: BroadcastRule | undefined): string {
+  switch (rule) {
+    case "VERIFIED_RESPONDER":
+      return t("live.cavalry.onlyResponders", "Only verified first responders can go live here");
+    case "VERIFIED_RESPONDER_OR_ORGANIZATION":
+      return t(
+        "live.cavalry.onlyRespondersOrOrgs",
+        "Only verified first responders and rescue organisations can go live here",
+      );
+    case "VERIFIED_ORGANIZATION":
+      return t("live.cavalry.onlyOrgs", "Only verified rescue organisations can go live here");
+    default:
+      return t("live.cavalry.onlyVerified", "Only verified members can go live here");
+  }
+}
+
+/**
+ * Donations on a stream are refused unless its owner is a verified
+ * responder or organisation. A team broadcast (no owner) is the charity's
+ * own and always takes them, as on the server.
+ */
+export function donationsBlocked(stream: Pick<StreamCard, "category" | "ownerVerified" | "ownerUserId">): boolean {
+  return (
+    !!stream.category?.donationsVerifiedOnly &&
+    !!stream.ownerUserId &&
+    !stream.ownerVerified.some((k) => k === "RESPONDER" || k === "ORGANIZATION")
+  );
+}
+
+/**
+ * "Verified first responder" / "Verified organisation" next to an
+ * owner's name. Nothing for anyone else: a teacher's verification says
+ * nothing about an emergency broadcast.
+ */
+export function VerifiedBadge({ kinds, compact = false }: { kinds: StreamCard["ownerVerified"]; compact?: boolean }) {
+  const t = useT();
+  const label = kinds.includes("RESPONDER")
+    ? t("live.cavalry.verifiedResponder", "Verified first responder")
+    : kinds.includes("ORGANIZATION")
+      ? t("live.cavalry.verifiedOrg", "Verified organisation")
+      : null;
+  if (!label) return null;
+  return (
+    <span
+      title={label}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-[color:var(--color-success-soft)] font-medium text-[color:var(--color-success-ink)] ${
+        compact ? "px-1.5 py-0.5 text-[10.5px]" : "px-2 py-0.5 text-[11.5px]"
+      }`}
+    >
+      <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path
+          d="M10 2.5l6 2.2v4.6c0 3.9-2.6 6.9-6 8.2-3.4-1.3-6-4.3-6-8.2V4.7l6-2.2z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M7.3 10l1.9 1.9 3.6-3.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
+/** The admin's safety notice for a category, in the site's warning box. */
+export function SafetyNotice({ text, className = "" }: { text: string; className?: string }) {
+  const t = useT();
+  return (
+    <div
+      role="note"
+      className={`rounded-[12px] border border-[color:var(--color-warning-soft)] bg-[color:var(--color-warning-soft)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[color:var(--color-warning-ink)] ${className}`}
+    >
+      <span className="font-semibold">{t("live.cavalry.safetyTitle", "Safety first")}: </span>
+      <span className="whitespace-pre-wrap">{text}</span>
+    </div>
+  );
 }
 
 /**
@@ -465,7 +561,7 @@ function MyOpenStreams({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-function LiveCard({
+export function LiveCard({
   stream,
   onChanged,
   showCategory = true,
@@ -545,6 +641,7 @@ function LiveCard({
         <p className="mt-auto flex items-center gap-2 pt-1.5 text-[12.5px] text-[color:var(--color-text-muted)]">
           <Avatar name={stream.ownerName} url={stream.ownerAvatar} />
           <span className="truncate">{stream.ownerName}</span>
+          <VerifiedBadge kinds={stream.ownerVerified} compact />
         </p>
 
         {/* Your own stream, with the two things you'd want from a card
@@ -616,8 +713,14 @@ export function LiveWatch({
     return () => clearInterval(timer);
   }, [slug, stream.status, load]);
 
+  const noDonations = donationsBlocked(stream);
+
   return (
     <>
+      {/* The category's safety notice (the Cavalry ones carry one), read
+          before the video rather than after it. */}
+      {stream.category?.safetyNotice && <SafetyNotice text={stream.category.safetyNotice} className="mb-4" />}
+
       {/*
        * Video and chat side by side from `lg` up, stacked below it.
        *
@@ -657,6 +760,7 @@ export function LiveWatch({
                 ) : (
                   <span className="font-medium">{stream.ownerName}</span>
                 )}
+                <VerifiedBadge kinds={stream.ownerVerified} />
                 {stream.status === "LIVE" && (
                   <>
                     <span aria-hidden>·</span>
@@ -694,11 +798,16 @@ export function LiveWatch({
 
                   Hides itself when Stripe is not connected.
                 */}
-                <DonateButton
-                  liveStreamId={stream.id}
-                  causeLabel={stream.title}
-                  signedIn={signedIn}
-                />
+                {/* A Cavalry category can restrict donations to verified
+                    responders and organisations. The server refuses the
+                    rest anyway; hiding the button says so up front. */}
+                {!noDonations && (
+                  <DonateButton
+                    liveStreamId={stream.id}
+                    causeLabel={stream.title}
+                    signedIn={signedIn}
+                  />
+                )}
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--color-danger)] px-3 py-1.5 text-[12.5px] font-semibold text-[color:var(--color-on-danger)]">
                   <span className="h-2 w-2 rounded-full bg-[color:var(--color-surface)]" aria-hidden />
                   {t("nav.live", "Live")}
@@ -712,6 +821,15 @@ export function LiveWatch({
               </span>
             )}
           </div>
+
+          {stream.status === "LIVE" && noDonations && (
+            <p className="mt-2 text-[12.5px] text-[color:var(--color-text-subtle)]">
+              {t(
+                "live.cavalry.donationsVerifiedOnly",
+                "Donations here go only to verified first responders and rescue organisations.",
+              )}
+            </p>
+          )}
 
           {stream.summary && (
             <p className="mt-3 max-w-[70ch] whitespace-pre-wrap text-[14px] leading-relaxed">
@@ -903,7 +1021,14 @@ function Avatar({ name, url }: { name: string; url: string | null }) {
 
 /* ── creating one ────────────────────────────────────────────── */
 
-export function NewStream({ defaultVisibility }: { defaultVisibility: "PUBLIC" | "UNLISTED" }) {
+export function NewStream({
+  defaultVisibility,
+  initialCategory = null,
+}: {
+  defaultVisibility: "PUBLIC" | "UNLISTED";
+  /** A category slug from `?category=` (the Cavalry hub links here with one). */
+  initialCategory?: string | null;
+}) {
   const t = useT();
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -919,11 +1044,20 @@ export function NewStream({ defaultVisibility }: { defaultVisibility: "PUBLIC" |
     void fetch("/api/user/live/categories", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { categories: [] }))
       .then((d: { categories?: LiveCategory[] }) => {
-        if (alive) setCategories(d.categories ?? []);
+        if (!alive) return;
+        const list = d.categories ?? [];
+        setCategories(list);
+        // Preselect the category the link asked for, unless this member
+        // may not broadcast there.
+        const wanted = initialCategory ? list.find((c) => c.slug === initialCategory) : undefined;
+        if (wanted && wanted.canBroadcast !== false) setCategoryId(wanted.id);
       })
       .catch(() => { if (alive) setCategories([]); });
     return () => { alive = false; };
-  }, []);
+  }, [initialCategory]);
+
+  const selected = categories?.find((c) => c.id === categoryId) ?? null;
+  const locked = (categories ?? []).filter((c) => c.canBroadcast === false);
 
   const create = async () => {
     // Belt and braces — the button is disabled without one, but a
@@ -1011,31 +1145,65 @@ export function NewStream({ defaultVisibility }: { defaultVisibility: "PUBLIC" |
               <div className="flex flex-wrap gap-1.5">
                 {categories.map((c) => {
                   const on = categoryId === c.id;
+                  const off = c.canBroadcast === false;
                   return (
                     <button
                       key={c.id}
                       type="button"
                       aria-pressed={on}
+                      disabled={off}
+                      title={off ? broadcastRuleReason(t, c.broadcastRule) : undefined}
                       onClick={() => setCategoryId(on ? "" : c.id)}
                       className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
-                        on
-                          ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]"
-                          : "border border-[color:var(--color-border)] text-[color:var(--color-text-muted)] hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-text)]"
+                        off
+                          ? "cursor-not-allowed border border-dashed border-[color:var(--color-border)] text-[color:var(--color-text-subtle)] opacity-70"
+                          : on
+                            ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]"
+                            : "border border-[color:var(--color-border)] text-[color:var(--color-text-muted)] hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-text)]"
                       }`}
                     >
                       {c.emoji && <span aria-hidden>{c.emoji}</span>}
                       <TranslatedContent kind="liveCategory" id={c.id} field="name" text={c.name} toggle={false} />
+                      {off && (
+                        <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
+                          <rect x="4.5" y="9" width="11" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.6" />
+                          <path d="M7 9V6.8a3 3 0 016 0V9" stroke="currentColor" strokeWidth="1.6" />
+                        </svg>
+                      )}
                     </button>
                   );
                 })}
               </div>
               <p className="mt-1.5 text-[12px] text-[color:var(--color-text-subtle)]">
-                {categories.find((c) => c.id === categoryId)?.description ??
+                {selected?.description ??
                   t(
                     "live.categoryHint",
                     "Pick the one closest to what you'll be doing — it's how people find you on the Live page.",
                   )}
               </p>
+              {/* Greyed-out categories say why, and where to fix it. */}
+              {locked.length > 0 && (
+                <div className="mt-2 rounded-[12px] bg-[color:var(--color-surface-muted)] px-3 py-2 text-[12px] leading-relaxed text-[color:var(--color-text-muted)]">
+                  <ul className="space-y-0.5">
+                    {locked.map((c) => (
+                      <li key={c.id}>
+                        <span className="font-medium text-[color:var(--color-text)]">
+                          {c.emoji && <span aria-hidden>{c.emoji} </span>}
+                          <TranslatedContent kind="liveCategory" id={c.id} field="name" text={c.name} toggle={false} />
+                        </span>
+                        {": "}
+                        {broadcastRuleReason(t, c.broadcastRule)}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/settings/verification"
+                    className="mt-1 inline-flex font-medium text-[color:var(--color-brand)] hover:underline"
+                  >
+                    {t("live.cavalry.getVerified", "Get verified")} <span aria-hidden>&nbsp;&rarr;</span>
+                  </Link>
+                </div>
+              )}
             </>
           )}
         </fieldset>
@@ -1059,6 +1227,8 @@ export function NewStream({ defaultVisibility }: { defaultVisibility: "PUBLIC" |
             />
           </div>
         </fieldset>
+
+        {selected?.safetyNotice && <SafetyNotice text={selected.safetyNotice} />}
 
         {error && <p className="text-[12.5px] text-[color:var(--color-danger)]">{error}</p>}
 

@@ -17,6 +17,7 @@
    - [Admin: Content & Catalog Management](features/admin-content.md)
    - [Verification: first responders, teachers, rescue organisations](features/verification.md)
    - [Confession Wall](features/confessions.md)
+   - [Cavalry: Rescue and First Responders](features/cavalry.md)
 5. [Data Models](#5-data-models) → [`features/data-models.md`](features/data-models.md)
 6. [Complete API Reference](#6-complete-api-reference-quick-index)
 7. [Background Jobs, Webhooks & Scripts](#7-background-jobs-webhooks--scripts) → details in [`features/platform.md`](features/platform.md)
@@ -247,6 +248,9 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Live: Comments stream (SSE)
 - [ ] ✅ Live: MediaMTX auth hook
 - [ ] ✅ Live: Broadcasting infrastructure (WHIP/HLS/recording) (browser and native app WHIP publishing)
+- [ ] ✅ Cavalry: Rescue and First Responders live categories (who may broadcast, safety notice, verified-only donations, verified badges). See [cavalry.md](features/cavalry.md)
+- [ ] ✅ Cavalry: hub (emergency number, live by section, Cavalry rooms for verified members, verified organisations)
+- [ ] ⏳ Cavalry: help requests and incident reports (part 2)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
@@ -574,8 +578,8 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/admin/library/comments/[id]` | Library: Clip comments | Admin | `content.library` | remove/restore a clip comment |
 | POST | `/api/admin/library/reorder` | Library: Reorder | Admin | `content.library` | Persist theme or clip order |
 | GET | `/api/admin/live` | Live: Broadcast moderation | Admin | `live.moderate` | All streams, live first (max 50) |
-| GET | `/api/admin/live-categories` | Live: Categories | Admin | `live.moderate` | List live categories |
-| POST | `/api/admin/live-categories` | Live: Categories | Admin | `live.moderate` | Create live category |
+| GET | `/api/admin/live-categories` | Live: Categories | Admin | `live.moderate` | List live categories (with Cavalry section, broadcast rule, safety notice, verified-only donations) |
+| POST | `/api/admin/live-categories` | Live: Categories | Admin | `live.moderate` | Create live category (same fields) |
 | DELETE | `/api/admin/live-categories/[id]` | Live: Categories | Admin | `live.moderate` | Delete unused live category |
 | PATCH | `/api/admin/live-categories/[id]` | Live: Categories | Admin | `live.moderate` | Update live category |
 | POST | `/api/admin/live/[id]/end` | Live: Broadcast moderation | Admin | `live.moderate` | Force-end a stream |
@@ -696,7 +700,7 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/user/campaigns/[id]/support` | Campaigns: Support | Member | member | Toggle 'I support this' on a PUBLISHED campaign |
 | GET | `/api/user/chatrooms` | Chat: Browse rooms | Member | any verified member | List ACTIVE rooms with viewer membership + unread counts; optional ?countryId |
 | GET | `/api/user/chatrooms/[slug]` | Chat: Room detail & permissions | Member | any verified member | Room detail, rules, slow mode, pinned (max 3), viewer flags canRead/canPost/isModerator |
-| POST | `/api/user/chatrooms/[slug]/join` | Chat: Join / leave room | Member | any verified member (not BANNED in room) | Create ACTIVE membership (idempotent) |
+| POST | `/api/user/chatrooms/[slug]/join` | Chat: Join / leave room | Member | any verified member (not BANNED in room); CAVALRY rooms: verified responder or organisation | Create ACTIVE membership (idempotent) |
 | POST | `/api/user/chatrooms/[slug]/leave` | Chat: Join / leave room | Member | any verified member | Delete membership (idempotent) |
 | GET | `/api/user/chatrooms/[slug]/members` | Chat: Members roster | Member | members who canRead | Up to 200 ACTIVE members, moderators first |
 | GET | `/api/user/chatrooms/[slug]/messages` | Chat: List messages | Member | members who canRead | Keyset-paged messages (?before / ?after / ?limit) |
@@ -753,7 +757,8 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | POST | `/api/user/library/comments/[commentId]/report` | Library: Report a clip comment | Member | verified member, not own comment | Report a clip comment with a reason; one open report per member; notifies all admins |
 | GET | `/api/user/link-preview` | Utilities: Link preview | Member | verified member | Open Graph preview for ?url= |
 | GET | `/api/user/live` | Live: Browse live now | Optional | public; signed-in adds blockedReason | PUBLIC+LIVE streams (max 30) + categories; ?countryId ?categoryId ?category(slug) |
-| POST | `/api/user/live` | Live: Create stream | Member | member with canStream, not banned, email verified (setting) | Create IDLE stream (title, categoryId, summary, visibility) |
+| POST | `/api/user/live` | Live: Create stream | Member | member with canStream, not banned, email verified (setting); the category's broadcast rule | Create IDLE stream (title, categoryId, summary, visibility) |
+| GET | `/api/user/cavalry` | Cavalry: hub | Optional | public | Rescue/First Responders sections, emergency number (?country=XX), Cavalry rooms, verified organisations, responder count, viewer's verification |
 | GET | `/api/user/live/[slug]` | Live: Watch stream | Member | any verified member (session cookie) | Stream card + HLS watchUrl while LIVE |
 | GET | `/api/user/live/[slug]/comments` | Live: Chat comments | Member | any verified member (session cookie) | Recent comments (10-100, default 50) or ?after tail; canPost |
 | POST | `/api/user/live/[slug]/comments` | Live: Chat comments | Member | any verified member; stream must be LIVE | Post comment (max 500 chars, 12/min) |

@@ -6,11 +6,13 @@
  *   SUPPORT — join (instantly) to read; first message held PENDING
  *             until a moderator approves.
  *   CRISIS  — "trained responders only" and
- *   CAVALRY — "verified members": both are gated, so a join request
- *             waits in membership status PENDING until a room
- *             moderator or an admin approves it. Their first message
- *             is held too (the most conservative reading of the
- *             comments — both gates apply).
+ *   CAVALRY — "verified members": both are gated. A CRISIS join
+ *             request waits in membership status PENDING until a room
+ *             moderator or an admin approves it. CAVALRY admits
+ *             verified first responders and rescue organisations
+ *             straight away and refuses everyone else. The first
+ *             message is held in both (the most conservative reading
+ *             of the comments — both gates apply).
  *   Moderators are exempt from the first-post hold, and a member who
  *   already has a PUBLISHED message in the room counts as approved
  *   (memberships created before the hold existed).
@@ -20,6 +22,8 @@
  * / approve) for members whose role is MODERATOR.
  */
 
+import { isCavalryVerified } from "./broadcast-rules";
+import { verifiedKinds } from "./verifications";
 import type { ChatTier, Prisma, ReportReason } from "@prisma/client";
 import { prisma } from "./db";
 import { createForAllAdmins } from "./admin-notifications";
@@ -291,7 +295,11 @@ export async function getRoomForUser(opts: { viewerId: string; slug: string }) {
     banned,
     canRead,
     canPost,
-    joinNeedsApproval: joinNeedsApproval(r.tier),
+    // Cavalry rooms don't queue: verified members join at once and
+    // everyone else is told to get verified (see joinRoom).
+    joinNeedsApproval: joinNeedsApproval(r.tier) && r.tier !== "CAVALRY",
+    joinNeedsVerification:
+      r.tier === "CAVALRY" && !membership && !isCavalryVerified(await verifiedKinds(opts.viewerId)),
     requestPending: membership?.status === "PENDING",
     postNeedsApproval,
     pendingRequests,
@@ -326,7 +334,22 @@ export async function joinRoom(opts: {
     return existing.status === "PENDING" ? { joined: false, pending: true } : { joined: true, pending: false };
   }
 
-  if (joinNeedsApproval(room.tier)) {
+  // Cavalry rooms are for verified first responders and rescue
+  // organisations (docs/features/cavalry.md). Verification already is
+  // the approval, so a verified member joins straight away; anyone else
+  // is told how to get verified rather than left in a queue.
+  let autoApproved = false;
+  if (room.tier === "CAVALRY") {
+    const kinds = await verifiedKinds(opts.viewerId);
+    if (!isCavalryVerified(kinds)) {
+      throw new Error(
+        "Cavalry rooms are for verified first responders and rescue organisations. Apply under Settings → Verification.",
+      );
+    }
+    autoApproved = true;
+  }
+
+  if (joinNeedsApproval(room.tier) && !autoApproved) {
     // Not counted in memberCount until approved.
     await prisma.chatMembership.create({
       data: {

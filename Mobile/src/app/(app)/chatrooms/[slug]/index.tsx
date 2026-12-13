@@ -2,7 +2,8 @@
  * A chat room.
  *  GET  /api/user/chatrooms/[slug]                 room + permissions (canRead / canPost / isModerator / banned)
  *  POST …/join                                     join CTA (locked rooms, guest banner in PUBLIC rooms);
- *                                                  CRISIS / CAVALRY → "Request sent" until a moderator approves
+ *                                                  CRISIS → "Request sent" until a moderator approves;
+ *                                                  CAVALRY without verification (joinNeedsVerification) → "Get verified"
  *  POST …/leave                                    cancel a pending join request
  *  GET  …/messages?limit / ?before / ?after        timeline (newest page, scroll-back, native polling)
  *  GET  …/stream?after                             SSE on web (messages / updated / deleted)
@@ -47,6 +48,7 @@ import {
   type TimelineRow,
 } from "@/features/chat";
 import { useSession } from "@/features/auth";
+import { openVerification } from "@/features/cavalry";
 import { ActionSheet, type SheetAction } from "@/features/feed/components/ActionSheet";
 import { ReportSheet } from "@/features/feed/components/ReportSheet";
 import { TranslateToggle, useTranslatedFields, useTranslateTarget, utilsApi } from "@/features/feed";
@@ -432,6 +434,14 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
               }
             />
           </View>
+        ) : room.joinNeedsVerification ? (
+          <View style={{ gap: spacing.sm }}>
+            <Notice
+              icon="verified-user"
+              text={t("mobile.cavalry.roomNeedsVerification", "This room is for verified first responders and rescue organisations. Get verified to join.")}
+            />
+            <Button title={t("mobile.cavalry.getVerified", "Get verified")} icon="verified-user" onPress={openVerification} />
+          </View>
         ) : (
           <View style={{ gap: spacing.sm }}>
             <AppText align="center" variant="caption" tone="muted">
@@ -659,7 +669,7 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
   );
 }
 
-function Notice({ icon, text }: { icon: "block" | "lock-outline" | "inventory-2" | "hourglass-empty"; text: string }) {
+function Notice({ icon, text }: { icon: "block" | "lock-outline" | "inventory-2" | "hourglass-empty" | "verified-user"; text: string }) {
   const { spacing, gold } = useTheme();
   const card = useCardLook();
   return (

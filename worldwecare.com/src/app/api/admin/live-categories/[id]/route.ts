@@ -1,7 +1,7 @@
 /** PATCH update / DELETE a live-stream category. */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { deleteCategory, updateCategory } from "@/lib/live-categories";
+import { cavalryFieldsFromBody, deleteCategory, updateCategory } from "@/lib/live-categories";
 import { publicError } from "@/lib/public-error";
 
 export async function PATCH(
@@ -22,6 +22,7 @@ export async function PATCH(
       color: b.color === undefined ? undefined : (b.color as string | null),
       sortOrder: typeof b.sortOrder === "number" ? b.sortOrder : undefined,
       isActive: typeof b.isActive === "boolean" ? b.isActive : undefined,
+      ...cavalryFieldsFromBody(b),
     });
     return NextResponse.json({ ok: true });
   } catch (err) {

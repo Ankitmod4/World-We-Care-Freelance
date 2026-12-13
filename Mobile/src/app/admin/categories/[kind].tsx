@@ -3,10 +3,18 @@ import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-n
 import { useLocalSearchParams } from "expo-router";
 import {
   adminKey,
+  BROADCAST_RULE,
+  BROADCAST_RULES,
   CATEGORY_FEATURES,
+  CAVALRY_FIELDS_DEFAULT,
+  CAVALRY_SECTION,
+  CAVALRY_SECTION_DEFAULTS,
+  CAVALRY_SECTIONS,
   categoriesAdmin,
+  SAFETY_NOTICE_MAX,
   type AdminCategoryInput,
   type AdminCategoryRow,
+  type CavalryCategoryFields,
   type CategoryKind,
   useAdminMutation,
   useAdminQuery,
@@ -26,8 +34,10 @@ import {
   Icon,
   LoadingView,
   PageList,
+  SelectField,
   StatusPill,
   TextField,
+  Toggle,
 } from "@/ui";
 
 /** `count`: "{count} articles"; `inUse`: the delete warning; `empty`: the empty-state hint. */
@@ -145,6 +155,8 @@ export default function CategoriesScreen() {
   const list = useAdminQuery(key, () => categoriesAdmin.list(kind));
 
   const [editing, setEditing] = useState<{ id: string | null; v: AdminCategoryInput } | null>(null);
+  /** A blank form; kinds with the cavalry feature start as an ordinary category anyone can stream in. */
+  const blank = (sortOrder: number): AdminCategoryInput => ({ ...EMPTY, sortOrder, ...(features.cavalry ? { cavalry: CAVALRY_FIELDS_DEFAULT } : {}) });
 
   const save = useAdminMutation(
     ({ id, v }: { id: string | null; v: AdminCategoryInput }) => (id ? categoriesAdmin.update(kind, id, v) : categoriesAdmin.create(kind, v)),
@@ -170,6 +182,8 @@ export default function CategoriesScreen() {
       color: c.color ?? null,
       sortOrder: c.sortOrder,
       isActive: c.isActive ?? true,
+      // Carried through so a show/hide toggle never resets them.
+      ...(c.cavalry ? { cavalry: c.cavalry } : {}),
     };
   }
 
@@ -196,10 +210,20 @@ export default function CategoriesScreen() {
             ? t("mobile.admin.categoriesDescriptionTooLong", "Keep the description under {max} characters.", { max: meta.descMax })
             : undefined,
         color: features.color && v.color && !HEX_RE.test(v.color) ? t("mobile.admin.categoriesColorInvalid", "Use a hex colour like #14B8A6.") : undefined,
+        safetyNotice:
+          (v.cavalry?.safetyNotice ?? "").trim().length > SAFETY_NOTICE_MAX
+            ? t("mobile.admin.cavalry.noticeTooLong", "Keep the safety notice under {max} characters.", { max: t.number(SAFETY_NOTICE_MAX) })
+            : undefined,
       }
     : {};
-  const invalid = !!errors.name || !!errors.color || !!errors.description;
+  const invalid = !!errors.name || !!errors.color || !!errors.description || !!errors.safetyNotice;
   const patch = (p: Partial<AdminCategoryInput>) => setEditing((e) => (e ? { ...e, v: { ...e.v, ...p } } : e));
+  const patchCavalry = (p: Partial<CavalryCategoryFields>) =>
+    setEditing((e) => (e ? { ...e, v: { ...e.v, cavalry: { ...(e.v.cavalry ?? CAVALRY_FIELDS_DEFAULT), ...p } } } : e));
+  /** On a new category, picking a section also fills in that section's usual rules. */
+  const pickSection = (section: CavalryCategoryFields["section"]) =>
+    patchCavalry(section && !editing?.id ? { section, ...CAVALRY_SECTION_DEFAULTS[section] } : { section });
+  const cav = features.cavalry ? v?.cavalry : undefined;
 
   return (
     <>
@@ -211,11 +235,13 @@ export default function CategoriesScreen() {
             ? t.plural("mobile.admin.categoriesSubtitle", list.data.length, { one: "{count} category · sorted by order, then name", other: "{count} categories · sorted by order, then name" })
             : undefined
         }
-        action={{ label: t("mobile.admin.categoriesNew", "New"), icon: "add", onPress: () => setEditing({ id: null, v: { ...EMPTY, sortOrder: (list.data?.length ?? 0) * 10 } }) }}
+        action={{ label: t("mobile.admin.categoriesNew", "New"), icon: "add", onPress: () => setEditing({ id: null, v: blank((list.data?.length ?? 0) * 10) }) }}
         data={list.data ?? []}
         keyExtractor={(c) => c.id}
         renderItem={({ item: c }) => {
           const tint = c.color && HEX_RE.test(c.color) && c.color.length === 7 ? c.color : a.color;
+          const section = c.cavalry?.section ? CAVALRY_SECTION[c.cavalry.section] : null;
+          const rule = c.cavalry && c.cavalry.broadcastRule !== "ANYONE" ? BROADCAST_RULE[c.cavalry.broadcastRule] : null;
           return (
             <Card color={tint}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
@@ -239,6 +265,15 @@ export default function CategoriesScreen() {
                       .filter(Boolean)
                       .join(" · ")}
                   </AppText>
+                  {section || rule || c.cavalry?.donationsVerifiedOnly ? (
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs }}>
+                      {section ? <StatusPill emoji={section.emoji} label={t.msg(section.label)} color={section.color} /> : null}
+                      {rule ? <StatusPill emoji="🔒" label={t("mobile.admin.cavalry.liveRulePill", "Go live: {who}", { who: t.msg(rule.short) })} color={statusColors.neutral} /> : null}
+                      {c.cavalry?.donationsVerifiedOnly ? (
+                        <StatusPill emoji="✅" label={t("mobile.admin.cavalry.donationsVerifiedPill", "Donations: verified only")} color={statusColors.success} />
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
                 {c.isActive === false ? <StatusPill label={t("mobile.admin.categoriesHidden", "Hidden")} color={statusColors.neutral} /> : null}
               </View>
@@ -284,7 +319,7 @@ export default function CategoriesScreen() {
             <EmptyState emoji={meta.emoji} title={t("mobile.admin.categoriesEmptyTitle", "No categories yet")}
               message={t.msg(meta.empty)}
               color={a.color}
-              actionLabel={t("mobile.admin.categoriesNewCategory", "New category")} onAction={() => setEditing({ id: null, v: EMPTY })} />
+              actionLabel={t("mobile.admin.categoriesNewCategory", "New category")} onAction={() => setEditing({ id: null, v: blank(0) })} />
           )
         }
         refreshing={list.isRefetching}
@@ -354,6 +389,56 @@ export default function CategoriesScreen() {
                     <TextField label={t("mobile.admin.categoriesOrderLabel", "Order")} value={String(v.sortOrder)} onChangeText={(x) => patch({ sortOrder: Number(x.replace(/[^\d-]/g, "")) || 0 })} keyboardType="number-pad" />
                   </View>
                 </View>
+                {cav ? (
+                  <View style={{ gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: spacing.md }}>
+                    <AppText variant="label">{t("mobile.admin.cavalry.formHeading", "Rescue and First Responders")}</AppText>
+                    <SelectField
+                      label={t("mobile.admin.cavalry.sectionLabel", "Section")}
+                      value={cav.section}
+                      options={CAVALRY_SECTIONS.map((s) => ({ value: s, label: t.msg(CAVALRY_SECTION[s].label), emoji: CAVALRY_SECTION[s].emoji }))}
+                      onChange={pickSection}
+                      onClear={() => pickSection(null)}
+                      clearLabel={t("mobile.admin.cavalry.sectionNone", "None (an ordinary category)")}
+                      placeholder={t("mobile.admin.cavalry.sectionNone", "None (an ordinary category)")}
+                      hint={t("mobile.admin.cavalry.sectionHint", "Categories in a section are listed on its Cavalry page.")}
+                    />
+                    <SelectField
+                      label={t("mobile.admin.cavalry.ruleLabel", "Who can go live")}
+                      value={cav.broadcastRule}
+                      options={BROADCAST_RULES.map((r) => ({ value: r, label: t.msg(BROADCAST_RULE[r].label) }))}
+                      onChange={(r) => patchCavalry({ broadcastRule: r })}
+                      hint={t("mobile.admin.cavalry.ruleHint", "Members who don't qualify are told to apply under Settings → Verification.")}
+                    />
+                    <TextField
+                      label={t("mobile.admin.cavalry.noticeLabel", "Safety notice")}
+                      value={cav.safetyNotice ?? ""}
+                      onChangeText={(x) => patchCavalry({ safetyNotice: x.trim() ? x : null })}
+                      maxLength={SAFETY_NOTICE_MAX}
+                      error={errors.safetyNotice}
+                      hint={t("mobile.admin.cavalry.noticeHint", "Shown to broadcasters before they go live and to viewers above the player. {count} of {max} characters.", {
+                        count: t.number((cav.safetyNotice ?? "").length),
+                        max: t.number(SAFETY_NOTICE_MAX),
+                      })}
+                      multiline
+                      placeholder={t("mobile.admin.categoriesOptional", "Optional")}
+                    />
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                      <View style={{ flex: 1, gap: spacing.xxs }}>
+                        <AppText variant="label">{t("mobile.admin.cavalry.donationsLabel", "Donations only to verified responders and organisations")}</AppText>
+                        <AppText variant="caption" tone="muted">
+                          {cav.donationsVerifiedOnly
+                            ? t("mobile.admin.cavalry.donationsOn", "On: other members' streams here can't take donations.")
+                            : t("mobile.admin.cavalry.donationsOff", "Off: any stream here can take donations.")}
+                        </AppText>
+                      </View>
+                      <Toggle
+                        value={cav.donationsVerifiedOnly}
+                        onValueChange={(x) => patchCavalry({ donationsVerifiedOnly: x })}
+                        accessibilityLabel={t("mobile.admin.cavalry.donationsLabel", "Donations only to verified responders and organisations")}
+                      />
+                    </View>
+                  </View>
+                ) : null}
                 {features.active ? <Checkbox checked={v.isActive} onChange={(c) => patch({ isActive: c })} label={t("mobile.admin.categoriesShowInMemberPickers", "Show in members' pickers")} /> : null}
                 {features.active && !editing?.id && (kind === "gratitude" || kind === "hero" || kind === "confession") ? (
                   <AppText variant="caption" tone="muted">

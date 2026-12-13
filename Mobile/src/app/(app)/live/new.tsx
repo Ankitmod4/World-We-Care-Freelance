@@ -3,14 +3,19 @@
  * the gold button (POST /api/user/live). Creates it IDLE; the camera starts
  * in the studio. If the member can't stream, the server's reason
  * (blockedReason from /live/mine) is shown instead of the form.
+ * Categories the member may not broadcast in (`canBroadcast === false`,
+ * e.g. Cavalry ones for verified responders) are greyed out with the reason;
+ * the chosen category's safety notice shows above the button.
+ * `?category=<id or slug>` preselects a category (the Cavalry hub passes one).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
+import { BROADCAST_RULE_NOTE, SafetyNotice, VerifiedOnlyNote } from "@/features/cavalry";
 import { LIVE_SUMMARY_MAX, LIVE_TITLE_MAX, liveApi, liveKeys, useLiveCategories, useMyStreams } from "@/features/live";
 import { useTheme } from "@/theme";
 import { AppText, Button, Chip, EmptyState, ErrorView, Icon, LoadingView, Page, SectionHeader, TextField, toast, useCardLook } from "@/ui";
@@ -28,10 +33,13 @@ export default function GoLiveScreen() {
   const qc = useQueryClient();
   const mine = useMyStreams();
   const cats = useLiveCategories();
+  const params = useLocalSearchParams<{ category?: string }>();
+  const wanted = typeof params.category === "string" ? params.category : "";
 
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  // "" = nothing picked yet, so the category the link asked for applies.
+  const [picked, setCategoryId] = useState("");
   const [visibility, setVisibility] = useState<L.LiveVisibility>("PUBLIC");
   // Start from the admin's default once it arrives, unless the member already chose.
   const [visibilityTouched, setVisibilityTouched] = useState(false);
@@ -41,8 +49,29 @@ export default function GoLiveScreen() {
   }, [defaultVisibility, visibilityTouched]);
   const [serverError, setServerError] = useState<string | null>(null);
 
+  // Preselect the category the link asked for, if the member may use it.
+  const preselected = useMemo(() => {
+    if (!wanted || !cats.data) return "";
+    const c = cats.data.find((x) => (x.id === wanted || x.slug === wanted.toLowerCase()) && x.canBroadcast !== false);
+    return c?.id ?? "";
+  }, [wanted, cats.data]);
+  const categoryId = picked || preselected;
+
+  const selected = cats.data?.find((c) => c.id === categoryId);
+  // Categories closed to this member, grouped by why ("Only verified first responders…").
+  const refused = useMemo(() => {
+    const byRule = new Map<string, { rule: L.LiveBroadcastRule; names: string[] }>();
+    for (const c of cats.data ?? []) {
+      if (c.canBroadcast !== false) continue;
+      const g = byRule.get(c.broadcastRule) ?? { rule: c.broadcastRule, names: [] };
+      g.names.push(c.name);
+      byRule.set(c.broadcastRule, g);
+    }
+    return [...byRule.values()];
+  }, [cats.data]);
+
   const trimmed = title.trim();
-  const dirty = !!(title || summary || categoryId);
+  const dirty = !!(title || summary || (categoryId && categoryId !== preselected));
   const idle = (mine.data?.streams ?? []).filter((s) => s.status === "IDLE");
   const blocker = !trimmed
     ? t("mobile.live.needTitle", "Give your stream a title.")
@@ -50,7 +79,9 @@ export default function GoLiveScreen() {
       ? t("mobile.live.titleTooLong", "Keep the title under 200 characters.")
       : !categoryId
         ? t("mobile.live.needCategory", "Choose a category so people can find your stream.")
-        : null;
+        : selected?.canBroadcast === false
+          ? t.msg(BROADCAST_RULE_NOTE[selected.broadcastRule])
+          : null;
 
   const create = useMutation({
     mutationFn: (b: L.LiveCreateRequest) => liveApi.create(b),
@@ -165,11 +196,29 @@ export default function GoLiveScreen() {
           </AppText>
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.live.fieldCategory", "Category")}>
-            {(cats.data ?? []).map((c) => (
-              <Chip key={c.id} label={c.name} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
-            ))}
+            {(cats.data ?? []).map((c) => {
+              const closed = c.canBroadcast === false;
+              return (
+                <Chip
+                  key={c.id}
+                  label={c.name}
+                  emoji={closed ? "🔒" : undefined}
+                  active={categoryId === c.id}
+                  disabled={closed}
+                  accessibilityLabel={closed ? t("mobile.cavalry.categoryClosedA11y", "{name}. {reason}", { name: c.name, reason: t.msg(BROADCAST_RULE_NOTE[c.broadcastRule]) }) : undefined}
+                  onPress={() => setCategoryId(c.id)}
+                />
+              );
+            })}
           </View>
         )}
+        {refused.length ? (
+          <VerifiedOnlyNote
+            text={refused
+              .map((g) => t("mobile.cavalry.closedCategories", "{categories}: {reason}", { categories: g.names.join(", "), reason: t.msg(BROADCAST_RULE_NOTE[g.rule]) }))
+              .join("\n")}
+          />
+        ) : null}
       </View>
 
       <View style={{ gap: spacing.sm + 2 }}>
@@ -195,6 +244,7 @@ export default function GoLiveScreen() {
       </View>
 
       <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
+        <SafetyNotice text={selected?.safetyNotice} />
         {status ? (
           <AppText variant="caption" align="center" style={{ color: colors.danger, fontWeight: "600" }} accessibilityLiveRegion="polite">
             {status}

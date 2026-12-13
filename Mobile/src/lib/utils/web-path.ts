@@ -93,7 +93,10 @@ export function appRouteFor(path: string): Href | null {
     const category = new URLSearchParams(search).get("category");
     return category ? ({ pathname: "/live", params: { category } } as Href) : "/live";
   }
-  if (p === "/live/new") return "/live/new";
+  if (p === "/live/new") {
+    const category = new URLSearchParams(search).get("category");
+    return category ? ({ pathname: "/live/new", params: { category } } as Href) : "/live/new";
+  }
   if (p === "/live/mine") return "/live/mine";
   // Before the slug match below, which would read "category" as a stream.
   if (p === "/live/category") return "/live";
@@ -103,6 +106,8 @@ export function appRouteFor(path: string): Href | null {
   if (broadcast?.[1]) return `/live/studio/${broadcast[1]}`;
   const live = p.match(/^\/live\/([^/]+)$/);
   if (live?.[1]) return `/live/${live[1]}`;
+  // Cavalry: Rescue and First Responders (cavalry.md).
+  if (p === "/cavalry") return "/cavalry";
   // Feed module (feed.md)
   const post = p.match(/^\/post\/([^/]+)$/);
   if (post?.[1]) return `/post/${post[1]}`;

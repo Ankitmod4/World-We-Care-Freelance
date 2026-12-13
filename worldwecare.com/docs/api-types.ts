@@ -1326,8 +1326,10 @@ export namespace MessagingLive {
     banned: boolean;
     canRead: boolean;
     canPost: boolean;
-    /** CRISIS / CAVALRY: joining sends a request a moderator/admin approves. */
+    /** CRISIS: joining sends a request a moderator/admin approves. (CAVALRY rooms admit verified members at once.) */
     joinNeedsApproval: boolean;
+    /** CAVALRY: the viewer isn't a verified responder or organisation, so joining will be refused. Point them at Settings → Verification. */
+    joinNeedsVerification: boolean;
     /** The viewer has a join request waiting (membershipStatus === "PENDING"). */
     requestPending: boolean;
     /** The viewer's next message will be held for a moderator (first post in a non-PUBLIC room). */
@@ -1632,6 +1634,11 @@ export namespace MessagingLive {
 
   export type LiveStreamStatus = "IDLE" | "LIVE" | "ENDED";
   export type LiveVisibility = "PUBLIC" | "UNLISTED";
+  /** The Cavalry section a live category belongs to (docs/features/cavalry.md). */
+  export type CavalrySection = "RESCUE" | "FIRST_RESPONDERS";
+  /** Who may broadcast in a live category. */
+  export type LiveBroadcastRule =
+    | "ANYONE" | "VERIFIED" | "VERIFIED_RESPONDER" | "VERIFIED_RESPONDER_OR_ORGANIZATION" | "VERIFIED_ORGANIZATION";
 
   export interface LiveStreamCategoryRef {
     id: string;
@@ -1639,6 +1646,11 @@ export namespace MessagingLive {
     slug: string;
     emoji: string | null;
     color: string | null;
+    section: CavalrySection | null;
+    /** Show above the player when set. */
+    safetyNotice: string | null;
+    /** Donations only when the owner is a verified responder or organisation. */
+    donationsVerifiedOnly: boolean;
   }
 
   export interface LiveStreamCard {
@@ -1660,6 +1672,8 @@ export namespace MessagingLive {
     /** The owner asked for a recording (or the site records everything); `recording` is whether one is running now. */
     recordingEnabled: boolean;
     category: LiveStreamCategoryRef | null;
+    /** The owner's approved verifications, for the verified badge. */
+    ownerVerified: Verification.Kind[];
   }
 
   export interface LiveCategory {
@@ -1669,6 +1683,13 @@ export namespace MessagingLive {
     description: string | null;
     emoji: string | null;
     color: string | null;
+    section: CavalrySection | null;
+    broadcastRule: LiveBroadcastRule;
+    /** Show before going live and above the player. */
+    safetyNotice: string | null;
+    donationsVerifiedOnly: boolean;
+    /** Whether the viewer may broadcast here; null when signed out. Grey out false in the picker. */
+    canBroadcast: boolean | null;
     liveCount: number;
     viewerCount: number;
   }
@@ -3561,7 +3582,10 @@ export namespace AdminCore {
   }
 
   /* ── live ───────────────────────────────────────────────── */
-  export interface AdminStreamCategory { id: string; name: string; slug: string; emoji: string | null; color: string | null }
+  export interface AdminStreamCategory {
+    id: string; name: string; slug: string; emoji: string | null; color: string | null;
+    section: MessagingLive.CavalrySection | null; safetyNotice: string | null; donationsVerifiedOnly: boolean;
+  }
   export interface AdminStream {
     id: string;
     slug: string;
@@ -3579,6 +3603,7 @@ export namespace AdminCore {
     isMine: boolean; // always false for admin
     recording: boolean;
     category: AdminStreamCategory | null;
+    ownerVerified: Verification.Kind[];
     countryId: string | null;
     createdAt: string;
     endedBy: "OWNER" | "ADMIN" | "LIMIT" | "STALE" | null;
@@ -4395,8 +4420,23 @@ export namespace AdminContent {
   export interface AdminLiveCategory {
     id: string; name: string; slug: string; description: string | null; emoji: string | null; color: string | null;
     sortOrder: number; isActive: boolean; streamCount: number; liveCount: number;
+    /** Cavalry section, or null for an ordinary category. */
+    section: MessagingLive.CavalrySection | null;
+    broadcastRule: MessagingLive.LiveBroadcastRule;
+    /** Up to 1000 characters. */
+    safetyNotice: string | null;
+    donationsVerifiedOnly: boolean;
   }
   export interface AdminLiveCategoriesResponse { categories: AdminLiveCategory[] }
+  /** POST /api/admin/live-categories (name required) and PATCH /api/admin/live-categories/:id. Omitted = unchanged; null clears. */
+  export interface AdminLiveCategoryInput {
+    name?: string; description?: string | null; emoji?: string | null; color?: string | null;
+    sortOrder?: number; isActive?: boolean;
+    section?: MessagingLive.CavalrySection | null;
+    broadcastRule?: MessagingLive.LiveBroadcastRule;
+    safetyNotice?: string | null;
+    donationsVerifiedOnly?: boolean;
+  }
 
   /* ── Daily reflections ────────────────────────────────── */
   export interface AdminDailyQuote { id: string; body: string; attribution: string | null; displayDate: string; isActive: boolean; createdAt: string; updatedAt: string }
@@ -4885,5 +4925,66 @@ export namespace Confessions {
     sortOrder: number;
     isActive: boolean;
     count: number;
+  }
+}
+
+/* ═════════════════════════════════════════════════════════════════
+ * Cavalry: Rescue and First Responders (docs/features/cavalry.md)
+ * ═════════════════════════════════════════════════════════════════ */
+export namespace Cavalry {
+  export interface EmergencyNumbers {
+    /** ISO2, or null when we don't know the viewer's country. */
+    country: string | null;
+    /** The number to show biggest. */
+    general: string;
+    police?: string;
+    ambulance?: string;
+    fire?: string;
+    /** True when the country isn't in our table and 112 is a guess. */
+    fallback: boolean;
+    /** Second number to try when `fallback` ("911"). */
+    alternate: string | null;
+  }
+
+  export interface Section {
+    section: MessagingLive.CavalrySection;
+    categories: MessagingLive.LiveCategory[];
+    /** Public broadcasts on air in this section, busiest first (up to 12). */
+    live: MessagingLive.LiveStreamCard[];
+  }
+
+  export interface Organization {
+    userId: string;
+    name: string;
+    orgType: Verification.OrganizationType | string | null;
+    /** http(s) only. */
+    website: string | null;
+    avatarUrl: string | null;
+    country: { name: string; code: string; emojiFlag: string | null } | null;
+    verifiedAt: string | null;
+  }
+
+  export interface Room {
+    slug: string;
+    name: string;
+    description: string | null;
+    emoji: string | null;
+    color: string | null;
+    memberCount: number;
+  }
+
+  /** GET /api/user/cavalry[?country=XX]. Public; signed-in members get their own verification state. */
+  export interface HubResponse {
+    sections: Section[];
+    emergency: EmergencyNumbers;
+    organizations: Organization[];
+    responderCount: number;
+    /** CAVALRY-tier chat rooms. Joining needs a verified responder or organisation. */
+    rooms: Room[];
+    me: {
+      signedIn: boolean;
+      verified: Verification.Kind[];
+      cavalryVerified: boolean;
+    };
   }
 }

@@ -45,6 +45,25 @@ export const liveApi = {
   removeComment: (slug: string, id: string) => api.delete<L.ChatOk>(`/api/user/live/${e(slug)}/comments/${e(id)}`),
 };
 
+/**
+ * The verified badge by a stream's owner: a first responder wins over an
+ * organisation; null when the owner is neither (teachers get no badge here).
+ */
+export function ownerBadgeKind(s: Pick<L.LiveStreamCard, "ownerVerified">): "RESPONDER" | "ORGANIZATION" | null {
+  if (s.ownerVerified.includes("RESPONDER")) return "RESPONDER";
+  if (s.ownerVerified.includes("ORGANIZATION")) return "ORGANIZATION";
+  return null;
+}
+
+/**
+ * Whether the server takes donations for this stream: a category marked
+ * `donationsVerifiedOnly` refuses them unless the owner is a verified
+ * responder or organisation (live-streams.ts / donations.ts).
+ */
+/** Same rule as the server: a team broadcast (no owner) always takes donations. */
+export const donationsOpen = (s: Pick<L.LiveStreamCard, "ownerVerified" | "category" | "ownerUserId">): boolean =>
+  !s.category?.donationsVerifiedOnly || !s.ownerUserId || ownerBadgeKind(s) !== null;
+
 /** SSE path for the live chat (`event: comments`, data = LiveComment[]). */
 export const liveCommentsStreamPath = (slug: string) => `/api/user/live/${e(slug)}/comments/stream`;
 

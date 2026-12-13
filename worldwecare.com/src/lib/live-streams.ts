@@ -28,6 +28,8 @@
  *     believes is live is one whose grant still works.
  */
 
+import type { CavalrySection, VerificationKind } from "@prisma/client";
+import { whyRuleBlocks } from "./broadcast-rules";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
 import type { Prisma } from "@prisma/client";
@@ -99,6 +101,11 @@ export interface StreamCard {
   /// Null only for broadcasts created before categories existed —
   /// createStream() has required one ever since.
   category: StreamCategory | null;
+  /**
+   * The owner's approved verifications, for the "Verified responder" /
+   * "Verified organisation" badge. Empty when there are none.
+   */
+  ownerVerified: VerificationKind[];
 }
 
 export interface StreamCategory {
@@ -107,6 +114,12 @@ export interface StreamCategory {
   slug: string;
   emoji: string | null;
   color: string | null;
+  /** Set for the Cavalry categories (Rescue, First Responders). */
+  section: CavalrySection | null;
+  /** Shown above the player. */
+  safetyNotice: string | null;
+  /** Donations go only to verified responders or organisations. */
+  donationsVerifiedOnly: boolean;
 }
 
 export interface BroadcastTicket {
@@ -138,7 +151,18 @@ const CARD_SELECT = {
   viewerPeak: true,
   recordingStartedAt: true,
   recordingEnabled: true,
-  category: { select: { id: true, name: true, slug: true, emoji: true, color: true } },
+  category: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      emoji: true,
+      color: true,
+      section: true,
+      safetyNotice: true,
+      donationsVerifiedOnly: true,
+    },
+  },
 } as const;
 
 type CardRow = {
@@ -160,7 +184,26 @@ type CardRow = {
   category: StreamCategory | null;
 };
 
-function toCard(r: CardRow, viewerId?: string | null): StreamCard {
+type Badges = Map<string, VerificationKind[]>;
+
+/** One query for every owner's approved verifications. */
+async function ownerBadges(rows: { ownerUserId: string | null }[]): Promise<Badges> {
+  const ids = [...new Set(rows.map((r) => r.ownerUserId).filter((v): v is string => !!v))];
+  const out: Badges = new Map();
+  if (!ids.length) return out;
+  const found = await prisma.verificationApplication.findMany({
+    where: { userId: { in: ids }, status: "APPROVED" },
+    select: { userId: true, kind: true },
+  });
+  for (const f of found) {
+    const list = out.get(f.userId) ?? [];
+    list.push(f.kind);
+    out.set(f.userId, list);
+  }
+  return out;
+}
+
+function toCard(r: CardRow, viewerId?: string | null, badges?: Badges): StreamCard {
   return {
     id: r.id,
     slug: r.slug,
@@ -179,6 +222,7 @@ function toCard(r: CardRow, viewerId?: string | null): StreamCard {
     recording: !!r.recordingStartedAt,
     recordingEnabled: r.recordingEnabled,
     category: r.category,
+    ownerVerified: (r.ownerUserId && badges?.get(r.ownerUserId)) || [],
   };
 }
 
@@ -202,7 +246,8 @@ export async function listLive(opts: {
     take: Math.min(60, Math.max(1, opts.take ?? 30)),
     select: CARD_SELECT,
   });
-  return rows.map((r) => toCard(r, opts.viewerId));
+  const badges = await ownerBadges(rows);
+  return rows.map((r) => toCard(r, opts.viewerId, badges));
 }
 
 /** Everything one member owns, live or not. */
@@ -213,7 +258,8 @@ export async function listMine(userId: string): Promise<StreamCard[]> {
     take: 50,
     select: CARD_SELECT,
   });
-  return rows.map((r) => toCard(r, userId));
+  const badges = await ownerBadges(rows);
+  return rows.map((r) => toCard(r, userId, badges));
 }
 
 /**
@@ -228,7 +274,7 @@ export async function getBySlug(
   viewerId?: string | null,
 ): Promise<StreamCard | null> {
   const r = await prisma.liveStream.findUnique({ where: { slug }, select: CARD_SELECT });
-  return r ? toCard(r, viewerId) : null;
+  return r ? toCard(r, viewerId, await ownerBadges([r])) : null;
 }
 
 /* ── creating ────────────────────────────────────────────────── */
@@ -306,9 +352,12 @@ export async function createStream(input: CreateInput): Promise<StreamCard> {
   if (!categoryId) throw new Error("Choose a category so people can find your stream.");
   const category = await prisma.liveCategory.findFirst({
     where: { id: categoryId, isActive: true },
-    select: { id: true },
+    select: { id: true, broadcastRule: true },
   });
   if (!category) throw new Error("That category isn't available any more — pick another.");
+  // Some categories (First Responders) are for verified members only.
+  const ruleBlock = await whyRuleBlocks(input.userId, category.broadcastRule);
+  if (ruleBlock) throw new Error(ruleBlock);
 
   const c = await getMediamtxConfig();
   const owner = await prisma.user.findUnique({
@@ -346,7 +395,7 @@ export async function createStream(input: CreateInput): Promise<StreamCard> {
     },
     select: CARD_SELECT,
   });
-  return toCard(row, input.userId);
+  return toCard(row, input.userId, await ownerBadges([row]));
 }
 
 /* ── going live ──────────────────────────────────────────────── */
@@ -600,7 +649,14 @@ async function whyNotAllowedToResume(userId: string, streamId: string): Promise<
   if (c.requireEmailVerified && !user.emailVerifiedAt) {
     return "Verify your email address first — check your inbox for the link.";
   }
-  void streamId; // concurrency is about NEW streams, not resuming this one
+  // Concurrency is about NEW streams, not resuming this one. The
+  // category rule still applies: a verification suspended since the
+  // stream was set up must stop the next go-live.
+  const stream = await prisma.liveStream.findUnique({
+    where: { id: streamId },
+    select: { category: { select: { broadcastRule: true } } },
+  });
+  if (stream?.category) return whyRuleBlocks(userId, stream.category.broadcastRule);
   return null;
 }
 
@@ -1144,9 +1200,10 @@ export async function listAdminStreams(opts: {
     : [];
   const canStreamById = new Map<string, boolean>();
   for (const o of owners) canStreamById.set(o.id, o.canStream);
+  const badges = await ownerBadges(rows);
 
   return rows.map((r) => ({
-    ...toCard(r),
+    ...toCard(r, null, badges),
     countryId: r.countryId,
     createdAt: r.createdAt.toISOString(),
     endedBy: r.endedBy,

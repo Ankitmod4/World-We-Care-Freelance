@@ -40,6 +40,8 @@ interface RoomDto {
   banned: boolean;
   canRead: boolean;
   canPost: boolean;
+  /** CAVALRY: the viewer isn't a verified responder or organisation, so a join would be refused. */
+  joinNeedsVerification: boolean;
   pinned: Array<{ id: string; authorName: string; body: string }>;
 }
 
@@ -374,6 +376,13 @@ export function ChatRoomView({ viewer, initialRoom }: { viewer: ShellViewer; ini
             <Button variant="ghost" size="sm" onClick={leave} disabled={busy}>{t("chat.leave", "Leave")}</Button>
           ) : room.membershipStatus === "PENDING" ? (
             <Button variant="ghost" size="sm" onClick={leave} disabled={busy}>{t("chat.cancelRequest", "Cancel request")}</Button>
+          ) : room.joinNeedsVerification && !room.banned ? (
+            <Link
+              href="/settings/verification"
+              className="inline-flex h-9 shrink-0 items-center rounded-full bg-[color:var(--color-brand)] px-3.5 text-[13px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]"
+            >
+              {t("cavalry.room.getVerified", "Get verified")}
+            </Link>
           ) : room.tier !== "PUBLIC" && !room.banned ? (
             <Button size="sm" onClick={join} loading={busy}>{t("chat.join", "Join")}</Button>
           ) : null}
@@ -431,6 +440,23 @@ export function ChatRoomView({ viewer, initialRoom }: { viewer: ShellViewer; ini
                 <p className="mt-4 text-[13px] font-medium text-[color:var(--color-text-muted)]">
                   {t("chat.requestPending", "Request sent — a moderator will review it soon.")}
                 </p>
+              ) : room.joinNeedsVerification ? (
+                // Joining would be refused: say why and where to fix it,
+                // rather than offering a button that can only fail.
+                <div className="mt-4 rounded-[12px] bg-[color:var(--color-surface-muted)] px-3.5 py-3 text-left">
+                  <p className="text-[13px] leading-relaxed text-[color:var(--color-text-muted)]">
+                    {t(
+                      "cavalry.room.needsVerification",
+                      "Cavalry rooms are for verified first responders and rescue organisations. Get verified to join.",
+                    )}
+                  </p>
+                  <Link
+                    href="/settings/verification"
+                    className="mt-2.5 inline-flex h-9 items-center rounded-full bg-[color:var(--color-brand)] px-4 text-[13px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]"
+                  >
+                    {t("cavalry.room.getVerified", "Get verified")}
+                  </Link>
+                </div>
               ) : (
                 <div className="mt-4"><Button onClick={join} loading={busy}>{t("chat.joinRoom", "Join room")}</Button></div>
               )}
