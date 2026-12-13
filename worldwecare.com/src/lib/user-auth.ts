@@ -101,6 +101,7 @@ export async function getSessionUser(): Promise<UserSession | null> {
         avatarUrl: true,
         isActive: true,
         bannedAt: true,
+        suspendedUntil: true,
         emailVerifiedAt: true,
         sessionsValidFrom: true,
         colorThemeId: true,
@@ -114,6 +115,8 @@ export async function getSessionUser(): Promise<UserSession | null> {
   // pages treat them as logged-out until they hit the login flow
   // and get the proper error message.
   if (!row || !row.isActive || row.bannedAt) return null;
+  // A time-limited suspension counts as signed out until it passes.
+  if (row.suspendedUntil && row.suspendedUntil > new Date()) return null;
 
   // Revocation. A password change stamps `sessionsValidFrom`, which
   // kills every cookie minted before it — including the ones on

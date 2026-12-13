@@ -22,6 +22,7 @@
    - [Support: tickets, complaints, disputes and appeals](features/support.md)
    - [Notifications: preferences, announcements, class reminders](features/notifications.md)
    - [Finance reports](features/finance-reports.md)
+   - [Security: suspensions and the audit log](features/security.md)
 5. [Data Models](#5-data-models) → [`features/data-models.md`](features/data-models.md)
 6. [Complete API Reference](#6-complete-api-reference-quick-index)
 7. [Background Jobs, Webhooks & Scripts](#7-background-jobs-webhooks--scripts) → details in [`features/platform.md`](features/platform.md)
@@ -261,6 +262,7 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Education: paid courses (website checkout, enrolled on payment, refund ends the place) and donations to teachers
 - [ ] ✅ Education: joining classes (broadcast in the Classes category or an https meeting link, join window, attendance)
 - [ ] ⏳ Education: two-way live classroom (LiveKit, waiting for a server)
+- [ ] ✅ Security: time-limited suspensions (lift by themselves), audit log open to `system.audit` with member and text filters. See [security.md](features/security.md)
 - [ ] ✅ Finance reports: date ranges, by cause, payouts and platform fees, CSV exports. See [finance-reports.md](features/finance-reports.md)
 - [ ] ✅ Notifications: push/email preferences by group, team announcements, class reminders. See [notifications.md](features/notifications.md)
 - [ ] ✅ Support: tickets, complaints, payment disputes and appeals (members and the support team; Finance answers disputes). See [support.md](features/support.md)

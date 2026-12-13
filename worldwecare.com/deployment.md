@@ -34,7 +34,7 @@ Last updated **8 Dec 2026**. Live code: master `75c4135`.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
 
-**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies fifteen migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 to 4, support tickets, notifications). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
+**Server work waiting:** deploy the latest master and run `npm run db:migrate` once. It applies sixteen migrations from the releases of 10, 12 and 13 Dec in [section 9](#9-release-history) (profile backgrounds, the audit bug fixes, role-based admin access, verification, the Confession Wall, Cavalry parts 1 and 2, Education parts 1 to 4, support tickets, notifications, suspensions). Before that, add `DOCUMENTS_SECRET` to `.env` (see the verification release). Then tell the team what changed for them (see the role-based access, verification, Confession Wall and Cavalry releases).
 
 The September version's folder was deleted on 7 Dec; its code is still in `/root/backups/code-20261207-1802.tar.gz`.
 
@@ -520,6 +520,16 @@ No migration and nothing to add to `.env`.
 What changes for the team:
 - **Admin → Finance reports** (Finance Admins) shows money in by cause, refunds, payouts, the platform's payout fees and donations to World We Care, for any date range and grouped by day, week or month.
 - It has CSV downloads of donations and payouts for the accountant. The payout file shows the method type only, never account details.
+
+### Release with suspensions and the audit log for more admins, 13 Dec 2026
+Nothing to add to `.env`. `npm run db:migrate` applies `20261224000000_suspensions_audit`:
+- two columns on `users`;
+- two new audit actions;
+- the new **See the audit log** permission (`system.audit`) for the General Admin role.
+
+What changes for the team:
+- On a member's page, **Suspend** signs them out and blocks sign-in for 1 to 365 days, with a reason. It lifts by itself, and their posts stay up. **Ban** is still the permanent option.
+- **Admin → Audit log** is now open to anyone with "See the audit log", not only Super Admins. It can be filtered by member and searched.
 
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.

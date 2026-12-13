@@ -11425,6 +11425,601 @@
     "context": "mobile:src/features/admin/components/OneTimeSecret.tsx"
   },
   {
+    "key": "mobile.admin.security.action.adminAccessChanged",
+    "english": "Admin access changed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.adminRoleCreated",
+    "english": "Role created",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.adminRoleDeleted",
+    "english": "Role deleted",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.adminRoleUpdated",
+    "english": "Role changed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.aidReportClosed",
+    "english": "Cavalry report closed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.aidRequestApproved",
+    "english": "Cavalry request approved",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.aidRequestRemoved",
+    "english": "Cavalry request removed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.aidRequestRestored",
+    "english": "Cavalry request restored",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.aidRequestStatusChanged",
+    "english": "Cavalry request status changed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.aidUpdateRemoved",
+    "english": "Cavalry update removed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.announcementSent",
+    "english": "Announcement sent",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.chatMessageDeleted",
+    "english": "Chat message deleted",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.chatMessageModerated",
+    "english": "Chat message moderated",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.commentRemoved",
+    "english": "Comment removed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.commentRestored",
+    "english": "Comment restored",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.confessionAuthorRevealed",
+    "english": "Confession author revealed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.confessionCommentRemoved",
+    "english": "Confession comment removed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.confessionCommentRestored",
+    "english": "Confession comment restored",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.confessionPostingBlocked",
+    "english": "Blocked from confessing",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.confessionPostingUnblocked",
+    "english": "Allowed to confess again",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.confessionRemoved",
+    "english": "Confession removed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.confessionRestored",
+    "english": "Confession restored",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.contentApproved",
+    "english": "Content approved",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.contentRejected",
+    "english": "Content rejected",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.courseApproved",
+    "english": "Course approved",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.courseRejected",
+    "english": "Course rejected",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.courseRemoved",
+    "english": "Course removed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.courseRestored",
+    "english": "Course restored",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.donationRefunded",
+    "english": "Donation refunded",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.liveStreamEnded",
+    "english": "Live stream ended",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.paymentSettingsUpdated",
+    "english": "Payment settings changed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.payoutApproved",
+    "english": "Payout approved",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.payoutDetailsViewed",
+    "english": "Bank details viewed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.payoutPaid",
+    "english": "Payout marked paid",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.payoutRejected",
+    "english": "Payout rejected",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.payoutReversed",
+    "english": "Payout reversed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.postFeatured",
+    "english": "Post featured",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.postRemoved",
+    "english": "Post removed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.postRestored",
+    "english": "Post restored",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.postUnfeatured",
+    "english": "Post unfeatured",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.reportDismissed",
+    "english": "Report dismissed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.reportResolved",
+    "english": "Report resolved",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.settingsUpdated",
+    "english": "Settings changed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.streamingPermissionChanged",
+    "english": "Streaming access changed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.supportTicketUpdated",
+    "english": "Support ticket updated",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userActivated",
+    "english": "Member reactivated",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userBanned",
+    "english": "Member banned",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userCreated",
+    "english": "Member created",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userDeactivated",
+    "english": "Member deactivated",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userDeleted",
+    "english": "Member deleted",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userEmailSent",
+    "english": "Email sent to member",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userPasswordResetSent",
+    "english": "Password reset sent",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userSuspended",
+    "english": "Member suspended",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userUnbanned",
+    "english": "Member unbanned",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userUnsuspended",
+    "english": "Suspension ended",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.userUpdated",
+    "english": "Member updated",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.verificationApproved",
+    "english": "Verification approved",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.verificationDocumentViewed",
+    "english": "Verification document viewed",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.verificationInfoRequested",
+    "english": "More information requested",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.verificationReinstated",
+    "english": "Verification reinstated",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.verificationRejected",
+    "english": "Verification rejected",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.action.verificationSuspended",
+    "english": "Verification suspended",
+    "context": "mobile:src/features/admin/utils/audit-labels.ts"
+  },
+  {
+    "key": "mobile.admin.security.allActions",
+    "english": "All actions",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.auditCount.one",
+    "english": "{count} admin action",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.auditCount.other",
+    "english": "{count} admin actions",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.auditSubtitle",
+    "english": "Every action the team took",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.auditTile",
+    "english": "Audit log",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.security.auditTileHint",
+    "english": "Every admin action: bans, suspensions, removals",
+    "context": "mobile:src/app/admin/index.tsx"
+  },
+  {
+    "key": "mobile.admin.security.auditTitle",
+    "english": "Audit log",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.byAdmin",
+    "english": "By {admin}",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.changeMember",
+    "english": "Change member",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.chooseMember",
+    "english": "Filter by member",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.clearFilters",
+    "english": "Clear filters",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.close",
+    "english": "Close",
+    "context": "mobile:src/app/admin/audit-log.tsx (+1)"
+  },
+  {
+    "key": "mobile.admin.security.customDays",
+    "english": "Number of days (1–365)",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.daysCustom",
+    "english": "Custom",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.daysInvalid",
+    "english": "Enter a whole number of days from 1 to 365.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.daysOption.one",
+    "english": "{count} day",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.daysOption.other",
+    "english": "{count} days",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.deletedAdmin",
+    "english": "A deleted admin",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.emptyFiltered",
+    "english": "Nothing matches",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.emptyFilteredMessage",
+    "english": "Try another filter or search.",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.emptyMessage",
+    "english": "Bans, suspensions, removals and setting changes show up here.",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.emptyTitle",
+    "english": "No admin actions yet",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.filterSuspended",
+    "english": "Suspended",
+    "context": "mobile:src/app/admin/users/index.tsx"
+  },
+  {
+    "key": "mobile.admin.security.howLong",
+    "english": "How long",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.memberFilter",
+    "english": "Member: {name}",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.memberFilterOne",
+    "english": "One member",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.memberLine",
+    "english": "Member: {name} · {email}",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.noAccess",
+    "english": "The audit log needs the audit permission (Super Admins and General Admins).",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.noAccessTitle",
+    "english": "Not for your role",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.onlyThisMember",
+    "english": "Only this member",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.onlyThisMemberA11y",
+    "english": "Show only {name}'s history",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.openMember",
+    "english": "Open member",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.pickMemberEmpty",
+    "english": "No members match.",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.pickMemberPlaceholder",
+    "english": "Search name or email",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.pickMemberSearch",
+    "english": "Search members",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.pickMemberTitle",
+    "english": "Filter by member",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.reason",
+    "english": "Reason",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.reasonHint",
+    "english": "Required. Kept for the team and shown in the audit log.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.reasonRequired",
+    "english": "Give a reason. It's kept for the team.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.searchLabel",
+    "english": "Search the audit log",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.searchPlaceholder",
+    "english": "Reason, member name or email",
+    "context": "mobile:src/app/admin/audit-log.tsx"
+  },
+  {
+    "key": "mobile.admin.security.seeAuditHistory",
+    "english": "See their audit history",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.stateSuspended",
+    "english": "Suspended",
+    "context": "mobile:src/features/admin/utils/admin-links.ts"
+  },
+  {
+    "key": "mobile.admin.security.suspend",
+    "english": "Suspend",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendConfirmMessage",
+    "english": "They are signed out everywhere now and can't sign in until it ends. Their posts and comments stay up.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendConfirmTitle.one",
+    "english": "Suspend {name} for {count} day?",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendConfirmTitle.other",
+    "english": "Suspend {name} for {count} days?",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendIntro",
+    "english": "They are signed out everywhere and can't sign in until the suspension ends; then it lifts by itself. Their content stays up. Use a ban instead to block them until someone lifts it.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendSubmit",
+    "english": "Suspend member",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendTitle",
+    "english": "Suspend {name}",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendVsBan",
+    "english": "A suspension ends by itself after the days you pick; a ban lasts until someone lifts it. Both sign the member out, and their content stays up.",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendedReason",
+    "english": "Reason: {reason}",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspendedUntil",
+    "english": "Suspended until {date}",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.suspending",
+    "english": "Suspending…",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.unsuspend",
+    "english": "End suspension",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.unsuspendMessage",
+    "english": "They can sign in again straight away. Reason (optional):",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
+    "key": "mobile.admin.security.unsuspendTitle",
+    "english": "End {name}'s suspension?",
+    "context": "mobile:src/app/admin/users/[id].tsx"
+  },
+  {
     "key": "mobile.admin.settings.cache.defaultTtlSeconds",
     "english": "Keep for (seconds)",
     "context": "mobile:src/app/admin/settings/[group].tsx"

@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import { Share, View } from "react-native";
+import { Modal, Pressable, ScrollView, Share, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
+  adminActionLabel,
   adminKey,
   emailTemplatesAdmin,
-  humanize,
   ImageField,
   liveAdmin,
+  readableDateTime,
   useAdminCan,
   useAdminMutation,
   useAdminQuery,
@@ -24,6 +25,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Chip,
   ErrorView,
   FormSection,
   GradientButton,
@@ -43,6 +45,15 @@ import {
   toast,
 } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
+
+/** Suspension lengths offered as chips; "custom" takes 1–365 typed days. */
+const SUSPEND_DAYS = [1, 3, 7, 30] as const;
+
+interface SuspendDraft {
+  days: number | "custom";
+  custom: string;
+  reason: string;
+}
 
 interface Form {
   displayName: string;
@@ -75,8 +86,11 @@ function isAdminEntry(x: AdminCore.AdminUserActivity | AdminCore.AdminActionEntr
 }
 
 export default function AdminUserDetail() {
-  const { spacing } = useTheme();
+  const { colors, spacing, radius } = useTheme();
+  const { width } = useWindowDimensions();
   const t = useT();
+  const canAudit = useAdminCan("auditLog");
+  const [suspending, setSuspending] = useState<SuspendDraft | null>(null);
   const canManageAccount = useAdminCan("memberAccounts");
   // A role may let someone see members without managing them (Finance Admin).
   const canManage = useAdminCan("manageMembers");
@@ -104,7 +118,8 @@ export default function AdminUserDetail() {
   const save = useAdminMutation((b: AdminCore.AdminUserUpdateRequest) => usersAdmin.update(id, b), { success: t("mobile.admin.users.saved", "Member saved"), invalidate, onSuccess: markSaved });
   const status = useAdminMutation((b: AdminCore.AdminUserStatusRequest) => usersAdmin.status(id, b), {
     success: (r) => t("mobile.admin.users.statusChanged", "{name}: {state}.", { name: r.item.displayName, state: userState(r.item).label.toLowerCase() }),
-    invalidate,
+    invalidate: [...invalidate, ["admin", "audit-log"]],
+    onSuccess: () => setSuspending(null),
   });
   const reset = useAdminMutation(() => usersAdmin.resetPassword(id), {
     success: (r) => (r.manualLink ? t("mobile.admin.users.resetLinkReady", "Reset link created") : t("mobile.admin.users.resetSent", "Password-reset email sent")),
@@ -191,6 +206,38 @@ export default function AdminUserDetail() {
       send.mutate({ templateSlug, ...(Object.keys(variables).length ? { variables } : {}) });
   };
 
+  const sd = suspending;
+  const suspendDays = sd ? (sd.days === "custom" ? Number(sd.custom.trim()) : sd.days) : 0;
+  const suspendError = sd
+    ? !Number.isInteger(suspendDays) || suspendDays < 1 || suspendDays > 365
+      ? t("mobile.admin.security.daysInvalid", "Enter a whole number of days from 1 to 365.")
+      : !sd.reason.trim()
+        ? t("mobile.admin.security.reasonRequired", "Give a reason. It's kept for the team.")
+        : null
+    : null;
+  const suspend = async () => {
+    if (!sd || suspendError) return;
+    const reason = sd.reason.trim();
+    if (
+      await confirmAction({
+        title: t.plural("mobile.admin.security.suspendConfirmTitle", suspendDays, { one: "Suspend {name} for {count} day?", other: "Suspend {name} for {count} days?" }, { name: u.displayName }),
+        message: t("mobile.admin.security.suspendConfirmMessage", "They are signed out everywhere now and can't sign in until it ends. Their posts and comments stay up."),
+        confirmText: t("mobile.admin.security.suspend", "Suspend"),
+        destructive: true,
+      })
+    )
+      status.mutate({ action: "suspend", days: suspendDays, reason });
+  };
+  const unsuspend = async () => {
+    const reason = await promptText({
+      maxLength: 2000,
+      title: t("mobile.admin.security.unsuspendTitle", "End {name}'s suspension?", { name: u.displayName }),
+      message: t("mobile.admin.security.unsuspendMessage", "They can sign in again straight away. Reason (optional):"),
+      confirmText: t("mobile.admin.security.unsuspend", "End suspension"),
+    });
+    if (reason !== null) status.mutate({ action: "unsuspend", reason: reason.trim() || undefined });
+  };
+
   const blockStreaming = async () => {
     if (await confirmAction({ title: t("mobile.admin.users.blockStreamingTitle", "Stop {name} from going live?", { name: u.displayName }), message: t("mobile.admin.users.blockStreamingMessage", "Any broadcast they're running ends now. They aren't notified."), confirmText: t("mobile.admin.users.block", "Block"), destructive: true }))
       streaming.mutate(false);
@@ -230,6 +277,16 @@ export default function AdminUserDetail() {
               {u.emailVerifiedAt ? t("mobile.admin.users.emailConfirmedSuffix", " · email confirmed") : t("mobile.admin.users.emailNotConfirmedSuffix", " · email not confirmed")}
             </AppText>
             {u.banReason ? <AppText variant="caption" tone="danger">{t("mobile.admin.users.banReason", "Ban reason: {reason}", { reason: u.banReason })}</AppText> : null}
+            {u.suspendedUntil ? (
+              <AppText variant="caption" style={{ color: statusColors.warning, fontWeight: "700" }}>
+                {t("mobile.admin.security.suspendedUntil", "Suspended until {date}", { date: readableDateTime(u.suspendedUntil) })}
+              </AppText>
+            ) : null}
+            {u.suspendedUntil && u.suspendedReason ? (
+              <AppText variant="caption" tone="muted">
+                {t("mobile.admin.security.suspendedReason", "Reason: {reason}", { reason: u.suspendedReason })}
+              </AppText>
+            ) : null}
           </View>
         </View>
         {canManage ? (
@@ -239,6 +296,12 @@ export default function AdminUserDetail() {
           ) : (
             <Button title={t("mobile.admin.users.ban", "Ban")} icon="block" variant="danger" size="sm" disabled={status.isPending} onPress={() => void ban()} />
           )}
+          {/* A ban outranks a suspension: nothing to suspend while banned. */}
+          {u.bannedAt ? null : u.suspendedUntil ? (
+            <Button title={t("mobile.admin.security.unsuspend", "End suspension")} icon="lock-open" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => void unsuspend()} />
+          ) : (
+            <Button title={t("mobile.admin.security.suspend", "Suspend")} icon="hourglass-top" variant="secondary" size="sm" color={statusColors.warning} disabled={status.isPending} onPress={() => setSuspending({ days: 7, custom: "", reason: "" })} />
+          )}
           {/* Unban also reactivates; "Reactivate" on a banned member would leave them blocked. */}
           {u.bannedAt ? null : u.isActive ? (
             <Button title={t("mobile.admin.users.deactivate", "Deactivate")} icon="pause-circle-outline" variant="secondary" size="sm" color={a.color} disabled={status.isPending} onPress={() => void deactivate()} />
@@ -247,6 +310,23 @@ export default function AdminUserDetail() {
           )}
           <Button title={t("mobile.admin.users.sendReset", "Send password reset")} icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void sendReset()} />
         </View>
+        ) : null}
+        {canManage && !u.bannedAt ? (
+          <AppText variant="caption" tone="muted">
+            {t("mobile.admin.security.suspendVsBan", "A suspension ends by itself after the days you pick; a ban lasts until someone lifts it. Both sign the member out, and their content stays up.")}
+          </AppText>
+        ) : null}
+        {canAudit ? (
+          <Button
+            title={t("mobile.admin.security.seeAuditHistory", "See their audit history")}
+            icon="receipt-long"
+            variant="ghost"
+            size="sm"
+            color={a.color}
+            textColor={a.text}
+            onPress={() => router.push({ pathname: "/admin/audit-log", params: { targetUserId: u.id, memberName: u.displayName } })}
+            style={{ alignSelf: "flex-start" }}
+          />
         ) : null}
       </Card>
 
@@ -330,7 +410,7 @@ export default function AdminUserDetail() {
               <View style={{ flex: 1 }}>
                 {isAdminEntry(x) ? (
                   <AppText>
-                    <AppText style={{ fontWeight: "700" }}>{x.admin?.displayName ?? t("mobile.admin.users.anAdmin", "An admin")}</AppText> {humanize(x.action).toLowerCase()}
+                    <AppText style={{ fontWeight: "700" }}>{x.admin?.displayName ?? t("mobile.admin.users.anAdmin", "An admin")}</AppText> · {adminActionLabel(x.action)}
                     {x.reason ? ` — “${x.reason}”` : ""}
                   </AppText>
                 ) : (
@@ -363,6 +443,69 @@ export default function AdminUserDetail() {
         </View>
       </Card>
       ) : null}
+
+      <Modal visible={!!sd} transparent animationType="fade" onRequestClose={() => setSuspending(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: width >= 640 ? "center" : "flex-end", alignItems: "center" }}
+          onPress={() => setSuspending(null)}
+          accessible={false}
+        >
+          <Pressable onPress={() => undefined} accessible={false} style={{ width: "100%", maxWidth: 520, maxHeight: "90%", backgroundColor: colors.surface, borderRadius: radius.xxl, padding: spacing.lg }}>
+            {sd ? (
+              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <AppText variant="section" style={{ flex: 1 }} accessibilityRole="header">
+                    {t("mobile.admin.security.suspendTitle", "Suspend {name}", { name: u.displayName })}
+                  </AppText>
+                  <Pressable onPress={() => setSuspending(null)} accessibilityRole="button" accessibilityLabel={t("mobile.admin.security.close", "Close")} hitSlop={spacing.md}>
+                    <Icon name="close" size={22} />
+                  </Pressable>
+                </View>
+                <AppText variant="caption" tone="muted">
+                  {t("mobile.admin.security.suspendIntro", "They are signed out everywhere and can't sign in until the suspension ends; then it lifts by itself. Their content stays up. Use a ban instead to block them until someone lifts it.")}
+                </AppText>
+                <AppText variant="label">{t("mobile.admin.security.howLong", "How long")}</AppText>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                  {SUSPEND_DAYS.map((n) => (
+                    <Chip key={n} label={t.plural("mobile.admin.security.daysOption", n, { one: "{count} day", other: "{count} days" })} color={a.color} activeColor={a.strong} textColor={a.text} active={sd.days === n} onPress={() => setSuspending({ ...sd, days: n })} />
+                  ))}
+                  <Chip label={t("mobile.admin.security.daysCustom", "Custom")} color={a.color} activeColor={a.strong} textColor={a.text} active={sd.days === "custom"} onPress={() => setSuspending({ ...sd, days: "custom" })} />
+                </View>
+                {sd.days === "custom" ? (
+                  <TextField
+                    label={t("mobile.admin.security.customDays", "Number of days (1–365)")}
+                    value={sd.custom}
+                    onChangeText={(v) => setSuspending({ ...sd, custom: v.replace(/[^0-9]/g, "") })}
+                    keyboardType="number-pad"
+                    maxLength={3}
+                  />
+                ) : null}
+                <TextField
+                  label={t("mobile.admin.security.reason", "Reason")}
+                  value={sd.reason}
+                  onChangeText={(v) => setSuspending({ ...sd, reason: v })}
+                  multiline
+                  maxLength={2000}
+                  hint={t("mobile.admin.security.reasonHint", "Required. Kept for the team and shown in the audit log.")}
+                />
+                {suspendError && (sd.reason || sd.custom) ? (
+                  <AppText variant="caption" tone="danger">
+                    {suspendError}
+                  </AppText>
+                ) : null}
+                <GradientButton
+                  title={t("mobile.admin.security.suspendSubmit", "Suspend member")}
+                  loadingTitle={t("mobile.admin.security.suspending", "Suspending…")}
+                  loading={status.isPending}
+                  disabled={!!suspendError}
+                  gradient={[statusColors.warning, statusColors.danger]}
+                  onPress={() => void suspend()}
+                />
+              </ScrollView>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Page>
   );
 }

@@ -166,6 +166,7 @@ export const PERMISSION_GROUPS = [
         description: "General, email, storage and cache settings, email templates and the email log.",
       },
       { key: "system.ffmpeg", label: "Install ffmpeg", description: "Install or remove the video converter on the server." },
+      { key: "system.audit", label: "See the audit log", description: "Read the record of what every admin did, and when." },
       { key: "system.geography", label: "Geography", description: "Countries, regions, states and sub-regions." },
       { key: "system.translations", label: "Translations", description: "Languages and translated text." },
     ],
@@ -258,7 +259,7 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/admins", rule: "super" },
   { prefix: "/api/admin/admins", rule: "any", methods: ["PUT"] },
   { prefix: "/api/admin/roles", rule: "super" },
-  { prefix: "/api/admin/audit-log", rule: "super" },
+  { prefix: "/api/admin/audit-log", rule: "system.audit" },
 
   // Members
   { prefix: "/api/admin/users", rule: "members.view", methods: ["GET"] },
@@ -339,7 +340,7 @@ export const API_RULES: readonly PathRule[] = [
 export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/admins", rule: "super" },
   { prefix: "/admin/roles", rule: "super" },
-  { prefix: "/admin/audit-log", rule: "super" },
+  { prefix: "/admin/audit-log", rule: "system.audit" },
   { prefix: "/admin/users", rule: "members.view" },
   { prefix: "/admin/posts", rule: "community.posts" },
   { prefix: "/admin/comment-reports", rule: "community.posts" },

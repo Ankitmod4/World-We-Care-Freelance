@@ -64,6 +64,7 @@ export { supportAdmin, type SupportAdminListQuery } from "./api/support-admin-ap
 export { announcementsAdmin } from "./api/announcements-api";
 export { financeAdmin, type FinanceReport, type FinanceReportQuery, type FinanceGroupBy, type FinanceCause, type FinanceSeriesPoint, type FinanceRecipient } from "./api/finance-report-api";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
+export { ADMIN_ACTION, adminActionLabel, adminActionColor } from "./utils/audit-labels";
 export { useAdminBell } from "./hooks/use-admin-bell";
 export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./components/OneTimeSecret";
 export { AccessPicker, type AccessValue } from "./components/AccessPicker";

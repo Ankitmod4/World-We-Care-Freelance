@@ -1,6 +1,7 @@
 /**
  * The admin audit log viewer (requirement 7.1, "Review audit logs").
- * Super Admin only. Read-only: nothing here writes or deletes entries.
+ * Super Admins and anyone with system.audit. Read-only: nothing here
+ * writes or deletes entries.
  */
 import { AdminAction, type Prisma } from "@prisma/client";
 import { prisma } from "./db";
@@ -10,6 +11,10 @@ export const AUDIT_ACTIONS = Object.values(AdminAction);
 export interface AuditQuery {
   adminId?: string;
   action?: string;
+  /** Only actions taken on this member. */
+  targetUserId?: string;
+  /** Searches the reason and the member's name or email. */
+  q?: string;
   /** ISO date or date-time, inclusive. */
   from?: string;
   /** ISO date or date-time; a bare date means the whole of that day. */
@@ -33,6 +38,15 @@ export async function listAuditLog(q: AuditQuery) {
   const where: Prisma.AdminActionLogWhereInput = {};
   if (q.adminId) where.adminId = q.adminId;
   if (q.action && (AUDIT_ACTIONS as string[]).includes(q.action)) where.action = q.action as AdminAction;
+  if (q.targetUserId) where.targetUserId = q.targetUserId;
+  const text = q.q?.trim().slice(0, 100);
+  if (text) {
+    where.OR = [
+      { reason: { contains: text } },
+      { targetUser: { is: { email: { contains: text } } } },
+      { targetUser: { is: { displayName: { contains: text } } } },
+    ];
+  }
   const from = parseDate(q.from, false);
   const to = parseDate(q.to, true);
   if (from || to) where.createdAt = { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) };

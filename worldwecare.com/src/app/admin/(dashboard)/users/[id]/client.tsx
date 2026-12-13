@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { useCan } from "@/components/admin/admin-access";
+import { useCan, useCanOpen } from "@/components/admin/admin-access";
 import { Img } from "@/components/ui/img";
 
 interface UserDto {
@@ -26,6 +26,9 @@ interface UserDto {
   isActive: boolean;
   bannedAt: string | null;
   banReason: string | null;
+  /** A time-limited suspension in force until then; null when none or once it has passed. */
+  suspendedUntil: string | null;
+  suspendedReason: string | null;
   emailVerifiedAt: string | null;
   lastLoginAt: string | null;
   createdAt: string;
@@ -55,6 +58,8 @@ export function UserDetailClient({
   // manage them without owning their accounts (Community Moderator).
   const canManage = useCan("members.manage");
   const canAccounts = useCan("members.accounts");
+  // The audit log follows its page rule (system.audit; Super Admins always).
+  const canAudit = useCanOpen()("/admin/audit-log");
   const [user, setUser] = useState(initialUser);
   const [tab, setTab] = useState<Tab>("profile");
   const [toast, setToast] = useState<{ ok: boolean; message: string } | null>(null);
@@ -100,6 +105,16 @@ export function UserDetailClient({
             Member since {new Date(user.createdAt).toLocaleDateString()} · ID{" "}
             <code className="font-mono">{user.id}</code>
           </p>
+          {canAudit && (
+            <p className="text-[12.5px] mt-1.5">
+              <Link
+                href={`/admin/audit-log?targetUserId=${encodeURIComponent(user.id)}`}
+                className="font-medium text-[color:var(--color-brand)] hover:underline"
+              >
+                See their audit history →
+              </Link>
+            </p>
+          )}
         </div>
       </div>
 
@@ -280,7 +295,9 @@ function MetaGrid({ user }: { user: UserDto }) {
       <MetaLine label="Status" value={
         user.bannedAt
           ? "Banned"
-          : !user.isActive
+          : user.suspendedUntil
+            ? `Suspended until ${formatUntil(user.suspendedUntil)}`
+            : !user.isActive
             ? "Deactivated"
             : user.emailVerifiedAt
               ? "Active + verified"
@@ -299,6 +316,16 @@ function MetaGrid({ user }: { user: UserDto }) {
           </p>
           <p className="text-[13px] text-[color:var(--color-danger)] mt-0.5">
             {user.banReason}
+          </p>
+        </div>
+      )}
+      {user.suspendedUntil && user.suspendedReason && (
+        <div className="sm:col-span-2">
+          <p className="text-[10.5px] uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)] font-semibold">
+            Suspension reason
+          </p>
+          <p className="text-[13px] text-[color:var(--color-warning-ink)] mt-0.5">
+            {user.suspendedReason}
           </p>
         </div>
       )}
@@ -470,7 +497,7 @@ function ActionsPanel({
   // Set when email is off and the server handed back a reset link instead.
   const [manualLink, setManualLink] = useState<{ link: string; minutes: number } | null>(null);
 
-  const call = async (url: string, body?: unknown, label = "Action") => {
+  const call = async (url: string, body?: unknown, label = "Action", okMessage?: string): Promise<boolean> => {
     setBusy(label);
     try {
       const res = await fetch(url, {
@@ -486,12 +513,14 @@ function ActionsPanel({
       };
       if (!res.ok || d.ok === false) {
         onError(d.error ?? `${label} failed`);
+        return false;
       } else if (d.manualLink) {
         setManualLink({ link: d.manualLink, minutes: d.expiresInMinutes ?? 10 });
         onDone("Email is off, so a reset link was created instead.");
       } else {
-        onDone(`${label} succeeded.`);
+        onDone(okMessage ?? `${label} succeeded.`);
       }
+      return true;
     } finally {
       setBusy(null);
     }
@@ -518,7 +547,7 @@ function ActionsPanel({
         <CardHeader>
           <CardTitle>Account status</CardTitle>
           <CardDescription>
-            Deactivating freezes sign-in but keeps the account. Banning permanently blocks it.
+            Deactivating freezes sign-in but keeps the account. Suspending blocks sign-in for a set number of days. Banning permanently blocks it.
           </CardDescription>
         </CardHeader>
         <CardBody className="space-y-2">
@@ -544,6 +573,29 @@ function ActionsPanel({
               Reactivate account
             </Button>
           ) : null}
+
+          {!user.bannedAt && (
+            <SuspendBlock
+              user={user}
+              busy={busy}
+              onSuspend={(days, reason) =>
+                call(
+                  `/api/admin/users/${user.id}/status`,
+                  { action: "suspend", days, reason },
+                  "Suspend",
+                  `Suspended for ${days} day${days === 1 ? "" : "s"}.`,
+                )
+              }
+              onEnd={() =>
+                call(
+                  `/api/admin/users/${user.id}/status`,
+                  { action: "unsuspend" },
+                  "End suspension",
+                  "Suspension ended.",
+                )
+              }
+            />
+          )}
 
           {user.bannedAt ? (
             <Button
@@ -694,6 +746,177 @@ function ActionsPanel({
   );
 }
 
+/* ────────────────────────────────────────────────────────────────
+ * Suspension — time-limited, lifts by itself, content stays up.
+ * ──────────────────────────────────────────────────────────────── */
+
+const SUSPEND_PRESETS = [1, 3, 7, 30] as const;
+
+function SuspendBlock({
+  user,
+  busy,
+  onSuspend,
+  onEnd,
+}: {
+  user: UserDto;
+  busy: string | null;
+  onSuspend: (days: number, reason: string) => Promise<boolean>;
+  onEnd: () => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [days, setDays] = useState<number>(7);
+  const [custom, setCustom] = useState("");
+  const [reason, setReason] = useState("");
+  const [confirming, setConfirming] = useState(false);
+
+  const customDays = custom.trim() ? Number(custom) : null;
+  const chosen = customDays ?? days;
+  const daysValid = Number.isInteger(chosen) && chosen >= 1 && chosen <= 365;
+  const ready = daysValid && reason.trim().length > 0;
+  const until = daysValid ? new Date(Date.now() + chosen * 86_400_000).toISOString() : null;
+
+  const reset = () => {
+    setOpen(false);
+    setConfirming(false);
+    setDays(7);
+    setCustom("");
+    setReason("");
+  };
+
+  const hint = (
+    <p className="text-[11.5px] text-[color:var(--color-text-subtle)]">
+      Suspended members can&apos;t sign in until the date, then it lifts by itself. Their posts stay up. Use Ban to remove them for good.
+    </p>
+  );
+
+  if (user.suspendedUntil) {
+    return (
+      <div className="space-y-2 pt-2 border-t border-[color:var(--color-border-soft)]">
+        <div className="rounded-[12px] bg-[color:var(--color-warning-soft)] px-3 py-2.5 space-y-1">
+          <StatusPill user={user} />
+          {user.suspendedReason && (
+            <p className="text-[12.5px] text-[color:var(--color-warning-ink)]">
+              Reason: {user.suspendedReason}
+            </p>
+          )}
+        </div>
+        <Button
+          variant="secondary"
+          className="w-full"
+          loading={busy === "End suspension"}
+          onClick={() => void onEnd()}
+        >
+          End suspension
+        </Button>
+        {hint}
+      </div>
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className="space-y-2 pt-2 border-t border-[color:var(--color-border-soft)]">
+        <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>
+          Suspend…
+        </Button>
+        {hint}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 pt-2 border-t border-[color:var(--color-border-soft)]">
+      <label className="block text-[12px] font-medium">Suspend for</label>
+      <div className="flex gap-1.5 flex-wrap">
+        {SUSPEND_PRESETS.map((d) => (
+          <button
+            key={d}
+            type="button"
+            disabled={confirming}
+            onClick={() => {
+              setDays(d);
+              setCustom("");
+            }}
+            className={cn(
+              "px-3 h-8 rounded-full text-[12.5px] font-medium border transition-colors",
+              customDays === null && days === d
+                ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)] border-transparent"
+                : "bg-[color:var(--color-surface)] text-[color:var(--color-text-muted)] border-[color:var(--color-border)] hover:text-[color:var(--color-text)]",
+            )}
+          >
+            {d} day{d === 1 ? "" : "s"}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <Input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={365}
+          step={1}
+          aria-label="Custom number of days"
+          placeholder="Custom"
+          value={custom}
+          disabled={confirming}
+          onChange={(e) => setCustom(e.target.value)}
+        />
+        <span className="text-[12.5px] text-[color:var(--color-text-subtle)] shrink-0">days (1–365)</span>
+      </div>
+      {custom.trim() && !daysValid && (
+        <p className="text-[12px] text-[color:var(--color-danger)]">Pick a whole number from 1 to 365.</p>
+      )}
+      <label className="block text-[12px] font-medium pt-1">Reason (required)</label>
+      <Input
+        value={reason}
+        disabled={confirming}
+        maxLength={500}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder="e.g. Cooling off after repeated rule breaks"
+      />
+      {!confirming ? (
+        <div className="flex gap-2">
+          <Button variant="secondary" className="flex-1" onClick={reset}>
+            Cancel
+          </Button>
+          <Button className="flex-1" disabled={!ready} onClick={() => setConfirming(true)}>
+            Suspend
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-2 rounded-[12px] border border-[color:var(--color-border)] p-3">
+          <p className="text-[13px]">
+            Suspend <span className="font-medium">{user.displayName}</span> for {chosen} day{chosen === 1 ? "" : "s"}
+            {until && <> (until {formatUntil(until)})</>}? They&apos;ll be signed out everywhere.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              className="flex-1"
+              disabled={busy === "Suspend"}
+              onClick={() => setConfirming(false)}
+            >
+              Back
+            </Button>
+            <Button
+              variant="danger"
+              className="flex-1"
+              loading={busy === "Suspend"}
+              onClick={async () => {
+                if (await onSuspend(chosen, reason.trim())) reset();
+                else setConfirming(false);
+              }}
+            >
+              Confirm suspension
+            </Button>
+          </div>
+        </div>
+      )}
+      {hint}
+    </div>
+  );
+}
+
 function Confirm({
   confirmMatch,
   onConfirm,
@@ -785,6 +1008,17 @@ function StatusPill({ user }: { user: UserDto }) {
       </span>
     );
   }
+  if (user.suspendedUntil) {
+    return (
+      <span
+        title={user.suspendedReason ? `Reason: ${user.suspendedReason}` : undefined}
+        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)] border border-[color:var(--color-warning-soft)] text-[11.5px] font-medium"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--color-warning)]" />
+        Suspended until {formatUntil(user.suspendedUntil)}
+      </span>
+    );
+  }
   if (!user.isActive) {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[color:var(--color-surface-hover)] text-[color:var(--color-text-muted)] text-[11.5px] font-medium">
@@ -864,9 +1098,21 @@ function humanAction(a: string): string {
       return "Email sent";
     case "USER_CREATED":
       return "Created";
-    default:
-      return a;
+    case "USER_SUSPENDED":
+      return "Suspended";
+    case "USER_UNSUSPENDED":
+      return "Suspension ended";
+    default: {
+      // Anything newer: AID_REQUEST_APPROVED → "Aid request approved".
+      const s = a.toLowerCase().replace(/_/g, " ");
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
   }
+}
+
+/** When a suspension ends, in the admin's own locale and time zone. */
+function formatUntil(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function relativeTime(iso: string): string {

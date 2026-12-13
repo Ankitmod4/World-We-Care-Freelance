@@ -105,6 +105,10 @@ model User {
   //     specific error surfaced to the user.
   isActive          Boolean   @default(true)
   bannedAt          DateTime?
+  /// A time-limited suspension: sign-in is refused until then, and it
+  /// lifts by itself (no job needed). Set by members.manage.
+  suspendedUntil    DateTime?
+  suspendedReason   String?   @db.Text
   /// Set when the MEMBER deactivated their own account (not staff).
   /// Only then does signing in with the right password switch it back
   /// on. Any admin status change clears it, so staff decisions stick.
@@ -431,6 +435,8 @@ enum AdminAction {
   COURSE_RESTORED
   SUPPORT_TICKET_UPDATED
   ANNOUNCEMENT_SENT
+  USER_SUSPENDED
+  USER_UNSUSPENDED
 }
 
 model AdminActionLog {

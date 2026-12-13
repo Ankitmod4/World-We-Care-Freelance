@@ -12,11 +12,13 @@ import { requireAdmin } from "@/lib/admin-auth";
 import {
   banUserAdmin,
   setActiveAdmin,
+  suspendUserAdmin,
   unbanUserAdmin,
+  unsuspendUserAdmin,
 } from "@/lib/users-admin";
 import { publicError } from "@/lib/public-error";
 
-const ACTIONS = new Set(["activate", "deactivate", "ban", "unban"] as const);
+const ACTIONS = new Set(["activate", "deactivate", "ban", "unban", "suspend", "unsuspend"] as const);
 
 export async function POST(
   request: NextRequest,
@@ -28,9 +30,11 @@ export async function POST(
   const body = (await request.json().catch(() => ({}))) as {
     action?: string;
     reason?: string;
+    /** For "suspend": 1–365. */
+    days?: number;
   };
   const action = body.action ?? "";
-  if (!ACTIONS.has(action as "activate" | "deactivate" | "ban" | "unban")) {
+  if (!ACTIONS.has(action as "activate" | "deactivate" | "ban" | "unban" | "suspend" | "unsuspend")) {
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   }
   const reason = (body.reason ?? "").trim() || undefined;
@@ -45,6 +49,15 @@ export async function POST(
       }
       const user = await banUserAdmin(auth.id, id, reason);
       return NextResponse.json({ item: user });
+    }
+    if (action === "suspend") {
+      if (!reason) {
+        return NextResponse.json({ error: "A reason is required to suspend an account." }, { status: 400 });
+      }
+      return NextResponse.json({ item: await suspendUserAdmin(auth.id, id, Number(body.days), reason) });
+    }
+    if (action === "unsuspend") {
+      return NextResponse.json({ item: await unsuspendUserAdmin(auth.id, id, reason) });
     }
     if (action === "unban") {
       const user = await unbanUserAdmin(auth.id, id, reason);

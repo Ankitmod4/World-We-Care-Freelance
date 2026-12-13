@@ -15,13 +15,16 @@ interface Row {
   avatarUrl: string | null;
   isActive: boolean;
   bannedAt: string | null;
+  /** A time-limited suspension in force until then; null when none. */
+  suspendedUntil: string | null;
+  suspendedReason: string | null;
   emailVerifiedAt: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   activityCount: number;
 }
 
-type Status = "all" | "active" | "inactive" | "banned" | "unverified";
+type Status = "all" | "active" | "inactive" | "banned" | "suspended" | "unverified";
 type Sort = "created_desc" | "created_asc" | "last_login" | "name";
 
 const STATUS_TABS: Array<{ v: Status; label: string }> = [
@@ -29,6 +32,7 @@ const STATUS_TABS: Array<{ v: Status; label: string }> = [
   { v: "active", label: "Active" },
   { v: "inactive", label: "Deactivated" },
   { v: "banned", label: "Banned" },
+  { v: "suspended", label: "Suspended" },
   { v: "unverified", label: "Unverified" },
 ];
 
@@ -327,6 +331,8 @@ function StatusPill({
   user: {
     isActive: boolean;
     bannedAt: string | null;
+    suspendedUntil?: string | null;
+    suspendedReason?: string | null;
     emailVerifiedAt: string | null;
   };
 }) {
@@ -335,6 +341,17 @@ function StatusPill({
       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[color:var(--color-danger-soft)] text-[color:var(--color-danger-ink)] border border-[color:var(--color-danger-soft)] text-[10.5px] font-medium">
         <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--color-danger)]" />
         Banned
+      </span>
+    );
+  }
+  if (user.suspendedUntil) {
+    return (
+      <span
+        title={user.suspendedReason ? `Reason: ${user.suspendedReason}` : undefined}
+        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)] border border-[color:var(--color-warning-soft)] text-[10.5px] font-medium whitespace-nowrap"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--color-warning)]" />
+        Suspended until {new Date(user.suspendedUntil).toLocaleDateString(undefined, { dateStyle: "medium" })}
       </span>
     );
   }

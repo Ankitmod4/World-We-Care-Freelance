@@ -28,6 +28,9 @@ export interface AdminUserDto {
   isActive: boolean;
   bannedAt: string | null;
   banReason: string | null;
+  /** A time-limited suspension in force until then (null when none, or once it has passed). */
+  suspendedUntil: string | null;
+  suspendedReason: string | null;
   emailVerifiedAt: string | null;
   lastLoginAt: string | null;
   createdAt: string;
@@ -49,6 +52,8 @@ function toDto(
     isActive: u.isActive,
     bannedAt: u.bannedAt?.toISOString() ?? null,
     banReason: u.banReason,
+    suspendedUntil: u.suspendedUntil && u.suspendedUntil > new Date() ? u.suspendedUntil.toISOString() : null,
+    suspendedReason: u.suspendedUntil && u.suspendedUntil > new Date() ? u.suspendedReason : null,
     emailVerifiedAt: u.emailVerifiedAt?.toISOString() ?? null,
     lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
@@ -62,7 +67,7 @@ function toDto(
 
 export interface ListOptions {
   q?: string;
-  status?: "all" | "active" | "inactive" | "banned" | "unverified";
+  status?: "all" | "active" | "inactive" | "banned" | "suspended" | "unverified";
   sort?: "created_desc" | "created_asc" | "last_login" | "name";
   page: number;
   perPage: number;
@@ -97,6 +102,8 @@ export async function listUsersAdmin(opts: ListOptions): Promise<{
     where.isActive = false;
   } else if (status === "banned") {
     where.bannedAt = { not: null };
+  } else if (status === "suspended") {
+    where.suspendedUntil = { gt: new Date() };
   } else if (status === "unverified") {
     where.emailVerifiedAt = null;
   }
@@ -268,6 +275,47 @@ export async function banUserAdmin(
     targetUserId: id,
     reason,
     userFacingMessage: "Your account was banned.",
+  });
+  return toDto(updated);
+}
+
+/**
+ * Suspend a member for a number of days (1–365). They are signed out
+ * everywhere and can't sign in until the date passes; it lifts by
+ * itself. Their content stays up, unlike a ban.
+ */
+export async function suspendUserAdmin(adminId: string, id: string, days: number, reason: string): Promise<AdminUserDto> {
+  if (!Number.isInteger(days) || days < 1 || days > 365) throw new Error("Suspend for 1 to 365 days.");
+  const until = new Date(Date.now() + days * 86_400_000);
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { suspendedUntil: until, suspendedReason: reason, sessionsValidFrom: new Date() },
+    include: { _count: { select: { activities: true } } },
+  });
+  await removeAllPushTokens(id);
+  await logAdminAction({
+    adminId,
+    action: AdminAction.USER_SUSPENDED,
+    targetUserId: id,
+    reason,
+    meta: { until: until.toISOString(), days },
+    userFacingMessage: `Your account was suspended until ${until.toUTCString()}.`,
+  });
+  return toDto(updated);
+}
+
+export async function unsuspendUserAdmin(adminId: string, id: string, reason?: string): Promise<AdminUserDto> {
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { suspendedUntil: null, suspendedReason: null },
+    include: { _count: { select: { activities: true } } },
+  });
+  await logAdminAction({
+    adminId,
+    action: AdminAction.USER_UNSUSPENDED,
+    targetUserId: id,
+    reason: reason ?? null,
+    userFacingMessage: "Your suspension was lifted.",
   });
   return toDto(updated);
 }

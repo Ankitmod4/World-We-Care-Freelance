@@ -35,6 +35,8 @@ const RULES = {
   siteSettings: "system.settings",
   /** Changing a member's email, deleting a member, manual reset links. */
   memberAccounts: "members.accounts",
+  /** The audit log: every admin action (Super Admins and General Admins). */
+  auditLog: "system.audit",
 
   // Areas — which screens are open at all.
   members: "members.view",

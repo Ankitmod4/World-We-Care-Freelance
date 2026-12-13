@@ -67,6 +67,22 @@ export const usersAdmin = {
   status: (id: string, b: A.AdminUserStatusRequest) => api.post<A.AdminUserItemResponse>(`/api/admin/users/${id$(id)}/status`, b),
 };
 
+/* ── Audit log (system.audit) ── */
+export interface AdminAuditListQuery extends A.AdminPageQuery {
+  adminId?: string;
+  action?: string;
+  /** Only actions taken on this member. */
+  targetUserId?: string;
+  /** Searches the reason and the member's name or email. */
+  q?: string;
+  from?: string;
+  to?: string;
+}
+export const auditAdmin = {
+  /** Newest first; `actions` lists every action value the filter can use. */
+  list: (q: AdminAuditListQuery) => api.get<A.AdminAuditListResponse>("/api/admin/audit-log", { ...q }),
+};
+
 /* ── Post moderation ── */
 export const postsAdmin = {
   list: (q: A.AdminPostListQuery) => api.get<A.AdminPostListResponse>("/api/admin/posts", { ...q }),

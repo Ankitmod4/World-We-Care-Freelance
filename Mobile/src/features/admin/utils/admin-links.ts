@@ -68,6 +68,8 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   if (path.startsWith("/admin/support")) return "/admin/support";
   // Announcements to members (members.announce).
   if (path.startsWith("/admin/announcements")) return "/admin/announcements";
+  // The audit log (system.audit).
+  if (path.startsWith("/admin/audit-log")) return "/admin/audit-log";
   // Finance reports (finance.donations or finance.payouts).
   if (path.startsWith("/admin/finance")) return "/admin/finance";
   return null;
@@ -110,10 +112,12 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
   }
 }
 
-/** Member account state for pills (banned > deactivated > unverified > active). */
+/** Member account state for pills (banned > suspended > deactivated > unverified > active). */
 export function userState(u: AdminCore.AdminUser): { label: string; color: string } {
   const t = getT();
   if (u.bannedAt) return { label: t("mobile.admin.userState.banned", "Banned"), color: statusColors.danger };
+  // The server sends suspendedUntil only while the suspension is in force.
+  if (u.suspendedUntil) return { label: t("mobile.admin.security.stateSuspended", "Suspended"), color: statusColors.warning };
   if (!u.isActive) return { label: t("mobile.admin.userState.deactivated", "Deactivated"), color: statusColors.neutral };
   if (!u.emailVerifiedAt) return { label: t("mobile.admin.userState.unverified", "Unverified"), color: statusColors.warning };
   return { label: t("mobile.admin.userState.active", "Active"), color: statusColors.success };

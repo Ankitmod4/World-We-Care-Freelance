@@ -29,6 +29,7 @@ const STATUSES: readonly { value: AdminCore.AdminUserStatusFilter; label: Msg }[
   { value: "all", label: msg("mobile.admin.users.filterAll", "All") },
   { value: "active", label: msg("mobile.admin.users.filterActive", "Active") },
   { value: "unverified", label: msg("mobile.admin.users.filterUnverified", "Unverified") },
+  { value: "suspended", label: msg("mobile.admin.security.filterSuspended", "Suspended") },
   { value: "banned", label: msg("mobile.admin.users.filterBanned", "Banned") },
   { value: "inactive", label: msg("mobile.admin.users.filterDeactivated", "Deactivated") },
 ];
@@ -111,8 +112,8 @@ export default function AdminUsers() {
                   </AppText>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs }}>
                     <StatusPill label={st.label} color={st.color} />
-                    {/* Banned/deactivated wins the main pill; still flag an unconfirmed email. */}
-                    {!u.emailVerifiedAt && (u.bannedAt || !u.isActive) ? <StatusPill label={t("mobile.admin.userState.unverified", "Unverified")} color={statusColors.warning} /> : null}
+                    {/* Banned/suspended/deactivated wins the main pill; still flag an unconfirmed email. */}
+                    {!u.emailVerifiedAt && (u.bannedAt || u.suspendedUntil || !u.isActive) ? <StatusPill label={t("mobile.admin.userState.unverified", "Unverified")} color={statusColors.warning} /> : null}
                   </View>
                 </View>
               </View>

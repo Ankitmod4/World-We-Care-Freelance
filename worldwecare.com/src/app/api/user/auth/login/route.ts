@@ -73,6 +73,19 @@ export async function POST(request: NextRequest) {
       { status: 403 },
     );
   }
+  // A time-limited suspension: say until when, and why. Checked before
+  // the password for the same reason as a ban.
+  if (user.suspendedUntil && user.suspendedUntil > new Date()) {
+    await logUserActivity({ userId: user.id, type: "SIGN_IN_FAILED", message: "Sign-in blocked — account is suspended." });
+    const until = user.suspendedUntil.toUTCString().replace(/ GMT$/, " UTC");
+    return NextResponse.json(
+      {
+        error: `This account is suspended until ${until}.${user.suspendedReason ? ` Reason: ${user.suspendedReason}` : ""} Contact support if you believe this is a mistake.`,
+        suspendedUntil: user.suspendedUntil.toISOString(),
+      },
+      { status: 403 },
+    );
+  }
   // Deactivated by the member themselves: the right password switches
   // the account back on ("deactivate" promises it's reversible). The
   // password is checked first, so this reveals nothing to a stranger.

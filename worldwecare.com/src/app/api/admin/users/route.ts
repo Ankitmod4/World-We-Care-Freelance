@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
     statusRaw === "active" ||
     statusRaw === "inactive" ||
     statusRaw === "banned" ||
+    statusRaw === "suspended" ||
     statusRaw === "unverified"
       ? statusRaw
       : "all";
