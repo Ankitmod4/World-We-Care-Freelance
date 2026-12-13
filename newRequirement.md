@@ -79,12 +79,8 @@ Robert has shared several important requirements and ideas for the next phase of
 - **A different commission for each teacher.** One payout fee applies to everyone.
 - **Automatic payouts through Stripe Connect.** The Finance team still sends payouts by hand.
 
-### Not yet tested or deployed
+### Not yet tested
 
 - **Real payments.** No Stripe keys have been entered, so paid courses and donations to teachers have never been tried with a real payment. Once keys are added in Admin → Payments, do one test purchase in Stripe's test mode.
 - **Manual check on screen.** Every page was checked to load, but nobody has clicked through the new website screens or tried the app on a phone.
-- **The live server.** The new modules are on GitHub (`master`) but not on the live site yet. Before deploying:
-  - add `DOCUMENTS_SECRET` to `.env`;
-  - run `npm run db:migrate` once, which applies 16 migrations.
-
-  The steps are in `worldwecare.com/deployment.md`.
+- **Mobile app translations.** The live website and its translation list are up to date (deployed on 13 December 2026). The app's new text still has to be sent to the live site with `npm run i18n:push-mobile` from `Mobile/`, using an admin login.
