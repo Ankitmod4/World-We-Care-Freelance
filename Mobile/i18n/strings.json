@@ -2405,6 +2405,16 @@
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
   },
   {
+    "key": "mobile.admin.cavalry.ruleTeacher",
+    "english": "Verified teachers only",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.ruleTeacherShort",
+    "english": "Teachers only",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
     "key": "mobile.admin.cavalry.ruleVerified",
     "english": "Any verified member (responder, teacher or organisation)",
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
@@ -16630,6 +16640,11 @@
     "context": "mobile:src/features/cavalry/labels.ts"
   },
   {
+    "key": "mobile.cavalry.ruleTeacher",
+    "english": "Only verified teachers can go live here.",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
     "key": "mobile.cavalry.ruleVerified",
     "english": "Only verified members can go live here.",
     "context": "mobile:src/features/cavalry/labels.ts"
@@ -19350,6 +19365,156 @@
     "context": "mobile:src/app/(app)/education/index.tsx"
   },
   {
+    "key": "mobile.edu.class.attendance",
+    "english": "Attendance",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.class.attendanceA11y",
+    "english": "Who joined {title}",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.class.attendedOf.one",
+    "english": "{joined} of {count} enrolled joined",
+    "context": "mobile:src/features/education/components/Attendance.tsx"
+  },
+  {
+    "key": "mobile.edu.class.attendedOf.other",
+    "english": "{joined} of {count} enrolled joined",
+    "context": "mobile:src/features/education/components/Attendance.tsx"
+  },
+  {
+    "key": "mobile.edu.class.broadcastHint",
+    "english": "Students watch it from the class when it's on air.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.hideAttendance",
+    "english": "Hide attendance",
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.class.howToJoin",
+    "english": "How students join",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.join",
+    "english": "Join class",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.joinA11y",
+    "english": "Join {title}",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.joinFrom",
+    "english": "You can join from 15 minutes before the start",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.joinedAt",
+    "english": "Joined {when}",
+    "context": "mobile:src/features/education/components/Attendance.tsx"
+  },
+  {
+    "key": "mobile.edu.class.linkBroadcast",
+    "english": "Link one of my broadcasts",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.liveBroadcast",
+    "english": "Live broadcast",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.loadingBroadcasts",
+    "english": "Loading your broadcasts…",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.meetingHint",
+    "english": "Zoom, Google Meet, Jitsi or any video call. Students see it only when they're enrolled.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.meetingHttps",
+    "english": "The meeting link must start with https://.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.meetingLink",
+    "english": "Meeting link (https)",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.noBroadcast",
+    "english": "No broadcast",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.noBroadcasts",
+    "english": "You have no broadcasts to link yet.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.noWayTeacher",
+    "english": "Add a meeting link or link one of your broadcasts so your students can join.",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.noWayYet",
+    "english": "The teacher will add how to join before the class.",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.nobodyJoined",
+    "english": "Nobody has joined this class yet.",
+    "context": "mobile:src/features/education/components/Attendance.tsx"
+  },
+  {
+    "key": "mobile.edu.class.setUpBroadcast",
+    "english": "Set up a broadcast for this class",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.setUpBroadcastHint",
+    "english": "Opens Go live with the Classes category chosen",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.streamEnded",
+    "english": "Ended",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.streamLive",
+    "english": "Live now",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.streamReady",
+    "english": "Not started yet",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.teacherTestHint",
+    "english": "Students can join from 15 minutes before the start. You can join now to test it.",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.videoMeeting",
+    "english": "Video meeting",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.whoJoins",
+    "english": "Who is joining?",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
     "key": "mobile.edu.classA11y",
     "english": "{title}, {course}. Open the course",
     "context": "mobile:src/app/(app)/education/learning.tsx"
@@ -19742,12 +19907,12 @@
   {
     "key": "mobile.edu.family.child",
     "english": "Child",
-    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx (+1)"
   },
   {
     "key": "mobile.edu.family.childAge",
     "english": "Child, age {age}",
-    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx (+1)"
   },
   {
     "key": "mobile.edu.family.childEnrolled",
@@ -19902,7 +20067,7 @@
   {
     "key": "mobile.edu.family.parentLabel",
     "english": "parent: {name}",
-    "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+    "context": "mobile:src/app/(app)/education/teach/[id].tsx (+1)"
   },
   {
     "key": "mobile.edu.family.remove",

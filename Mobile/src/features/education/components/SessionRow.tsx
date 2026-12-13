@@ -2,7 +2,8 @@
  * One class: a date tile, the title, when (device time, plus the teacher's
  * clock when their zone differs), how long, its status when it isn't
  * scheduled, why it was cancelled, and the description. Teachers get
- * actions on the right (`trailing`).
+ * actions on the right (`trailing`); `footer` goes under the details
+ * (how to join the class).
  */
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -23,9 +24,11 @@ export interface SessionRowProps {
   trailing?: ReactNode;
   /** Hide the description (compact lists). */
   compact?: boolean;
+  /** Under the details, e.g. how to join the class. */
+  footer?: ReactNode;
 }
 
-export function SessionRow({ session: s, timezone, courseTitle, divider, trailing, compact }: SessionRowProps) {
+export function SessionRow({ session: s, timezone, courseTitle, divider, trailing, compact, footer }: SessionRowProps) {
   const { colors, spacing, scheme, gold } = useTheme();
   const t = useT();
   const d = new Date(s.startsAt);
@@ -76,6 +79,7 @@ export function SessionRow({ session: s, timezone, courseTitle, divider, trailin
             {s.description}
           </AppText>
         ) : null}
+        {footer ? <View style={{ marginTop: spacing.sm }}>{footer}</View> : null}
       </View>
       {trailing ? <View style={{ alignSelf: "flex-start" }}>{trailing}</View> : null}
     </View>

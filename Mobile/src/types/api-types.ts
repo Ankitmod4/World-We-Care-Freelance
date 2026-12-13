@@ -1638,7 +1638,9 @@ export namespace MessagingLive {
   export type CavalrySection = "RESCUE" | "FIRST_RESPONDERS";
   /** Who may broadcast in a live category. */
   export type LiveBroadcastRule =
-    | "ANYONE" | "VERIFIED" | "VERIFIED_RESPONDER" | "VERIFIED_RESPONDER_OR_ORGANIZATION" | "VERIFIED_ORGANIZATION";
+    | "ANYONE" | "VERIFIED" | "VERIFIED_RESPONDER" | "VERIFIED_RESPONDER_OR_ORGANIZATION" | "VERIFIED_ORGANIZATION"
+    /** The Classes category (Education part 4). */
+    | "VERIFIED_TEACHER";
 
   export interface LiveStreamCategoryRef {
     id: string;
@@ -5267,6 +5269,32 @@ export namespace Education {
     durationMin: number;
     status: SessionStatus;
     cancelledReason: string | null;
+    /** Only for the teacher and enrolled learners (null for everyone else). */
+    classroom: Classroom | null;
+  }
+
+  /**
+   * Where a class happens. The two-way classroom (LiveKit) needs a server and is pending (question 5.5); until then
+   * the teacher links one of their broadcasts (the Classes live category) and/or an https meeting link.
+   */
+  export interface Classroom {
+    liveStream: { slug: string; title: string; status: MessagingLive.LiveStreamStatus } | null;
+    meetingUrl: string | null;
+    /** From 15 minutes before the start to 15 minutes after the end. Show "Join class" only then. */
+    joinOpen: boolean;
+  }
+  /**
+   * POST /api/user/education/courses/[id]/sessions/[sessionId]/join — { learner?: "self" | childId }.
+   * Records attendance once and returns where to go: "/live/<slug>" (open in the app's live screen) or the meeting URL
+   * (open in the browser). 403 when not enrolled or outside the join window.
+   */
+  export interface JoinRequest { learner?: string }
+  export interface JoinResponse { url: string; kind: "live" | "meeting" }
+  /** GET /api/user/education/courses/[id]/sessions/[sessionId]/attendance (the teacher). */
+  export interface AttendanceResponse {
+    session: { id: string; title: string; startsAt: string };
+    enrolled: number;
+    attended: { enrollmentId: string; name: string; childAge: number | null; parent: { id: string; name: string } | null; joinedAt: string }[];
   }
 
   export interface CourseDetail extends CourseCard {
@@ -5384,7 +5412,16 @@ export namespace Education {
   /** POST /[id]/submit (DRAFT or REJECTED → PENDING). POST /[id]/archive { archived }. DELETE /[id] (never published, no students). */
   export interface ArchiveRequest { archived: boolean }
   /** POST /[id]/sessions; PATCH /[id]/sessions/[sessionId] (all optional). */
-  export interface SessionInput { title: string; description?: string | null; startsAt: string; durationMin: number }
+  export interface SessionInput {
+    title: string;
+    description?: string | null;
+    startsAt: string;
+    durationMin: number;
+    /** One of the teacher's own broadcasts (slug) — set one up in the Classes live category; null unlinks. */
+    liveStreamSlug?: string | null;
+    /** https only (Zoom, Meet, Jitsi…); null clears. */
+    meetingUrl?: string | null;
+  }
   /** POST /[id]/sessions/[sessionId] — enrolled students are told. */
   export interface SessionCancelRequest { action: "cancel"; reason?: string }
   /** POST /[id]/enroll (enrol) and DELETE /[id]/enroll (leave) return CourseResponse. */

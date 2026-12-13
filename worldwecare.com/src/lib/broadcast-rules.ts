@@ -19,6 +19,7 @@ export const BROADCAST_RULES: LiveBroadcastRule[] = [
   "VERIFIED_RESPONDER",
   "VERIFIED_RESPONDER_OR_ORGANIZATION",
   "VERIFIED_ORGANIZATION",
+  "VERIFIED_TEACHER",
 ];
 
 export function isBroadcastRule(v: unknown): v is LiveBroadcastRule {
@@ -38,6 +39,8 @@ export function ruleAllows(rule: LiveBroadcastRule, kinds: readonly Verification
       return kinds.includes("RESPONDER") || kinds.includes("ORGANIZATION");
     case "VERIFIED_ORGANIZATION":
       return kinds.includes("ORGANIZATION");
+    case "VERIFIED_TEACHER":
+      return kinds.includes("TEACHER");
   }
 }
 
@@ -53,6 +56,8 @@ export function ruleRefusal(rule: LiveBroadcastRule): string {
       return `Only verified first responders or rescue organisations can go live in this category. ${where}`;
     case "VERIFIED_ORGANIZATION":
       return `Only verified rescue organisations can go live in this category. ${where}`;
+    case "VERIFIED_TEACHER":
+      return `Only verified teachers can go live in this category. ${where}`;
     default:
       return "You can't go live in this category.";
   }

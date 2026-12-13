@@ -9,7 +9,8 @@ It ships in parts:
 | 1 | Subject categories, teacher profiles, courses with class sessions, review by the Education team, the catalogue, enrolment, a teacher's area and "My learning" | **Done** |
 | 2 | Parents and children: parent-managed student profiles, enrolling children, communication limits | **Done** |
 | 3 | Paid courses and donations to teachers (through the existing Stripe and payout system) | **Done** (no payment keys entered) |
-| 4 | The live classroom (two-way video): needs a LiveKit server, so it is **pending** | Waiting for a server |
+| 4 | Joining classes: a broadcast or meeting link per class, a join window, attendance | **Done** |
+| 5 | The two-way live classroom (LiveKit): needs a server | **Pending**, waiting for a server |
 
 ## Decisions taken without Robert's answer
 
@@ -25,7 +26,7 @@ Robert has not answered questions 5.1 to 5.11 in `questionsForRobert.md`. We use
 | 5.10 Languages | Free text on each course ("English", "Mandarin"), so no list has to be agreed first. |
 | 5.11 Subject categories | Robert's examples, seeded at launch: Homeschooling, Traditional Medicine, Arts and History, Agriculture and Farming, Literature, Mathematics and Engineering, Programming, Nutrition, Business, plus Other. The Education team can add, rename, reorder and retire them. |
 
-Questions 5.5 (LiveKit), 5.6 (recording) and 5.9 (certificates) belong to later parts.
+Question 5.5 (LiveKit) is pending until there is a server. 5.6 (recording) and 5.9 (certificates) are not started.
 
 ### Money (part 3), questions 1.1–1.7
 
@@ -128,6 +129,26 @@ Course fields:
 
 **Statements:** the existing "given" and "received" pages list course fees as "Course: …", with `purpose` on each row.
 
+## Joining classes (part 4)
+
+The two-way classroom Robert described (video and audio both ways, screen sharing, questions) needs a LiveKit server. We suggested LiveKit in question 5.5. Until a server exists, it stays **pending**.
+
+Meanwhile, each class can have:
+- **one of the teacher's own broadcasts.** A new **Classes** live category only verified teachers can broadcast in (`VERIFIED_TEACHER`). It has a safety notice about children. Students watch and use the live chat, which posts from their parent's account when a child is attending;
+- **and/or an https meeting link** (Zoom, Google Meet, Jitsi…), for two-way lessons now.
+
+Only the teacher and enrolled learners see where a class happens (`classroom` on each class); everyone else gets null.
+
+**Joining:**
+- "Join class" works from 15 minutes before the start until 15 minutes after the end.
+- The learner is checked: enrolled, and the right child.
+- The join is recorded once as **attendance**.
+- The learner is sent to the broadcast if it's live, otherwise to the meeting link.
+
+**Attendance:** the teacher sees who attended each class, with children shown by first name, age and parent.
+
+When the LiveKit server exists, the same join button will open the built-in classroom instead. Nothing else has to change.
+
 ## API
 
 Types are in `docs/api-types.ts` under the namespace `Education`.
@@ -143,6 +164,8 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 | POST | `/api/user/education/courses/[id]/archive` | The teacher | `{archived}` |
 | POST | `/api/user/education/courses/[id]/sessions` | The teacher | Add a class |
 | PATCH / POST | `/api/user/education/courses/[id]/sessions/[sessionId]` | The teacher | Edit / `{action:"cancel", reason?}` |
+| POST | `/api/user/education/courses/[id]/sessions/[sessionId]/join` | Enrolled learners, the teacher | Record attendance and get where to go (`{url, kind}`), inside the join window |
+| GET | `/api/user/education/courses/[id]/sessions/[sessionId]/attendance` | The teacher | Who joined |
 | POST | `/api/user/education/courses/[id]/checkout` | Members | Stripe Checkout for a place on a paid course (`{learner, parentConsent}`) → `{url}` |
 | POST / DELETE | `/api/user/education/courses/[id]/enroll` | Members | Enrol `{learner: "self" or child id, parentConsent}` / leave `?learner=` |
 | GET | `/api/user/education/courses/[id]/roster` | The teacher | Students |
@@ -187,7 +210,7 @@ Types are in `docs/api-types.ts` under the namespace `Education`.
 
 ## Tests
 
-`scratchpad/m5/edu_tests.py`: 98 checks against the local server, all passing (69 for part 1, 16 for part 2, 13 for part 3).
+`scratchpad/m5/edu_tests.py`: 112 checks against the local server, all passing (69 for part 1, 16 for part 2, 13 for part 3, 14 for part 4).
 
 **Teacher access:**
 - Only verified teachers can create a course or save a profile.
@@ -269,7 +292,20 @@ The parts a real payment would exercise are tested by calling them directly (`sc
 
 A real Stripe payment has not been tried, because no keys are entered. Do one test purchase in Stripe's test mode once they are.
 
+**Joining classes (part 4):**
+- **Meeting links:** an http link is refused. The teacher sees the classroom; the public doesn't.
+- **Broadcasts:** linking someone else's broadcast is refused.
+- **Enrolled families:** a parent of an enrolled child sees the classroom, also in My learning.
+- **Who can join:**
+  - someone not enrolled can't join;
+  - a parent can't join as themself for their child's course;
+  - the child joins and is sent to the meeting link;
+  - joining outside the window is refused.
+- **Attendance:** it is recorded once and is visible to the teacher only.
+- **Classes live category:** members can't broadcast in it; teachers can.
+
 ## Not done yet
 
-- **The live classroom (part 4).** It needs a LiveKit server (question 5.5), so it is marked pending. Until then a teacher can use the existing one-way live streaming.
+- **The two-way live classroom.** It needs a LiveKit server (question 5.5), so it is marked pending. Until then classes use a broadcast or a meeting link (part 4).
+- **Class recordings (question 5.6).** Not started.
 - **Not started:** course materials, assignments, quizzes and certificates (5.9).

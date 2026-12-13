@@ -38,7 +38,7 @@ Also decided:
 | Field | Values | Effect |
 |---|---|---|
 | `section` | `RESCUE`, `FIRST_RESPONDERS`, or empty | Puts the category in that Cavalry section of the hub. Empty means an ordinary category. |
-| `broadcastRule` | `ANYONE`, `VERIFIED`, `VERIFIED_RESPONDER`, `VERIFIED_RESPONDER_OR_ORGANIZATION`, `VERIFIED_ORGANIZATION` | Who may go live. Checked when the stream is created **and** every time it goes live again, so a verification suspended in between stops the broadcast. |
+| `broadcastRule` | `ANYONE`, `VERIFIED`, `VERIFIED_RESPONDER`, `VERIFIED_RESPONDER_OR_ORGANIZATION`, `VERIFIED_ORGANIZATION`, `VERIFIED_TEACHER` (the Classes category, [education.md](education.md)) | Who may go live. Checked when the stream is created **and** every time it goes live again, so a verification suspended in between stops the broadcast. |
 | `safetyNotice` | Text, up to 1000 characters | Shown to the broadcaster before going live and to viewers above the player. |
 | `donationsVerifiedOnly` | true / false | Donations on a stream in this category are refused unless its owner is a verified first responder or rescue organisation. Team broadcasts (no owner) are allowed. |
 

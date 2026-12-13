@@ -13,6 +13,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { PageHeading } from "./page-heading";
+import { useToast } from "./confession-parts";
 import { useT } from "./locale-context";
 import {
   CourseGrid,
@@ -21,6 +22,7 @@ import {
   EDU_SECONDARY_LINK,
   EduBack,
   EduEmpty,
+  JoinClass,
   SessionRow,
   useViewerZone,
   zoneCity,
@@ -56,6 +58,7 @@ export function EduLearningClient({
 }) {
   const t = useT();
   const zone = useViewerZone();
+  const [toast, notify] = useToast();
   const nameOf = (l: LearnerRef) => (l.key === SELF || !l.name ? t("edu.family.you", "You") : l.name);
 
   // Everyone in the family who is in at least one course: you first, then the children.
@@ -73,6 +76,13 @@ export function EduLearningClient({
   const shownIds = new Set(shown.map((c) => c.id));
   const shownUpcoming = filter === ALL ? upcoming : upcoming.filter((s) => shownIds.has(s.course.id));
   const filterName = learners.find((l) => l.key === filter);
+  const courseById = new Map(courses.map((c) => [c.id, c]));
+  /** Who in the family can join a class: those enrolled in its course (you first), narrowed by the filter. */
+  const joinersFor = (courseId: string) =>
+    [...(courseById.get(courseId)?.learners ?? [])]
+      .filter((l) => filter === ALL || l.key === filter)
+      .sort((a, b) => (a.key === SELF ? -1 : b.key === SELF ? 1 : 0))
+      .map((l) => ({ key: l.key, label: nameOf(l) }));
 
   const whoFor = (c: LearningCourse) =>
     c.learners.length === 0 ? null : (
@@ -147,6 +157,7 @@ export function EduLearningClient({
                 key={s.id}
                 session={s}
                 showClassroomNote
+                footer={<JoinClass courseId={s.course.id} session={s} learners={joinersFor(s.course.id)} notify={notify} />}
                 heading={
                   <Link
                     href={`/education/courses/${encodeURIComponent(s.course.slug)}`}
@@ -185,6 +196,8 @@ export function EduLearningClient({
           <CourseGrid courses={shown} footerFor={whoFor} />
         )}
       </section>
+
+      {toast}
     </>
   );
 }

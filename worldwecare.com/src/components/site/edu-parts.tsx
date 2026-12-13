@@ -16,9 +16,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { CourseCard, CourseDetail, CourseSessionDto } from "@/lib/courses";
+import { useRouter } from "next/navigation";
+import type { CourseCard, CourseDetail, CourseSessionDto, SessionClassroom } from "@/lib/courses";
 import type { TeacherProfileDto } from "@/lib/teachers";
-import type { TFunction } from "@/lib/i18n-core";
+import { serverText, type TFunction } from "@/lib/i18n-core";
 import { Img } from "@/components/ui/img";
 import { useLocale, useT } from "./locale-context";
 
@@ -420,14 +421,21 @@ export function SessionRow({
   session: s,
   teacherZone,
   showClassroomNote = false,
+  teacherView = false,
   heading,
+  footer,
   children,
 }: {
   session: CourseSessionDto;
   teacherZone?: string | null;
+  /** Without classroom details (older data), say the link will come. */
   showClassroomNote?: boolean;
+  /** The teacher's own view: names the linked broadcast and the meeting site. */
+  teacherView?: boolean;
   /** A line above the title, e.g. the course a class belongs to. */
   heading?: React.ReactNode;
+  /** Below the class, e.g. "Join class". */
+  footer?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const t = useT();
@@ -483,14 +491,255 @@ export function SessionRow({
             {t("edu.session.reason", "Reason: {reason}", { reason: s.cancelledReason })}
           </p>
         )}
-        {showClassroomNote && !done && (
-          <p className="mt-1 text-[11.5px] italic text-[color:var(--color-text-subtle)]">
-            {t("edu.session.classroomNote", "The classroom link will appear here.")}
-          </p>
+        {s.classroom && !cancelled ? (
+          !done && <ClassroomLine classroom={s.classroom} teacher={teacherView} />
+        ) : (
+          showClassroomNote &&
+          !done && (
+            <p className="mt-1 text-[11.5px] italic text-[color:var(--color-text-subtle)]">
+              {t("edu.session.classroomNote", "The classroom link will appear here.")}
+            </p>
+          )
         )}
+        {footer && <div className="mt-2">{footer}</div>}
       </div>
       {children && <div className="flex shrink-0 flex-wrap gap-1.5">{children}</div>}
     </li>
+  );
+}
+
+/* ── joining a class (part 4) ───────────────────────────────── */
+
+/** Mirrors the server's join window (src/lib/courses.ts): 15 minutes either side of the class. */
+const JOIN_EARLY_MS = 15 * 60_000;
+const JOIN_LATE_MS = 15 * 60_000;
+
+/**
+ * Whether "Join class" shows. The server's `joinOpen` on the first
+ * render (so hydration matches), then the browser's clock every 30
+ * seconds, so a page left open lets the learner in on time. The server
+ * checks again when they press it.
+ */
+export function useJoinOpen(s: CourseSessionDto): boolean {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  if (!s.classroom || s.status === "CANCELLED") return false;
+  if (now === null) return s.classroom.joinOpen;
+  const start = new Date(s.startsAt).getTime();
+  const end = new Date(s.endsAt).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end)) return s.classroom.joinOpen;
+  return now >= start - JOIN_EARLY_MS && now <= end + JOIN_LATE_MS;
+}
+
+export function LiveBadge() {
+  const t = useT();
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--color-danger)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-on-danger)]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--color-surface)]" aria-hidden />
+      {t("edu.class.liveBadge", "LIVE")}
+    </span>
+  );
+}
+
+/**
+ * How a class happens: one of the teacher's broadcasts (with LIVE while
+ * it's on air) and/or a video meeting. The teacher also sees which
+ * broadcast and which meeting site; learners reach either only through
+ * "Join class", which records attendance.
+ */
+export function ClassroomLine({ classroom: c, teacher = false }: { classroom: SessionClassroom; teacher?: boolean }) {
+  const t = useT();
+  if (!c.liveStream && !c.meetingUrl) {
+    return (
+      <p className="mt-1.5 text-[12px] italic text-[color:var(--color-text-subtle)]">
+        {teacher
+          ? t("edu.class.teacherNoLink", "No way to join yet. Edit the class to add a meeting link or link a broadcast.")
+          : t("edu.class.noLinkYet", "The teacher will add how to join before the class.")}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[color:var(--color-text-muted)]">
+      <span className="sr-only">{t("edu.class.howLabel", "How the class happens:")}</span>
+      {c.liveStream && (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--color-surface-muted)] px-2 py-0.5 font-medium">
+          <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
+            <circle cx="10" cy="10" r="2.5" fill="currentColor" />
+            <path d="M5.5 5.5a6.4 6.4 0 000 9M14.5 5.5a6.4 6.4 0 010 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          {teacher ? (
+            <Link href={`/live/${encodeURIComponent(c.liveStream.slug)}`} className="hover:text-[color:var(--color-brand)] hover:underline">
+              {t("edu.class.liveNamed", "Live broadcast: {title}", { title: c.liveStream.title })}
+            </Link>
+          ) : (
+            t("edu.class.live", "Live broadcast")
+          )}
+          {c.liveStream.status === "LIVE" && <LiveBadge />}
+        </span>
+      )}
+      {c.meetingUrl && (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--color-surface-muted)] px-2 py-0.5 font-medium">
+          <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
+            <rect x="2.5" y="5.5" width="10.5" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M13 9l4.5-2.5v7L13 11" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+          {teacher
+            ? t("edu.class.meetingAt", "Video meeting on {host}", { host: hostOf(c.meetingUrl) })
+            : t("edu.class.meeting", "Video meeting")}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Someone who can join: "self" or a child's id, and the name to show. */
+export interface JoinLearner {
+  key: string;
+  label: string;
+}
+
+/**
+ * "Join class" for one class. POSTs /join (which records attendance),
+ * then goes where the server says: a broadcast is a page on this site;
+ * a meeting opens in a new tab, with a link to open it by hand in case
+ * the browser blocked the tab.
+ *
+ * `learners` are the enrolled ones. With one, it's used without asking;
+ * with several, a small chooser asks who is joining. The teacher joins
+ * as themself at any time, to test the link.
+ */
+export function JoinClass({
+  courseId,
+  session: s,
+  learners,
+  isTeacher = false,
+  notify,
+}: {
+  courseId: string;
+  session: CourseSessionDto;
+  learners: JoinLearner[];
+  isTeacher?: boolean;
+  notify: (msg: string) => void;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const open = useJoinOpen(s);
+  const [busy, setBusy] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
+  const c = s.classroom;
+  if (!c || s.status !== "SCHEDULED") return null;
+  const hasLink = !!c.liveStream || !!c.meetingUrl;
+  if (!hasLink) return null;
+  if (!isTeacher && learners.length === 0) return null;
+
+  if (!open && !isTeacher) {
+    return (
+      <p className="text-[12px] text-[color:var(--color-text-subtle)]">
+        {t("edu.class.joinFrom", "You can join from 15 minutes before the start.")}
+      </p>
+    );
+  }
+
+  const join = async (learner: string | null) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch(
+        `/api/user/education/courses/${encodeURIComponent(courseId)}/sessions/${encodeURIComponent(s.id)}/join`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(learner ? { learner } : {}),
+        },
+      );
+      const d = (await res.json().catch(() => ({}))) as { url?: string; kind?: "live" | "meeting"; error?: string };
+      if (!res.ok || !d.url) {
+        notify(serverText(t, d?.error) || t("edu.class.joinFailed", "Couldn't join the class. Try again."));
+        return;
+      }
+      setChoosing(false);
+      if (d.kind === "live") {
+        // A site path such as /live/<slug>; never follow anything else.
+        if (d.url.startsWith("/") && !d.url.startsWith("//")) router.push(d.url);
+        return;
+      }
+      if (!/^https:\/\//i.test(d.url)) return;
+      window.open(d.url, "_blank", "noopener,noreferrer");
+      setOpened(d.url);
+    } catch {
+      notify(t("edu.network", "Network error. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const press = () => {
+    if (isTeacher) void join(null);
+    else if (learners.length === 1) void join(learners[0].key);
+    else setChoosing((v) => !v);
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={press}
+          disabled={busy}
+          aria-expanded={!isTeacher && learners.length > 1 ? choosing : undefined}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[color:var(--color-brand)] px-4 text-[13px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)] disabled:opacity-60"
+        >
+          {busy && (
+            <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          )}
+          {isTeacher && !open ? t("edu.class.testJoin", "Test the link") : t("edu.class.join", "Join class")}
+        </button>
+        {isTeacher && !open && (
+          <span className="text-[11.5px] text-[color:var(--color-text-subtle)]">
+            {t("edu.class.teacherAnyTime", "Students can join from 15 minutes before the start; you can any time.")}
+          </span>
+        )}
+      </div>
+
+      {choosing && (
+        <div
+          role="group"
+          aria-label={t("edu.class.whoJoining", "Who is joining?")}
+          className="mt-2 rounded-[12px] border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-2.5"
+        >
+          <p className="text-[12px] font-medium text-[color:var(--color-text-muted)]">
+            {t("edu.class.whoJoining", "Who is joining?")}
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {learners.map((l) => (
+              <button
+                key={l.key}
+                type="button"
+                disabled={busy}
+                onClick={() => void join(l.key)}
+                className="inline-flex h-8 items-center rounded-full border border-[color:var(--color-border)] px-3 text-[12.5px] font-medium transition-colors hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-brand)] disabled:opacity-60"
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {opened && (
+        <p className="mt-1.5 text-[12px] text-[color:var(--color-text-muted)]">
+          {t("edu.class.meetingOpened", "The meeting opened in a new tab.")}{" "}
+          <a href={opened} target="_blank" rel="noopener noreferrer" className="font-medium text-[color:var(--color-brand)] hover:underline">
+            {t("edu.class.openMeeting", "Open it again")}
+          </a>
+        </p>
+      )}
+    </div>
   );
 }
 

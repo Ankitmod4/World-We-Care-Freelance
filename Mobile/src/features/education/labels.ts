@@ -27,7 +27,11 @@ export const COURSE_LIMITS = {
   websiteMax: 300,
   removeReasonMax: 500,
   cancelReasonMax: 500,
+  meetingUrlMax: 500,
 } as const;
+
+/** The Classes live category (Education part 4): only verified teachers go live in it. */
+export const CLASSES_LIVE_CATEGORY = "classes";
 
 /** Children's profiles, the same as the server (worldwecare.com/src/lib/families.ts). */
 export const FAMILY_LIMITS = {

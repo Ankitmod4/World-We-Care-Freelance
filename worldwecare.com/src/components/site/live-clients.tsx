@@ -66,7 +66,8 @@ export type BroadcastRule =
   | "VERIFIED"
   | "VERIFIED_RESPONDER"
   | "VERIFIED_RESPONDER_OR_ORGANIZATION"
-  | "VERIFIED_ORGANIZATION";
+  | "VERIFIED_ORGANIZATION"
+  | "VERIFIED_TEACHER";
 
 /**
  * Why a member can't go live in a category, in words. Each rule's
@@ -83,6 +84,8 @@ export function broadcastRuleReason(t: ReturnType<typeof useT>, rule: BroadcastR
       );
     case "VERIFIED_ORGANIZATION":
       return t("live.cavalry.onlyOrgs", "Only verified rescue organisations can go live here");
+    case "VERIFIED_TEACHER":
+      return t("live.cavalry.onlyTeachers", "Only verified teachers can go live here");
     default:
       return t("live.cavalry.onlyVerified", "Only verified members can go live here");
   }

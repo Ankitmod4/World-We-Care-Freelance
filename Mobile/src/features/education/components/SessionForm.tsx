@@ -4,17 +4,24 @@
  * inline on the manage page, so the date-time sheet never opens over another
  * sheet. The time is picked on the course's clock (`course.timezone`), and
  * the hint repeats it in the device's time when that differs.
+ *
+ * How students join (part 4): an https meeting link (Zoom, Meet, Jitsi…)
+ * and/or one of the teacher's own broadcasts (`liveStreamSlug`; ended ones
+ * can't be linked). "Set up a broadcast for this class" opens Go live with
+ * the Classes category preselected; the list refreshes on coming back.
  */
-import { useState } from "react";
-import { View } from "react-native";
+import { useCallback, useState } from "react";
+import { Pressable, View } from "react-native";
+import { router, useFocusEffect, type Href } from "expo-router";
+import { useMyStreams } from "@/features/live";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { AppText, Button, Chip, DateTimeField, GroupHeading, IconButton, TextField, toast, useCardLook } from "@/ui";
+import { AppText, Button, Chip, DateTimeField, GroupHeading, Icon, IconButton, SelectField, TextField, toast, useCardLook, type SelectOption } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 import { useAddSession, useUpdateSession } from "../api";
 import { classDay, differentZone, durationLabel, zoneCity } from "../format";
-import { COURSE_LIMITS, DURATIONS } from "../labels";
+import { CLASSES_LIVE_CATEGORY, COURSE_LIMITS, DURATIONS } from "../labels";
 
 export interface SessionFormProps {
   course: Ed.CourseDetail;
@@ -30,6 +37,16 @@ function suggestedStart(): Date {
   return d;
 }
 
+/** An https link the server will take ("" = none). */
+function isHttpsUrl(v: string): boolean {
+  if (!/^https:\/\/\S+$/i.test(v)) return false;
+  try {
+    return new URL(v).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function SessionForm({ course, editing, onDone }: SessionFormProps) {
   const { colors, spacing, gold } = useTheme();
   const card = useCardLook();
@@ -38,6 +55,18 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
   const [description, setDescription] = useState(editing?.description ?? "");
   const [startsAt, setStartsAt] = useState<Date | null>(editing ? new Date(editing.startsAt) : suggestedStart());
   const [minutes, setMinutes] = useState(editing?.durationMin ?? 60);
+  const firstMeeting = editing?.classroom?.meetingUrl ?? "";
+  const firstStream = editing?.classroom?.liveStream?.slug ?? "";
+  const [meetingUrl, setMeetingUrl] = useState(firstMeeting);
+  const [streamSlug, setStreamSlug] = useState(firstStream);
+  const mine = useMyStreams();
+  const refetchMine = mine.refetch;
+  // Back from setting up a broadcast: show it in the list.
+  useFocusEffect(
+    useCallback(() => {
+      void refetchMine();
+    }, [refetchMine]),
+  );
   const [serverError, setServerError] = useState<string | null>(null);
   // When the form opened: the earliest time offered (the server re-checks on save).
   const [openedAt] = useState(() => Date.now());
@@ -48,6 +77,7 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
 
   const tTitle = title.trim();
   const tDesc = description.trim();
+  const tMeeting = meetingUrl.trim();
   const blocker =
     tTitle.length < COURSE_LIMITS.sessionTitleMin
       ? t("mobile.edu.classNeedTitle", "Give the class a title.")
@@ -55,7 +85,31 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
         ? t("mobile.edu.classNeedTime", "Pick a date and time.")
         : startsAt.getTime() < openedAt
           ? t("mobile.edu.classFuture", "The class has to start in the future.")
-          : null;
+          : tMeeting && !isHttpsUrl(tMeeting)
+            ? t("mobile.edu.class.meetingHttps", "The meeting link must start with https://.")
+            : null;
+
+  // Your broadcasts that can still be linked (not ended), plus the one linked now whatever its state.
+  const streams = (mine.data?.streams ?? []).filter((x) => x.status !== "ENDED" || x.slug === firstStream);
+  const streamOptions: SelectOption<string>[] = streams.map((x) => ({
+    value: x.slug,
+    label: x.title,
+    emoji: x.category?.emoji ?? null,
+    hint: [
+      x.category?.name,
+      x.status === "LIVE"
+        ? t("mobile.edu.class.streamLive", "Live now")
+        : x.status === "ENDED"
+          ? t("mobile.edu.class.streamEnded", "Ended")
+          : t("mobile.edu.class.streamReady", "Not started yet"),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  }));
+  const linked = editing?.classroom?.liveStream;
+  if (streamSlug && linked && streamSlug === linked.slug && !streamOptions.some((o) => o.value === linked.slug)) {
+    streamOptions.unshift({ value: linked.slug, label: linked.title });
+  }
 
   const step = (by: number) => setMinutes((m) => Math.min(COURSE_LIMITS.sessionMaxMinutes, Math.max(COURSE_LIMITS.sessionMinMinutes, m + by)));
 
@@ -70,6 +124,8 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
         ...(tDesc !== (editing.description ?? "") ? { description: tDesc || null } : {}),
         ...(new Date(editing.startsAt).getTime() !== startsAt.getTime() ? { startsAt: iso } : {}),
         ...(minutes !== editing.durationMin ? { durationMin: minutes } : {}),
+        ...(tMeeting !== firstMeeting ? { meetingUrl: tMeeting || null } : {}),
+        ...(streamSlug !== firstStream ? { liveStreamSlug: streamSlug || null } : {}),
       };
       if (!Object.keys(body).length) {
         onDone();
@@ -93,7 +149,14 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
       return;
     }
     add.mutate(
-      { title: tTitle, ...(tDesc ? { description: tDesc } : {}), startsAt: iso, durationMin: minutes },
+      {
+        title: tTitle,
+        ...(tDesc ? { description: tDesc } : {}),
+        startsAt: iso,
+        durationMin: minutes,
+        ...(tMeeting ? { meetingUrl: tMeeting } : {}),
+        ...(streamSlug ? { liveStreamSlug: streamSlug } : {}),
+      },
       {
         onSuccess: () => {
           toast(t("mobile.edu.classAdded", "Class added."), "success");
@@ -150,6 +213,49 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
         hint={`${t.number(description.length)} / ${t.number(COURSE_LIMITS.sessionDescriptionMax)}`}
         style={{ minHeight: 80 }}
       />
+      <View style={{ gap: spacing.sm }}>
+        <GroupHeading label={t("mobile.edu.class.howToJoin", "How students join")} />
+        <TextField
+          label={t("mobile.edu.class.meetingLink", "Meeting link (https)")}
+          value={meetingUrl}
+          onChangeText={(v) => setMeetingUrl(v.slice(0, COURSE_LIMITS.meetingUrlMax))}
+          maxLength={COURSE_LIMITS.meetingUrlMax}
+          placeholder="https://"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          hint={t("mobile.edu.class.meetingHint", "Zoom, Google Meet, Jitsi or any video call. Students see it only when they're enrolled.")}
+        />
+        <SelectField
+          label={t("mobile.edu.class.linkBroadcast", "Link one of my broadcasts")}
+          value={streamSlug}
+          options={streamOptions}
+          onChange={setStreamSlug}
+          onClear={() => setStreamSlug("")}
+          clearLabel={t("mobile.edu.class.noBroadcast", "No broadcast")}
+          placeholder={t("mobile.edu.class.noBroadcast", "No broadcast")}
+          disabled={!streamOptions.length && !streamSlug}
+          hint={
+            mine.isPending
+              ? t("mobile.edu.class.loadingBroadcasts", "Loading your broadcasts…")
+              : streamOptions.length
+                ? t("mobile.edu.class.broadcastHint", "Students watch it from the class when it's on air.")
+                : t("mobile.edu.class.noBroadcasts", "You have no broadcasts to link yet.")
+          }
+        />
+        <Pressable
+          onPress={() => router.push({ pathname: "/live/new", params: { category: CLASSES_LIVE_CATEGORY } } as Href)}
+          accessibilityRole="link"
+          accessibilityHint={t("mobile.edu.class.setUpBroadcastHint", "Opens Go live with the Classes category chosen")}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs, opacity: pressed ? 0.7 : 1 })}
+        >
+          <Icon name="add-link" size={18} color={gold} />
+          <AppText style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: "600", color: gold }}>
+            {t("mobile.edu.class.setUpBroadcast", "Set up a broadcast for this class")}
+          </AppText>
+          <Icon name="chevron-right" size={18} color={colors.textMuted} />
+        </Pressable>
+      </View>
       {serverError || blocker ? (
         <AppText style={{ fontSize: 13, lineHeight: 18, color: serverError ? colors.danger : colors.textMuted }} accessibilityLiveRegion="polite">
           {serverError ?? blocker}

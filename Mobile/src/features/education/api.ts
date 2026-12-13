@@ -15,6 +15,8 @@
  *   POST   /api/user/education/courses/[id]/enroll { learner, parentConsent } → CourseResponse (enrol)
  *   DELETE /api/user/education/courses/[id]/enroll?learner=self|<child id>  → CourseResponse (leave)
  *   GET    /api/user/education/learning                          → LearningResponse
+ *   POST   /api/user/education/courses/[id]/sessions/[sid]/join { learner? } → JoinResponse
+ *          (enrolled learners from 15 minutes before to 15 minutes after; the teacher any time)
  *
  * Parents (accounts are 18+, so children are profiles on the parent's account):
  *   GET    /api/user/education/students                          → ChildrenResponse
@@ -35,6 +37,7 @@
  *   PATCH  /api/user/education/courses/[id]/sessions/[sid]       → CourseResponse
  *   POST   /api/user/education/courses/[id]/sessions/[sid] { action: "cancel", reason? } → CourseResponse
  *   GET    /api/user/education/courses/[id]/roster               → RosterResponse
+ *   GET    /api/user/education/courses/[id]/sessions/[sid]/attendance → AttendanceResponse
  *   POST   /api/user/education/courses/[id]/roster/[eid] { reason? } → RosterResponse
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -73,6 +76,7 @@ export const educationKeys = {
   profile: ["education", "teacher-profile"] as const,
   roster: (id: string) => ["education", "roster", id] as const,
   children: ["education", "children"] as const,
+  attendance: (courseId: string, sessionId: string) => ["education", "attendance", courseId, sessionId] as const,
 };
 
 export const educationApi = {
@@ -116,6 +120,9 @@ export const educationApi = {
   cancelSession: (id: string, sessionId: string, b: Ed.SessionCancelRequest) => api.post<Ed.CourseResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sessionId)}`, b),
   roster: (id: string, signal?: AbortSignal) => api.get<Ed.RosterResponse>(`${BASE}/courses/${e(id)}/roster`, undefined, signal),
   removeStudent: (id: string, enrollmentId: string, b: { reason?: string }) => api.post<Ed.RosterResponse>(`${BASE}/courses/${e(id)}/roster/${e(enrollmentId)}`, b),
+  join: (id: string, sessionId: string, b: Ed.JoinRequest) => api.post<Ed.JoinResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sessionId)}/join`, b),
+  attendance: (id: string, sessionId: string, signal?: AbortSignal) =>
+    api.get<Ed.AttendanceResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sessionId)}/attendance`, undefined, signal),
 };
 
 const FIVE_MIN = 5 * 60_000;
@@ -289,3 +296,25 @@ export function useRemoveStudent(id: string) {
     },
   });
 }
+
+/* ── joining classes ───────────────────────────────────────── */
+
+/**
+ * Join a class (records attendance once) → where to go: "/live/<slug>" or
+ * the meeting link. `learner` is "self" or a child's id; the teacher sends none.
+ */
+export function useJoinClass(courseId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { sessionId: string; learner?: string }) => educationApi.join(courseId, v.sessionId, v.learner ? { learner: v.learner } : {}),
+    onSuccess: (_, v) => void qc.invalidateQueries({ queryKey: educationKeys.attendance(courseId, v.sessionId) }),
+  });
+}
+
+/** Who joined one of your classes, out of how many are enrolled (the teacher). */
+export const useAttendance = (courseId: string, sessionId: string, enabled = true) =>
+  useQuery({
+    queryKey: educationKeys.attendance(courseId, sessionId),
+    queryFn: ({ signal }) => educationApi.attendance(courseId, sessionId, signal),
+    enabled: !!courseId && !!sessionId && enabled,
+  });

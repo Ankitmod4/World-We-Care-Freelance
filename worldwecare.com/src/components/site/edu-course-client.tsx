@@ -21,6 +21,11 @@
  * them a few seconds later, so the page says so and refetches until the
  * place shows. Leaving a paid course doesn't refund (question 1.5: the
  * Finance team decides refunds), and the leave dialog says so.
+ *
+ * Joining (part 4): for the teacher and enrolled learners each class
+ * says how it happens and, inside the join window, has "Join class"
+ * (JoinClass in edu-parts.tsx). A parent with several enrolled
+ * learners picks who is joining.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -44,6 +49,8 @@ import {
   EduAvatar,
   EduBack,
   EDU_YOUNG,
+  JoinClass,
+  type JoinLearner,
   PriceChip,
   SessionRow,
   audienceLabel,
@@ -219,6 +226,10 @@ export function EduCourseClient({
   const learners = me.learners ?? [];
   const showRoomNote = me.enrolled || me.isTeacher || learners.some((l) => l.enrolled);
   const children = learners.filter((l) => l.isChild);
+  /** Who can join a class: the enrolled learners (a parent picks which child when there are several). */
+  const joinLearners: JoinLearner[] = learners
+    .filter((l) => l.enrolled)
+    .map((l) => ({ key: l.key, label: l.isChild ? l.name : t("edu.family.you", "You") }));
   const forYoung = EDU_YOUNG.includes(item.audience);
   // When nobody can join for the same reason (own course, not taking students), say it once.
   const sharedBlock =
@@ -621,7 +632,22 @@ export function EduCourseClient({
         ) : (
           <ul className="mt-4 space-y-2">
             {sessions.map((s) => (
-              <SessionRow key={s.id} session={s} teacherZone={item.timezone} showClassroomNote={showRoomNote} />
+              <SessionRow
+                key={s.id}
+                session={s}
+                teacherZone={item.timezone}
+                showClassroomNote={showRoomNote}
+                teacherView={me.isTeacher}
+                footer={
+                  <JoinClass
+                    courseId={item.id}
+                    session={s}
+                    learners={joinLearners}
+                    isTeacher={me.isTeacher}
+                    notify={notify}
+                  />
+                }
+              />
             ))}
           </ul>
         )}

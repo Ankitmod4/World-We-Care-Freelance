@@ -10,6 +10,10 @@
  * back, delete a draft), the classes (add, change, cancel), and the students.
  * A child on the roster shows their age and parent; the teacher can message
  * the parent, never the child (children have no account).
+ * Each class shows how students join (its broadcast and/or meeting link,
+ * set in the class form) with "Join class" to test it any time, and
+ * "Attendance": who joined out of how many are enrolled
+ * (GET …/sessions/[sid]/attendance).
  * Which actions show comes from `item.me` and the status; the server decides.
  */
 import { useState } from "react";
@@ -17,11 +21,14 @@ import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { CavalryNotice } from "@/features/cavalry";
 import {
+  AttendancePanel,
   COURSE_LIMITS,
   COURSE_STATUS,
+  ClassroomPanel,
   SessionForm,
   SessionRow,
   eduRoutes,
+  hasClassroom,
   useArchiveCourse,
   useCancelSession,
   useCourse,
@@ -280,6 +287,7 @@ function ClassesSection({ item }: { item: Ed.CourseDetail }) {
               session={s}
               timezone={item.timezone}
               divider={i < upcoming.length - 1}
+              footer={<ClassFooter item={item} session={s} />}
               trailing={
                 editable ? (
                   <View style={{ flexDirection: "row", gap: spacing.xs }}>
@@ -305,11 +313,41 @@ function ClassesSection({ item }: { item: Ed.CourseDetail }) {
           <GroupHeading label={t("mobile.edu.earlierClasses", "Earlier and cancelled")} />
           <View style={[card, { paddingHorizontal: spacing.md + 2 }]}>
             {earlier.map((s, i) => (
-              <SessionRow key={s.id} session={s} timezone={item.timezone} divider={i < earlier.length - 1} compact />
+              <SessionRow
+                key={s.id}
+                session={s}
+                timezone={item.timezone}
+                divider={i < earlier.length - 1}
+                compact
+                footer={s.status === "CANCELLED" ? undefined : <ClassFooter item={item} session={s} />}
+              />
             ))}
           </View>
         </>
       ) : null}
+    </View>
+  );
+}
+
+/** Under a class: how students join (with Join to test it) and who joined. */
+function ClassFooter({ item, session: s }: { item: Ed.CourseDetail; session: Ed.Session }) {
+  const { spacing } = useTheme();
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {hasClassroom(s) ? <ClassroomPanel courseId={item.id} session={s} isTeacher /> : null}
+      <Button
+        title={open ? t("mobile.edu.class.hideAttendance", "Hide attendance") : t("mobile.edu.class.attendance", "Attendance")}
+        icon="groups"
+        variant="secondary"
+        size="xs"
+        onPress={() => setOpen((o) => !o)}
+        accessibilityLabel={t("mobile.edu.class.attendanceA11y", "Who joined {title}", { title: s.title })}
+        accessibilityState={{ expanded: open }}
+        style={{ alignSelf: "flex-start" }}
+      />
+      {open ? <AttendancePanel courseId={item.id} sessionId={s.id} /> : null}
     </View>
   );
 }

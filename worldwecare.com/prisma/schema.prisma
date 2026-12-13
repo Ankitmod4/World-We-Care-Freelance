@@ -3291,6 +3291,8 @@ enum LiveBroadcastRule {
   VERIFIED_RESPONDER_OR_ORGANIZATION
   /// Approved rescue organisations only.
   VERIFIED_ORGANIZATION
+  /// Approved teachers only (the Classes category, docs/features/education.md).
+  VERIFIED_TEACHER
 }
 
 model LiveStream {
@@ -4264,8 +4266,15 @@ model CourseSession {
   durationMin     Int
   status          CourseSessionStatus @default(SCHEDULED)
   cancelledReason String?             @db.Text
+  /// Where the class happens until the two-way classroom exists: one of
+  /// the teacher's own broadcasts, and/or an https meeting link. Shown
+  /// only to the teacher and enrolled students, and only around class time.
+  liveStreamId    String?
+  meetingUrl      String?             @db.VarChar(500)
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
+
+  attendance CourseAttendance[]
 
   @@index([courseId, startsAt])
   @@index([status, startsAt])
@@ -4294,6 +4303,8 @@ model CourseEnrollment {
   cancelledAt         DateTime?
   removedReason       String?                @db.Text
 
+  attendance CourseAttendance[]
+
   @@unique([courseId, studentId, learnerKey])
   @@index([studentId, status])
   @@index([courseId, status])
@@ -4317,4 +4328,18 @@ model StudentProfile {
 
   @@index([parentId])
   @@map("student_profiles")
+}
+
+/// A learner joined a class (recorded when they press "Join class").
+model CourseAttendance {
+  id           String           @id @default(cuid())
+  sessionId    String
+  session      CourseSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  enrollmentId String
+  enrollment   CourseEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  joinedAt     DateTime         @default(now())
+
+  @@unique([sessionId, enrollmentId])
+  @@index([enrollmentId])
+  @@map("course_attendance")
 }

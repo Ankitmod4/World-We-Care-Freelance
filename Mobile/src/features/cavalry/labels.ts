@@ -26,6 +26,7 @@ export const BROADCAST_RULE_NOTE: Record<L.LiveBroadcastRule, Msg> = {
   VERIFIED_RESPONDER: msg("mobile.cavalry.ruleResponder", "Only verified first responders can go live here."),
   VERIFIED_RESPONDER_OR_ORGANIZATION: msg("mobile.cavalry.ruleResponderOrOrg", "Only verified first responders and rescue organisations can go live here."),
   VERIFIED_ORGANIZATION: msg("mobile.cavalry.ruleOrganisation", "Only verified rescue organisations can go live here."),
+  VERIFIED_TEACHER: msg("mobile.cavalry.ruleTeacher", "Only verified teachers can go live here."),
 };
 
 /* ── Help requests (Rescue) and incident reports (First Responders) ── */

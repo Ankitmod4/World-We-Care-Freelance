@@ -94,6 +94,58 @@ export interface CourseSessionDto {
   /** SCHEDULED becomes COMPLETED once its end has passed. */
   status: CourseSessionStatus;
   cancelledReason: string | null;
+  /**
+   * Where the class happens. Only for the teacher and enrolled learners
+   * (null for everyone else). The two-way classroom needs a LiveKit
+   * server and is pending; until then a class uses one of the
+   * teacher's broadcasts and/or a meeting link.
+   */
+  classroom: SessionClassroom | null;
+}
+
+export interface SessionClassroom {
+  liveStream: { slug: string; title: string; status: "IDLE" | "LIVE" | "ENDED" } | null;
+  meetingUrl: string | null;
+  /** From 15 minutes before the start to 15 minutes after the end. */
+  joinOpen: boolean;
+}
+
+/** Join window: 15 minutes either side of the class. */
+const JOIN_EARLY_MS = 15 * 60_000;
+const JOIN_LATE_MS = 15 * 60_000;
+
+function joinOpen(s: { startsAt: Date; durationMin: number; status: CourseSessionStatus }, now = Date.now()): boolean {
+  if (s.status !== "SCHEDULED") return false;
+  const start = s.startsAt.getTime();
+  const end = start + s.durationMin * 60_000;
+  return now >= start - JOIN_EARLY_MS && now <= end + JOIN_LATE_MS;
+}
+
+type SessionRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  startsAt: Date;
+  durationMin: number;
+  status: CourseSessionStatus;
+  cancelledReason: string | null;
+  liveStreamId?: string | null;
+  meetingUrl?: string | null;
+};
+
+/** Classroom details for sessions, for viewers allowed to see them. */
+async function classrooms(rows: SessionRow[]): Promise<Map<string, SessionClassroom>> {
+  const ids = [...new Set(rows.map((r) => r.liveStreamId).filter((v): v is string => !!v))];
+  const streams = ids.length
+    ? await prisma.liveStream.findMany({ where: { id: { in: ids } }, select: { id: true, slug: true, title: true, status: true } })
+    : [];
+  const byId = new Map(streams.map((s) => [s.id, { slug: s.slug, title: s.title, status: s.status }]));
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      { liveStream: r.liveStreamId ? (byId.get(r.liveStreamId) ?? null) : null, meetingUrl: r.meetingUrl ?? null, joinOpen: joinOpen(r) },
+    ]),
+  );
 }
 
 export interface CourseDetail extends CourseCard {
@@ -204,15 +256,7 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<Course
   }));
 }
 
-function sessionDto(s: {
-  id: string;
-  title: string;
-  description: string | null;
-  startsAt: Date;
-  durationMin: number;
-  status: CourseSessionStatus;
-  cancelledReason: string | null;
-}): CourseSessionDto {
+function sessionDto(s: SessionRow, rooms?: Map<string, SessionClassroom> | null): CourseSessionDto {
   const ends = new Date(s.startsAt.getTime() + s.durationMin * 60_000);
   return {
     id: s.id,
@@ -223,6 +267,7 @@ function sessionDto(s: {
     durationMin: s.durationMin,
     status: s.status === "SCHEDULED" && ends < new Date() ? "COMPLETED" : s.status,
     cancelledReason: s.cancelledReason,
+    classroom: rooms?.get(s.id) ?? null,
   };
 }
 
@@ -368,6 +413,7 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
     getMasker(),
     prisma.courseSession.findMany({ where: { courseId: c.id }, orderBy: { startsAt: "asc" }, take: COURSE_LIMITS.sessionsMax }),
   ]);
+  const rooms = isTeacher || anyEnrolled ? await classrooms(sessions) : null;
   return {
     ...card,
     title: isTeacher ? c.title : card.title,
@@ -375,7 +421,8 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
     description: isTeacher ? c.description : mask(c.description),
     timezone: c.timezone,
     reviewNote: isTeacher ? c.reviewNote : null,
-    sessions: sessions.map(sessionDto),
+    // The classroom is for the teacher and enrolled learners only.
+    sessions: sessions.map((x) => sessionDto(x, isTeacher || anyEnrolled ? rooms : null)),
     me: {
       isTeacher,
       enrolled,
@@ -618,6 +665,31 @@ export interface SessionInput {
   description?: unknown;
   startsAt?: unknown;
   durationMin?: unknown;
+  /** One of the teacher's own broadcasts (slug); null unlinks. */
+  liveStreamSlug?: unknown;
+  /** An https meeting link (Zoom, Meet, Jitsi…); null clears. */
+  meetingUrl?: unknown;
+}
+
+async function cleanSessionStream(v: unknown, teacherId: string): Promise<string | null> {
+  if (v === null || v === "" ) return null;
+  if (typeof v !== "string") throw new EducationError("Pick one of your broadcasts.");
+  const s = await prisma.liveStream.findUnique({ where: { slug: v.trim() }, select: { id: true, ownerUserId: true, status: true } });
+  if (!s || s.ownerUserId !== teacherId) throw new EducationError("You can only link one of your own broadcasts.");
+  if (s.status === "ENDED") throw new EducationError("That broadcast has ended. Set up a new one for the class.");
+  return s.id;
+}
+
+function cleanMeetingUrl(v: unknown): string | null {
+  if (v === null || v === "") return null;
+  if (typeof v !== "string" || v.length > 500) throw new EducationError("That meeting link isn't valid.");
+  try {
+    const u = new URL(v.trim());
+    if (u.protocol !== "https:") throw new Error();
+    return u.toString();
+  } catch {
+    throw new EducationError("The meeting link must start with https://.");
+  }
 }
 
 function cleanStart(v: unknown): Date {
@@ -663,7 +735,15 @@ export async function addSession(courseId: string, teacherId: string, input: Ses
   await noBannedWords(title, description ?? "");
   const startsAt = cleanStart(input.startsAt);
   await prisma.courseSession.create({
-    data: { courseId: c.id, title, description, startsAt, durationMin: cleanDuration(input.durationMin) },
+    data: {
+      courseId: c.id,
+      title,
+      description,
+      startsAt,
+      durationMin: cleanDuration(input.durationMin),
+      liveStreamId: input.liveStreamSlug === undefined ? null : await cleanSessionStream(input.liveStreamSlug, teacherId),
+      meetingUrl: input.meetingUrl === undefined ? null : cleanMeetingUrl(input.meetingUrl),
+    },
   });
   await recountSessions(c.id);
   if (c.status === "PUBLISHED") {
@@ -699,6 +779,8 @@ export async function updateSession(courseId: string, sessionId: string, teacher
   }
   if (input.startsAt !== undefined) data.startsAt = cleanStart(input.startsAt);
   if (input.durationMin !== undefined) data.durationMin = cleanDuration(input.durationMin);
+  if (input.liveStreamSlug !== undefined) data.liveStreamId = await cleanSessionStream(input.liveStreamSlug, teacherId);
+  if (input.meetingUrl !== undefined) data.meetingUrl = cleanMeetingUrl(input.meetingUrl);
   await noBannedWords((data.title as string | undefined) ?? s.title, (data.description as string | null | undefined) ?? s.description ?? "");
   await prisma.courseSession.update({ where: { id: s.id }, data });
   const moved = data.startsAt && (data.startsAt as Date).getTime() !== s.startsAt.getTime();
@@ -889,13 +971,17 @@ export async function myLearning(userId: string) {
     },
     orderBy: { startsAt: "asc" },
     take: 50,
-    select: { id: true, title: true, description: true, startsAt: true, durationMin: true, status: true, cancelledReason: true, courseId: true },
+    select: {
+      id: true, title: true, description: true, startsAt: true, durationMin: true, status: true, cancelledReason: true,
+      courseId: true, liveStreamId: true, meetingUrl: true,
+    },
   });
   const byId = new Map(courses.map((c) => [c.id, c]));
+  const rooms = await classrooms(upcoming);
   return {
     courses,
     upcoming: upcoming
-      .map((s) => ({ ...sessionDto(s), course: { id: s.courseId, slug: byId.get(s.courseId)?.slug ?? "", title: byId.get(s.courseId)?.title ?? "" } }))
+      .map((s) => ({ ...sessionDto(s, rooms), course: { id: s.courseId, slug: byId.get(s.courseId)?.slug ?? "", title: byId.get(s.courseId)?.title ?? "" } }))
       .filter((s) => s.status === "SCHEDULED"),
   };
 }
@@ -1045,4 +1131,98 @@ export async function courseFeeRefunded(donationId: string): Promise<void> {
     await prisma.courseEnrollment.update({ where: { id: r.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
     await recountEnrollment(r.courseId);
   }
+}
+
+/* ── joining a class (part 4) ─────────────────────────────────── */
+
+/**
+ * "Join class": checks the learner is enrolled and the class is about
+ * to start or running, records attendance once, and returns where to
+ * go. A live broadcast wins while it's on air; otherwise the meeting
+ * link; otherwise the broadcast page (it may not have started yet).
+ */
+export async function joinSession(
+  courseId: string,
+  sessionId: string,
+  userId: string,
+  learner?: unknown,
+): Promise<{ url: string; kind: "live" | "meeting" }> {
+  const c = await prisma.course.findFirst({ where: { OR: [{ id: courseId }, { slug: courseId }] }, select: { id: true, teacherId: true } });
+  if (!c) throw new EducationError("That course isn't there any more.", 404);
+  const s = await prisma.courseSession.findFirst({ where: { id: sessionId, courseId: c.id } });
+  if (!s) throw new EducationError("That class isn't there any more.", 404);
+  const isTeacher = c.teacherId === userId;
+  let enrollmentId: string | null = null;
+  if (!isTeacher) {
+    const key = typeof learner === "string" && learner ? learner : SELF;
+    const e = await prisma.courseEnrollment.findUnique({
+      where: { courseId_studentId_learnerKey: { courseId: c.id, studentId: userId, learnerKey: key } },
+      select: { id: true, status: true },
+    });
+    if (e?.status !== "ACTIVE") throw new EducationError("Only enrolled students can join this class.", 403);
+    enrollmentId = e.id;
+  }
+  if (s.status === "CANCELLED") throw new EducationError("This class was cancelled.");
+  if (!isTeacher && !joinOpen(s)) {
+    throw new EducationError("You can join from 15 minutes before the class starts until 15 minutes after it ends.", 403);
+  }
+  const stream = s.liveStreamId
+    ? await prisma.liveStream.findUnique({ where: { id: s.liveStreamId }, select: { slug: true, status: true } })
+    : null;
+  const target =
+    stream?.status === "LIVE"
+      ? { url: `/live/${stream.slug}`, kind: "live" as const }
+      : s.meetingUrl
+        ? { url: s.meetingUrl, kind: "meeting" as const }
+        : stream
+          ? { url: `/live/${stream.slug}`, kind: "live" as const }
+          : null;
+  if (!target) throw new EducationError("The teacher hasn't added a way to join this class yet.");
+  if (enrollmentId) {
+    await prisma.courseAttendance.upsert({
+      where: { sessionId_enrollmentId: { sessionId: s.id, enrollmentId } },
+      create: { sessionId: s.id, enrollmentId },
+      update: {},
+    });
+  }
+  return target;
+}
+
+/** The teacher's attendance list for one class. */
+export async function sessionAttendance(courseId: string, sessionId: string, teacherId: string) {
+  const { c, s } = await ownSession(courseId, sessionId, teacherId);
+  const [rows, enrolled] = await Promise.all([
+    prisma.courseAttendance.findMany({
+      where: { sessionId: s.id },
+      orderBy: { joinedAt: "asc" },
+      select: {
+        joinedAt: true,
+        enrollment: {
+          select: {
+            id: true,
+            studentId: true,
+            studentNameSnapshot: true,
+            studentProfile: { select: { name: true, birthYear: true } },
+            student: { select: { displayName: true } },
+          },
+        },
+      },
+    }),
+    prisma.courseEnrollment.count({ where: { courseId: c.id, status: "ACTIVE" } }),
+  ]);
+  const year = new Date().getUTCFullYear();
+  return {
+    session: { id: s.id, title: s.title, startsAt: s.startsAt.toISOString() },
+    enrolled,
+    attended: rows.map((r) => {
+      const child = r.enrollment.studentProfile;
+      return {
+        enrollmentId: r.enrollment.id,
+        name: child?.name ?? r.enrollment.student?.displayName ?? r.enrollment.studentNameSnapshot,
+        childAge: child ? year - child.birthYear : null,
+        parent: child ? { id: r.enrollment.studentId, name: r.enrollment.student?.displayName ?? "Parent" } : null,
+        joinedAt: r.joinedAt.toISOString(),
+      };
+    }),
+  };
 }

@@ -13,6 +13,11 @@
  * price and "Buy on the website", which opens the course's web page. Leaving
  * a paid course warns that it isn't refunded. "Support this teacher" uses the
  * app's donation flow (kind "course") when the course accepts donations.
+ *
+ * Joining classes (part 4): for the teacher and enrolled learners each class
+ * shows its live broadcast and/or video meeting and "Join class" from 15
+ * minutes before the start (ClassroomPanel; it asks who is joining when
+ * several of the family are enrolled).
  */
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -21,6 +26,7 @@ import { Cover } from "@/features/content";
 import {
   AUDIENCE,
   COURSE_STATUS,
+  ClassroomPanel,
   LEVEL,
   SessionRow,
   coursePrice,
@@ -28,6 +34,7 @@ import {
   deviceTimeZone,
   differentZone,
   eduRoutes,
+  hasClassroom,
   zoneCity,
   useCourse,
   useEnroll,
@@ -483,13 +490,19 @@ function ZoneNote({ item }: { item: Ed.CourseDetail }) {
   );
 }
 
-/** Upcoming classes, then earlier and cancelled ones. */
+/** Upcoming classes, then earlier and cancelled ones; how to join for the teacher and enrolled learners. */
 function Classes({ item }: { item: Ed.CourseDetail }) {
   const { spacing } = useTheme();
   const card = useCardLook();
   const t = useT();
   const upcoming = item.sessions.filter((s) => s.status === "SCHEDULED");
   const earlier = item.sessions.filter((s) => s.status !== "SCHEDULED");
+  // Who in the family can join: the enrolled ones.
+  const learners = item.me.learners
+    .filter((l) => l.enrolled)
+    .map((l) => ({ key: l.key, name: l.isChild ? l.name : t("mobile.edu.family.youName", "{name} (you)", { name: l.name }) }));
+  const room = (s: Ed.Session) =>
+    hasClassroom(s) ? <ClassroomPanel courseId={item.id} session={s} learners={learners} isTeacher={item.me.isTeacher} /> : undefined;
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -497,7 +510,7 @@ function Classes({ item }: { item: Ed.CourseDetail }) {
       {upcoming.length ? (
         <View style={[card, { paddingHorizontal: spacing.md + 2 }]}>
           {upcoming.map((s, i) => (
-            <SessionRow key={s.id} session={s} timezone={item.timezone} divider={i < upcoming.length - 1} />
+            <SessionRow key={s.id} session={s} timezone={item.timezone} divider={i < upcoming.length - 1} footer={room(s)} />
           ))}
         </View>
       ) : (
@@ -510,7 +523,7 @@ function Classes({ item }: { item: Ed.CourseDetail }) {
           <GroupHeading label={t("mobile.edu.earlierClasses", "Earlier and cancelled")} />
           <View style={[card, { paddingHorizontal: spacing.md + 2 }]}>
             {earlier.map((s, i) => (
-              <SessionRow key={s.id} session={s} timezone={item.timezone} divider={i < earlier.length - 1} compact />
+              <SessionRow key={s.id} session={s} timezone={item.timezone} divider={i < earlier.length - 1} compact footer={room(s)} />
             ))}
           </View>
         </>

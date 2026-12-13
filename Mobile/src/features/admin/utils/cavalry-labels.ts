@@ -42,9 +42,13 @@ export const BROADCAST_RULE: Record<ML.LiveBroadcastRule, { label: Msg; short: M
     label: msg("mobile.admin.cavalry.ruleOrganization", "Verified rescue organisations only"),
     short: msg("mobile.admin.cavalry.ruleOrganizationShort", "Organisations only"),
   },
+  VERIFIED_TEACHER: {
+    label: msg("mobile.admin.cavalry.ruleTeacher", "Verified teachers only"),
+    short: msg("mobile.admin.cavalry.ruleTeacherShort", "Teachers only"),
+  },
 };
 
-export const BROADCAST_RULES: readonly ML.LiveBroadcastRule[] = ["ANYONE", "VERIFIED", "VERIFIED_RESPONDER", "VERIFIED_RESPONDER_OR_ORGANIZATION", "VERIFIED_ORGANIZATION"];
+export const BROADCAST_RULES: readonly ML.LiveBroadcastRule[] = ["ANYONE", "VERIFIED", "VERIFIED_RESPONDER", "VERIFIED_RESPONDER_OR_ORGANIZATION", "VERIFIED_ORGANIZATION", "VERIFIED_TEACHER"];
 
 /** The owner badges on the stream list. Teachers get none here: only responders and organisations count for Cavalry. */
 export const OWNER_VERIFIED: Partial<Record<Verification.Kind, { label: Msg; emoji: string }>> = {

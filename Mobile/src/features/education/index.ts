@@ -1,13 +1,15 @@
 import { router, type Href } from "expo-router";
 
 export * from "./api";
-export { AUDIENCE, AUDIENCES, COURSE_LIMITS, FAMILY_LIMITS, COURSE_SORTS, COURSE_STATUS, DURATIONS, LEVEL, LEVELS, SESSION_STATUS, childBirthYears } from "./labels";
+export { AUDIENCE, AUDIENCES, CLASSES_LIVE_CATEGORY, COURSE_LIMITS, FAMILY_LIMITS, COURSE_SORTS, COURSE_STATUS, DURATIONS, LEVEL, LEVELS, SESSION_STATUS, childBirthYears } from "./labels";
 export { classDay, classWhen, clock, coursePrice, courseWebPath, dayLabel, deviceTimeZone, differentZone, durationLabel, timeZones, zoneCity, zoneWithOffset } from "./format";
 export { CourseCard, type CourseCardProps } from "./components/CourseCard";
 export { SessionRow, type SessionRowProps } from "./components/SessionRow";
 export { TeacherCard, teacherCountry } from "./components/TeacherCard";
 export { TimeZoneField, type TimeZoneFieldProps } from "./components/TimeZoneField";
 export { SessionForm, type SessionFormProps } from "./components/SessionForm";
+export { ClassroomPanel, hasClassroom, openClassroom, type ClassLearner, type ClassroomPanelProps } from "./components/Classroom";
+export { AttendancePanel, type AttendancePanelProps } from "./components/Attendance";
 
 /** Routes, so screens and notifications agree on the paths. */
 export const eduRoutes = {

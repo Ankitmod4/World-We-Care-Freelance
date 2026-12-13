@@ -10,7 +10,10 @@
  *  • Details: the course form, saved in place.
  *  • Classes: add, edit and cancel (with a reason students are sent).
  *    The teacher types a time in their own device's clock; it goes to
- *    the server as a UTC ISO string.
+ *    the server as a UTC ISO string. Each class says how students join
+ *    (a meeting link and/or one of the teacher's broadcasts), and has
+ *    "Attendance" (who pressed Join) and a join button the teacher can
+ *    use any time to test the link.
  *  • Students: the roster, with remove. A child (enrolled by a parent)
  *    shows their age and the parent; the teacher messages the parent,
  *    never the child, who has no account.
@@ -30,7 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "./confirm-dialog";
 import { useToast } from "./confession-parts";
-import { useT } from "./locale-context";
+import { useLocale, useT } from "./locale-context";
 import { EduCourseForm } from "./edu-course-form";
 import {
   CourseStatusPill,
@@ -42,8 +45,11 @@ import {
   EDU_SECTION_LABEL,
   EduAvatar,
   EduBack,
+  EDU_FIELD,
+  JoinClass,
   SessionRow,
   browserZone,
+  formatWhen,
   sortSessions,
   useViewerZone,
   zoneCity,
@@ -273,7 +279,7 @@ export function EduManageClient({
         )}
       </section>
 
-      <Classes item={item} canAdd={canAddClasses} act={act} busy={busy} />
+      <Classes item={item} canAdd={canAddClasses} act={act} busy={busy} notify={notify} />
 
       <Roster item={item} onChanged={() => void refresh()} notify={notify} />
 
@@ -298,12 +304,26 @@ export function EduManageClient({
 
 type Act = (key: string, url: string, method: "POST" | "PATCH", body?: unknown) => Promise<boolean>;
 
-function Classes({ item, canAdd, act, busy }: { item: EduCourseDetail; canAdd: boolean; act: Act; busy: string | null }) {
+function Classes({
+  item,
+  canAdd,
+  act,
+  busy,
+  notify,
+}: {
+  item: EduCourseDetail;
+  canAdd: boolean;
+  act: Act;
+  busy: string | null;
+  notify: (msg: string) => void;
+}) {
   const t = useT();
   const zone = useViewerZone();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<EduSession | null>(null);
+  /** The class whose attendance list is open. */
+  const [attendanceFor, setAttendanceFor] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const base = `/api/user/education/courses/${item.id}/sessions`;
   const sessions = sortSessions(item.sessions);
@@ -371,7 +391,30 @@ function Classes({ item, canAdd, act, busy }: { item: EduCourseDetail; canAdd: b
                 <SessionForm courseId={item.id} session={x} act={act} busy={busy} onDone={() => setEditing(null)} />
               </li>
             ) : (
-              <SessionRow key={x.id} session={x} teacherZone={item.timezone}>
+              <SessionRow
+                key={x.id}
+                session={x}
+                teacherZone={item.timezone}
+                teacherView
+                footer={
+                  <>
+                    <JoinClass courseId={item.id} session={x} learners={[]} isTeacher notify={notify} />
+                    {attendanceFor === x.id && (
+                      <Attendance courseId={item.id} sessionId={x.id} onClose={() => setAttendanceFor(null)} />
+                    )}
+                  </>
+                }
+              >
+                {x.status !== "CANCELLED" && (
+                  <button
+                    type="button"
+                    aria-expanded={attendanceFor === x.id}
+                    onClick={() => setAttendanceFor((v) => (v === x.id ? null : x.id))}
+                    className={EDU_LINK_BTN}
+                  >
+                    {t("edu.class.attendance", "Attendance")}
+                  </button>
+                )}
                 {x.status === "SCHEDULED" && (
                   <>
                     <button
@@ -433,7 +476,29 @@ function Classes({ item, canAdd, act, busy }: { item: EduCourseDetail; canAdd: b
   );
 }
 
-/** Add a class (session null) or edit one. The time is typed in this device's zone and sent as UTC. */
+/** One of the teacher's broadcasts, from GET /api/user/live/mine. */
+interface MyStream {
+  slug: string;
+  title: string;
+  status: "IDLE" | "LIVE" | "ENDED";
+  category: { name: string; slug: string } | null;
+}
+
+/** https only, like the server (cleanMeetingUrl in src/lib/courses.ts). */
+function meetingUrlOk(v: string): boolean {
+  if (!v) return true;
+  try {
+    return new URL(v).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Add a class (session null) or edit one. The time is typed in this device's zone and sent as UTC.
+ * How students join: a meeting link (https) and/or one of the teacher's broadcasts. Editing sends
+ * only what changed, so a class that has already started can still get its link.
+ */
 function SessionForm({
   courseId,
   session,
@@ -451,41 +516,100 @@ function SessionForm({
   const [title, setTitle] = useState(session?.title ?? "");
   const [description, setDescription] = useState(session?.description ?? "");
   const [when, setWhen] = useState("");
+  const [initialWhen, setInitialWhen] = useState("");
   const [duration, setDuration] = useState(String(session?.durationMin ?? 60));
   const [minWhen, setMinWhen] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const initialMeeting = session?.classroom?.meetingUrl ?? "";
+  const initialStream = session?.classroom?.liveStream?.slug ?? "";
+  const [meetingUrl, setMeetingUrl] = useState(initialMeeting);
+  const [streamSlug, setStreamSlug] = useState(initialStream);
+  const [streams, setStreams] = useState<MyStream[] | null>(null);
+  const [streamsFailed, setStreamsFailed] = useState(false);
 
   // Filled after mount: both depend on this device's clock and zone.
   const startsAt = session?.startsAt ?? null;
   useEffect(() => {
     const zone = browserZone();
     setMinWhen(utcToZonedInput(new Date(), zone));
-    if (startsAt) setWhen(utcToZonedInput(startsAt, zone));
+    if (startsAt) {
+      const v = utcToZonedInput(startsAt, zone);
+      setWhen(v);
+      setInitialWhen(v);
+    }
   }, [startsAt]);
+
+  const loadStreams = useCallback(async () => {
+    setStreamsFailed(false);
+    try {
+      const res = await fetch("/api/user/live/mine", { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      const d = (await res.json()) as { streams?: MyStream[] };
+      setStreams(d.streams ?? []);
+    } catch {
+      setStreamsFailed(true);
+    }
+  }, []);
+  useEffect(() => {
+    void loadStreams();
+  }, [loadStreams]);
+
+  // Ended broadcasts can't be linked; the one already linked stays listed so the select shows it.
+  const streamOptions = (streams ?? []).filter((x) => x.status !== "ENDED" || x.slug === initialStream);
+  if (initialStream && !streamOptions.some((x) => x.slug === initialStream) && session?.classroom?.liveStream) {
+    const ls = session.classroom.liveStream;
+    streamOptions.unshift({ slug: ls.slug, title: ls.title, status: ls.status, category: null });
+  }
+  const streamLabel = (x: MyStream) => {
+    const state =
+      x.status === "LIVE"
+        ? t("edu.class.streamLive", "live now")
+        : x.status === "ENDED"
+          ? t("edu.class.streamEnded", "ended")
+          : t("edu.class.streamIdle", "not started");
+    return x.category ? `${x.title} (${x.category.name}, ${state})` : `${x.title} (${state})`;
+  };
 
   const durationNum = Number(duration);
   const durationOk =
     Number.isInteger(durationNum) && durationNum >= EDU_LIMITS.sessionMinMinutes && durationNum <= EDU_LIMITS.sessionMaxMinutes;
   const startDate = when ? new Date(when) : null; // a datetime-local value parses in the device's own zone
   const whenOk = !!startDate && !Number.isNaN(startDate.getTime());
-  const ready = title.trim().length >= EDU_LIMITS.sessionTitleMin && whenOk && durationOk;
+  const meetingTrim = meetingUrl.trim();
+  const meetingOk = meetingUrlOk(meetingTrim);
+  const ready = title.trim().length >= EDU_LIMITS.sessionTitleMin && whenOk && durationOk && meetingOk;
   const key = session ? `session:${session.id}` : "addSession";
+  const whenChanged = !session || when !== initialWhen;
 
   const save = async () => {
     if (!ready || !startDate) return;
-    if (startDate.getTime() < Date.now()) {
+    if (whenChanged && startDate.getTime() < Date.now()) {
       setError(t("edu.manage.inPast", "Pick a time in the future."));
       return;
     }
     setError(null);
-    const body = {
-      title: title.trim(),
-      description: description.trim() || null,
-      startsAt: startDate.toISOString(),
-      durationMin: durationNum,
-    };
     const base = `/api/user/education/courses/${courseId}/sessions`;
-    const ok = session ? await act(key, `${base}/${session.id}`, "PATCH", body) : await act(key, base, "POST", body);
+    let ok: boolean;
+    if (session) {
+      const body: Record<string, unknown> = {
+        title: title.trim(),
+        description: description.trim() || null,
+        durationMin: durationNum,
+      };
+      if (whenChanged) body.startsAt = startDate.toISOString();
+      if (meetingTrim !== initialMeeting) body.meetingUrl = meetingTrim || null;
+      if (streamSlug !== initialStream) body.liveStreamSlug = streamSlug || null;
+      ok = await act(key, `${base}/${session.id}`, "PATCH", body);
+    } else {
+      ok = await act(key, base, "POST", {
+        title: title.trim(),
+        description: description.trim() || null,
+        startsAt: startDate.toISOString(),
+        durationMin: durationNum,
+        meetingUrl: meetingTrim || null,
+        liveStreamSlug: streamSlug || null,
+      });
+    }
     if (ok) onDone();
   };
 
@@ -507,7 +631,12 @@ function SessionForm({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={EDU_LABEL}>{t("edu.manage.classWhen", "Date and time")}</span>
-            <Input type="datetime-local" value={when} min={minWhen || undefined} onChange={(e) => setWhen(e.target.value)} />
+            <Input
+              type="datetime-local"
+              value={when}
+              min={whenChanged ? minWhen || undefined : undefined}
+              onChange={(e) => setWhen(e.target.value)}
+            />
             <span className={EDU_HINT}>{t("edu.manage.classWhenHint", "In this device's time zone.")}</span>
           </label>
           <label className="block">
@@ -539,6 +668,83 @@ function SessionForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
+
+        {/* How students join */}
+        <div className="border-t border-[color:var(--color-border-soft)] pt-3">
+          <p className="text-[12.5px] font-semibold">{t("edu.class.howTitle", "How students join")}</p>
+          <p className="mt-0.5 text-[12px] text-[color:var(--color-text-muted)]">
+            {t(
+              "edu.class.howBlurb",
+              "Add a video meeting link, link one of your broadcasts, or both. Students see “Join class” from 15 minutes before the start.",
+            )}
+          </p>
+          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className={EDU_LABEL}>{t("edu.class.meetingLabel", "Meeting link (https)")}</span>
+              <Input
+                type="url"
+                inputMode="url"
+                value={meetingUrl}
+                maxLength={500}
+                invalid={!meetingOk}
+                onChange={(e) => setMeetingUrl(e.target.value)}
+                placeholder="https://"
+              />
+              <span className={EDU_HINT}>
+                {meetingOk
+                  ? t("edu.class.meetingHint", "Zoom, Google Meet, Jitsi or similar. Only enrolled students see it.")
+                  : t("edu.class.meetingHttps", "The link must start with https://.")}
+              </span>
+            </label>
+            <label className="block">
+              <span className={EDU_LABEL}>{t("edu.class.streamLabel", "Link one of my broadcasts")}</span>
+              <select
+                value={streamSlug}
+                onChange={(e) => setStreamSlug(e.target.value)}
+                disabled={streams === null && !streamsFailed}
+                className={EDU_FIELD}
+              >
+                <option value="">{t("edu.class.streamNone", "No broadcast")}</option>
+                {streamOptions.map((x) => (
+                  <option key={x.slug} value={x.slug}>
+                    {streamLabel(x)}
+                  </option>
+                ))}
+              </select>
+              <span className={EDU_HINT}>
+                {streamsFailed ? (
+                  <>
+                    {t("edu.class.streamsFailed", "Couldn't load your broadcasts.")}{" "}
+                    <button type="button" onClick={() => void loadStreams()} className="font-medium text-[color:var(--color-brand)] hover:underline">
+                      {t("edu.retry", "Try again")}
+                    </button>
+                  </>
+                ) : streams !== null && streamOptions.length === 0 ? (
+                  t("edu.class.noStreams", "You have no broadcasts yet.")
+                ) : (
+                  t("edu.class.streamHint", "Students watch it live on the site.")
+                )}
+              </span>
+            </label>
+          </div>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+            <a
+              href="/live/new?category=classes"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[color:var(--color-brand)] hover:underline"
+            >
+              {t("edu.class.setUpBroadcast", "Set up a broadcast for this class")}
+            </a>
+            <button
+              type="button"
+              onClick={() => void loadStreams()}
+              className="text-[color:var(--color-text-muted)] hover:text-[color:var(--color-text)] hover:underline"
+            >
+              {t("edu.class.reloadStreams", "Refresh my broadcasts")}
+            </button>
+          </p>
+        </div>
       </div>
       {error && (
         <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]" role="alert">
@@ -553,6 +759,109 @@ function SessionForm({
           {session ? t("edu.save", "Save changes") : t("edu.manage.addClass", "Add a class")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/* ── attendance ─────────────────────────────────────────────── */
+
+interface AttendanceData {
+  session: { id: string; title: string; startsAt: string };
+  enrolled: number;
+  attended: { enrollmentId: string; name: string; childAge: number | null; parent: { id: string; name: string } | null; joinedAt: string }[];
+}
+
+const NETWORK = "\u0000network";
+
+/** Who pressed "Join class" for one class, out of how many are enrolled. Children show as the roster does. */
+function Attendance({ courseId, sessionId, onClose }: { courseId: string; sessionId: string; onClose: () => void }) {
+  const t = useT();
+  const zone = useViewerZone();
+  const { locale } = useLocale();
+  const [data, setData] = useState<AttendanceData | null>(null);
+  /** The server's sentence, "" for a generic failure, NETWORK for no answer; null when fine. */
+  const [failed, setFailed] = useState<string | null>(null);
+  const url = `/api/user/education/courses/${encodeURIComponent(courseId)}/sessions/${encodeURIComponent(sessionId)}/attendance`;
+
+  const load = useCallback(async () => {
+    setFailed(null);
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      const d = (await res.json().catch(() => ({}))) as Partial<AttendanceData> & { error?: string };
+      if (!res.ok || !d.attended) {
+        setFailed(d?.error ?? "");
+        return;
+      }
+      setData(d as AttendanceData);
+    } catch {
+      setFailed(NETWORK);
+    }
+  }, [url]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <div className={PANEL}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px] font-semibold">
+          {data
+            ? t("edu.class.attendedOf", "{n} of {total} joined", { n: data.attended.length, total: data.enrolled })
+            : t("edu.class.attendance", "Attendance")}
+        </p>
+        <div className="flex gap-1.5">
+          <button type="button" onClick={() => void load()} className="text-[12px] font-medium text-[color:var(--color-brand)] hover:underline">
+            {t("edu.class.refresh", "Refresh")}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[12px] text-[color:var(--color-text-muted)] hover:text-[color:var(--color-text)] hover:underline"
+          >
+            {t("edu.class.close", "Close")}
+          </button>
+        </div>
+      </div>
+      {failed ? (
+        <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]">
+          {failed === NETWORK
+            ? t("edu.network", "Network error. Try again.")
+            : serverText(t, failed) || t("edu.class.attendanceFailed", "Couldn't load the attendance.")}
+        </p>
+      ) : !data ? (
+        <p className="mt-2 text-[12.5px] text-[color:var(--color-text-muted)]">{t("edu.loading", "Loading…")}</p>
+      ) : data.attended.length === 0 ? (
+        <p className="mt-2 text-[12.5px] text-[color:var(--color-text-muted)]">
+          {t("edu.class.nobodyJoined", "Nobody has joined yet. Students show here when they press “Join class”.")}
+        </p>
+      ) : (
+        <ul className="mt-2 space-y-1.5">
+          {data.attended.map((a) => (
+            <li key={a.enrollmentId} className="flex flex-wrap items-center gap-2.5 rounded-[10px] bg-[color:var(--color-surface)] px-2.5 py-2">
+              <EduAvatar name={a.name} url={null} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold">{a.name}</p>
+                {a.parent && (
+                  <p className="text-[12px] text-[color:var(--color-text-muted)]">
+                    {a.childAge !== null
+                      ? t("edu.family.rosterChildAge", "Child, age {age}", { age: a.childAge })
+                      : t("edu.family.rosterChild", "Child")}
+                    <span aria-hidden> · </span>
+                    {t("edu.family.rosterParent", "parent:")}{" "}
+                    <Link href={`/u/${a.parent.id}`} className="font-medium hover:text-[color:var(--color-brand)]">
+                      {a.parent.name}
+                    </Link>
+                  </p>
+                )}
+              </div>
+              <span className="shrink-0 text-[11.5px] tabular-nums text-[color:var(--color-text-subtle)]">
+                {t("edu.class.joinedAt", "Joined {time}", { time: formatWhen(a.joinedAt, zone, locale, { timeOnly: true }) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

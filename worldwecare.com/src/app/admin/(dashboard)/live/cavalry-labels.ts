@@ -17,7 +17,8 @@ export type LiveBroadcastRule =
   | "VERIFIED"
   | "VERIFIED_RESPONDER"
   | "VERIFIED_RESPONDER_OR_ORGANIZATION"
-  | "VERIFIED_ORGANIZATION";
+  | "VERIFIED_ORGANIZATION"
+  | "VERIFIED_TEACHER";
 export type VerificationKind = "RESPONDER" | "TEACHER" | "ORGANIZATION";
 
 export const CAVALRY_SECTIONS: CavalrySection[] = ["RESCUE", "FIRST_RESPONDERS"];
@@ -27,6 +28,7 @@ export const BROADCAST_RULES: LiveBroadcastRule[] = [
   "VERIFIED_RESPONDER",
   "VERIFIED_RESPONDER_OR_ORGANIZATION",
   "VERIFIED_ORGANIZATION",
+  "VERIFIED_TEACHER",
 ];
 export const SAFETY_NOTICE_MAX = 1000;
 
@@ -53,6 +55,7 @@ export function cavalryLabels(t: TFunction) {
       "Verified first responders or rescue organisations",
     ),
     VERIFIED_ORGANIZATION: t("admin.cavalry.rule.organization", "Verified rescue organisations only"),
+    VERIFIED_TEACHER: t("admin.cavalry.rule.teacher", "Verified teachers only"),
   };
 
   /** Short form for the list badge. ANYONE is never shown. */
@@ -65,6 +68,7 @@ export function cavalryLabels(t: TFunction) {
       "Verified responders or organisations",
     ),
     VERIFIED_ORGANIZATION: t("admin.cavalry.ruleShort.organization", "Verified organisations only"),
+    VERIFIED_TEACHER: t("admin.cavalry.ruleShort.teacher", "Verified teachers only"),
   };
 
   return {

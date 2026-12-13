@@ -256,7 +256,8 @@ _Details: [features/messaging-live.md](features/messaging-live.md)_
 - [ ] ✅ Education: subjects, teacher profiles, courses with classes, review by the Education team, catalogue, enrolment, teaching area, My learning. See [education.md](features/education.md)
 - [ ] ✅ Education: parents and children (children's profiles, enrolling with consent, teacher sees the parent only)
 - [ ] ✅ Education: paid courses (website checkout, enrolled on payment, refund ends the place) and donations to teachers
-- [ ] ⏳ Education: live classroom (LiveKit, waiting for a server)
+- [ ] ✅ Education: joining classes (broadcast in the Classes category or an https meeting link, join window, attendance)
+- [ ] ⏳ Education: two-way live classroom (LiveKit, waiting for a server)
 
 ### Articles, Video Library, Events, Petitions & Campaigns
 _Details: [features/content.md](features/content.md)_
@@ -790,6 +791,8 @@ Auth legend: **Public** = no login · **Optional** = works signed-out, richer wh
 | PATCH | `/api/user/education/courses/[id]/sessions/[sessionId]` | Education: Teaching | Member | the teacher | Edit a class |
 | POST | `/api/user/education/courses/[id]/sessions/[sessionId]` | Education: Teaching | Member | the teacher | Cancel a class |
 | POST | `/api/user/education/courses/[id]/enroll` | Education: Enrolment | Member | any member (not children's courses yet) | Enrol |
+| POST | `/api/user/education/courses/[id]/sessions/[sessionId]/join` | Education: Classes | Member | enrolled learner (or parent), the teacher; join window | Record attendance, return where to go |
+| GET | `/api/user/education/courses/[id]/sessions/[sessionId]/attendance` | Education: Classes | Member | the teacher | Who joined |
 | POST | `/api/user/education/courses/[id]/checkout` | Education: Paid courses | Member | any member (the course's rules) | Stripe Checkout for a place on a paid course |
 | DELETE | `/api/user/education/courses/[id]/enroll` | Education: Enrolment | Member | the student | Leave |
 | GET | `/api/user/education/courses/[id]/roster` | Education: Teaching | Member | the teacher | Students |
