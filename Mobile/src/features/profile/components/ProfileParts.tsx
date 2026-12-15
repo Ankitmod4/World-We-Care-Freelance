@@ -1,9 +1,9 @@
 /**
  * Pieces of the profile pages from the screen designs: the cover photo, the
- * 3×2 stat grid, the streak card, the big follow button and the top bar.
+ * stat line, the streak card, the big follow button and the top bar.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, Pressable, View, useWindowDimensions, type ViewStyle } from "react-native";
+import { Platform, Pressable, View, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -74,41 +74,62 @@ export interface ProfileStat {
   onPress?: () => void;
 }
 
-/** 3 × 2 grid of glass tiles: serif number over a muted label. Drops to two columns with large text. */
-export function ProfileStats({ stats }: { stats: ProfileStat[] }) {
-  const { colors, spacing, motion } = useTheme();
-  const card = useCardLook();
-  const { fontScale } = useWindowDimensions();
+/**
+ * Stats without boxes. The first `primary` stats (posts, followers, following)
+ * read like a magazine stat line: big serif number, small label under it. The
+ * rest sit on one quiet line under them: "4 replies · 3 rooms · 7 saved".
+ */
+export function ProfileStats({ stats, primary = 3 }: { stats: ProfileStat[]; primary?: number }) {
+  const { colors, spacing, gold } = useTheme();
+  const main = stats.slice(0, primary);
+  const rest = stats.slice(primary);
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md - 1 }}>
-      {stats.map((s) => (
-        <Pressable
-          key={s.key}
-          onPress={s.onPress}
-          disabled={!s.onPress}
-          accessibilityRole={s.onPress ? "button" : "text"}
-          accessibilityLabel={`${s.value} ${s.label}`}
-          style={({ pressed }) => ({
-            ...card,
-            borderRadius: 18,
-            flexGrow: 1,
-            flexBasis: "30%",
-            minWidth: Math.round(88 * Math.max(1, fontScale)),
-            alignItems: "center",
-            paddingVertical: spacing.md,
-            paddingHorizontal: spacing.xs,
-            gap: 2,
-            transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
-          })}
-        >
-          <AppText display style={{ fontSize: 21, lineHeight: 27, color: colors.text, fontVariant: ["tabular-nums"] }}>
-            {s.value}
-          </AppText>
-          <AppText tone="muted" align="center" style={{ fontSize: 12.5, lineHeight: 16 }}>
-            {s.label}
-          </AppText>
-        </Pressable>
-      ))}
+    <View style={{ gap: spacing.md }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.xl + 4, rowGap: spacing.sm }}>
+        {main.map((s) => (
+          <Pressable
+            key={s.key}
+            onPress={s.onPress}
+            disabled={!s.onPress}
+            accessibilityRole={s.onPress ? "button" : "text"}
+            accessibilityLabel={`${s.value} ${s.label}`}
+            hitSlop={8}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+          >
+            <AppText display style={{ fontSize: 26, lineHeight: 31, color: colors.text, fontVariant: ["tabular-nums"] }}>
+              {s.value}
+            </AppText>
+            <AppText tone="muted" style={{ fontSize: 13, lineHeight: 17 }}>
+              {s.label}
+            </AppText>
+          </Pressable>
+        ))}
+      </View>
+      {rest.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", rowGap: 4 }}>
+          {rest.map((s, i) => (
+            <View key={s.key} style={{ flexDirection: "row", alignItems: "center" }}>
+              {i > 0 ? (
+                <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19, paddingHorizontal: spacing.sm }}>
+                  ·
+                </AppText>
+              ) : null}
+              <Pressable
+                onPress={s.onPress}
+                disabled={!s.onPress}
+                accessibilityRole={s.onPress ? "button" : "text"}
+                accessibilityLabel={`${s.value} ${s.label}`}
+                hitSlop={8}
+                style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+              >
+                <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19 }}>
+                  <AppText style={{ fontSize: 14, lineHeight: 19, fontWeight: "700", color: gold }}>{s.value}</AppText> {s.label.toLowerCase()}
+                </AppText>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -137,8 +158,8 @@ export function StreakCard({ title, subtitle, linkLabel, onLink, shape = "fire" 
   );
 }
 
-/** The big Follow on someone's profile: gold "Follow", glass "Following". Optimistic, rolls back on error. */
-export function BigFollowButton({ userId, name, following }: { userId: string; name: string; following: boolean }) {
+/** The big button on someone's profile: gold "Get inspired", glass "Inspired". Optimistic, rolls back on error. */
+export function BigFollowButton({ userId, name, following, style }: { userId: string; name: string; following: boolean; style?: ViewStyle }) {
   const t = useT();
   const follow = useFollow();
   const [on, setOn] = useState(following);
@@ -158,12 +179,13 @@ export function BigFollowButton({ userId, name, following }: { userId: string; n
   };
   return (
     <Button
-      title={on ? t("mobile.social.following", "Following") : t("mobile.social.follow", "Follow")}
-      icon={on ? "check" : undefined}
+      title={on ? t("mobile.social.following", "Inspired") : t("mobile.social.follow", "Get inspired")}
+      icon={on ? "check" : "auto-awesome"}
       variant={on ? "secondary" : "primary"}
       disabled={follow.isPending}
       onPress={toggle}
-      accessibilityLabel={on ? t("mobile.social.unfollowA11y", "Unfollow {name}", { name }) : t("mobile.social.followA11y", "Follow {name}", { name })}
+      style={style}
+      accessibilityLabel={on ? t("mobile.social.unfollowA11y", "Inspired by {name}. Tap to stop", { name }) : t("mobile.social.followA11y", "Get inspired by {name}", { name })}
     />
   );
 }

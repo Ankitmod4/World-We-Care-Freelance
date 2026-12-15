@@ -3,12 +3,13 @@
  * go (a 3-column grid), your account, and theme / sign out at the bottom.
  * `from` is the path it was opened on, to mark "you are here".
  */
-import type { ReactNode } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/features/auth";
+import { compact } from "@/features/content";
+import { useJourneyStats } from "@/features/profile";
 import { CountryFilter } from "@/features/feed/components/CountryFilter";
 import { DESTINATIONS, goFromMenu, type Destination } from "@/features/menu";
 import { useDmUnread } from "@/features/messages";
@@ -19,8 +20,8 @@ import { errorMessage } from "@/lib/api";
 import { useCountryFilter } from "@/lib/country-filter";
 import { msg, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { alpha, gradients, useStatusColors, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
-import { AppText, Avatar, Emoji, GroupHeading, Icon, IconButton, ListRow, LogoMark, toast, useBottomSpace, useCardLook, usePageGutter, type IconName } from "@/ui";
+import { alpha, gradients, useTheme, useThemeStore, type AppearanceMode } from "@/theme";
+import { AppText, Avatar, Emoji, GroupHeading, Icon, IconButton, LogoMark, toast, useBottomSpace, useCardLook, usePageGutter, type IconName } from "@/ui";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
@@ -31,179 +32,209 @@ const SHORTCUTS: readonly Destination[] = [
   { href: "/notifications", title: msg("mobile.menu.alerts", "Alerts"), hint: msg("mobile.menu.alertsHint", "What's new for you"), icon: "notifications-none", emoji: "🔔", tint: "" },
 ];
 
-/** Square tile: icon over a centred label; filled Aurora when it's where you are. */
-function GridTile({ destination: d, active, badge, onPress }: { destination: Destination; active: boolean; badge?: number; onPress: () => void }) {
-  const { colors, gold, motion, scheme } = useTheme();
-  const card = useCardLook();
+/**
+ * One page in the menu grid: a gold line icon with the name under it, no box.
+ * Hairlines between the cells (inner lines only) keep the three columns tidy.
+ * Where you are: gold name with a short Aurora bar under it.
+ */
+function GridTile({ destination: d, active, badge, onPress, lineRight, lineBottom }: { destination: Destination; active: boolean; badge?: number; onPress: () => void; lineRight: boolean; lineBottom: boolean }) {
+  const { colors, gold, scheme } = useTheme();
   const t = useT();
   const title = t.msg(d.title);
-  const ink = active ? "#FFFFFF" : colors.text;
   const label = badge ? t("mobile.menu.tileBadgeA11y", "{title}, {count} new", { title, count: badge }) : title;
+  const line = alpha(colors.text, scheme === "dark" ? "14" : "12");
   return (
-    <View style={{ width: "33.333%", padding: 5 }}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint={t.msg(d.hint)}
-        accessibilityState={{ selected: active }}
-        style={({ pressed }) => ({
-          ...card,
-          minHeight: 92,
-          borderRadius: 20,
-          overflow: "hidden",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          paddingHorizontal: 6,
-          paddingVertical: 14,
-          ...(active ? { borderColor: "transparent" } : null),
-          transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
-        })}
-      >
-        {active ? <LinearGradient colors={gradients[scheme].aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={t.msg(d.hint)}
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => ({
+        width: "33.333%",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        paddingTop: 16,
+        paddingBottom: 12,
+        paddingHorizontal: 4,
+        borderRightWidth: lineRight ? StyleSheet.hairlineWidth : 0,
+        borderBottomWidth: lineBottom ? StyleSheet.hairlineWidth : 0,
+        borderColor: line,
+        backgroundColor: pressed ? alpha(gold, "12") : "transparent",
+      })}
+    >
+      <View>
         {d.glyph ? (
-          <Emoji size={24} color={active ? "#FFFFFF" : gold}>
+          <Emoji size={22} color={gold}>
             {d.glyph}
           </Emoji>
         ) : (
-          <Icon name={d.icon} size={26} color={active ? "#FFFFFF" : gold} />
+          <Icon name={d.icon} size={24} color={gold} />
         )}
-        <AppText numberOfLines={2} style={{ textAlign: "center", fontSize: 15, lineHeight: 19, fontWeight: "600", color: ink }}>
-          {title}
-        </AppText>
         {badge ? <CountBadge count={badge} /> : null}
-      </Pressable>
-    </View>
+      </View>
+      {/* One line; shrinks a little rather than wrapping or breaking a word. */}
+      <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ alignSelf: "stretch", textAlign: "center", fontSize: 12.5, lineHeight: 16, fontWeight: active ? "700" : "500", color: active ? gold : colors.text }}>
+        {title}
+      </AppText>
+      <View style={{ width: 18, height: 3, borderRadius: 2, overflow: "hidden", opacity: active ? 1 : 0 }}>
+        <LinearGradient colors={gradients[scheme].aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
+      </View>
+    </Pressable>
   );
 }
 
 function CountBadge({ count }: { count: number }) {
   const { colors } = useTheme();
   return (
-    <View style={{ position: "absolute", top: 8, right: 8, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" }}>
-      <AppText style={{ color: colors.onDanger, fontSize: 13, lineHeight: 16, fontWeight: "700" }}>{count > 99 ? "99+" : count}</AppText>
+    <View style={{ position: "absolute", top: -7, right: -12, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" }}>
+      <AppText style={{ color: colors.onDanger, fontSize: 11, lineHeight: 14, fontWeight: "700" }}>{count > 99 ? "99+" : count}</AppText>
     </View>
   );
 }
 
-function Pill({ children, color }: { children: ReactNode; color: string }) {
-  const { spacing } = useTheme();
+/** One number in the profile card's stat line ("12" over "Posts"). */
+function Stat({ value, label, line }: { value: string; label: string; line: boolean }) {
+  const { colors } = useTheme();
   return (
-    <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.sm + 2, paddingVertical: 4, borderRadius: 999, backgroundColor: alpha(color, "24") }}>
-      {children}
+    <View style={{ flex: 1, alignItems: "center", gap: 1, borderLeftWidth: line ? StyleSheet.hairlineWidth : 0, borderLeftColor: alpha(colors.text, "1A") }}>
+      <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700" }}>{value}</AppText>
+      <AppText numberOfLines={1} tone="muted" style={{ fontSize: 12, lineHeight: 16 }}>
+        {label}
+      </AppText>
     </View>
   );
 }
 
-/** Profile card: avatar with a ring, name, email, badge / streak pills; tinted, with a soft circle. */
-function ProfileHero() {
+/**
+ * You: picture, name and email; your best streak and when you joined; then
+ * posts, followers and following. Opens your profile.
+ */
+function ProfileCard() {
   const { colors, spacing, gold, motion } = useTheme();
-  const status = useStatusColors();
+  const card = useCardLook();
   const t = useT();
   const user = useSession((s) => s.user);
   const email = useSettings().data?.settings.email;
   const progress = useProgress().data;
-  const earned = progress?.badges.filter((b) => b.earnedAt).length ?? 0;
-  const top = progress?.streaks.reduce((best, s) => (s.days > best ? s.days : best), 0) ?? 0;
+  const stats = useJourneyStats().data;
+  const best = progress?.streaks.filter((s) => !s.archived).reduce<{ days: number; name: string } | null>((top, s) => (s.days > (top?.days ?? 0) ? s : top), null);
+  const since = stats?.memberSince ? t("mobile.menu.memberSince", "Member since {date}", { date: t.date(stats.memberSince, { month: "short", year: "numeric" }) }) : null;
   return (
     <Pressable
       onPress={() => goFromMenu("/profile")}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.menu.profileA11y", "{name}. Open your profile", { name: user?.displayName ?? "" })}
-      style={({ pressed }) => ({
-        borderRadius: 24,
-        overflow: "hidden",
-        borderWidth: 1,
-        borderColor: alpha(colors.brand, "40"),
-        backgroundColor: alpha(colors.brand, "14"),
-        padding: spacing.lg,
-        transform: [{ scale: pressed ? motion.pressScale.card : 1 }],
-      })}
+      style={({ pressed }) => ({ ...card, borderRadius: 18, padding: spacing.md, gap: spacing.sm + 2, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
     >
-      <View pointerEvents="none" style={{ position: "absolute", right: -60, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: alpha(colors.brand, "1A") }} />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md + 2 }}>
-        <View style={{ borderRadius: 50, borderWidth: 3, borderColor: colors.brand, padding: 3, backgroundColor: colors.surface }}>
-          <Avatar uri={user?.avatarUrl} name={user?.displayName} size={68} />
-        </View>
-        <View style={{ flex: 1, gap: 5 }}>
-          <AppText numberOfLines={1} style={{ fontSize: 22, lineHeight: 28, fontWeight: "700" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        <Avatar uri={user?.avatarUrl} name={user?.displayName} size={48} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <AppText numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: "700" }}>
             {user?.displayName}
           </AppText>
           {email ? (
-            <AppText numberOfLines={1} tone="muted" style={{ fontSize: 15, lineHeight: 20 }}>
+            <AppText numberOfLines={1} tone="muted" style={{ fontSize: 13, lineHeight: 17 }}>
               {email}
             </AppText>
           ) : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            <Pill color={status.fill.success}>
-              <Icon name="favorite-border" size={14} color={status.text.success} />
-              <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: status.text.success }}>{t("mobile.menu.memberPill", "Member")}</AppText>
-            </Pill>
-            {top > 0 ? (
-              <Pill color={gold}>
-                <Emoji size={13}>🔥</Emoji>
-                <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: gold }}>
-                  {t.plural("mobile.menu.streakPill", top, { one: "{count}-day streak", other: "{count}-day streak" })}
-                </AppText>
-              </Pill>
-            ) : earned > 0 ? (
-              <Pill color={gold}>
-                <Icon name="emoji-events" size={14} color={gold} />
-                <AppText style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", color: gold }}>
-                  {t.plural("mobile.menu.badgesPill", earned, { one: "{count} badge", other: "{count} badges" })}
-                </AppText>
-              </Pill>
-            ) : null}
-          </View>
         </View>
-        <Icon name="chevron-right" size={20} color={colors.textMuted} />
+        <Icon name="chevron-right" size={18} color={colors.textMuted} />
+      </View>
+
+      {best || since ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {best ? (
+            <>
+              <Emoji size={13} color={gold}>
+                🔥
+              </Emoji>
+              <AppText numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: "600", color: gold }}>
+                {t.plural("mobile.menu.streakPill", best.days, { one: "{count}-day streak", other: "{count}-day streak" })}
+              </AppText>
+            </>
+          ) : null}
+          {best && since ? <AppText tone="muted" style={{ fontSize: 13, lineHeight: 17 }}>·</AppText> : null}
+          {since ? (
+            <AppText numberOfLines={1} tone="muted" style={{ flexShrink: 1, fontSize: 13, lineHeight: 17 }}>
+              {since}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={{ flexDirection: "row", paddingTop: spacing.sm + 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: alpha(colors.text, "1A") }}>
+        <Stat value={stats ? compact(stats.posts) : "–"} label={t("mobile.menu.statPosts", "Posts")} line={false} />
+        <Stat value={stats ? compact(stats.followers) : "–"} label={t("mobile.menu.statFollowers", "Inspired")} line />
+        <Stat value={stats ? compact(stats.following) : "–"} label={t("mobile.menu.statFollowing", "Inspirers")} line />
       </View>
     </Pressable>
   );
 }
 
-/** Badge progress: earned / total, the next one to aim for, and a bar. */
+/**
+ * Badges: percentage and bar, your latest badges with "4 of 15 earned", and the
+ * next one to aim for with what earns it.
+ */
 function ProgressCard() {
   const { colors, spacing, gold, scheme, motion } = useTheme();
   const card = useCardLook();
   const t = useT();
   const progress = useProgress();
   const badges = progress.data?.badges ?? [];
-  const earned = badges.filter((b) => b.earnedAt).length;
+  const earnedList = badges.filter((b) => b.earnedAt).sort((x, y) => Date.parse(y.earnedAt ?? "") - Date.parse(x.earnedAt ?? ""));
+  const earned = earnedList.length;
   const total = badges.length;
   const pct = total ? Math.round((earned / total) * 100) : 0;
   const next = badges.find((b) => !b.earnedAt);
+  const nextText = next ? badgeText(next, t) : null;
   return (
     <Pressable
       onPress={() => goFromMenu("/progress")}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.menu.progressA11y", "Badge progress: {earned} of {total}. Open progress", { earned, total })}
-      style={({ pressed }) => ({ ...card, borderRadius: 22, padding: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
+      style={({ pressed }) => ({ ...card, borderRadius: 18, padding: spacing.md, gap: spacing.sm + 2, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
     >
-      <View style={{ width: 54, height: 54, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: alpha(gold, "1F"), borderWidth: 1, borderColor: alpha(gold, "4D") }}>
-        <Icon name="emoji-events" size={26} color={gold} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm + 2 }}>
+        <Icon name="emoji-events" size={20} color={gold} />
+        <AppText style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "700" }}>{t("mobile.menu.badgeProgress", "Badge progress")}</AppText>
+        <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", color: gold }}>{t("mobile.menu.percent", "{pct}%", { pct })}</AppText>
+        <Icon name="chevron-right" size={18} color={colors.textMuted} />
       </View>
-      <View style={{ flex: 1, gap: 6 }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm }}>
-          <AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: "700" }}>{t("mobile.menu.badgeProgress", "Badge progress")}</AppText>
-          {next ? (
-            <AppText numberOfLines={1} tone="muted" style={{ flexShrink: 1, fontSize: 14, lineHeight: 18 }}>
-              {t("mobile.menu.nextBadge", "Next: {name}", { name: badgeText(next, t).name })}
-            </AppText>
-          ) : null}
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
-          <AppText tone="muted" style={{ fontSize: 16, lineHeight: 21 }}>
-            {total ? t("mobile.menu.badgesOf", "{earned} / {total} badges", { earned, total }) : "–"}
+
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, "1A"), overflow: "hidden" }}>
+        <LinearGradient colors={gradients[scheme].aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 3 }} />
+      </View>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        {earnedList.slice(0, 5).map((b) => (
+          <View key={b.slug} style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: alpha(gold, "1C") }}>
+            <Emoji size={14} color={gold}>
+              {b.emoji}
+            </Emoji>
+          </View>
+        ))}
+        <AppText numberOfLines={1} tone="muted" style={{ flex: 1, fontSize: 13, lineHeight: 17, marginLeft: earned ? 2 : 0 }}>
+          {total ? t("mobile.menu.badgesEarned", "{earned} of {total} earned", { earned, total }) : t("mobile.menu.badgesLoading", "Loading your badges…")}
+        </AppText>
+      </View>
+
+      {nextText ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: alpha(colors.text, "1A") }}>
+          <View style={{ paddingTop: 1 }}>
+            <Emoji size={15} color={gold}>
+              {next?.emoji ?? "🏅"}
+            </Emoji>
+          </View>
+          <AppText numberOfLines={2} style={{ flex: 1, fontSize: 13, lineHeight: 18, color: colors.textMuted }}>
+            <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.text }}>{t("mobile.menu.nextBadgeName", "Next: {name}", { name: nextText.name })}</AppText>
+            {nextText.description ? ` · ${nextText.description}` : ""}
           </AppText>
-          <AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: "700", color: gold }}>{t("mobile.menu.percent", "{pct}%", { pct })}</AppText>
         </View>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, "1A"), overflow: "hidden" }}>
-          <LinearGradient colors={gradients[scheme].aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 3 }} />
-        </View>
-      </View>
-      <Icon name="chevron-right" size={20} color={colors.textMuted} />
+      ) : total ? (
+        <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: "600", color: gold }}>{t("mobile.menu.allBadges", "You've earned every badge.")}</AppText>
+      ) : null}
     </Pressable>
   );
 }
@@ -229,8 +260,8 @@ function ThemeRow() {
     { value: "system", label: t("mobile.menu.themeAuto", "Auto") },
   ];
   return (
-    <View style={{ ...card, borderRadius: 20, flexDirection: "row", alignItems: "center", padding: 6, gap: 4 }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")}>
-      <AppText tone="muted" style={{ paddingHorizontal: spacing.md, fontSize: 16, lineHeight: 21, fontWeight: "700" }}>
+    <View style={{ ...card, borderRadius: 16, flexDirection: "row", alignItems: "center", padding: 4, gap: 4 }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")}>
+      <AppText tone="muted" style={{ paddingHorizontal: spacing.md, fontSize: 14, lineHeight: 19, fontWeight: "600" }}>
         {t("mobile.menu.theme", "Theme")}
       </AppText>
       {options.map((o) => {
@@ -242,13 +273,40 @@ function ThemeRow() {
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             accessibilityLabel={o.label}
-            style={{ flex: 1, minHeight: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.brand : "transparent" }}
+            style={{ flex: 1, minHeight: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.brand : "transparent" }}
           >
-            <AppText style={{ fontSize: 16, lineHeight: 21, fontWeight: "700", color: on ? "#FFFFFF" : colors.textMuted }}>{o.label}</AppText>
+            <AppText style={{ fontSize: 14, lineHeight: 19, fontWeight: "600", color: on ? "#FFFFFF" : colors.textMuted }}>{o.label}</AppText>
           </Pressable>
         );
       })}
     </View>
+  );
+}
+
+/** A slim list row: small gold line icon, label, chevron. */
+function MenuRow({ title, icon, onPress, divider = false }: { title: string; icon: IconName; onPress: () => void; divider?: boolean }) {
+  const { colors, spacing, gold } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => ({
+        minHeight: 46,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.md,
+        opacity: pressed ? 0.7 : 1,
+        borderBottomWidth: divider ? 1 : 0,
+        borderBottomColor: alpha(colors.text, "12"),
+      })}
+    >
+      <Icon name={icon} size={19} color={gold} />
+      <AppText numberOfLines={1} style={{ flex: 1, fontSize: 14.5, lineHeight: 19, fontWeight: "600" }}>
+        {title}
+      </AppText>
+      <Icon name="chevron-right" size={16} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
@@ -275,6 +333,7 @@ export default function MenuScreen() {
 
   const isActive = (href: string) => (href === "/" ? from === "/" : from === href || from.startsWith(`${href}/`));
   const go = (href: Href & string) => (from === href ? close() : goFromMenu(href));
+  const tiles = [...SHORTCUTS, ...DESTINATIONS];
   const badgeFor = (href: string) => (href === "/messages" ? dmUnread : href === "/notifications" ? alerts : 0);
 
   const account: readonly AccountRow[] = [
@@ -299,24 +358,32 @@ export default function MenuScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: "transparent" }}
-      contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingBottom: bottom + spacing.xl, paddingHorizontal: gutter, gap: spacing.lg }}
+      contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingBottom: bottom + spacing.xl, paddingHorizontal: gutter, gap: spacing.md }}
       keyboardShouldPersistTaps="handled"
     >
       {/* Brand + close, like the reference's header row. */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, minHeight: 52 }}>
-        <LogoMark size={34} />
-        <AppText accessibilityRole="header" style={{ flex: 1, fontSize: 22, lineHeight: 28, fontWeight: "700" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, minHeight: 48 }}>
+        <LogoMark size={28} />
+        <AppText accessibilityRole="header" style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: "700" }}>
           {t("mobile.menu.brand", "World We Care")}
         </AppText>
         <IconButton icon="close" label={t("mobile.menu.close", "Close menu")} onPress={close} />
       </View>
 
-      <ProfileHero />
+      <ProfileCard />
       <ProgressCard />
 
-      <View accessibilityRole="list" style={{ flexDirection: "row", flexWrap: "wrap", marginHorizontal: -5 }}>
-        {[...SHORTCUTS, ...DESTINATIONS].map((d) => (
-          <GridTile key={d.href} destination={d} active={isActive(d.href)} badge={badgeFor(d.href) || undefined} onPress={() => go(d.href)} />
+      <View accessibilityRole="list" style={{ ...card, borderRadius: 22, overflow: "hidden", flexDirection: "row", flexWrap: "wrap" }}>
+        {tiles.map((d, i) => (
+          <GridTile
+            key={d.href}
+            destination={d}
+            active={isActive(d.href)}
+            badge={badgeFor(d.href) || undefined}
+            onPress={() => go(d.href)}
+            lineRight={i % 3 !== 2}
+            lineBottom={i < tiles.length - (tiles.length % 3 || 3)}
+          />
         ))}
       </View>
 
@@ -332,34 +399,32 @@ export default function MenuScreen() {
               onPress={open}
               accessibilityRole="button"
               accessibilityLabel={t("mobile.menu.showingA11y", "Showing things from {place}. Change", { place })}
-              style={({ pressed }) => ({ ...card, flex: 1, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
+              style={({ pressed }) => ({ ...card, flex: 1, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4, transform: [{ scale: pressed ? motion.pressScale.card : 1 }] })}
             >
-              <View style={{ width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: alpha(gold, "1F") }}>
-                <Icon name="public" size={26} color={gold} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText style={{ fontSize: 18, lineHeight: 23, fontWeight: "700" }}>{t("mobile.menu.countries", "Countries")}</AppText>
-                <AppText tone="muted" style={{ fontSize: 15, lineHeight: 20 }}>
+              <Icon name="public" size={20} color={gold} />
+              <View style={{ flex: 1, gap: 1 }}>
+                <AppText style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{t("mobile.menu.countries", "Countries")}</AppText>
+                <AppText numberOfLines={1} tone="muted" style={{ fontSize: 13, lineHeight: 17 }}>
                   {t("mobile.menu.showingPlace", "Showing {place}", { place })}
                 </AppText>
               </View>
-              <Icon name="chevron-right" size={20} color={colors.textMuted} />
+              <Icon name="chevron-right" size={18} color={colors.textMuted} />
             </Pressable>
           );
         }}
       />
 
-      <View style={{ gap: spacing.sm + 2 }}>
+      <View style={{ gap: spacing.sm }}>
         <GroupHeading label={t("mobile.menu.yourAccount", "Your account")} />
-        <View style={{ ...card, borderRadius: 22, overflow: "hidden", paddingHorizontal: spacing.lg, paddingVertical: spacing.xs }}>
+        <View style={{ ...card, borderRadius: 18, overflow: "hidden", paddingHorizontal: spacing.md, paddingVertical: 2 }}>
           {account.map((r, i) => (
-            <ListRow key={r.key} title={r.title} icon={r.icon} divider={i < account.length - 1} onPress={() => go(r.href)} />
+            <MenuRow key={r.key} title={r.title} icon={r.icon} divider={i < account.length - 1} onPress={() => go(r.href)} />
           ))}
         </View>
       </View>
 
-      <View style={{ ...card, borderRadius: 22, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs }}>
-        <ListRow title={t("mobile.menu.settings", "Settings")} icon="settings" onPress={() => go("/settings")} />
+      <View style={{ ...card, borderRadius: 18, paddingHorizontal: spacing.md, paddingVertical: 2 }}>
+        <MenuRow title={t("mobile.menu.settings", "Settings")} icon="settings" onPress={() => go("/settings")} />
       </View>
 
       <ThemeRow />
@@ -369,9 +434,9 @@ export default function MenuScreen() {
         accessibilityRole="button"
         accessibilityLabel={t("mobile.settings.signOut", "Sign out")}
         style={({ pressed }) => ({
-          minHeight: 58,
-          borderRadius: 20,
-          borderWidth: 1.5,
+          minHeight: 46,
+          borderRadius: 16,
+          borderWidth: 1,
           borderColor: alpha(colors.danger, "66"),
           flexDirection: "row",
           alignItems: "center",
@@ -380,8 +445,8 @@ export default function MenuScreen() {
           backgroundColor: pressed ? alpha(colors.danger, "14") : "transparent",
         })}
       >
-        <Icon name="logout" size={22} color={colors.danger} />
-        <AppText style={{ fontSize: 18, lineHeight: 23, fontWeight: "700", color: colors.danger }}>{t("mobile.settings.signOut", "Sign out")}</AppText>
+        <Icon name="logout" size={18} color={colors.danger} />
+        <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.danger }}>{t("mobile.settings.signOut", "Sign out")}</AppText>
       </Pressable>
     </ScrollView>
   );

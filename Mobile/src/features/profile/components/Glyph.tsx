@@ -37,7 +37,8 @@ export type GlyphShape =
   | "archive"
   | "shield-warning"
   | "question"
-  | "signpost";
+  | "signpost"
+  | "headset";
 
 /** One Phosphor drawing, or an app `IconName`. */
 export function Glyph({ shape, icon, size = 22, color }: { shape?: GlyphShape; icon?: IconName; size?: number; color?: string }) {

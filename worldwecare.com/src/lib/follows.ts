@@ -62,7 +62,7 @@ export async function followUser(followerId: string, followingId: string, follow
   await createUserNotification({
     userId: followingId,
     type: "FOLLOW",
-    title: `${followerName?.trim() || "Someone"} started following you`,
+    title: `${followerName?.trim() || "Someone"} is now inspired by you`,
     actionUrl: `/u/${followerId}`,
   });
 }

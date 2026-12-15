@@ -80,13 +80,13 @@ export function useConfirmBlock() {
       blocking
         ? {
             title: t("mobile.social.blockConfirmTitle", "Block {name}?", { name }),
-            message: t("mobile.social.blockConfirmMessage", "You won't see each other's posts or messages, and any follows between you are removed."),
+            message: t("mobile.social.blockConfirmMessage", "You won't see each other's posts or messages, and neither of you stays in the other's inspired or inspirers."),
             confirmText: t("mobile.social.block", "Block"),
             destructive: true,
           }
         : {
             title: t("mobile.social.unblockConfirmTitle", "Unblock {name}?", { name }),
-            message: t("mobile.social.unblockConfirmMessage", "Follows aren't restored — you can follow again yourself."),
+            message: t("mobile.social.unblockConfirmMessage", "Your inspired and inspirers links aren't restored. You can get inspired again yourself."),
             confirmText: t("mobile.social.unblock", "Unblock"),
           },
     );

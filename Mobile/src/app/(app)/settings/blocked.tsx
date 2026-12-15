@@ -17,7 +17,7 @@ export default function BlockedMembersScreen() {
   const unblock = async (userId: string, name: string) => {
     const ok = await confirmAction({
       title: t("mobile.settings.unblockConfirmTitle", "Unblock {name}?", { name }),
-      message: t("mobile.settings.unblockConfirmMessage", "You'll see each other's posts again. Follows aren't restored."),
+      message: t("mobile.settings.unblockConfirmMessage", "You'll see each other's posts again. Your inspired and inspirers links aren't restored."),
       confirmText: t("mobile.settings.unblock", "Unblock"),
     });
     if (!ok) return;

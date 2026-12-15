@@ -67,6 +67,7 @@ export default function MessagesScreen() {
         area="messages"
         title={t("mobile.messages.title", "Messages")}
         back={false}
+        menu
         action={{ label: t("mobile.messages.newMessage", "New message"), icon: "add", onPress: () => router.push("/messages/new") }}
         controls={
           <SegmentedControl<Box>
@@ -121,7 +122,7 @@ export default function MessagesScreen() {
             <EmptyState
               emoji="📭"
               title={t("mobile.messages.requestsEmptyTitle", "No message requests")}
-              message={t("mobile.messages.requestsEmptyMessage", "When someone you don't follow writes to you, it waits here until you accept.")}
+              message={t("mobile.messages.requestsEmptyMessage", "When someone who isn't one of your inspirers writes to you, it waits here until you accept.")}
             />
           )
         }

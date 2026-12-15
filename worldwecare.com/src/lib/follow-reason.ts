@@ -39,9 +39,9 @@ export function followReasonText(t: TFunction, r: FollowReason): string {
     case "sharedRooms":
       return t("follow.reason.sharedRooms", "In {n} of your rooms", { n: r.n });
     case "followedByOne":
-      return t("follow.reason.followedByOne", "Followed by someone you follow");
+      return t("follow.reason.followedByOne", "Inspires one of your inspirers");
     case "followedByMany":
-      return t("follow.reason.followedByMany", "Followed by {n} people you follow", {
+      return t("follow.reason.followedByMany", "Inspires {n} of your inspirers", {
         n: r.n,
       });
     case "postingThisWeek":

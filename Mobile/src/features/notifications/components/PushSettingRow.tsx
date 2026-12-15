@@ -20,7 +20,7 @@ export function PushSettingRow() {
   else if (push.permission === "denied") subtitle = t("mobile.notifications.pushBlocked", "Blocked in your device settings");
   else if (push.enabled) subtitle = t("mobile.notifications.pushOn", "On for this device");
   else if (push.optedOut) subtitle = t("mobile.notifications.pushOff", "Off for this device");
-  else subtitle = t("mobile.notifications.pushOffHint", "Off. Turn on to get replies, follows and updates");
+  else subtitle = t("mobile.notifications.pushOffHint", "Off. Turn on to get replies, inspiration and updates");
 
   let trailing;
   if (push.loading || push.busy) {

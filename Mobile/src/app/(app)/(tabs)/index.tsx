@@ -163,8 +163,8 @@ export default function FeedScreen() {
         <EmptyState
           emoji="💜"
           title={t("mobile.feed.quietTitle", "It's quiet here for now")}
-          message={t("mobile.feed.quietMessage", "Follow a few people, or share how you're doing.")}
-          actionLabel={t("mobile.feed.findPeople", "Find people to follow")}
+          message={t("mobile.feed.quietMessage", "Find a few people who inspire you, or share how you're doing.")}
+          actionLabel={t("mobile.feed.findPeople", "Find people who inspire you")}
           onAction={() => router.push("/members")}
         />
       )}

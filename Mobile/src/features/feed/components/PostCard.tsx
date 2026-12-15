@@ -2,7 +2,7 @@
  * One community post (feed.md → Feed → List posts). Used by the feed, the
  * post detail, profiles and Saved. Drawn like the designs' post card:
  *
- * avatar · name · "2h · Kenya · feeling proud" · gold-outline Follow · ⋯
+ * avatar · name · "2h · Kenya · feeling proud" · ⋯ (get inspired happens on the profile, not here)
  * body (with "Read more"), Translate, rounded photos / video, link card,
  * then reaction pills ("Proud of you 96", "Comments 4") with share and save
  * icons on the right. The ⋯ menu has Report and Block, or Edit / Delete for
@@ -14,7 +14,7 @@ import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { VideoPlayer, REACTIONS, setOwnContentWarning, useOptimisticReaction, useOptimisticToggle, type ReactionState, type ToggleState } from "@/features/content";
 import { useSession } from "@/features/auth";
-import { FollowButton, useConfirmBlock, useIsFollowing } from "@/features/social";
+import { useConfirmBlock } from "@/features/social";
 import { errorMessage, isApiError, queryKeys } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -120,12 +120,8 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
   const name = anonymous ? t("mobile.feed.anonymousMember", "Anonymous member") : post.authorName;
   const canOpenAuthor = !anonymous && !!post.authorId;
 
-  /* follow (strangers only; stays as "Following" once tapped here) */
   const meId = useSession((s) => s.user?.id);
   const mine = !!post.isOwn || (!!meId && post.authorId === meId);
-  const isFollowing = useIsFollowing(canOpenAuthor && !mine ? (post.authorId ?? "") : "");
-  const [followedHere, setFollowedHere] = useState(false);
-  const showFollow = canOpenAuthor && !mine && (isFollowing === false || followedHere);
 
   /* reactions + save (optimistic; every cached copy is patched after) */
   const reactionServer: ReactionState = { reaction: toReaction(post.myReaction), count: post.likeCount };
@@ -335,7 +331,6 @@ export const PostCard = memo(function PostCard({ post, full = false, onDeleted, 
             </View>
           </View>
         </Pressable>
-        {showFollow && post.authorId ? <FollowButton userId={post.authorId} name={name} following={!!isFollowing} tone="card" onChange={setFollowedHere} /> : null}
         {!controlled ? (
           <Pressable
             onPress={() => setOwnMenu(true)}

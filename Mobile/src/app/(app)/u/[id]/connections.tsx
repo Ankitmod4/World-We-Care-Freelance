@@ -1,4 +1,4 @@
-/** Followers / following of a member (yours or someone else's), with a name search. */
+/** Inspired (followers) / inspirers (following) of a member (yours or someone else's), with a name search. */
 import { memo, useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -34,7 +34,7 @@ const PersonLine = memo(function PersonLine({ user, followsYou }: { user: Accoun
     );
   };
 
-  const line = [user.bio?.split("\n")[0], followsYou ? t("mobile.social.followsYouLower", "follows you") : null].filter(Boolean).join(" · ");
+  const line = [user.bio?.split("\n")[0], followsYou ? t("mobile.social.followsYouLower", "inspired by you") : null].filter(Boolean).join(" · ");
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md - 1 }}>
       <Pressable
@@ -55,12 +55,12 @@ const PersonLine = memo(function PersonLine({ user, followsYou }: { user: Accoun
       </Pressable>
       {user.isSelf ? null : (
         <Button
-          title={on ? t("mobile.social.following", "Following") : t("mobile.social.follow", "Follow")}
+          title={on ? t("mobile.social.following", "Inspired") : t("mobile.social.follow", "Get inspired")}
           variant={on ? "secondary" : "aurora"}
           size="sm"
           disabled={follow.isPending}
           onPress={toggle}
-          accessibilityLabel={on ? t("mobile.social.unfollowA11y", "Unfollow {name}", { name: user.displayName }) : t("mobile.social.followA11y", "Follow {name}", { name: user.displayName })}
+          accessibilityLabel={on ? t("mobile.social.unfollowA11y", "Inspired by {name}. Tap to stop", { name: user.displayName }) : t("mobile.social.followA11y", "Get inspired by {name}", { name: user.displayName })}
           style={{ minWidth: 86 }}
         />
       )}
@@ -95,19 +95,19 @@ export default function ConnectionsScreen() {
         <View style={{ gap: 14 }}>
           <SegmentedControl<Tab>
             options={[
-              { value: "followers", label: p ? `${t("mobile.social.followers", "Followers")} ${compact(p.followerCount)}` : t("mobile.social.followers", "Followers") },
-              { value: "following", label: p ? `${t("mobile.social.following", "Following")} ${compact(p.followingCount)}` : t("mobile.social.following", "Following") },
+              { value: "followers", label: p ? `${t("mobile.social.followers", "Inspired")} ${compact(p.followerCount)}` : t("mobile.social.followers", "Inspired") },
+              { value: "following", label: p ? `${t("mobile.social.inspirersTab", "Inspirers")} ${compact(p.followingCount)}` : t("mobile.social.inspirersTab", "Inspirers") },
             ]}
             value={tab}
             onChange={setTab}
             color={colors.brand}
-            accessibilityLabel={t("mobile.social.followersOrFollowing", "Followers or following")}
+            accessibilityLabel={t("mobile.social.followersOrFollowing", "Inspired or inspirers")}
           />
           <SearchField
             value={q}
             onChangeText={setQ}
-            label={tab === "followers" ? t("mobile.social.searchFollowers", "Search followers") : t("mobile.social.searchFollowing", "Search following")}
-            placeholder={tab === "followers" ? t("mobile.social.searchFollowers", "Search followers") : t("mobile.social.searchFollowing", "Search following")}
+            label={tab === "followers" ? t("mobile.social.searchFollowers", "Search inspired") : t("mobile.social.searchFollowing", "Search inspirers")}
+            placeholder={tab === "followers" ? t("mobile.social.searchFollowers", "Search inspired") : t("mobile.social.searchFollowing", "Search inspirers")}
           />
         </View>
       }
@@ -125,7 +125,7 @@ export default function ConnectionsScreen() {
         ) : (
           <EmptyState
             emoji={tab === "followers" ? "🌱" : "👣"}
-            title={tab === "followers" ? t("mobile.social.noFollowers", "No followers yet") : t("mobile.social.noFollowing", "Not following anyone yet")}
+            title={tab === "followers" ? t("mobile.social.noFollowers", "No one inspired yet") : t("mobile.social.noFollowing", "No inspirers yet")}
             message={tab === "followers" ? t("mobile.social.noFollowersMessage", "When people follow, they'll show up here.") : t("mobile.social.noFollowingMessage", "Find people in the members directory.")}
             actionLabel={isSelf ? t("mobile.social.findPeople", "Find people") : undefined}
             onAction={isSelf ? () => router.push("/members") : undefined}

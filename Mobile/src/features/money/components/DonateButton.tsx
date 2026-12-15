@@ -4,6 +4,7 @@
  * feature that isn't there. Callers decide whether the cause can receive
  * (published campaign, approved upcoming event, stream that is LIVE).
  */
+import type { ViewStyle } from "react-native";
 import { router } from "expo-router";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/ui";
@@ -17,9 +18,10 @@ export interface DonateButtonProps extends DonateTarget {
   variant?: "gradient" | "tonal";
   /** Defaults to "Donate 💚" (translated). */
   title?: string;
+  style?: ViewStyle;
 }
 
-export function DonateButton({ when = true, variant = "gradient", title: titleProp, ...target }: DonateButtonProps) {
+export function DonateButton({ when = true, variant = "gradient", title: titleProp, style, ...target }: DonateButtonProps) {
   const t = useT();
   const { config } = useDonationsConfig();
   if (!when || !config.enabled) return null;
@@ -29,7 +31,7 @@ export function DonateButton({ when = true, variant = "gradient", title: titlePr
   const go = () => router.push(donateHref(target));
 
   if (variant === "tonal") {
-    return <Button title={title} icon="favorite-border" variant="tonal" size="sm" onPress={go} accessibilityLabel={label} />;
+    return <Button title={title} icon="favorite-border" variant="tonal" size="sm" onPress={go} accessibilityLabel={label} style={style} />;
   }
-  return <Button title={title} icon="favorite-border" onPress={go} accessibilityLabel={label} accessibilityHint={t("mobile.money.donateHint", "Opens the donation form")} />;
+  return <Button title={title} icon="favorite-border" onPress={go} style={style} accessibilityLabel={label} accessibilityHint={t("mobile.money.donateHint", "Opens the donation form")} />;
 }

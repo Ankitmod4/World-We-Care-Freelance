@@ -42,8 +42,8 @@ export const DESTINATIONS: readonly Destination[] = [
 ];
 
 /** Discover's EXPLORE grid, in the design's order. */
-export const EXPLORE_HREFS = ["/events", "/petitions", "/campaigns", "/places", "/town-heroes", "/live"] as const;
+export const EXPLORE_HREFS = ["/events", "/petitions", "/campaigns", "/places", "/town-heroes", "/live", "/cavalry", "/education"] as const;
 /** Discover's second grid: the rest of what the old top-bar menu reached. */
-export const MORE_HREFS = ["/articles", "/library", "/chatrooms", "/gratitude"] as const;
+export const MORE_HREFS = ["/articles", "/library", "/chatrooms", "/gratitude", "/confessions"] as const;
 
 export const destination = (href: string): Destination | undefined => DESTINATIONS.find((d) => d.href === href);

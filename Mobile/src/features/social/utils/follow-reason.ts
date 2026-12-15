@@ -9,9 +9,9 @@ export function followReasonText(r: Account.AccountFollowReason, t: TFunction = 
     case "sharedRooms":
       return t("mobile.social.reasonSharedRooms", "In {count} of your rooms", { count: r.n });
     case "followedByOne":
-      return t("mobile.social.reasonFollowedByOne", "Followed by someone you follow");
+      return t("mobile.social.reasonFollowedByOne", "Inspires one of your inspirers");
     case "followedByMany":
-      return t("mobile.social.reasonFollowedByMany", "Followed by {count} people you follow", { count: r.n });
+      return t("mobile.social.reasonFollowedByMany", "Inspires {count} of your inspirers", { count: r.n });
     case "postingThisWeek":
       return t("mobile.social.reasonPostingThisWeek", "Posting this week");
     case "newHere":

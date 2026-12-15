@@ -93,7 +93,7 @@ export function MembersClient({ viewer }: { viewer: ShellViewer }) {
       <header className="mb-4">
         <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("members.title", "Members")}</h1>
         <p className="mt-0.5 text-[13px] text-[color:var(--color-text-muted)]">
-          {t("members.blurb", "People on WorldWeCare. Follow someone to see their posts in your feed.")}
+          {t("members.blurb", "People on WorldWeCare. Get inspired by someone to see their posts in your feed.")}
         </p>
       </header>
 
@@ -207,9 +207,9 @@ function MemberCard({ member }: { member: MemberRow }) {
               toggle={false}
             />
           ) : followers === 1 ? (
-            t("members.oneFollower", "1 follower")
+            t("members.oneFollower", "1 inspired")
           ) : (
-            t("members.nFollowers", "{n} followers", { n: followers.toLocaleString() })
+            t("members.nFollowers", "{n} inspired", { n: followers.toLocaleString() })
           )}
         </p>
       </div>

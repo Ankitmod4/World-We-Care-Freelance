@@ -141,7 +141,7 @@ export function ProfileClient({ viewer }: { viewer: ShellViewer }) {
                 className="group inline-flex items-baseline gap-1"
               >
                 <b className="font-semibold text-[color:var(--color-text)] tabular-nums">{(stats?.following ?? 0).toLocaleString()}</b>
-                <span className="text-[color:var(--color-text-muted)] group-hover:text-[color:var(--color-text)] group-hover:underline underline-offset-2 transition-colors">{t("common.following", "Following")}</span>
+                <span className="text-[color:var(--color-text-muted)] group-hover:text-[color:var(--color-text)] group-hover:underline underline-offset-2 transition-colors">{t("profile.inspirers", "Inspirers")}</span>
               </button>
               <button
                 type="button"
@@ -151,8 +151,8 @@ export function ProfileClient({ viewer }: { viewer: ShellViewer }) {
                 <b className="font-semibold text-[color:var(--color-text)] tabular-nums">{(stats?.followers ?? 0).toLocaleString()}</b>
                 <span className="text-[color:var(--color-text-muted)] group-hover:text-[color:var(--color-text)] group-hover:underline underline-offset-2 transition-colors">
                   {(stats?.followers ?? 0) === 1
-                    ? t("profile.follower", "Follower")
-                    : t("rail.followers", "Followers")}
+                    ? t("profile.follower", "Inspired")
+                    : t("rail.followers", "Inspired")}
                 </span>
               </button>
             </div>

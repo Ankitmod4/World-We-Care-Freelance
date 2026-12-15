@@ -136,13 +136,13 @@ export function PublicProfileClient({
                   onClick={toggleFollow}
                   onMouseEnter={() => setHoverFollowing(true)}
                   onMouseLeave={() => setHoverFollowing(false)}
-                  className={following ? "min-w-[104px]" : "min-w-[92px]"}
+                  className={following ? "min-w-[104px]" : "min-w-[120px]"}
                 >
                   {following
                     ? hoverFollowing
-                      ? t("profile.unfollow", "Unfollow")
-                      : t("common.following", "Following")
-                    : t("common.follow", "Follow")}
+                      ? t("profile.unfollow", "Undo")
+                      : t("follow.following", "Inspired")
+                    : t("follow.follow", "Get inspired")}
                 </Button>
               )}
               {blocked && (
@@ -225,12 +225,12 @@ export function PublicProfileClient({
               <button type="button" onClick={() => setFollowModal("followers")} className="inline-flex items-baseline gap-1 rounded hover:underline underline-offset-2">
                 <b className="text-[color:var(--color-text)] tabular-nums">{followers.toLocaleString()}</b>
                 <span className="text-[color:var(--color-text-muted)]">
-                  {followers === 1 ? t("profile.follower", "Follower") : t("rail.followers", "Followers")}
+                  {followers === 1 ? t("profile.follower", "Inspired") : t("rail.followers", "Inspired")}
                 </span>
               </button>
               <button type="button" onClick={() => setFollowModal("following")} className="inline-flex items-baseline gap-1 rounded hover:underline underline-offset-2">
                 <b className="text-[color:var(--color-text)] tabular-nums">{profile.followingCount.toLocaleString()}</b>
-                <span className="text-[color:var(--color-text-muted)]">{t("common.following", "Following")}</span>
+                <span className="text-[color:var(--color-text-muted)]">{t("profile.inspirers", "Inspirers")}</span>
               </button>
               <span className="inline-flex items-baseline gap-1 text-[color:var(--color-text-muted)]">
                 <b className="text-[color:var(--color-text)] tabular-nums">{profile.postCount.toLocaleString()}</b>

@@ -202,13 +202,13 @@ export function SiteSidebar({ viewer }: { viewer: ShellViewer }) {
             <Link href="/profile" className="group text-center">
               <p className="text-[14px] font-bold tabular-nums">{data?.stats.followers ?? 0}</p>
               <p className="text-[10.5px] text-[color:var(--color-text-subtle)] group-hover:text-[color:var(--color-text)]">
-                {t("rail.followers", "Followers")}
+                {t("rail.followers", "Inspired")}
               </p>
             </Link>
             <Link href="/profile" className="group text-center">
               <p className="text-[14px] font-bold tabular-nums">{data?.stats.following ?? 0}</p>
               <p className="text-[10.5px] text-[color:var(--color-text-subtle)] group-hover:text-[color:var(--color-text)]">
-                {t("rail.following", "Following")}
+                {t("rail.following", "Inspirers")}
               </p>
             </Link>
           </div>

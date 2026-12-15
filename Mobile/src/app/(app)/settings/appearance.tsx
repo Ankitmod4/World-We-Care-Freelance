@@ -210,7 +210,7 @@ function Preview({ draft }: { draft: Draft }) {
             <Avatar uri={user?.avatarUrl} name={user?.displayName} size={62} />
           </View>
           <LinearGradient colors={gradients[scheme].aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 999, paddingHorizontal: spacing.lg, paddingVertical: 9 }}>
-            <AppText style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 15, lineHeight: 20 }}>{t("mobile.appearance.previewFollow", "Follow")}</AppText>
+            <AppText style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 15, lineHeight: 20 }}>{t("mobile.appearance.previewFollow", "Get inspired")}</AppText>
           </LinearGradient>
         </View>
         <AppText style={{ fontSize: 20, lineHeight: 26, fontWeight: "700" }}>{user?.displayName}</AppText>

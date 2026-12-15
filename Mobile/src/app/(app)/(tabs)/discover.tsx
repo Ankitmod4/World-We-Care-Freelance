@@ -1,7 +1,8 @@
 /**
  * Discover: the way into everything beyond the feed. Two layouts, picked by
  * DISCOVER_LAYOUT below:
- *  - "sections" (now): search, the EXPLORE grid, READ, WATCH & TALK, then
+ *  - "sections" (now): search, the EXPLORE grid (with Cavalry and Education),
+ *    READ, WATCH & TALK (with Confessions), then
  *    what's on right now: live streams, events on now and coming up, open
  *    petitions, running campaigns and the newest magazine articles. A section is left out when it has nothing.
  *  - "spotlight" (the PDF design, Dec 9): search, one photo card for what's
@@ -68,12 +69,14 @@ const ExploreTile = memo(function ExploreTile({ d }: { d: Destination }) {
 
 function TileGrid({ hrefs }: { hrefs: readonly string[] }) {
   const { spacing } = useTheme();
+  const tiles = hrefs.map(destination).filter((d): d is Destination => !!d);
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
-      {hrefs.map((h) => {
-        const d = destination(h);
-        return d ? <ExploreTile key={h} d={d} /> : null;
-      })}
+      {tiles.map((d) => (
+        <ExploreTile key={d.href} d={d} />
+      ))}
+      {/* An odd last tile keeps its half width instead of stretching across. */}
+      {tiles.length % 2 ? <View style={{ flexGrow: 1, flexBasis: "40%", minWidth: 136 }} /> : null}
     </View>
   );
 }
@@ -290,6 +293,7 @@ export default function DiscoverScreen() {
       area="discover"
       title={t("mobile.discover.title", "Discover")}
       back={false}
+      menu
       right={<IconButton icon="notifications-none" label={t("mobile.discover.notifications", "Notifications")} tone="glass" badge={notes.unread || undefined} onPress={() => router.push("/notifications")} />}
       refreshing={refreshing}
       onRefresh={refresh}

@@ -49,7 +49,7 @@ export function SiteSidebarRight() {
  * than a shorter sidebar, and on a small community it is also a
  * statement about how small it is.
  *
- * Rows STAY after you follow, showing "Following", rather than
+ * Rows STAY after you follow, showing "Inspired", rather than
  * vanishing. A row that disappears under the cursor takes the next
  * one's Follow button to where you were already clicking, and the
  * second follow is then an accident.
@@ -78,7 +78,7 @@ function WhoToFollowCard() {
   return (
     <section className="rounded-[16px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3 shadow-[var(--shadow-card)]">
       <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-subtle)]">
-        {t("rail.whoToFollow", "Who to follow")}
+        {t("rail.whoToFollow", "Who might inspire you")}
       </p>
       <div className="mt-2 space-y-0.5">
         {people === null

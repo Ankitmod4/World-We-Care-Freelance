@@ -11,16 +11,16 @@ export interface FollowButtonProps {
   size?: "sm" | "md";
   /**
    * Look from the designs:
-   *  - "list" (default): Aurora "Follow", glass "Following" (search, members, followers)
+   *  - "list" (default): Aurora "Get inspired", glass "Inspired" (search, members, lists)
    *  - "card": gold-outline pill both ways (on a post card)
-   *  - "hero": gold "Follow", glass "Following" (a profile's main button)
+   *  - "hero": gold "Get inspired", glass "Inspired" (a profile's main button)
    */
   tone?: "list" | "card" | "hero";
   /** Called after the optimistic flip (e.g. to hide the button on a post card). */
   onChange?: (following: boolean) => void;
 }
 
-/** Optimistic follow toggle with rollback. */
+/** "Get inspired" (follow) / "Inspired" (following): optimistic toggle with rollback. */
 export function FollowButton({ userId, name, following, size = "sm", tone = "list", onChange }: FollowButtonProps) {
   const t = useT();
   const follow = useFollow();
@@ -49,12 +49,14 @@ export function FollowButton({ userId, name, following, size = "sm", tone = "lis
 
   return (
     <Button
-      title={on ? t("mobile.social.following", "Following") : t("mobile.social.follow", "Follow")}
+      title={on ? t("mobile.social.following", "Inspired") : t("mobile.social.follow", "Get inspired")}
+      // Lists keep the pill compact (names need the room); bigger placements get the sparkle.
+      icon={tone === "list" ? undefined : on ? "check" : "auto-awesome"}
       variant={variant}
       size={size}
       disabled={follow.isPending}
       onPress={toggle}
-      accessibilityLabel={on ? t("mobile.social.unfollowA11y", "Unfollow {name}", { name }) : t("mobile.social.followA11y", "Follow {name}", { name })}
+      accessibilityLabel={on ? t("mobile.social.unfollowA11y", "Inspired by {name}. Tap to stop", { name }) : t("mobile.social.followA11y", "Get inspired by {name}", { name })}
       accessibilityState={{ selected: on, disabled: follow.isPending }}
     />
   );

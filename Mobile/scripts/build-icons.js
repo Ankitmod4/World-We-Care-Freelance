@@ -45,7 +45,7 @@ const ICONS = {
   campaign: "megaphone", "how-to-vote": "pen-nib", article: "article", "auto-stories": "book-open-text", "menu-book": "book-open", "video-library": "film-reel", movie: "film-slate", "movie-filter": "film-strip", "emoji-events": "trophy",
   "volunteer-activism": "hand-heart", category: "squares-four", "folder-open": "folder-open", public: "globe-hemisphere-west", language: "globe", translate: "translate", "g-translate": "translate", description: "file-text", poll: "chart-bar", palette: "palette", science: "flask", style: "cards",
   // reactions and saving
-  favorite: "heart:fill", "favorite-border": "heart", bookmark: "bookmark-simple:fill", "bookmark-border": "bookmark-simple", "bookmark-add": "bookmark-simple", star: "star:fill", "star-outline": "star",
+  favorite: "heart:fill", "favorite-border": "heart", bookmark: "bookmark-simple:fill", "bookmark-border": "bookmark-simple", "bookmark-add": "bookmark-simple", star: "star:fill", "star-outline": "star", "auto-awesome": "sparkle",
   "thumb-up-off-alt": "thumbs-up", "thumb-up": "thumbs-up:fill", "add-reaction": "smiley-sticker", "emoji-emotions": "smiley", "push-pin": "push-pin:fill", share: "share-network", "ios-share": "export", reply: "arrow-bend-up-left:bold", send: "paper-plane-tilt:fill",
   // media
   photo: "image", image: "image", "photo-library": "images", "photo-camera": "camera", camera: "camera", "add-photo-alternate": "image-square", gif: "gif:bold", videocam: "video-camera", "videocam-off": "video-camera-slash", cameraswitch: "camera-rotate",
@@ -84,6 +84,11 @@ const EMOJI = {
   "🛡️": "shield-check", "🔒": "lock-key", "🔑": "key", "🚩": "flag", "🚫": "prohibit", "⚠️": "warning", "⚠": "warning", "✅": "check-circle", "✓": "check:bold", "✔": "check:bold", "✕": "x:bold", "❓": "question", "⚙️": "gear-six", "🛠️": "wrench", "🎛️": "faders", "🧹": "broom", "🧪": "flask", "🔍": "magnifying-glass", "🔎": "magnifying-glass", "🔭": "binoculars", "🌐": "globe", "⬆️": "upload-simple", "➕": "plus-circle", "⚖️": "scales", "🧠": "brain", "📦": "package",
   // progress and money
   "🏅": "medal", "🏆": "trophy", "🔄": "arrows-clockwise", "🔓": "lock-key-open", "📊": "chart-bar", "📈": "trend-up", "💸": "money-wavy", "💵": "money", "💰": "coins", "💷": "coins", "💳": "credit-card", "🏦": "bank", "🅿️": "paypal-logo", "🎁": "gift",
+  // Cavalry, Education, Confessions, Support, Verification and admin (Dec 2026)
+  "🚑": "ambulance", "🛟": "lifebuoy", "🚐": "van", "🌪️": "tornado", "🧥": "coat-hanger", "🩺": "stethoscope", "🪪": "identification-card", "🤫": "eye-slash",
+  "🎓": "graduation-cap", "🧑‍🎓": "student", "🧑": "user", "👤": "user", "👪": "users-three", "📂": "folder-open", "🌾": "grains", "💼": "briefcase", "🏡": "house-line",
+  "📐": "ruler", "🥗": "bowl-food", "✳️": "asterisk", "🎧": "headset", "📢": "megaphone-simple", "🔧": "wrench", "↩️": "arrow-u-up-left",
+  "🌗": "circle-half", "🟧": "square", "🌈": "rainbow", "🔷": "diamonds-four",
 };
 
 function packageDir() {

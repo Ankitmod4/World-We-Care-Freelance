@@ -236,20 +236,20 @@ export default function ProfileScreen() {
           <ProfileStats
             stats={[
               { key: "posts", value: compact(s?.posts ?? p.postCount), label: t.plural("mobile.profile.statPostsLabel", s?.posts ?? p.postCount, { one: "Post", other: "Posts" }) },
-              { key: "replies", value: compact(s?.replies), label: t.plural("mobile.profile.statRepliesLabel", s?.replies ?? 0, { one: "Reply", other: "Replies" }) },
-              { key: "rooms", value: compact(s?.rooms ?? p.roomCount), label: t.plural("mobile.profile.statRoomsLabel", s?.rooms ?? p.roomCount, { one: "Room", other: "Rooms" }), onPress: () => router.push("/chatrooms") },
               {
                 key: "followers",
                 value: compact(s?.followers ?? p.followerCount),
-                label: t.plural("mobile.profile.statFollowersLabel", s?.followers ?? p.followerCount, { one: "Follower", other: "Followers" }),
+                label: t.plural("mobile.profile.statFollowersLabel", s?.followers ?? p.followerCount, { one: "Inspired", other: "Inspired" }),
                 onPress: () => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "followers" } }),
               },
               {
                 key: "following",
                 value: compact(s?.following ?? p.followingCount),
-                label: t("mobile.profile.statFollowing", "Following"),
+                label: t.plural("mobile.profile.statFollowing", s?.following ?? p.followingCount, { one: "Inspirer", other: "Inspirers" }),
                 onPress: () => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "following" } }),
               },
+              { key: "replies", value: compact(s?.replies), label: t.plural("mobile.profile.statRepliesLabel", s?.replies ?? 0, { one: "Reply", other: "Replies" }) },
+              { key: "rooms", value: compact(s?.rooms ?? p.roomCount), label: t.plural("mobile.profile.statRoomsLabel", s?.rooms ?? p.roomCount, { one: "Room", other: "Rooms" }), onPress: () => router.push("/chatrooms") },
               { key: "saved", value: compact(s?.saved), label: t("mobile.profile.statSaved", "Saved"), onPress: () => router.push("/saved") },
             ]}
           />
@@ -282,50 +282,67 @@ export default function ProfileScreen() {
     const streaks = profile.data?.streaks ?? [];
     const followsYou = profile.data?.followsYou ?? false;
     head = (
-      <View style={{ gap: spacing.lg }}>
-        <ProfileTopBar right={<IconButton icon="more-horiz" label={t("mobile.social.moreOptions", "More options")} tone="glass" onPress={() => setMenu(true)} />} />
-        <Avatar uri={p.avatarUrl} name={p.displayName} size={92} />
-        <View style={{ gap: spacing.xs + 2, alignItems: "center" }}>
-          <AppText variant="page" align="center" style={{ fontSize: 25, lineHeight: 31 }} accessibilityRole="header">
-            {p.displayName}
-          </AppText>
-          <AppText tone="muted" align="center" style={{ fontSize: 13.5, lineHeight: 18 }}>
-            {[joined, p.location].filter(Boolean).join(" · ")}
-            {" · "}
-            <AppText
-              tone="muted"
-              style={{ fontSize: 13.5, lineHeight: 18 }}
-              onPress={() => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "followers" } })}
-              accessibilityRole="link"
-            >
-              {t.plural("mobile.social.followerCountCompact", p.followerCount, { one: "{n} follower", other: "{n} followers" }, { n: compact(p.followerCount) })}
-            </AppText>
-          </AppText>
-          {followsYou ? <StatusPill label={t("mobile.social.followsYou", "Follows you")} color={statusColors.gold} /> : null}
-          {p.bio ? (
-            <AppText align="center" style={{ marginTop: spacing.xs, fontSize: 15, lineHeight: 22 }}>
-              {p.bio}
-            </AppText>
-          ) : null}
+      <View>
+        <ProfileCover uri={p.coverUrl} background={p.profileBackground} gutter={gutter} />
+        <View style={{ position: "absolute", left: 0, right: 0, top: 0 }}>
+          <ProfileTopBar onMedia right={<IconButton icon="more-horiz" label={t("mobile.social.moreOptions", "More options")} tone="media" onPress={() => setMenu(true)} />} />
         </View>
-        <BigFollowButton userId={p.id} name={p.displayName} following={profile.data?.isFollowing ?? false} />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: -spacing.xs }}>
-          <Button
-            title={t("mobile.social.message", "Message")}
-            icon="chat-bubble-outline"
-            variant="secondary"
-            size="sm"
-            accessibilityLabel={t("mobile.social.messageA11y", "Message {name}", { name: p.displayName })}
-            onPress={() => router.push({ pathname: "/messages/[userId]", params: { userId: p.id, name: p.displayName } })}
+        <View style={{ marginTop: -spacing.xl - 2 }}>
+          <Avatar uri={p.avatarUrl} name={p.displayName} size={76} />
+        </View>
+        <View style={{ gap: spacing.lg, marginTop: spacing.md }}>
+          <View style={{ gap: spacing.xs }}>
+            <AppText variant="page" style={{ fontSize: 24, lineHeight: 30 }} accessibilityRole="header">
+              {p.displayName}
+            </AppText>
+            <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 18 }}>
+              {[joined, p.location].filter(Boolean).join(" · ")}
+            </AppText>
+            {followsYou ? (
+              <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
+                <StatusPill label={t("mobile.social.followsYou", "Inspired by you")} color={statusColors.gold} />
+              </View>
+            ) : null}
+            {p.bio ? <AppText style={{ marginTop: spacing.sm, fontSize: 15, lineHeight: 22 }}>{p.bio}</AppText> : null}
+          </View>
+          <ProfileStats
+            stats={[
+              { key: "posts", value: compact(p.postCount), label: t.plural("mobile.profile.statPostsLabel", p.postCount, { one: "Post", other: "Posts" }) },
+              {
+                key: "followers",
+                value: compact(p.followerCount),
+                label: t.plural("mobile.profile.statFollowersLabel", p.followerCount, { one: "Inspired", other: "Inspired" }),
+                onPress: () => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "followers" } }),
+              },
+              {
+                key: "following",
+                value: compact(p.followingCount),
+                label: t.plural("mobile.profile.statFollowing", p.followingCount, { one: "Inspirer", other: "Inspirers" }),
+                onPress: () => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "following" } }),
+              },
+            ]}
           />
+          {/* Get inspired + Message side by side, same height; Donate (only
+              when donations are on) sits underneath. */}
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <BigFollowButton userId={p.id} name={p.displayName} following={profile.data?.isFollowing ?? false} style={{ flex: 1 }} />
+            <Button
+              title={t("mobile.social.message", "Message")}
+              icon="chat-bubble-outline"
+              variant="secondary"
+              accessibilityLabel={t("mobile.social.messageA11y", "Message {name}", { name: p.displayName })}
+              onPress={() => router.push({ pathname: "/messages/[userId]", params: { userId: p.id, name: p.displayName } })}
+            />
+          </View>
           {/* Hides itself while donations are off (admin switch / no Stripe key). */}
-          <DonateButton kind="member" id={p.id} name={p.displayName} variant="tonal" />
+          <DonateButton kind="member" id={p.id} name={p.displayName} variant="tonal" style={{ alignSelf: "flex-start", marginTop: -spacing.xs }} />
+          {streaks.map((st) => {
+            const text = streakText(st, t);
+            return <StreakCard key={st.id} title={`${t.number(st.days)} ${text.unit}`} subtitle={t("mobile.social.publicStreak", "Public streak")} />;
+          })}
+          <Badges badges={profile.data?.badges ?? []} />
+          <GroupHeading label={t("mobile.social.theirPosts", "Posts")} />
         </View>
-        {streaks.map((st) => {
-          const text = streakText(st, t);
-          return <StreakCard key={st.id} title={`${t.number(st.days)} ${text.unit}`} subtitle={t("mobile.social.publicStreak", "Public streak")} />;
-        })}
-        <Badges badges={profile.data?.badges ?? []} />
       </View>
     );
   }

@@ -70,7 +70,7 @@ function navText(t: TFunction): Record<string, string> {
     "nav.townHeroes": t("nav.townHeroes", "Town Heroes"),
     "nav.townHeroes.blurb": t("nav.townHeroes.blurb", "People who quietly help"),
     "nav.members": t("nav.members", "Members"),
-    "nav.members.blurb": t("nav.members.blurb", "Find people to follow"),
+    "nav.members.blurb": t("nav.members.blurb", "Find people who inspire you"),
 
     "nav.read": t("nav.read", "Read & watch"),
     "nav.articles": t("nav.articles", "Articles"),

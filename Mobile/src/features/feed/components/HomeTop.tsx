@@ -1,18 +1,19 @@
 /**
- * The top of Home, as designed: date + greeting header with search and the
- * bell, the check-in card, and the two photo tiles (Gratitude wall, Having a
- * hard day?).
+ * The top of Home: a top bar (menu, today's date, search, the bell), the
+ * greeting under it as the page's heading, the check-in card, and the two
+ * photo tiles (Gratitude wall, Having a hard day?).
  */
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/features/auth";
 import { useUnreadCount } from "@/features/notifications";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { ART, AppText, Avatar, AVATAR_GRADIENTS, Icon, IconButton, PageHeader, useCardLook, useTileMinWidth, type IconName } from "@/ui";
+import { ART, AppText, Avatar, AVATAR_GRADIENTS, Icon, IconButton, MenuButton, useCardLook, usePageGutter, useTileMinWidth, type IconName } from "@/ui";
 import type { Feed } from "@/types/api-types";
 import { CHECK_IN_FEELINGS } from "../feelings";
 import { useGratitude } from "../hooks/use-feed";
@@ -27,6 +28,9 @@ function greetingKey(hour: number): "morning" | "afternoon" | "evening" {
 
 export function HomeHeader() {
   const t = useT();
+  const { spacing, typography } = useTheme();
+  const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   const user = useSession((s) => s.user);
   const unread = useUnreadCount();
   const now = new Date();
@@ -50,18 +54,21 @@ export function HomeHeader() {
         : t("mobile.feed.goodEvening", "Good evening");
 
   return (
-    <PageHeader
-      area="feed"
-      back={false}
-      kicker={kicker}
-      title={title}
-      right={
-        <>
-          <IconButton icon="search" label={t("mobile.feed.searchA11y", "Search")} tone="glass" onPress={() => router.push("/search")} />
-          <IconButton icon="notifications-none" label={t("mobile.feed.notificationsA11y", "Notifications")} tone="glass" badge={unread || undefined} onPress={() => router.push("/notifications")} />
-        </>
-      }
-    />
+    <View style={{ paddingTop: insets.top + spacing.md, paddingHorizontal: gutter, gap: spacing.md }}>
+      {/* Top bar: menu, today's date, search and alerts. */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 }}>
+        <MenuButton />
+        <AppText numberOfLines={1} tone="muted" style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: "500" }}>
+          {kicker}
+        </AppText>
+        <IconButton icon="search" label={t("mobile.feed.searchA11y", "Search")} tone="glass" onPress={() => router.push("/search")} />
+        <IconButton icon="notifications-none" label={t("mobile.feed.notificationsA11y", "Notifications")} tone="glass" badge={unread || undefined} onPress={() => router.push("/notifications")} />
+      </View>
+      {/* The greeting belongs to the page, under the bar. */}
+      <AppText accessibilityRole="header" style={{ ...typography.page, fontSize: 27, lineHeight: 33 }}>
+        {title}
+      </AppText>
+    </View>
   );
 }
 

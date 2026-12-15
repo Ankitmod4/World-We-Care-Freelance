@@ -32,7 +32,7 @@ export default function NewMessageScreen() {
       out.push({ kind: "heading", key, label });
       list.forEach((m, i) => out.push({ kind: "member", key: m.id, m, last: i === list.length - 1 }));
     };
-    group(t("mobile.messages.peopleYouFollow", "People you follow"), "h-following", following);
+    group(t("mobile.messages.peopleYouFollow", "Your inspirers"), "h-following", following);
     group(t("mobile.messages.otherMembers", "Other members"), "h-others", others);
     return out;
   }, [members.members, meId, blockedIds, t]);
@@ -81,7 +81,7 @@ export default function NewMessageScreen() {
           {members.isFetchingNextPage ? <LoadingMore /> : null}
           {rows.length > 0 ? (
             <AppText variant="caption" tone="subtle" align="center" style={{ marginTop: spacing.lg }}>
-              {t("mobile.messages.requestsHint", "If they don't follow you, your first message lands in their requests.")}
+              {t("mobile.messages.requestsHint", "If they aren't inspired by you, your first message lands in their requests.")}
             </AppText>
           ) : null}
         </View>
@@ -126,8 +126,8 @@ const PickRow = memo(function PickRow({ member: m }: { member: Account.AccountMe
   const t = useT();
   const open = () => router.replace({ pathname: "/messages/[userId]", params: { userId: m.id, name: m.displayName } });
   const sub = m.isFollowing
-    ? t("mobile.messages.youFollow", "You follow them")
-    : m.bio || m.location || t.plural("mobile.messages.followerCount", m.followerCount, { one: "{count} follower", other: "{count} followers" });
+    ? t("mobile.messages.youFollow", "They inspire you")
+    : m.bio || m.location || t.plural("mobile.messages.followerCount", m.followerCount, { one: "{count} inspired", other: "{count} inspired" });
   return (
     <InboxRow
       avatarName={m.displayName}

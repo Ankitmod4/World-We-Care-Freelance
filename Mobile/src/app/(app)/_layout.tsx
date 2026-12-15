@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabBar, tabBarSpace } from "@/features/menu";
 import { PushPrimer, usePushNotifications } from "@/features/notifications";
 import { pageArea, useTheme } from "@/theme";
-import { BottomBarSpace, ColoredPage, pageLayout, PageLoader, pageTransition, sheetTransition, StackPage } from "@/ui";
+import { BottomBarSpace, ColoredPage, menuTransition, pageLayout, PageLoader, pageTransition, sheetTransition, StackPage } from "@/ui";
 
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
@@ -41,7 +41,7 @@ export default function AppLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="menu" options={{ animation: "slide_from_left" }} />
+        <Stack.Screen name="menu" options={menuTransition} />
         <Stack.Screen name="profile-edit" options={sheetTransition} />
         <Stack.Screen name="journal/entry" options={sheetTransition} />
         <Stack.Screen name="progress/streak" options={sheetTransition} />

@@ -63,8 +63,8 @@ export function FollowButton({
       aria-pressed={following}
       aria-label={
         following
-          ? t("follow.unfollowName", "Unfollow {name}", { name: displayName })
-          : t("follow.followName", "Follow {name}", { name: displayName })
+          ? t("follow.unfollowName", "Inspired by {name}. Click to stop", { name: displayName })
+          : t("follow.followName", "Get inspired by {name}", { name: displayName })
       }
       className={
         "min-h-8 shrink-0 rounded-full px-3 text-[11.5px] font-semibold transition-colors " +
@@ -73,7 +73,7 @@ export function FollowButton({
           : "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)] hover:bg-[color:var(--color-brand-hover)]")
       }
     >
-      {following ? t("follow.following", "Following") : t("follow.follow", "Follow")}
+      {following ? t("follow.following", "Inspired") : t("follow.follow", "Get inspired")}
     </button>
   );
 }

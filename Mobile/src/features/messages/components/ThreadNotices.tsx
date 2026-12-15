@@ -37,7 +37,7 @@ export function RequestView({ userId, name, avatar, messages, busy, onAccept, on
     ? [
         t("mobile.messages.memberSince", "Member since {year}", { year: new Date(p.profile.createdAt).getFullYear() }),
         p.profile.location,
-        p.followsYou ? t("mobile.messages.followsYou", "Follows you") : null,
+        p.followsYou ? t("mobile.messages.followsYou", "Inspired by you") : null,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -107,7 +107,7 @@ export function PendingRequestNotice({ name }: { name: string }) {
         <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
           {t(
             "mobile.messages.pendingNotice",
-            "If {first} doesn't follow you, your message waits in their requests until they accept or reply. They won't get a notification.",
+            "If {first} isn't inspired by you, your message waits in their requests until they accept or reply. They won't get a notification.",
             { first },
           )}
         </AppText>

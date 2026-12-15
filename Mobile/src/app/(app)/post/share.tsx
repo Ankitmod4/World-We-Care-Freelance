@@ -83,7 +83,7 @@ export default function SharePostScreen() {
       await feedApi.create({ body: repostBody(post.data.id, kind === "thoughts" ? thoughts : "") });
       void qc.invalidateQueries({ queryKey: queryKeys.feed.all });
       void qc.invalidateQueries({ queryKey: queryKeys.profile.myPosts });
-      toast(t("mobile.share.reposted", "Reposted to your followers"), "success");
+      toast(t("mobile.share.reposted", "Reposted for the people you inspire"), "success");
       close();
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -119,7 +119,7 @@ export default function SharePostScreen() {
         <OptionCard
           icon="ios-share"
           title={sending === "plain" ? t("mobile.share.reposting", "Reposting…") : t("mobile.share.repost", "Repost")}
-          subtitle={t("mobile.share.repostHint", "Shows in your followers' feeds as “{name} reposted”", { name: first })}
+          subtitle={t("mobile.share.repostHint", "Shows in the feeds of the people you inspire as “{name} reposted”", { name: first })}
           onPress={() => void repost("plain")}
           disabled={!!sending}
         />

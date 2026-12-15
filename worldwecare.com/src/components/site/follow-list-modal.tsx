@@ -37,7 +37,7 @@ export function FollowListModal({
     return () => { alive = false; };
   }, [userId, kind]);
 
-  const title = kind === "followers" ? "Followers" : "Following";
+  const title = kind === "followers" ? t("rail.followers", "Inspired") : t("profile.inspirers", "Inspirers");
 
   async function toggle(row: Row) {
     if (busy) return;
@@ -80,13 +80,13 @@ export function FollowListModal({
             <div className="py-12 text-center">
               <p className="text-[14px] font-medium text-[color:var(--color-text)]">
                 {kind === "followers"
-              ? t("follow.noFollowersYet", "No followers yet")
-              : t("follow.notFollowingAnyone", "Not following anyone yet")}
+              ? t("follow.noFollowersYet", "No one inspired yet")
+              : t("follow.notFollowingAnyone", "No inspirers yet")}
               </p>
               <p className="mt-1 text-[12.5px] text-[color:var(--color-text-muted)]">
                 {kind === "followers"
                   ? t("follow.noFollowers", "When people follow, they'll show up here.")
-                  : t("follow.noFollowing", "Accounts they follow will show up here.")}
+                  : t("follow.noFollowing", "People who inspire them will show up here.")}
               </p>
             </div>
           ) : (
@@ -128,7 +128,7 @@ export function FollowListModal({
                           : "shrink-0 h-8 px-3.5 rounded-full text-[12.5px] font-semibold bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)] shadow-[var(--shadow-brand)] hover:bg-[color:var(--color-brand-hover)] transition-colors disabled:opacity-60"
                       }
                     >
-                      {row.isFollowing ? "Following" : "Follow"}
+                      {row.isFollowing ? t("follow.following", "Inspired") : t("follow.follow", "Get inspired")}
                     </button>
                   )}
                 </li>

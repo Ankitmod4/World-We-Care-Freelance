@@ -66,7 +66,7 @@ export default function MembersScreen() {
       intro={
         !filtered && people.length ? (
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title={t("mobile.social.whoToFollow", "Who to follow")} />
+            <SectionHeader title={t("mobile.social.whoToFollow", "Who might inspire you")} />
             <Card padding={spacing.lg} style={{ paddingVertical: spacing.xs, gap: 0 }}>
               {people.map((p, i) => (
                 <View key={p.id} style={i > 0 ? { borderTopWidth: 1, borderTopColor: hairline } : undefined}>
@@ -88,7 +88,7 @@ export default function MembersScreen() {
           name={item.displayName}
           avatarUrl={item.avatarUrl}
           subtitle={item.bio}
-          meta={[item.location, t.plural("mobile.social.followerCount", item.followerCount, { one: "{count} follower", other: "{count} followers" })].filter(Boolean).join(" · ")}
+          meta={[item.location, t.plural("mobile.social.followerCount", item.followerCount, { one: "{count} inspired", other: "{count} inspired" })].filter(Boolean).join(" · ")}
           following={item.isFollowing}
         />
       )}

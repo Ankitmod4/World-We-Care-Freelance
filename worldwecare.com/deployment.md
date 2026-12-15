@@ -559,6 +559,14 @@ What changes for the team:
 ### Deployed to the live server, 13 Dec 2026
 Every release from 10 to 13 Dec went live together as master `e01e6e9`. See [section 0](#0-where-things-stand).
 
+### Release with "Inspired" and "Inspirers", 15 Dec 2026
+The client renamed **Followers** to **Inspired** and **Following** (the people you follow) to **Inspirers**, on the website and in the app. Nothing to add to `.env`, no migration.
+1. Translations: "Check the code", then "Update the list" (one new key, `profile.inspirers`).
+2. From `Mobile/`, run `npm run i18n:push-mobile` (one new key, `mobile.social.inspirersTab`).
+3. The changed English marks those keys' translations as stale. Re-translate them in Admin → Translations, or other languages keep the old word.
+
+The Follow button now reads **Get inspired**, and **Inspired** once tapped. "Follows you" is now "Inspired by you", "Who to follow" is "Who might inspire you", and the notification reads "{name} is now inspired by you" (older notifications keep their old text). Following Video topics and following a help request are unchanged, because they aren't people.
+
 ### Older one-off scripts
 Each changes nothing unless given `--apply`.
 - If a database still has `fanbase` tables, run `prisma/rename-fanbase-to-library.sql` before `npm run db:migrate`.

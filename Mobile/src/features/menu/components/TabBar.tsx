@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Keyboard, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, usePathname, useSegments, type Href } from "expo-router";
+import { router, useGlobalSearchParams, usePathname, useSegments, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDmUnread } from "@/features/messages";
 import { useT } from "@/lib/i18n";
@@ -43,6 +43,7 @@ const ROUTES: ReadonlySet<string> = new Set([
   "journal/index",
   "gratitude/index",
   "confessions/index",
+  "support/index",
   "saved",
   "submissions",
   "settings/index",
@@ -99,6 +100,7 @@ const SECTIONS: Readonly<Record<string, Tab>> = {
   live: "discover",
   cavalry: "discover",
   education: "discover",
+  confessions: "discover",
   library: "discover",
   articles: "discover",
   members: "discover",
@@ -159,13 +161,15 @@ export function TabBar() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const { from } = useGlobalSearchParams<{ from?: string }>();
   const unread = useDmUnread();
   const reduce = useReducedMotion();
   const [keyboard, setKeyboard] = useState(false);
   const visible = showsTabBar(route) && !keyboard;
   const shown = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const dark = scheme === "dark";
-  const tab = tabFor(pathname);
+  // Over the menu, keep the tab it was opened from lit (the bar doesn't jump).
+  const tab = tabFor(route === "menu" && typeof from === "string" && from ? from : pathname);
   const { width } = useWindowDimensions();
   const labels = {
     home: t("mobile.tabs.home", "Home"),

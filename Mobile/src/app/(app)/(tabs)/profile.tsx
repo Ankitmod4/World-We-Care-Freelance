@@ -27,6 +27,7 @@ const MINE: readonly HubRow[] = [
   { key: "journal", title: msg("mobile.profile.journal", "Journal"), icon: "notebook", href: "/journal" },
   { key: "saved", title: msg("mobile.profile.savedLink", "Saved"), icon: "bookmark-simple", href: "/saved" },
   { key: "money", title: msg("mobile.profile.moneyRow", "Money"), icon: "wallet", href: "/money" },
+  { key: "learning", title: msg("mobile.profile.myLearning", "My learning"), icon: "book-open", href: "/education/learning" },
 ];
 
 const STARTED: readonly HubRow[] = [
@@ -40,6 +41,7 @@ const STARTED: readonly HubRow[] = [
 const MORE: readonly HubRow[] = [
   { key: "members", title: msg("mobile.profile.findPeople", "Find people"), icon: "users", href: "/members" },
   { key: "settings", title: msg("mobile.profile.settings", "Settings"), icon: "gear-six", href: "/settings" },
+  { key: "support", title: msg("mobile.support.menuTitle", "Help & support"), icon: "headset", href: "/support" },
   { key: "help", title: msg("mobile.profile.getHelpNow", "Get help now"), icon: "phone", href: "/help" as Href },
 ];
 

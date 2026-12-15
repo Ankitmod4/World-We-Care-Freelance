@@ -31,7 +31,7 @@ export function PushPrimer() {
           <AppText variant="caption" tone="muted">
             {t(
               "mobile.notifications.primerBody",
-              "Get a gentle nudge when someone replies, follows you, or something you care about changes. You can turn this off any time in Settings.",
+              "Get a gentle nudge when someone replies, is inspired by you, or something you care about changes. You can turn this off any time in Settings.",
             )}
           </AppText>
           <View style={{ flexDirection: "row", gap: spacing.sm, justifyContent: "flex-end" }}>

@@ -20,7 +20,7 @@ type Group = NotificationSettings.Group;
 
 /** Name and a short line on what each group covers (the types per group are in api-types). */
 const GROUP_LABEL: Record<Group, { title: Msg; hint: Msg }> = {
-  social: { title: msg("mobile.notifprefs.social", "Likes, comments and follows"), hint: msg("mobile.notifprefs.socialHint", "Reactions to your posts, replies to your comments, new followers") },
+  social: { title: msg("mobile.notifprefs.social", "Likes, comments and people inspired by you"), hint: msg("mobile.notifprefs.socialHint", "Reactions to your posts, replies to your comments, people newly inspired by you") },
   messages: { title: msg("mobile.notifprefs.messages", "Messages"), hint: msg("mobile.notifprefs.messagesHint", "Direct messages, and replies, mentions and reactions in chat rooms") },
   events: { title: msg("mobile.notifprefs.events", "Events"), hint: msg("mobile.notifprefs.eventsHint", "Reminders, changes and cancellations, and reviews of events you submit") },
   submissions: { title: msg("mobile.notifprefs.submissions", "Your submissions"), hint: msg("mobile.notifprefs.submissionsHint", "Places, petitions, campaigns, town heroes and confessions you sent in") },
@@ -53,7 +53,7 @@ export default function NotificationSettingsScreen() {
   else if (push.permission === "denied") subtitle = t("mobile.notifications.pushBlocked", "Blocked in your device settings");
   else if (push.enabled) subtitle = t("mobile.notifications.pushOn", "On for this device");
   else if (push.optedOut) subtitle = t("mobile.notifications.pushOff", "Off for this device");
-  else subtitle = t("mobile.notifications.pushOffHint", "Off. Turn on to get replies, follows and updates");
+  else subtitle = t("mobile.notifications.pushOffHint", "Off. Turn on to get replies, inspiration and updates");
 
   const trailing =
     push.loading || push.busy ? (

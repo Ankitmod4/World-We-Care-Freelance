@@ -51,7 +51,7 @@ function groupLabels(t: T): Record<NotifGroup, { name: string; hint: string }> {
   return {
     social: {
       name: t("notifprefs.groupSocial", "Social"),
-      hint: t("notifprefs.groupSocialHint", "Likes, comments, replies and new followers."),
+      hint: t("notifprefs.groupSocialHint", "Likes, comments, replies and people newly inspired by you."),
     },
     messages: {
       name: t("notifprefs.groupMessages", "Messages"),

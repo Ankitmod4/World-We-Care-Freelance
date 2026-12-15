@@ -18,7 +18,7 @@ import { countryLabel } from "@/features/places";
 import { verifyLabels } from "@/features/verification";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { AppText, Avatar, Button, Chip, ErrorView, GroupHeading, Icon, IconButton, ListRow, LoadingView, Page, SectionHeader, useCardLook, usePageGutter } from "@/ui";
+import { AppText, Avatar, Button, Chip, Emoji, ErrorView, GroupHeading, Icon, IconButton, ListRow, LoadingView, Page, SectionHeader, useCardLook, usePageGutter } from "@/ui";
 import type { Cavalry as Cv } from "@/types/api-types";
 
 /** Live cards scroll sideways at this width. */
@@ -26,7 +26,7 @@ const CARD_WIDTH = 210;
 
 /** A section's open help requests (Rescue) or incident reports (First Responders): count, the most urgent, See all, and the ask button. */
 function RequestsBlock({ section }: { section: Cv.Section }) {
-  const { spacing } = useTheme();
+  const { spacing, gold } = useTheme();
   const card = useCardLook();
   const t = useT();
   const words = REQUEST_SECTION[section.section];
@@ -53,7 +53,9 @@ function RequestsBlock({ section }: { section: Cv.Section }) {
         recent.map((r) => <AidRequestCard key={r.id} item={r} compact onPress={() => router.push({ pathname: "/cavalry/requests/[id]", params: { id: r.id } } as Href)} />)
       ) : (
         <View style={{ ...card, flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, padding: spacing.md + 2 }}>
-          <AppText style={{ fontSize: 22 }}>{words.emoji}</AppText>
+          <Emoji size={22} color={gold}>
+            {words.emoji}
+          </Emoji>
           <AppText variant="caption" tone="muted" style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
             {rescue
               ? t("mobile.cavalry.req.hubEmptyRescue", "No open help requests right now.")
@@ -68,7 +70,7 @@ function RequestsBlock({ section }: { section: Cv.Section }) {
 
 /** One of the two live sections: categories, streams on air, Go live or the "verified only" note. */
 function LiveSection({ section, signedIn }: { section: Cv.Section; signedIn: boolean }) {
-  const { spacing } = useTheme();
+  const { spacing, gold } = useTheme();
   const card = useCardLook();
   const gutter = usePageGutter();
   const t = useT();
@@ -127,7 +129,9 @@ function LiveSection({ section, signedIn }: { section: Cv.Section; signedIn: boo
         </ScrollView>
       ) : (
         <View style={{ ...card, flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, padding: spacing.md + 2 }}>
-          <AppText style={{ fontSize: 22 }}>{labels.emoji}</AppText>
+          <Emoji size={22} color={gold}>
+            {labels.emoji}
+          </Emoji>
           <AppText variant="caption" tone="muted" style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
             {t.msg(labels.empty)}
           </AppText>

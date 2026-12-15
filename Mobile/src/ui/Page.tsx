@@ -16,7 +16,7 @@ import {
   type FlatListProps,
 } from "react-native";
 import { useT } from "@/lib/i18n";
-import { router, useCanGoBack } from "expo-router";
+import { router, useCanGoBack, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useArea, useTheme, type AreaName } from "@/theme";
 import { AppText } from "./AppText";
@@ -77,6 +77,8 @@ export interface PageHeaderProps {
   onBack?: () => void;
   /** Close (✕) instead of back (‹), for sheets and forms. */
   close?: boolean;
+  /** The three-line menu button in the top-left corner (main tabs, where there's no back). */
+  menu?: boolean;
   /** One header action: a square glass icon button when it has an icon, else a small gold button. */
   action?: HeaderAction;
   /** Extra element on the right (e.g. IconButtons). */
@@ -90,8 +92,16 @@ function longestWord(text: string, fontSize: number, fontScale: number): number 
   return Math.max(...text.split(/\s+/).map((w) => w.length)) * fontSize * 0.55 * fontScale;
 }
 
-/** Header from the designs: glass square back button, serif title, square icon buttons on the right. */
-export function PageHeader({ title, subtitle, kicker, back, onBack, close, action, right, children }: PageHeaderProps) {
+/** The three-line button that opens the full menu (it slides in from the left). */
+export function MenuButton() {
+  const t = useT();
+  // The menu marks "you are here" from the page it was opened on.
+  const from = usePathname();
+  return <IconButton icon="menu" label={t("mobile.ui.openMenu", "Open menu")} tone="glass" onPress={() => router.push({ pathname: "/menu", params: { from } })} />;
+}
+
+/** Header from the designs: glass square back (or menu) button, serif title, square icon buttons on the right. */
+export function PageHeader({ title, subtitle, kicker, back, onBack, close, menu = false, action, right, children }: PageHeaderProps) {
   const { spacing, typography } = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -103,7 +113,8 @@ export function PageHeader({ title, subtitle, kicker, back, onBack, close, actio
   const big = !showBack;
   const titleStyle = big ? { ...typography.page, fontSize: 25, lineHeight: 31 } : typography.page;
   // On narrow screens or with large text the actions drop to their own row instead of squeezing the title.
-  const backWidth = showBack ? 36 + spacing.md : 0;
+  const showMenu = menu && !showBack;
+  const backWidth = showBack || showMenu ? 36 + spacing.md : 0;
   const titleMin = Math.min(longestWord(title, titleStyle.fontSize, fontScale), width - gutter * 2 - backWidth);
 
   return (
@@ -118,6 +129,8 @@ export function PageHeader({ title, subtitle, kicker, back, onBack, close, actio
                 tone="glass"
                 onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
               />
+            ) : showMenu ? (
+              <MenuButton />
             ) : null}
             <View style={{ flex: 1 }}>
               {kicker ? (
@@ -255,6 +268,7 @@ export function PageList<T>({
   back,
   onBack,
   close,
+  menu,
   action,
   right,
   controls,
@@ -276,7 +290,7 @@ export function PageList<T>({
           {...list}
           ListHeaderComponent={
             <View style={{ marginHorizontal: -gutter, gap: spacing.lg, paddingBottom: spacing.lg }}>
-              <PageHeader area={area} title={title} subtitle={subtitle} kicker={kicker} back={back} onBack={onBack} close={close} action={action} right={right}>
+              <PageHeader area={area} title={title} subtitle={subtitle} kicker={kicker} back={back} onBack={onBack} close={close} menu={menu} action={action} right={right}>
                 {controls}
               </PageHeader>
               {intro ? <View style={{ paddingHorizontal: gutter, gap: spacing.lg }}>{intro}</View> : null}
