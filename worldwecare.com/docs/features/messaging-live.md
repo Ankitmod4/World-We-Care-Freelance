@@ -998,10 +998,10 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 ## Live Streaming → Browse live now
 - **Description:** What's live right now: PUBLIC streams with status `LIVE`, plus the category list. For signed-in members it also includes the reason, if any, why they can't go live.
 - **Who can use it:** Anyone, including signed-out users. `blockedReason` is filled only for signed-in members.
-- **Source files:** `src/app/api/user/live/route.ts` (GET), `src/lib/live-streams.ts` (`listLive`, `whyNotAllowed`), `src/lib/live-categories.ts` (`categoryIdForSlug`, `listPublicCategories`), `src/app/live/page.tsx`, `src/app/live/category/[slug]/page.tsx` (redirects to `/live?category=`), `src/components/site/live-clients.tsx` (`LiveCategories`, which refreshes every 30 s).
+- **Source files:** `src/app/api/user/live/route.ts` (GET), `src/lib/live-streams.ts` (`listLive`, `listLiveSections`, `whyNotAllowed`), `src/lib/live-categories.ts` (`categoryIdForSlug`, `listPublicCategories`), `src/app/live/page.tsx`, `src/app/live/category/[slug]/page.tsx` (redirects to `/live?category=`), `src/components/site/live-clients.tsx` (`LiveCategories` and `LiveSectionRow`, which refresh every 30 s); app: `src/app/(app)/live/index.tsx` (`SectionRail`), `useLiveSections` in `src/features/live/hooks.ts`.
 - **User flow:**
-  1. Open the Live tab, which calls `GET /api/user/live` (optionally with `?category=<slug>`).
-  2. Show category chips (with `liveCount`) and a grid of stream cards.
+  1. Open the Live tab. With no category picked ("Everything"), call `GET /api/user/live?view=sections`; with one picked, `GET /api/user/live?category=<slug>`.
+  2. Show category chips (with `liveCount`). On "Everything", a row per category that has someone live: its name and "n live", **See all** (picks that category's chip), then its busiest few side by side, and a **See all n** tile at the end when there are more. Streams with no category (or a switched-off one) come last as "More live now". With a category picked, a grid of its stream cards.
   3. Show **Go live** if `blockedReason` is null. Otherwise show the reason text.
   4. Refresh every 30 s (as the web does) and on pull-to-refresh.
   5. Tapping a card opens LiveWatch. Signed-out users must sign in first, because watching requires an account.
@@ -1016,10 +1016,13 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     | `countryId` (query) | string | no | Filters by stream country | — | `ckcountry123` |
     | `categoryId` (query) | string | no | Takes priority over `category` | — | `clcat1` |
     | `category` (query) | string | no | Category slug (lowercased). An unknown or retired slug returns empty `streams` with `unknownCategory: true`. | — | `music` |
+    | `view` (query) | `"sections"` | no | Only without a category. Returns `sections` (a row per category) and an empty `streams`. Older apps don't send it and get `streams` as before. | — | `sections` |
 
   - Response 200:
     ```ts
-    interface LiveBrowseResponse { streams: LiveStreamCard[]; categories: LiveCategory[]; unknownCategory: boolean; blockedReason: string | null }
+    interface LiveBrowseResponse { streams: LiveStreamCard[]; sections?: LiveSection[]; categories: LiveCategory[]; unknownCategory: boolean; blockedReason: string | null }
+    // Only with ?view=sections. In the admin's category order; categoryId null (no category, or a switched-off one) last.
+    interface LiveSection { categoryId: string | null; total: number; streams: LiveStreamCard[] /* busiest 8 */ }
     interface LiveStreamCard {
       id: string; slug: string; title: string; summary: string | null;
       status: "IDLE" | "LIVE" | "ENDED"; visibility: "PUBLIC" | "UNLISTED";
@@ -1036,6 +1039,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 - **Form fields:** none.
 - **Business rules:**
   - Only `visibility PUBLIC` and `status LIVE` streams are listed. Order: `viewerCount desc`, then `startedAt desc`. Max **30** (the route does not expose `take`).
+  - `view=sections`: each category with someone live gets its own busiest **8** (one query per busy category), so a quiet category still shows when a big one is busy, and `total` is how many are live in it for this viewer (the same filter as the list, so it can be lower than the chip's `liveCount` for someone who hides sensitive content). Categories with nobody live are left out. Classes never appear: a class broadcast is unlisted.
   - `blockedReason` texts (from `whyNotAllowed`):
     - "Live streaming isn't switched on yet."
     - "We couldn't find your account."

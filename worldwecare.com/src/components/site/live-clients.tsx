@@ -9,7 +9,7 @@
  * exactly the person the plan describes as standing at the door.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CategoryTabs } from "./category-tabs";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,7 @@ import { LiveChat } from "./live-chat";
  * of StreamCard living in this file, which is exactly how the two
  * drifted apart when `category` was added to one and not the other.
  */
-import type { StreamCard, StreamCategory } from "@/lib/live-streams";
+import type { LiveSection, StreamCard, StreamCategory } from "@/lib/live-streams";
 import { PageHeading } from "./page-heading";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
@@ -251,6 +251,8 @@ export function LiveCategories({
     router.replace(slug ? `/live?category=${encodeURIComponent(slug)}` : "/live", { scroll: false });
   };
   const [streams, setStreams] = useState<StreamCard[] | null>(null);
+  // "Everything": a row per category instead of one mixed grid.
+  const [sections, setSections] = useState<LiveSection[] | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/user/live/categories", { cache: "no-store" }).catch(() => null);
@@ -273,20 +275,28 @@ export function LiveCategories({
    * than merely old.
    */
   const loadStreams = useCallback(async () => {
-    const qs = active ? `?category=${encodeURIComponent(active)}` : "";
+    const qs = active ? `?category=${encodeURIComponent(active)}` : "?view=sections";
     const res = await fetch(`/api/user/live${qs}`, { cache: "no-store" }).catch(() => null);
     if (!res?.ok) {
-      setStreams([]);
+      if (active) setStreams([]);
+      else setSections([]);
       return;
     }
-    const d = (await res.json()) as { streams?: StreamCard[] };
-    setStreams(d.streams ?? []);
+    const d = (await res.json()) as { streams?: StreamCard[]; sections?: LiveSection[] };
+    if (active) setStreams(d.streams ?? []);
+    else setSections(d.sections ?? []);
   }, [active]);
 
   useEffect(() => {
     setStreams(null);
+    setSections(null);
     void loadStreams();
   }, [loadStreams]);
+
+  const seeAll = (slug: string) => {
+    setActive(slug);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -297,6 +307,24 @@ export function LiveCategories({
   }, [load, loadStreams]);
 
   const totalLive = categories.reduce((n, c) => n + c.liveCount, 0);
+
+  const nobodyLive = (
+    <div className="rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-10 text-center shadow-card">
+      <p className="text-[15px] font-medium">
+        {active
+          ? t("live.noneHere", "Nobody is live in here")
+          : t("live.noneNow", "Nobody is live right now")}
+      </p>
+      <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-[color:var(--color-text-muted)]">
+        {signedIn && !blockedReason
+          ? t(
+              "live.beFirst",
+              "You could be the first. A quiet stream with two people watching is still two people who turned up.",
+            )
+          : t("live.tryAnother", "Try another category, or check back shortly.")}
+      </p>
+    </div>
+  );
 
   return (
     <>
@@ -378,7 +406,25 @@ export function LiveCategories({
             label={t("live.categories", "Live categories")}
           />
 
-          {streams === null ? (
+          {!active ? (
+            sections === null ? (
+              <SectionsSkeleton />
+            ) : sections.length === 0 ? (
+              nobodyLive
+            ) : (
+              <div className="space-y-9">
+                {sections.map((sec) => (
+                  <LiveSectionRow
+                    key={sec.categoryId ?? "other"}
+                    section={sec}
+                    category={categories.find((c) => c.id === sec.categoryId)}
+                    onSeeAll={seeAll}
+                    onChanged={() => void loadStreams()}
+                  />
+                ))}
+              </div>
+            )
+          ) : streams === null ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <div
@@ -388,21 +434,7 @@ export function LiveCategories({
               ))}
             </div>
           ) : streams.length === 0 ? (
-            <div className="rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-10 text-center shadow-card">
-              <p className="text-[15px] font-medium">
-                {active
-                  ? t("live.noneHere", "Nobody is live in here")
-                  : t("live.noneNow", "Nobody is live right now")}
-              </p>
-              <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-[color:var(--color-text-muted)]">
-                {signedIn && !blockedReason
-                  ? t(
-                      "live.beFirst",
-                      "You could be the first. A quiet stream with two people watching is still two people who turned up.",
-                    )
-                  : t("live.tryAnother", "Try another category, or check back shortly.")}
-              </p>
-            </div>
+            nobodyLive
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {streams.map((st) => (
@@ -410,7 +442,7 @@ export function LiveCategories({
                   key={st.id}
                   stream={st}
                   onChanged={() => void loadStreams()}
-                  showCategory={!active}
+                  showCategory={false}
                 />
               ))}
             </div>
@@ -418,6 +450,169 @@ export function LiveCategories({
         </>
       )}
     </>
+  );
+}
+
+/* ── a row per category ──────────────────────────────────────── */
+
+const CARET_LEFT =
+  "M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z";
+const CARET_RIGHT =
+  "M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z";
+
+function Caret({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 256 256" className="h-4 w-4" fill="currentColor" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+
+/**
+ * One category's busiest broadcasts on "Everything", as a sideways
+ * row. A row, not a grid: with ten categories live a grid per
+ * category is ten walls, and the row's clipped last card is what says
+ * there is more to the side. "See all" opens the category's tab.
+ */
+function LiveSectionRow({
+  section,
+  category,
+  onSeeAll,
+  onChanged,
+}: {
+  section: LiveSection;
+  /** Undefined for the last row: no category, or one switched off. */
+  category?: LiveCategory;
+  onSeeAll: (slug: string) => void;
+  onChanged: () => void;
+}) {
+  const t = useT();
+  const strip = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ prev: false, next: false });
+
+  // Arrows only when the row actually overflows, and each one only
+  // while there is somewhere left to go.
+  const measure = useCallback(() => {
+    const el = strip.current;
+    if (!el) return;
+    setEdges({
+      prev: el.scrollLeft > 4,
+      next: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  }, []);
+  useEffect(() => {
+    measure();
+    const el = strip.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure, section.streams.length]);
+
+  const page = (dir: 1 | -1) => {
+    const el = strip.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" });
+  };
+
+  const more = section.total > section.streams.length;
+  const arrow =
+    "inline-flex h-8 w-8 items-center justify-center rounded-full border border-[color:var(--color-border)] text-[color:var(--color-text-muted)] transition-colors hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-brand)] disabled:pointer-events-none disabled:opacity-35";
+
+  return (
+    <section aria-labelledby={`live-row-${section.categoryId ?? "other"}`}>
+      <div className="mb-3 flex items-center gap-3">
+        <h2
+          id={`live-row-${section.categoryId ?? "other"}`}
+          className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5"
+        >
+          <span className="flex min-w-0 items-center gap-2 text-[17px] font-semibold tracking-[-0.01em]">
+            <span
+              aria-hidden
+              className="h-2.5 w-2.5 shrink-0 rounded-full bg-[color:var(--color-brand)]"
+              style={category?.color ? { backgroundColor: category.color } : undefined}
+            />
+            {category ? (
+              <TranslatedContent kind="liveCategory" id={category.id} field="name" text={category.name} toggle={false} />
+            ) : (
+              t("live.otherStreams", "More live now")
+            )}
+          </span>
+          <span className="text-[13px] font-normal tabular-nums text-[color:var(--color-text-muted)]">
+            {t("live.nLive", "{n} live", { n: section.total })}
+          </span>
+        </h2>
+        {(edges.prev || edges.next) && (
+          <div className="hidden shrink-0 gap-1.5 sm:flex">
+            <button type="button" className={arrow} disabled={!edges.prev} onClick={() => page(-1)} aria-label={t("live.scrollBack", "Show earlier")}>
+              <Caret d={CARET_LEFT} />
+            </button>
+            <button type="button" className={arrow} disabled={!edges.next} onClick={() => page(1)} aria-label={t("live.scrollOn", "Show more")}>
+              <Caret d={CARET_RIGHT} />
+            </button>
+          </div>
+        )}
+        {category && (
+          <button
+            type="button"
+            onClick={() => onSeeAll(category.slug)}
+            className="shrink-0 text-[13px] font-semibold text-[color:var(--color-brand)] hover:underline"
+          >
+            {t("live.seeAll", "See all")}
+          </button>
+        )}
+      </div>
+
+      {/* Bleeds to the phone's edge, like the home page's rows, so a
+          clipped card says "there is more this way". */}
+      <div
+        ref={strip}
+        onScroll={measure}
+        className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <ul className="flex snap-x snap-mandatory gap-4">
+          {section.streams.map((st) => (
+            <li key={st.id} className="grid w-[82%] max-w-[320px] shrink-0 snap-start sm:w-[300px]">
+              <LiveCard stream={st} onChanged={onChanged} showCategory={!category} />
+            </li>
+          ))}
+          {more && category && (
+            <li className="grid w-[46%] max-w-[200px] shrink-0 snap-start sm:w-[180px]">
+              <button
+                type="button"
+                onClick={() => onSeeAll(category.slug)}
+                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[color:var(--color-border)] p-4 text-center text-[13.5px] font-semibold text-[color:var(--color-brand)] transition-colors hover:border-[color:var(--color-brand)]"
+              >
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--color-brand-soft)]">
+                  <Caret d={CARET_RIGHT} />
+                </span>
+                {t("live.seeAllN", "See all {n}", { n: section.total })}
+              </button>
+            </li>
+          )}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** Two rows' worth of shapes while "Everything" loads. */
+function SectionsSkeleton() {
+  return (
+    <div className="space-y-9" aria-hidden>
+      {[0, 1].map((r) => (
+        <div key={r}>
+          <div className="mb-3 h-5 w-40 animate-pulse rounded-full bg-[color:var(--color-surface-muted)]" />
+          <div className="-mx-4 flex gap-4 overflow-hidden px-4 sm:mx-0 sm:px-0">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="aspect-video w-[82%] max-w-[320px] shrink-0 animate-pulse rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface-muted)] sm:w-[300px]"
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 

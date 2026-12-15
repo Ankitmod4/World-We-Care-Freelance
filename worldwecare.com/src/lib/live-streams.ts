@@ -269,6 +269,82 @@ export async function listLive(opts: {
   return rows.map((r) => toCard(r, opts.viewerId, badges, pref));
 }
 
+/** One category's row on the "Everything" view of the live page. */
+export interface LiveSection {
+  /** null: streams with no category, or one that is switched off. */
+  categoryId: string | null;
+  /** How many are live in it for this viewer — can be more than `streams`. */
+  total: number;
+  /** The busiest few, busiest first. */
+  streams: StreamCard[];
+}
+
+/**
+ * What's on, a row per category — the "Everything" view.
+ *
+ * One flat list of the busiest 30 hid every small category the moment
+ * a big one got busy. Here each category with someone live gets its
+ * own busiest `per`, so a single stream in a quiet category still
+ * shows. `categoryIds` is the order to show them in (the admin's);
+ * anything live outside those goes in one last row.
+ */
+export async function listLiveSections(opts: {
+  viewerId?: string | null;
+  countryId?: string | null;
+  categoryIds: string[];
+  per?: number;
+}): Promise<LiveSection[]> {
+  const pref = await viewerPref(opts.viewerId);
+  const per = Math.min(12, Math.max(1, opts.per ?? 8));
+  // The same predicate as listLive(), so a row never shows something
+  // the category's own list would hide.
+  const base = {
+    visibility: "PUBLIC" as const,
+    status: "LIVE" as const,
+    ...(opts.countryId ? { countryId: opts.countryId } : {}),
+    ...(hidesSensitive(pref) ? { OR: [{ sensitive: false }, { ownerUserId: opts.viewerId ?? "" }] } : {}),
+  };
+  const counts = await prisma.liveStream.groupBy({ by: ["categoryId"], where: base, _count: { _all: true } });
+  const known = new Set(opts.categoryIds);
+  const totalBy = new Map<string, number>();
+  let otherTotal = 0;
+  for (const row of counts) {
+    if (row.categoryId && known.has(row.categoryId)) totalBy.set(row.categoryId, row._count._all);
+    else otherTotal += row._count._all;
+  }
+
+  const order = [{ viewerCount: "desc" as const }, { startedAt: "desc" as const }];
+  const wanted = opts.categoryIds.filter((id) => (totalBy.get(id) ?? 0) > 0);
+  // One small query per busy category, in parallel: a category list is
+  // a dozen at most, and "the top N of each" is not something one
+  // findMany can say.
+  const [rowsBy, otherRows] = await Promise.all([
+    Promise.all(
+      wanted.map((categoryId) =>
+        prisma.liveStream.findMany({ where: { ...base, categoryId }, orderBy: order, take: per, select: CARD_SELECT }),
+      ),
+    ),
+    otherTotal > 0
+      ? prisma.liveStream.findMany({
+          where: { AND: [base, { OR: [{ categoryId: null }, { categoryId: { notIn: opts.categoryIds } }] }] },
+          orderBy: order,
+          take: per,
+          select: CARD_SELECT,
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const badges = await ownerBadges([...rowsBy.flat(), ...otherRows]);
+  const card = (r: (typeof otherRows)[number]) => toCard(r, opts.viewerId, badges, pref);
+  const sections: LiveSection[] = wanted.map((categoryId, i) => ({
+    categoryId,
+    total: totalBy.get(categoryId) ?? 0,
+    streams: rowsBy[i].map(card),
+  }));
+  if (otherRows.length) sections.push({ categoryId: null, total: otherTotal, streams: otherRows.map(card) });
+  return sections;
+}
+
 /** Everything one member owns, live or not. */
 export async function listMine(userId: string): Promise<StreamCard[]> {
   const rows = await prisma.liveStream.findMany({

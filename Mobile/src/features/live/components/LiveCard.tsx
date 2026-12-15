@@ -55,6 +55,8 @@ export interface LiveCardProps {
   footer?: ReactNode;
   /** My streams: a text card with the status pill + timing line. */
   showStatus?: boolean;
+  /** Under a category's own heading, where every card would repeat it. */
+  hideCategory?: boolean;
 }
 
 function whenLine(t: TFunction, s: L.LiveStreamCard): string {
@@ -82,7 +84,7 @@ function a11yLabel(t: TFunction, stream: L.LiveStreamCard): string {
       : t("mobile.live.cardA11yIdle", "{title}, by {name}, not started", { title: stream.title, name: stream.ownerName });
 }
 
-export function LiveCard({ stream, onPress, footer, showStatus }: LiveCardProps) {
+export function LiveCard({ stream, onPress, footer, showStatus, hideCategory }: LiveCardProps) {
   const { spacing, motion } = useTheme();
   const card = useCardLook();
   const t = useT();
@@ -115,7 +117,7 @@ export function LiveCard({ stream, onPress, footer, showStatus }: LiveCardProps)
     );
   }
 
-  const meta = [stream.category?.name, stream.ownerName, stream.status === "LIVE" ? t.number(stream.viewerCount) : null, stream.visibility === "UNLISTED" ? t("mobile.live.unlisted", "Unlisted") : null]
+  const meta = [hideCategory ? null : stream.category?.name, stream.ownerName, stream.status === "LIVE" ? t.number(stream.viewerCount) : null, stream.visibility === "UNLISTED" ? t("mobile.live.unlisted", "Unlisted") : null]
     .filter(Boolean)
     .join(" · ");
   return (

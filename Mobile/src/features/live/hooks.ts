@@ -13,6 +13,7 @@ import { LIVE_COMMENTS_PAGE, liveApi, liveCommentsStreamPath } from "./api";
 export const liveKeys = {
   all: ["live"] as const,
   browse: (category: string) => ["live", "browse", category] as const,
+  sections: ["live", "sections"] as const,
   categories: ["live", "categories"] as const,
   mine: ["live", "mine"] as const,
   stream: (slug: string) => ["live", "stream", slug] as const,
@@ -30,12 +31,28 @@ const BROWSE_POLL_MS = 30_000;
 
 /* ── browse / categories / mine / watch ───────────────────── */
 
-export function useLiveBrowse(category: string) {
+export function useLiveBrowse(category: string, enabled = true) {
   return useQuery({
     queryKey: liveKeys.browse(category),
     queryFn: ({ signal }) => liveApi.browse({ category: category || undefined }, signal),
     placeholderData: keepPreviousData,
     refetchInterval: BROWSE_POLL_MS,
+    enabled,
+  });
+}
+
+/**
+ * The Live tab's "Everything": a row per category with its busiest few,
+ * so a quiet category still shows when a big one is busy. Discover and
+ * the home feed keep using useLiveBrowse("") for one flat list.
+ */
+export function useLiveSections(enabled = true) {
+  return useQuery({
+    queryKey: liveKeys.sections,
+    queryFn: ({ signal }) => liveApi.browse({ view: "sections" }, signal),
+    placeholderData: keepPreviousData,
+    refetchInterval: BROWSE_POLL_MS,
+    enabled,
   });
 }
 

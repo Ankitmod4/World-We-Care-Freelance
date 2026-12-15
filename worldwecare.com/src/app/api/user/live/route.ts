@@ -1,7 +1,7 @@
 /** GET — what's live now · POST — create a stream. */
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
-import { createStream, listLive, maybeSweepStreams, whyNotAllowed } from "@/lib/live-streams";
+import { createStream, listLive, listLiveSections, maybeSweepStreams, whyNotAllowed } from "@/lib/live-streams";
 import { categoryIdForSlug, listPublicCategories } from "@/lib/live-categories";
 import { publicError } from "@/lib/public-error";
 import { verifiedKinds } from "@/lib/verifications";
@@ -30,13 +30,25 @@ export async function GET(request: NextRequest) {
   // under a filter the viewer thinks is applied.
   const unknownCategory = !!categorySlug && !categoryId;
 
-  const [streams, categories] = await Promise.all([
-    unknownCategory ? Promise.resolve([]) : listLive({ viewerId: viewer?.id ?? null, countryId, categoryId }),
-    viewer ? verifiedKinds(viewer.id).then((k) => listPublicCategories(k)) : listPublicCategories(),
+  // `?view=sections` (no category): a row per category instead of one
+  // mixed list. Older apps never send it and keep getting `streams`.
+  const sectioned = params.get("view") === "sections" && !categorySlug && !params.get("categoryId");
+
+  const categories = await (viewer
+    ? verifiedKinds(viewer.id).then((k) => listPublicCategories(k))
+    : listPublicCategories());
+  const [streams, sections] = await Promise.all([
+    unknownCategory || sectioned
+      ? Promise.resolve([])
+      : listLive({ viewerId: viewer?.id ?? null, countryId, categoryId }),
+    sectioned
+      ? listLiveSections({ viewerId: viewer?.id ?? null, countryId, categoryIds: categories.map((c) => c.id) })
+      : Promise.resolve(undefined),
   ]);
 
   return NextResponse.json({
     streams,
+    ...(sections ? { sections } : {}),
     categories,
     unknownCategory,
     // The REASON, not a boolean. A member who can't go live needs to

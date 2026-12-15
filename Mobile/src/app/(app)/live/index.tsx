@@ -1,14 +1,16 @@
 /**
- * Live (design): category chips, LIVE NOW as two-up photo cards, the
+ * Live (design): category chips; with no chip picked, a row per category
+ * (its busiest few, sideways, "See all" picks its chip); with one picked,
+ * LIVE NOW as two-up photo cards. Also the
  * member's own stream ("Your stream", open the studio), the server's reason
  * when going live isn't open, and the "No one is live right now" card.
  * PUBLIC + LIVE streams come from GET /api/user/live (refreshed every 30 s).
  */
 import { useMemo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips } from "@/features/content/components/Cover";
-import { LiveCard, useLiveBrowse, useMyStreams } from "@/features/live";
+import { LiveCard, useLiveBrowse, useLiveSections, useMyStreams } from "@/features/live";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, Icon, IconButton, IconTile, LoadingView, PageList, SectionHeader, useCardLook, usePageGutter } from "@/ui";
@@ -42,6 +44,74 @@ function YourStream({ stream }: { stream: L.LiveStreamCard }) {
   );
 }
 
+type Row = L.LiveStreamCard | L.LiveSection;
+const isSection = (r: Row): r is L.LiveSection => "total" in r;
+
+/**
+ * One category's row on "Everything": its name and how many are live,
+ * "See all" (picks its chip), then its busiest few side by side. The
+ * row bleeds to the screen edge so a clipped card says there's more.
+ */
+function SectionRail({ section, category, cardWidth, onSeeAll }: { section: L.LiveSection; category?: L.LiveCategory; cardWidth: number; onSeeAll: (slug: string) => void }) {
+  const { colors, spacing, gold, radius } = useTheme();
+  const t = useT();
+  const gutter = usePageGutter();
+  const gap = spacing.md - 2;
+  const more = !!category && section.total > section.streams.length;
+  const name = category?.name ?? t("mobile.live.otherStreams", "More live now");
+  return (
+    <View style={{ gap: spacing.md - 2 }}>
+      <SectionHeader
+        title={`${name} · ${t("mobile.live.nLive", "{n} live", { n: t.number(section.total) })}`}
+        actionLabel={category ? t("mobile.live.seeAll", "See all") : undefined}
+        onAction={category ? () => onSeeAll(category.slug) : undefined}
+      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={cardWidth + gap}
+        snapToAlignment="start"
+        style={{ marginHorizontal: -gutter }}
+        contentContainerStyle={{ gap, paddingHorizontal: gutter }}
+      >
+        {section.streams.map((s) => (
+          <View key={s.id} style={{ width: cardWidth }}>
+            <LiveCard stream={s} hideCategory={!!category} onPress={() => router.push(`/live/${s.slug}`)} />
+          </View>
+        ))}
+        {more && category ? (
+          <Pressable
+            onPress={() => onSeeAll(category.slug)}
+            accessibilityRole="button"
+            accessibilityLabel={t("mobile.live.seeAllIn", "See all {n} live in {name}", { n: section.total, name: category.name })}
+            style={({ pressed }) => ({
+              width: Math.round(cardWidth * 0.62),
+              aspectRatio: 0.62 * 1.2,
+              borderRadius: 18,
+              borderWidth: 1.5,
+              borderStyle: "dashed",
+              borderColor: colors.border,
+              alignItems: "center",
+              justifyContent: "center",
+              gap: spacing.sm,
+              padding: spacing.md,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <View style={{ width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: gold }}>
+              <Icon name="chevron-right" size={20} color={gold} />
+            </View>
+            <AppText style={{ color: gold, fontWeight: "700", fontSize: 14, lineHeight: 19, textAlign: "center" }}>
+              {t("mobile.live.seeAllN", "See all {n}", { n: t.number(section.total) })}
+            </AppText>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function LiveHomeScreen() {
   const { colors, spacing, gold } = useTheme();
   const card = useCardLook();
@@ -50,12 +120,19 @@ export default function LiveHomeScreen() {
   const gutter = usePageGutter();
   const params = useLocalSearchParams<{ category?: string }>();
   const [category, setCategory] = useState(typeof params.category === "string" ? params.category.toLowerCase() : "");
-  const q = useLiveBrowse(category);
+  // "Everything" is a row per category; a picked chip is one grid.
+  const flat = useLiveBrowse(category, !!category);
+  const grouped = useLiveSections(!category);
+  const q = category ? flat : grouped;
   const mine = useMyStreams();
 
   const inner = Math.min(width, 720 + gutter * 2) - gutter * 2;
   const cols = inner >= 640 ? 3 : 2;
-  const streams = q.data?.streams ?? [];
+  const streams = category ? (q.data?.streams ?? []) : [];
+  const sections = category ? [] : (q.data?.sections ?? []);
+  const rows: Row[] = category ? streams : sections;
+  // Wide enough to read, narrow enough that the next card peeks in.
+  const railCard = Math.round(Math.min(240, Math.max(168, inner * 0.58)));
   const blocked = q.data?.blockedReason ?? null;
   const canGoLive = !!q.data && !blocked;
   const active = (mine.data?.streams ?? []).find((s) => s.status === "LIVE") ?? (mine.data?.streams ?? []).find((s) => s.status === "IDLE");
@@ -65,7 +142,7 @@ export default function LiveHomeScreen() {
 
   return (
     <PageList
-      key={`cols-${cols}`}
+      key={category ? `cols-${cols}` : "rows"}
       area="live"
       title={t("mobile.live.title", "Live")}
       action={canGoLive ? { label: t("mobile.live.goLive", "Go live"), icon: "add", onPress: goLive } : undefined}
@@ -93,16 +170,25 @@ export default function LiveHomeScreen() {
           {streams.length ? <View style={{ marginBottom: -spacing.sm }}><SectionHeader title={t("mobile.live.liveNow", "Live now")} /></View> : null}
         </View>
       }
-      data={streams}
-      numColumns={cols}
-      columnWrapperStyle={{ gap: spacing.md - 2 }}
-      keyExtractor={(s) => s.id}
-      renderItem={({ item }) => (
-        <View style={{ flex: 1 / cols, maxWidth: `${100 / cols}%` }}>
-          <LiveCard stream={item} onPress={() => router.push(`/live/${item.slug}`)} />
-        </View>
-      )}
-      ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
+      data={rows}
+      numColumns={category ? cols : 1}
+      columnWrapperStyle={category ? { gap: spacing.md - 2 } : undefined}
+      keyExtractor={(r) => (isSection(r) ? `section-${r.categoryId ?? "other"}` : r.id)}
+      renderItem={({ item }) =>
+        isSection(item) ? (
+          <SectionRail
+            section={item}
+            category={(q.data?.categories ?? []).find((c) => c.id === item.categoryId)}
+            cardWidth={railCard}
+            onSeeAll={setCategory}
+          />
+        ) : (
+          <View style={{ flex: 1 / cols, maxWidth: `${100 / cols}%` }}>
+            <LiveCard stream={item} onPress={() => router.push(`/live/${item.slug}`)} />
+          </View>
+        )
+      }
+      ItemSeparatorComponent={() => <View style={{ height: category ? spacing.lg : spacing.xl }} />}
       ListEmptyComponent={
         q.isPending ? (
           <LoadingView />
@@ -127,7 +213,7 @@ export default function LiveHomeScreen() {
         )
       }
       ListFooterComponent={
-        streams.length ? (
+        rows.length ? (
           <View style={{ paddingTop: spacing.xl, alignItems: "center" }}>
             <Button title={t("mobile.live.myStreams", "My streams")} variant="ghost" icon="video-library" onPress={() => router.push("/live/mine")} />
           </View>

@@ -1717,10 +1717,25 @@ export namespace MessagingLive {
     categoryId?: string;
     /** Category slug (used when categoryId absent). */
     category?: string;
+    /** "sections" (no category): `sections` instead of `streams`, a row per category. */
+    view?: "sections";
+  }
+
+  /** One category's row on the "Everything" view. */
+  export interface LiveSection {
+    /** null: streams with no category, or one that is switched off. */
+    categoryId: string | null;
+    /** How many are live in it for this viewer; can be more than `streams`. */
+    total: number;
+    /** The busiest few (up to 8), busiest first. */
+    streams: LiveStreamCard[];
   }
 
   export interface LiveBrowseResponse {
+    /** Empty when `view=sections`. */
     streams: LiveStreamCard[];
+    /** Only with `view=sections`. */
+    sections?: LiveSection[];
     categories: LiveCategory[];
     unknownCategory: boolean;
     blockedReason: string | null;
