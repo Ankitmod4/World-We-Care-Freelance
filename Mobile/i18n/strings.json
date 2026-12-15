@@ -2250,6 +2250,11 @@
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
   },
   {
+    "key": "mobile.admin.cavalry.req.kindCommunitySafety",
+    "english": "Community safety",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
     "key": "mobile.admin.cavalry.req.kindCorruption",
     "english": "Corruption",
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
@@ -2297,6 +2302,16 @@
   {
     "key": "mobile.admin.cavalry.req.kindOther",
     "english": "Other",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindPublicUpdate",
+    "english": "Public update",
+    "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
+  },
+  {
+    "key": "mobile.admin.cavalry.req.kindRescueOperation",
+    "english": "Emergency rescue operation",
     "context": "mobile:src/features/admin/utils/cavalry-labels.ts"
   },
   {
@@ -15536,7 +15551,7 @@
   },
   {
     "key": "mobile.appearance.previewFollow",
-    "english": "Follow",
+    "english": "Get inspired",
     "context": "mobile:src/app/(app)/settings/appearance.tsx"
   },
   {
@@ -16885,6 +16900,21 @@
     "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
   },
   {
+    "key": "mobile.campaigns.missionOfGroup.one",
+    "english": "A mission of this group · {count} member",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
+    "key": "mobile.campaigns.missionOfGroup.other",
+    "english": "A mission of this group · {count} members",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
+    "key": "mobile.campaigns.missionOfGroupA11y",
+    "english": "A mission of {name}. Opens the group",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
     "key": "mobile.campaigns.myCampaigns",
     "english": "My campaigns",
     "context": "mobile:src/app/(app)/campaigns/new.tsx"
@@ -17240,6 +17270,56 @@
     "context": "mobile:src/features/money/components/CauseKit.tsx"
   },
   {
+    "key": "mobile.cavalry.activity.helped",
+    "english": "Helped to finish",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.activity.helping",
+    "english": "Helping with now",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.activity.mine",
+    "english": "My posts",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx (+1)"
+  },
+  {
+    "key": "mobile.cavalry.activity.posted",
+    "english": "Requests you posted",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.activity.reported",
+    "english": "Incidents you reported",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.activity.resolved",
+    "english": "Resolved with you",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.activity.responding",
+    "english": "Responding to now",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.activity.title",
+    "english": "Your activity",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx (+1)"
+  },
+  {
+    "key": "mobile.cavalry.activity.updates",
+    "english": "Updates you shared",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx (+1)"
+  },
+  {
+    "key": "mobile.cavalry.activity.volunteering",
+    "english": "Where I'm helping",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
     "key": "mobile.cavalry.ambulance",
     "english": "Ambulance",
     "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
@@ -17265,21 +17345,6 @@
     "context": "mobile:src/features/cavalry/components/EmergencyCard.tsx"
   },
   {
-    "key": "mobile.cavalry.categoriesA11y",
-    "english": "{section} categories",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
-  },
-  {
-    "key": "mobile.cavalry.categoryA11y.one",
-    "english": "{name}, {count} live. Open in Live",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
-  },
-  {
-    "key": "mobile.cavalry.categoryA11y.other",
-    "english": "{name}, {count} live. Open in Live",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
-  },
-  {
     "key": "mobile.cavalry.categoryClosedA11y",
     "english": "{name}. {reason}",
     "context": "mobile:src/app/(app)/live/new.tsx"
@@ -17293,6 +17358,71 @@
     "key": "mobile.cavalry.donationsVerifiedOnly",
     "english": "Donations in this category go only to verified first responders and rescue organisations.",
     "context": "mobile:src/app/(app)/live/[slug].tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.a11y",
+    "english": "{title}. {facts}. Open",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.live.one",
+    "english": "{count} live now",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.live.other",
+    "english": "{count} live now",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.openIncidents.one",
+    "english": "{count} open incident",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.openIncidents.other",
+    "english": "{count} open incidents",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.openRequests.one",
+    "english": "{count} open help request",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.openRequests.other",
+    "english": "{count} open help requests",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.rescue",
+    "english": "Rescue",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.rescueBlurb",
+    "english": "Helping homeless people, food distribution, feeding and rescuing animals, and supporting vulnerable people and families.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.responderCount.one",
+    "english": "{count} verified responder",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.responderCount.other",
+    "english": "{count} verified responders",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.responders",
+    "english": "First Responders",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.door.respondersBlurb",
+    "english": "Disasters, accidents, emergency rescue and community safety, with verified responders and reports anyone can make.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.emergencyTitle",
@@ -17322,7 +17452,7 @@
   {
     "key": "mobile.cavalry.getVerified",
     "english": "Get verified",
-    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+2)"
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx (+3)"
   },
   {
     "key": "mobile.cavalry.getVerifiedBody",
@@ -17337,12 +17467,27 @@
   {
     "key": "mobile.cavalry.goLiveIn",
     "english": "Go live in {section}",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
-    "key": "mobile.cavalry.liveInA11y",
-    "english": "Live in {section}",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "key": "mobile.cavalry.hub.helpRequests",
+    "english": "Help requests",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.hub.helpRequestsBlurb",
+    "english": "People, families and animals who need a hand, and the volunteers helping.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.hub.incidentReports",
+    "english": "Incident reports",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.hub.incidentReportsBlurb",
+    "english": "Incidents members have reported. Verified responders can respond; anyone can report.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.menuHint",
@@ -17355,19 +17500,14 @@
     "context": "mobile:src/features/menu/destinations.ts"
   },
   {
-    "key": "mobile.cavalry.noCategories",
-    "english": "No categories here yet.",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
-  },
-  {
     "key": "mobile.cavalry.noOrgs",
     "english": "No organisations have been verified yet.",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.noRooms",
     "english": "There are no Cavalry rooms yet.",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.notEmergencyService",
@@ -17377,17 +17517,22 @@
   {
     "key": "mobile.cavalry.openWebsite",
     "english": "Open {name}'s website",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.orgA11y",
     "english": "{name}. Open profile",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.orgsBlurb",
+    "english": "Rescue groups, shelters and charities the team has checked.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.orgsTitle",
     "english": "Verified organisations",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.police",
@@ -17452,7 +17597,7 @@
   {
     "key": "mobile.cavalry.req.askForHelp",
     "english": "Ask for help",
-    "context": "mobile:src/features/cavalry/labels.ts"
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx (+1)"
   },
   {
     "key": "mobile.cavalry.req.back",
@@ -17652,12 +17797,12 @@
   {
     "key": "mobile.cavalry.req.hubEmptyIncident",
     "english": "No open incident reports right now.",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.req.hubEmptyRescue",
     "english": "No open help requests right now.",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.req.incidentDetailTitle",
@@ -17740,13 +17885,18 @@
     "context": "mobile:src/features/cavalry/labels.ts"
   },
   {
+    "key": "mobile.cavalry.req.kindCommunitySafety",
+    "english": "Community safety",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
     "key": "mobile.cavalry.req.kindCorruption",
     "english": "Corruption",
     "context": "mobile:src/features/cavalry/labels.ts"
   },
   {
-    "key": "mobile.cavalry.req.kindCrime",
-    "english": "Crime",
+    "key": "mobile.cavalry.req.kindCrimeGangs",
+    "english": "Street crime or gangs",
     "context": "mobile:src/features/cavalry/labels.ts"
   },
   {
@@ -17787,6 +17937,16 @@
   {
     "key": "mobile.cavalry.req.kindOther",
     "english": "Other",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindPublicUpdate",
+    "english": "Public update",
+    "context": "mobile:src/features/cavalry/labels.ts"
+  },
+  {
+    "key": "mobile.cavalry.req.kindRescueOperation",
+    "english": "Emergency rescue operation",
     "context": "mobile:src/features/cavalry/labels.ts"
   },
   {
@@ -18020,6 +18180,46 @@
     "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
   },
   {
+    "key": "mobile.cavalry.req.oppBodyPlaceholder",
+    "english": "What volunteers will do, the day and time, roughly where to meet, how long it takes, and anything to bring.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.oppIntro",
+    "english": "Organising help? Ask members to join you: a food drive, a shift at a shelter, an animal rescue, a clean-up. Any member can offer, and you choose who comes.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.oppNeeded",
+    "english": "How many volunteers?",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.oppNeededHint",
+    "english": "Members can offer until this many are accepted. You choose who comes.",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.oppPickKind",
+    "english": "What will volunteers help with?",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.oppPost",
+    "english": "Post opportunity",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.oppTitle",
+    "english": "Post a volunteer opportunity",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
+    "key": "mobile.cavalry.req.oppTitlePlaceholder",
+    "english": "e.g. Volunteers to serve at the soup kitchen on Saturday",
+    "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
+  },
+  {
     "key": "mobile.cavalry.req.optional",
     "english": "Optional",
     "context": "mobile:src/features/cavalry/components/AidComposer.tsx"
@@ -18172,7 +18372,7 @@
   {
     "key": "mobile.cavalry.req.reportIncident",
     "english": "Report an incident",
-    "context": "mobile:src/features/cavalry/labels.ts"
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx (+1)"
   },
   {
     "key": "mobile.cavalry.req.reportPrivate",
@@ -18357,12 +18557,12 @@
   {
     "key": "mobile.cavalry.req.seeAll",
     "english": "See all",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.req.seeAllA11y",
     "english": "See all {title}",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.req.sortNew",
@@ -18630,14 +18830,439 @@
     "context": "mobile:src/app/(app)/cavalry/requests/[id].tsx"
   },
   {
+    "key": "mobile.cavalry.rescue.animals",
+    "english": "Feeding and rescuing animals in distress.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.animalsTitle",
+    "english": "Animals",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.focusBlurb",
+    "english": "Tap one to see who needs help, or ask for it.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.focusTitle",
+    "english": "What Rescue is for",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.food",
+    "english": "Food runs, food banks and community feeding programmes.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.foodTitle",
+    "english": "Food distribution",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.homeless",
+    "english": "A bed for the night, a warm place, a way back.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.homelessTitle",
+    "english": "Homeless people",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.liveBlurb",
+    "english": "Rescue and community support, live as it happens.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.liveEmpty",
+    "english": "Nobody is live right now. Broadcasts show up here the moment they start, sorted by what they're about: food runs, animal rescues, shelters and more.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.liveTitle",
+    "english": "Live from rescues",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.nearBlurb",
+    "english": "Open requests where you are, most urgent first.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.nearNone",
+    "english": "No open requests in your country right now.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.postOne",
+    "english": "Post one",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.postVolunteer",
+    "english": "Post a volunteer opportunity",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.rule1",
+    "english": "Your safety comes first. Don't go into unsafe buildings, water or traffic.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.rule2",
+    "english": "Ask before filming or photographing anyone, and never show children's faces or anyone's address.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.rule3",
+    "english": "Meet in public places and tell someone where you are going.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.rule4",
+    "english": "Approach injured or frightened animals with care, and call a vet or rescue group.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.rule5",
+    "english": "Give only to verified people and organisations. Report anything that looks wrong.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.rulesTitle",
+    "english": "Helping safely",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.subtitle",
+    "english": "Helping people and animals in distress",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.supportBody",
+    "english": "Donations in Rescue go only to verified first responders and rescue organisations, through the donate button on their broadcasts. Never send money to anyone privately.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.supportTitle",
+    "english": "Support verified work",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.title",
+    "english": "Rescue",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.volunteerBlurb",
+    "english": "Requests still short of helpers. Offer to help and the person who posted it will accept or decline.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.volunteerNone",
+    "english": "Nobody is asking for volunteers right now.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.volunteerTitle",
+    "english": "Volunteer opportunities",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.vulnerable",
+    "english": "Shopping, lifts, company and a hand for people who are struggling.",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.rescue.vulnerableTitle",
+    "english": "Vulnerable people and families",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.apply",
+    "english": "Apply to be verified",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.availableNow",
+    "english": "Available now",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.availableUntil",
+    "english": "On until {time}",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.becomeBlurb",
+    "english": "For paramedics, firefighters, nurses, search and rescue, veterans and other trained people.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.becomeShort",
+    "english": "Become a responder",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.becomeTitle",
+    "english": "Become a verified responder",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.experience",
+    "english": "Experience",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kAccident",
+    "english": "Road and other accidents, and help for those involved.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kAnimal",
+    "english": "Animals trapped, injured or in danger.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kCorruption",
+    "english": "Corruption and public accountability, with facts you can show.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kCrime",
+    "english": "Document from a safe distance only. Never confront anyone.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kNatural",
+    "english": "Floods, storms, earthquakes and wildfires: where help is needed.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kRescue",
+    "english": "Search and rescue and other emergency operations.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kSafety",
+    "english": "Hazards and risks to report before someone gets hurt.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kUpdate",
+    "english": "Warnings and public updates people need to know.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kUpdateTitle",
+    "english": "Emergency awareness",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kindsBlurb",
+    "english": "Anyone can report. Verified responders can respond and share updates.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.kindsTitle",
+    "english": "What you can report",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.listBlurb",
+    "english": "{count} verified by the team: identity and qualifications checked.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.listBlurbAvailable",
+    "english": "{count} verified, {available} available now.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.listNone",
+    "english": "No verified responders yet.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.listTitle",
+    "english": "Verified responders",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.liveBlurb",
+    "english": "Emergency updates and reporting from verified responders.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.liveEmpty",
+    "english": "Nobody is live right now. Broadcasts show up here the moment they start, sorted by what they're about: disasters, accidents, rescues and more.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.liveTitle",
+    "english": "Live from responders",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.nearBlurb",
+    "english": "Open incidents where you are, most urgent first.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.notAvailable",
+    "english": "Off. Switch on when you can help.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.organisation",
+    "english": "Organisation",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.profileBlurb",
+    "english": "Verified by the team. Others see your name, training, experience, organisation and availability.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.profileTitle",
+    "english": "Your responder profile",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.rule1",
+    "english": "Everyone: report incidents, ask for help, watch, comment and report a broadcast.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.rule2",
+    "english": "Verified responders: go live here, respond to incidents, share emergency updates and join the Cavalry rooms.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.rule3",
+    "english": "World We Care doesn't send anyone and isn't an emergency service. Responders act on their own training, within the law and their organisation's rules.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.rule4",
+    "english": "Broadcasts and reports that put people in danger are removed straight away, and accounts can be suspended.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.rulesTitle",
+    "english": "Who can do what",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.safety1",
+    "english": "If anyone is hurt or in danger, call {number} before anything else.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.safety2",
+    "english": "Never confront criminals, gangs or armed people. Move away and call the police.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.safety3",
+    "english": "Film only from a safe place, and never get in the way of the emergency services.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.safety4",
+    "english": "Don't show victims' or children's faces, or anyone's address.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.safety5",
+    "english": "Restricted response activities are only for verified responders.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.safetyTitle",
+    "english": "Safety first",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.skills",
+    "english": "Skills",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.step1",
+    "english": "Apply with your training, years of experience, organisation, skills and when you're usually available.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.step2",
+    "english": "Upload your ID and a qualification. They're seen only by the team.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.step3",
+    "english": "The team checks who you are and what you're trained for. You must be 18 or over.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.step4",
+    "english": "Once approved, you can go live here, respond to incidents, share updates and join the Cavalry rooms.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.subtitle",
+    "english": "Emergency response and community safety",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.switchFailed",
+    "english": "That didn't work. Try again.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.switchHint",
+    "english": "Turns itself off after 12 hours, so nobody is shown as available by mistake.",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.title",
+    "english": "First Responders",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.training",
+    "english": "Training",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.update",
+    "english": "Update in Verification",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.usually",
+    "english": "Usually available",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.years.one",
+    "english": "{count} year",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
+    "key": "mobile.cavalry.resp.years.other",
+    "english": "{count} years",
+    "context": "mobile:src/app/(app)/cavalry/responders.tsx"
+  },
+  {
     "key": "mobile.cavalry.responderCount.one",
     "english": "{count} verified first responder on World We Care",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.responderCount.other",
     "english": "{count} verified first responders on World We Care",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.roomNeedsVerification",
@@ -18652,17 +19277,17 @@
   {
     "key": "mobile.cavalry.roomsLocked",
     "english": "Rooms for verified first responders and rescue organisations. You can join once you're verified.",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.roomsTitle",
     "english": "Cavalry chat rooms",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.roomsVerified",
     "english": "Rooms for verified first responders and rescue organisations to coordinate.",
-    "context": "mobile:src/app/(app)/cavalry/index.tsx"
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.ruleAnyone",
@@ -18698,6 +19323,81 @@
     "key": "mobile.cavalry.safetyTitle",
     "english": "Safety first",
     "context": "mobile:src/features/cavalry/components/Notices.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.ask",
+    "english": "Ask for help",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.askA11y",
+    "english": "Ask for help with {name}",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.goLive",
+    "english": "Go live",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.goLiveA11y",
+    "english": "Go live in {name}",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.kindA11y",
+    "english": "{name}, {count}. See them",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.liveSummary",
+    "english": "{live} live now, {watching} watching.",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.nLive",
+    "english": "{n} live",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.nearTitle",
+    "english": "In {country}",
+    "context": "mobile:src/app/(app)/cavalry/rescue.tsx (+1)"
+  },
+  {
+    "key": "mobile.cavalry.section.openReports.one",
+    "english": "{count} open",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.openReports.other",
+    "english": "{count} open",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.openRequests.one",
+    "english": "{count} open",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.openRequests.other",
+    "english": "{count} open",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.report",
+    "english": "Report",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.reportA11y",
+    "english": "Report {name}",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
+  },
+  {
+    "key": "mobile.cavalry.section.watchLiveA11y",
+    "english": "{count} live in {name}. Watch",
+    "context": "mobile:src/features/cavalry/components/HubParts.tsx"
   },
   {
     "key": "mobile.cavalry.sectionRescue",
@@ -19085,6 +19785,11 @@
     "context": "mobile:src/features/chat/components/RoomRulesSheet.tsx"
   },
   {
+    "key": "mobile.chat.groupJoinHint",
+    "english": "This is {name}'s chat. Join the group to read and post.",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
+  },
+  {
     "key": "mobile.chat.guestBanner",
     "english": "You're reading as a guest. Join to keep it in “Your rooms” — or just say hello.",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
@@ -19395,6 +20100,16 @@
     "context": "mobile:src/app/(app)/chatrooms/index.tsx"
   },
   {
+    "key": "mobile.chat.openGroup",
+    "english": "Open {name}",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.chat.openGroupToJoin",
+    "english": "Go to the group",
+    "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
+  },
+  {
     "key": "mobile.chat.openProfileA11y",
     "english": "Open {name}'s profile",
     "context": "mobile:src/features/chat/components/MessageBubble.tsx"
@@ -19558,6 +20273,101 @@
     "key": "mobile.chat.reconnecting",
     "english": "Reconnecting…",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.chat.refCampaign",
+    "english": "Campaign",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refClosed",
+    "english": "closed",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refEnded",
+    "english": "ended",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refLimit",
+    "english": "Up to {max} shares per message.",
+    "context": "mobile:src/features/chat/components/Composer.tsx"
+  },
+  {
+    "key": "mobile.chat.refMission",
+    "english": "Mission",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refOpenCampaign",
+    "english": "Opens the campaign",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refOpenPetition",
+    "english": "Opens the petition",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refPetition",
+    "english": "Petition",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refRemoveA11y",
+    "english": "Don't share {title}",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refSignatures.one",
+    "english": "{count} signature",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refSignatures.other",
+    "english": "{count} signatures",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refSupporters.one",
+    "english": "{count} supporter",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refSupporters.other",
+    "english": "{count} supporters",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refVote",
+    "english": "Vote",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refVoteA11y",
+    "english": "Vote on {title} in the group",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refVoteBacked",
+    "english": "Backed by the group",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refVoteOpen",
+    "english": "Up for a group vote",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refVoteRemoved",
+    "english": "Taken out of the group",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
+  },
+  {
+    "key": "mobile.chat.refVoteTally",
+    "english": "{count} of {needed} supports",
+    "context": "mobile:src/features/chat/components/RefCard.tsx"
   },
   {
     "key": "mobile.chat.remove",
@@ -19770,6 +20580,91 @@
     "context": "mobile:src/features/chat/hooks.ts"
   },
   {
+    "key": "mobile.chat.shareA11y",
+    "english": "Share a petition or campaign",
+    "context": "mobile:src/features/chat/components/Composer.tsx"
+  },
+  {
+    "key": "mobile.chat.shareA11yGroup",
+    "english": "Share a mission, petition or campaign",
+    "context": "mobile:src/features/chat/components/Composer.tsx"
+  },
+  {
+    "key": "mobile.chat.shareAdded",
+    "english": "Added",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareCampaignsFound",
+    "english": "Campaigns",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareClose",
+    "english": "Close",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareError",
+    "english": "Couldn't load that. Try again in a moment.",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareGroupPetitions",
+    "english": "Petitions the group backs",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareMissions",
+    "english": "This group's missions",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareNewCampaigns",
+    "english": "Campaigns on now",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareNewPetitions",
+    "english": "New petitions",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareNoMatch",
+    "english": "Nothing matches “{q}”.",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareNothing",
+    "english": "No live petitions or campaigns right now.",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.sharePetitionsFound",
+    "english": "Petitions",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareSearch",
+    "english": "Search petitions and campaigns",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.shareTitle",
+    "english": "Share in chat",
+    "context": "mobile:src/features/chat/components/SharePickerSheet.tsx"
+  },
+  {
+    "key": "mobile.chat.sharedCount.one",
+    "english": "shared {count} item, below",
+    "context": "mobile:src/features/chat/components/MessageBubble.tsx"
+  },
+  {
+    "key": "mobile.chat.sharedCount.other",
+    "english": "shared {count} items, below",
+    "context": "mobile:src/features/chat/components/MessageBubble.tsx"
+  },
+  {
     "key": "mobile.chat.showOriginal",
     "english": "Show original",
     "context": "mobile:src/app/(app)/chatrooms/[slug]/index.tsx"
@@ -19862,6 +20757,11 @@
   {
     "key": "mobile.chat.tierCrisis",
     "english": "Crisis support",
+    "context": "mobile:src/features/chat/format.ts"
+  },
+  {
+    "key": "mobile.chat.tierGroup",
+    "english": "Group",
     "context": "mobile:src/features/chat/format.ts"
   },
   {
@@ -19978,6 +20878,11 @@
     "key": "mobile.common.cancel",
     "english": "Cancel",
     "context": "mobile:src/app/(app)/money/methods.tsx (+13)"
+  },
+  {
+    "key": "mobile.common.close",
+    "english": "Close",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx (+1)"
   },
   {
     "key": "mobile.common.errorGeneric",
@@ -21215,6 +22120,11 @@
     "context": "mobile:src/app/(app)/education/courses/index.tsx"
   },
   {
+    "key": "mobile.edu.anyFormat",
+    "english": "Any format",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
     "key": "mobile.edu.anyLevel",
     "english": "Any level",
     "context": "mobile:src/app/(app)/education/courses/index.tsx"
@@ -21297,7 +22207,7 @@
   {
     "key": "mobile.edu.back",
     "english": "Go back",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+4)"
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+5)"
   },
   {
     "key": "mobile.edu.becomeTeacherTitle",
@@ -21322,7 +22232,7 @@
   {
     "key": "mobile.edu.cancel",
     "english": "Cancel",
-    "context": "mobile:src/features/education/components/Materials.tsx (+1)"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+4)"
   },
   {
     "key": "mobile.edu.cancelClass",
@@ -21398,6 +22308,166 @@
     "key": "mobile.edu.categoryLabel",
     "english": "Category (optional)",
     "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.chat.all",
+    "english": "Everything",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.answered",
+    "english": "Answered",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.askQuestion",
+    "english": "Ask as a question",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.askQuestionA11y",
+    "english": "Mark this as a question for the teacher",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.close",
+    "english": "Close chat",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.closeMessage",
+    "english": "Students can read it but can't post until you open it again.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.closeTitle",
+    "english": "Close the chat?",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.closed",
+    "english": "The teacher has closed the chat.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.closedTeacher",
+    "english": "The chat is closed. Students can read it but not post.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.counter",
+    "english": "{count} of {max} characters",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.chat.empty",
+    "english": "No messages yet. Say hello or ask the teacher a question.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.ended",
+    "english": "The chat closed 15 minutes after the class ended. You can still read it.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.heading",
+    "english": "Class chat",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.hidden",
+    "english": "Hidden",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.hide",
+    "english": "Hide message",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.markAnswered",
+    "english": "Mark answered",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.markOpen",
+    "english": "Mark not answered",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.messageLabel",
+    "english": "Message",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.noQuestions",
+    "english": "No questions yet.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.open",
+    "english": "Open chat",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.opensLater",
+    "english": "You can post from 15 minutes before the class starts.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.placeholder",
+    "english": "Write to the class",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.postingAs",
+    "english": "Posting for",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.question",
+    "english": "Question",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.questionLabel",
+    "english": "Your question for the teacher",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.questions",
+    "english": "Questions",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.questionsOpen",
+    "english": "Questions ({count} open)",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.send",
+    "english": "Send",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.show",
+    "english": "Show again",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.teacher",
+    "english": "Teacher",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.teacherPlaceholder",
+    "english": "Write to the class",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.chat.toolsA11y",
+    "english": "Options for {name}'s message",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
   },
   {
     "key": "mobile.edu.childrenNotYet",
@@ -21520,6 +22590,16 @@
     "context": "mobile:src/features/education/components/Attendance.tsx"
   },
   {
+    "key": "mobile.edu.class.openMeeting",
+    "english": "Open meeting",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.class.openStudio",
+    "english": "Open studio",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
     "key": "mobile.edu.class.setUpBroadcast",
     "english": "Set up a broadcast for this class",
     "context": "mobile:src/features/education/components/SessionForm.tsx"
@@ -21528,6 +22608,11 @@
     "key": "mobile.edu.class.setUpBroadcastHint",
     "english": "Opens Go live with the Classes category chosen",
     "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.class.startClass",
+    "english": "Start class",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
   },
   {
     "key": "mobile.edu.class.streamEnded",
@@ -21545,8 +22630,8 @@
     "context": "mobile:src/features/education/components/SessionForm.tsx"
   },
   {
-    "key": "mobile.edu.class.teacherTestHint",
-    "english": "Students can join from 15 minutes before the start. You can join now to test it.",
+    "key": "mobile.edu.class.teacherOpenHint",
+    "english": "Students can join from 15 minutes before the start. You can open it now to test it.",
     "context": "mobile:src/features/education/components/Classroom.tsx"
   },
   {
@@ -21620,6 +22705,61 @@
     "context": "mobile:src/features/education/components/SessionForm.tsx"
   },
   {
+    "key": "mobile.edu.classPage.attendance",
+    "english": "Who joined",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.forbiddenTitle",
+    "english": "This class is for its students",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.joinedAgo",
+    "english": "Joined {ago}",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.joinedAs",
+    "english": "Joined: {names}",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.joinedOf",
+    "english": "{joined} of {enrolled} students joined",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.missingMessage",
+    "english": "It may have been cancelled or removed.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.missingTitle",
+    "english": "This class isn't here",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.onNow",
+    "english": "On now",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.classPage.open",
+    "english": "Class page",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.classPage.openA11y",
+    "english": "Open the class page for {title}: chat, questions and recordings",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.classPage.title",
+    "english": "Class",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
     "key": "mobile.edu.classSaved",
     "english": "Class saved.",
     "context": "mobile:src/features/education/components/SessionForm.tsx"
@@ -21653,11 +22793,6 @@
     "key": "mobile.edu.clearFilters",
     "english": "Clear filters",
     "context": "mobile:src/app/(app)/education/courses/index.tsx"
-  },
-  {
-    "key": "mobile.edu.clearSearch",
-    "english": "Clear search",
-    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
   },
   {
     "key": "mobile.edu.closeSearch",
@@ -21786,18 +22921,28 @@
   },
   {
     "key": "mobile.edu.durationHours",
-    "english": "{h} h",
+    "english": "{h} h",
     "context": "mobile:src/features/education/format.ts"
   },
   {
     "key": "mobile.edu.durationHoursMin",
-    "english": "{h} h {m} min",
+    "english": "{h} h {m} min",
     "context": "mobile:src/features/education/format.ts"
   },
   {
     "key": "mobile.edu.durationMin",
-    "english": "{m} min",
+    "english": "{m} min",
     "context": "mobile:src/features/education/format.ts"
+  },
+  {
+    "key": "mobile.edu.durationRange",
+    "english": "{from} to {to}",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.durationTotal",
+    "english": "{time} of class in total",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
   },
   {
     "key": "mobile.edu.earlierClasses",
@@ -21883,6 +23028,26 @@
     "key": "mobile.edu.enrolledPill",
     "english": "Enrolled",
     "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.experienceLabel",
+    "english": "Years of teaching (optional)",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.experienceRange",
+    "english": "Years of teaching go from 0 to {max}.",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.experienceYears.one",
+    "english": "{count} year teaching",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.experienceYears.other",
+    "english": "{count} years teaching",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx (+1)"
   },
   {
     "key": "mobile.edu.family.add",
@@ -22045,6 +23210,16 @@
     "context": "mobile:src/app/(app)/education/family.tsx"
   },
   {
+    "key": "mobile.edu.family.inCoursesShort.one",
+    "english": "In {count} course",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.family.inCoursesShort.other",
+    "english": "In {count} courses",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
     "key": "mobile.edu.family.learningFor",
     "english": "For {names}",
     "context": "mobile:src/features/education/components/CourseCard.tsx"
@@ -22197,7 +23372,7 @@
   {
     "key": "mobile.edu.family.youName",
     "english": "{name} (you)",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx (+2)"
   },
   {
     "key": "mobile.edu.family.yourChild",
@@ -22208,6 +23383,121 @@
     "key": "mobile.edu.family.yourself",
     "english": "Yourself",
     "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.filters.anyCountry",
+    "english": "Anywhere",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.apply",
+    "english": "Show teachers",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.button",
+    "english": "Filters",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.buttonCount",
+    "english": "Filters ({count})",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.buttonHint",
+    "english": "Find teachers by subject, language, country or teaching children",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.children",
+    "english": "Teaches children",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.filters.childrenHint",
+    "english": "Verified to work with children, with a background check.",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.clear",
+    "english": "Clear filters",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.clearAll",
+    "english": "Clear search and filters",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.close",
+    "english": "Close filters",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.country",
+    "english": "Country",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.language",
+    "english": "Teaches in",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.languageChip",
+    "english": "Teaches in {v}",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.languagePlaceholder",
+    "english": "e.g. Spanish",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.none",
+    "english": "No teachers match these filters",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.subject",
+    "english": "Subject",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.subjectChip",
+    "english": "Subject: {v}",
+    "context": "mobile:src/app/(app)/education/teachers/index.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.subjectPlaceholder",
+    "english": "e.g. Maths",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.filters.title",
+    "english": "Find a teacher",
+    "context": "mobile:src/features/education/components/TeacherFilterSheet.tsx"
+  },
+  {
+    "key": "mobile.edu.formatA11y",
+    "english": "Class format and price",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
+  },
+  {
+    "key": "mobile.edu.formatGroup",
+    "english": "Group classes",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.formatOneToOne",
+    "english": "One-to-one",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.freeOnly",
+    "english": "Free only",
+    "context": "mobile:src/app/(app)/education/courses/index.tsx"
   },
   {
     "key": "mobile.edu.fullPill",
@@ -22228,6 +23518,101 @@
     "key": "mobile.edu.headlinePlaceholder",
     "english": "e.g. Maths teacher with 10 years in secondary schools",
     "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.history.aCourse",
+    "english": "A course",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.disputed",
+    "english": "Disputed",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.donation",
+    "english": "Donation",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.fee",
+    "english": "Course place",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.fromTo",
+    "english": "{from} to {to}",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.hide",
+    "english": "Hide history",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.intro",
+    "english": "Every course you or your children have been on, and what you've paid.",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.noPayments",
+    "english": "No payments.",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.noPlaces",
+    "english": "No courses yet.",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.paid",
+    "english": "Paid",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.paidPlace",
+    "english": "Paid place",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.partRefund",
+    "english": "{amount} refunded",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.payments",
+    "english": "Payments",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.places",
+    "english": "Courses",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.reason",
+    "english": "Reason: {reason}",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.refunded",
+    "english": "Refunded",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.show",
+    "english": "Show history",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.since",
+    "english": "Since {from}",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
+  },
+  {
+    "key": "mobile.edu.history.title",
+    "english": "History",
+    "context": "mobile:src/app/(app)/education/learning.tsx"
   },
   {
     "key": "mobile.edu.languageFilter",
@@ -22332,7 +23717,7 @@
   {
     "key": "mobile.edu.materials.addFile",
     "english": "Add a file",
-    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.addFileHint",
@@ -22367,7 +23752,7 @@
   {
     "key": "mobile.edu.materials.addPhoto",
     "english": "Add a photo",
-    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.added",
@@ -22422,12 +23807,12 @@
   {
     "key": "mobile.edu.materials.fileTooBig",
     "english": "That file is over {mb} MB. Choose a smaller one.",
-    "context": "mobile:src/features/education/components/Materials.tsx"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.fileType",
     "english": "Send a PDF, a photo (JPEG, PNG or WebP), or a Word, PowerPoint or Excel file.",
-    "context": "mobile:src/features/education/components/Materials.tsx"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.forAClass",
@@ -22442,7 +23827,7 @@
   {
     "key": "mobile.edu.materials.forbiddenTitle",
     "english": "Not open to you",
-    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.full",
@@ -22492,7 +23877,7 @@
   {
     "key": "mobile.edu.materials.noClass",
     "english": "General (the whole course)",
-    "context": "mobile:src/features/education/components/Materials.tsx"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.noClassesHint",
@@ -22517,7 +23902,7 @@
   {
     "key": "mobile.edu.materials.openFailed",
     "english": "Couldn't open it. Try again.",
-    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.opening",
@@ -22532,7 +23917,7 @@
   {
     "key": "mobile.edu.materials.pickFailed",
     "english": "Couldn't open the picker. Try again.",
-    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.remove",
@@ -22582,7 +23967,7 @@
   {
     "key": "mobile.edu.materials.save",
     "english": "Save",
-    "context": "mobile:src/features/education/components/Materials.tsx"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+2)"
   },
   {
     "key": "mobile.edu.materials.saved",
@@ -22667,12 +24052,12 @@
   {
     "key": "mobile.edu.materials.uploading",
     "english": "Uploading…",
-    "context": "mobile:src/features/education/components/Materials.tsx"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.uploadingPercent",
     "english": "Uploading… {percent}%",
-    "context": "mobile:src/features/education/components/Materials.tsx"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
   },
   {
     "key": "mobile.edu.materials.urlHint",
@@ -22722,12 +24107,12 @@
   {
     "key": "mobile.edu.missingMessage",
     "english": "It may have been archived or taken down.",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+2)"
   },
   {
     "key": "mobile.edu.missingTitle",
     "english": "This course isn't here",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+2)"
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+3)"
   },
   {
     "key": "mobile.edu.myCourses",
@@ -22797,7 +24182,7 @@
   {
     "key": "mobile.edu.nextClasses",
     "english": "Next classes",
-    "context": "mobile:src/app/(app)/education/learning.tsx"
+    "context": "mobile:src/app/(app)/education/learning.tsx (+1)"
   },
   {
     "key": "mobile.edu.nextDraft",
@@ -22935,14 +24320,74 @@
     "context": "mobile:src/app/(app)/education/teach/[id].tsx"
   },
   {
+    "key": "mobile.edu.onProfile.courses.one",
+    "english": "{count} course",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.courses.other",
+    "english": "{count} courses",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.heading",
+    "english": "Teacher",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.myPage",
+    "english": "My teacher page",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.page",
+    "english": "Teacher page and courses",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.rating",
+    "english": "{rating} from {count}",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.reviews.one",
+    "english": "{count} review",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.reviews.other",
+    "english": "{count} reviews",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.students.one",
+    "english": "{count} student",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.students.other",
+    "english": "{count} students",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
+    "key": "mobile.edu.onProfile.teaching",
+    "english": "My teaching",
+    "context": "mobile:src/features/education/components/TeacherOnProfile.tsx"
+  },
+  {
     "key": "mobile.edu.oneTeacher",
     "english": "One teacher",
     "context": "mobile:src/app/(app)/education/courses/index.tsx"
   },
   {
+    "key": "mobile.edu.oneToOne",
+    "english": "One-to-one",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
     "key": "mobile.edu.openCourse",
     "english": "Open the course",
-    "context": "mobile:src/app/(app)/education/courses/materials/[slug].tsx (+1)"
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx (+3)"
   },
   {
     "key": "mobile.edu.openStudent",
@@ -22958,6 +24403,26 @@
     "key": "mobile.edu.openTeaching",
     "english": "Open",
     "context": "mobile:src/app/(app)/education/index.tsx"
+  },
+  {
+    "key": "mobile.edu.outcomes",
+    "english": "What you'll learn",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.outcomesHint",
+    "english": "One learning outcome per line, up to 20. Shown as a list on the course page.",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.outcomesLabel",
+    "english": "What students will learn (optional)",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
+  },
+  {
+    "key": "mobile.edu.outcomesPlaceholder",
+    "english": "e.g. Solve simple equations",
+    "context": "mobile:src/app/(app)/education/teach/new.tsx"
   },
   {
     "key": "mobile.edu.pay.acceptDonations",
@@ -23150,6 +24615,196 @@
     "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
   },
   {
+    "key": "mobile.edu.perf.answered.one",
+    "english": "{count} answered",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.answered.other",
+    "english": "{count} answered",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.attendance",
+    "english": "Average attendance",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.children.one",
+    "english": "{count} child",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.children.other",
+    "english": "{count} children",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.classes",
+    "english": "Classes held",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.donations.one",
+    "english": "Donations ({count})",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.donations.other",
+    "english": "Donations ({count})",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.ever.one",
+    "english": "{count} enrolled so far",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.ever.other",
+    "english": "{count} enrolled so far",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.fees.one",
+    "english": "Course fees ({count} place)",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.fees.other",
+    "english": "Course fees ({count} places)",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.handedIn",
+    "english": "{submitted} handed in, {reviewed} marked",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.held",
+    "english": "Classes held",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.hide",
+    "english": "Hide",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.intro",
+    "english": "Students, attendance, work handed in, rating and money.",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.joined.one",
+    "english": "{count} joined",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.joined.other",
+    "english": "{count} joined",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.left.one",
+    "english": "{count} left",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.left.other",
+    "english": "{count} left",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.messages.one",
+    "english": "{count} chat message",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.messages.other",
+    "english": "{count} chat messages",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.money",
+    "english": "Money",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.moneyNote",
+    "english": "After refunds, before the payout fee.",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.noRating",
+    "english": "No reviews yet",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.ofN",
+    "english": "{n} of {total}",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.paid.one",
+    "english": "{count} paid place",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.paid.other",
+    "english": "{count} paid places",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.pct",
+    "english": "{n}%",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.rating.one",
+    "english": "Rating, {count} review",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.rating.other",
+    "english": "Rating, {count} reviews",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.refunded.one",
+    "english": "Refunded ({count})",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.refunded.other",
+    "english": "Refunded ({count})",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.removed.one",
+    "english": "{count} removed",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.removed.other",
+    "english": "{count} removed",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.show",
+    "english": "See performance",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.students",
+    "english": "Students now",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
+    "key": "mobile.edu.perf.title",
+    "english": "How it's going",
+    "context": "mobile:src/features/education/components/Performance.tsx"
+  },
+  {
     "key": "mobile.edu.placesLeft.one",
     "english": "{count} place left",
     "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
@@ -23168,6 +24823,211 @@
     "key": "mobile.edu.profileSaved",
     "english": "Teacher profile saved.",
     "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.attendedOf.one",
+    "english": "Attended {attended} of {count} class",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.attendedOf.other",
+    "english": "Attended {attended} of {count} classes",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.average",
+    "english": "Average mark {score}%",
+    "context": "mobile:src/features/education/components/Performance.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.progress.barA11y",
+    "english": "{percent}% through the course",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.classesAhead.one",
+    "english": "{count} class ahead",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.classesAhead.other",
+    "english": "{count} classes ahead",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.completed",
+    "english": "Completed",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.enrolled",
+    "english": "Enrolled",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.inProgress",
+    "english": "In progress",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.left",
+    "english": "Left",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.notStarted",
+    "english": "Not started",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.percent",
+    "english": "{percent}% through",
+    "context": "mobile:src/app/(app)/education/learning.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.progress.removed",
+    "english": "Removed",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.progress.work",
+    "english": "{done} of {total} assignments done",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.qualifications",
+    "english": "Qualifications",
+    "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.qualificationsHint",
+    "english": "Degrees, certificates or teaching licences, one per line. Shown on your teacher page.",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.qualificationsLabel",
+    "english": "Qualifications (optional)",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.qualificationsPlaceholder",
+    "english": "e.g. BSc Mathematics",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.agree",
+    "english": "I agree, join",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.agreed",
+    "english": "Agreed to recording",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.broadcast",
+    "english": "Lesson recording",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.broadcastPart",
+    "english": "Lesson recording, part {n}",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.consentChild",
+    "english": "The teacher records “{title}”. As {name}'s parent or guardian, do you agree to them being recorded? The recording is shared only with the class.",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.consentSelf",
+    "english": "The teacher records “{title}”. Do you agree to being recorded? The recording is shared only with the class.",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.consentTitle",
+    "english": "This class is recorded",
+    "context": "mobile:src/features/education/components/Classroom.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.heading",
+    "english": "Recordings",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.isRecording",
+    "english": "This is the class recording",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.isRecordingHint",
+    "english": "It shows under Recordings on the class page. Only enrolled students see it.",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.locked",
+    "english": "Recording can only be turned on or off before the class starts.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.minutes",
+    "english": "{n} min",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.notAgreed",
+    "english": "No consent",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.noticeLearner",
+    "english": "You'll be asked to agree when you join. The recording is shared only with this class.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.noticeTeacher",
+    "english": "Students agree to the recording when they join. Add the recording under Learning material afterwards, as the recording of this class.",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.noticeTitle",
+    "english": "This class is recorded",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.pill",
+    "english": "Recorded",
+    "context": "mobile:src/features/education/components/SessionRow.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.recordClass",
+    "english": "Record this class",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.recordHint",
+    "english": "Students are asked to agree when they join. Add the recording afterwards under Learning material.",
+    "context": "mobile:src/features/education/components/SessionForm.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.recorded",
+    "english": "Recorded",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.recordingPill",
+    "english": "Class recording",
+    "context": "mobile:src/features/education/components/Materials.tsx"
+  },
+  {
+    "key": "mobile.edu.rec.watch",
+    "english": "Watch",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
+  },
+  {
+    "key": "mobile.edu.rec.watchA11y",
+    "english": "Watch {title}",
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx"
   },
   {
     "key": "mobile.edu.rejectedHint",
@@ -23200,6 +25060,196 @@
     "context": "mobile:src/app/(app)/education/teach/[id].tsx"
   },
   {
+    "key": "mobile.edu.report.attendance",
+    "english": "Attendance",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.attendedOf.one",
+    "english": "Joined {attended} of {count} class",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.attendedOf.other",
+    "english": "Joined {attended} of the last {count} classes",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.courses",
+    "english": "Courses",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.editPlan",
+    "english": "Change the plan",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.goals",
+    "english": "Goals",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.goalsLabel",
+    "english": "Goals (optional)",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.goalsPlaceholder",
+    "english": "e.g. Read on her own by summer",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.heading",
+    "english": "Plans and reports",
+    "context": "mobile:src/app/(app)/education/family.tsx"
+  },
+  {
+    "key": "mobile.edu.report.hide",
+    "english": "Hide the report",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.hours",
+    "english": "{hours} of class",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.hoursA11y",
+    "english": "{hours} hours of {plan} planned",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.hoursLabel",
+    "english": "Hours a week (optional)",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.hoursOfPlan",
+    "english": "{hours} of class, {plan} planned",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.hoursPlaceholder",
+    "english": "e.g. 10",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.hoursRange",
+    "english": "From {min} to {max} hours.",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.joined",
+    "english": "Joined",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.missed",
+    "english": "Missed",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.missedWork",
+    "english": "Missed",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.noCourses",
+    "english": "Not on a course yet",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.noCoursesLong",
+    "english": "Enrol them from a course page under “Who is this for?”.",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.noPlan",
+    "english": "Set goals, subjects and how many hours a week to aim for. Only you see the plan.",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.notes",
+    "english": "Notes",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.notesLabel",
+    "english": "Notes (optional)",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.notesPlaceholder",
+    "english": "Anything to keep in mind",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.onNow",
+    "english": "On now",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.plan",
+    "english": "Learning plan",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.planSaved",
+    "english": "Plan saved.",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.quizScore",
+    "english": "{score} of {max} right",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.show",
+    "english": "Plan and report",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.showAll",
+    "english": "Show all {count}",
+    "context": "mobile:src/features/education/components/ChildReport.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.report.subjects",
+    "english": "Subjects",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.subjectsLabel",
+    "english": "Subjects (optional)",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.subjectsPlaceholder",
+    "english": "e.g. Maths, reading, science",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.todo",
+    "english": "To do",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.week",
+    "english": "Next 7 days",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.with",
+    "english": "With {teacher}",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
+    "key": "mobile.edu.report.writePlan",
+    "english": "Write a plan",
+    "context": "mobile:src/features/education/components/ChildReport.tsx"
+  },
+  {
     "key": "mobile.edu.results",
     "english": "Results",
     "context": "mobile:src/app/(app)/education/courses/index.tsx"
@@ -23213,6 +25263,186 @@
     "key": "mobile.edu.reviewNoteTitle",
     "english": "Note from the Education team",
     "context": "mobile:src/app/(app)/education/teach/[id].tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.bodyLabel",
+    "english": "What was it like? (optional)",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.breakdownA11y",
+    "english": "{stars} stars: {count}",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.count.one",
+    "english": "{count} review",
+    "context": "mobile:src/features/education/components/Progress.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.reviews.count.other",
+    "english": "{count} reviews",
+    "context": "mobile:src/features/education/components/Progress.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.reviews.delete",
+    "english": "Remove",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.deleteMessage",
+    "english": "Your rating and words are removed. You can review the course again later.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.deleteTitle",
+    "english": "Remove your review?",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.deleted",
+    "english": "Review removed.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.edit",
+    "english": "Change",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.editReply",
+    "english": "Change reply",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.editReplyTitle",
+    "english": "Change your reply",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.editTitle",
+    "english": "Change your review",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.empty",
+    "english": "No reviews yet.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.emptyTeacher",
+    "english": "No reviews yet. Students can rate the course once a class has taken place.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.heading",
+    "english": "Reviews",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.more",
+    "english": "Show more reviews",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.none",
+    "english": "No reviews yet",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.post",
+    "english": "Post review",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.rateHint",
+    "english": "Your name shows with your review. The teacher can reply.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.rateTitle",
+    "english": "Rate this course",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.ratedShort",
+    "english": "rated {average} out of 5",
+    "context": "mobile:src/features/education/components/CourseCard.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.ratingA11y",
+    "english": "Rated {average} out of 5 from {reviews}",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.ratingLabel",
+    "english": "Your rating",
+    "context": "mobile:src/features/education/components/Progress.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.replied",
+    "english": "Reply saved.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.reply",
+    "english": "Reply",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.replyMessage",
+    "english": "Your reply shows under the review for everyone. Leave it empty to remove it.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.replyRemoved",
+    "english": "Reply removed.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.replySave",
+    "english": "Save reply",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.replyTitle",
+    "english": "Reply to {name}",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.save",
+    "english": "Save review",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.starsA11y.one",
+    "english": "{count} star",
+    "context": "mobile:src/features/education/components/Progress.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.reviews.starsA11y.other",
+    "english": "{count} stars",
+    "context": "mobile:src/features/education/components/Progress.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.reviews.teacherReply",
+    "english": "Reply from the teacher",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.thanks",
+    "english": "Thank you for your review.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.updated",
+    "english": "Review updated.",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
+  },
+  {
+    "key": "mobile.edu.reviews.yours",
+    "english": "Your review",
+    "context": "mobile:src/features/education/components/Reviews.tsx"
   },
   {
     "key": "mobile.edu.save",
@@ -23287,6 +25517,11 @@
   {
     "key": "mobile.edu.sortPopular",
     "english": "Most popular",
+    "context": "mobile:src/features/education/labels.ts"
+  },
+  {
+    "key": "mobile.edu.sortRating",
+    "english": "Top rated",
     "context": "mobile:src/features/education/labels.ts"
   },
   {
@@ -23570,9 +25805,29 @@
     "context": "mobile:src/app/(app)/education/teach/[id].tsx"
   },
   {
+    "key": "mobile.edu.viewMyProfile",
+    "english": "View my profile",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.viewMyProfileHint",
+    "english": "Your member profile, with your posts and a Teacher section",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
     "key": "mobile.edu.viewProfile",
     "english": "Profile",
     "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
+  },
+  {
+    "key": "mobile.edu.viewTeacherPage",
+    "english": "View my teacher page",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
+  },
+  {
+    "key": "mobile.edu.viewTeacherPageHint",
+    "english": "What families see: your profile, courses and reviews",
+    "context": "mobile:src/app/(app)/education/teach/index.tsx"
   },
   {
     "key": "mobile.edu.website",
@@ -23580,9 +25835,644 @@
     "context": "mobile:src/app/(app)/education/teachers/[userId].tsx"
   },
   {
+    "key": "mobile.edu.websiteHttp",
+    "english": "The website must start with http:// or https://.",
+    "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
     "key": "mobile.edu.websiteLabel",
     "english": "Website (optional)",
     "context": "mobile:src/app/(app)/education/teach/profile.tsx"
+  },
+  {
+    "key": "mobile.edu.work.addOption",
+    "english": "Add an option",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.addQuestion",
+    "english": "Add a question",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.allowFile",
+    "english": "Students can attach a file",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.allowFileHint",
+    "english": "A PDF, photo or Office file, up to {mb} MB.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.answerAll",
+    "english": "Answer every question to send. You can answer once.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.answerLabel",
+    "english": "Your answer",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.answerPlaceholder",
+    "english": "Write your answer here",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.answerPlaceholderFile",
+    "english": "Write here, or attach a file below",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.answered",
+    "english": "Answered",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.answersLater",
+    "english": "The right answers show once everyone on your account has answered.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.assignmentSet",
+    "english": "Assignment set. Your students have been told.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.builderHint",
+    "english": "Tap the circle next to the right answer. Students see their score and the right answers once they've answered.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.change",
+    "english": "Change your work",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.changeMark",
+    "english": "Change the mark",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.childName",
+    "english": "{name}, {age}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.classLabel",
+    "english": "Which class is it for?",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.counts",
+    "english": "{submitted} of {learners} handed in · {reviewed} marked",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.delete",
+    "english": "Delete",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.deleteA11y",
+    "english": "Delete “{title}”",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.deleteMessage",
+    "english": "Your students won't see it any more. This can't be undone.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.deleteTitle",
+    "english": "Delete “{title}”?",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.deleteWithWork.one",
+    "english": "The work {count} student handed in goes too. This can't be undone.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.deleteWithWork.other",
+    "english": "The work {count} students handed in goes too. This can't be undone.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.deleted",
+    "english": "Deleted.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.done",
+    "english": "Done",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.due",
+    "english": "Due {when}",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.dueLabel",
+    "english": "Due (optional)",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.edit",
+    "english": "Change “{title}”",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.editAssignment",
+    "english": "Change the assignment",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.editQuiz",
+    "english": "Change the quiz",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.emptyLearner",
+    "english": "When the teacher sets an assignment or a quiz, it shows here and we'll tell you.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.emptyTeacher",
+    "english": "Set written work to mark, or a quick quiz that marks itself.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.emptyTitle",
+    "english": "No assignments yet",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.feedback",
+    "english": "Teacher's feedback",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.feedbackLabel",
+    "english": "Feedback",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.feedbackOnly",
+    "english": "Feedback only",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.feedbackPlaceholder",
+    "english": "What went well, what to work on",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.fileHint",
+    "english": "PDF, photo, Word, PowerPoint or Excel, up to {mb} MB.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.forClass",
+    "english": "For {title}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.forbidden",
+    "english": "Assignments are for the course's teacher and enrolled students.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.full",
+    "english": "{used} of {max} used. Delete one to set another.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.handedIn",
+    "english": "Handed in",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.handedInWhen",
+    "english": "Handed in {when}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.hideWork",
+    "english": "Hide the work",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.instructionsLabel",
+    "english": "Instructions",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.instructionsOptional",
+    "english": "Instructions (optional)",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.instructionsPlaceholder",
+    "english": "What should your students do?",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.kindAssignment",
+    "english": "Assignment",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.work.kindQuiz",
+    "english": "Quiz",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.work.late",
+    "english": "Late",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.lateNote",
+    "english": "The due date has passed. You can still hand it in; it will show as late.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.lockedReviewed",
+    "english": "The teacher has marked this, so it can't change.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.mark",
+    "english": "Mark",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.markHint",
+    "english": "Once marked, the work can't be changed.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.markRight",
+    "english": "Option {n} is the right answer",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.markSaved",
+    "english": "Marked. They've been told.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.marked",
+    "english": "Marked",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.missed",
+    "english": "Not handed in",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.needAnswer",
+    "english": "Write an answer.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.needAnswerOrFile",
+    "english": "Write an answer or attach a file.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.needFeedback",
+    "english": "Write your feedback.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.needInstructions",
+    "english": "Write the instructions (at least {n} characters).",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.needMark",
+    "english": "Give points or write feedback.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.needQuestion",
+    "english": "Finish question {n}: the question, every option and the right answer.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.needTitle",
+    "english": "Give it a title.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.newAssignment",
+    "english": "New assignment",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.newQuiz",
+    "english": "New quiz",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.noDue",
+    "english": "No due date",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.noStudents",
+    "english": "No students are enrolled yet.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.notYet",
+    "english": "Not yet",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.open",
+    "english": "Open",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.optionLabel",
+    "english": "Option {n}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.outOf",
+    "english": "Out of {points} points",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.parent",
+    "english": "Parent: {name}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.points",
+    "english": "{score} of {max} points",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.pointsHint",
+    "english": "Leave it empty to give feedback only.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.pointsLabel",
+    "english": "Points (optional)",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.pointsPlaceholder",
+    "english": "e.g. 10",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.pointsRange",
+    "english": "Points go from 1 to {max}, or leave it empty for feedback only.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.questionCount.one",
+    "english": "{count} question",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.questionCount.other",
+    "english": "{count} questions",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.questionHeading",
+    "english": "Question {n}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.questionLabel",
+    "english": "Question",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.questionN",
+    "english": "{n}. {question}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.questionPlaceholder",
+    "english": "e.g. What is 3 × 4?",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.questionsLocked",
+    "english": "Students have already answered, so the questions can't change. Set a new quiz instead.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizConfirm",
+    "english": "A quiz is answered once, and you'll see your score straight away.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizConfirmTitle",
+    "english": "Send your answers?",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizCounts",
+    "english": "{submitted} of {learners} answered",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizScore",
+    "english": "{score} of {max} right",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizSend",
+    "english": "Send answers",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizSent",
+    "english": "Answers sent.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizSet",
+    "english": "Quiz set. Your students have been told.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.quizTitlePlaceholder",
+    "english": "e.g. Fractions check",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.removeFile",
+    "english": "Take the file off",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.removeOption",
+    "english": "Remove option {n}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.removeQuestion",
+    "english": "Remove question {n}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.resend",
+    "english": "Hand in again",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.resent",
+    "english": "Your work was updated.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.retry",
+    "english": "Try again",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.work.rightAnswer",
+    "english": "Right answer",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.rowLearner",
+    "english": "Hand in work and take quizzes",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.rowTeacher",
+    "english": "Set work and quizzes, and mark what comes in",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.rowTitle",
+    "english": "Assignments and quizzes",
+    "context": "mobile:src/app/(app)/education/courses/[slug].tsx (+1)"
+  },
+  {
+    "key": "mobile.edu.work.saved",
+    "english": "Saved.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.scoreLabel",
+    "english": "Points (out of {max})",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.scoreRange",
+    "english": "Give from 0 to {max} points.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.seeWork",
+    "english": "Work handed in",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.send",
+    "english": "Hand in",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.sent",
+    "english": "Work handed in. Your teacher has been told.",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.setAssignment",
+    "english": "Set assignment",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.setHeading",
+    "english": "Set work for your students",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.setQuiz",
+    "english": "Set quiz",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.setSoFar",
+    "english": "Set so far",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.showAll",
+    "english": "Show all",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.showLess",
+    "english": "Show less",
+    "context": "mobile:src/features/education/components/Assignments.tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.work.title",
+    "english": "Assignments",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx (+2)"
+  },
+  {
+    "key": "mobile.edu.work.titleLabel",
+    "english": "Title",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.titlePlaceholder",
+    "english": "e.g. Write about your week",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.todo",
+    "english": "To do",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.used",
+    "english": "{used} of {max} used. Enrolled students are told about each new one.",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.waiting.one",
+    "english": "{count} waiting for your mark",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.waiting.other",
+    "english": "{count} waiting for your mark",
+    "context": "mobile:src/app/(app)/education/courses/assignments/[slug].tsx"
+  },
+  {
+    "key": "mobile.edu.work.wasDue",
+    "english": "Was due {when}",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.yourRight",
+    "english": "Your answer, right",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
+  },
+  {
+    "key": "mobile.edu.work.yourWrong",
+    "english": "Your answer",
+    "context": "mobile:src/features/education/components/Assignments.tsx"
   },
   {
     "key": "mobile.edu.worksWithChildren",
@@ -23592,7 +26482,7 @@
   {
     "key": "mobile.edu.you",
     "english": "you",
-    "context": "mobile:src/app/(app)/education/courses/[slug].tsx"
+    "context": "mobile:src/app/(app)/education/classes/[slug]/[sessionId].tsx (+1)"
   },
   {
     "key": "mobile.edu.youngNeedsCheck",
@@ -24686,7 +27576,7 @@
   },
   {
     "key": "mobile.feed.findPeople",
-    "english": "Find people to follow",
+    "english": "Find people who inspire you",
     "context": "mobile:src/app/(app)/(tabs)/index.tsx"
   },
   {
@@ -24921,7 +27811,7 @@
   },
   {
     "key": "mobile.feed.quietMessage",
-    "english": "Follow a few people, or share how you're doing.",
+    "english": "Find a few people who inspire you, or share how you're doing.",
     "context": "mobile:src/app/(app)/(tabs)/index.tsx"
   },
   {
@@ -25603,6 +28493,996 @@
     "key": "mobile.gratitude.you",
     "english": "you",
     "context": "mobile:src/features/feed/components/GratitudeCard.tsx"
+  },
+  {
+    "key": "mobile.groups.aboutHeading",
+    "english": "About",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.aboutLabel",
+    "english": "About the group",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.aboutMinHint",
+    "english": "{count}/{min} characters minimum",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.aboutPlaceholder",
+    "english": "Who is it for, what do you do together, and what are you working towards?",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.againstCount.one",
+    "english": "{count} not now",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.againstCount.other",
+    "english": "{count} not now",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.allGroups",
+    "english": "All groups",
+    "context": "mobile:src/features/groups/components/CategorySheet.tsx"
+  },
+  {
+    "key": "mobile.groups.backToGroup",
+    "english": "Back to the group",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.groups.backedSince",
+    "english": "Group-backed since {date}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.bannerPendingMessage",
+    "english": "Only you can see this for now. Our team will check it, usually within a day, and you'll get a notification when it's live.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.bannerPendingTitle",
+    "english": "In review",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.browse",
+    "english": "Browse groups",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.groups.byName",
+    "english": "by {name}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.categoriesError",
+    "english": "Couldn't load the categories. Pull to try again later.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.categoryChosenA11y",
+    "english": "Category: {name}. Tap to choose another",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.categoryHeading",
+    "english": "What's it about?",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.chatA11y",
+    "english": "{name} chat",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chatEmpty",
+    "english": "No messages yet. Say hello!",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chatMissionLive",
+    "english": "{name}'s mission is live",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chatShared",
+    "english": "shared something",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chatTitle",
+    "english": "Group chat",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chatUnread.one",
+    "english": "{count} unread message",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chatUnread.other",
+    "english": "{count} unread messages",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chatVotePosted",
+    "english": "{name} posted a petition for a vote",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.chooseAnother",
+    "english": "Choose another",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.chooseFirst",
+    "english": "Choose a petition first",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.clearCategory",
+    "english": "Show all categories",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.closeCategories",
+    "english": "Close categories",
+    "context": "mobile:src/features/groups/components/CategorySheet.tsx"
+  },
+  {
+    "key": "mobile.groups.closed",
+    "english": "Closed",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.cooldownError",
+    "english": "You've already posted a petition in this group this week.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.cooldownMessage",
+    "english": "You can post your next petition here on {date}. Meanwhile, you can vote on the ones that are up.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.cooldownTitle",
+    "english": "You've posted this week",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.countryHint",
+    "english": "Optional — for a local group. Leave empty if anyone anywhere can join.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.coverLabel",
+    "english": "Cover photo",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.createGroup",
+    "english": "Create a group",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.createShort",
+    "english": "Create",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.createSubtitle",
+    "english": "Bring people together around a cause",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.createTitle",
+    "english": "Create a group",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.detailTitle",
+    "english": "Group",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.groups.discard",
+    "english": "Discard",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.discardMessage",
+    "english": "What you've written will be lost.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.discardTitle",
+    "english": "Discard this group?",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.emptyCategory",
+    "english": "No groups in {name} yet",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.emptyFilteredMessage",
+    "english": "Start one, and others who care about it can join you.",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.emptyMessage",
+    "english": "Bring people together around a cause. Run missions, call for responders and back petitions as a group.",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.emptyTitle",
+    "english": "No groups yet",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.endedOn",
+    "english": "ended {date}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.errAboutShort.one",
+    "english": "Say a little more about the group — {count} more character.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.errAboutShort.other",
+    "english": "Say a little more about the group — {count} more characters.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.errCategory",
+    "english": "Choose what the group is about.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.errName",
+    "english": "Give the group a name — at least {min} characters.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.explore",
+    "english": "Explore by category",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.exploreTitle",
+    "english": "Explore by category",
+    "context": "mobile:src/features/groups/components/CategorySheet.tsx"
+  },
+  {
+    "key": "mobile.groups.groupCount.one",
+    "english": "{count} group",
+    "context": "mobile:src/features/groups/components/CategorySheet.tsx"
+  },
+  {
+    "key": "mobile.groups.groupCount.other",
+    "english": "{count} groups",
+    "context": "mobile:src/features/groups/components/CategorySheet.tsx"
+  },
+  {
+    "key": "mobile.groups.howVote1",
+    "english": "Posting it opens a vote for the members. Your own vote counts as support.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.howVote2",
+    "english": "When two thirds of the members support it, it's marked as supported by the group.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.howVote2Count",
+    "english": "When two thirds of the members support it ({needed} of {members} right now), it's marked as supported by {group}.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.howVote3",
+    "english": "You can post one petition a week in each group, so the group never gets flooded.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.howVoteWorks",
+    "english": "How the group backs a petition",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.join",
+    "english": "Join group",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.joinA11y",
+    "english": "Join {name}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.joinHint",
+    "english": "Members chat together, start missions and back each other's petitions.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.joinedOn",
+    "english": "Joined {date}",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.joinedPill",
+    "english": "Joined",
+    "context": "mobile:src/features/groups/components/GroupCard.tsx"
+  },
+  {
+    "key": "mobile.groups.leave",
+    "english": "Leave",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.leaveMessage",
+    "english": "You can join again any time.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.leaveTitle",
+    "english": "Leave {name}?",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.letBack",
+    "english": "Let back in",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.letBackA11y",
+    "english": "Let {name} join the group again",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.letBackIn",
+    "english": "{name} can join again",
+    "context": "mobile:src/features/groups/hooks.ts"
+  },
+  {
+    "key": "mobile.groups.letBackMessage",
+    "english": "They'll be able to join the group again. The petitions taken out with them stay out.",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.letBackTitle",
+    "english": "Let {name} back in?",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.livePetitions",
+    "english": "Live petitions",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.memberCount.one",
+    "english": "{count} member",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx (+2)"
+  },
+  {
+    "key": "mobile.groups.memberCount.other",
+    "english": "{count} members",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx (+2)"
+  },
+  {
+    "key": "mobile.groups.memberWord.one",
+    "english": "Member",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.memberWord.other",
+    "english": "Members",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.membersCount.one",
+    "english": "{count} member",
+    "context": "mobile:src/features/groups/components/GroupCard.tsx"
+  },
+  {
+    "key": "mobile.groups.membersCount.other",
+    "english": "{count} members",
+    "context": "mobile:src/features/groups/components/GroupCard.tsx"
+  },
+  {
+    "key": "mobile.groups.membersTitle",
+    "english": "Members",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.missingMessage",
+    "english": "It may still be in review, or the link is wrong.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missingTitle",
+    "english": "This group isn't here",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missionFor",
+    "english": "A mission for {name}",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.missionHow3",
+    "english": "Our team checks it first. Then it shows on the group's page and the group hears about it in its chat.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.missionHowWhat",
+    "english": "Something the group can turn up and do together: say what, when and where to meet.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.missionHowWho",
+    "english": "Ask for the number of responders you need. Group members and verified responders can respond, until it's full.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.missionInReview",
+    "english": "In review",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missionInReviewHint",
+    "english": "Only you can see it until our team approves it.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missionNameLabel",
+    "english": "Mission name",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.missionRejectedHint",
+    "english": "Open it to edit and send it again.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missionSentHeading",
+    "english": "Your mission is on its way",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.missionSentMessage",
+    "english": "Our team reviews it first, usually within a day. When it's live it shows on {group}'s page, the group hears about it in its chat, and members and verified responders can respond.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.missionWord.one",
+    "english": "Mission",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missionWord.other",
+    "english": "Missions",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missionsNow",
+    "english": "Missions on now",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.missionsOn.one",
+    "english": "{count} mission on",
+    "context": "mobile:src/features/groups/components/GroupCard.tsx"
+  },
+  {
+    "key": "mobile.groups.missionsOn.other",
+    "english": "{count} missions on",
+    "context": "mobile:src/features/groups/components/GroupCard.tsx"
+  },
+  {
+    "key": "mobile.groups.moreNeeded.one",
+    "english": "{count} more needed",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.moreNeeded.other",
+    "english": "{count} more needed",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.nameLabel",
+    "english": "Group name",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.namePlaceholder",
+    "english": "Sober Sundays Bristol",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.nameYou",
+    "english": "{name} (you)",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.nextHeading",
+    "english": "What happens next",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.nextMissionsHelp",
+    "english": "Members can start missions: something to do together, with a call for responders to come and help.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.nextOn",
+    "english": "Next on {date}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.nextOwner",
+    "english": "You'll run it as the group's owner. Anyone can join with one tap.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.nextPetitionsVote",
+    "english": "Members post petitions and vote on them. The group supports one once two thirds of its members vote for it. One post a week each, so it never gets flooded.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.nextReview",
+    "english": "Our team checks the group, usually within a day. Until then only you can see it.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.noChoices",
+    "english": "There's no live petition to post. Every one is already in this group.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.noChoicesSearch",
+    "english": "No live petition matches “{q}”, or it's already in this group.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.noGroupsYet",
+    "english": "None yet",
+    "context": "mobile:src/features/groups/components/CategorySheet.tsx"
+  },
+  {
+    "key": "mobile.groups.noMatches",
+    "english": "No groups match “{q}”",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.noMemberMatch",
+    "english": "Nobody by that name",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.noMembers",
+    "english": "No members yet",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.noMissionGuest",
+    "english": "When members start a mission or a fundraiser, it shows up here.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.noMissionMember",
+    "english": "Start one: a cause the group can rally around, with fundraising if it needs it.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.noMissionTitle",
+    "english": "No mission running",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.noPetitionsTitle",
+    "english": "No petitions yet",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.noPetitionsVoteMessage",
+    "english": "Members post petitions here and vote on them. When two thirds of the group supports one, it shows here and on the petition.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.notNow",
+    "english": "Not now",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.noteLabel",
+    "english": "Why should the group back it? (optional)",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.notePlaceholder",
+    "english": "A line for the members: why it matters to you, or to the group",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.nowBacked",
+    "english": "Two thirds reached: the group now supports this petition",
+    "context": "mobile:src/features/groups/hooks.ts"
+  },
+  {
+    "key": "mobile.groups.onePerWeek",
+    "english": "One a week",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.openPetitionHint",
+    "english": "Opens the petition",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.openProfile",
+    "english": "Opens their profile",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.otherPetitions",
+    "english": "Other live petitions",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.pastMissions",
+    "english": "Past missions",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.petitionRemoved",
+    "english": "Taken out of the group",
+    "context": "mobile:src/features/groups/hooks.ts"
+  },
+  {
+    "key": "mobile.groups.petitionWord.one",
+    "english": "Petition",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.petitionWord.other",
+    "english": "Petitions",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.petitionsHeading",
+    "english": "Petitions the group backs",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.postForVote",
+    "english": "Post for a vote",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.postPetition",
+    "english": "Post a petition",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.groups.postTo",
+    "english": "To {name}",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.postedBy",
+    "english": "Posted by {name}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.postedMessage",
+    "english": "{group}'s members can vote on it now, and your own vote counts as support. Once {needed} of the {members} members support it, the petition is marked as supported by the group.",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.postedTitle",
+    "english": "Posted for a vote",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.posting",
+    "english": "Posting…",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.previewHeading",
+    "english": "Preview",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.previewName",
+    "english": "Your group's name",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.reason",
+    "english": "Reason: {note}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.rejectedNoReason",
+    "english": "Our team didn't approve this group.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.remove",
+    "english": "Remove",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.removeA11y",
+    "english": "Remove {name} from the group",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.removeMessage",
+    "english": "They leave the group and its chat. Every petition they posted here is taken out too, including ones the group supports. They can't join again unless you let them back in.",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.removeTitle",
+    "english": "Remove {name}?",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.removedHeading",
+    "english": "Removed",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.removedMember",
+    "english": "{name} was removed",
+    "context": "mobile:src/features/groups/hooks.ts"
+  },
+  {
+    "key": "mobile.groups.removedOn",
+    "english": "Removed {date}",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.removedWithPetitions.one",
+    "english": "{name} was removed, with {count} petition",
+    "context": "mobile:src/features/groups/hooks.ts"
+  },
+  {
+    "key": "mobile.groups.removedWithPetitions.other",
+    "english": "{name} was removed, with {count} petitions",
+    "context": "mobile:src/features/groups/hooks.ts"
+  },
+  {
+    "key": "mobile.groups.roleModerator",
+    "english": "Moderator",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.roleOwner",
+    "english": "Started the group",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.searchLabel",
+    "english": "Search groups",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.searchMembers",
+    "english": "Search members",
+    "context": "mobile:src/app/(app)/groups/[slug]/members.tsx"
+  },
+  {
+    "key": "mobile.groups.searchPetitions",
+    "english": "Search petitions",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.searchPlaceholder",
+    "english": "Search groups",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.seeAll",
+    "english": "See all",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.seeMembersA11y",
+    "english": "See all {count} members. Started by {name}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.seeMine",
+    "english": "See my group",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.seeMyMission",
+    "english": "See my mission",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.groups.seePetition",
+    "english": "See the petition",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.sendForReview",
+    "english": "Send for review",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.sending",
+    "english": "Sending…",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.sentHeading",
+    "english": "Your group is on its way",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.sentMessage",
+    "english": "Our team checks every new group before it goes public. You'll get a notification as soon as it's live, and then people can join.",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.sentToast",
+    "english": "Sent for review",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.shareMessage",
+    "english": "Join \"{name}\" on WorldWeCare — {url}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.shareThis",
+    "english": "Share this group",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.signatures.one",
+    "english": "{count} signature",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.signatures.other",
+    "english": "{count} signatures",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.signaturesOfGoal",
+    "english": "{count} of {goal} signatures",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.since",
+    "english": "Group since {date}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.startMission",
+    "english": "Start a mission",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx (+1)"
+  },
+  {
+    "key": "mobile.groups.startMissionAsk",
+    "english": "Call for responders",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.startedBy",
+    "english": "Started by {name}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.statusPending",
+    "english": "In review",
+    "context": "mobile:src/features/groups/components/GroupCard.tsx"
+  },
+  {
+    "key": "mobile.groups.statusRejected",
+    "english": "Not approved",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.groups.statusRemoved",
+    "english": "Removed",
+    "context": "mobile:src/features/groups/components/GroupCard.tsx"
+  },
+  {
+    "key": "mobile.groups.support",
+    "english": "Support",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.supportOfNeeded",
+    "english": "{count} of {needed} supports",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.supportingShort",
+    "english": "Supporting",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.taglineLabel",
+    "english": "Tagline (optional)",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.taglinePlaceholder",
+    "english": "One line on what you do together",
+    "context": "mobile:src/app/(app)/groups/new.tsx"
+  },
+  {
+    "key": "mobile.groups.takeOut",
+    "english": "Take it out",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.takeOutMessage",
+    "english": "The vote ends and it leaves the group's page. Posting it again isn't possible.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.takeOutTitle",
+    "english": "Take this petition out of the group?",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.title",
+    "english": "Groups",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.toTarget",
+    "english": "To {target}",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx (+1)"
+  },
+  {
+    "key": "mobile.groups.upForVote",
+    "english": "Up for a vote",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.upForVoteHint",
+    "english": "The group supports a petition once two thirds of its members vote for it: {needed} of {members}.",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.youArePosting",
+    "english": "You're posting",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.youRunIt",
+    "english": "You run this group",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx"
+  },
+  {
+    "key": "mobile.groups.yourGroups",
+    "english": "Your groups",
+    "context": "mobile:src/app/(app)/groups/index.tsx"
+  },
+  {
+    "key": "mobile.groups.yourPetitions",
+    "english": "Your petitions",
+    "context": "mobile:src/app/(app)/groups/[slug]/post-petition.tsx"
+  },
+  {
+    "key": "mobile.groups.youreIn",
+    "english": "You're a member",
+    "context": "mobile:src/app/(app)/groups/[slug]/index.tsx (+1)"
   },
   {
     "key": "mobile.help.callEmergency",
@@ -27025,6 +30905,16 @@
     "context": "mobile:src/app/(app)/live/[slug].tsx"
   },
   {
+    "key": "mobile.live.classOnly",
+    "english": "This is a class",
+    "context": "mobile:src/app/(app)/live/[slug].tsx"
+  },
+  {
+    "key": "mobile.live.classOnlyHint",
+    "english": "Only students enrolled in “{course}” can watch it. Enrol in the course to join its classes.",
+    "context": "mobile:src/app/(app)/live/[slug].tsx"
+  },
+  {
     "key": "mobile.live.clearFilter",
     "english": "Clear filter",
     "context": "mobile:src/app/(app)/live/index.tsx"
@@ -27210,6 +31100,11 @@
     "context": "mobile:src/app/(app)/live/index.tsx"
   },
   {
+    "key": "mobile.live.groupEveryday",
+    "english": "Everyday",
+    "context": "mobile:src/app/(app)/live/new.tsx"
+  },
+  {
     "key": "mobile.live.hostA11y",
     "english": "Host: {name}. Open profile",
     "context": "mobile:src/app/(app)/live/[slug].tsx"
@@ -27340,6 +31235,11 @@
     "context": "mobile:src/app/(app)/live/mine.tsx"
   },
   {
+    "key": "mobile.live.nLive",
+    "english": "{n} live",
+    "context": "mobile:src/features/live/components/LiveRail.tsx"
+  },
+  {
     "key": "mobile.live.needCategory",
     "english": "Choose a category so people can find your stream.",
     "context": "mobile:src/app/(app)/live/new.tsx"
@@ -27463,6 +31363,11 @@
     "key": "mobile.live.openThatOne",
     "english": "Open that one instead",
     "context": "mobile:src/app/(app)/live/new.tsx"
+  },
+  {
+    "key": "mobile.live.otherStreams",
+    "english": "More live now",
+    "context": "mobile:src/features/live/components/LiveRail.tsx"
   },
   {
     "key": "mobile.live.past",
@@ -27593,6 +31498,26 @@
     "key": "mobile.live.reportComment",
     "english": "Report this comment",
     "context": "mobile:src/features/live/components/LiveChat.tsx"
+  },
+  {
+    "key": "mobile.live.seeAll",
+    "english": "See all",
+    "context": "mobile:src/features/live/components/LiveRail.tsx"
+  },
+  {
+    "key": "mobile.live.seeAllIn",
+    "english": "See all {n} live in {name}",
+    "context": "mobile:src/features/live/components/LiveRail.tsx"
+  },
+  {
+    "key": "mobile.live.seeAllN",
+    "english": "See all {n}",
+    "context": "mobile:src/features/live/components/LiveRail.tsx"
+  },
+  {
+    "key": "mobile.live.seeCourse",
+    "english": "See the course",
+    "context": "mobile:src/app/(app)/live/[slug].tsx"
   },
   {
     "key": "mobile.live.seeWhosLive",
@@ -28055,6 +31980,11 @@
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
+    "key": "mobile.menu.allBadges",
+    "english": "You've earned every badge.",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
     "key": "mobile.menu.appearance",
     "english": "Appearance",
     "context": "mobile:src/app/(app)/menu.tsx"
@@ -28070,18 +32000,13 @@
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
-    "key": "mobile.menu.badgesOf",
-    "english": "{earned} / {total} badges",
+    "key": "mobile.menu.badgesEarned",
+    "english": "{earned} of {total} earned",
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
-    "key": "mobile.menu.badgesPill.one",
-    "english": "{count} badge",
-    "context": "mobile:src/app/(app)/menu.tsx"
-  },
-  {
-    "key": "mobile.menu.badgesPill.other",
-    "english": "{count} badges",
+    "key": "mobile.menu.badgesLoading",
+    "english": "Loading your badges…",
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
@@ -28165,6 +32090,16 @@
     "context": "mobile:src/features/menu/destinations.ts"
   },
   {
+    "key": "mobile.menu.groups",
+    "english": "Groups",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
+    "key": "mobile.menu.groupsHint",
+    "english": "Causes together",
+    "context": "mobile:src/features/menu/destinations.ts"
+  },
+  {
     "key": "mobile.menu.help",
     "english": "Help & feedback",
     "context": "mobile:src/app/(app)/menu.tsx"
@@ -28210,8 +32145,8 @@
     "context": "mobile:src/features/menu/destinations.ts"
   },
   {
-    "key": "mobile.menu.memberPill",
-    "english": "Member",
+    "key": "mobile.menu.memberSince",
+    "english": "Member since {date}",
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
@@ -28225,7 +32160,7 @@
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
-    "key": "mobile.menu.nextBadge",
+    "key": "mobile.menu.nextBadgeName",
     "english": "Next: {name}",
     "context": "mobile:src/app/(app)/menu.tsx"
   },
@@ -28307,6 +32242,21 @@
   {
     "key": "mobile.menu.showingPlace",
     "english": "Showing {place}",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.statFollowers",
+    "english": "Inspired",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.statFollowing",
+    "english": "Inspirers",
+    "context": "mobile:src/app/(app)/menu.tsx"
+  },
+  {
+    "key": "mobile.menu.statPosts",
+    "english": "Posts",
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
@@ -28576,17 +32526,17 @@
   },
   {
     "key": "mobile.messages.followerCount.one",
-    "english": "{count} follower",
+    "english": "{count} inspired",
     "context": "mobile:src/app/(app)/messages/new.tsx"
   },
   {
     "key": "mobile.messages.followerCount.other",
-    "english": "{count} followers",
+    "english": "{count} inspired",
     "context": "mobile:src/app/(app)/messages/new.tsx"
   },
   {
     "key": "mobile.messages.followsYou",
-    "english": "Follows you",
+    "english": "Inspired by you",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
@@ -28691,12 +32641,12 @@
   },
   {
     "key": "mobile.messages.pendingNotice",
-    "english": "If {first} doesn't follow you, your message waits in their requests until they accept or reply. They won't get a notification.",
+    "english": "If {first} isn't inspired by you, your message waits in their requests until they accept or reply. They won't get a notification.",
     "context": "mobile:src/features/messages/components/ThreadNotices.tsx"
   },
   {
     "key": "mobile.messages.peopleYouFollow",
-    "english": "People you follow",
+    "english": "Your inspirers",
     "context": "mobile:src/app/(app)/messages/new.tsx"
   },
   {
@@ -28771,7 +32721,7 @@
   },
   {
     "key": "mobile.messages.requestsEmptyMessage",
-    "english": "When someone you don't follow writes to you, it waits here until you accept.",
+    "english": "When someone who isn't one of your inspirers writes to you, it waits here until you accept.",
     "context": "mobile:src/app/(app)/(tabs)/messages.tsx"
   },
   {
@@ -28781,7 +32731,7 @@
   },
   {
     "key": "mobile.messages.requestsHint",
-    "english": "If they don't follow you, your first message lands in their requests.",
+    "english": "If they aren't inspired by you, your first message lands in their requests.",
     "context": "mobile:src/app/(app)/messages/new.tsx"
   },
   {
@@ -28921,8 +32871,268 @@
   },
   {
     "key": "mobile.messages.youFollow",
-    "english": "You follow them",
+    "english": "They inspire you",
     "context": "mobile:src/app/(app)/messages/new.tsx"
+  },
+  {
+    "key": "mobile.missions.asVerified",
+    "english": "You'll show as a verified responder",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.ended",
+    "english": "This mission has ended. Thank you to everyone who came.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.endsLabel",
+    "english": "Ends",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.errEnd",
+    "english": "Set when it ends: after it starts.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.errLong",
+    "english": "A mission can last a week at most.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.errPlace",
+    "english": "Say where to meet: an address, a landmark, or Online.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.errResponders",
+    "english": "Ask for between 1 and {max} responders, or leave it empty.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.errStart",
+    "english": "Set when the mission starts.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.full",
+    "english": "All {count} spots filled",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.kind",
+    "english": "Mission",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
+    "key": "mobile.missions.listA11y",
+    "english": "Responders, scroll for more",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.memberCount.one",
+    "english": "{count} group member",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.memberCount.other",
+    "english": "{count} group members",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.neededHint",
+    "english": "Responses stop once this many have said they're coming. Leave empty for no limit.",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.neededLabel",
+    "english": "Responders needed (optional)",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.neededPlaceholder",
+    "english": "e.g. 6",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.ofNeeded",
+    "english": "of {needed} responders",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.placeLabel",
+    "english": "Where to meet",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.placePlaceholder",
+    "english": "Harbourside, by the M Shed — or Online",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.rejectedNoReason",
+    "english": "Our team didn't approve this mission.",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
+    "key": "mobile.missions.respond",
+    "english": "I'll respond",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.respondedToast",
+    "english": "You're in. The organiser has been told you're coming.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.responderWord.one",
+    "english": "responder",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.responderWord.other",
+    "english": "responders",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.responders.one",
+    "english": "{count} responder",
+    "context": "mobile:src/features/chat/components/RefCard.tsx (+1)"
+  },
+  {
+    "key": "mobile.missions.responders.other",
+    "english": "{count} responders",
+    "context": "mobile:src/features/chat/components/RefCard.tsx (+1)"
+  },
+  {
+    "key": "mobile.missions.respondersOf",
+    "english": "{count} of {needed} responders",
+    "context": "mobile:src/features/chat/components/RefCard.tsx (+1)"
+  },
+  {
+    "key": "mobile.missions.respondingHint",
+    "english": "Can't make it after all? Tap the button to give your spot back.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.seeGroup",
+    "english": "See the group",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.shareThis",
+    "english": "Share this mission",
+    "context": "mobile:src/app/(app)/campaigns/[slug].tsx"
+  },
+  {
+    "key": "mobile.missions.spotsLeft.one",
+    "english": "{count} spot left",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.spotsLeft.other",
+    "english": "{count} spots left",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.startsLabel",
+    "english": "Starts",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.verifiedCount.one",
+    "english": "{count} verified responder",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.verifiedCount.other",
+    "english": "{count} verified responders",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.verifiedResponder",
+    "english": "Verified responder",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.whatLabel",
+    "english": "What you'll do",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.whenLabel",
+    "english": "When",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.whenWhere",
+    "english": "When and where",
+    "context": "mobile:src/app/(app)/campaigns/new.tsx"
+  },
+  {
+    "key": "mobile.missions.whereLabel",
+    "english": "Where to meet",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.whoMessage",
+    "english": "Members of {group}, and verified responders. Join the group, or get verified as a responder, to come and help.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.whoMessageNoGroup",
+    "english": "Members of the group, and verified responders.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.whoTitle",
+    "english": "Who can respond",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.whosComing",
+    "english": "Who's coming",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.whosComingCount",
+    "english": "Who's coming ({count})",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.withdraw",
+    "english": "Withdraw",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.withdrawHint",
+    "english": "Tap if you can't make it",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.withdrawMessage",
+    "english": "Your spot opens up for someone else, and you can respond again while there's room.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.withdrawTitle",
+    "english": "Can't make it?",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.withdrewToast",
+    "english": "You're no longer responding.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.youRunIt",
+    "english": "You're running this mission. You'll get a notification each time someone responds.",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
+  },
+  {
+    "key": "mobile.missions.youreResponding",
+    "english": "You're responding",
+    "context": "mobile:src/features/groups/components/MissionPanel.tsx"
   },
   {
     "key": "mobile.money.accountHolderName",
@@ -30151,7 +34361,7 @@
   },
   {
     "key": "mobile.notifications.primerBody",
-    "english": "Get a gentle nudge when someone replies, follows you, or something you care about changes. You can turn this off any time in Settings.",
+    "english": "Get a gentle nudge when someone replies, is inspired by you, or something you care about changes. You can turn this off any time in Settings.",
     "context": "mobile:src/features/notifications/components/PushPrimer.tsx"
   },
   {
@@ -30221,7 +34431,7 @@
   },
   {
     "key": "mobile.notifications.pushOffHint",
-    "english": "Off. Turn on to get replies, follows and updates",
+    "english": "Off. Turn on to get replies, inspiration and updates",
     "context": "mobile:src/app/(app)/settings/notifications.tsx (+1)"
   },
   {
@@ -30401,12 +34611,12 @@
   },
   {
     "key": "mobile.notifprefs.social",
-    "english": "Likes, comments and follows",
+    "english": "Likes, comments and people inspired by you",
     "context": "mobile:src/app/(app)/settings/notifications.tsx"
   },
   {
     "key": "mobile.notifprefs.socialHint",
-    "english": "Reactions to your posts, replies to your comments, new followers",
+    "english": "Reactions to your posts, replies to your comments, people newly inspired by you",
     "context": "mobile:src/app/(app)/settings/notifications.tsx"
   },
   {
@@ -30435,6 +34645,11 @@
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
+    "key": "mobile.petitions.alreadyInGroup",
+    "english": "Already posted in this group",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
     "key": "mobile.petitions.andMore",
     "english": "…and {count} more (including anonymous signers)",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
@@ -30443,6 +34658,21 @@
     "key": "mobile.petitions.anyCountry",
     "english": "Any country",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
+  },
+  {
+    "key": "mobile.petitions.askGroup",
+    "english": "Ask one of your groups",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
+    "key": "mobile.petitions.askGroupHint",
+    "english": "Post it in a group you're in, for its members to vote on",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
+    "key": "mobile.petitions.askGroupSheet",
+    "english": "Post it in a group",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.bannerClosedMessage",
@@ -30725,6 +34955,16 @@
     "context": "mobile:src/app/(app)/petitions/index.tsx (+1)"
   },
   {
+    "key": "mobile.petitions.findGroup",
+    "english": "Find a group to join",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
+    "key": "mobile.petitions.findGroupHint",
+    "english": "You're not in a group yet",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
     "key": "mobile.petitions.goalError",
     "english": "Use a whole number from 1 to {max}.",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
@@ -30750,6 +34990,16 @@
     "context": "mobile:src/app/(app)/petitions/new.tsx"
   },
   {
+    "key": "mobile.petitions.groupVoted",
+    "english": "Members voted to support it",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
+    "key": "mobile.petitions.groupsError",
+    "english": "Couldn't load your groups. Try again",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
     "key": "mobile.petitions.kind",
     "english": "Petition",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
@@ -30763,6 +35013,11 @@
     "key": "mobile.petitions.loading",
     "english": "Loading…",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
+  },
+  {
+    "key": "mobile.petitions.loadingGroups",
+    "english": "Loading your groups…",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.mine",
@@ -30805,6 +35060,16 @@
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
+    "key": "mobile.petitions.moreGroups.one",
+    "english": "…and {count} more group",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
+    "key": "mobile.petitions.moreGroups.other",
+    "english": "…and {count} more groups",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
     "key": "mobile.petitions.nameHidden",
     "english": "You're counted, but your name is hidden",
     "context": "mobile:src/app/(app)/petitions/[slug].tsx"
@@ -30828,6 +35093,11 @@
     "key": "mobile.petitions.newTitle",
     "english": "Start a petition",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
+  },
+  {
+    "key": "mobile.petitions.nextPostOn",
+    "english": "You can post here again on {date}",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.noSigners",
@@ -31088,6 +35358,21 @@
     "key": "mobile.petitions.summaryPlaceholder",
     "english": "One or two lines for cards (optional)",
     "context": "mobile:src/app/(app)/petitions/new.tsx"
+  },
+  {
+    "key": "mobile.petitions.supportedByA11y",
+    "english": "{name}, {members}, voted to support this petition. Opens the group",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
+    "key": "mobile.petitions.supportedByMany",
+    "english": "Supported by these groups",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
+  },
+  {
+    "key": "mobile.petitions.supportedByOne",
+    "english": "Supported by this group",
+    "context": "mobile:src/app/(app)/petitions/[slug].tsx"
   },
   {
     "key": "mobile.petitions.targetHint",
@@ -32990,6 +37275,11 @@
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
   },
   {
+    "key": "mobile.profile.myLearning",
+    "english": "My learning",
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
+  },
+  {
     "key": "mobile.profile.myPetitions",
     "english": "My petitions",
     "context": "mobile:src/app/(app)/(tabs)/profile.tsx"
@@ -33106,17 +37396,22 @@
   },
   {
     "key": "mobile.profile.statFollowersLabel.one",
-    "english": "Follower",
+    "english": "Inspired",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
     "key": "mobile.profile.statFollowersLabel.other",
-    "english": "Followers",
+    "english": "Inspired",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
-    "key": "mobile.profile.statFollowing",
-    "english": "Following",
+    "key": "mobile.profile.statFollowing.one",
+    "english": "Inspirer",
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+  },
+  {
+    "key": "mobile.profile.statFollowing.other",
+    "english": "Inspirers",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
@@ -35171,7 +39466,7 @@
   },
   {
     "key": "mobile.settings.unblockConfirmMessage",
-    "english": "You'll see each other's posts again. Follows aren't restored.",
+    "english": "You'll see each other's posts again. Your inspired and inspirers links aren't restored.",
     "context": "mobile:src/app/(app)/settings/blocked.tsx"
   },
   {
@@ -35241,12 +39536,12 @@
   },
   {
     "key": "mobile.share.repostHint",
-    "english": "Shows in your followers' feeds as “{name} reposted”",
+    "english": "Shows in the feeds of the people you inspire as “{name} reposted”",
     "context": "mobile:src/app/(app)/post/share.tsx"
   },
   {
     "key": "mobile.share.reposted",
-    "english": "Reposted to your followers",
+    "english": "Reposted for the people you inspire",
     "context": "mobile:src/app/(app)/post/share.tsx"
   },
   {
@@ -35301,7 +39596,7 @@
   },
   {
     "key": "mobile.social.blockConfirmMessage",
-    "english": "You won't see each other's posts or messages, and any follows between you are removed.",
+    "english": "You won't see each other's posts or messages, and neither of you stays in the other's inspired or inspirers.",
     "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
@@ -35346,63 +39641,58 @@
   },
   {
     "key": "mobile.social.follow",
-    "english": "Follow",
+    "english": "Get inspired",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx (+2)"
   },
   {
     "key": "mobile.social.followA11y",
-    "english": "Follow {name}",
+    "english": "Get inspired by {name}",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx (+2)"
   },
   {
     "key": "mobile.social.followerCount.one",
-    "english": "{count} follower",
+    "english": "{count} inspired",
     "context": "mobile:src/app/(app)/members.tsx"
   },
   {
     "key": "mobile.social.followerCount.other",
-    "english": "{count} followers",
+    "english": "{count} inspired",
     "context": "mobile:src/app/(app)/members.tsx"
   },
   {
-    "key": "mobile.social.followerCountCompact.one",
-    "english": "{n} follower",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
-  },
-  {
-    "key": "mobile.social.followerCountCompact.other",
-    "english": "{n} followers",
-    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
-  },
-  {
     "key": "mobile.social.followers",
-    "english": "Followers",
+    "english": "Inspired",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.followersOrFollowing",
-    "english": "Followers or following",
+    "english": "Inspired or inspirers",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.following",
-    "english": "Following",
+    "english": "Inspired",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx (+2)"
   },
   {
     "key": "mobile.social.followsYou",
-    "english": "Follows you",
+    "english": "Inspired by you",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
     "key": "mobile.social.followsYouLower",
-    "english": "follows you",
+    "english": "inspired by you",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.goBack",
     "english": "Go back",
     "context": "mobile:src/app/(app)/u/[id]/index.tsx"
+  },
+  {
+    "key": "mobile.social.inspirersTab",
+    "english": "Inspirers",
+    "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.membersSubtitle",
@@ -35431,17 +39721,17 @@
   },
   {
     "key": "mobile.social.noFollowers",
-    "english": "No followers yet",
+    "english": "No one inspired yet",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.noFollowersMessage",
-    "english": "When people follow, they'll show up here.",
+    "english": "When people get inspired, they'll show up here.",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.noFollowing",
-    "english": "Not following anyone yet",
+    "english": "No inspirers yet",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
@@ -35506,12 +39796,12 @@
   },
   {
     "key": "mobile.social.reasonFollowedByMany",
-    "english": "Followed by {count} people you follow",
+    "english": "Inspires {count} of your inspirers",
     "context": "mobile:src/features/social/utils/follow-reason.ts"
   },
   {
     "key": "mobile.social.reasonFollowedByOne",
-    "english": "Followed by someone you follow",
+    "english": "Inspires one of your inspirers",
     "context": "mobile:src/features/social/utils/follow-reason.ts"
   },
   {
@@ -35541,18 +39831,23 @@
   },
   {
     "key": "mobile.social.searchFollowers",
-    "english": "Search followers",
+    "english": "Search inspired",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.searchFollowing",
-    "english": "Search following",
+    "english": "Search inspirers",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx"
   },
   {
     "key": "mobile.social.searchMembers",
     "english": "Search members",
     "context": "mobile:src/app/(app)/members.tsx"
+  },
+  {
+    "key": "mobile.social.theirPosts",
+    "english": "Posts",
+    "context": "mobile:src/app/(app)/u/[id]/index.tsx"
   },
   {
     "key": "mobile.social.unavailableMessage",
@@ -35571,7 +39866,7 @@
   },
   {
     "key": "mobile.social.unblockConfirmMessage",
-    "english": "Follows aren't restored — you can follow again yourself.",
+    "english": "Your inspired and inspirers links aren't restored. You can get inspired again yourself.",
     "context": "mobile:src/features/social/hooks/use-social.ts"
   },
   {
@@ -35586,12 +39881,12 @@
   },
   {
     "key": "mobile.social.unfollowA11y",
-    "english": "Unfollow {name}",
+    "english": "Inspired by {name}. Tap to stop",
     "context": "mobile:src/app/(app)/u/[id]/connections.tsx (+2)"
   },
   {
     "key": "mobile.social.whoToFollow",
-    "english": "Who to follow",
+    "english": "Who might inspire you",
     "context": "mobile:src/app/(app)/members.tsx"
   },
   {
@@ -36082,7 +40377,7 @@
   {
     "key": "mobile.support.menuTitle",
     "english": "Help & support",
-    "context": "mobile:src/features/menu/destinations.ts"
+    "context": "mobile:src/app/(app)/(tabs)/profile.tsx (+1)"
   },
   {
     "key": "mobile.support.messageA11y",
@@ -36672,7 +40967,7 @@
   {
     "key": "mobile.ui.loading",
     "english": "Loading…",
-    "context": "mobile:src/ui/PageSkeleton.tsx (+1)"
+    "context": "mobile:src/features/education/components/Assignments.tsx (+4)"
   },
   {
     "key": "mobile.ui.next",
@@ -36693,6 +40988,11 @@
     "key": "mobile.ui.offline",
     "english": "You're offline. Check your connection.",
     "context": "mobile:src/ui/OfflineBar.tsx"
+  },
+  {
+    "key": "mobile.ui.openMenu",
+    "english": "Open menu",
+    "context": "mobile:src/ui/Page.tsx"
   },
   {
     "key": "mobile.ui.optional",

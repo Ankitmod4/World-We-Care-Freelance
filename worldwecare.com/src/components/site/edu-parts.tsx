@@ -797,7 +797,7 @@ export function JoinClass({
         <p className="mt-1.5 text-[12px] text-[color:var(--color-text-muted)]">
           {t("edu.class.meetingOpened", "The meeting opened in a new tab.")}{" "}
           <a href={opened} target="_blank" rel="noopener noreferrer" className="font-medium text-[color:var(--color-brand)] hover:underline">
-            {t("edu.class.openMeeting", "Open it again")}
+            {t("edu.class.openAgain", "Open it again")}
           </a>
         </p>
       )}

@@ -623,7 +623,7 @@ function Classes({ item }: { item: Ed.CourseDetail }) {
             variant="secondary"
             size="xs"
             onPress={() => eduRoutes.classPage(item.slug, s.id)}
-            accessibilityLabel={t("mobile.edu.classPage.openA11y", "Open the page for {title}: chat, questions and recordings", { title: s.title })}
+            accessibilityLabel={t("mobile.edu.classPage.openA11y", "Open the class page for {title}: chat, questions and recordings", { title: s.title })}
             style={{ alignSelf: "flex-start" }}
           />
         ) : null}

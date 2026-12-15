@@ -19,6 +19,41 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 
 ## 0. Where things stand
 
+### Next deploy
+The live server is on `e01e6e9`. This deploy brings everything after it: learning material, content warnings, the activity monitor, Inspired/Inspirers, Groups, Education complete, the Live page rows and the new Cavalry pages. Release notes for the team are in [section 9](#9-release-history).
+
+Nothing to add to `.env`. No `npm ci` (package-lock.json is unchanged). No nginx, cron, MediaMTX or admin-setting changes.
+
+On the server:
+```
+/root/wwc-backup.sh
+cd /var/www/worldwecare.com
+git fetch origin && git merge --ff-only origin/master
+cd worldwecare.com
+npm run db:migrate                    # 12 migrations, all additive (list below)
+npm run db:seed-group-categories      # the 13 group categories; safe to repeat
+npm run build
+pm2 restart world --update-env && pm2 save
+curl -s https://worldwecare.com/api/public/health    # must print {"ok":true}
+npm run i18n:extract -- --apply       # website text
+```
+
+On your computer, from `Mobile/` (the address must be given, otherwise it pushes to your local server):
+```
+WWC_API_URL=https://worldwecare.com WWC_ADMIN_EMAIL=<owner email> WWC_ADMIN_PASSWORD=<password> npm run i18n:push-mobile
+```
+
+Then:
+1. Admin → Translations: translate the new and changed keys. Until then other languages show English.
+2. Open `/cavalry`, `/cavalry/rescue`, `/cavalry/responders`, `/groups` and `/live`. Admin → Groups → Categories must list 13.
+3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
+4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working.
+
+`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`.
+
+Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
+
+### Live now
 Last updated **13 Dec 2026**. Live code: master `e01e6e9` (every module from the new-requirements document).
 
 ### Done on the server
@@ -319,42 +354,22 @@ To move the existing site instead, restore the latest database dump and uploads 
 Newest first. Each block lists the one-off steps for that release.
 
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
-Deploy with (or after) the two releases below: its migration comes last by date. Nothing to add to `.env`.
-1. `npm run db:migrate` applies two migrations:
-   - `20261231000000_responder_availability`: one new column, `users.responderAvailableUntil` (empty by default).
-   - `20261231000001_cavalry_live_types`: adds the PDF's categories as **12 live categories**. Rescue gets Homeless people, Food distribution, Animal rescue, and Vulnerable people and families. First Responders gets Natural disasters, Accidents, Emergency rescue, Animal emergencies, Community safety, Street crime and gangs, Corruption and Emergency awareness. Each copies its section's rules from the Rescue or First Responders category (who may go live, safety notice, verified-only donations, content warning). A slug that already exists is skipped. Nothing existing changes.
-2. Translations: "Check the code", then "Update the list". New website keys: `cavalry.door.*`, `cavalry.hub.*`, `cavalry.section.*`, `cavalry.rescue.*`, `cavalry.resp.*`, `cavalry.activity.*`, `cavalry.responders.*` (page titles), `cavalry.req.kind.rescueOperation`, `cavalry.req.kind.communitySafety`, `cavalry.req.kind.publicUpdate`, `cavalry.req.kind.crimeGangs`, `cavalry.req.opp*` (the volunteer opportunity form), `live.group.*` and `live.cavalry.verifiedShort` (go-live picker and live cards), and `admin.cavalry.req.kindRescueOperation`, `kindCommunitySafety`, `kindPublicUpdate`. Then, from `Mobile/`, `npm run i18n:push-mobile` (new `mobile.cavalry.door.*`, `hub.*`, `section.*`, `rescue.*`, `resp.*`, `activity.*`, `orgsBlurb`, the four new `mobile.cavalry.req.kind*` keys, `mobile.cavalry.req.opp*`, `mobile.cavalry.req.postedOpportunity`, `mobile.live.groupEveryday` and `mobile.admin.cavalry.req.kind*`).
-3. New phone app build: the Rescue and First Responders screens and the new Cavalry layout are app screens. Older builds keep the old Cavalry page and still work.
-4. Nothing changes in MediaMTX, nginx, cron or the admin settings.
+Steps: in [Next deploy](#next-deploy).
 
-What changes for the team:
-- **The Cavalry page has a new order**, on the website and in the app: the "In danger right now?" box first, then two boxes that open the **Rescue** page and the **First Responders** page, then Help requests, Incident reports, Cavalry chat rooms and Verified organisations.
-- **Rescue page** (`/cavalry/rescue`): live broadcasts from rescues first, right under the buttons; what Rescue is for (homeless people, food distribution, animals, vulnerable people and families), each with its open requests and an "Ask for help" button; help requests; requests in the member's country; **volunteer opportunities** (requests still short of volunteers). **"Post a volunteer opportunity"** opens its own form, worded for someone organising help (a food drive, a shelter shift) rather than asking for it: "How many volunteers?" sits under the description and starts at 3, never below 1. It is saved as an ordinary help request that asks for volunteers; the member's own activity; the verified organisations; and the rules for helping safely.
-- **First Responders page** (`/cavalry/responders`): "Safety first" rules at the top, then live broadcasts from responders; what can be reported (natural disasters, accidents, emergency rescue operations, animal emergencies, community safety, street crime or gangs, corruption, emergency awareness); incident reports; reports in the member's country; the member's activity; the **list of verified first responders**; and who can do what. Members who aren't verified see the four steps to become one.
-- **Live broadcasts are sorted by the PDF's categories.** When going live in Rescue or First Responders, the broadcaster picks one (animal rescue, food distribution, accidents…). Each page shows a row per category with someone live, busiest first, each with "See all" on the Live page, and each category box shows "N live" and a "Go live" link straight into that category. The go-live picker now groups categories under Everyday, Rescue and First Responders. A section the member can't use shows one "Get verified" line instead of a row of padlocks. The 12 categories are ordinary live categories: rename, reorder or switch them off under **Admin → Live → Categories**. Keep their slugs, because the Cavalry pages use the slug to match a category to its box. The Live page lists them too.
-- On a live card, a verified broadcaster's badge now reads "Verified" (the full wording on hover), so their name is no longer pushed off the card.
-- **Three new incident types**: Emergency rescue operation, Community safety and Public update (shown as "Emergency awareness"). "Crime" is now labelled "Street crime or gangs". Old reports keep their type.
-- **Verified first responders are listed publicly** by display name, with their training, years of experience, organisation and usual availability, and a link to their profile. Their legal name, ID documents and skills notes are never shown.
-- **"Available now" switch**: a verified first responder can switch it on from their First Responders page. It lasts 12 hours, then turns itself off, and they can switch it off sooner. Available responders are listed first, with a green badge.
+What changes for the team (website and app):
+- **Cavalry page order:** "In danger right now?", then two boxes opening **Rescue** and **First Responders**, then Help requests, Incident reports, Cavalry chat rooms, Verified organisations.
+- **Rescue page** (`/cavalry/rescue`): live first, a row per category; boxes for homeless people, food distribution, animals, vulnerable families; help requests; requests in the member's country; volunteer opportunities; the member's activity; verified organisations; helping-safely rules.
+- **Post a volunteer opportunity** has its own form ("How many volunteers?", at least 1). It's saved as a help request that asks for volunteers.
+- **First Responders page** (`/cavalry/responders`): safety rules, then live by category; eight report types; incident reports; the member's activity; the public list of verified responders; who can do what.
+- **12 new live categories** (4 Rescue, 8 First Responders) with their section's rules. Manage them in Admin → Live → Categories, but **don't change their slugs**: the Cavalry pages match boxes to categories by slug. The go-live picker groups categories by section.
+- **New incident types:** Emergency rescue operation, Community safety, Public update (shown as "Emergency awareness"). "Crime" now reads "Street crime or gangs".
+- **Verified responders are listed publicly:** display name, training, years, organisation, availability. Never their legal name, ID or skills notes.
+- **"Available now":** a verified responder switches it on for 12 hours. Available responders are listed first.
+- Live cards: a verified broadcaster's badge reads "Verified", so the name always shows.
 
 ### Release completing Education: reviews, assignments, the class page, progress (not deployed yet)
-Deploy after (or with) the Groups release below: its migration comes first by date. Nothing to add to `.env`: handed-in files use the `DOCUMENTS_SECRET` added on 13 Dec.
-1. `npm run db:migrate` applies `20261229000000_education_complete`, all additive:
-   - new tables `course_reviews`, `course_assignments`, `assignment_submissions` and `class_messages`;
-   - new columns: `courses.outcomes`, `courses.ratingCount` and `courses.ratingSum` (both default 0); `course_sessions.recorded` and `course_sessions.chatClosed` (both default false); `course_materials.isRecording` (default false); `course_attendance.recordingConsentAt`; `teacher_profiles.qualifications` and `teacher_profiles.experienceYears`; and the learning-plan columns on `student_profiles` (`planGoals`, `planSubjects`, `planHoursPerWeek`, `planNotes`, `planUpdatedAt`);
-   - two new audit actions, `COURSE_REVIEW_HIDDEN` and `COURSE_REVIEW_RESTORED`.
-2. Files that learners hand in are stored encrypted in `storage/private/course-submission/`, next to the learning material, and go into the same daily backup. Never delete that folder, and never change `DOCUMENTS_SECRET`.
-3. Translations: "Check the code", then "Update the list" (about 300 new keys: `edu.assign.*`, `edu.classroom.*`, `edu.review.*`, `edu.perf.*`, `edu.plan.*`, `edu.history.*`, `edu.record.*`, `edu.report.*`, `edu.progress.*`, `admin.edu.reviews.*`, plus a few under `edu.card`, `edu.cat`, `edu.course`, `edu.duration`, `edu.form`, `edu.profile`, `edu.teacher`, `edu.teachers` and `admin.edu`). Then, from `Mobile/`, `npm run i18n:push-mobile` (new `mobile.edu.reviews.*`, `mobile.edu.rec.*`, `mobile.edu.chat.*`, `mobile.edu.classPage.*`, `mobile.edu.progress.*`, `mobile.edu.filters.*`, `mobile.edu.work.*`, `mobile.edu.report.*`, `mobile.edu.perf.*`, `mobile.edu.history.*` and a few more under `mobile.edu`).
-4. New phone app build: the class page, assignments, reviews, progress and the family reports are app screens too.
-5. The same `npm run db:migrate` also applies `20261230000000_classes_safety_notice`. It only rewrites the **Classes** category's safety notice, and only if it still has the first wording. Watchers see that notice too, and the first wording spoke to the teacher only. If an admin has already changed it, nothing happens.
-6. More translations, in the same two steps as point 3:
-   - website: `broadcast.*` (screen sharing, slides, the class line on the broadcast page), `liveDetail.classOnly`, `liveDetail.classOnlyBlurb`, `liveDetail.seeCourse`, `profile.teacher.*` (the Teacher section on profiles), `edu.teach.viewProfile`, `edu.class.startClass`, `edu.class.openStudio`, `edu.class.openMeeting` and `edu.class.teacherOpenAnyTime`;
-   - app: `mobile.live.classOnly`, `mobile.live.classOnlyHint`, `mobile.live.seeCourse`, `mobile.edu.onProfile.*`, `mobile.edu.viewTeacherPage`, `mobile.edu.viewTeacherPageHint`, `mobile.edu.viewMyProfile`, `mobile.edu.viewMyProfileHint`, `mobile.edu.class.startClass`, `mobile.edu.class.openStudio`, `mobile.edu.class.openMeeting` and `mobile.edu.class.teacherOpenHint`.
-7. Live page rows, translations in the same two steps as point 3:
-   - website: `live.nLive`, `live.otherStreams`, `live.seeAll`, `live.seeAllN`, `live.scrollBack` and `live.scrollOn`;
-   - app: `mobile.live.nLive`, `mobile.live.otherStreams`, `mobile.live.seeAll`, `mobile.live.seeAllN` and `mobile.live.seeAllIn`.
-   Nothing else to do: no migration, no setting. Older phone app builds keep the one mixed list until they update.
-8. Nothing changes in MediaMTX or nginx. A class's live address now ends in `?wwc=…`, and nginx already passes it on (`proxy_pass` without a path keeps the query). MediaMTX copies it onto the video parts it lists.
+Steps: in [Next deploy](#next-deploy).
+Handed-in files are stored encrypted in `storage/private/course-submission/` (in the daily backup). Never delete that folder, and never change `DOCUMENTS_SECRET`. The `classes_safety_notice` migration only rewrites the Classes category's notice if an admin hasn't already changed it.
 
 What changes for the team:
 - **Admin → Education → a course** now lists its reviews. The Education team can hide a review with a reason (the reviewer is told) and restore it later. A hidden review isn't shown or counted in the rating. A review edited after it was hidden is flagged for another look. Both actions are in the audit log.
@@ -368,18 +383,10 @@ What changes for the team:
 - **The Live page shows a row per category.** With "Everything" picked (the default), each category that has someone live gets its own row: its name, how many are live, its busiest broadcasts side by side and **See all**, which opens that category. A quiet category with one broadcast still shows when a busy one has dozens; before, the page listed only the 30 busiest overall. Broadcasts without a category come last, under "More live now". Picking a category still shows just that one, as before. Website and app.
 - On the website's broadcast page, a teacher (or anyone broadcasting) can **share their screen**, a window or a tab, with the tab's sound. PDF or PowerPoint slides are presented this way from their own app. They can also **present slides** saved as images (PNG or JPG), which shows them with their camera in a corner, turned with the arrows or the arrow keys. Viewers see the switch without the broadcast stopping. Phones can't share a screen, so on a phone only the slides button shows.
 
-Tested on 15 Dec with MediaMTX v1.22.1 on this machine. A real browser broadcast (Chrome's test camera) went live from the website. A student watched it on the watch page, screen sharing and slides switched without the broadcast stopping, and the recording played back from the class page. A member who isn't enrolled was refused. 50 checks, all passing. After deploying, try one real lesson broadcast on the live server anyway, because the network there is different (UDP 8189 and NAT). Verify a teacher test account, link a broadcast to a class, turn recording on, go live from the website, watch from a second account enrolled in the course, end it, and play the recording from that student's class page.
+Tested on 15 Dec with MediaMTX v1.22.1 locally (50 checks, all passing).
 
 ### Release with Groups and group chat (not deployed yet)
-1. `npm run db:migrate` applies five migrations, all additive:
-   - `20261228000000_groups`: new tables `group_categories`, `member_groups`, `group_members` and `group_petitions`; new column `campaigns.groupId`; new values in the admin action, admin notification and member notification lists.
-   - `20261228000001_group_chat`: new column `chat_rooms.groupId` (unique) and the `GROUP` chat tier.
-   - `20261228000002_group_votes`: new column `group_petitions.endorsedAt`, new tables `group_petition_votes` and `group_removed_members`.
-   - `20261228000003_mission_responders`: new columns `campaigns.meetingPlace`, `campaigns.respondersNeeded` and `campaigns.responderCount` (default 0), new table `mission_responses`.
-   - `20261228000004_group_admin`: no table changes; gives the new **Manage groups** permission (`community.groups`) to the General Admin, General Moderator and Community Moderator roles.
-2. `npm run db:seed-group-categories` adds the 13 group categories, "Other" last. Safe to run again: it only adds missing ones.
-3. Translations: "Check the code", then "Update the list" (new `admin.groups.*` text for Admin → Groups). Then, from `Mobile/`, `npm run i18n:push-mobile` (new `mobile.groups.*`, `mobile.missions.*` and `mobile.chat.ref*` text).
-4. New phone app build: Groups, group chat and sharing petitions and campaigns in chat are app features.
+Steps: in [Next deploy](#next-deploy).
 
 What changes for the team:
 - New groups wait for approval in **Admin → Groups → Review** (the sidebar shows how many are waiting, and admins with **Manage groups** get a notification). Approve, with the category corrected if needed, or reject with a reason the creator reads. A live group can be taken down with a reason: nobody can open it, its chat becomes read-only, and its members are told. **Restore** brings it and its chat back. Every decision is in the audit log.
@@ -595,48 +602,35 @@ What changes for the team:
 - On a member's page, **Suspend** signs them out and blocks sign-in for 1 to 365 days, with a reason. It lifts by itself, and their posts stay up. **Ban** is still the permanent option.
 - **Admin → Audit log** is now open to anyone with "See the audit log", not only Super Admins. It can be filtered by member and searched.
 
-### Release with learning material for courses, 13 Dec 2026
-Nothing to add to `.env`: files use the `DOCUMENTS_SECRET` added on 13 Dec. `npm run db:migrate` applies `20261225000000_course_materials`:
-- the `course_materials` table;
-- one new audit action.
-
-Files are stored encrypted in `storage/private/course-material/`, which is in the daily backup. Never delete that folder, and never change `DOCUMENTS_SECRET`.
+### Release with learning material for courses (not deployed yet)
+Steps: in [Next deploy](#next-deploy).
+Files are stored encrypted in `storage/private/course-material/` (in the daily backup). Never delete that folder, and never change `DOCUMENTS_SECRET`.
 
 What changes for the team:
 - Teachers can add files (PDF, photos, Word, PowerPoint, Excel, up to 20 MB) and links to a course or a class. Enrolled students and parents see them on the course and in My learning.
 - **Admin → Education → a course** lists its material. The Education team can open any file, and can remove material with a reason; the teacher is told.
 
-### Release with content warnings and the age limit, 13 Dec 2026
-Nothing to add to `.env`. `npm run db:migrate` applies `20261226000000_content_warnings`:
-- `sensitive` and `sensitiveLocked` on posts, live streams and help requests;
-- the member's `sensitiveContent` setting;
-- `sensitiveDefault` on live categories, switched on for First Responders;
-- two new audit actions.
+### Release with content warnings and the age limit (not deployed yet)
+Steps: in [Next deploy](#next-deploy).
 
 What changes for the team:
 - Authors can tick "Content warning" on posts, broadcasts and help requests. Members see sensitive media blurred behind "tap to view" unless they change **Settings → Sensitive content**. Signed-out visitors don't see sensitive media at all, because members are 18 or over.
 - Moderators can add a warning (it's then locked, and the author is told) or remove one: Community Moderators on posts, Live Streaming Moderators on broadcasts, the Rescue and First Responders admins on help requests.
 - **Admin → Live → Categories** has "New broadcasts start with a content warning".
 
-### Release with the unusual-activity monitor, 13 Dec 2026
-Nothing to add to `.env`. `npm run db:migrate` applies `20261227000000_activity_monitor`:
-- the `activity_flags` table;
-- one admin notification type and one audit action.
-
-The check runs inside the app every hour, so no cron job is needed.
+### Release with the unusual-activity monitor (not deployed yet)
+Steps: in [Next deploy](#next-deploy).
+The check runs inside the app every hour; no cron job.
 
 What changes for the team:
 - **Admin → Unusual activity** (anyone with Manage members) lists members with many reports or blocks, brand-new accounts messaging lots of strangers, repeated banned words, refunds or disputes, or a payout soon after joining.
 - Mark a flag reviewed once you've looked. It reopens if things get worse. Nothing is done to members automatically.
 
 ### Deployed to the live server, 13 Dec 2026
-Every release from 10 to 13 Dec went live together as master `e01e6e9`. See [section 0](#0-where-things-stand).
+Every release from 10 Dec up to suspensions and the audit log went live together as master `e01e6e9`. Learning material, content warnings and the activity monitor came after it and are in the next deploy. See [section 0](#0-where-things-stand).
 
-### Release with "Inspired" and "Inspirers", 15 Dec 2026
-The client renamed **Followers** to **Inspired** and **Following** (the people you follow) to **Inspirers**, on the website and in the app. Nothing to add to `.env`, no migration.
-1. Translations: "Check the code", then "Update the list" (one new key, `profile.inspirers`).
-2. From `Mobile/`, run `npm run i18n:push-mobile` (one new key, `mobile.social.inspirersTab`).
-3. The changed English marks those keys' translations as stale. Re-translate them in Admin → Translations, or other languages keep the old word.
+### Release with "Inspired" and "Inspirers" (not deployed yet)
+The client renamed **Followers** to **Inspired** and **Following** (the people you follow) to **Inspirers**, on the website and in the app. Steps: in [Next deploy](#next-deploy).
 
 The Follow button now reads **Get inspired**, and **Inspired** once tapped. "Follows you" is now "Inspired by you", "Who to follow" is "Who might inspire you", and the notification reads "{name} is now inspired by you" (older notifications keep their old text). Following Video topics and following a help request are unchanged, because they aren't people.
 

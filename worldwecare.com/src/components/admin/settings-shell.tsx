@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Shared header shell for every /admin/settings/* page.
  *
@@ -11,7 +13,6 @@
  * artificial max-w.
  */
 
-"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
