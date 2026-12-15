@@ -119,7 +119,16 @@ export function donationsBlocked(stream: Pick<StreamCard, "category" | "ownerVer
  * owner's name. Nothing for anyone else: a teacher's verification says
  * nothing about an emergency broadcast.
  */
-export function VerifiedBadge({ kinds, compact = false }: { kinds: StreamCard["ownerVerified"]; compact?: boolean }) {
+export function VerifiedBadge({
+  kinds,
+  compact = false,
+  short = false,
+}: {
+  kinds: StreamCard["ownerVerified"];
+  compact?: boolean;
+  /** Just "Verified" (the full wording on hover): for a card's narrow name line. */
+  short?: boolean;
+}) {
   const t = useT();
   const label = kinds.includes("RESPONDER")
     ? t("live.cavalry.verifiedResponder", "Verified first responder")
@@ -130,6 +139,7 @@ export function VerifiedBadge({ kinds, compact = false }: { kinds: StreamCard["o
   return (
     <span
       title={label}
+      aria-label={label}
       className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-[color:var(--color-success-soft)] font-medium text-[color:var(--color-success-ink)] ${
         compact ? "px-1.5 py-0.5 text-[10.5px]" : "px-2 py-0.5 text-[11.5px]"
       }`}
@@ -143,7 +153,7 @@ export function VerifiedBadge({ kinds, compact = false }: { kinds: StreamCard["o
         />
         <path d="M7.3 10l1.9 1.9 3.6-3.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {label}
+      <span aria-hidden={short || undefined}>{short ? t("live.cavalry.verifiedShort", "Verified") : label}</span>
     </span>
   );
 }
@@ -460,6 +470,15 @@ const CARET_LEFT =
 const CARET_RIGHT =
   "M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z";
 
+function PadlockIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden className="shrink-0">
+      <rect x="4.5" y="9" width="11" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M7 9V6.8a3 3 0 016 0V9" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
 function Caret({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 256 256" className="h-4 w-4" fill="currentColor" aria-hidden>
@@ -474,7 +493,7 @@ function Caret({ d }: { d: string }) {
  * category is ten walls, and the row's clipped last card is what says
  * there is more to the side. "See all" opens the category's tab.
  */
-function LiveSectionRow({
+export function LiveSectionRow({
   section,
   category,
   onSeeAll,
@@ -849,8 +868,8 @@ export function LiveCard({
 
         <p className="mt-auto flex items-center gap-2 pt-1.5 text-[12.5px] text-[color:var(--color-text-muted)]">
           <Avatar name={stream.ownerName} url={stream.ownerAvatar} />
-          <span className="truncate">{stream.ownerName}</span>
-          <VerifiedBadge kinds={stream.ownerVerified} compact />
+          <span className="min-w-0 truncate">{stream.ownerName}</span>
+          <VerifiedBadge kinds={stream.ownerVerified} compact short />
         </p>
 
         {/* Your own stream, with the two things you'd want from a card
@@ -1302,7 +1321,54 @@ export function NewStream({
   }, [initialCategory]);
 
   const selected = categories?.find((c) => c.id === categoryId) ?? null;
-  const locked = (categories ?? []).filter((c) => c.canBroadcast === false);
+
+  // Grouped: everyday categories, then Rescue and First Responders, each
+  // with its own heading (they hold a dozen of the PDF's categories). The
+  // section the link came from goes first. A section the member can't use
+  // at all shows one line saying why, not a row of padlocks.
+  const linked = categories?.find((c) => c.slug === initialCategory)?.section ?? null;
+  const groups = (["", "RESCUE", "FIRST_RESPONDERS"] as const)
+    .map((key) => {
+      const cats = (categories ?? []).filter((c) => (c.section ?? "") === key);
+      return { key, cats, closed: key !== "" && cats.length > 0 && cats.every((c) => c.canBroadcast === false) };
+    })
+    .filter((g) => g.cats.length > 0)
+    .sort((a, b) => (b.key === linked ? 1 : 0) - (a.key === linked ? 1 : 0));
+  const grouped = groups.length > 1;
+  const groupTitle = (key: "" | "RESCUE" | "FIRST_RESPONDERS") =>
+    key === "RESCUE"
+      ? t("live.group.rescue", "Rescue")
+      : key === "FIRST_RESPONDERS"
+        ? t("live.group.firstResponders", "First Responders")
+        : t("live.group.everyday", "Everyday");
+  // The padlocked ones that still show as chips, explained underneath.
+  const locked = groups.filter((g) => !g.closed).flatMap((g) => g.cats.filter((c) => c.canBroadcast === false));
+
+  const chip = (c: LiveCategory) => {
+    const on = categoryId === c.id;
+    const off = c.canBroadcast === false;
+    return (
+      <button
+        key={c.id}
+        type="button"
+        aria-pressed={on}
+        disabled={off}
+        title={off ? broadcastRuleReason(t, c.broadcastRule) : undefined}
+        onClick={() => setCategoryId(on ? "" : c.id)}
+        className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+          off
+            ? "cursor-not-allowed border border-dashed border-[color:var(--color-border)] text-[color:var(--color-text-subtle)] opacity-70"
+            : on
+              ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]"
+              : "border border-[color:var(--color-border)] text-[color:var(--color-text-muted)] hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-text)]"
+        }`}
+      >
+        {c.emoji && <span aria-hidden>{c.emoji}</span>}
+        <TranslatedContent kind="liveCategory" id={c.id} field="name" text={c.name} toggle={false} />
+        {off && <PadlockIcon />}
+      </button>
+    );
+  };
 
   // The content warning starts as the chosen category says (First
   // Responders starts ticked), and follows it when the category changes.
@@ -1394,37 +1460,30 @@ export function NewStream({
             </p>
           ) : (
             <>
-              <div className="flex flex-wrap gap-1.5">
-                {categories.map((c) => {
-                  const on = categoryId === c.id;
-                  const off = c.canBroadcast === false;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={on}
-                      disabled={off}
-                      title={off ? broadcastRuleReason(t, c.broadcastRule) : undefined}
-                      onClick={() => setCategoryId(on ? "" : c.id)}
-                      className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
-                        off
-                          ? "cursor-not-allowed border border-dashed border-[color:var(--color-border)] text-[color:var(--color-text-subtle)] opacity-70"
-                          : on
-                            ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]"
-                            : "border border-[color:var(--color-border)] text-[color:var(--color-text-muted)] hover:border-[color:var(--color-brand)] hover:text-[color:var(--color-text)]"
-                      }`}
-                    >
-                      {c.emoji && <span aria-hidden>{c.emoji}</span>}
-                      <TranslatedContent kind="liveCategory" id={c.id} field="name" text={c.name} toggle={false} />
-                      {off && (
-                        <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden>
-                          <rect x="4.5" y="9" width="11" height="8" rx="1.8" stroke="currentColor" strokeWidth="1.6" />
-                          <path d="M7 9V6.8a3 3 0 016 0V9" stroke="currentColor" strokeWidth="1.6" />
-                        </svg>
-                      )}
-                    </button>
-                  );
-                })}
+              <div className="space-y-3">
+                {groups.map((g) => (
+                  <div key={g.key || "everyday"}>
+                    {grouped && (
+                      <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)]">
+                        {groupTitle(g.key)}
+                      </p>
+                    )}
+                    {g.closed ? (
+                      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-[12px] border border-dashed border-[color:var(--color-border)] px-3 py-2 text-[12.5px] text-[color:var(--color-text-muted)]">
+                        <PadlockIcon />
+                        {broadcastRuleReason(t, g.cats[0].broadcastRule)}
+                        <Link
+                          href="/settings/verification"
+                          className="font-medium text-[color:var(--color-brand)] hover:underline"
+                        >
+                          {t("live.cavalry.getVerified", "Get verified")}
+                        </Link>
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">{g.cats.map(chip)}</div>
+                    )}
+                  </div>
+                ))}
               </div>
               <p className="mt-1.5 text-[12px] text-[color:var(--color-text-subtle)]">
                 {selected?.description ??

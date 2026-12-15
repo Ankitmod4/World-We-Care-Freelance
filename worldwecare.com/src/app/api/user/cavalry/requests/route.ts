@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
       q: sp.get("q"),
       mine: sp.get("mine") === "1",
       volunteering: sp.get("volunteering") === "1",
+      needsVolunteers: sp.get("needsVolunteers") === "1",
       sort: sp.get("sort") === "urgent" ? "urgent" : "new",
       cursor: sp.get("cursor"),
       blockedIds: viewer ? await getHiddenIds(viewer.id) : [],

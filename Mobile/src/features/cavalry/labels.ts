@@ -109,8 +109,11 @@ export const INCIDENT_KINDS: readonly { value: Cv.IncidentKind; label: Msg; emoj
   { value: "MEDICAL_EMERGENCY", label: msg("mobile.cavalry.req.kindMedicalEmergency", "Medical emergency"), emoji: "🫀" },
   { value: "ANIMAL_EMERGENCY", label: msg("mobile.cavalry.req.kindAnimalEmergency", "Animal emergency"), emoji: "🐕" },
   { value: "MISSING_PERSON", label: msg("mobile.cavalry.req.kindMissingPerson", "Missing person"), emoji: "🔎" },
-  { value: "CRIME", label: msg("mobile.cavalry.req.kindCrime", "Crime"), emoji: "🛡" },
+  { value: "RESCUE_OPERATION", label: msg("mobile.cavalry.req.kindRescueOperation", "Emergency rescue operation"), emoji: "🛟" },
+  { value: "COMMUNITY_SAFETY", label: msg("mobile.cavalry.req.kindCommunitySafety", "Community safety"), emoji: "🛡" },
+  { value: "CRIME", label: msg("mobile.cavalry.req.kindCrimeGangs", "Street crime or gangs"), emoji: "🚨" },
   { value: "CORRUPTION", label: msg("mobile.cavalry.req.kindCorruption", "Corruption"), emoji: "⚖" },
+  { value: "PUBLIC_UPDATE", label: msg("mobile.cavalry.req.kindPublicUpdate", "Public update"), emoji: "📢" },
   { value: "OTHER", label: msg("mobile.cavalry.req.kindOther", "Other"), emoji: "⚠" },
 ];
 

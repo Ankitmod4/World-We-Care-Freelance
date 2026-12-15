@@ -68,8 +68,14 @@ export function aidKindLabel(t: TFunction, kind: string): { label: string; emoji
       return { label: t("cavalry.req.kind.animalEmergency", "Animal emergency"), emoji: "🐾" };
     case "MISSING_PERSON":
       return { label: t("cavalry.req.kind.missingPerson", "Missing person"), emoji: "🔎" };
+    case "RESCUE_OPERATION":
+      return { label: t("cavalry.req.kind.rescueOperation", "Emergency rescue operation"), emoji: "🛟" };
+    case "COMMUNITY_SAFETY":
+      return { label: t("cavalry.req.kind.communitySafety", "Community safety"), emoji: "🛡️" };
+    case "PUBLIC_UPDATE":
+      return { label: t("cavalry.req.kind.publicUpdate", "Public update"), emoji: "📢" };
     case "CRIME":
-      return { label: t("cavalry.req.kind.crime", "Crime"), emoji: "🚨" };
+      return { label: t("cavalry.req.kind.crimeGangs", "Street crime or gangs"), emoji: "🚨" };
     case "CORRUPTION":
       return { label: t("cavalry.req.kind.corruption", "Corruption"), emoji: "⚖️" };
     default:

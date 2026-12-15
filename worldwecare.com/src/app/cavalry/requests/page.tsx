@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isKindFor } from "@/lib/aid-kinds";
 import { getCurrentUser } from "@/lib/user-auth";
 import { SiteShell } from "@/components/site/site-shell";
 import { SiteHeader } from "@/components/site/site-header";
@@ -22,9 +23,9 @@ export const dynamic = "force-dynamic";
 export default async function AidRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ section?: string | string[] }>;
+  searchParams: Promise<{ section?: string | string[]; kind?: string | string[] }>;
 }) {
-  const { section } = await searchParams;
+  const { section, kind } = await searchParams;
   const viewer = await getCurrentUser();
   const wanted = typeof section === "string" ? section : "";
   const tab: AidTab =
@@ -36,7 +37,11 @@ export default async function AidRequestsPage({
 
   const body = (
     <div className="p-4 sm:p-6 lg:p-8">
-      <AidListClient initialTab={tab} signedIn={!!viewer} />
+      <AidListClient
+        initialTab={tab}
+        initialKind={typeof kind === "string" && (tab === "RESCUE" || tab === "FIRST_RESPONDERS") && isKindFor(tab, kind) ? kind : ""}
+        signedIn={!!viewer}
+      />
     </div>
   );
 

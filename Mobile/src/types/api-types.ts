@@ -5135,12 +5135,82 @@ export namespace Cavalry {
       cavalryVerified: boolean;
     };
   }
+  /** A verified first responder on the First Responders page. ID documents, legal names and skills are never included. */
+  export interface Responder {
+    userId: string;
+    name: string;
+    avatarUrl: string | null;
+    /** Verification training values: PARAMEDIC, FIREFIGHTER, … */
+    training: string[];
+    yearsExperience: number | null;
+    organization: string | null;
+    /** What they said when applying: ON_CALL, WEEKENDS, OCCASIONAL. */
+    availability: string | null;
+    /** The "Available now" switch, while it lasts (12 hours from switching on). */
+    availableUntil: string | null;
+    country: { name: string; code: string; emojiFlag: string | null } | null;
+  }
+
+  /** The viewer's own responder profile: also their skills. */
+  export interface ResponderSelf extends Responder {
+    skills: string | null;
+  }
+
+  /** One live category on a section page and what's on in it now. */
+  export interface LiveRow {
+    category: MessagingLive.LiveCategory;
+    /** The request kind whose tile this category belongs to; null for the section's main category. */
+    kind: string | null;
+    /** Live in it for this viewer; can be more than `streams`. */
+    total: number;
+    /** Up to 10, busiest first. "See all" opens the category on Live. */
+    streams: MessagingLive.LiveStreamCard[];
+  }
+
+  /** GET /api/user/cavalry/section/rescue | /responders[?country=XX] */
+  export interface SectionPageResponse {
+    section: MessagingLive.CavalrySection;
+    /** Categories (with canBroadcast), live streams, open count and the most urgent few. */
+    view: Section;
+    /** A row per live category with someone on air (the PDF's categories, and the section's main one), busiest first. */
+    liveRows: LiveRow[];
+    /** Per tile kind (e.g. ANIMAL, NATURAL_DISASTER): its live category's slug and how many are live in it. */
+    liveByKind: Record<string, { slug: string; liveCount: number }>;
+    emergency: EmergencyNumbers;
+    /** Open requests or incidents per kind. */
+    openByKind: Record<string, number>;
+    /** Open ones in the viewer's country, most urgent first (empty without a country). */
+    local: { country: { name: string; code: string } | null; items: AidRequestCard[] };
+    /** Rescue: open requests still short of volunteers. */
+    volunteering: AidRequestCard[];
+    /** Rescue: verified organisations. */
+    organizations: Organization[];
+    /** First Responders: verified responders, available ones first. */
+    responders: Responder[];
+    responderCount: number;
+    availableNow: number;
+    me: {
+      signedIn: boolean;
+      verified: Verification.Kind[];
+      cavalryVerified: boolean;
+      canBroadcast: boolean;
+      activity: { posted: number; helping: number; helped: number; updates: number } | null;
+      responder: ResponderSelf | null;
+    };
+  }
+
+  /** POST /api/user/cavalry/availability { available } (verified responders) */
+  export interface AvailabilityResponse {
+    availableUntil: string | null;
+    hours: number;
+  }
+
 
   /* ── Help requests (Rescue) and incident reports (First Responders) ── */
 
   export type RescueKind = "FOOD" | "SHELTER" | "CLOTHING" | "MEDICAL" | "ANIMAL" | "TRANSPORT" | "SUPPLIES" | "COMMUNITY" | "OTHER";
   export type IncidentKind =
-    | "NATURAL_DISASTER" | "ACCIDENT" | "FIRE" | "MEDICAL_EMERGENCY" | "ANIMAL_EMERGENCY" | "MISSING_PERSON" | "CRIME" | "CORRUPTION" | "OTHER";
+    | "NATURAL_DISASTER" | "ACCIDENT" | "FIRE" | "MEDICAL_EMERGENCY" | "ANIMAL_EMERGENCY" | "MISSING_PERSON" | "RESCUE_OPERATION" | "COMMUNITY_SAFETY" | "CRIME" | "CORRUPTION" | "PUBLIC_UPDATE" | "OTHER";
   export type AidUrgency = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   export type AidStatus = "PENDING" | "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "REMOVED";
   export type AidVolunteerStatus = "OFFERED" | "ACCEPTED" | "DECLINED" | "WITHDRAWN";

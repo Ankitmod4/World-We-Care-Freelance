@@ -14,6 +14,10 @@
  *    asked to pick a category.
  *  • Location is approximate on purpose. The server rounds it to about
  *    1 km, and the form asks for a city, never an address.
+ *
+ * `volunteerCall` (Rescue's "Post a volunteer opportunity") is the same
+ * request underneath, worded for someone organising help rather than
+ * needing it: "how many volunteers" moves up and must be at least 1.
  */
 
 import { useEffect, useState } from "react";
@@ -61,19 +65,27 @@ export function AidComposerClient({
   section,
   emergency,
   edit,
+  initialKind = "",
+  volunteerCall = false,
 }: {
   section: AidSection;
   /** The member's own emergency number (from the hub), for incidents. */
   emergency: AidEmergency;
   /** The request being edited; null for a new one. */
   edit: AidRequestDetail | null;
+  /** A new one's kind, picked already (a section page's category tile). */
+  initialKind?: string;
+  /** "Post a volunteer opportunity": starts out asking for 3 volunteers. */
+  volunteerCall?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
   const incident = section === "FIRST_RESPONDERS";
   const kinds = incident ? INCIDENT_KINDS : RESCUE_KINDS;
+  /** A new volunteer opportunity (never when editing: it is then a request like any other). */
+  const opportunity = volunteerCall && !incident && !edit;
 
-  const [kind, setKind] = useState<string>(edit?.kind ?? "");
+  const [kind, setKind] = useState<string>(edit?.kind ?? initialKind);
   const [title, setTitle] = useState(edit?.title ?? "");
   const [body, setBody] = useState(edit?.body ?? "");
   const [urgency, setUrgency] = useState<AidUrgencyValue>(edit?.urgency ?? (incident ? "HIGH" : "MEDIUM"));
@@ -84,7 +96,7 @@ export function AidComposerClient({
   );
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
-  const [needed, setNeeded] = useState<string>(String(edit?.volunteersNeeded ?? (incident ? 0 : 1)));
+  const [needed, setNeeded] = useState<string>(String(edit?.volunteersNeeded ?? (incident ? 0 : volunteerCall ? 3 : 1)));
   const [photoUrl, setPhotoUrl] = useState<string | null>(edit?.photoUrl ?? null);
   const [consent, setConsent] = useState(edit?.photoConsent ?? false);
   const [streamSlug, setStreamSlug] = useState(edit?.liveStream?.slug ?? "");
@@ -141,7 +153,9 @@ export function AidComposerClient({
   };
 
   const neededNum = Number(needed);
-  const neededOk = needed === "" || (Number.isInteger(neededNum) && neededNum >= 0 && neededNum <= AID_LIMITS.volunteersNeededMax);
+  const neededOk = opportunity
+    ? Number.isInteger(neededNum) && neededNum >= 1 && neededNum <= AID_LIMITS.volunteersNeededMax
+    : needed === "" || (Number.isInteger(neededNum) && neededNum >= 0 && neededNum <= AID_LIMITS.volunteersNeededMax);
   const ready =
     !!kind &&
     title.trim().length >= 5 &&
@@ -197,7 +211,39 @@ export function AidComposerClient({
     }
   };
 
-  const cancelHref = edit ? `/cavalry/requests/${edit.id}` : `/cavalry/requests?section=${section}`;
+  const cancelHref = edit
+    ? `/cavalry/requests/${edit.id}`
+    : opportunity
+      ? "/cavalry/rescue"
+      : `/cavalry/requests?section=${section}`;
+
+  const neededField = (
+    <label className="block max-w-[260px]">
+      <span className={LABEL}>
+        {opportunity
+          ? t("cavalry.req.oppNeeded", "How many volunteers?")
+          : incident
+            ? t("cavalry.req.respondersNeeded", "Responders needed")
+            : t("cavalry.req.volunteersNeeded", "Volunteers needed")}
+      </span>
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={opportunity ? 1 : 0}
+        max={AID_LIMITS.volunteersNeededMax}
+        value={needed}
+        invalid={!neededOk}
+        onChange={(e) => setNeeded(e.target.value)}
+      />
+      <span className={HINT}>
+        {opportunity
+          ? t("cavalry.req.oppNeededHint", "Members can offer until this many are accepted. You choose who comes.")
+          : incident
+            ? t("cavalry.req.respondersNeededHint", "Leave 0 if you're not sure. Verified responders can respond either way.")
+            : t("cavalry.req.volunteersNeededHint", "0 means you're not asking for people to come and help.")}
+      </span>
+    </label>
+  );
 
   if (held) {
     return (
@@ -235,7 +281,11 @@ export function AidComposerClient({
         href={cancelHref}
         className="mb-3 inline-flex items-center gap-1 text-[13px] text-[color:var(--color-text-muted)] hover:text-[color:var(--color-brand)]"
       >
-        {edit ? t("cavalry.req.backToRequest", "← Back to the request") : t("cavalry.req.backToList", "← All requests")}
+        {edit
+          ? t("cavalry.req.backToRequest", "← Back to the request")
+          : opportunity
+            ? t("cavalry.rescue.back", "← Rescue")
+            : t("cavalry.req.backToList", "← All requests")}
       </Link>
 
       {incident && <IncidentEmergencyBanner emergency={emergency} />}
@@ -249,10 +299,17 @@ export function AidComposerClient({
                 : t("cavalry.req.editRequest", "Edit your help request")
               : incident
                 ? t("cavalry.req.newIncident", "Report an incident")
-                : t("cavalry.req.newRequest", "Ask for help")}
+                : opportunity
+                  ? t("cavalry.req.oppTitle", "Post a volunteer opportunity")
+                  : t("cavalry.req.newRequest", "Ask for help")}
           </h1>
           <p className="mt-1 max-w-[62ch] text-[13px] text-[color:var(--color-text-muted)]">
-            {incident
+            {opportunity
+              ? t(
+                  "cavalry.req.oppBlurb",
+                  "Organising help? Ask members to join you: a food drive, a shift at a shelter, an animal rescue, a clean-up. Any member can offer, and you choose who comes.",
+                )
+              : incident
               ? t(
                   "cavalry.req.newIncidentBlurb",
                   "Anyone can report an incident. Only verified first responders can respond to it, to keep untrained people out of danger.",
@@ -267,7 +324,11 @@ export function AidComposerClient({
         <div className="space-y-3 p-4 sm:p-5">
           <section className={BOX}>
             <p className="text-[13px] font-semibold">
-              {incident ? t("cavalry.req.whatHappened", "What is happening") : t("cavalry.req.whatNeeded", "What is needed")}
+              {incident
+                ? t("cavalry.req.whatHappened", "What is happening")
+                : opportunity
+                  ? t("cavalry.req.oppWhat", "What will volunteers help with?")
+                  : t("cavalry.req.whatNeeded", "What is needed")}
             </p>
             <div role="radiogroup" aria-label={t("cavalry.req.kindLabel", "Kind")} className="flex flex-wrap gap-1.5">
               {kinds.map((k) => {
@@ -303,7 +364,9 @@ export function AidComposerClient({
                 placeholder={
                   incident
                     ? t("cavalry.req.titlePlaceholderIncident", "Flooding on the river road")
-                    : t("cavalry.req.titlePlaceholder", "Family of four needs food this week")
+                    : opportunity
+                      ? t("cavalry.req.oppTitlePlaceholder", "Volunteers to serve at the soup kitchen on Saturday")
+                      : t("cavalry.req.titlePlaceholder", "Family of four needs food this week")
                 }
               />
             </label>
@@ -318,7 +381,12 @@ export function AidComposerClient({
                 placeholder={
                   incident
                     ? t("cavalry.req.bodyPlaceholderIncident", "What you saw, when, and whether anyone is hurt.")
-                    : t("cavalry.req.bodyPlaceholder", "What's needed, by when, and how people can help.")
+                    : opportunity
+                      ? t(
+                          "cavalry.req.oppBodyPlaceholder",
+                          "What volunteers will do, the day and time, roughly where to meet, how long it takes, and anything to bring.",
+                        )
+                      : t("cavalry.req.bodyPlaceholder", "What's needed, by when, and how people can help.")
                 }
               />
               <span className="mt-1 flex justify-between gap-2 text-[11.5px] text-[color:var(--color-text-subtle)]">
@@ -332,6 +400,8 @@ export function AidComposerClient({
                 </span>
               </span>
             </label>
+
+            {opportunity && neededField}
 
             <div>
               <span className={LABEL}>{t("cavalry.req.urgencyLabel", "Urgency")}</span>
@@ -420,25 +490,7 @@ export function AidComposerClient({
 
           <section className={BOX}>
             <p className="text-[13px] font-semibold">{t("cavalry.req.extras", "Anything else (optional)")}</p>
-            <label className="block max-w-[260px]">
-              <span className={LABEL}>
-                {incident ? t("cavalry.req.respondersNeeded", "Responders needed") : t("cavalry.req.volunteersNeeded", "Volunteers needed")}
-              </span>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={AID_LIMITS.volunteersNeededMax}
-                value={needed}
-                invalid={!neededOk}
-                onChange={(e) => setNeeded(e.target.value)}
-              />
-              <span className={HINT}>
-                {incident
-                  ? t("cavalry.req.respondersNeededHint", "Leave 0 if you're not sure. Verified responders can respond either way.")
-                  : t("cavalry.req.volunteersNeededHint", "0 means you're not asking for people to come and help.")}
-              </span>
-            </label>
+            {!opportunity && neededField}
 
             <div>
               <span className={LABEL}>{t("cavalry.req.photoLabel", "Photo")}</span>
@@ -508,7 +560,9 @@ export function AidComposerClient({
                 ? t("cavalry.req.save", "Save changes")
                 : incident
                   ? t("cavalry.req.submitIncident", "Report incident")
-                  : t("cavalry.req.submitRequest", "Post request")}
+                  : opportunity
+                    ? t("cavalry.req.oppSubmit", "Post opportunity")
+                    : t("cavalry.req.submitRequest", "Post request")}
             </Button>
           </div>
         </div>

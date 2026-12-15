@@ -7,10 +7,10 @@
  * PUBLIC + LIVE streams come from GET /api/user/live (refreshed every 30 s).
  */
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { CategoryChips } from "@/features/content/components/Cover";
-import { LiveCard, useLiveBrowse, useLiveSections, useMyStreams } from "@/features/live";
+import { LiveCard, LiveRail, useLiveBrowse, useLiveSections, useMyStreams } from "@/features/live";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Button, EmptyState, ErrorView, Icon, IconButton, IconTile, LoadingView, PageList, SectionHeader, useCardLook, usePageGutter } from "@/ui";
@@ -46,71 +46,6 @@ function YourStream({ stream }: { stream: L.LiveStreamCard }) {
 
 type Row = L.LiveStreamCard | L.LiveSection;
 const isSection = (r: Row): r is L.LiveSection => "total" in r;
-
-/**
- * One category's row on "Everything": its name and how many are live,
- * "See all" (picks its chip), then its busiest few side by side. The
- * row bleeds to the screen edge so a clipped card says there's more.
- */
-function SectionRail({ section, category, cardWidth, onSeeAll }: { section: L.LiveSection; category?: L.LiveCategory; cardWidth: number; onSeeAll: (slug: string) => void }) {
-  const { colors, spacing, gold, radius } = useTheme();
-  const t = useT();
-  const gutter = usePageGutter();
-  const gap = spacing.md - 2;
-  const more = !!category && section.total > section.streams.length;
-  const name = category?.name ?? t("mobile.live.otherStreams", "More live now");
-  return (
-    <View style={{ gap: spacing.md - 2 }}>
-      <SectionHeader
-        title={`${name} · ${t("mobile.live.nLive", "{n} live", { n: t.number(section.total) })}`}
-        actionLabel={category ? t("mobile.live.seeAll", "See all") : undefined}
-        onAction={category ? () => onSeeAll(category.slug) : undefined}
-      />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        snapToInterval={cardWidth + gap}
-        snapToAlignment="start"
-        style={{ marginHorizontal: -gutter }}
-        contentContainerStyle={{ gap, paddingHorizontal: gutter }}
-      >
-        {section.streams.map((s) => (
-          <View key={s.id} style={{ width: cardWidth }}>
-            <LiveCard stream={s} hideCategory={!!category} onPress={() => router.push(`/live/${s.slug}`)} />
-          </View>
-        ))}
-        {more && category ? (
-          <Pressable
-            onPress={() => onSeeAll(category.slug)}
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.live.seeAllIn", "See all {n} live in {name}", { n: section.total, name: category.name })}
-            style={({ pressed }) => ({
-              width: Math.round(cardWidth * 0.62),
-              aspectRatio: 0.62 * 1.2,
-              borderRadius: 18,
-              borderWidth: 1.5,
-              borderStyle: "dashed",
-              borderColor: colors.border,
-              alignItems: "center",
-              justifyContent: "center",
-              gap: spacing.sm,
-              padding: spacing.md,
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <View style={{ width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: gold }}>
-              <Icon name="chevron-right" size={20} color={gold} />
-            </View>
-            <AppText style={{ color: gold, fontWeight: "700", fontSize: 14, lineHeight: 19, textAlign: "center" }}>
-              {t("mobile.live.seeAllN", "See all {n}", { n: t.number(section.total) })}
-            </AppText>
-          </Pressable>
-        ) : null}
-      </ScrollView>
-    </View>
-  );
-}
 
 export default function LiveHomeScreen() {
   const { colors, spacing, gold } = useTheme();
@@ -176,7 +111,7 @@ export default function LiveHomeScreen() {
       keyExtractor={(r) => (isSection(r) ? `section-${r.categoryId ?? "other"}` : r.id)}
       renderItem={({ item }) =>
         isSection(item) ? (
-          <SectionRail
+          <LiveRail
             section={item}
             category={(q.data?.categories ?? []).find((c) => c.id === item.categoryId)}
             cardWidth={railCard}

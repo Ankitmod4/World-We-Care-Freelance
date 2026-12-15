@@ -17,10 +17,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { BROADCAST_RULE_NOTE, SafetyNotice, VerifiedOnlyNote } from "@/features/cavalry";
+import { BROADCAST_RULE_NOTE, SafetyNotice, SECTIONS, VerifiedOnlyNote } from "@/features/cavalry";
 import { LIVE_SUMMARY_MAX, LIVE_TITLE_MAX, liveApi, liveKeys, useLiveCategories, useMyStreams } from "@/features/live";
 import { useTheme } from "@/theme";
-import { AppText, Button, Chip, ContentWarningField, EmptyState, ErrorView, Icon, LoadingView, Page, SectionHeader, TextField, toast, useCardLook } from "@/ui";
+import { AppText, Button, Chip, ContentWarningField, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, SectionHeader, TextField, toast, useCardLook } from "@/ui";
 import type { MessagingLive as L } from "@/types/api-types";
 
 const VISIBILITY = [
@@ -63,17 +63,33 @@ export default function GoLiveScreen() {
   // The member's own choice counts only for the category it was made in; otherwise the category's default.
   const [warning, setWarning] = useState<{ categoryId: string; on: boolean } | null>(null);
   const sensitive = warning && warning.categoryId === categoryId ? warning.on : !!selected?.sensitiveDefault;
-  // Categories closed to this member, grouped by why ("Only verified first responders…").
+  // Grouped: everyday categories, then Rescue and First Responders (they
+  // hold a dozen of the PDF's categories), each under its own heading, the
+  // section the link came from first. A section this member can't use at
+  // all is one "verified only" note instead of a row of padlocks.
+  const groups = useMemo(() => {
+    const linked = cats.data?.find((c) => c.id === wanted || c.slug === wanted.toLowerCase())?.section ?? null;
+    return (["", "RESCUE", "FIRST_RESPONDERS"] as const)
+      .map((key) => {
+        const list = (cats.data ?? []).filter((c) => (c.section ?? "") === key);
+        const closed = key !== "" && list.length > 0 && list.every((c) => c.canBroadcast === false);
+        return { key, list, closedRule: closed ? list[0]?.broadcastRule : undefined };
+      })
+      .filter((g) => g.list.length > 0)
+      .map((g) => ({ ...g, closed: !!g.closedRule }))
+      .sort((a, b) => (b.key === linked ? 1 : 0) - (a.key === linked ? 1 : 0));
+  }, [cats.data, wanted]);
+  // The padlocked ones still shown as chips, grouped by why ("Only verified first responders…").
   const refused = useMemo(() => {
     const byRule = new Map<string, { rule: L.LiveBroadcastRule; names: string[] }>();
-    for (const c of cats.data ?? []) {
+    for (const c of groups.filter((g) => !g.closed).flatMap((g) => g.list)) {
       if (c.canBroadcast !== false) continue;
       const g = byRule.get(c.broadcastRule) ?? { rule: c.broadcastRule, names: [] };
       g.names.push(c.name);
       byRule.set(c.broadcastRule, g);
     }
     return [...byRule.values()];
-  }, [cats.data]);
+  }, [groups]);
 
   const trimmed = title.trim();
   const dirty = !!(title || summary || (categoryId && categoryId !== preselected));
@@ -200,21 +216,34 @@ export default function GoLiveScreen() {
             {t("mobile.live.noCategoriesHint", "There are no live categories yet, so streams can't be set up. The team needs to add one first.")}
           </AppText>
         ) : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.live.fieldCategory", "Category")}>
-            {(cats.data ?? []).map((c) => {
-              const closed = c.canBroadcast === false;
-              return (
-                <Chip
-                  key={c.id}
-                  label={c.name}
-                  emoji={closed ? "🔒" : undefined}
-                  active={categoryId === c.id}
-                  disabled={closed}
-                  accessibilityLabel={closed ? t("mobile.cavalry.categoryClosedA11y", "{name}. {reason}", { name: c.name, reason: t.msg(BROADCAST_RULE_NOTE[c.broadcastRule]) }) : undefined}
-                  onPress={() => setCategoryId(c.id)}
-                />
-              );
-            })}
+          <View style={{ gap: spacing.md }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.live.fieldCategory", "Category")}>
+            {groups.map((g) => (
+              <View key={g.key || "everyday"} style={{ gap: spacing.sm }}>
+                {groups.length > 1 ? (
+                  <GroupHeading label={g.key ? t.msg(SECTIONS[g.key].title) : t("mobile.live.groupEveryday", "Everyday")} />
+                ) : null}
+                {g.closedRule ? (
+                  <VerifiedOnlyNote text={t.msg(BROADCAST_RULE_NOTE[g.closedRule])} />
+                ) : (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                    {g.list.map((c) => {
+                      const closed = c.canBroadcast === false;
+                      return (
+                        <Chip
+                          key={c.id}
+                          label={c.name}
+                          emoji={closed ? "🔒" : undefined}
+                          active={categoryId === c.id}
+                          disabled={closed}
+                          accessibilityLabel={closed ? t("mobile.cavalry.categoryClosedA11y", "{name}. {reason}", { name: c.name, reason: t.msg(BROADCAST_RULE_NOTE[c.broadcastRule]) }) : undefined}
+                          onPress={() => setCategoryId(c.id)}
+                        />
+                      );
+                    })}
+                  </View>
+                )}
+              </View>
+            ))}
           </View>
         )}
         {refused.length ? (

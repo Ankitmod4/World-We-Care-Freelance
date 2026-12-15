@@ -258,6 +258,8 @@ export interface AidListQuery {
   mine?: boolean;
   /** Requests I offered to help with. */
   volunteering?: boolean;
+  /** Only requests still short of the volunteers they asked for. */
+  needsVolunteers?: boolean;
   sort?: "new" | "urgent";
   cursor?: string | null;
   blockedIds?: string[];
@@ -290,6 +292,9 @@ export async function listAidRequests(q: AidListQuery): Promise<{ items: AidRequ
       ? { volunteers: { some: { userId: q.viewerId, status: { in: ["OFFERED", "ACCEPTED"] } } } }
       : {}),
     ...(q.blockedIds?.length && !q.mine ? { NOT: { authorId: { in: q.blockedIds } } } : {}),
+    ...(q.needsVolunteers
+      ? { volunteersNeeded: { gt: prisma.aidRequest.fields.volunteerCount } }
+      : {}),
   };
   // "Don't show sensitive content": left out of lists, except their own and ones they help with.
   if (!q.mine && !q.volunteering && hidesSensitive(await viewerPref(q.viewerId))) {
@@ -338,6 +343,33 @@ export async function aidSummary(viewerId: string | null, blockedIds: string[] =
     RESCUE: { open: open("RESCUE"), recent: rescue.items },
     FIRST_RESPONDERS: { open: open("FIRST_RESPONDERS"), recent: responders.items },
   };
+}
+
+/** Open requests or incidents per kind, for a section's tiles. */
+export async function aidOpenByKind(section: CavalrySection): Promise<Record<string, number>> {
+  const rows = await prisma.aidRequest.groupBy({
+    by: ["kind"],
+    where: { section, status: { in: ACTIVE_STATUSES } },
+    _count: { _all: true },
+  });
+  return Object.fromEntries(rows.map((r) => [r.kind, r._count._all]));
+}
+
+/**
+ * One member's part in a section, for "Your activity": what they
+ * posted, what they are helping with now, what they helped finish and
+ * the updates they wrote.
+ */
+export async function aidActivity(userId: string, section: CavalrySection) {
+  const [posted, helping, helped, updates] = await Promise.all([
+    prisma.aidRequest.count({ where: { authorId: userId, section, status: { not: "REMOVED" } } }),
+    prisma.aidVolunteer.count({
+      where: { userId, status: { in: ["OFFERED", "ACCEPTED"] }, request: { section, status: { in: ACTIVE_STATUSES } } },
+    }),
+    prisma.aidVolunteer.count({ where: { userId, status: "ACCEPTED", request: { section, status: "RESOLVED" } } }),
+    prisma.aidUpdate.count({ where: { authorId: userId, removedAt: null, request: { section } } }),
+  ]);
+  return { posted, helping, helped, updates };
 }
 
 /** Why `userId` can't volunteer on this request, or null. */

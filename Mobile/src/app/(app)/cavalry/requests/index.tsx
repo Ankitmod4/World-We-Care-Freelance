@@ -47,11 +47,12 @@ function ChipRow({ label, children }: { label: string; children: ReactNode }) {
 export default function AidRequestsScreen() {
   const { colors, spacing, gold } = useTheme();
   const t = useT();
-  const params = useLocalSearchParams<{ section?: string; mine?: string; volunteering?: string }>();
+  const params = useLocalSearchParams<{ section?: string; mine?: string; volunteering?: string; kind?: string }>();
   const [section, setSectionState] = useState<L.CavalrySection>(params.section === "FIRST_RESPONDERS" ? "FIRST_RESPONDERS" : "RESCUE");
   const [scope, setScope] = useState<Scope>(params.mine === "1" ? "mine" : params.volunteering === "1" ? "volunteering" : "all");
   const [status, setStatus] = useState<"active" | "done">("active");
-  const [kind, setKind] = useState("");
+  // From a section page's tile: open on that kind.
+  const [kind, setKind] = useState(typeof params.kind === "string" ? params.kind : "");
   const [urgency, setUrgency] = useState<Cv.AidUrgency | "">("");
   const [sort, setSort] = useState<AidFilters["sort"]>("new");
   const [search, setSearch] = useState("");

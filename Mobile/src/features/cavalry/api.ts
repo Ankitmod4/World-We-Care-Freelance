@@ -4,6 +4,8 @@
  * aid-requests.ts, broadcast-rules.ts and emergency-numbers.ts.
  *
  *   GET /api/user/cavalry[?country=XX] → HubResponse (public; signed-in members get their own state)
+ *   GET /api/user/cavalry/section/rescue | /responders → SectionPageResponse (public)
+ *   POST /api/user/cavalry/availability { available }   → AvailabilityResponse (verified responders)
  *
  * Help requests (Rescue) and incident reports (First Responders):
  *   GET    /api/user/cavalry/requests?section=&status=&kind=&countryId=&urgency=&q=&sort=&mine=1&volunteering=1&cursor=
@@ -44,6 +46,7 @@ export interface AidFilters {
 export const cavalryKeys = {
   all: ["cavalry"] as const,
   hub: ["cavalry", "hub"] as const,
+  section: (s: L.CavalrySection) => ["cavalry", "section", s] as const,
   requests: ["cavalry", "requests"] as const,
   requestList: (f: AidFilters) => ["cavalry", "requests", "list", f.section, f.status, f.kind, f.urgency, f.q, f.sort, f.mine, f.volunteering] as const,
   request: (id: string) => ["cavalry", "request", id] as const,
@@ -51,6 +54,9 @@ export const cavalryKeys = {
 
 export const cavalryApi = {
   hub: (signal?: AbortSignal) => api.get<Cv.HubResponse>("/api/user/cavalry", undefined, signal),
+  section: (s: L.CavalrySection, signal?: AbortSignal) =>
+    api.get<Cv.SectionPageResponse>(`/api/user/cavalry/section/${s === "RESCUE" ? "rescue" : "responders"}`, undefined, signal),
+  availability: (available: boolean) => api.post<Cv.AvailabilityResponse>("/api/user/cavalry/availability", { available }),
   requests: (f: Partial<AidFilters> & { cursor?: string }, signal?: AbortSignal) =>
     api.get<Cv.AidListResponse>(
       "/api/user/cavalry/requests",
@@ -87,6 +93,24 @@ const HUB_POLL_MS = 30_000;
 export const useCavalryHub = () =>
   useQuery({ queryKey: cavalryKeys.hub, queryFn: ({ signal }) => cavalryApi.hub(signal), refetchInterval: HUB_POLL_MS });
 
+/** One section's own page (Rescue or First Responders). */
+export const useCavalrySection = (s: L.CavalrySection) =>
+  useQuery({ queryKey: cavalryKeys.section(s), queryFn: ({ signal }) => cavalryApi.section(s, signal), refetchInterval: HUB_POLL_MS });
+
+/** A verified responder's "Available now" switch (turns itself off after 12 hours). */
+export function useSetAvailability() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (available: boolean) => cavalryApi.availability(available),
+    onSuccess: (d) => {
+      qc.setQueryData<Cv.SectionPageResponse>(cavalryKeys.section("FIRST_RESPONDERS"), (old) =>
+        old?.me.responder ? { ...old, me: { ...old.me, responder: { ...old.me.responder, availableUntil: d.availableUntil } } } : old,
+      );
+      void qc.invalidateQueries({ queryKey: cavalryKeys.section("FIRST_RESPONDERS") });
+    },
+  });
+}
+
 /** Used on the emergency card when the hub can't load: 112 works from most mobile phones. */
 export const FALLBACK_EMERGENCY: Cv.EmergencyNumbers = { country: null, general: "112", fallback: true, alternate: "911" };
 
@@ -97,6 +121,7 @@ function storeRequest(qc: QueryClient, item: Cv.AidRequestDetail) {
   qc.setQueryData(cavalryKeys.request(item.id), item);
   void qc.invalidateQueries({ queryKey: cavalryKeys.requests });
   void qc.invalidateQueries({ queryKey: cavalryKeys.hub });
+  void qc.invalidateQueries({ queryKey: ["cavalry", "section"] });
 }
 
 /** A section's requests, 20 per cursor page. */

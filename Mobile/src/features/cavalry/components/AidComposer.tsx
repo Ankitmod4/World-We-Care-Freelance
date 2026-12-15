@@ -11,6 +11,10 @@
  *  - Optional photo (POST /api/user/upload) that needs the consent tick.
  *  - "Content warning" switch (may show injury, violence or death). A moderator's one stays on.
  *  - A banned word holds it for a moderator: the item comes back PENDING and we say so.
+ *
+ * `volunteerCall` (Rescue's "Post a volunteer opportunity") is the same request
+ * underneath, worded for someone organising help rather than needing it:
+ * "How many volunteers?" moves up under the description and can't go below 1.
  */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -36,7 +40,19 @@ export const editAidRequest = (id: string) => router.push({ pathname: "/cavalry/
 
 type Coords = { lat: number; lng: number } | null;
 
-export function AidComposer({ section: initialSection, editing }: { section: L.CavalrySection; editing?: Cv.AidRequestDetail }) {
+export function AidComposer({
+  section: initialSection,
+  editing,
+  initialKind,
+  volunteerCall = false,
+}: {
+  section: L.CavalrySection;
+  editing?: Cv.AidRequestDetail;
+  /** A new one's kind, picked already (ignored unless it belongs to the section). */
+  initialKind?: string;
+  /** "Post a volunteer opportunity": starts out asking for 3 volunteers. */
+  volunteerCall?: boolean;
+}) {
   const { colors, spacing, gold } = useTheme();
   const card = useCardLook();
   const t = useT();
@@ -45,8 +61,13 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
   const words = REQUEST_SECTION[section];
   const kinds = kindsFor(section);
   const rescue = section === "RESCUE";
+  /** A new volunteer opportunity (an edit is a request like any other). */
+  const opportunity = volunteerCall && rescue && !editing;
+  const minNeeded = opportunity ? 1 : 0;
 
-  const [kind, setKind] = useState<AidKind | "">(editing?.kind ?? "");
+  const [kind, setKind] = useState<AidKind | "">(
+    editing?.kind ?? (initialKind && kindsFor(initialSection).some((k) => k.value === initialKind) ? (initialKind as AidKind) : ""),
+  );
   const [title, setTitle] = useState(editing?.title ?? "");
   const [body, setBody] = useState(editing?.body ?? "");
   const [urgency, setUrgency] = useState<Cv.AidUrgency>(editing?.urgency ?? "MEDIUM");
@@ -56,7 +77,7 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
   const [coords, setCoords] = useState<Coords>(initialCoords);
   const [locating, setLocating] = useState(false);
   const [locationNote, setLocationNote] = useState<{ text: string; settings: boolean } | null>(null);
-  const [needed, setNeeded] = useState(editing?.volunteersNeeded ?? 1);
+  const [needed, setNeeded] = useState(editing?.volunteersNeeded ?? (volunteerCall ? 3 : 1));
   const [photoUrl, setPhotoUrl] = useState<string | null>(editing?.photoUrl ?? null);
   const [consent, setConsent] = useState(!!editing?.photoUrl && editing.photoConsent);
   const [sensitive, setSensitive] = useState(editing?.sensitive ?? false);
@@ -181,7 +202,9 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
             item,
             item.status === "PENDING"
               ? tt("mobile.cavalry.req.postedPending", "Sent. It's waiting for a quick check by a moderator. Only you can see it until then.")
-              : rescue
+              : opportunity
+                ? tt("mobile.cavalry.req.postedOpportunity", "Your opportunity is up. We'll tell you when someone offers to help.")
+                : rescue
                 ? tt("mobile.cavalry.req.postedRescue", "Your request is up. We'll tell you when someone offers to help.")
                 : tt("mobile.cavalry.req.postedIncident", "Your report is up. Verified first responders can now see it."),
           ),
@@ -190,7 +213,38 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
     );
   };
 
-  const titleText = editing ? t.msg(words.editTitle) : t.msg(words.newTitle);
+  const titleText = editing
+    ? t.msg(words.editTitle)
+    : opportunity
+      ? t("mobile.cavalry.req.oppTitle", "Post a volunteer opportunity")
+      : t.msg(words.newTitle);
+  const neededLabel = opportunity ? t("mobile.cavalry.req.oppNeeded", "How many volunteers?") : t.msg(words.neededLabel);
+
+  const neededBlock = (
+      <View style={{ gap: spacing.sm + 2 }}>
+        <GroupHeading label={neededLabel} />
+        <View style={[card, { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg - 2 }]}>
+          <IconButton icon="remove" label={t("mobile.cavalry.req.fewer", "Fewer")} tone="glass" disabled={needed <= minNeeded} onPress={() => setNeeded((n) => Math.max(minNeeded, n - 1))} />
+          <AppText
+            align="center"
+            style={{ flex: 1, fontSize: 22, lineHeight: 28, fontWeight: "700", fontVariant: ["tabular-nums"] }}
+            accessibilityLabel={t("mobile.cavalry.req.neededA11y", "{label}: {count}", { label: neededLabel, count: t.number(needed) })}
+          >
+            {t.number(needed)}
+          </AppText>
+          <IconButton
+            icon="add"
+            label={t("mobile.cavalry.req.more", "More")}
+            tone="glass"
+            disabled={needed >= AID_LIMITS.volunteersNeededMax}
+            onPress={() => setNeeded((n) => Math.min(AID_LIMITS.volunteersNeededMax, n + 1))}
+          />
+        </View>
+        <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+          {opportunity ? t("mobile.cavalry.req.oppNeededHint", "Members can offer until this many are accepted. You choose who comes.") : t.msg(words.neededHint)}
+        </AppText>
+      </View>
+  );
 
   return (
     <Page area="live" title={titleText} back close onBack={leave}>
@@ -198,7 +252,12 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
 
       {rescue ? (
         <AppText tone="muted" style={{ fontSize: 14, lineHeight: 19, marginTop: -spacing.xs }}>
-          {t("mobile.cavalry.req.rescueIntro", "Tell people nearby what you need. Any member can offer to help, and you choose whose offer to accept.")}
+          {opportunity
+            ? t(
+                "mobile.cavalry.req.oppIntro",
+                "Organising help? Ask members to join you: a food drive, a shift at a shelter, an animal rescue, a clean-up. Any member can offer, and you choose who comes.",
+              )
+            : t("mobile.cavalry.req.rescueIntro", "Tell people nearby what you need. Any member can offer to help, and you choose whose offer to accept.")}
         </AppText>
       ) : (
         <Tinted tone="neutral" icon="info-outline" title={t("mobile.cavalry.req.incidentRuleTitle", "Who can respond")}>
@@ -207,7 +266,15 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
       )}
 
       <View style={{ gap: spacing.sm + 2 }}>
-        <GroupHeading label={rescue ? t("mobile.cavalry.req.pickKindRescue", "What do you need?") : t("mobile.cavalry.req.pickKindIncident", "What happened?")} />
+        <GroupHeading
+          label={
+            opportunity
+              ? t("mobile.cavalry.req.oppPickKind", "What will volunteers help with?")
+              : rescue
+                ? t("mobile.cavalry.req.pickKindRescue", "What do you need?")
+                : t("mobile.cavalry.req.pickKindIncident", "What happened?")
+          }
+        />
         <View accessibilityRole="radiogroup" accessibilityLabel={t("mobile.cavalry.req.kind", "Kind")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {kinds.map((k) => (
             <Chip key={k.value} label={t.msg(k.label)} emoji={k.emoji} active={kind === k.value} onPress={() => setKind(k.value)} />
@@ -219,7 +286,13 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
         label={t("mobile.cavalry.req.titleLabel", "Title")}
         value={title}
         onChangeText={(v) => setTitle(v.slice(0, AID_LIMITS.titleMax))}
-        placeholder={rescue ? t("mobile.cavalry.req.titlePlaceholderRescue", "e.g. Family of four needs food this week") : t("mobile.cavalry.req.titlePlaceholderIncident", "e.g. Flooding on the main road")}
+        placeholder={
+          opportunity
+            ? t("mobile.cavalry.req.oppTitlePlaceholder", "e.g. Volunteers to serve at the soup kitchen on Saturday")
+            : rescue
+              ? t("mobile.cavalry.req.titlePlaceholderRescue", "e.g. Family of four needs food this week")
+              : t("mobile.cavalry.req.titlePlaceholderIncident", "e.g. Flooding on the main road")
+        }
         maxLength={AID_LIMITS.titleMax}
         returnKeyType="next"
       />
@@ -229,13 +302,17 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
         onChangeText={(v) => setBody(v.slice(0, AID_LIMITS.bodyMax))}
         multiline
         placeholder={
-          rescue
+          opportunity
+            ? t("mobile.cavalry.req.oppBodyPlaceholder", "What volunteers will do, the day and time, roughly where to meet, how long it takes, and anything to bring.")
+            : rescue
             ? t("mobile.cavalry.req.bodyPlaceholderRescue", "What's needed, for whom, and by when. Helpers read this first.")
             : t("mobile.cavalry.req.bodyPlaceholderIncident", "What happened, when, and whether anyone is hurt or in danger.")
         }
         hint={`${t.number(body.length)} / ${t.number(AID_LIMITS.bodyMax)}`}
         style={{ minHeight: 120 }}
       />
+
+      {opportunity ? neededBlock : null}
 
       <View style={{ gap: spacing.sm + 2 }}>
         <GroupHeading label={t("mobile.cavalry.req.urgencyLabel", "How urgent is it?")} />
@@ -309,29 +386,7 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
         ) : null}
       </View>
 
-      <View style={{ gap: spacing.sm + 2 }}>
-        <GroupHeading label={t.msg(words.neededLabel)} />
-        <View style={[card, { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg - 2 }]}>
-          <IconButton icon="remove" label={t("mobile.cavalry.req.fewer", "Fewer")} tone="glass" disabled={needed <= 0} onPress={() => setNeeded((n) => Math.max(0, n - 1))} />
-          <AppText
-            align="center"
-            style={{ flex: 1, fontSize: 22, lineHeight: 28, fontWeight: "700", fontVariant: ["tabular-nums"] }}
-            accessibilityLabel={t("mobile.cavalry.req.neededA11y", "{label}: {count}", { label: t.msg(words.neededLabel), count: t.number(needed) })}
-          >
-            {t.number(needed)}
-          </AppText>
-          <IconButton
-            icon="add"
-            label={t("mobile.cavalry.req.more", "More")}
-            tone="glass"
-            disabled={needed >= AID_LIMITS.volunteersNeededMax}
-            onPress={() => setNeeded((n) => Math.min(AID_LIMITS.volunteersNeededMax, n + 1))}
-          />
-        </View>
-        <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
-          {t.msg(words.neededHint)}
-        </AppText>
-      </View>
+      {opportunity ? null : neededBlock}
 
       <View style={{ gap: spacing.sm + 2 }}>
         <GroupHeading label={t("mobile.cavalry.req.photoOptional", "Photo · optional")} />
@@ -359,7 +414,7 @@ export function AidComposer({ section: initialSection, editing }: { section: L.C
       <ContentWarningField value={sensitive} onChange={setSensitive} locked={editing?.sensitiveLocked} />
 
       <Button
-        title={editing ? t("mobile.cavalry.req.save", "Save changes") : rescue ? t("mobile.cavalry.req.postRescue", "Post help request") : t("mobile.cavalry.req.postIncident", "Report incident")}
+        title={editing ? t("mobile.cavalry.req.save", "Save changes") : opportunity ? t("mobile.cavalry.req.oppPost", "Post opportunity") : rescue ? t("mobile.cavalry.req.postRescue", "Post help request") : t("mobile.cavalry.req.postIncident", "Report incident")}
         loading={busy}
         loadingTitle={editing ? t("mobile.cavalry.req.saving", "Saving…") : t("mobile.cavalry.req.posting", "Posting…")}
         disabled={!!blocker}

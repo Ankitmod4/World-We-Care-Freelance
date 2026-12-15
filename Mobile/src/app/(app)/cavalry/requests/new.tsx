@@ -12,10 +12,11 @@ import type { MessagingLive as L } from "@/types/api-types";
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/cavalry/requests" as Href));
 
 export default function NewAidRequestScreen() {
-  const { id = "", section } = useLocalSearchParams<{ id?: string; section?: string }>();
+  const { id = "", section, kind, volunteers } = useLocalSearchParams<{ id?: string; section?: string; kind?: string; volunteers?: string }>();
   if (id) return <EditAidRequest id={id} />;
   const s: L.CavalrySection = section === "FIRST_RESPONDERS" ? "FIRST_RESPONDERS" : "RESCUE";
-  return <AidComposer key={s} section={s} />;
+  // From a section page: a kind tile, or "Post a volunteer opportunity".
+  return <AidComposer key={s} section={s} initialKind={typeof kind === "string" ? kind : undefined} volunteerCall={s === "RESCUE" && volunteers === "1"} />;
 }
 
 function EditAidRequest({ id }: { id: string }) {

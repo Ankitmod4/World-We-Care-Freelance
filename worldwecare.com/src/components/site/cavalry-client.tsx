@@ -3,6 +3,11 @@
 /**
  * /cavalry: the Rescue and First Responders hub.
  *
+ * Top to bottom: the emergency number (someone in danger comes first),
+ * a box each for Rescue and First Responders that opens its own page
+ * (/cavalry/rescue, /cavalry/responders), then help requests, incident
+ * reports, the Cavalry chat rooms and the verified organisations.
+ *
  * A view over things that live elsewhere (live categories with a
  * section, CAVALRY chat rooms, approved verifications), so every tile
  * links out to the page that owns it. Readable signed out: somebody
@@ -20,16 +25,13 @@ import { verificationLabels } from "@/lib/verification-labels";
 import { Img } from "@/components/ui/img";
 import { PageHeading } from "./page-heading";
 import { useT } from "./locale-context";
-import { TranslatedContent } from "./translated-content";
-import { LiveCard, broadcastRuleReason } from "./live-clients";
 import { AidCard } from "./aid-parts";
 
 type Section = CavalryHub["sections"][number];
-type Category = Section["categories"][number];
 
-const CARD =
+export const CARD =
   "rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card";
-const SECTION_LABEL =
+export const SECTION_LABEL =
   "text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)]";
 
 export function CavalryClient({
@@ -70,8 +72,14 @@ export function CavalryClient({
 
       <EmergencyBanner emergency={hub.emergency} />
 
+      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {hub.sections.map((s) => (
+          <SectionDoor key={s.section} section={s} responderCount={hub.responderCount} />
+        ))}
+      </div>
+
       {hub.sections.map((s) => (
-        <SectionBlock key={s.section} section={s} signedIn={me.signedIn} onChanged={() => void load()} />
+        <HubRequests key={s.section} section={s} signedIn={me.signedIn} />
       ))}
 
       <Rooms rooms={hub.rooms} cavalryVerified={me.cavalryVerified} signedIn={me.signedIn} />
@@ -85,7 +93,7 @@ export function CavalryClient({
 
 /* ── emergency numbers ───────────────────────────────────────── */
 
-function EmergencyBanner({ emergency }: { emergency: CavalryHub["emergency"] }) {
+export function EmergencyBanner({ emergency }: { emergency: CavalryHub["emergency"] }) {
   const t = useT();
   const extras: Array<{ label: string; number: string }> = [];
   if (!emergency.fallback) {
@@ -155,33 +163,108 @@ function EmergencyBanner({ emergency }: { emergency: CavalryHub["emergency"] }) 
 
 /* ── Rescue / First responders ───────────────────────────────── */
 
-function SectionBlock({
-  section,
-  signedIn,
-  onChanged,
-}: {
-  section: Section;
-  signedIn: boolean;
-  onChanged: () => void;
-}) {
+/** Where each section's page lives. */
+export function sectionHref(section: Section["section"]): string {
+  return section === "RESCUE" ? "/cavalry/rescue" : "/cavalry/responders";
+}
+
+/**
+ * One of the two big boxes on the hub. The whole box is the link: it
+ * says what the section is for and what is happening in it right now.
+ */
+function SectionDoor({ section, responderCount }: { section: Section; responderCount: number }) {
   const t = useT();
   const rescue = section.section === "RESCUE";
-  const title = rescue ? t("cavalry.rescue.title", "Rescue") : t("cavalry.responders.title", "First responders");
-  const blurb = rescue
-    ? t("cavalry.rescue.blurb", "People and animals in trouble, searches and appeals, as they happen.")
-    : t(
-        "cavalry.responders.blurb",
-        "Broadcasts from verified paramedics, firefighters, search and rescue teams and other trained responders.",
-      );
+  const live = section.categories.reduce((n, c) => n + c.liveCount, 0);
+  const open = section.requests.open;
+  const facts = [
+    live === 1 ? t("cavalry.door.oneLive", "1 live now") : t("cavalry.door.nLive", "{n} live now", { n: live }),
+    rescue
+      ? open === 1
+        ? t("cavalry.req.hubOneOpenRequest", "1 open help request")
+        : t("cavalry.req.hubNOpenRequests", "{n} open help requests", { n: open })
+      : open === 1
+        ? t("cavalry.req.hubOneOpenIncident", "1 open incident")
+        : t("cavalry.req.hubNOpenIncidents", "{n} open incidents", { n: open }),
+    ...(rescue
+      ? []
+      : [
+          responderCount === 1
+            ? t("cavalry.oneResponder", "1 verified first responder")
+            : t("cavalry.nResponders", "{count} verified first responders", { count: responderCount }),
+        ]),
+  ];
+  return (
+    <Link
+      href={sectionHref(section.section)}
+      className={`${CARD} group relative flex flex-col overflow-hidden p-5 transition-all hover:border-[color:var(--color-brand)] hover:shadow-elevated sm:p-6`}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-60 blur-2xl"
+        style={{ background: rescue ? "var(--color-brand-soft)" : "var(--color-danger-soft)" }}
+      />
+      <span className="relative flex items-center gap-3">
+        <span
+          aria-hidden
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[24px]"
+          style={{ background: rescue ? "var(--color-brand-soft)" : "var(--color-danger-soft)" }}
+        >
+          {rescue ? "🛟" : "🚑"}
+        </span>
+        <span className="text-[20px] font-semibold tracking-[-0.015em] group-hover:text-[color:var(--color-brand)]">
+          {rescue ? t("cavalry.rescue.title", "Rescue") : t("cavalry.responders.titleFull", "First Responders")}
+        </span>
+      </span>
+      <span className="relative mt-3 block text-[13.5px] leading-relaxed text-[color:var(--color-text-muted)]">
+        {rescue
+          ? t(
+              "cavalry.door.rescueBlurb",
+              "Helping homeless people, food distribution, feeding and rescuing animals, and supporting vulnerable people and families.",
+            )
+          : t(
+              "cavalry.door.respondersBlurb",
+              "Disasters, accidents, emergency rescue and community safety, with verified responders and reports anyone can make.",
+            )}
+      </span>
+      <span className="relative mt-4 flex flex-wrap gap-1.5">
+        {facts.map((f) => (
+          <span
+            key={f}
+            className="rounded-full bg-[color:var(--color-surface-muted)] px-2.5 py-1 text-[12px] font-medium tabular-nums text-[color:var(--color-text-muted)]"
+          >
+            {f}
+          </span>
+        ))}
+      </span>
+      <span className="relative mt-auto inline-flex items-center gap-1.5 pt-5 text-[13.5px] font-semibold text-[color:var(--color-brand)]">
+        {rescue ? t("cavalry.door.openRescue", "Open Rescue") : t("cavalry.door.openResponders", "Open First Responders")}
+        <span aria-hidden className="transition-transform group-hover:translate-x-0.5">&rarr;</span>
+      </span>
+    </Link>
+  );
+}
 
+/** "Help requests" or "Incident reports" on the hub: its own heading, the way to add one, and the most urgent few. */
+function HubRequests({ section, signedIn }: { section: Section; signedIn: boolean }) {
+  const t = useT();
+  const rescue = section.section === "RESCUE";
   const newHref = `/cavalry/requests/new?section=${section.section}`;
-
   return (
     <section className="mb-8">
       <header className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
-          <p className="mt-0.5 max-w-[62ch] text-[13px] text-[color:var(--color-text-muted)]">{blurb}</p>
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em]">
+            {rescue ? t("cavalry.hub.helpRequests", "Help requests") : t("cavalry.hub.incidentReports", "Incident reports")}
+          </h2>
+          <p className="mt-0.5 max-w-[62ch] text-[13px] text-[color:var(--color-text-muted)]">
+            {rescue
+              ? t("cavalry.hub.helpRequestsBlurb", "People, families and animals who need a hand, and the volunteers helping.")
+              : t(
+                  "cavalry.hub.incidentReportsBlurb",
+                  "Incidents members have reported. Verified responders can respond; anyone can report.",
+                )}
+          </p>
         </div>
         <Link
           href={signedIn ? newHref : `/login?next=${encodeURIComponent(newHref)}`}
@@ -190,47 +273,13 @@ function SectionBlock({
           {rescue ? t("cavalry.req.askForHelp", "Ask for help") : t("cavalry.req.reportIncident", "Report an incident")}
         </Link>
       </header>
-
       <SectionRequests section={section} />
-
-      {section.categories.length === 0 ? (
-        <div className={`${CARD} p-6 text-center`}>
-          <p className="text-[13.5px] text-[color:var(--color-text-muted)]">
-            {t("cavalry.noCategories", "No categories here yet.")}
-          </p>
-        </div>
-      ) : (
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {section.categories.map((c) => (
-            <CategoryTile key={c.id} category={c} signedIn={signedIn} />
-          ))}
-        </div>
-      )}
-
-      {section.categories.length > 0 &&
-        (section.live.length === 0 ? (
-          <div className={`${CARD} p-8 text-center`}>
-            <p className="text-[15px] font-medium">{t("cavalry.nobodyLive", "Nobody is live here right now")}</p>
-            <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-[color:var(--color-text-muted)]">
-              {t("cavalry.checkBack", "Broadcasts show up here the moment they start. Check back shortly.")}
-            </p>
-          </div>
-        ) : (
-          <>
-            <h3 className={`mb-2 ${SECTION_LABEL}`}>{t("cavalry.liveNow", "Live now")}</h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {section.live.map((s) => (
-                <LiveCard key={s.id} stream={s} onChanged={onChanged} />
-              ))}
-            </div>
-          </>
-        ))}
     </section>
   );
 }
 
 /** Open help requests (Rescue) or incidents (First Responders): the count, the most urgent few, and "See all". */
-function SectionRequests({ section }: { section: Section }) {
+export function SectionRequests({ section }: { section: Section }) {
   const t = useT();
   const rescue = section.section === "RESCUE";
   const { open, recent } = section.requests;
@@ -266,68 +315,6 @@ function SectionRequests({ section }: { section: Section }) {
           {recent.map((r) => (
             <AidCard key={r.id} item={r} compact />
           ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CategoryTile({ category: c, signedIn }: { category: Category; signedIn: boolean }) {
-  const t = useT();
-  return (
-    <div className={`${CARD} flex flex-col p-4`}>
-      <Link href={`/live/category/${encodeURIComponent(c.slug)}`} className="group flex min-w-0 items-start gap-3">
-        <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[20px]"
-          style={{ backgroundColor: c.color ? `${c.color}1f` : "var(--color-surface-muted)" }}
-          aria-hidden
-        >
-          {c.emoji ?? "•"}
-        </span>
-        <span className="min-w-0">
-          <span className="block text-[14.5px] font-semibold tracking-[-0.01em] group-hover:text-[color:var(--color-brand)]">
-            <TranslatedContent kind="liveCategory" id={c.id} field="name" text={c.name} toggle={false} />
-          </span>
-          {c.description && (
-            <span className="mt-0.5 block text-[12.5px] leading-snug text-[color:var(--color-text-muted)] line-clamp-2">
-              {c.description}
-            </span>
-          )}
-          <span className="mt-1 flex items-center gap-1.5 text-[12px] text-[color:var(--color-text-subtle)]">
-            {c.liveCount > 0 ? (
-              <>
-                <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--color-danger)]" aria-hidden />
-                <span className="tabular-nums">
-                  {t("cavalry.liveWatching", "{live} live · {watching} watching", {
-                    live: c.liveCount,
-                    watching: c.viewerCount,
-                  })}
-                </span>
-              </>
-            ) : (
-              t("cavalry.nobodyLiveShort", "Nobody live")
-            )}
-          </span>
-        </span>
-      </Link>
-
-      {/* Go live only where this member may; otherwise say who can. */}
-      {signedIn && c.canBroadcast === true && (
-        <div className="mt-3 border-t border-[color:var(--color-border-soft)] pt-3">
-          <Link
-            href={`/live/new?category=${encodeURIComponent(c.slug)}`}
-            className="inline-flex h-9 items-center rounded-full bg-[color:var(--color-brand)] px-4 text-[13px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]"
-          >
-            {t("live.goLive", "Go live")}
-          </Link>
-        </div>
-      )}
-      {c.canBroadcast === false && (
-        <div className="mt-3 border-t border-[color:var(--color-border-soft)] pt-3 text-[12.5px] text-[color:var(--color-text-muted)]">
-          {broadcastRuleReason(t, c.broadcastRule)}.{" "}
-          <Link href="/settings/verification" className="font-medium text-[color:var(--color-brand)] hover:underline">
-            {t("cavalry.getVerified", "Get verified")}
-          </Link>
         </div>
       )}
     </div>
@@ -401,12 +388,12 @@ function Rooms({
 
 /* ── verified organisations ──────────────────────────────────── */
 
-function Organizations({
+export function Organizations({
   organizations,
   responderCount,
 }: {
   organizations: CavalryHub["organizations"];
-  responderCount: number;
+  responderCount: number | null;
 }) {
   const t = useT();
   const labels = verificationLabels(t);
@@ -424,13 +411,15 @@ function Organizations({
             {t("cavalry.orgs.blurb", "Rescue groups, shelters and charities the team has checked.")}
           </p>
         </div>
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--color-success-soft)] px-3 py-1 text-[12.5px] font-medium tabular-nums text-[color:var(--color-success-ink)]">
-          {responderCount === 1
-            ? t("cavalry.oneResponder", "1 verified first responder")
-            : t("cavalry.nResponders", "{count} verified first responders", {
-                count: responderCount.toLocaleString(),
-              })}
-        </p>
+        {responderCount !== null && (
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--color-success-soft)] px-3 py-1 text-[12.5px] font-medium tabular-nums text-[color:var(--color-success-ink)]">
+            {responderCount === 1
+              ? t("cavalry.oneResponder", "1 verified first responder")
+              : t("cavalry.nResponders", "{count} verified first responders", {
+                  count: responderCount.toLocaleString(),
+                })}
+          </p>
+        )}
       </header>
 
       {organizations.length === 0 ? (
@@ -501,7 +490,7 @@ function hostOf(url: string): string {
 
 /* ── the call to action at the foot ──────────────────────────── */
 
-function GetVerifiedCard() {
+export function GetVerifiedCard() {
   const t = useT();
   return (
     <div className={`${CARD} p-6 sm:p-8`}>
@@ -524,9 +513,9 @@ function GetVerifiedCard() {
   );
 }
 
-function SignInPrompt() {
+export function SignInPrompt({ next: back = "/cavalry" }: { next?: string } = {}) {
   const t = useT();
-  const next = encodeURIComponent("/cavalry");
+  const next = encodeURIComponent(back);
   return (
     <div className={`${CARD} p-6 text-center sm:p-8`}>
       <h2 className="text-[17px] font-semibold tracking-[-0.01em]">

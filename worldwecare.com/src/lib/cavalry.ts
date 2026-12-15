@@ -21,7 +21,7 @@ import { listLive, type StreamCard } from "./live-streams";
 import { emergencyNumbersFor, type EmergencyNumbers } from "./emergency-numbers";
 import { isCavalryVerified } from "./broadcast-rules";
 import { verifiedKinds } from "./verifications";
-import { aidSummary, type AidRequestCard } from "./aid-requests";
+import { ACTIVE_STATUSES, aidActivity, aidOpenByKind, aidSummary, listAidRequests, type AidRequestCard } from "./aid-requests";
 import { getHiddenIds } from "./blocks";
 
 export interface CavalrySectionView {
@@ -195,6 +195,265 @@ export async function getCavalryHub(opts: {
       signedIn: !!opts.viewerId,
       verified: kinds,
       cavalryVerified: isCavalryVerified(kinds),
+    },
+  };
+}
+
+/* ── the Rescue and First Responders pages ─────────────────────── */
+
+/** "Available now" lasts this long, then turns itself off. */
+export const RESPONDER_AVAILABLE_HOURS = 12;
+
+/** A verified first responder, as the First Responders page shows them. */
+export interface CavalryResponder {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  /** From their verification: PARAMEDIC, FIREFIGHTER, … */
+  training: string[];
+  yearsExperience: number | null;
+  organization: string | null;
+  /** What they said when applying: ON_CALL, WEEKENDS, OCCASIONAL. */
+  availability: string | null;
+  /** The "Available now" switch, while it lasts. */
+  availableUntil: string | null;
+  country: { name: string; code: string; emojiFlag: string | null } | null;
+}
+
+/** The viewer's own responder profile, with what only they see. */
+export interface CavalryResponderSelf extends CavalryResponder {
+  skills: string | null;
+}
+
+function strList(v: unknown, max: number): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 40)).slice(0, max) : [];
+}
+
+function numOrNull(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+/**
+ * Verified first responders: display name, training, years, organisation
+ * and availability. ID documents, legal names and skills are never part
+ * of this. Available-now first, then the most recently verified.
+ */
+export async function listCavalryResponders(opts: { take?: number; userId?: string } = {}): Promise<CavalryResponderSelf[]> {
+  const rows = await prisma.verificationApplication.findMany({
+    where: {
+      kind: "RESPONDER",
+      status: "APPROVED",
+      user: { isActive: true, bannedAt: null },
+      ...(opts.userId ? { userId: opts.userId } : {}),
+    },
+    orderBy: { decidedAt: "desc" },
+    take: Math.min(200, Math.max(1, opts.take ?? 60)),
+    select: {
+      userId: true,
+      details: true,
+      countryId: true,
+      user: { select: { displayName: true, avatarUrl: true, responderAvailableUntil: true } },
+    },
+  });
+  // One approved application per member is the rule, but never list
+  // anybody twice if history says otherwise.
+  const seen = new Set<string>();
+  const unique = rows.filter((r) => !seen.has(r.userId) && !!seen.add(r.userId));
+  const countryIds = [...new Set(unique.map((r) => r.countryId).filter((v): v is string => !!v))];
+  const countries = countryIds.length
+    ? await prisma.country.findMany({ where: { id: { in: countryIds } }, select: { id: true, name: true, code: true, emojiFlag: true } })
+    : [];
+  const byId = new Map(countries.map((c) => [c.id, c]));
+  const now = Date.now();
+
+  const list = unique.map((r): CavalryResponderSelf => {
+    const d = (r.details && typeof r.details === "object" ? r.details : {}) as Record<string, unknown>;
+    const c = r.countryId ? byId.get(r.countryId) : undefined;
+    const until = r.user.responderAvailableUntil;
+    return {
+      userId: r.userId,
+      name: r.user.displayName,
+      avatarUrl: r.user.avatarUrl,
+      training: strList(d.training, 13),
+      yearsExperience: numOrNull(d.yearsExperience),
+      organization: str(d.organization, 160),
+      availability: str(d.availability, 20),
+      availableUntil: until && until.getTime() > now ? until.toISOString() : null,
+      country: c ? { name: c.name, code: c.code, emojiFlag: c.emojiFlag } : null,
+      skills: str(d.skills, 1500),
+    };
+  });
+  return list.sort((a, b) => Number(!!b.availableUntil) - Number(!!a.availableUntil));
+}
+
+/** Switch "Available now" on (for 12 hours) or off. Verified responders only. */
+export async function setResponderAvailable(userId: string, available: boolean): Promise<string | null> {
+  const kinds = await verifiedKinds(userId);
+  if (!kinds.includes("RESPONDER")) throw new Error("NOT_RESPONDER");
+  const until = available ? new Date(Date.now() + RESPONDER_AVAILABLE_HOURS * 3600_000) : null;
+  await prisma.user.update({ where: { id: userId }, data: { responderAvailableUntil: until } });
+  return until?.toISOString() ?? null;
+}
+
+/**
+ * The PDF's own categories (migration 20261231000001_cavalry_live_types),
+ * by live category slug, with the request kind whose tile they belong to.
+ * A category renamed by an admin keeps its slug, so it stays matched; one
+ * not listed here (the section's main category, or one an admin adds)
+ * still gets its own row on the page, just no tile.
+ */
+export const CAVALRY_LIVE_KINDS: Record<CavalrySection, Record<string, string>> = {
+  RESCUE: {
+    "homeless-help": "SHELTER",
+    "food-distribution": "FOOD",
+    "animal-rescue": "ANIMAL",
+    "vulnerable-families": "COMMUNITY",
+  },
+  FIRST_RESPONDERS: {
+    "natural-disasters": "NATURAL_DISASTER",
+    accidents: "ACCIDENT",
+    "emergency-rescue": "RESCUE_OPERATION",
+    "animal-emergencies": "ANIMAL_EMERGENCY",
+    "community-safety": "COMMUNITY_SAFETY",
+    "street-crime": "CRIME",
+    corruption: "CORRUPTION",
+    "emergency-awareness": "PUBLIC_UPDATE",
+  },
+};
+
+/** Broadcasts per row on a section page; "See all" opens the category on /live. */
+const LIVE_PER_ROW = 10;
+
+/** One live category on a section page, with what's on in it now. */
+export interface CavalryLiveRow {
+  category: PublicLiveCategory;
+  /** The request kind whose tile this category belongs to, if any. */
+  kind: string | null;
+  /** Live in it for this viewer; can be more than `streams`. */
+  total: number;
+  /** The busiest few, busiest first. */
+  streams: StreamCard[];
+}
+
+export interface CavalrySectionPage {
+  section: CavalrySection;
+  view: CavalrySectionView;
+  /** A row per category with someone live, busiest category first. */
+  liveRows: CavalryLiveRow[];
+  /** Per tile kind: its live category and how many are on air in it. */
+  liveByKind: Record<string, { slug: string; liveCount: number }>;
+  emergency: CavalryHub["emergency"];
+  /** Open requests or incidents per kind, for the tiles. */
+  openByKind: Record<string, number>;
+  /** Open ones in the viewer's country (location-based), most urgent first. */
+  local: { country: { name: string; code: string } | null; items: AidRequestCard[] };
+  /** Rescue: open requests still short of volunteers. */
+  volunteering: AidRequestCard[];
+  /** Rescue: verified organisations. First Responders: none. */
+  organizations: CavalryOrganization[];
+  /** First Responders: verified responders, available ones first. */
+  responders: CavalryResponder[];
+  responderCount: number;
+  availableNow: number;
+  me: {
+    signedIn: boolean;
+    verified: VerificationKind[];
+    cavalryVerified: boolean;
+    /** May go live in at least one of this section's categories. */
+    canBroadcast: boolean;
+    activity: { posted: number; helping: number; helped: number; updates: number } | null;
+    /** Their own responder profile, when they are a verified responder. */
+    responder: CavalryResponderSelf | null;
+  };
+}
+
+/** Everything one section's page shows (Rescue or First Responders). */
+export async function getCavalrySectionPage(opts: {
+  section: CavalrySection;
+  viewerId: string | null;
+  countryHint?: string | null;
+}): Promise<CavalrySectionPage> {
+  const { section, viewerId } = opts;
+  const rescue = section === "RESCUE";
+  const kinds = viewerId ? await verifiedKinds(viewerId) : [];
+  const blocked = viewerId ? await getHiddenIds(viewerId) : [];
+  const code = await viewerCountryCode(viewerId, opts.countryHint ?? null);
+  const country = code
+    ? await prisma.country.findFirst({ where: { code }, select: { id: true, name: true, code: true } })
+    : null;
+
+  const [cats, requests, openByKind, local, volunteering, organizations, responders, responderCount, activity, self] =
+    await Promise.all([
+      listPublicCategories(viewerId ? kinds : null, { section }),
+      listAidRequests({ viewerId, section, sort: "urgent", take: 5, blockedIds: blocked }),
+      aidOpenByKind(section),
+      country
+        ? listAidRequests({ viewerId, section, countryId: country.id, sort: "urgent", take: 6, blockedIds: blocked })
+        : Promise.resolve({ items: [] as AidRequestCard[] }),
+      rescue
+        ? listAidRequests({ viewerId, section, needsVolunteers: true, sort: "urgent", take: 6, blockedIds: blocked })
+        : Promise.resolve({ items: [] as AidRequestCard[] }),
+      rescue ? listCavalryOrganizations() : Promise.resolve([] as CavalryOrganization[]),
+      rescue ? Promise.resolve([] as CavalryResponderSelf[]) : listCavalryResponders(),
+      prisma.verificationApplication.count({
+        where: { kind: "RESPONDER", status: "APPROVED", user: { isActive: true, bannedAt: null } },
+      }),
+      viewerId ? aidActivity(viewerId, section) : Promise.resolve(null),
+      viewerId && kinds.includes("RESPONDER")
+        ? listCavalryResponders({ userId: viewerId, take: 1 }).then((l) => l[0] ?? null)
+        : Promise.resolve(null),
+    ]);
+
+  const open = await prisma.aidRequest.count({ where: { section, status: { in: ACTIVE_STATUSES } } });
+  const kindOf = CAVALRY_LIVE_KINDS[section];
+  const liveRows: CavalryLiveRow[] = (
+    await Promise.all(
+      cats
+        .filter((c) => c.liveCount > 0)
+        .map(async (c) => {
+          const streams = await listLive({ viewerId, categoryId: c.id, take: LIVE_PER_ROW });
+          // liveCount is everyone's; a viewer who blocked someone sees fewer.
+          const total = streams.length < LIVE_PER_ROW ? streams.length : Math.max(c.liveCount, streams.length);
+          return { category: c, kind: kindOf[c.slug] ?? null, total, streams };
+        }),
+    )
+  )
+    .filter((r) => r.streams.length > 0)
+    .sort((a, b) => b.category.viewerCount - a.category.viewerCount || b.total - a.total);
+  const live = liveRows
+    .flatMap((r) => r.streams)
+    .sort((a, b) => b.viewerCount - a.viewerCount)
+    .slice(0, LIVE_PER_SECTION);
+  const liveByKind: CavalrySectionPage["liveByKind"] = {};
+  for (const c of cats) {
+    const kind = kindOf[c.slug];
+    if (kind && !liveByKind[kind]) {
+      liveByKind[kind] = { slug: c.slug, liveCount: liveRows.find((r) => r.category.id === c.id)?.total ?? 0 };
+    }
+  }
+
+  const strip = ({ skills: _skills, ...r }: CavalryResponderSelf): CavalryResponder => r;
+  return {
+    section,
+    view: { section, categories: cats, live, requests: { open, recent: requests.items } },
+    liveRows,
+    liveByKind,
+    emergency: emergencyNumbersFor(code),
+    openByKind,
+    local: { country: country ? { name: country.name, code: country.code } : null, items: local.items },
+    volunteering: volunteering.items,
+    organizations,
+    responders: responders.map(strip),
+    responderCount,
+    availableNow: responders.filter((r) => !!r.availableUntil).length,
+    me: {
+      signedIn: !!viewerId,
+      verified: kinds,
+      cavalryVerified: isCavalryVerified(kinds),
+      canBroadcast: cats.some((c) => c.canBroadcast === true),
+      activity,
+      responder: self,
     },
   };
 }

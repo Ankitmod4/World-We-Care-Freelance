@@ -36,11 +36,20 @@ function pillClass(on: boolean): string {
   );
 }
 
-export function AidListClient({ initialTab, signedIn }: { initialTab: AidTab; signedIn: boolean }) {
+export function AidListClient({
+  initialTab,
+  initialKind = "",
+  signedIn,
+}: {
+  initialTab: AidTab;
+  /** From `?kind=` (the section pages' category tiles). */
+  initialKind?: string;
+  signedIn: boolean;
+}) {
   const t = useT();
   const [tab, setTab] = useState<AidTab>(initialTab);
   const [status, setStatus] = useState<StatusFilter>("active");
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useState(initialKind);
   const [urgency, setUrgency] = useState("");
   const [sort, setSort] = useState<Sort>("urgent");
   const [search, setSearch] = useState("");
@@ -66,8 +75,10 @@ export function AidListClient({ initialTab, signedIn }: { initialTab: AidTab; si
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set("section", tab);
+    if (kind) url.searchParams.set("kind", kind);
+    else url.searchParams.delete("kind");
     window.history.replaceState(window.history.state, "", url.pathname + url.search);
-  }, [tab]);
+  }, [tab, kind]);
 
   const query = useCallback(
     (next?: string | null) => {

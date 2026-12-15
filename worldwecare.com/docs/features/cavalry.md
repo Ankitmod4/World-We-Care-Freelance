@@ -8,6 +8,7 @@ It ships in two parts:
 |---|---|---|
 | 1 | Cavalry live categories (who may broadcast, safety notices, verified-only donations), the Cavalry hub, Cavalry chat rooms for verified members, emergency numbers | **Done** |
 | 2 | Help requests and incident reports (Rescue requests, First Responders incidents, volunteers, updates, reports, admin queues) | **Done** |
+| 3 | The hub split into a **Rescue** page and a **First Responders** page (PDF §3.1 and §3.2), three more incident types, the public list of verified responders and their "Available now" switch | **Done** |
 
 ## What we found when we reviewed Cavalry
 
@@ -67,10 +68,33 @@ Every stream card (`LiveStreamCard.ownerVerified`, also in the admin stream list
 
 From top to bottom:
 1. **The emergency number** for the viewer's country, before anything else, with a line saying World We Care is not an emergency service.
-2. **Rescue** and **First Responders**: each section's categories, what is live now (up to 12, busiest first), and "Go live" only where the member is allowed to.
-3. **Cavalry chat rooms**.
-4. **Verified rescue organisations**: name, type, country, website (http/https only), and the number of verified first responders. Legal names, registration numbers and contact roles are never shown.
-5. A **Get verified** card for members who aren't.
+2. **Two boxes**, one opening the **Rescue** page and one the **First Responders** page. Each shows how many are live, the open requests or incidents, and (First Responders) how many verified responders there are.
+3. **Help requests** (Rescue) and **Incident reports** (First Responders): the open count, the most urgent posts, "See all", and "Ask for help" / "Report an incident".
+4. **Cavalry chat rooms**.
+5. **Verified rescue organisations**: name, type, country, website (http/https only), and the number of verified first responders. Legal names, registration numbers and contact roles are never shown.
+6. A **Get verified** card for members who aren't (a sign-in card when signed out).
+
+### The Rescue page (§3.1)
+
+`/cavalry/rescue`, and Cavalry → Rescue in the app. From top to bottom: the emergency number; Ask for help, Post a volunteer opportunity, and Go live when allowed; **live broadcasts from rescues** (placed high on purpose: live comes first); **What Rescue is for**: tiles for homeless people (shelter), food distribution, animals and vulnerable people and families, each with its open count, a link to its list and an "Ask for help" button that opens the form on that kind, plus the other kinds as chips; help requests; requests in the viewer's country; **volunteer opportunities** (open requests that still need volunteers: `volunteersNeeded > volunteerCount`); the member's own activity (posted, helping, helped, updates written); a note that donations go only to verified people and organisations, then the verified organisations; the rules for helping safely.
+
+"Post a volunteer opportunity" opens the request form with `?volunteers=1`. It is the same `AidRequest` underneath, but the form is worded for someone organising help rather than needing it (its own heading, intro, placeholders and button, back link to Rescue), and "How many volunteers?" moves up under the description, starting at 3 and never below 1. Editing it later uses the ordinary form.
+
+### The First Responders page (§3.2)
+
+`/cavalry/responders`, and Cavalry → First Responders in the app. From top to bottom: **Safety first** rules (call the emergency number first, never confront criminals, film only from a safe place, no victims' or children's faces or addresses, restricted activity only for verified responders); Report an incident, Go live when allowed, Become a verified responder; **live broadcasts from responders**; **What you can report**: tiles for natural disasters, accidents, emergency rescue operations, animal emergencies, community safety, street crime or gangs, corruption and emergency awareness (`PUBLIC_UPDATE`), plus the other kinds as chips; the member's responder profile with the **Available now** switch, or the four steps to become one; incident reports; reports in the viewer's country; the member's activity; **verified first responders**; who can do what.
+
+### Live by category
+
+The PDF's categories are live categories too (migration `20261231000001_cavalry_live_types`): four in Rescue and eight in First Responders, each with its section's rules copied from the main Rescue or First Responders category. `CAVALRY_LIVE_KINDS` in `src/lib/cavalry.ts` matches each one, by slug, to the request kind whose tile it belongs to (`animal-rescue` → `ANIMAL`, `natural-disasters` → `NATURAL_DISASTER`, and so on).
+
+On each page, the live block shows a row per category with someone on air, busiest first, using the Live page's own rows ("See all" opens the category on `/live`). Each tile shows "N live" (to `/live?category=`) and "Go live" (to `/live/new?category=`) when the member may broadcast there. The section's main category still takes broadcasts and gets its own row; a category an admin adds to a section gets a row but no tile. The go-live picker groups categories under Everyday, Rescue and First Responders, puts the section the link came from first, and shows a section the member can't use as one "verified only" line.
+
+### Verified first responders and "Available now"
+
+The list comes from approved `RESPONDER` verification applications (newest per member), available ones first. Each shows the display name and avatar, the training, years of experience, organisation, usual availability (on call, weekends, occasionally) and a link to the profile. The legal name, ID documents and the free-text skills are **never** shown to others; the responder sees their own skills on their profile card.
+
+`users.responderAvailableUntil`: a verified responder switches "Available now" on for **12 hours** (`RESPONDER_AVAILABLE_HOURS` in `src/lib/cavalry.ts`). Empty or past means off. Nobody is alerted: it only puts them first in the list with a green badge (question 3.7 is still open).
 
 ### Emergency numbers
 
@@ -91,7 +115,9 @@ For a country not in the table we show 112 and 911, which most mobile networks r
 | POST | `/api/user/donations/checkout` | Member | Refused for a `donationsVerifiedOnly` stream whose owner isn't verified |
 | GET/POST | `/api/admin/live-categories` | `live.moderate` | New fields in and out; bad values give 400 |
 | PATCH | `/api/admin/live-categories/[id]` | `live.moderate` | Same; `null` clears `section` and `safetyNotice` |
-| GET | `/api/user/cavalry/requests` | Anyone | Requests by `section`, `status` (active/done/all), `kind`, `countryId`, `urgency`, `q`, `sort` (new/urgent), `mine=1`, `volunteering=1`; `cursor` paging. Hub sections also carry `requests: {open, recent}` |
+| GET | `/api/user/cavalry/requests` | Anyone | Requests by `section`, `status` (active/done/all), `kind`, `countryId`, `urgency`, `q`, `sort` (new/urgent), `mine=1`, `volunteering=1`, `needsVolunteers=1` (still short of volunteers); `cursor` paging. Hub sections also carry `requests: {open, recent}` |
+| GET | `/api/user/cavalry/section/rescue` or `/responders` `[?country=XX]` | Anyone | One section's page (`SectionPageResponse`): `view` (categories, live, requests), `liveRows` (a row per live category with someone on air: `category`, `kind`, `total`, up to 10 `streams`), `liveByKind` (tile kind → live category slug and count), `emergency`, `openByKind`, `local`, `volunteering` and `organizations` (Rescue), `responders` (First Responders), `responderCount`, `availableNow`, `me` (activity, own responder profile). Any other name gives 404 |
+| POST | `/api/user/cavalry/availability` | Verified first responder | `{available: boolean}`; returns `{availableUntil, hours}`. 403 for anyone else |
 | POST | `/api/user/cavalry/requests` | Member | Post a help request or incident (`AidRequestInput`). `PENDING` when held |
 | GET / PATCH | `/api/user/cavalry/requests/[id]` | Anyone / author | Detail with emergency number, updates, volunteers and `me` (what the viewer may do) / edit |
 | POST | `/api/user/cavalry/requests/[id]/status` | Author | Open, in progress, resolved, closed; optional note |
@@ -116,6 +142,8 @@ Types are in `docs/api-types.ts`:
 | Where | Website | App |
 |---|---|---|
 | Hub | `/cavalry` | Menu → Cavalry (`(app)/cavalry`) |
+| Rescue | `/cavalry/rescue` | `(app)/cavalry/rescue` |
+| First Responders | `/cavalry/responders` | `(app)/cavalry/responders` |
 | Going live | `/live/new`: categories the member can't use are greyed out with the reason; the safety notice is shown before "Go live" | `(app)/live/new`, the same |
 | Watching | `/live/[slug]`: safety notice, verified badge, donate hidden when the owner can't receive | `(app)/live/[slug]`, the same |
 | Cavalry room | "Get verified" instead of "Join" for members who aren't | The same |
@@ -127,7 +155,7 @@ Types are in `docs/api-types.ts`:
 
 One table, `AidRequest`, with a `section`:
 - **Rescue help request:** "this family needs food", "an injured dog on my street". Kinds: food, shelter, clothing, medical, animal, transport, supplies, community, other.
-- **First Responders incident report:** "flooding on the high street", "a crash on the A64". Kinds: natural disaster, accident, fire, medical emergency, animal emergency, missing person, crime, corruption, other. **Any member can report an incident**; only verified first responders can respond (Q3.3).
+- **First Responders incident report:** "flooding on the high street", "a crash on the A64". Kinds: natural disaster, accident, fire, medical emergency, animal emergency, missing person, emergency rescue operation, community safety, street crime or gangs, corruption, public update (emergency awareness), other. **Any member can report an incident**; only verified first responders can respond (Q3.3).
 
 Every request has a title (5–160), a description (20–5000), an urgency (low, medium, high, critical), a country (defaults to the member's), an optional city, and an optional approximate location.
 
