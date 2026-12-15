@@ -2,7 +2,9 @@
 
 /**
  * /education/courses: the catalogue, with filters for subject, level,
- * audience, language and a search, three sorts and "Load more".
+ * audience, language, format (one-to-one or group), "Free only" and a
+ * search, four sorts (newest, starting soon, popular, top rated) and
+ * "Load more".
  *
  * Every filter lives in the address too, so a subject tile on the home
  * page, "See all", the back button and a shared link all land on the
@@ -32,11 +34,13 @@ export interface EduCatalogueFilters {
   audience: string;
   language: string;
   q: string;
-  sort: "new" | "soon" | "popular";
+  sort: "new" | "soon" | "popular" | "rating";
+  format: "" | "one-to-one" | "group";
+  free: boolean;
 }
 
 const PILL_GROUP =
-  "inline-flex h-10 items-center rounded-full border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1";
+  "inline-flex h-10 max-w-full items-center overflow-x-auto rounded-full border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1";
 const SELECT =
   "h-10 rounded-full border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3.5 text-[12.5px] font-medium text-[color:var(--color-text-muted)] focus:border-[color:var(--color-brand)] focus:outline-none";
 const TEXT_INPUT =
@@ -44,7 +48,7 @@ const TEXT_INPUT =
 
 function pillClass(on: boolean): string {
   return (
-    "h-8 rounded-full px-3 text-[12.5px] font-medium transition-colors " +
+    "h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-[12.5px] font-medium transition-colors " +
     (on
       ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]"
       : "text-[color:var(--color-text-muted)] hover:text-[color:var(--color-text)]")
@@ -61,6 +65,8 @@ export function EduCatalogueClient({ categories, initial }: { categories: EduCat
   const [search, setSearch] = useState(initial.q);
   const [q, setQ] = useState(initial.q);
   const [sort, setSort] = useState<EduCatalogueFilters["sort"]>(initial.sort);
+  const [format, setFormat] = useState<EduCatalogueFilters["format"]>(initial.format);
+  const [free, setFree] = useState(initial.free);
   const [items, setItems] = useState<EduCourseCard[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [unknownCategory, setUnknownCategory] = useState(false);
@@ -87,11 +93,13 @@ export function EduCatalogueClient({ categories, initial }: { categories: EduCat
       if (audience) p.set("audience", audience);
       if (language) p.set("language", language);
       if (q) p.set("q", q);
+      if (format) p.set("format", format);
+      if (free) p.set("free", "1");
       p.set("sort", sort);
       if (next) p.set("cursor", next);
       return p;
     },
-    [category, level, audience, language, q, sort],
+    [category, level, audience, language, q, format, free, sort],
   );
 
   // Keep the filters in the address.
@@ -153,8 +161,10 @@ export function EduCatalogueClient({ categories, initial }: { categories: EduCat
   };
 
   const current = categories.find((c) => c.slug === category) ?? null;
-  const filtered = !!(category || level || audience || language || q);
+  const filtered = !!(category || level || audience || language || q || format || free);
   const clear = () => {
+    setFormat("");
+    setFree(false);
     setCategory("");
     setLevel("");
     setAudience("");
@@ -236,7 +246,43 @@ export function EduCatalogueClient({ categories, initial }: { categories: EduCat
           >
             {t("edu.cat.sortPopular", "Popular")}
           </button>
+          <button
+            type="button"
+            aria-pressed={sort === "rating"}
+            onClick={() => setSort("rating")}
+            className={pillClass(sort === "rating")}
+          >
+            {t("edu.cat.sortRating", "Top rated")}
+          </button>
         </div>
+
+        <select
+          aria-label={t("edu.cat.formatLabel", "Format")}
+          value={format}
+          onChange={(e) => setFormat(e.target.value as EduCatalogueFilters["format"])}
+          className={SELECT}
+        >
+          <option value="">{t("edu.cat.anyFormat", "Any format")}</option>
+          <option value="one-to-one">{t("edu.cat.oneToOne", "One-to-one")}</option>
+          <option value="group">{t("edu.cat.group", "Group classes")}</option>
+        </select>
+
+        <label
+          className={
+            "inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-medium transition-colors " +
+            (free
+              ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand-tint)] text-[color:var(--color-brand-ink)]"
+              : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-text-muted)]")
+          }
+        >
+          <input
+            type="checkbox"
+            checked={free}
+            onChange={(e) => setFree(e.target.checked)}
+            className="h-4 w-4 accent-[color:var(--color-brand)]"
+          />
+          {t("edu.cat.freeOnly", "Free only")}
+        </label>
 
         <select aria-label={t("edu.cat.levelLabel", "Level")} value={level} onChange={(e) => setLevel(e.target.value)} className={SELECT}>
           <option value="">{t("edu.cat.anyLevel", "Any level")}</option>

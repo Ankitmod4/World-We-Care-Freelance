@@ -22,6 +22,7 @@ import type { TeacherProfileDto } from "@/lib/teachers";
 import { serverText, type TFunction } from "@/lib/i18n-core";
 import { Img } from "@/components/ui/img";
 import { useLocale, useT } from "./locale-context";
+import { RatingLine, RecordedBadge, RecordingConsentDialog } from "./edu-extra-parts";
 
 export type EduCourseCard = CourseCard;
 export type EduCourseDetail = CourseDetail;
@@ -324,7 +325,13 @@ export function CourseCardView({
             style={{ background: course.category?.color ? `${course.category.color}1f` : undefined }}
             aria-hidden
           >
-            {course.category?.emoji ?? "🎓"}
+            {course.category?.emoji ?? (
+              // A graduation cap, line style.
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" className="text-[color:var(--color-text-muted)]">
+                <path d="M2 9l10-5 10 5-10 5L2 9z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            )}
           </div>
         )}
         {(showStatus || course.enrolled) && (
@@ -342,12 +349,18 @@ export function CourseCardView({
         <div className="flex flex-wrap items-center gap-1.5">
           {course.category && <CategoryChip category={course.category} />}
           <Chip>{levelLabel(t, course.level)}</Chip>
+          {course.isOneToOne && <Chip>{t("edu.card.oneToOne", "One-to-one")}</Chip>}
           <PriceChip cents={course.priceCents} currency={course.currency} />
         </div>
         <p className="mt-1.5 line-clamp-2 text-[14.5px] font-semibold leading-snug tracking-[-0.01em] group-hover:text-[color:var(--color-brand)]">
           {course.title}
         </p>
         <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[color:var(--color-text-muted)]">{course.summary}</p>
+        {course.rating.count > 0 && (
+          <div className="mt-1.5">
+            <RatingLine rating={course.rating} compact size={12} />
+          </div>
+        )}
         <div className="mt-auto pt-3">
           <p className="flex items-center gap-2 text-[12.5px] text-[color:var(--color-text-muted)]">
             <EduAvatar name={course.teacher.name} url={course.teacher.avatarUrl} size="sm" />
@@ -424,6 +437,7 @@ export function SessionRow({
   teacherView = false,
   heading,
   footer,
+  classHref,
   children,
 }: {
   session: CourseSessionDto;
@@ -436,6 +450,8 @@ export function SessionRow({
   heading?: React.ReactNode;
   /** Below the class, e.g. "Join class". */
   footer?: React.ReactNode;
+  /** The class page (chat, questions, recordings), for the teacher and enrolled learners. */
+  classHref?: string | null;
   children?: React.ReactNode;
 }) {
   const t = useT();
@@ -451,7 +467,7 @@ export function SessionRow({
         (done ? "bg-[color:var(--color-surface-muted)] opacity-70" : "")
       }
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[240px]">
         {heading && <div className="mb-0.5">{heading}</div>}
         <p className="flex flex-wrap items-center gap-1.5">
           <span className={`text-[14px] font-semibold ${cancelled ? "line-through" : ""}`}>{s.title}</span>
@@ -465,6 +481,7 @@ export function SessionRow({
               {t("edu.session.finished", "Finished")}
             </span>
           )}
+          {s.recorded && !cancelled && <RecordedBadge />}
         </p>
         <p className="mt-0.5 text-[12.5px] text-[color:var(--color-text-muted)]">
           <time dateTime={s.startsAt} className="tabular-nums">
@@ -502,8 +519,21 @@ export function SessionRow({
           )
         )}
         {footer && <div className="mt-2">{footer}</div>}
+        {classHref && !cancelled && (
+          <Link
+            href={classHref}
+            className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-[color:var(--color-brand)] hover:underline"
+          >
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden>
+              <path d="M3.5 5.5h13v8h-7l-3.5 3v-3h-2.5v-8z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            </svg>
+            {done
+              ? t("edu.classroom.openPast", "Class page: chat and recording")
+              : t("edu.classroom.open", "Class page: chat and questions")}
+          </Link>
+        )}
       </div>
-      {children && <div className="flex shrink-0 flex-wrap gap-1.5">{children}</div>}
+      {children && <div className="flex max-w-full shrink-0 flex-wrap gap-1.5">{children}</div>}
     </li>
   );
 }
@@ -631,11 +661,17 @@ export function JoinClass({
   const [busy, setBusy] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
+  /** A recorded class: who is waiting to agree before joining. */
+  const [consentFor, setConsentFor] = useState<{ learner: string | null } | null>(null);
   const c = s.classroom;
   if (!c || s.status !== "SCHEDULED") return null;
   const hasLink = !!c.liveStream || !!c.meetingUrl;
   if (!hasLink) return null;
   if (!isTeacher && learners.length === 0) return null;
+  // The teacher's own class: their broadcast's controls, or the meeting.
+  // An ended broadcast has nothing to start (its recording is on the class page).
+  const teacherStream = c.liveStream && c.liveStream.status !== "ENDED" ? c.liveStream : null;
+  if (isTeacher && !teacherStream && !c.meetingUrl) return null;
 
   if (!open && !isTeacher) {
     return (
@@ -645,7 +681,7 @@ export function JoinClass({
     );
   }
 
-  const join = async (learner: string | null) => {
+  const join = async (learner: string | null, recordingConsent = false) => {
     if (busy) return;
     setBusy(true);
     try {
@@ -654,10 +690,17 @@ export function JoinClass({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(learner ? { learner } : {}),
+          body: JSON.stringify({ ...(learner ? { learner } : {}), ...(recordingConsent ? { recordingConsent: true } : {}) }),
         },
       );
-      const d = (await res.json().catch(() => ({}))) as { url?: string; kind?: "live" | "meeting"; error?: string };
+      const d = (await res.json().catch(() => ({}))) as { url?: string; kind?: "live" | "meeting"; error?: string; code?: string };
+      if (res.status === 409 && d.code === "RECORDING_CONSENT") {
+        // Recorded: ask first (the parent agrees for a child), then join again with consent.
+        setChoosing(false);
+        setConsentFor({ learner });
+        return;
+      }
+      setConsentFor(null);
       if (!res.ok || !d.url) {
         notify(serverText(t, d?.error) || t("edu.class.joinFailed", "Couldn't join the class. Try again."));
         return;
@@ -697,11 +740,17 @@ export function JoinClass({
           {busy && (
             <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
           )}
-          {isTeacher && !open ? t("edu.class.testJoin", "Test the link") : t("edu.class.join", "Join class")}
+          {isTeacher
+            ? teacherStream
+              ? teacherStream.status === "LIVE"
+                ? t("edu.class.openStudio", "Open studio")
+                : t("edu.class.startClass", "Start class")
+              : t("edu.class.openMeeting", "Open meeting")
+            : t("edu.class.join", "Join class")}
         </button>
         {isTeacher && !open && (
           <span className="text-[11.5px] text-[color:var(--color-text-subtle)]">
-            {t("edu.class.teacherAnyTime", "Students can join from 15 minutes before the start; you can any time.")}
+            {t("edu.class.teacherOpenAnyTime", "Students can join from 15 minutes before the start; you can open it any time.")}
           </span>
         )}
       </div>
@@ -729,6 +778,19 @@ export function JoinClass({
             ))}
           </div>
         </div>
+      )}
+
+      {consentFor && (
+        <RecordingConsentDialog
+          childName={
+            consentFor.learner && consentFor.learner !== "self"
+              ? (learners.find((l) => l.key === consentFor.learner)?.label ?? null)
+              : null
+          }
+          loading={busy}
+          onCancel={() => setConsentFor(null)}
+          onAgree={() => void join(consentFor.learner, true)}
+        />
       )}
 
       {opened && (

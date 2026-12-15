@@ -61,6 +61,12 @@ export async function POST(request: NextRequest) {
         photos: Array.isArray(body.photos)
           ? (body.photos as Array<{ url?: unknown; alt?: unknown }>)
           : null,
+        groupSlug: body.groupSlug == null ? null : String(body.groupSlug),
+        // An edit fills unsent fields from the saved row, where they're Dates.
+        startsAt: body.startsAt == null ? null : body.startsAt instanceof Date ? body.startsAt.toISOString() : String(body.startsAt),
+        endsAt: body.endsAt == null ? null : body.endsAt instanceof Date ? body.endsAt.toISOString() : String(body.endsAt),
+        meetingPlace: body.meetingPlace == null ? null : String(body.meetingPlace),
+        respondersNeeded: body.respondersNeeded == null || body.respondersNeeded === "" ? null : Number(body.respondersNeeded),
       },
       { id: auth.id, displayName: auth.displayName, avatarUrl: auth.avatarUrl },
       edit,
@@ -74,6 +80,10 @@ export async function POST(request: NextRequest) {
       TITLE: "Give the campaign a clear title — at least a few words.",
       BODY: "Explain what the campaign is for and what you want to happen. A couple of sentences at least.",
       CATEGORY: "Choose what this campaign is about.",
+      GROUP: "Only members of the group can start a mission in it.",
+      WHEN: "Set when the mission happens: a start in the future, and an end after it, at most a week later.",
+      PLACE: "Say where to meet: an address, a landmark, or Online.",
+      RESPONDERS: "Ask for between 1 and 200 responders, or leave it empty.",
     };
     return NextResponse.json({ error: messages[result.error] }, { status: 400 });
   }

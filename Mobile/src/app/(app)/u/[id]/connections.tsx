@@ -126,7 +126,7 @@ export default function ConnectionsScreen() {
           <EmptyState
             emoji={tab === "followers" ? "🌱" : "👣"}
             title={tab === "followers" ? t("mobile.social.noFollowers", "No one inspired yet") : t("mobile.social.noFollowing", "No inspirers yet")}
-            message={tab === "followers" ? t("mobile.social.noFollowersMessage", "When people follow, they'll show up here.") : t("mobile.social.noFollowingMessage", "Find people in the members directory.")}
+            message={tab === "followers" ? t("mobile.social.noFollowersMessage", "When people get inspired, they'll show up here.") : t("mobile.social.noFollowingMessage", "Find people in the members directory.")}
             actionLabel={isSelf ? t("mobile.social.findPeople", "Find people") : undefined}
             onAction={isSelf ? () => router.push("/members") : undefined}
           />

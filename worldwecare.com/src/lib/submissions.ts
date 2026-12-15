@@ -125,7 +125,8 @@ async function own(kind: SubmissionKind, id: string, userId: string) {
 const FIELDS: Record<SubmissionKind, readonly string[]> = {
   event: ["title", "summary", "description", "categoryId", "startsAt", "endsAt", "timezone", "isOnline", "joinUrl", "venueName", "addressLine", "city", "countryId", "capacity", "coverUrl", "photos"],
   petition: ["title", "summary", "body", "target", "goal", "categoryId", "countryId", "closesAt", "coverUrl", "photos"],
-  campaign: ["title", "summary", "body", "categoryId", "countryId", "coverUrl", "photos"],
+  // groupId is read back so the form knows it's a mission; the API never takes it from the body.
+  campaign: ["title", "summary", "body", "categoryId", "countryId", "coverUrl", "photos", "groupId", "startsAt", "endsAt", "meetingPlace", "respondersNeeded"],
   place: ["name", "type", "summary", "about", "addressLine", "city", "postcode", "countryId", "stateId", "phone", "email", "website", "hours", "needs", "coverUrl", "photos"],
   hero: ["heroName", "categoryId", "town", "countryId", "photoUrl", "photoAlt", "summary", "body", "isAnonymous"],
 };

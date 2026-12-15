@@ -61,7 +61,8 @@ function fmt(t: TFunction, value: string | Date, opts: Intl.DateTimeFormatOption
 
 /** "19:00" / "7:00 PM" in the device zone, or in `tz`. */
 export function clock(t: TFunction, iso: string, tz?: string): string {
-  return fmt(t, iso, { hour: "numeric", minute: "2-digit", ...(tz && isValidTimeZone(tz) ? { timeZone: tz } : {}) });
+  // No-break spaces: "8:55 PM" never splits into "8:55" and "PM" across two lines.
+  return fmt(t, iso, { hour: "numeric", minute: "2-digit", ...(tz && isValidTimeZone(tz) ? { timeZone: tz } : {}) }).replace(/ /g, "\u00a0");
 }
 
 /** "Tue 16 Dec" in the device zone (the year only when it isn't this year). */
@@ -85,9 +86,9 @@ export function classWhen(t: TFunction, startsAt: string, endsAt: string): strin
 export function durationLabel(t: TFunction, minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (!h) return t("mobile.edu.durationMin", "{m} min", { m: t.number(m) });
-  if (!m) return t("mobile.edu.durationHours", "{h} h", { h: t.number(h) });
-  return t("mobile.edu.durationHoursMin", "{h} h {m} min", { h: t.number(h), m: t.number(m) });
+  if (!h) return t("mobile.edu.durationMin", "{m}\u00A0min", { m: t.number(m) });
+  if (!m) return t("mobile.edu.durationHours", "{h}\u00A0h", { h: t.number(h) });
+  return t("mobile.edu.durationHoursMin", "{h}\u00A0h {m}\u00A0min", { h: t.number(h), m: t.number(m) });
 }
 
 /** A few common zones for engines without `Intl.supportedValuesOf`. */

@@ -23,6 +23,7 @@ export interface Destination {
 export const DESTINATIONS: readonly Destination[] = [
   { href: "/", title: msg("mobile.menu.home", "Home"), hint: msg("mobile.menu.homeHint", "The feed"), icon: "home", emoji: "🏠", tint: "#6366F1" },
   { href: "/chatrooms", title: msg("mobile.menu.chatrooms", "Chat rooms"), hint: msg("mobile.menu.chatroomsHint", "Talk to people"), icon: "forum", emoji: "💬", tint: "#0EA5E9" },
+  { href: "/groups", title: msg("mobile.menu.groups", "Groups"), hint: msg("mobile.menu.groupsHint", "Causes together"), icon: "groups", emoji: "👥", tint: "#22C55E" },
   { href: "/places", title: msg("mobile.menu.places", "Places"), hint: msg("mobile.menu.placesHint", "Map & directory"), icon: "place", emoji: "📍", tint: "#10B981" },
   { href: "/events", title: msg("mobile.menu.events", "Events"), hint: msg("mobile.menu.eventsHint", "What's on"), icon: "calendar-today", emoji: "📅", tint: "#E0900B" },
   { href: "/campaigns", title: msg("mobile.menu.campaigns", "Campaigns"), hint: msg("mobile.menu.campaignsHint", "Awareness"), icon: "campaign", glyph: "💝", emoji: "📣", tint: "#F97316" },
@@ -42,8 +43,8 @@ export const DESTINATIONS: readonly Destination[] = [
 ];
 
 /** Discover's EXPLORE grid, in the design's order. */
-export const EXPLORE_HREFS = ["/events", "/petitions", "/campaigns", "/places", "/town-heroes", "/live", "/cavalry", "/education"] as const;
+export const EXPLORE_HREFS = ["/groups", "/events", "/petitions", "/campaigns", "/places", "/live", "/cavalry", "/education"] as const;
 /** Discover's second grid: the rest of what the old top-bar menu reached. */
-export const MORE_HREFS = ["/articles", "/library", "/chatrooms", "/gratitude", "/confessions"] as const;
+export const MORE_HREFS = ["/articles", "/library", "/chatrooms", "/town-heroes", "/gratitude", "/confessions"] as const;
 
 export const destination = (href: string): Destination | undefined => DESTINATIONS.find((d) => d.href === href);

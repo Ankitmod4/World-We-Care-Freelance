@@ -28,6 +28,8 @@ export const chatApi = {
   messages: (slug: string, q: M.ChatListMessagesQuery, signal?: AbortSignal) =>
     api.get<M.ChatListMessagesResponse>(`${room(slug)}/messages`, { ...q }, signal),
   send: (slug: string, b: M.ChatPostMessageRequest) => api.post<M.ChatPostMessageResponse>(`${room(slug)}/messages`, b),
+  /** Petitions / campaigns (and a group's missions) that can be shared here as cards. */
+  shareables: (slug: string, q?: string, signal?: AbortSignal) => api.get<M.ChatShareablesResponse>(`${room(slug)}/shareables`, q ? { q } : undefined, signal),
   edit: (slug: string, id: string, body: string) =>
     api.patch<M.ChatEditMessageResponse>(`${room(slug)}/messages/${e(id)}`, { action: "edit", body } satisfies M.ChatPatchMessageRequest),
   report: (slug: string, id: string, reason: M.ChatReportReason, notes?: string) =>

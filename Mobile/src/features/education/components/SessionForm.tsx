@@ -9,6 +9,10 @@
  * and/or one of the teacher's own broadcasts (`liveStreamSlug`; ended ones
  * can't be linked). "Set up a broadcast for this class" opens Go live with
  * the Classes category preselected; the list refreshes on coming back.
+ *
+ * "Record this class" (part 9): learners are asked to agree when they join,
+ * and the recording is added afterwards as learning material. It can only
+ * change before the class starts.
  */
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -17,7 +21,7 @@ import { useMyStreams } from "@/features/live";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
-import { AppText, Button, Chip, DateTimeField, GroupHeading, Icon, IconButton, SelectField, TextField, toast, useCardLook, type SelectOption } from "@/ui";
+import { AppText, Button, Chip, DateTimeField, GroupHeading, Icon, IconButton, SelectField, TextField, Toggle, toast, useCardLook, type SelectOption } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 import { useAddSession, useUpdateSession } from "../api";
 import { classDay, differentZone, durationLabel, zoneCity } from "../format";
@@ -59,6 +63,9 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
   const firstStream = editing?.classroom?.liveStream?.slug ?? "";
   const [meetingUrl, setMeetingUrl] = useState(firstMeeting);
   const [streamSlug, setStreamSlug] = useState(firstStream);
+  const [recorded, setRecorded] = useState(editing?.recorded ?? false);
+  // Learners who already joined agreed to what was said then: no change once it has started.
+  const recordLocked = !!editing && new Date(editing.startsAt).getTime() <= Date.now();
   const mine = useMyStreams();
   const refetchMine = mine.refetch;
   // Back from setting up a broadcast: show it in the list.
@@ -126,6 +133,7 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
         ...(minutes !== editing.durationMin ? { durationMin: minutes } : {}),
         ...(tMeeting !== firstMeeting ? { meetingUrl: tMeeting || null } : {}),
         ...(streamSlug !== firstStream ? { liveStreamSlug: streamSlug || null } : {}),
+        ...(recorded !== editing.recorded ? { recorded } : {}),
       };
       if (!Object.keys(body).length) {
         onDone();
@@ -156,6 +164,7 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
         durationMin: minutes,
         ...(tMeeting ? { meetingUrl: tMeeting } : {}),
         ...(streamSlug ? { liveStreamSlug: streamSlug } : {}),
+        ...(recorded ? { recorded: true } : {}),
       },
       {
         onSuccess: () => {
@@ -255,6 +264,18 @@ export function SessionForm({ course, editing, onDone }: SessionFormProps) {
           </AppText>
           <Icon name="chevron-right" size={18} color={colors.textMuted} />
         </Pressable>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        <Icon name="videocam" size={18} color={recorded ? colors.danger : colors.textMuted} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText style={{ fontSize: 14.5, lineHeight: 19, fontWeight: "600" }}>{t("mobile.edu.rec.recordClass", "Record this class")}</AppText>
+          <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 17 }}>
+            {recordLocked
+              ? t("mobile.edu.rec.locked", "Recording can only be turned on or off before the class starts.")
+              : t("mobile.edu.rec.recordHint", "Students are asked to agree when they join. Add the recording afterwards under Learning material.")}
+          </AppText>
+        </View>
+        <Toggle value={recorded} onValueChange={setRecorded} disabled={recordLocked || busy} accessibilityLabel={t("mobile.edu.rec.recordClass", "Record this class")} />
       </View>
       {serverError || blocker ? (
         <AppText style={{ fontSize: 13, lineHeight: 18, color: serverError ? colors.danger : colors.textMuted }} accessibilityLiveRegion="polite">

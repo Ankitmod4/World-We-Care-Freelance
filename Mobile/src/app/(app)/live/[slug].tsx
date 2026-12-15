@@ -147,11 +147,21 @@ export default function WatchStreamScreen() {
   }
   if (q.isError || !s) {
     const missing = isApiError(q.error) && q.error.status === 404;
+    // A class broadcast someone isn't enrolled in: point them to the course instead.
+    const classCourse = isApiError(q.error) && q.error.code === "CLASS_ONLY" ? (q.error.body?.course as { courseSlug?: string; courseTitle?: string } | undefined) : undefined;
     return (
       <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <TopBar title={t("mobile.live.watchTitle", "Live")} />
         <View style={{ padding: gutter }}>
-          {missing ? (
+          {classCourse?.courseSlug ? (
+            <EmptyState
+              emoji="🎓"
+              title={t("mobile.live.classOnly", "This is a class")}
+              message={t("mobile.live.classOnlyHint", "Only students enrolled in “{course}” can watch it. Enrol in the course to join its classes.", { course: classCourse.courseTitle ?? "" })}
+              actionLabel={t("mobile.live.seeCourse", "See the course")}
+              onAction={() => router.replace(`/education/courses/${classCourse.courseSlug}`)}
+            />
+          ) : missing ? (
             <EmptyState emoji="📡" title={t("mobile.live.notFound", "We couldn't find that stream")} message={t("mobile.live.notFoundHint", "The link may be wrong, or the stream was removed.")} actionLabel={t("mobile.live.seeWhosLive", "See who's live")} onAction={() => router.replace("/live")} />
           ) : (
             <ErrorView error={q.error} onRetry={() => void q.refetch()} />

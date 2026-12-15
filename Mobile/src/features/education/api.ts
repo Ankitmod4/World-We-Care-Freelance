@@ -47,14 +47,28 @@
  *   PATCH  /api/user/education/courses/[id]/materials/[mid]      → { item } (teacher)
  *   DELETE /api/user/education/courses/[id]/materials/[mid]      → { ok } (teacher)
  *   POST   /api/user/education/courses/[id]/materials/[mid]/link → MaterialFileLink (a five-minute relative url)
+ *
+ * Module 4 completion (parts 7–10):
+ *   GET/POST/DELETE …/courses/[id]/reviews                     → ReviewsResponse; POST …/reviews/[rid]/reply { reply }
+ *   GET/POST …/courses/[id]/assignments; PATCH/DELETE …/assignments/[aid]
+ *   POST …/assignments/[aid]/submit (JSON or multipart)        → { item: Assignment }
+ *   GET  …/assignments/[aid]/submissions; POST …/submissions/[sid]/review → SubmissionsResponse (teacher)
+ *   POST …/submissions/[sid]/link                              → MaterialFileLink
+ *   GET  …/sessions/[sid]/classroom                            → ClassroomResponse
+ *   GET/POST …/sessions/[sid]/messages; POST …/moderate        → ClassMessagesResponse
+ *   GET  /api/user/education/learning/history                  → HistoryResponse
+ *   GET  /api/user/education/students/[id]/report; PUT …/plan  → ChildReport
+ *   GET  …/courses/[id]/performance                            → PerformanceResponse (teacher)
  */
+import { useCallback, useState } from "react";
 import { Platform } from "react-native";
+import { useFocusEffect } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { xhrUpload } from "@/features/media/api/xhr-upload";
-import { api, buildUrl } from "@/lib/api";
+import { api, buildUrl, isApiError } from "@/lib/api";
 import type { Education as Ed } from "@/types/api-types";
 
 const e = encodeURIComponent;
@@ -68,10 +82,27 @@ export interface CourseFilters {
   audience: Ed.CourseAudience | "";
   teacherId: string;
   q: string;
-  sort: "new" | "soon" | "popular";
+  sort: "new" | "soon" | "popular" | "rating";
+  /** "one-to-one" (a single place) or "group"; "" = any. */
+  format: "" | "one-to-one" | "group";
+  /** Only free courses. */
+  free: boolean;
 }
 
-export const EMPTY_COURSE_FILTERS: CourseFilters = { category: "", language: "", level: "", audience: "", teacherId: "", q: "", sort: "new" };
+export const EMPTY_COURSE_FILTERS: CourseFilters = { category: "", language: "", level: "", audience: "", teacherId: "", q: "", sort: "new", format: "", free: false };
+
+/** Teachers directory filters. Empty strings mean "no filter". */
+export interface TeacherFilters {
+  q: string;
+  subject: string;
+  /** ISO country code. */
+  country: string;
+  language: string;
+  /** Only teachers verified to work with children. */
+  children: boolean;
+}
+
+export const EMPTY_TEACHER_FILTERS: TeacherFilters = { q: "", subject: "", country: "", language: "", children: false };
 
 /** Query keys for the module. ["education"] refreshes everything. */
 export const educationKeys = {
@@ -79,10 +110,10 @@ export const educationKeys = {
   home: ["education", "home"] as const,
   categories: ["education", "categories"] as const,
   courses: ["education", "courses"] as const,
-  courseList: (f: CourseFilters) => ["education", "courses", "list", f.category, f.language, f.level, f.audience, f.teacherId, f.q, f.sort] as const,
+  courseList: (f: CourseFilters) => ["education", "courses", "list", f.category, f.language, f.level, f.audience, f.teacherId, f.q, f.sort, f.format, f.free] as const,
   course: (slugOrId: string) => ["education", "course", slugOrId] as const,
   teachers: ["education", "teachers"] as const,
-  teacherList: (q: string) => ["education", "teachers", "list", q] as const,
+  teacherList: (f: TeacherFilters) => ["education", "teachers", "list", f.q, f.subject, f.country, f.language, f.children] as const,
   teacher: (userId: string) => ["education", "teacher", userId] as const,
   learning: ["education", "learning"] as const,
   teaching: ["education", "teaching"] as const,
@@ -93,6 +124,15 @@ export const educationKeys = {
   materials: ["education", "materials"] as const,
   /** A course's learning material, under the slug or id the screen was opened with. */
   materialList: (slugOrId: string) => ["education", "materials", slugOrId] as const,
+  reviews: (slugOrId: string) => ["education", "reviews", slugOrId] as const,
+  assignments: ["education", "assignments"] as const,
+  assignmentList: (slugOrId: string) => ["education", "assignments", slugOrId] as const,
+  submissions: (slugOrId: string, assignmentId: string) => ["education", "assignments", slugOrId, "submissions", assignmentId] as const,
+  classroom: (slugOrId: string, sessionId: string) => ["education", "classroom", slugOrId, sessionId] as const,
+  classMessages: (slugOrId: string, sessionId: string) => ["education", "class-messages", slugOrId, sessionId] as const,
+  history: ["education", "history"] as const,
+  report: (childId: string) => ["education", "report", childId] as const,
+  performance: (slugOrId: string) => ["education", "performance", slugOrId] as const,
 };
 
 /** A file picked for learning material. */
@@ -111,6 +151,18 @@ export interface UploadMaterialInput {
   title?: string;
   note?: string;
   sessionId?: string;
+  /** The recording of its class (a class marked recorded that has started). */
+  isRecording?: boolean;
+  onProgress?: (fraction: number) => void;
+}
+
+export interface SubmitWorkInput {
+  learner?: string;
+  text?: string;
+  /** A new file to attach (replaces the one handed in before). */
+  file?: PickedMaterialFile | null;
+  /** Take the earlier file off. */
+  removeFile?: boolean;
   onProgress?: (fraction: number) => void;
 }
 
@@ -128,12 +180,26 @@ export const educationApi = {
         teacherId: f.teacherId || undefined,
         q: f.q || undefined,
         sort: f.sort && f.sort !== "new" ? f.sort : undefined,
+        format: f.format || undefined,
+        free: f.free ? "1" : undefined,
         cursor: f.cursor,
       },
       signal,
     ),
   course: (slugOrId: string, signal?: AbortSignal) => api.get<Ed.CourseResponse>(`${BASE}/courses/${e(slugOrId)}`, undefined, signal),
-  teachers: (q: string, cursor?: string, signal?: AbortSignal) => api.get<Ed.TeachersResponse>(`${BASE}/teachers`, { q: q || undefined, cursor }, signal),
+  teachers: (f: TeacherFilters, cursor?: string, signal?: AbortSignal) =>
+    api.get<Ed.TeachersResponse>(
+      `${BASE}/teachers`,
+      {
+        q: f.q || undefined,
+        subject: f.subject || undefined,
+        country: f.country || undefined,
+        language: f.language || undefined,
+        children: f.children ? "1" : undefined,
+        cursor,
+      },
+      signal,
+    ),
   teacher: (userId: string, signal?: AbortSignal) => api.get<Ed.TeacherResponse>(`${BASE}/teachers/${e(userId)}`, undefined, signal),
   learning: (signal?: AbortSignal) => api.get<Ed.LearningResponse>(`${BASE}/learning`, undefined, signal),
   enroll: (id: string, b: Ed.EnrollRequest) => api.post<Ed.CourseResponse>(`${BASE}/courses/${e(id)}/enroll`, b),
@@ -164,12 +230,57 @@ export const educationApi = {
   removeMaterial: (id: string, materialId: string) => api.delete<{ ok: true }>(`${BASE}/courses/${e(id)}/materials/${e(materialId)}`),
   materialLink: (id: string, materialId: string) => api.post<Ed.MaterialFileLink>(`${BASE}/courses/${e(id)}/materials/${e(materialId)}/link`),
 
+  reviews: (id: string, cursor?: string, signal?: AbortSignal) => api.get<Ed.ReviewsResponse>(`${BASE}/courses/${e(id)}/reviews`, { cursor }, signal),
+  saveReview: (id: string, b: Ed.ReviewInput) => api.post<Ed.ReviewsResponse>(`${BASE}/courses/${e(id)}/reviews`, b),
+  deleteReview: (id: string) => api.delete<Ed.ReviewsResponse>(`${BASE}/courses/${e(id)}/reviews`),
+  replyReview: (id: string, reviewId: string, reply: string) => api.post<Ed.ReviewsResponse>(`${BASE}/courses/${e(id)}/reviews/${e(reviewId)}/reply`, { reply }),
+
+  assignments: (id: string, signal?: AbortSignal) => api.get<Ed.AssignmentsResponse>(`${BASE}/courses/${e(id)}/assignments`, undefined, signal),
+  createAssignment: (id: string, b: Ed.AssignmentInput) => api.post<{ item: Ed.Assignment }>(`${BASE}/courses/${e(id)}/assignments`, b),
+  updateAssignment: (id: string, aid: string, b: Partial<Ed.AssignmentInput>) => api.patch<{ item: Ed.Assignment }>(`${BASE}/courses/${e(id)}/assignments/${e(aid)}`, b),
+  deleteAssignment: (id: string, aid: string) => api.delete<{ ok: true }>(`${BASE}/courses/${e(id)}/assignments/${e(aid)}`),
+  submitJson: (id: string, aid: string, b: Ed.SubmitInput) => api.post<{ item: Ed.Assignment }>(`${BASE}/courses/${e(id)}/assignments/${e(aid)}/submit`, b),
+  submissions: (id: string, aid: string, signal?: AbortSignal) =>
+    api.get<Ed.SubmissionsResponse>(`${BASE}/courses/${e(id)}/assignments/${e(aid)}/submissions`, undefined, signal),
+  reviewSubmission: (id: string, submissionId: string, b: Ed.ReviewSubmissionInput) =>
+    api.post<Ed.SubmissionsResponse>(`${BASE}/courses/${e(id)}/submissions/${e(submissionId)}/review`, b),
+  submissionLink: (id: string, submissionId: string) => api.post<Ed.MaterialFileLink>(`${BASE}/courses/${e(id)}/submissions/${e(submissionId)}/link`),
+
+  classroom: (id: string, sid: string, signal?: AbortSignal) => api.get<Ed.ClassroomResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sid)}/classroom`, undefined, signal),
+  classMessages: (id: string, sid: string, signal?: AbortSignal) =>
+    api.get<Ed.ClassMessagesResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sid)}/messages`, undefined, signal),
+  postClassMessage: (id: string, sid: string, b: Ed.ClassMessageInput) => api.post<Ed.ClassMessagesResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sid)}/messages`, b),
+  moderateClass: (id: string, sid: string, b: Ed.ModerateClassInput) => api.post<Ed.ClassMessagesResponse>(`${BASE}/courses/${e(id)}/sessions/${e(sid)}/moderate`, b),
+
+  history: (signal?: AbortSignal) => api.get<Ed.HistoryResponse>(`${BASE}/learning/history`, undefined, signal),
+  report: (childId: string, signal?: AbortSignal) => api.get<Ed.ChildReport>(`${BASE}/students/${e(childId)}/report`, undefined, signal),
+  savePlan: (childId: string, b: Ed.LearningPlanInput) => api.put<Ed.ChildReport>(`${BASE}/students/${e(childId)}/plan`, b),
+  performance: (id: string, signal?: AbortSignal) => api.get<Ed.PerformanceResponse>(`${BASE}/courses/${e(id)}/performance`, undefined, signal),
+
+  /** Hands in written work with a file (multipart, XHR like material uploads). */
+  async submitWithFile(id: string, aid: string, { learner, text, file, removeFile, onProgress }: SubmitWorkInput): Promise<{ item: Ed.Assignment }> {
+    const form = new FormData();
+    if (learner) form.append("learner", learner);
+    if (text !== undefined) form.append("text", text);
+    if (removeFile) form.append("removeFile", "1");
+    if (file) {
+      if (Platform.OS === "web") {
+        const blob = file.file ?? (await (await fetch(file.uri)).blob());
+        form.append("file", blob, file.name);
+      } else {
+        form.append("file", { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+      }
+    }
+    return xhrUpload<{ item: Ed.Assignment }>(`${BASE}/courses/${e(id)}/assignments/${e(aid)}/submit`, form, { onProgress });
+  },
+
   /** Sends one file (XHR: Expo's fetch can't stream local files). */
-  async uploadMaterial(id: string, { file, title, note, sessionId, onProgress }: UploadMaterialInput): Promise<{ item: Ed.Material }> {
+  async uploadMaterial(id: string, { file, title, note, sessionId, isRecording, onProgress }: UploadMaterialInput): Promise<{ item: Ed.Material }> {
     const form = new FormData();
     if (title?.trim()) form.append("title", title.trim());
     if (note?.trim()) form.append("note", note.trim());
     if (sessionId) form.append("sessionId", sessionId);
+    if (isRecording) form.append("isRecording", "1");
     if (Platform.OS === "web") {
       const blob = file.file ?? (await (await fetch(file.uri)).blob());
       form.append("file", blob, file.name);
@@ -217,15 +328,15 @@ export function useCourses(f: CourseFilters) {
 export const useCourse = (slugOrId: string) =>
   useQuery({ queryKey: educationKeys.course(slugOrId), queryFn: async ({ signal }) => (await educationApi.course(slugOrId, signal)).item, enabled: !!slugOrId });
 
-/** Verified teachers, a cursor page at a time. */
-export function useTeachers(q: string) {
+/** Verified teachers, a cursor page at a time, with the countries that have teachers (first page). */
+export function useTeachers(f: TeacherFilters) {
   const r = useInfiniteQuery({
-    queryKey: educationKeys.teacherList(q),
-    queryFn: ({ pageParam, signal }) => educationApi.teachers(q, pageParam, signal),
+    queryKey: educationKeys.teacherList(f),
+    queryFn: ({ pageParam, signal }) => educationApi.teachers(f, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  return { ...r, items: r.data?.pages.flatMap((p) => p.items) ?? [] };
+  return { ...r, items: r.data?.pages.flatMap((p) => p.items) ?? [], countries: r.data?.pages[0]?.countries ?? [] };
 }
 
 /** A teacher's public profile and published courses. */
@@ -362,10 +473,17 @@ export function useRemoveStudent(id: string) {
 export function useJoinClass(courseId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { sessionId: string; learner?: string }) => educationApi.join(courseId, v.sessionId, v.learner ? { learner: v.learner } : {}),
-    onSuccess: (_, v) => void qc.invalidateQueries({ queryKey: educationKeys.attendance(courseId, v.sessionId) }),
+    mutationFn: (v: { sessionId: string; learner?: string; recordingConsent?: boolean }) =>
+      educationApi.join(courseId, v.sessionId, { ...(v.learner ? { learner: v.learner } : {}), ...(v.recordingConsent ? { recordingConsent: true } : {}) }),
+    onSuccess: (_, v) => {
+      void qc.invalidateQueries({ queryKey: educationKeys.attendance(courseId, v.sessionId) });
+      void qc.invalidateQueries({ queryKey: ["education", "classroom"] });
+    },
   });
 }
+
+/** A recorded class answers 409 { code: "RECORDING_CONSENT" } until the learner agrees. */
+export const needsRecordingConsent = (err: unknown) => isApiError(err) && err.status === 409 && err.code === "RECORDING_CONSENT";
 
 /** Who joined one of your classes, out of how many are enrolled (the teacher). */
 export const useAttendance = (courseId: string, sessionId: string, enabled = true) =>
@@ -468,3 +586,176 @@ export const useUpdateMaterial = (courseId: string) =>
   useMaterialAction((v: { materialId: string; body: Ed.MaterialUpdateInput }) => educationApi.updateMaterial(courseId, v.materialId, v.body));
 /** Remove a material for good. */
 export const useRemoveMaterial = (courseId: string) => useMaterialAction((materialId: string) => educationApi.removeMaterial(courseId, materialId));
+
+/* ── reviews (part 7) ──────────────────────────────────────── */
+
+/** A course's reviews: the summary, your own and whether you can write one, then pages of reviews. Public. */
+export function useReviews(slugOrId: string) {
+  const r = useInfiniteQuery({
+    queryKey: educationKeys.reviews(slugOrId),
+    queryFn: ({ pageParam, signal }) => educationApi.reviews(slugOrId, pageParam, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: !!slugOrId,
+  });
+  return { ...r, first: r.data?.pages[0] ?? null, items: r.data?.pages.flatMap((p) => p.items) ?? [] };
+}
+
+/** Every review action returns the first page: the list starts over and the course's rating refreshes. */
+function useReviewAction<V>(slugOrId: string, fn: (v: V) => Promise<Ed.ReviewsResponse>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      qc.setQueryData(educationKeys.reviews(slugOrId), { pages: [data], pageParams: [undefined] });
+      void qc.invalidateQueries({ queryKey: ["education", "course"] });
+      void qc.invalidateQueries({ queryKey: educationKeys.courses });
+      void qc.invalidateQueries({ queryKey: educationKeys.teachers });
+      void qc.invalidateQueries({ queryKey: ["education", "teacher"] });
+    },
+  });
+}
+
+/** Write or change your review (1–5 stars, optional words). */
+export const useSaveReview = (slugOrId: string) => useReviewAction(slugOrId, (b: Ed.ReviewInput) => educationApi.saveReview(slugOrId, b));
+/** Remove your review. */
+export const useDeleteReview = (slugOrId: string) => useReviewAction(slugOrId, (_: void) => educationApi.deleteReview(slugOrId));
+/** The teacher's public reply ("" removes it). */
+export const useReplyReview = (slugOrId: string) =>
+  useReviewAction(slugOrId, (v: { reviewId: string; reply: string }) => educationApi.replyReview(slugOrId, v.reviewId, v.reply));
+
+/* ── assignments and quizzes (part 8) ─────────────────────── */
+
+/** A course's assignments and quizzes (the teacher and enrolled learners). */
+export const useAssignments = (slugOrId: string) =>
+  useQuery({ queryKey: educationKeys.assignmentList(slugOrId), queryFn: ({ signal }) => educationApi.assignments(slugOrId, signal), enabled: !!slugOrId });
+
+function useAssignmentAction<V, R>(fn: (v: V) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: educationKeys.assignments });
+      void qc.invalidateQueries({ queryKey: educationKeys.learning });
+      void qc.invalidateQueries({ queryKey: ["education", "report"] });
+      void qc.invalidateQueries({ queryKey: ["education", "performance"] });
+    },
+  });
+}
+
+/** Set an assignment or a quiz (the teacher); enrolled learners are told. */
+export const useCreateAssignment = (slugOrId: string) => useAssignmentAction((b: Ed.AssignmentInput) => educationApi.createAssignment(slugOrId, b));
+/** Change one (a quiz's questions lock once someone has answered). */
+export const useUpdateAssignment = (slugOrId: string) =>
+  useAssignmentAction((v: { id: string; body: Partial<Ed.AssignmentInput> }) => educationApi.updateAssignment(slugOrId, v.id, v.body));
+/** Delete one, with the work handed in. */
+export const useDeleteAssignment = (slugOrId: string) => useAssignmentAction((id: string) => educationApi.deleteAssignment(slugOrId, id));
+/** Answer a quiz or hand in written work (with or without a file). */
+export const useSubmitWork = (slugOrId: string) =>
+  useAssignmentAction((v: { id: string; answers?: number[] } & SubmitWorkInput) =>
+    v.file || v.removeFile
+      ? educationApi.submitWithFile(slugOrId, v.id, v)
+      : educationApi.submitJson(slugOrId, v.id, { ...(v.learner ? { learner: v.learner } : {}), ...(v.text !== undefined ? { text: v.text } : {}), ...(v.answers ? { answers: v.answers } : {}) }),
+  );
+
+/** Every enrolled learner and their work on one assignment (the teacher). */
+export const useSubmissions = (slugOrId: string, assignmentId: string, enabled = true) =>
+  useQuery({
+    queryKey: educationKeys.submissions(slugOrId, assignmentId),
+    queryFn: ({ signal }) => educationApi.submissions(slugOrId, assignmentId, signal),
+    enabled: !!slugOrId && !!assignmentId && enabled,
+  });
+
+/** Mark work: points and/or feedback. The learner is told. */
+export function useReviewSubmission(slugOrId: string, assignmentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { submissionId: string; body: Ed.ReviewSubmissionInput }) => educationApi.reviewSubmission(slugOrId, v.submissionId, v.body),
+    onSuccess: (data) => {
+      qc.setQueryData(educationKeys.submissions(slugOrId, assignmentId), data);
+      void qc.invalidateQueries({ queryKey: educationKeys.assignmentList(slugOrId) });
+      void qc.invalidateQueries({ queryKey: ["education", "performance"] });
+    },
+  });
+}
+
+/** Opens a handed-in file through a five-minute link. */
+export async function openSubmissionFile(slugOrId: string, submissionId: string): Promise<void> {
+  const { url } = await educationApi.submissionLink(slugOrId, submissionId);
+  await openInBrowser(url);
+}
+
+/* ── the class page (part 9) ──────────────────────────────── */
+
+/** True while this screen is the focused route (polling stops behind other screens). */
+export function useScreenFocused(): boolean {
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  return focused;
+}
+
+/** One class: where to join, recordings, the viewer's learners; attendance for the teacher. */
+export const useClassroom = (slugOrId: string, sessionId: string) =>
+  useQuery({
+    queryKey: educationKeys.classroom(slugOrId, sessionId),
+    queryFn: ({ signal }) => educationApi.classroom(slugOrId, sessionId, signal),
+    enabled: !!slugOrId && !!sessionId,
+  });
+
+const CLASS_POLL_MS = 4000;
+
+/** The class chat, polled every 4 seconds while the screen is open (the whole page: answered/hidden change too). */
+export function useClassMessages(slugOrId: string, sessionId: string, enabled = true) {
+  const focused = useScreenFocused();
+  return useQuery({
+    queryKey: educationKeys.classMessages(slugOrId, sessionId),
+    queryFn: ({ signal }) => educationApi.classMessages(slugOrId, sessionId, signal),
+    enabled: !!slugOrId && !!sessionId && enabled,
+    refetchInterval: focused ? CLASS_POLL_MS : false,
+  });
+}
+
+function useClassChatAction<V>(slugOrId: string, sessionId: string, fn: (v: V) => Promise<Ed.ClassMessagesResponse>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      qc.setQueryData(educationKeys.classMessages(slugOrId, sessionId), data);
+      void qc.invalidateQueries({ queryKey: educationKeys.classroom(slugOrId, sessionId) });
+    },
+  });
+}
+
+/** Post in the class chat (learners may ask a question; a parent posts for their child). */
+export const usePostClassMessage = (slugOrId: string, sessionId: string) =>
+  useClassChatAction(slugOrId, sessionId, (b: Ed.ClassMessageInput) => educationApi.postClassMessage(slugOrId, sessionId, b));
+/** The teacher: close/open the chat, hide/show a message, mark a question answered. */
+export const useModerateClass = (slugOrId: string, sessionId: string) =>
+  useClassChatAction(slugOrId, sessionId, (b: Ed.ModerateClassInput) => educationApi.moderateClass(slugOrId, sessionId, b));
+
+/* ── progress, history, children (part 10) ────────────────── */
+
+/** Every place you or your children ever had, and every course payment. */
+export const useLearningHistory = (enabled = true) => useQuery({ queryKey: educationKeys.history, queryFn: ({ signal }) => educationApi.history(signal), enabled });
+
+/** One child's plan, courses with progress, classes, attendance and work (their parent). */
+export const useChildReport = (childId: string, enabled = true) =>
+  useQuery({ queryKey: educationKeys.report(childId), queryFn: ({ signal }) => educationApi.report(childId, signal), enabled: !!childId && enabled });
+
+/** Save a child's learning plan; returns the report. */
+export function useSavePlan(childId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: Ed.LearningPlanInput) => educationApi.savePlan(childId, b),
+    onSuccess: (data) => qc.setQueryData(educationKeys.report(childId), data),
+  });
+}
+
+/** Your course's students, classes, attendance, work, rating and money (the teacher). */
+export const useCoursePerformance = (slugOrId: string, enabled = true) =>
+  useQuery({ queryKey: educationKeys.performance(slugOrId), queryFn: ({ signal }) => educationApi.performance(slugOrId, signal), enabled: !!slugOrId && enabled });

@@ -99,6 +99,7 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
   const [title, setTitle] = useState(editing?.title ?? "");
   const [summary, setSummary] = useState(editing?.summary ?? "");
   const [description, setDescription] = useState(editing?.description ?? "");
+  const [outcomes, setOutcomes] = useState(editing?.outcomes ?? "");
   const [language, setLanguage] = useState(editing?.language ?? "");
   const [categoryId, setCategoryId] = useState(editing?.category?.id ?? "");
   const [level, setLevel] = useState<Ed.CourseLevel>(editing?.level ?? "ALL_LEVELS");
@@ -146,6 +147,7 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
     ? title !== editing.title ||
       summary !== editing.summary ||
       description !== editing.description ||
+      outcomes.trim() !== (editing.outcomes ?? "") ||
       language !== editing.language ||
       categoryId !== (editing.category?.id ?? "") ||
       level !== editing.level ||
@@ -155,7 +157,7 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
       timezone !== editing.timezone ||
       priceCents !== editing.priceCents ||
       acceptsDonations !== editing.acceptsDonations
-    : !!(title || summary || description || language || categoryId || coverUrl || maxText || priceText || !acceptsDonations);
+    : !!(title || summary || description || outcomes || language || categoryId || coverUrl || maxText || priceText || !acceptsDonations);
 
   const blocker =
     tTitle.length < COURSE_LIMITS.titleMin
@@ -196,6 +198,7 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         ...(tTitle !== editing.title.trim() ? { title: tTitle } : {}),
         ...(tSummary !== editing.summary.trim() ? { summary: tSummary } : {}),
         ...(tDesc !== editing.description.trim() ? { description: tDesc } : {}),
+        ...(outcomes.trim() !== (editing.outcomes ?? "") ? { outcomes: outcomes.trim() || null } : {}),
         ...(tLang !== editing.language.trim() ? { language: tLang } : {}),
         ...(categoryId !== (editing.category?.id ?? "") ? { categoryId: categoryId || null } : {}),
         ...(level !== editing.level ? { level } : {}),
@@ -222,6 +225,7 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         title: tTitle,
         summary: tSummary,
         description: tDesc,
+        ...(outcomes.trim() ? { outcomes: outcomes.trim() } : {}),
         language: tLang,
         level,
         audience,
@@ -278,6 +282,15 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         placeholder={t("mobile.edu.descriptionPlaceholder", "What students will learn, who it's for, what they need, and how the classes work.")}
         hint={`${t.number(description.length)} / ${t.number(COURSE_LIMITS.descriptionMax)}`}
         style={{ minHeight: 140 }}
+      />
+      <TextField
+        label={t("mobile.edu.outcomesLabel", "What students will learn (optional)")}
+        value={outcomes}
+        onChangeText={(v) => setOutcomes(v.slice(0, COURSE_LIMITS.outcomesMax))}
+        multiline
+        placeholder={t("mobile.edu.outcomesPlaceholder", "e.g. Solve simple equations")}
+        hint={t("mobile.edu.outcomesHint", "One learning outcome per line, up to 20. Shown as a list on the course page.")}
+        style={{ minHeight: 100 }}
       />
       <TextField
         label={t("mobile.edu.languageLabel", "Teaching language")}

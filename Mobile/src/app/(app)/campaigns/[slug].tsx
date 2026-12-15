@@ -13,6 +13,7 @@ import { editHref } from "@/features/submissions";
 import { ReportButton } from "@/features/feed/components/ReportButton";
 import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { DonateButton, money, useDonationsConfig } from "@/features/money";
+import { MissionPanel } from "@/features/groups";
 import { isApiError } from "@/lib/api";
 import { getT, useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -63,7 +64,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   const ctaUrl = c.ctaUrl?.trim() ?? "";
   const ctaOk = /^https?:\/\//i.test(ctaUrl) || ctaUrl.startsWith("/");
   const photos = (c.photos ?? []).filter((p) => p.url !== c.coverUrl);
-  const kindLabel = [t("mobile.campaigns.kind", "Campaign"), c.category?.name].filter(Boolean).join(" · ");
+  const kindLabel = [c.mission ? t("mobile.missions.kind", "Mission") : t("mobile.campaigns.kind", "Campaign"), c.category?.name].filter(Boolean).join(" · ");
   const by = typeof c.submitterNameSnapshot === "string" && c.submitterNameSnapshot ? t("mobile.campaigns.byName", "by {name}", { name: c.submitterNameSnapshot }) : null;
   const statLine = [campaignMeta(c, support.count), by].filter(Boolean).join(" · ");
   const editButton = (
@@ -75,7 +76,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
   return (
     <DetailScroll
       accessibilityLabel={c.title}
-      right={published ? <IconButton icon="ios-share" label={t("mobile.campaigns.shareThis", "Share this campaign")} tone="glass" onPress={() => shareCampaign(c)} /> : undefined}
+      right={published ? <IconButton icon="ios-share" label={c.mission ? t("mobile.missions.shareThis", "Share this mission") : t("mobile.campaigns.shareThis", "Share this campaign")} tone="glass" onPress={() => shareCampaign(c)} /> : undefined}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -90,7 +91,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
       ) : null}
       {c.status === "REJECTED" ? (
         <Notice icon="error-outline" color={statusColors.danger} title={t("mobile.campaigns.statusRejected", "Not approved")}>
-          <AppText tone="muted">{c.reviewNote ? t("mobile.campaigns.reason", "Reason: {note}", { note: c.reviewNote }) : t("mobile.campaigns.rejectedNoReason", "Our team didn't approve this campaign.")}</AppText>
+          <AppText tone="muted">{c.reviewNote ? t("mobile.campaigns.reason", "Reason: {note}", { note: c.reviewNote }) : c.mission ? t("mobile.missions.rejectedNoReason", "Our team didn't approve this mission.") : t("mobile.campaigns.rejectedNoReason", "Our team didn't approve this campaign.")}</AppText>
           {editButton}
         </Notice>
       ) : null}
@@ -110,7 +111,9 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
         <TranslateToggle tr={tr} color={colors.accentInk} />
       </View>
 
-      {c.raised ? (
+      {c.mission ? (
+        <MissionPanel campaign={c} mission={c.mission} by={by} />
+      ) : c.raised ? (
         <BigStatCard
           value={money(c.raised.cents, c.raised.currency, c.raised.cents % 100 === 0)}
           label={t.plural("mobile.campaigns.raisedFrom", c.raised.donations, { one: "raised from {count} gift", other: "raised from {count} gifts" })}
@@ -129,13 +132,25 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
         />
       )}
 
+      {c.group ? (
+        <Card padding={spacing.md} style={{ gap: 0 }}>
+          <TileRow
+            icon="groups"
+            title={c.group.name}
+            sub={t.plural("mobile.campaigns.missionOfGroup", c.group.memberCount, { one: "A mission of this group · {count} member", other: "A mission of this group · {count} members" })}
+            accessibilityLabel={t("mobile.campaigns.missionOfGroupA11y", "A mission of {name}. Opens the group", { name: c.group.name })}
+            onPress={() => c.group && router.push(`/groups/${c.group.slug}`)}
+          />
+        </Card>
+      ) : null}
+
       {c.summary ? (
         <AppText tone="muted" style={{ fontSize: 15.5, lineHeight: 22 }}>
           {tr.pick("summary", c.summary)}
         </AppText>
       ) : null}
 
-      {published ? (
+      {published && !c.mission ? (
         <View style={{ gap: spacing.md }}>
           <DonateButton kind="campaign" id={c.id} name={c.title} slug={c.slug} when={!c.finished} title={t("mobile.campaigns.donateTo", "Donate to this campaign")} />
           <Button
@@ -164,7 +179,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
         </View>
       ) : null}
 
-      {dates.length ? (
+      {c.mission ? null : dates.length ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
           <Icon name="event" size={16} color={colors.accentInk} />
           <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
@@ -252,7 +267,7 @@ function CampaignView({ campaign: c, refreshing, onRefresh }: { campaign: C.Camp
         </View>
       ) : null}
 
-      {published ? <Button title={t("mobile.campaigns.shareThis", "Share this campaign")} icon="ios-share" variant="tonal" onPress={() => shareCampaign(c)} /> : null}
+      {published ? <Button title={c.mission ? t("mobile.missions.shareThis", "Share this mission") : t("mobile.campaigns.shareThis", "Share this campaign")} icon="ios-share" variant="tonal" onPress={() => shareCampaign(c)} /> : null}
       {published && c.submittedByUserId !== me?.id ? <ReportButton kind="CAMPAIGN" id={c.id} /> : null}
     </DetailScroll>
   );

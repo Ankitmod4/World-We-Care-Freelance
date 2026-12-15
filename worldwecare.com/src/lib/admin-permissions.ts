@@ -63,6 +63,11 @@ export const PERMISSION_GROUPS = [
       { key: "community.chat", label: "Manage chatrooms", description: "Rooms, room categories, members and messages." },
       { key: "community.gratitude", label: "Manage gratitude", description: "Approve gratitude entries and edit their categories." },
       {
+        key: "community.groups",
+        label: "Manage groups",
+        description: "Approve or reject new groups, take groups down or restore them, and edit the group categories.",
+      },
+      {
         key: "confessions.moderate",
         label: "Moderate confessions",
         description:
@@ -277,6 +282,8 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/chat", rule: "community.chat" },
   { prefix: "/api/admin/gratitude", rule: "community.gratitude" },
   { prefix: "/api/admin/gratitude-categories", rule: "community.gratitude" },
+  { prefix: "/api/admin/groups", rule: "community.groups" },
+  { prefix: "/api/admin/group-categories", rule: "community.groups" },
   { prefix: "/api/admin/confessions", rule: "confessions.moderate" },
   { prefix: "/api/admin/confession-categories", rule: "confessions.moderate" },
 
@@ -350,6 +357,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/banned-words", rule: "community.posts" },
   { prefix: "/admin/chatrooms", rule: "community.chat" },
   { prefix: "/admin/gratitude", rule: "community.gratitude" },
+  { prefix: "/admin/groups", rule: "community.groups" },
   { prefix: "/admin/confessions", rule: "confessions.moderate" },
   { prefix: "/admin/articles", rule: "content.articles" },
   { prefix: "/admin/events", rule: "content.events" },
@@ -432,7 +440,7 @@ export const BUILT_IN_ROLES: ReadonlyArray<{
     id: "role_community_moderator",
     name: "Community Moderator",
     description: "Community rooms, posts, comments, reports and member complaints.",
-    permissions: ["members.view", "members.manage", "community.posts", "community.chat", "community.gratitude"],
+    permissions: ["members.view", "members.manage", "community.posts", "community.chat", "community.gratitude", "community.groups"],
   },
   {
     id: "role_confession_moderator",

@@ -1,7 +1,8 @@
 /**
- * POST /api/user/education/courses/[id]/sessions/[sessionId]/join — { learner?: "self" | <child id> }
+ * POST /api/user/education/courses/[id]/sessions/[sessionId]/join — { learner?: "self" | <child id>, recordingConsent?: true }
  *      → { url, kind: "live" | "meeting" }. Enrolled learners (and the teacher), from 15 minutes before
- *      the class to 15 minutes after. Records attendance once.
+ *      the class to 15 minutes after. Records attendance once. A recorded class needs
+ *      recordingConsent: true, otherwise 409 { code: "RECORDING_CONSENT" }.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id, sessionId } = await params;
   try {
     const b = await bodyOf(request);
-    return NextResponse.json(await joinSession(id, sessionId, auth.id, b.learner));
+    return NextResponse.json(await joinSession(id, sessionId, auth.id, b.learner, b.recordingConsent));
   } catch (err) {
     return eduError(err);
   }

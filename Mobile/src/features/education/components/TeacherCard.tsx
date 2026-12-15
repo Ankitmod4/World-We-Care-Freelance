@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { statusColors, useTheme } from "@/theme";
 import { AppText, Avatar, Icon, StatusPill, useCardLook } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
+import { RatingLine } from "./Progress";
 
 /** "🇵🇹 Portugal" or null. */
 export function teacherCountry(c: Ed.Teacher["country"], locale: string): string | null {
@@ -48,6 +49,16 @@ export const TeacherCard = memo(function TeacherCard({ teacher, onPress }: { tea
           ) : null}
         </View>
       </View>
+      {teacher.rating?.count || teacher.experienceYears !== null ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.md, rowGap: spacing.xs }}>
+          <RatingLine rating={teacher.rating} hideEmpty />
+          {teacher.experienceYears !== null && teacher.experienceYears !== undefined ? (
+            <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+              {t.plural("mobile.edu.experienceYears", teacher.experienceYears, { one: "{count} year teaching", other: "{count} years teaching" })}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
       {teacher.subjects ? (
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.xs + 2 }}>
           <Icon name="menu-book" size={15} color={colors.textMuted} />

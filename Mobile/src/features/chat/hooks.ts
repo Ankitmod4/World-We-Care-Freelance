@@ -275,6 +275,8 @@ export interface SendInput {
   replyTo: M.ChatReplyPreview | null;
   attachments: M.ChatAttachment[];
   mentions: string[];
+  /** Petitions / campaigns picked to show as cards (the full card, for the instant preview). */
+  refs?: M.ChatRef[];
 }
 
 export interface SendResult {
@@ -423,7 +425,8 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
     (input: SendInput): Promise<SendResult> => {
       const body = input.body.trim();
       const t = getT();
-      if (!body && !input.attachments.length) return Promise.resolve({ ok: false, error: t("mobile.chat.writeFirst", "Write a message first.") });
+      const refs = input.refs ?? [];
+      if (!body && !input.attachments.length && !refs.length) return Promise.resolve({ ok: false, error: t("mobile.chat.writeFirst", "Write a message first.") });
       if (body.length > CHAT_BODY_MAX)
         return Promise.resolve({ ok: false, error: t("mobile.chat.tooLong", "Message is too long ({length}/{max}).", { length: t.number(body.length), max: t.number(CHAT_BODY_MAX) }) });
       const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -433,6 +436,7 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
         ...(input.replyTo ? { replyToId: input.replyTo.id } : {}),
         ...(input.attachments.length ? { attachments: input.attachments } : {}),
         ...(input.mentions.length ? { mentions: input.mentions } : {}),
+        ...(refs.length ? { refs: refs.map((r) => ({ kind: r.kind, slug: r.slug })) } : {}),
       };
       const message: M.ChatMessage = {
         id: localId,
@@ -449,6 +453,7 @@ export function useRoomTimeline(slug: string, { canRead, isMember, autoJoins }: 
         replyTo: input.replyTo,
         reactions: [],
         attachments: input.attachments,
+        refs,
       };
       const o: Outgoing = { localId, status: "sending", request, message };
       setOutgoing((list) => [...list, o]);

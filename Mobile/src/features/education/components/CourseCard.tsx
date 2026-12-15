@@ -4,7 +4,7 @@
  * the title, summary and cover, and teacher · next class · classes · students.
  * The price ("Free" or e.g. "$25") sits with the pills.
  */
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Cover } from "@/features/content";
 import { useT } from "@/lib/i18n";
@@ -13,6 +13,7 @@ import { AppText, Emoji, Icon, StatusPill, useCardLook } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 import { classDay, coursePrice } from "../format";
 import { AUDIENCE, COURSE_STATUS, LEVEL } from "../labels";
+import { RatingLine } from "./Progress";
 
 export interface CourseCardProps {
   item: Ed.CourseCard;
@@ -25,9 +26,11 @@ export interface CourseCardProps {
   learners?: string;
   /** How much learning material the course has (My learning); shown when above 0. */
   materialCount?: number;
+  /** Extra content at the bottom of the card (My learning: each learner's progress). */
+  footer?: ReactNode;
 }
 
-export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, hideTeacher, learners, materialCount }: CourseCardProps) {
+export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, hideTeacher, learners, materialCount, footer }: CourseCardProps) {
   const { colors, spacing, gold } = useTheme();
   const card = useCardLook();
   const a = useArea("library");
@@ -53,7 +56,7 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta: [price, forWhom, materials, meta].filter(Boolean).join(". ") })}
+      accessibilityLabel={t("mobile.edu.cardA11y", "{title}, by {teacher}. {meta}. Open", { title: item.title, teacher: item.teacher.name, meta: [price, item.rating?.count && item.rating.average !== null ? t("mobile.edu.reviews.ratedShort", "rated {average} out of 5", { average: t.number(item.rating.average) }) : null, forWhom, materials, meta].filter(Boolean).join(". ") })}
       style={({ pressed }) => [card, { padding: spacing.lg - 2, gap: spacing.sm, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm + 2, rowGap: spacing.xs }}>
@@ -71,6 +74,7 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
         ) : null}
         <StatusPill label={price} color={paid ? statusColors.gold : statusColors.success} />
         <StatusPill label={t.msg(LEVEL[item.level])} color={statusColors.neutral} />
+        {item.isOneToOne ? <StatusPill label={t("mobile.edu.oneToOne", "One-to-one")} color={statusColors.gold} /> : null}
         {item.audience !== "ADULTS" ? <StatusPill label={t.msg(audience.label)} emoji={audience.emoji} color={statusColors.gold} /> : null}
         {statusShown ? <StatusPill label={t.msg(status.label)} color={status.color} /> : null}
         {item.enrolled ? <StatusPill label={t("mobile.edu.enrolledPill", "Enrolled")} color={statusColors.success} /> : null}
@@ -88,6 +92,8 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
         </View>
         <Cover uri={item.coverUrl} emoji={item.category?.emoji || "📚"} palette={a} size={76} thumb fallback={item.id} />
       </View>
+
+      <RatingLine rating={item.rating} hideEmpty />
 
       <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }} numberOfLines={2}>
         {meta}
@@ -110,6 +116,7 @@ export const CourseCard = memo(function CourseCard({ item, onPress, showStatus, 
           </AppText>
         </View>
       ) : null}
+      {footer}
     </Pressable>
   );
 });

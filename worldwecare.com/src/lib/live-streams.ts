@@ -484,7 +484,7 @@ export async function startBroadcast(
     token,
     expiresAt: expiresAt.toISOString(),
     publishUrl: whipUrl(c, path),
-    watchUrl: hlsUrl(c, path),
+    watchUrl: await watchUrlFor(c, { id: s.id, slug: s.slug, maxDurationMin: s.maxDurationMin }),
     maxHeight: c.maxHeight,
     maxDurationMin: s.maxDurationMin,
     recording,
@@ -1021,6 +1021,53 @@ export function verifyPlaybackToken(slug: string, query: string): boolean {
   return given.length === want.length && timingSafeEqual(given, want);
 }
 
+/* ── class broadcasts: a signed live address ─────────────────────
+ *
+ * A broadcast linked to a course session is for the course's teacher
+ * and enrolled students (course-access.ts, classStreamRefusal). The app
+ * only hands its HLS address to them, and the address itself carries
+ * `wwc=<exp>.<sig>`: the auth hook refuses a `read` of a class broadcast
+ * without it, so a copied link stops working when it expires. MediaMTX
+ * copies the query onto the sub-playlists it lists, so the player
+ * needs nothing else. Signed separately from playback links ("watch"),
+ * so one can't stand in for the other.
+ */
+
+function signWatch(slug: string, exp: number): string {
+  return createHmac("sha256", playbackKey()).update(`watch.${slug}.${exp}`).digest("base64url");
+}
+
+function verifyWatchToken(slug: string, query: string): boolean {
+  const raw = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query).get("wwc") ?? "";
+  const dot = raw.indexOf(".");
+  if (dot <= 0) return false;
+  const exp = Number(raw.slice(0, dot));
+  if (!Number.isFinite(exp) || exp < Date.now()) return false;
+  const given = Buffer.from(raw.slice(dot + 1));
+  const want = Buffer.from(signWatch(slug, exp));
+  return given.length === want.length && timingSafeEqual(given, want);
+}
+
+async function isClassStream(streamId: string): Promise<boolean> {
+  return (await prisma.courseSession.count({ where: { liveStreamId: streamId } })) > 0;
+}
+
+/**
+ * The HLS address to give a viewer the app has already let in: signed
+ * for a class broadcast (valid for the broadcast's time limit plus an
+ * hour, so it outlasts the lesson), plain for everything else.
+ */
+export async function watchUrlFor(
+  c: MediamtxConfig,
+  stream: { id: string; slug: string; maxDurationMin?: number },
+): Promise<string> {
+  const url = hlsUrl(c, pathForStream(c, stream.slug));
+  if (!(await isClassStream(stream.id))) return url;
+  const limit = stream.maxDurationMin ?? (await prisma.liveStream.findUnique({ where: { id: stream.id }, select: { maxDurationMin: true } }))?.maxDurationMin ?? 240;
+  const exp = Date.now() + (limit + 60) * 60_000;
+  return `${url}?wwc=${encodeURIComponent(`${exp}.${signWatch(stream.slug, exp)}`)}`;
+}
+
 export interface StreamRecording {
   /** RFC 3339 start of this segment. */
   start: string;
@@ -1143,6 +1190,12 @@ export async function authoriseStream(ask: {
     // an unguessable address, not from a check here, and a viewer who
     // was given the link has nothing to present.
     if (s.status !== "LIVE") return { allow: false, reason: "stream:notLive" };
+    // …except a class, which is for its enrolled students: only through
+    // the signed address the app gave them (watchUrlFor).
+    if (await isClassStream(s.id)) {
+      if (!verifyWatchToken(ask.slug, ask.query ?? "")) return { allow: false, reason: "read:classToken" };
+      return { allow: true, reason: "read:class", streamId: s.id };
+    }
     return { allow: true, reason: "read:public", streamId: s.id };
   }
 

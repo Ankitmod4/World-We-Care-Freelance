@@ -259,6 +259,7 @@ export const areas = {
   places: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📍" },
   campaigns: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📣" },
   petitions: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📜" },
+  groups: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "👥" },
   // Member content (content.md)
   articles: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "📰" },
   library: { color: "#C99A45", strong: "#6748E9", deep: "#924CEF", second: "#C06CFF", emoji: "🎬" },

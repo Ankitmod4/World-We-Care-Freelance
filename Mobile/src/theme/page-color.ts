@@ -25,6 +25,7 @@ const ROUTE_AREAS: Readonly<Record<string, AreaName>> = {
   education: "library",
   events: "events",
   gratitude: "gratitude",
+  groups: "groups",
   confessions: "journal",
   journal: "journal",
   library: "library",

@@ -42,7 +42,7 @@ const ICONS = {
   notifications: "bell:fill", "notifications-none": "bell", "notifications-active": "bell-ringing", settings: "gear-six", search: "magnifying-glass:bold", dashboard: "squares-four",
   event: "calendar-dots", "calendar-today": "calendar-blank", today: "calendar-dot", upcoming: "calendar-dots", "event-available": "calendar-check", "event-busy": "calendar-x", "confirmation-number": "ticket",
   place: "map-pin", room: "map-pin", map: "map-trifold", directions: "signpost", "near-me": "navigation-arrow", "my-location": "gps-fix", "add-location-alt": "map-pin-plus", "edit-location-alt": "map-pin-line", "location-off": "gps-slash", pin: "push-pin",
-  campaign: "megaphone", "how-to-vote": "pen-nib", article: "article", "auto-stories": "book-open-text", "menu-book": "book-open", "video-library": "film-reel", movie: "film-slate", "movie-filter": "film-strip", "emoji-events": "trophy",
+  campaign: "megaphone", "how-to-vote": "pen-nib", article: "article", "auto-stories": "book-open-text", "menu-book": "book-open", school: "graduation-cap", "video-library": "film-reel", movie: "film-slate", "movie-filter": "film-strip", "emoji-events": "trophy",
   "volunteer-activism": "hand-heart", category: "squares-four", "folder-open": "folder-open", public: "globe-hemisphere-west", language: "globe", translate: "translate", "g-translate": "translate", description: "file-text", poll: "chart-bar", palette: "palette", science: "flask", style: "cards",
   // reactions and saving
   favorite: "heart:fill", "favorite-border": "heart", bookmark: "bookmark-simple:fill", "bookmark-border": "bookmark-simple", "bookmark-add": "bookmark-simple", star: "star:fill", "star-outline": "star", "auto-awesome": "sparkle",

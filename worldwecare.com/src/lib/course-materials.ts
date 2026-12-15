@@ -15,6 +15,11 @@
  * signed link that works for five minutes (POST …/link).
  *
  * Enrolled learners are told when new material is added.
+ *
+ * RECORDINGS (part 9): material marked isRecording, for one class the
+ * teacher marked "recorded" (learners agreed when they joined). Usually
+ * a link to the video (an unlisted video, a shared drive), because video
+ * files are bigger than the upload limit. Only once the class has started.
  */
 
 import { createHash } from "crypto";
@@ -90,6 +95,8 @@ export interface CourseMaterialDto {
   /** FILE: true for PDFs and photos, which open in the browser. */
   opensInline: boolean;
   session: { id: string; title: string; startsAt: string } | null;
+  /** The recording of its class. */
+  isRecording: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -110,6 +117,7 @@ const ROW_SELECT = {
   originalName: true,
   mime: true,
   bytes: true,
+  isRecording: true,
   createdAt: true,
   updatedAt: true,
   session: { select: { id: true, title: true, startsAt: true } },
@@ -124,6 +132,7 @@ type Row = {
   originalName: string | null;
   mime: string | null;
   bytes: number | null;
+  isRecording: boolean;
   createdAt: Date;
   updatedAt: Date;
   session: { id: string; title: string; startsAt: Date } | null;
@@ -141,6 +150,7 @@ function toDto(r: Row): CourseMaterialDto {
     bytes: r.kind === "FILE" ? r.bytes : null,
     opensInline: r.kind === "FILE" && !!r.mime && opensInline(r.mime),
     session: r.session ? { id: r.session.id, title: r.session.title, startsAt: r.session.startsAt.toISOString() } : null,
+    isRecording: r.isRecording,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   };
@@ -213,6 +223,17 @@ async function cleanSession(v: unknown, courseId: string): Promise<string | null
   return s.id;
 }
 
+/** A recording needs its class: one marked recorded, that has started, not cancelled. */
+async function cleanRecording(isRecording: unknown, sessionId: string | null): Promise<boolean> {
+  if (isRecording !== true) return false;
+  if (!sessionId) throw new EducationError("Pick the class this is the recording of.");
+  const s = await prisma.courseSession.findUnique({ where: { id: sessionId }, select: { recorded: true, startsAt: true, status: true } });
+  if (!s || s.status === "CANCELLED") throw new EducationError("That class was cancelled.");
+  if (!s.recorded) throw new EducationError("Only a class marked as recorded can have a recording. Learners agree to it when they join.");
+  if (s.startsAt.getTime() > Date.now()) throw new EducationError("Add the recording once the class has taken place.");
+  return true;
+}
+
 async function noBannedWords(...parts: (string | null)[]): Promise<void> {
   if (await containsBannedWord(parts.filter(Boolean).join("\n"))) {
     throw new EducationError("That contains a word that isn't allowed on World We Care. Please reword it.");
@@ -243,14 +264,14 @@ export async function listMaterials(idOrSlug: string, userId: string): Promise<C
   };
 }
 
-async function tellLearners(course: { id: string; slug: string; title: string; status: string }, title: string) {
+async function tellLearners(course: { id: string; slug: string; title: string; status: string }, title: string, recording = false) {
   if (course.status !== "PUBLISHED") return;
   const rows = await prisma.courseEnrollment.findMany({ where: { courseId: course.id, status: "ACTIVE" }, select: { studentId: true } });
   await createManyUserNotifications(
     rows.map((r) => r.studentId),
     {
       type: "COURSE_UPDATE",
-      title: `New material in "${course.title.slice(0, 60)}"`,
+      title: recording ? `A class recording is ready in "${course.title.slice(0, 60)}"` : `New material in "${course.title.slice(0, 60)}"`,
       body: title,
       actionUrl: `/education/courses/${course.slug}/materials`,
     },
@@ -263,20 +284,21 @@ export async function addMaterialLink(idOrSlug: string, teacherId: string, body:
   const note = cleanNote(body.note);
   const url = cleanUrl(body.url);
   const sessionId = await cleanSession(body.sessionId, c.id);
+  const isRecording = await cleanRecording(body.isRecording, sessionId);
   await noBannedWords(title, note);
   await roomLeft(c.id);
   const row = await prisma.courseMaterial.create({
-    data: { courseId: c.id, sessionId, kind: "LINK", title, note, url },
+    data: { courseId: c.id, sessionId, kind: "LINK", title, note, url, isRecording },
     select: ROW_SELECT,
   });
-  await tellLearners(c, title);
+  await tellLearners(c, title, isRecording);
   return toDto(row);
 }
 
 export async function addMaterialFile(
   idOrSlug: string,
   teacherId: string,
-  input: { buffer: Buffer; originalName: string; title: unknown; note: unknown; sessionId: unknown },
+  input: { buffer: Buffer; originalName: string; title: unknown; note: unknown; sessionId: unknown; isRecording?: unknown },
 ): Promise<CourseMaterialDto> {
   const c = await teacherAccess(idOrSlug, teacherId);
   if (!privateStorageReady()) throw new EducationError("Files can't be stored yet. Please try again later.");
@@ -290,6 +312,7 @@ export async function addMaterialFile(
   const title = cleanTitle(input.title === undefined || input.title === null || input.title === "" ? originalName.replace(/\.[a-z0-9]{1,5}$/i, "") : input.title);
   const note = cleanNote(input.note);
   const sessionId = await cleanSession(input.sessionId, c.id);
+  const isRecording = await cleanRecording(input.isRecording, sessionId);
   await noBannedWords(title, note);
   await roomLeft(c.id);
 
@@ -307,10 +330,11 @@ export async function addMaterialFile(
         bytes: input.buffer.length,
         sha256: createHash("sha256").update(input.buffer).digest("hex"),
         storageKey,
+        isRecording,
       },
       select: ROW_SELECT,
     });
-    await tellLearners(c, title);
+    await tellLearners(c, title, isRecording);
     return toDto(row);
   } catch (err) {
     await deletePrivateFile(storageKey);
@@ -337,10 +361,14 @@ export async function updateMaterial(
   const note = body.note === undefined ? m.note : cleanNote(body.note);
   const sessionId = body.sessionId === undefined ? m.sessionId : await cleanSession(body.sessionId, c.id);
   const url = m.kind === "LINK" && body.url !== undefined ? cleanUrl(body.url) : m.url;
+  const isRecording =
+    body.isRecording !== undefined || (m.isRecording && sessionId !== m.sessionId)
+      ? await cleanRecording(body.isRecording === undefined ? m.isRecording : body.isRecording, sessionId)
+      : m.isRecording;
   await noBannedWords(title, note);
   const row = await prisma.courseMaterial.update({
     where: { id: m.id },
-    data: { title, note, sessionId, url },
+    data: { title, note, sessionId, url, isRecording },
     select: ROW_SELECT,
   });
   return toDto(row);

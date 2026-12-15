@@ -50,6 +50,7 @@ const GROUP_OF: Partial<Record<UserNotifType, NotifGroup>> = {
   TOWN_HERO_APPROVED: "submissions",
   TOWN_HERO_REJECTED: "submissions",
   CONFESSION_UPDATE: "submissions",
+  GROUP_UPDATE: "submissions",
   DONATION_RECEIVED: "money",
   PAYOUT_APPROVED: "money",
   PAYOUT_PAID: "money",

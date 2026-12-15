@@ -22,11 +22,24 @@
  * A page that starts broadcasting the moment it loads means one
  * misclick puts a person's bedroom in front of an audience. Preview
  * first, then a button that says exactly what it does.
+ *
+ * ── WHAT GOES OUT: CAMERA, SCREEN OR SLIDES ──
+ *
+ * A teacher (PDF 4.4: screen sharing, presentation support) can send,
+ * instead of the camera:
+ *   • a shared screen, window or tab, with the tab's sound mixed in
+ *     with the microphone when the browser offers it. PDF or
+ *     PowerPoint slides are presented this way, from their own app;
+ *   • slides chosen as images, shown by this page with the camera in
+ *     a corner (drawn onto a canvas, so viewers get one picture).
+ * Switching swaps the track on the same connection (`replaceTrack`),
+ * so the broadcast never stops and nothing is renegotiated. MediaMTX
+ * keeps one video track per path; the picture just changes.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getLocalMedia, publish, StreamError, type StreamHandle } from "@/lib/whip";
+import { canShareScreen, getLocalMedia, getScreen, publish, StreamError, type StreamHandle } from "@/lib/whip";
 import { LiveChat } from "./live-chat";
 import { useT } from "./locale-context";
 import { serverText } from "@/lib/i18n-core";
@@ -44,6 +57,11 @@ interface Ticket {
 }
 
 type Phase = "preview" | "starting" | "live" | "ended" | "error";
+/** What the picture is: the camera, a shared screen, or slides with the camera in a corner. */
+type Source = "camera" | "screen" | "slides";
+
+/** Slides are drawn at this many frames a second: plenty for pages that change by hand. */
+const SLIDE_FPS = 15;
 
 /**
  * The height the stage and the chat both take once they are side by
@@ -58,6 +76,7 @@ export function BroadcastClient({
   shareUrl,
   initialStatus = "IDLE",
   initialRecordingEnabled = false,
+  classCourse = null,
 }: {
   slug: string;
   title: string;
@@ -67,6 +86,8 @@ export function BroadcastClient({
   initialStatus?: "IDLE" | "LIVE";
   /** Whether a recording was asked for, so the Record switch starts in the right place. */
   initialRecordingEnabled?: boolean;
+  /** Set when this broadcast is a class: only the course's enrolled students can watch. */
+  classCourse?: { title: string; href: string } | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -89,12 +110,242 @@ export function BroadcastClient({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // ── screen and slides ──
+  const [source, setSource] = useState<Source>("camera");
+  const sourceRef = useRef<Source>("camera");
+  const [shareable, setShareable] = useState(false); // after mount: phones can't share a screen
+  const screenRef = useRef<MediaStream | null>(null);
+  const mixRef = useRef<{ ctx: AudioContext; track: MediaStreamTrack } | null>(null);
+  const slideImagesRef = useRef<HTMLImageElement[]>([]);
+  const [slideCount, setSlideCount] = useState(0);
+  const slideIndexRef = useRef(0);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasTrackRef = useRef<MediaStreamTrack | null>(null);
+  const camVideoRef = useRef<HTMLVideoElement | null>(null);
+  const drawTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const camOnRef = useRef(true);
+  const maxHeightRef = useRef(720);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setShareable(canShareScreen()), []);
+
+  const stopScreen = useCallback(() => {
+    screenRef.current?.getTracks().forEach((tr) => tr.stop());
+    screenRef.current = null;
+    void mixRef.current?.ctx.close().catch(() => undefined);
+    mixRef.current = null;
+  }, []);
+
+  const stopSlidesDrawing = useCallback(() => {
+    if (drawTimerRef.current) clearInterval(drawTimerRef.current);
+    drawTimerRef.current = null;
+    canvasTrackRef.current?.stop();
+    canvasTrackRef.current = null;
+  }, []);
+
+  const forgetSlides = useCallback(() => {
+    slideImagesRef.current.forEach((img) => URL.revokeObjectURL(img.src));
+    slideImagesRef.current = [];
+    setSlideCount(0);
+  }, []);
+
   const teardown = useCallback(async () => {
     await handleRef.current?.close().catch(() => undefined);
     handleRef.current = null;
+    stopScreen();
+    stopSlidesDrawing();
+    forgetSlides();
+    if (camVideoRef.current) camVideoRef.current.srcObject = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+  }, [stopScreen, stopSlidesDrawing, forgetSlides]);
+
+  /** The picture going out now. */
+  const videoOut = (): MediaStreamTrack | null => {
+    if (sourceRef.current === "screen") return screenRef.current?.getVideoTracks()[0] ?? null;
+    if (sourceRef.current === "slides") return canvasTrackRef.current;
+    return streamRef.current?.getVideoTracks()[0] ?? null;
+  };
+  /** The sound going out now: the microphone, mixed with a shared tab's sound. */
+  const audioOut = (): MediaStreamTrack | null =>
+    mixRef.current?.track ?? streamRef.current?.getAudioTracks()[0] ?? null;
+
+  /** Show the current picture in the preview and, when on air, send it. */
+  const showAndSend = async () => {
+    const v = videoOut();
+    if (videoRef.current) videoRef.current.srcObject = v ? new MediaStream([v]) : null;
+    await handleRef.current?.replaceTrack("video", v).catch(() => undefined);
+    await handleRef.current?.replaceTrack("audio", audioOut()).catch(() => undefined);
+  };
+
+  const switchSource = async (next: Source) => {
+    if (next !== "screen") stopScreen();
+    if (next !== "slides") stopSlidesDrawing();
+    sourceRef.current = next;
+    setSource(next);
+    await showAndSend();
+  };
+
+  const backToCamera = () => switchSource("camera");
+
+  const shareScreen = async () => {
+    setError(null);
+    let screen: MediaStream | null;
+    try {
+      screen = await getScreen();
+    } catch (err) {
+      setError(err instanceof StreamError ? err.message : t("broadcast.shareFailed", "Couldn't share your screen."));
+      return;
+    }
+    if (!screen) return; // they closed the picker
+    stopScreen();
+    screenRef.current = screen;
+    const v = screen.getVideoTracks()[0];
+    if (v) {
+      // Sharp text matters more than smooth motion for slides and documents.
+      v.contentHint = "detail";
+      void v.applyConstraints({ height: { max: Math.max(maxHeightRef.current, 720) } }).catch(() => undefined);
+      // The browser's own "Stop sharing" bar.
+      v.addEventListener("ended", () => {
+        if (screenRef.current === screen) void backToCamera();
+      });
+    }
+    const tabSound = screen.getAudioTracks()[0];
+    if (tabSound) {
+      try {
+        const ctx = new AudioContext();
+        const out = ctx.createMediaStreamDestination();
+        const mic = streamRef.current?.getAudioTracks()[0];
+        // Muting still works: a disabled microphone track feeds silence.
+        if (mic) ctx.createMediaStreamSource(new MediaStream([mic])).connect(out);
+        ctx.createMediaStreamSource(new MediaStream([tabSound])).connect(out);
+        void ctx.resume();
+        mixRef.current = { ctx, track: out.stream.getAudioTracks()[0] };
+      } catch {
+        mixRef.current = null; // the shared picture still goes out, with the microphone only
+      }
+    }
+    await switchSource("screen");
+  };
+
+  /* ── slides ── */
+
+  const drawSlide = () => {
+    const canvas = canvasRef.current;
+    const g = canvas?.getContext("2d");
+    if (!canvas || !g) return;
+    const W = canvas.width;
+    const H = canvas.height;
+    g.fillStyle = "#0b0f10";
+    g.fillRect(0, 0, W, H);
+    const img = slideImagesRef.current[slideIndexRef.current];
+    if (img?.naturalWidth) {
+      const k = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+      const w = img.naturalWidth * k;
+      const h = img.naturalHeight * k;
+      g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    }
+    // The camera in the bottom-right corner, while it's on.
+    const cam = camVideoRef.current;
+    if (camOnRef.current && cam && cam.readyState >= 2 && cam.videoWidth) {
+      const bw = Math.round(W * 0.2);
+      const bh = Math.round((bw * 9) / 16);
+      const m = Math.round(W * 0.018);
+      const x = W - bw - m;
+      const y = H - bh - m;
+      // Cover-crop the camera into 16:9.
+      const sk = Math.max(bw / cam.videoWidth, bh / cam.videoHeight);
+      const sw = bw / sk;
+      const sh = bh / sk;
+      g.save();
+      g.beginPath();
+      g.roundRect(x, y, bw, bh, Math.round(bw * 0.06));
+      g.clip();
+      g.drawImage(cam, (cam.videoWidth - sw) / 2, (cam.videoHeight - sh) / 2, sw, sh, x, y, bw, bh);
+      g.restore();
+      g.strokeStyle = "rgba(255,255,255,0.7)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(x, y, bw, bh, Math.round(bw * 0.06));
+      g.stroke();
+    }
+  };
+
+  const presentSlides = async () => {
+    if (!slideImagesRef.current.length) return;
+    stopSlidesDrawing();
+    const H = Math.min(720, maxHeightRef.current);
+    const canvas = canvasRef.current ?? document.createElement("canvas");
+    canvas.width = Math.round((H * 16) / 9);
+    canvas.height = H;
+    canvasRef.current = canvas;
+    if (!camVideoRef.current) {
+      const cam = document.createElement("video");
+      cam.muted = true;
+      cam.playsInline = true;
+      camVideoRef.current = cam;
+    }
+    camVideoRef.current.srcObject = streamRef.current;
+    void camVideoRef.current.play().catch(() => undefined);
+    drawSlide();
+    // A timer, not requestAnimationFrame: rAF stops altogether when the
+    // tab is hidden, and a frozen picture is worse than a slow one.
+    drawTimerRef.current = setInterval(drawSlide, 1000 / SLIDE_FPS);
+    const track = canvas.captureStream(SLIDE_FPS).getVideoTracks()[0] ?? null;
+    if (track) track.contentHint = "detail";
+    canvasTrackRef.current = track;
+    await switchSource("slides");
+  };
+
+  const chooseSlides = async (files: FileList | null) => {
+    const picked = [...(files ?? [])];
+    if (fileRef.current) fileRef.current.value = "";
+    if (!picked.length) return;
+    const images = picked.filter((f) => /^image\/(png|jpeg|webp|gif)$/.test(f.type)).slice(0, 200);
+    if (!images.length) {
+      setError(t("broadcast.slidesImagesOnly", "Choose your slides as images (PNG or JPG). For a PDF or PowerPoint, open it in its own window and use Share your screen instead."));
+      return;
+    }
+    setError(null);
+    // Exported slides are named Slide1, Slide2 … Slide10: number-aware order.
+    images.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+    const loaded = await Promise.all(
+      images.map(async (f) => {
+        const img = new Image();
+        img.src = URL.createObjectURL(f);
+        await img.decode().catch(() => undefined);
+        return img;
+      }),
+    );
+    forgetSlides();
+    slideImagesRef.current = loaded.filter((img) => img.naturalWidth > 0);
+    setSlideCount(slideImagesRef.current.length);
+    slideIndexRef.current = 0;
+    setSlideIndex(0);
+    await presentSlides();
+  };
+
+  const goToSlide = useCallback((i: number) => {
+    const n = slideImagesRef.current.length;
+    if (!n) return;
+    const next = Math.max(0, Math.min(n - 1, i));
+    slideIndexRef.current = next;
+    setSlideIndex(next);
   }, []);
+
+  // Arrow keys and Page Up/Down turn the page (not while typing in the chat).
+  useEffect(() => {
+    if (source !== "slides") return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goToSlide(slideIndexRef.current + 1); }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goToSlide(slideIndexRef.current - 1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [source, goToSlide]);
 
   /* ── preview ───────────────────────────────────────────────── */
 
@@ -195,6 +446,7 @@ export function BroadcastClient({
     const ticketRow = (await res.json()) as Ticket;
     setTicket(ticketRow);
     setRecording(ticketRow.recording);
+    maxHeightRef.current = ticketRow.maxHeight;
     // The site's quality cap (Admin → Live streaming → Maximum height).
     await Promise.all(
       stream.getVideoTracks().map((v) =>
@@ -203,7 +455,9 @@ export function BroadcastClient({
     );
 
     try {
-      handleRef.current = await publish(ticketRow.publishUrl, ticketRow.token, stream);
+      // Whatever is chosen now — camera, screen or slides — and the sound.
+      const out = new MediaStream([videoOut(), audioOut()].filter((x): x is MediaStreamTrack => !!x));
+      handleRef.current = await publish(ticketRow.publishUrl, ticketRow.token, out);
     } catch (err) {
       setError(
         err instanceof StreamError
@@ -316,6 +570,7 @@ export function BroadcastClient({
   const toggleCam = () => {
     const on = !camOn;
     streamRef.current?.getVideoTracks().forEach((t) => { t.enabled = on; });
+    camOnRef.current = on;
     setCamOn(on);
   };
 
@@ -380,17 +635,59 @@ export function BroadcastClient({
           // different from what is going out, which is the one thing
           // a preview must never do.
           className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-200 ${
-            camOn ? "opacity-100" : "opacity-0"
+            camOn || source !== "camera" ? "opacity-100" : "opacity-0"
           }`}
         />
 
         {/* Camera off gets a face, not a void. */}
-        {!camOn && (
+        {!camOn && source === "camera" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 text-[22px] font-semibold text-white/80 sm:h-20 sm:w-20 sm:text-[26px]">
               {title.trim().charAt(0).toUpperCase() || "?"}
             </span>
             <p className="text-[13px] text-white/60">{t("broadcast.cameraOff", "Your camera is off")}</p>
+          </div>
+        )}
+
+        {/* ── what's going out, top-left: the screen, or the slide controls ── */}
+        {source === "screen" && (
+          <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur">
+            <ScreenIcon size={14} />
+            {t("broadcast.sharingScreen", "Sharing your screen")}
+          </span>
+        )}
+        {source === "slides" && slideCount > 0 && (
+          <div className="absolute left-3 top-3 z-10 flex items-center gap-1 rounded-full bg-black/60 p-1 text-white backdrop-blur">
+            <button
+              type="button"
+              onClick={() => goToSlide(slideIndex - 1)}
+              disabled={slideIndex === 0}
+              aria-label={t("broadcast.prevSlide", "Previous slide")}
+              title={t("broadcast.prevSlide", "Previous slide")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40"
+            >
+              <ArrowIcon dir="left" />
+            </button>
+            <span className="min-w-[3.5rem] text-center text-[12.5px] font-medium tabular-nums" aria-live="polite">
+              {t("broadcast.slideOf", "{n} / {total}", { n: slideIndex + 1, total: slideCount })}
+            </span>
+            <button
+              type="button"
+              onClick={() => goToSlide(slideIndex + 1)}
+              disabled={slideIndex >= slideCount - 1}
+              aria-label={t("broadcast.nextSlide", "Next slide")}
+              title={t("broadcast.nextSlide", "Next slide")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40"
+            >
+              <ArrowIcon dir="right" />
+            </button>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="ml-0.5 inline-flex h-8 items-center rounded-full px-2.5 text-[12px] font-medium hover:bg-white/15"
+            >
+              {t("broadcast.changeSlides", "Change")}
+            </button>
           </div>
         )}
 
@@ -446,7 +743,7 @@ export function BroadcastClient({
           {/* On the page the black pill is invisible against a dark
               background, so it borrows a surface colour there and
               only goes black once it is over the video. */}
-          <div className="flex items-center gap-1.5 rounded-full border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface-muted)] p-1.5 backdrop-blur sm:border-transparent sm:bg-black/55">
+          <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-[28px] border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface-muted)] p-1.5 backdrop-blur sm:border-transparent sm:bg-black/55">
             <CircleButton
               label={
                 micOn
@@ -496,6 +793,46 @@ export function BroadcastClient({
             >
               <RecIcon />
             </CircleButton>
+
+            {shareable && (
+              <CircleButton
+                label={
+                  source === "screen"
+                    ? t("broadcast.stopSharing", "Stop sharing your screen")
+                    : t("broadcast.shareScreen", "Share your screen")
+                }
+                pressed={source === "screen"}
+                onClick={() => void (source === "screen" ? backToCamera() : shareScreen())}
+                disabled={phase === "error" || phase === "starting" || phase === "ended"}
+              >
+                <ScreenIcon />
+              </CircleButton>
+            )}
+
+            <CircleButton
+              label={
+                source === "slides"
+                  ? t("broadcast.stopSlides", "Stop presenting slides")
+                  : t("broadcast.presentSlides", "Present slides")
+              }
+              pressed={source === "slides"}
+              onClick={() => {
+                if (source === "slides") void backToCamera();
+                else if (slideImagesRef.current.length) void presentSlides();
+                else fileRef.current?.click();
+              }}
+              disabled={phase === "error" || phase === "starting" || phase === "ended"}
+            >
+              <SlidesIcon />
+            </CircleButton>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              multiple
+              hidden
+              onChange={(e) => void chooseSlides(e.target.files)}
+            />
 
             <span className="mx-1 h-6 w-px bg-white/15" aria-hidden />
 
@@ -548,8 +885,17 @@ export function BroadcastClient({
           {title}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[color:var(--color-text-muted)]">
-          <span>
-            {visibility === "PUBLIC"
+          <span className="[overflow-wrap:anywhere]">
+            {classCourse ? (
+              <>
+                {t("broadcast.classFor", "A class of")}{" "}
+                <a href={classCourse.href} className="font-medium text-[color:var(--color-brand)] hover:underline">
+                  {classCourse.title}
+                </a>
+                {" \u2014 "}
+                {t("broadcast.classOnly", "only the course's enrolled students can watch")}
+              </>
+            ) : visibility === "PUBLIC"
               ? t("broadcast.public", "Public — listed on Live while you're broadcasting")
               : t("broadcast.unlisted", "Unlisted — only people you send the link to")}
           </span>
@@ -566,7 +912,17 @@ export function BroadcastClient({
         </p>
 
         <p className="mt-3 max-w-[70ch] text-[13px] leading-relaxed text-[color:var(--color-text-subtle)]">
-          {liveNow
+          {liveNow && classCourse
+            ? t(
+                "broadcast.liveNoteClass",
+                "Your enrolled students can watch now. {recording} Live video is relayed by our streaming server, so it's encrypted in transit but not end-to-end encrypted.",
+                {
+                  recording: recording
+                    ? t("broadcast.isRecording", "This broadcast is being recorded.")
+                    : t("broadcast.notRecording", "Nothing is being recorded."),
+                },
+              )
+            : liveNow
             ? t(
                 "broadcast.liveNote",
                 "Anyone {where} can watch. {recording} Live video is relayed by our streaming server, so it's encrypted in transit but not end-to-end encrypted.",
@@ -585,6 +941,14 @@ export function BroadcastClient({
                 "Your camera is only showing on this device until you press Go live. Nobody can see or hear you yet.",
               )}
         </p>
+
+        {phase !== "ended" && phase !== "error" && source === "camera" && (
+          <p className="mt-2 max-w-[70ch] text-[12.5px] leading-relaxed text-[color:var(--color-text-subtle)]">
+            {shareable
+              ? t("broadcast.presentHint", "Presenting? Use Share your screen to show a window with your slides, a document or a website, or Present slides to show slides saved as images, with your camera in the corner.")
+              : t("broadcast.presentHintPhone", "Presenting? Use Present slides to show slides saved as images, with your camera in the corner.")}
+          </p>
+        )}
 
         {endedNote && (
           <p role="status" className="mt-3 max-w-[70ch] rounded-[12px] bg-[color:var(--color-surface-muted)] px-3.5 py-2.5 text-[13px] leading-relaxed">
@@ -719,6 +1083,33 @@ function LinkIcon() {
     <svg {...ICON}>
       <path d="M10 13.5a3.5 3.5 0 005 0l3-3a3.5 3.5 0 00-5-5l-1 1" />
       <path d="M14 10.5a3.5 3.5 0 00-5 0l-3 3a3.5 3.5 0 005 5l1-1" />
+    </svg>
+  );
+}
+
+function ScreenIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...ICON} width={size} height={size}>
+      <rect x="3" y="4.5" width="18" height="12" rx="2" />
+      <path d="M8.5 20h7M12 16.5V20" />
+    </svg>
+  );
+}
+
+function SlidesIcon() {
+  return (
+    <svg {...ICON}>
+      <path d="M3 4.5h18M4.5 4.5v10a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5v-10" />
+      <path d="M12 16v3M9 21l3-2 3 2" />
+      <path d="M9 12.5v-3M12 12.5V8M15 12.5v-2" />
+    </svg>
+  );
+}
+
+function ArrowIcon({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg {...ICON} width={16} height={16}>
+      <path d={dir === "left" ? "M14.5 6l-6 6 6 6" : "M9.5 6l6 6-6 6"} />
     </svg>
   );
 }

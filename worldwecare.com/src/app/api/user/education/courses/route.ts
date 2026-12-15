@@ -1,8 +1,9 @@
 /**
- * GET  /api/user/education/courses?category=<slug>&language=&level=&audience=&teacherId=&q=&sort=new|soon|popular&cursor=
+ * GET  /api/user/education/courses?category=<slug>&language=&level=&audience=&teacherId=&format=one-to-one|group&free=1
+ *      &q=&sort=new|soon|popular|rating&cursor=
  *      → { items, nextCursor }. Public: published courses by verified teachers.
  * POST /api/user/education/courses — verified teachers: { title, summary, description, language, categoryId?, level?,
- *      audience?, coverUrl?, maxStudents?, timezone? } → 201 { item } (a DRAFT).
+ *      audience?, coverUrl?, maxStudents?, timezone?, outcomes?, priceCents?, acceptsDonations? } → 201 { item } (a DRAFT).
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, requireUser } from "@/lib/user-auth";
@@ -28,8 +29,10 @@ export async function GET(request: NextRequest) {
       level: sp.get("level"),
       audience: sp.get("audience"),
       teacherId: sp.get("teacherId"),
+      format: sp.get("format"),
+      free: sp.get("free") === "1",
       q: sp.get("q"),
-      sort: sort === "soon" || sort === "popular" ? sort : "new",
+      sort: sort === "soon" || sort === "popular" || sort === "rating" ? sort : "new",
       cursor: sp.get("cursor"),
     }),
   );

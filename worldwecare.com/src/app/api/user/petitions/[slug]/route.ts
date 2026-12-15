@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { closePetition, getPetitionBySlug, listSignatures } from "@/lib/petitions";
+import { groupsForPetition } from "@/lib/groups";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,10 @@ export async function GET(
   const petition = await getPetitionBySlug(slug, viewer?.id ?? null);
   if (!petition) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const signatures = await listSignatures(petition.id);
+  const [signatures, supportedBy] = await Promise.all([listSignatures(petition.id), groupsForPetition(petition.id)]);
   return NextResponse.json(
-    { petition, signatures },
+    // supportedBy: the groups it was posted into ("Supported by these groups").
+    { petition, signatures, supportedBy },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

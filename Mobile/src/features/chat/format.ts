@@ -27,6 +27,7 @@ export function useTierStyles(): Record<M.ChatTier, TierStyle> {
     SUPPORT: { label: t("mobile.chat.tierSupport", "Support"), emoji: "🌿", color: colors.brand, text: colors.brand, calm: true },
     CRISIS: { label: t("mobile.chat.tierCrisis", "Crisis support"), emoji: "🫶", color: status.fill.danger, text: status.text.danger, calm: true },
     CAVALRY: { label: t("mobile.chat.tierCavalry", "Cavalry"), emoji: "🛡️", color: status.fill.gold, text: status.text.gold, calm: false },
+    GROUP: { label: t("mobile.chat.tierGroup", "Group"), emoji: "👥", color: gold, text: gold, calm: false },
   };
 }
 

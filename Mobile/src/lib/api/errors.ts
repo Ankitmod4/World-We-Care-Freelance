@@ -16,6 +16,11 @@ export class ApiError extends Error {
     this.needsVerification = body?.needsVerification === true;
   }
 
+  /** A machine-readable reason some refusals carry (e.g. "RECORDING_CONSENT"), or null. */
+  get code(): string | null {
+    return typeof this.body?.code === "string" ? this.body.code : null;
+  }
+
   get isUnauthorized() {
     return this.status === 401;
   }

@@ -6,11 +6,15 @@
  * child is a first name and a birth year (ages 3 to 17, up to 10). Top to
  * bottom: how it works, the children (change, remove: their enrolments end)
  * and the add form. Enrol a child from a course page ("Who is this for?").
+ *
+ * "Plans and reports": for each child, a homeschooling plan (goals, subjects,
+ * hours a week, notes) and their report: courses with progress, hours of
+ * class this week against the plan, next classes, attendance and work.
  */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { CavalryNotice } from "@/features/cavalry";
-import { FAMILY_LIMITS, childBirthYears, eduRoutes, useAddChild, useChildren, useRemoveChild, useUpdateChild } from "@/features/education";
+import { ChildReportCard, FAMILY_LIMITS, childBirthYears, eduRoutes, useAddChild, useChildren, useRemoveChild, useUpdateChild } from "@/features/education";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -83,6 +87,15 @@ export default function FamilyScreen() {
           </AppText>
         ) : null}
       </View>
+
+      {children.length ? (
+        <View style={{ gap: spacing.md }}>
+          <GroupHeading label={t("mobile.edu.report.heading", "Plans and reports")} />
+          {children.map((c) => (
+            <ChildReportCard key={c.id} child={c} startOpen={children.length === 1} />
+          ))}
+        </View>
+      ) : null}
 
       {children.length ? (
         <AppText variant="caption" tone="muted">

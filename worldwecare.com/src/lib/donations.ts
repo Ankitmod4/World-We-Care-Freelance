@@ -161,9 +161,10 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
   if (input.campaignId) {
     const campaign = await prisma.campaign.findUnique({
       where: { id: input.campaignId },
-      select: { id: true, title: true, status: true },
+      select: { id: true, title: true, status: true, groupId: true },
     });
-    if (!campaign || campaign.status !== "PUBLISHED") {
+    // A group's mission asks for people, not money (lib/groups.ts).
+    if (!campaign || campaign.status !== "PUBLISHED" || campaign.groupId) {
       throw new DonationRefused("That campaign isn't accepting donations.");
     }
     campaignId = campaign.id;

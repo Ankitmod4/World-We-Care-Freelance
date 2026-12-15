@@ -21,6 +21,7 @@ import { Prisma, type CampaignStatus } from "@prisma/client";
 import { maskFields } from "./banned-words";
 import type { Edit } from "./submissions";
 import { campaignRaised } from "./donations";
+import { missionInfo } from "./groups";
 
 /** What members write in these, for the banned-words list. */
 export const CAMPAIGN_TEXT = ["title", "summary", "body"] as const;
@@ -149,6 +150,12 @@ export async function getCampaignBySlug(slug: string, viewerId?: string | null) 
       chatRoomId: true,
       petitionId: true,
       createdAt: true,
+      // A mission: the group it was started in, where to meet, who's coming.
+      group: { select: { slug: true, name: true, coverUrl: true, memberCount: true, status: true } },
+      groupId: true,
+      meetingPlace: true,
+      respondersNeeded: true,
+      responderCount: true,
       articles: {
         orderBy: { sortOrder: "asc" },
         select: {
@@ -246,9 +253,13 @@ export async function getCampaignBySlug(slug: string, viewerId?: string | null) 
     // campaign page — the campaign should not be the back door that
     // publishes it early.
     petition: petition && petition.status === "APPROVED" ? petition : null,
+    // Only a live group is linked; a removed one just drops off the page.
+    group: campaign.group?.status === "APPROVED" ? { slug: campaign.group.slug, name: campaign.group.name, coverUrl: campaign.group.coverUrl, memberCount: campaign.group.memberCount } : null,
     supporting: !!supporting,
-    raised,
+    // A mission asks for people, not money: no donations, so nothing raised.
+    raised: campaign.groupId ? null : raised,
     finished: isFinished(campaign.endsAt),
+    mission: campaign.groupId ? await missionInfo(campaign.id, viewerId ?? null) : null,
   };
 }
 
@@ -310,9 +321,40 @@ export interface CampaignSubmitInput {
   countryId?: string | null;
   coverUrl?: string | null;
   photos?: Array<{ url?: unknown; alt?: unknown }> | null;
+  /** Start it as a MISSION of this group (its slug). New submissions only; the sender must be a member. */
+  groupSlug?: string | null;
+  /** Missions only: when it happens (ISO), where to meet, how many responders it asks for. */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  meetingPlace?: string | null;
+  respondersNeeded?: number | null;
 }
 
-export type CampaignSubmitError = "TITLE" | "BODY" | "CATEGORY";
+export type CampaignSubmitError = "TITLE" | "BODY" | "CATEGORY" | "GROUP" | "WHEN" | "PLACE" | "RESPONDERS";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** A mission's own limits: within a year, lasting at most a week, asking for at most this many people. */
+const MISSION_MAX_AHEAD_MS = 366 * DAY_MS;
+const MISSION_MAX_LENGTH_MS = 7 * DAY_MS;
+export const MISSION_MAX_RESPONDERS = 200;
+
+/**
+ * A mission's when / where / how many, checked. Members set these, unlike
+ * a campaign's dates, because people are asked to turn up: the review
+ * step sees them before anyone else does.
+ */
+function missionFields(raw: CampaignSubmitInput): { ok: true; startsAt: Date; endsAt: Date; meetingPlace: string; respondersNeeded: number | null } | { ok: false; error: CampaignSubmitError } {
+  const start = raw.startsAt ? new Date(raw.startsAt) : null;
+  const end = raw.endsAt ? new Date(raw.endsAt) : null;
+  const now = Date.now();
+  if (!start || Number.isNaN(start.getTime()) || start.getTime() < now || start.getTime() > now + MISSION_MAX_AHEAD_MS) return { ok: false, error: "WHEN" };
+  if (!end || Number.isNaN(end.getTime()) || end <= start || end.getTime() - start.getTime() > MISSION_MAX_LENGTH_MS) return { ok: false, error: "WHEN" };
+  const meetingPlace = (raw.meetingPlace ?? "").trim().replace(/\s+/g, " ").slice(0, 200);
+  if (meetingPlace.length < 2) return { ok: false, error: "PLACE" };
+  const n = raw.respondersNeeded == null ? null : Math.trunc(Number(raw.respondersNeeded));
+  if (n !== null && (!Number.isFinite(n) || n < 1 || n > MISSION_MAX_RESPONDERS)) return { ok: false, error: "RESPONDERS" };
+  return { ok: true, startsAt: start, endsAt: end, meetingPlace, respondersNeeded: n };
+}
 
 export type CampaignSubmitResult =
   | { ok: true; slug: string }
@@ -375,6 +417,28 @@ export async function submitCampaign(
     return { ok: false, error: "CATEGORY" };
   }
 
+  // A mission (lib/groups.ts): only a member of an approved group starts one
+  // in it. An edit keeps the group it was started in.
+  let group: { id: string; name: string } | null = null;
+  const groupSlug = (raw.groupSlug ?? "").trim();
+  if (groupSlug && !edit) {
+    group = await prisma.group.findFirst({
+      where: { slug: groupSlug, status: "APPROVED", members: { some: { userId: user.id } } },
+      select: { id: true, name: true },
+    });
+    if (!group) return { ok: false, error: "GROUP" };
+  }
+
+  // Missions (new, or an edit of one) carry when / where / how many.
+  const isMission = !!group || (edit ? !!(await prisma.campaign.findUnique({ where: { id: edit.id }, select: { groupId: true } }))?.groupId : false);
+  let mission: Prisma.CampaignUncheckedUpdateInput = {};
+  if (isMission) {
+    const m = missionFields(raw);
+    if (!m.ok) return m;
+    const { meetingPlace } = await maskFields({ meetingPlace: m.meetingPlace }, ["meetingPlace"]);
+    mission = { startsAt: m.startsAt, endsAt: m.endsAt, meetingPlace, respondersNeeded: m.respondersNeeded };
+  }
+
   const photos = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS);
   const fields = {
     title,
@@ -387,6 +451,7 @@ export async function submitCampaign(
     // signature and AttachedImage is a closed shape on purpose.
     photos: photos.length ? (photos as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     status: "PENDING" as const,
+    ...(mission as Record<string, unknown>),
   };
   if (edit) {
     const saved = await prisma.campaign.update({
@@ -405,11 +470,12 @@ export async function submitCampaign(
       submittedByUserId: user.id,
       submitterNameSnapshot: user.displayName.slice(0, 120),
       submitterAvatarSnapshot: user.avatarUrl ?? null,
+      groupId: group?.id ?? null,
     },
     select: { slug: true, title: true },
   });
 
-  await announceCampaign(user.displayName, campaign.title);
+  await announceCampaign(user.displayName, group ? `${campaign.title}” as a mission of “${group.name}` : campaign.title);
 
   return { ok: true, slug: campaign.slug };
 }

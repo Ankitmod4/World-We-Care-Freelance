@@ -25,7 +25,9 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
     audience: one(sp.audience),
     language: one(sp.language).slice(0, 40),
     q: one(sp.q).slice(0, 100),
-    sort: sort === "soon" || sort === "popular" ? sort : "new",
+    sort: sort === "soon" || sort === "popular" || sort === "rating" ? sort : "new",
+    format: one(sp.format) === "one-to-one" || one(sp.format) === "group" ? (one(sp.format) as "one-to-one" | "group") : "",
+    free: one(sp.free) === "1",
   };
 
   return (

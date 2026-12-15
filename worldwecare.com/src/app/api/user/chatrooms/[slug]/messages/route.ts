@@ -50,6 +50,7 @@ export async function POST(
     replyToId?: unknown;
     attachments?: unknown;
     mentions?: unknown;
+    refs?: unknown;
   };
   if (typeof body.body !== "string") {
     return NextResponse.json({ error: "Message is required" }, { status: 400 });
@@ -62,6 +63,14 @@ export async function POST(
   const mentions = Array.isArray(body.mentions)
     ? body.mentions.filter((m): m is string => typeof m === "string")
     : undefined;
+  // Petitions / campaigns to show as cards: [{ kind, slug }].
+  const refs = Array.isArray(body.refs)
+    ? body.refs.flatMap((r) =>
+        r && typeof r === "object" && typeof (r as { kind?: unknown }).kind === "string" && typeof (r as { slug?: unknown }).slug === "string"
+          ? [{ kind: (r as { kind: string }).kind, slug: (r as { slug: string }).slug }]
+          : [],
+      )
+    : undefined;
   try {
     const res = await postMessage({
       slug,
@@ -73,6 +82,7 @@ export async function POST(
       replyToId: typeof body.replyToId === "string" ? body.replyToId : undefined,
       attachments,
       mentions,
+      refs,
     });
     return NextResponse.json({ ok: true, ...res }, { status: 201 });
   } catch (err) {

@@ -38,7 +38,9 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { DonateButton } from "./donate-button";
 import { TRich } from "./t-rich";
 import { useToast } from "./confession-parts";
-import { useT } from "./locale-context";
+import { useLocale, useT } from "./locale-context";
+import { CourseReviews } from "./edu-reviews";
+import { RatingLine, hoursLabel } from "./edu-extra-parts";
 import {
   CategoryChip,
   Chip,
@@ -96,6 +98,8 @@ export function EduCourseClient({
   const [consentFor, setConsentFor] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const zone = useViewerZone();
+  const { locale } = useLocale();
+  const [rating, setRating] = useState(initial.rating);
   const me = item.me;
   const base = `/api/user/education/courses/${item.id}/enroll`;
   const signInHref = `/login?next=${encodeURIComponent(`/education/courses/${item.slug}`)}`;
@@ -231,6 +235,17 @@ export function EduCourseClient({
     .filter((l) => l.enrolled)
     .map((l) => ({ key: l.key, label: l.isChild ? l.name : t("edu.family.you", "You") }));
   const forYoung = EDU_YOUNG.includes(item.audience);
+  /** The class pages and assignments are for the teacher and anyone with a place. */
+  const insider = me.isTeacher || learners.some((l) => l.enrolled);
+  const classHref = (id: string) => `/education/courses/${encodeURIComponent(item.slug)}/classes/${encodeURIComponent(id)}`;
+  const outcomes = (item.outcomes ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const day = (iso: string) => {
+    try {
+      return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(new Date(iso));
+    } catch {
+      return iso.slice(0, 10);
+    }
+  };
   // When nobody can join for the same reason (own course, not taking students), say it once.
   const sharedBlock =
     learners.length > 0 &&
@@ -343,6 +358,9 @@ export function EduCourseClient({
 
           <h1 className="mt-2.5 text-[22px] font-semibold leading-snug tracking-[-0.02em]">{item.title}</h1>
           <p className="mt-1 text-[14.5px] leading-relaxed text-[color:var(--color-text-muted)]">{item.summary}</p>
+          <a href="#reviews" className="mt-2 inline-flex hover:opacity-80">
+            <RatingLine rating={rating} />
+          </a>
 
           {/* The teacher */}
           <Link
@@ -381,6 +399,29 @@ export function EduCourseClient({
               )}
             </Fact>
             <Fact label={t("edu.course.teacherZone", "Teacher's time zone")}>{zoneCity(item.timezone)}</Fact>
+            <Fact label={t("edu.course.format", "Format")}>
+              {item.isOneToOne ? t("edu.card.oneToOne", "One-to-one") : t("edu.course.group", "Group class")}
+            </Fact>
+            <Fact label={t("edu.course.duration", "Length")}>
+              {item.duration.classes === 0 ? (
+                t("edu.course.noClassesShort", "No classes yet")
+              ) : (
+                <span className="tabular-nums">
+                  {item.duration.classes === 1
+                    ? t("edu.course.oneClass", "1 class")
+                    : t("edu.course.nClasses", "{n} classes", { n: item.duration.classes })}
+                  {" · "}
+                  {hoursLabel(t, item.duration.totalMinutes)}
+                  {item.duration.firstAt && item.duration.lastAt && (
+                    <span className="block text-[12px] text-[color:var(--color-text-muted)]">
+                      {item.duration.firstAt.slice(0, 10) === item.duration.lastAt.slice(0, 10)
+                        ? day(item.duration.firstAt)
+                        : t("edu.course.dateRange", "{from} to {to}", { from: day(item.duration.firstAt), to: day(item.duration.lastAt) })}
+                    </span>
+                  )}
+                </span>
+              )}
+            </Fact>
             <Fact label={t("edu.pay.priceLabel", "Price")}>
               <span className="tabular-nums">
                 {isPaid ? t("edu.pay.perPlace", "{price} a place", { price: priceText }) : priceText}
@@ -577,6 +618,11 @@ export function EduCourseClient({
                     {t("edu.materials.courseLink", "Learning material ({n})", { n: me.materialCount })}
                   </Link>
                 )}
+                {insider && (
+                  <Link href={`/education/courses/${encodeURIComponent(item.slug)}/assignments`} className={EDU_LINK_BTN}>
+                    {t("edu.assign.courseLink", "Assignments and quizzes")}
+                  </Link>
+                )}
                 {me.isTeacher && (
                   <Link href={`/education/teach/${item.id}`} className={EDU_LINK_BTN}>
                     {t("edu.course.manage", "Manage this course")}
@@ -610,6 +656,23 @@ export function EduCourseClient({
         <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{t("edu.course.about", "About this course")}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{item.description}</p>
       </section>
+
+      {/* What you'll learn */}
+      {outcomes.length > 0 && (
+        <section className={`${EDU_CARD} mt-4 p-5`}>
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{t("edu.course.outcomes", "What you'll learn")}</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {outcomes.map((o, i) => (
+              <li key={i} className="flex items-start gap-2 text-[14px] leading-snug">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden className="mt-0.5 shrink-0 text-[color:var(--color-success)]">
+                  <path d="M5 10.5l3.2 3L15 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="min-w-0 break-words">{o}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Classes */}
       <section className={`${EDU_CARD} mt-4 p-5`}>
@@ -645,6 +708,7 @@ export function EduCourseClient({
                 teacherZone={item.timezone}
                 showClassroomNote={showRoomNote}
                 teacherView={me.isTeacher}
+                classHref={insider ? classHref(s.id) : null}
                 footer={
                   <JoinClass
                     courseId={item.id}
@@ -659,6 +723,8 @@ export function EduCourseClient({
           </ul>
         )}
       </section>
+
+      <CourseReviews courseId={item.id} signedIn={signedIn} onSummary={setRating} />
 
       {confirmLeave && isPaid && (
         <PaidLeaveDialog

@@ -10,6 +10,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
+import { classStreamRefusal, CLASS_ONLY } from "@/lib/course-access";
 import { getBySlug } from "@/lib/live-streams";
 import { createComment, listComments, MAX_BODY, removedCommentIdsSince } from "@/lib/live-comments";
 import { sizeParam } from "@/lib/query-params";
@@ -29,6 +30,8 @@ export async function GET(
   if (!viewer) return NextResponse.json({ error: "Sign in to watch." }, { status: 401 });
   const stream = await getBySlug(slug, viewer.id);
   if (!stream) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const classOnly = await classStreamRefusal(stream, viewer.id);
+  if (classOnly) return NextResponse.json({ error: CLASS_ONLY, code: "CLASS_ONLY", course: classOnly }, { status: 403 });
 
   const sp = new URL(request.url).searchParams;
   // Taken before the reads, so a removal racing this request is reported
@@ -63,6 +66,8 @@ export async function POST(
 
   const stream = await getBySlug(slug, viewer.id);
   if (!stream) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const classOnly = await classStreamRefusal(stream, viewer.id);
+  if (classOnly) return NextResponse.json({ error: CLASS_ONLY, code: "CLASS_ONLY", course: classOnly }, { status: 403 });
 
   const body = (await request.json().catch(() => null)) as { body?: unknown } | null;
   const text = typeof body?.body === "string" ? body.body : "";

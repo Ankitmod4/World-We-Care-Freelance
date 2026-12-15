@@ -80,6 +80,7 @@ export function EduCourseForm({
   const [title, setTitle] = useState(edit?.title ?? "");
   const [summary, setSummary] = useState(edit?.summary ?? "");
   const [description, setDescription] = useState(edit?.description ?? "");
+  const [outcomes, setOutcomes] = useState(edit?.outcomes ?? "");
   const [language, setLanguage] = useState(edit?.language ?? "");
   const [categoryId, setCategoryId] = useState(edit?.category?.id ?? "");
   const [level, setLevel] = useState<EduLevel>(edit?.level ?? "ALL_LEVELS");
@@ -155,6 +156,7 @@ export function EduCourseForm({
           title: title.trim(),
           summary: summary.trim(),
           description: description.trim(),
+          outcomes: outcomes.trim() || null,
           language: language.trim(),
           categoryId: categoryId || null,
           level,
@@ -240,6 +242,20 @@ export function EduCourseForm({
             <span className="tabular-nums">
               {description.length}/{EDU_LIMITS.descriptionMax}
             </span>
+          </span>
+        </label>
+        <label className="block">
+          <span className={EDU_LABEL}>{t("edu.form.outcomes", "What students will learn (optional)")}</span>
+          <Textarea
+            value={outcomes}
+            rows={4}
+            maxLength={3000}
+            disabled={locked}
+            onChange={(e) => setOutcomes(e.target.value)}
+            placeholder={t("edu.form.outcomesPlaceholder", "One per line, e.g.\nSolve simple equations\nRead a graph")}
+          />
+          <span className={EDU_HINT}>
+            {t("edu.form.outcomesHint", "Up to 20 lines. Shown as \"What you'll learn\" on the course page.")}
           </span>
         </label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

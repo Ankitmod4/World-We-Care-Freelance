@@ -36,7 +36,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!checkPrivateFileLink(id, sp.get("exp"), sp.get("v"), sp.get("sig"))) {
     return gone(403, "This link has expired. Go back and open the document again.");
   }
-  // A verification document, or a course's learning material (lib/course-materials).
+  // A verification document, a course's learning material (lib/course-materials), or handed-in work.
   const doc =
     (await prisma.verificationDocument.findUnique({
       where: { id },
@@ -44,7 +44,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     })) ??
     (await prisma.courseMaterial
       .findUnique({ where: { id }, select: { storageKey: true, mime: true, originalName: true } })
-      .then((m) => (m?.storageKey && m.mime ? { storageKey: m.storageKey, mime: m.mime, originalName: m.originalName || "material" } : null)));
+      .then((m) => (m?.storageKey && m.mime ? { storageKey: m.storageKey, mime: m.mime, originalName: m.originalName || "material" } : null))) ??
+    // Work a learner handed in (lib/course-assignments).
+    (await prisma.assignmentSubmission
+      .findUnique({ where: { id }, select: { storageKey: true, mime: true, originalName: true } })
+      .then((m) => (m?.storageKey && m.mime ? { storageKey: m.storageKey, mime: m.mime, originalName: m.originalName || "work" } : null)));
   if (!doc) return gone(404, "This document no longer exists.");
   const bytes = await readPrivateFile(doc.storageKey);
   if (!bytes) return gone(410, "This document can't be opened any more. Ask the member to upload it again.");

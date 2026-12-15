@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Img } from "@/components/ui/img";
 import { ProgressSummary, type ProfileBadge } from "./progress-summary";
+import { ProfileTeacherSection } from "./profile-teacher";
 import type { StreakView } from "@/lib/streaks";
 import { useT, useLocale } from "./locale-context";
 import { monthYear } from "@/lib/month-year";
@@ -178,6 +179,8 @@ export function ProfileClient({ viewer }: { viewer: ShellViewer }) {
           journalDays={progress.journalDays}
         />
       )}
+
+      <ProfileTeacherSection userId={viewer.id} self />
 
       {/* Tabs */}
       <div className="mt-5 flex items-center gap-1 border-b border-[color:var(--color-border-soft)]">

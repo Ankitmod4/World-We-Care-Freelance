@@ -329,7 +329,14 @@ function MaterialRow({
       <div className="flex items-start gap-3">
         <MaterialIcon type={type} />
         <div className="min-w-0 flex-1">
-          <p className="break-words text-[14px] font-semibold leading-snug">{m.title}</p>
+          <p className="break-words text-[14px] font-semibold leading-snug">
+            {m.title}
+            {m.isRecording && (
+              <span className="ml-1.5 inline-flex translate-y-[-1px] items-center rounded-full bg-[color:var(--color-danger-soft)] px-2 py-0.5 align-middle text-[11px] font-semibold text-[color:var(--color-danger-ink)]">
+                {t("edu.record.recordingTag", "Class recording")}
+              </span>
+            )}
+          </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-[color:var(--color-text-subtle)]">
             <span>{materialTypeLabel(t, type)}</span>
             {m.kind === "FILE" && m.bytes !== null && (
@@ -369,6 +376,46 @@ function MaterialRow({
         )}
       </div>
     </li>
+  );
+}
+
+/* ── recordings (part 9) ──────────────────────────────────────── */
+
+/**
+ * "This is the recording of the class": only for a class the teacher
+ * marked recorded that has started (the server checks again). Hidden
+ * otherwise.
+ */
+function RecordingToggle({
+  sessions,
+  sessionId,
+  checked,
+  onChange,
+}: {
+  sessions: EduSession[];
+  sessionId: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const t = useT();
+  const s = sessions.find((x) => x.id === sessionId);
+  const eligible = !!s && s.recorded && s.status !== "CANCELLED" && new Date(s.startsAt).getTime() <= Date.now();
+  if (!eligible) return null;
+  return (
+    <label className="flex items-start gap-2.5 rounded-[10px] bg-[color:var(--color-surface)] p-3 text-[13px] leading-snug">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+      />
+      <span>
+        <span className="font-medium">{t("edu.record.isRecording", "This is the recording of the class")}</span>
+        <span className="mt-0.5 block text-[12px] text-[color:var(--color-text-muted)]">
+          {t("edu.record.isRecordingHint", "It shows on the class page, and students are told it's ready. A video is best shared as a link.")}
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -437,6 +484,7 @@ function AddPanel({
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
   const [sessionId, setSessionId] = useState("");
+  const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const maxBytes = limits.fileMaxMb * 1024 * 1024;
@@ -449,6 +497,7 @@ function AddPanel({
     setUrl("");
     setNote("");
     setSessionId("");
+    setIsRecording(false);
     setError(null);
     if (fileRef.current) fileRef.current.value = "";
   };
@@ -471,6 +520,7 @@ function AddPanel({
       if (title.trim()) body.append("title", title.trim());
       if (note.trim()) body.append("note", note.trim());
       if (sessionId) body.append("sessionId", sessionId);
+      if (sessionId && isRecording) body.append("isRecording", "1");
       d = await call<{ item?: EduMaterial }>("add", base, { method: "POST", body });
     } else {
       if (title.trim().length < 2) {
@@ -484,7 +534,13 @@ function AddPanel({
       d = await call<{ item?: EduMaterial }>("add", base, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim(), url: urlTrim, note: note.trim() || null, sessionId: sessionId || null }),
+        body: JSON.stringify({
+          title: title.trim(),
+          url: urlTrim,
+          note: note.trim() || null,
+          sessionId: sessionId || null,
+          ...(sessionId && isRecording ? { isRecording: true } : {}),
+        }),
       });
     }
     if (!d?.item) return;
@@ -610,7 +666,15 @@ function AddPanel({
               <Textarea rows={2} value={note} maxLength={limits.noteMax} onChange={(e) => setNote(e.target.value)} />
             </label>
 
-            <ClassSelect sessions={sessions} value={sessionId} onChange={setSessionId} />
+            <ClassSelect
+              sessions={sessions}
+              value={sessionId}
+              onChange={(id) => {
+                setSessionId(id);
+                setIsRecording(false);
+              }}
+            />
+            <RecordingToggle sessions={sessions} sessionId={sessionId} checked={isRecording} onChange={setIsRecording} />
 
             {error && (
               <p role="alert" className="text-[12.5px] font-medium text-[color:var(--color-danger)]">
@@ -652,6 +716,7 @@ function EditForm({
   const [note, setNote] = useState(m.note ?? "");
   const [url, setUrl] = useState(m.url ?? "");
   const [sessionId, setSessionId] = useState(m.session?.id ?? "");
+  const [isRecording, setIsRecording] = useState(m.isRecording);
   const [error, setError] = useState<string | null>(null);
   const isLink = m.kind === "LINK";
   const urlTrim = url.trim();
@@ -672,6 +737,8 @@ function EditForm({
     if (title.trim() !== m.title) body.title = title.trim();
     if ((note.trim() || null) !== m.note) body.note = note.trim() || null;
     if ((sessionId || null) !== (m.session?.id ?? null)) body.sessionId = sessionId || null;
+    const recordingNow = !!sessionId && isRecording;
+    if (recordingNow !== m.isRecording) body.isRecording = recordingNow;
     if (isLink && urlTrim !== m.url) body.url = urlTrim;
     if (Object.keys(body).length === 0) {
       onCancel();
@@ -712,7 +779,16 @@ function EditForm({
         <span className={EDU_LABEL}>{t("edu.materials.noteLabel", "Note (optional)")}</span>
         <Textarea rows={2} value={note} maxLength={limits.noteMax} onChange={(e) => setNote(e.target.value)} />
       </label>
-      <ClassSelect sessions={sessions} value={sessionId} onChange={setSessionId} keep={m.session?.id ?? null} />
+      <ClassSelect
+        sessions={sessions}
+        value={sessionId}
+        onChange={(id) => {
+          setSessionId(id);
+          if (id !== (m.session?.id ?? "")) setIsRecording(false);
+        }}
+        keep={m.session?.id ?? null}
+      />
+      <RecordingToggle sessions={sessions} sessionId={sessionId} checked={isRecording} onChange={setIsRecording} />
       {error && (
         <p role="alert" className="text-[12.5px] font-medium text-[color:var(--color-danger)]">
           {error}

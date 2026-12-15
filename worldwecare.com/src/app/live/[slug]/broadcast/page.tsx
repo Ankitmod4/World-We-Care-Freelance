@@ -7,6 +7,7 @@ import { getBySlug } from "@/lib/live-streams";
 import { SiteShell } from "@/components/site/site-shell";
 import { BroadcastClient } from "@/components/site/broadcast-client";
 import { getT } from "@/lib/i18n";
+import { classOfStream } from "@/lib/course-access";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -44,6 +45,8 @@ export default async function BroadcastPage({
   // http://localhost:3000` the Host header says localhost — which is
   // where the WHIP endpoint was being pointed. See @/lib/app-url.
   const origin = appOriginFrom(await headers());
+  // A class: only the course's enrolled students can watch, and the page says so.
+  const cls = await classOfStream(stream.id);
 
   return (
     <SiteShell viewer={viewer} hideRightRail>
@@ -54,6 +57,7 @@ export default async function BroadcastPage({
         shareUrl={`${origin}/live/${stream.slug}`}
         initialStatus={stream.status === "LIVE" ? "LIVE" : "IDLE"}
         initialRecordingEnabled={stream.recordingEnabled}
+        classCourse={cls ? { title: cls.courseTitle, href: `/education/courses/${cls.courseSlug}/classes/${cls.sessionId}` } : null}
       />
     </SiteShell>
   );

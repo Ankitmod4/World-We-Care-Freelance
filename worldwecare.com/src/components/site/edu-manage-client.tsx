@@ -35,6 +35,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { useToast } from "./confession-parts";
 import { useLocale, useT } from "./locale-context";
 import { EduCourseForm } from "./edu-course-form";
+import { EduPerformance } from "./edu-performance";
 import {
   CourseStatusPill,
   EDU_CARD,
@@ -182,6 +183,9 @@ export function EduManageClient({
               ? t("edu.materials.courseLink", "Learning material ({n})", { n: item.me.materialCount })
               : t("edu.materials.title", "Learning material")}
           </Link>
+          <Link href={`/education/courses/${encodeURIComponent(item.slug)}/assignments`} className={EDU_LINK_BTN}>
+            {t("edu.assign.courseLink", "Assignments and quizzes")}
+          </Link>
           <Link href={`/education/courses/${encodeURIComponent(item.slug)}`} className={EDU_LINK_BTN}>
             {t("edu.manage.viewPage", "View course page")}
           </Link>
@@ -294,6 +298,8 @@ export function EduManageClient({
           </div>
         )}
       </section>
+
+      {item.status !== "DRAFT" && item.status !== "PENDING" && <EduPerformance courseId={item.id} slug={item.slug} />}
 
       <Classes item={item} canAdd={canAddClasses} act={act} busy={busy} notify={notify} />
 
@@ -412,6 +418,7 @@ function Classes({
                 session={x}
                 teacherZone={item.timezone}
                 teacherView
+                classHref={`/education/courses/${encodeURIComponent(item.slug)}/classes/${encodeURIComponent(x.id)}`}
                 footer={
                   <>
                     <JoinClass courseId={item.id} session={x} learners={[]} isTeacher notify={notify} />
@@ -542,6 +549,13 @@ function SessionForm({
   const [streamSlug, setStreamSlug] = useState(initialStream);
   const [streams, setStreams] = useState<MyStream[] | null>(null);
   const [streamsFailed, setStreamsFailed] = useState(false);
+  const initialRecorded = session?.recorded ?? false;
+  const [recorded, setRecorded] = useState(initialRecorded);
+  /** Recording can only be switched before the class starts (learners agree when they join). */
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    setStarted(!!session && new Date(session.startsAt).getTime() <= Date.now());
+  }, [session]);
 
   // Filled after mount: both depend on this device's clock and zone.
   const startsAt = session?.startsAt ?? null;
@@ -615,6 +629,7 @@ function SessionForm({
       if (whenChanged) body.startsAt = startDate.toISOString();
       if (meetingTrim !== initialMeeting) body.meetingUrl = meetingTrim || null;
       if (streamSlug !== initialStream) body.liveStreamSlug = streamSlug || null;
+      if (recorded !== initialRecorded) body.recorded = recorded;
       ok = await act(key, `${base}/${session.id}`, "PATCH", body);
     } else {
       ok = await act(key, base, "POST", {
@@ -624,6 +639,7 @@ function SessionForm({
         durationMin: durationNum,
         meetingUrl: meetingTrim || null,
         liveStreamSlug: streamSlug || null,
+        recorded,
       });
     }
     if (ok) onDone();
@@ -762,6 +778,26 @@ function SessionForm({
           </p>
         </div>
       </div>
+      <label className="mt-3 flex items-start gap-2.5 rounded-[10px] bg-[color:var(--color-surface)] p-3 text-[13px] leading-snug">
+        <input
+          type="checkbox"
+          checked={recorded}
+          disabled={started}
+          onChange={(e) => setRecorded(e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+        />
+        <span>
+          <span className="font-medium">{t("edu.record.checkbox", "Record this class")}</span>
+          <span className="mt-0.5 block text-[12px] text-[color:var(--color-text-muted)]">
+            {started
+              ? t("edu.record.lockedHint", "This class has started, so recording can't be switched on or off.")
+              : t(
+                  "edu.record.checkboxHint",
+                  "Students (or a parent, for a child) agree to the recording when they join. After the class, add the recording as material for this class.",
+                )}
+          </span>
+        </span>
+      </label>
       {error && (
         <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]" role="alert">
           {error}

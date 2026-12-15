@@ -85,7 +85,7 @@ export function FollowListModal({
               </p>
               <p className="mt-1 text-[12.5px] text-[color:var(--color-text-muted)]">
                 {kind === "followers"
-                  ? t("follow.noFollowers", "When people follow, they'll show up here.")
+                  ? t("follow.noFollowers", "When people get inspired, they'll show up here.")
                   : t("follow.noFollowing", "People who inspire them will show up here.")}
               </p>
             </div>

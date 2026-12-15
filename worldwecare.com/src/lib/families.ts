@@ -129,6 +129,10 @@ export async function removeChild(parentId: string, id: string): Promise<Student
     where: { studentProfileId: id, status: "ACTIVE" },
     select: { courseId: true },
   });
+  // The child's enrolments and handed-in work go by cascade; the work's files first.
+  // (Imported here: course-assignments imports this file through course-access.)
+  const { deleteSubmissionFilesFor } = await import("./course-assignments");
+  await deleteSubmissionFilesFor({ studentProfileId: id }).catch(() => undefined);
   await prisma.studentProfile.delete({ where: { id } });
   for (const c of courses) {
     const n = await prisma.courseEnrollment.count({ where: { courseId: c.courseId, status: "ACTIVE" } });

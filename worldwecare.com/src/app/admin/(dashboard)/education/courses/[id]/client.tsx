@@ -33,6 +33,7 @@ import {
   type PostResult,
   type ReasonRequest,
 } from "../../shared";
+import { CourseReviewsAdmin } from "./reviews";
 
 const DECISION_VARIANT: Record<CourseDecision, "primary" | "secondary" | "danger"> = {
   approve: "primary",
@@ -54,6 +55,9 @@ const DECISION_VARIANT: Record<CourseDecision, "primary" | "secondary" | "danger
  * Learning material: the teacher's files and links. Files open through
  * a five-minute link; "Remove" takes one down with a reason the
  * teacher is told.
+ *
+ * Reviews: every student review, with Hide (a reason the writer is
+ * told) and Restore. See ./reviews.tsx.
  */
 export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
   const t = useT();
@@ -442,6 +446,15 @@ export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
               )}
             </CardBody>
           </Card>
+
+          {/* Reviews */}
+          <CourseReviewsAdmin
+            courseId={item.id}
+            openReason={setModal}
+            closeReason={() => setModal(null)}
+            notify={(ok, msg) => toast.push(ok, msg)}
+            onChanged={() => void reload()}
+          />
 
           {/* History */}
           <Card>

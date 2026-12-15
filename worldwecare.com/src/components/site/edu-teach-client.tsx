@@ -76,6 +76,9 @@ export function EduTeachClient({
             <Link href={`/education/teachers/${teacherId}`} className={EDU_SECONDARY_LINK}>
               {t("edu.teach.viewPublic", "View my public page")}
             </Link>
+            <Link href="/profile" className={EDU_SECONDARY_LINK}>
+              {t("edu.teach.viewProfile", "View my profile")}
+            </Link>
             <Link
               href="/education/teach/new"
               className="inline-flex h-10 items-center rounded-full bg-[color:var(--color-brand)] px-4 text-[13px] font-semibold text-[color:var(--color-on-brand)] transition-colors hover:bg-[color:var(--color-brand-hover)]"
@@ -130,6 +133,8 @@ interface MyTeacherProfile {
     languages: string | null;
     timezone: string | null;
     website: string | null;
+    qualifications: string | null;
+    experienceYears: number | null;
   };
 }
 
@@ -143,13 +148,16 @@ export function EduTeacherProfileForm({ initial, teacherId }: { initial: MyTeach
   const [languages, setLanguages] = useState(p.languages ?? "");
   const [timezone, setTimezone] = useState(p.timezone ?? "");
   const [website, setWebsite] = useState(p.website ?? "");
+  const [qualifications, setQualifications] = useState(p.qualifications ?? "");
+  const [years, setYears] = useState(p.experienceYears === null ? "" : String(p.experienceYears));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const websiteOk = !website.trim() || /^https?:\/\/\S+$/i.test(website.trim());
+  const yearsOk = !years.trim() || (/^\d{1,2}$/.test(years.trim()) && Number(years) <= 70);
 
   const save = async () => {
-    if (saving || !websiteOk) return;
+    if (saving || !websiteOk || !yearsOk) return;
     setSaving(true);
     setError(null);
     try {
@@ -163,6 +171,8 @@ export function EduTeacherProfileForm({ initial, teacherId }: { initial: MyTeach
           languages: languages.trim() || null,
           timezone: timezone || null,
           website: website.trim() || null,
+          qualifications: qualifications.trim() || null,
+          experienceYears: years.trim() ? Number(years) : null,
         }),
       });
       const d = (await res.json().catch(() => ({}))) as Partial<MyTeacherProfile> & { error?: string };
@@ -219,6 +229,39 @@ export function EduTeacherProfileForm({ initial, teacherId }: { initial: MyTeach
               <span className="mt-1 block text-right text-[11.5px] tabular-nums text-[color:var(--color-text-subtle)]">
                 {bio.length}/3000
               </span>
+            </label>
+            <label className="block">
+              <span className={EDU_LABEL}>{t("edu.profile.qualifications", "Qualifications")}</span>
+              <Textarea
+                value={qualifications}
+                rows={4}
+                maxLength={2000}
+                onChange={(e) => setQualifications(e.target.value)}
+                placeholder={t(
+                  "edu.profile.qualificationsPlaceholder",
+                  "One per line, e.g.\nBSc Mathematics, University of Lisbon\nQualified teacher status (QTS)",
+                )}
+              />
+              <span className={EDU_HINT}>
+                {t("edu.profile.qualificationsHint", "One per line. Learners see these on your page.")}
+              </span>
+            </label>
+            <label className="block sm:max-w-[240px]">
+              <span className={EDU_LABEL}>{t("edu.profile.experience", "Years of teaching")}</span>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={70}
+                step={1}
+                value={years}
+                invalid={!yearsOk}
+                onChange={(e) => setYears(e.target.value)}
+                placeholder="0"
+              />
+              {!yearsOk && (
+                <span className={EDU_HINT}>{t("edu.profile.experienceHint", "A whole number from 0 to 70.")}</span>
+              )}
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
@@ -291,7 +334,7 @@ export function EduTeacherProfileForm({ initial, teacherId }: { initial: MyTeach
                 {t("edu.teach.viewPublic", "View my public page")}
               </Button>
             </Link>
-            <Button size="sm" loading={saving} disabled={!websiteOk} onClick={() => void save()}>
+            <Button size="sm" loading={saving} disabled={!websiteOk || !yearsOk} onClick={() => void save()}>
               {t("edu.save", "Save changes")}
             </Button>
           </div>

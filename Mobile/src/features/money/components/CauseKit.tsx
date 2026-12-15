@@ -237,7 +237,25 @@ export function ChipRow({ children, accessibilityLabel }: { children: ReactNode;
 }
 
 /* ── "7,842 signed · Goal 10,000" card: big serif gold number, muted words, gold bar, a line under ── */
-export function BigStatCard({ value, label, progress, footer, accessibilityLabel }: { value: string; label?: string; progress?: number | null; footer?: string | null; accessibilityLabel?: string }) {
+export function BigStatCard({
+  value,
+  label,
+  progress,
+  inner,
+  legend,
+  footer,
+  accessibilityLabel,
+}: {
+  value: string;
+  label?: string;
+  progress?: number | null;
+  /** A second fill inside the bar (see ProgressBar). */
+  inner?: { value: number; color: string } | null;
+  /** Shown under the bar, e.g. what the colours mean. */
+  legend?: ReactNode;
+  footer?: string | null;
+  accessibilityLabel?: string;
+}) {
   const { spacing, gold } = useTheme();
   const card = useCardLook();
   return (
@@ -250,7 +268,8 @@ export function BigStatCard({ value, label, progress, footer, accessibilityLabel
           </AppText>
         ) : null}
       </View>
-      {progress !== undefined && progress !== null ? <ProgressBar value={progress} height={7} /> : null}
+      {progress !== undefined && progress !== null ? <ProgressBar value={progress} height={7} inner={inner} /> : null}
+      {legend ?? null}
       {footer ? (
         <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 19, marginTop: progress != null ? -spacing.xxs : 0 }}>
           {footer}

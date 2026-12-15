@@ -72,6 +72,9 @@ export const campaignsApi = {
   detail: (slug: string) => api.get<C.CampaignDetailResponse>(`/api/user/campaigns/${e(slug)}`),
   mine: () => api.get<C.MyCampaignsResponse>("/api/user/campaigns/mine"),
   create: (b: C.CreateCampaignRequest) => api.post<C.CreateCampaignResponse>("/api/user/campaigns", b),
+  /** A group's mission: say you're coming to help (true) or take it back. */
+  respond: (slug: string, want: boolean) =>
+    want ? api.post<C.MissionRespondResponse>(`/api/user/campaigns/${e(slug)}/respond`) : api.delete<C.MissionRespondResponse>(`/api/user/campaigns/${e(slug)}/respond`),
   support: (id: string, supporting: boolean) => api.post<C.CampaignSupportResponse>(`/api/user/campaigns/${e(id)}/support`, { supporting } satisfies C.CampaignSupportRequest),
 };
 

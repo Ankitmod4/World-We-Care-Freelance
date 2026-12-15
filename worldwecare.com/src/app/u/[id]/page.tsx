@@ -6,6 +6,7 @@ import { isFollowing } from "@/lib/follows";
 import { getBlockedIds } from "@/lib/blocks";
 import { listPublicStreaks } from "@/lib/streaks";
 import { listPublicBadges } from "@/lib/badges";
+import { getTeacherProfile } from "@/lib/teachers";
 import { PublicProfileClient } from "@/components/site/public-profile-client";
 
 export async function generateMetadata({
@@ -30,12 +31,14 @@ export default async function PublicProfilePage({
   // Both of these return [] unless the member turned progress on AND
   // ticked the individual streak — the gate lives in the lib, not here,
   // so a second caller cannot forget half of it.
-  const [profile, following, blockedIds, streaks, badges] = await Promise.all([
+  const [profile, following, blockedIds, streaks, badges, teacher] = await Promise.all([
     getPublicProfile(id, viewer.id),
     isFollowing(viewer.id, id),
     getBlockedIds(viewer.id),
     listPublicStreaks(id),
     listPublicBadges(id),
+    // Null unless a verified teacher: shown as a Teacher section on the profile.
+    getTeacherProfile(id),
   ]);
   if (!profile) notFound();
   return (
@@ -46,6 +49,7 @@ export default async function PublicProfilePage({
       initialBlocked={blockedIds.includes(id)}
       streaks={streaks}
       badges={badges}
+      teacher={teacher}
     />
   );
 }

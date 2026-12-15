@@ -12,9 +12,10 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
+import { classStreamRefusal, CLASS_ONLY } from "@/lib/course-access";
 import { getBySlug, maybeSweepStreams, noteView } from "@/lib/live-streams";
-import { getMediamtxConfig, hlsUrl, isConfigured } from "@/lib/mediamtx";
-import { pathForStream } from "@/lib/live-streams";
+import { getMediamtxConfig, isConfigured } from "@/lib/mediamtx";
+import { watchUrlFor } from "@/lib/live-streams";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,8 @@ export async function GET(
   maybeSweepStreams();
   const stream = await getBySlug(slug, viewer.id);
   if (!stream) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const classOnly = await classStreamRefusal(stream, viewer.id);
+  if (classOnly) return NextResponse.json({ error: CLASS_ONLY, code: "CLASS_ONLY", course: classOnly }, { status: 403 });
   // Same view counter as the web watch page (deduped per member per
   // 30 min), so people watching in the app are counted too.
   void noteView(slug, viewer.id);
@@ -42,7 +45,7 @@ export async function GET(
     watchUrl:
       // Signed out and the broadcast carries a content warning: members only (18+).
       isConfigured(c) && stream.status === "LIVE" && stream.contentGate !== "SIGN_IN"
-        ? hlsUrl(c, pathForStream(c, stream.slug))
+        ? await watchUrlFor(c, stream)
         : null,
   });
 }

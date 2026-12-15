@@ -4,7 +4,9 @@ import { EducationError } from "./teachers";
 import { publicError } from "./public-error";
 
 export function eduError(err: unknown): NextResponse {
-  if (err instanceof EducationError) return NextResponse.json({ error: err.message }, { status: err.status });
+  if (err instanceof EducationError) {
+    return NextResponse.json(err.code ? { error: err.message, code: err.code } : { error: err.message }, { status: err.status });
+  }
   return NextResponse.json({ error: publicError(err) }, { status: 400 });
 }
 

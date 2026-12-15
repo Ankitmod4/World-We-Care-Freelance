@@ -14,6 +14,7 @@ function renderChildBadge(badge?: NavChildBadge) {
   if (!badge) return null;
   if (badge === "reports-open-count") return <ReportsCountBadge url="/api/admin/posts/reports/count" />;
   if (badge === "other-reports-open-count") return <ReportsCountBadge url="/api/admin/comment-reports/count" />;
+  if (badge === "groups-pending-count") return <ReportsCountBadge url="/api/admin/groups/count" />;
   return null;
 }
 

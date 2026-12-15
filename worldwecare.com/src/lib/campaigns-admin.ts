@@ -14,6 +14,7 @@ import { attachedImageUrls, sanitiseImages, MAX_GALLERY_PHOTOS } from "./attache
 import { slugify } from "./geography-admin";
 import { isSelectableCategory } from "./campaign-categories";
 import { createUserNotification } from "./notifications";
+import { announceMission } from "./groups";
 
 export type CampaignStatusValue =
   | "PENDING"
@@ -359,6 +360,7 @@ export async function reviewCampaign(
       categoryId: true,
       publishedAt: true,
       submittedByUserId: true,
+      groupId: true,
     },
   });
   if (!campaign) throw new Error("Campaign not found");
@@ -389,6 +391,11 @@ export async function reviewCampaign(
         action === "approve" ? (campaign.publishedAt ?? new Date()) : campaign.publishedAt,
     },
   });
+
+  // A group's mission going live for the first time: tell the group in its chat.
+  if (action === "approve" && campaign.groupId && !campaign.publishedAt) {
+    await announceMission(campaign.id).catch((err) => console.error("[campaigns] mission message failed", err));
+  }
 
   if (campaign.submittedByUserId) {
     await createUserNotification({

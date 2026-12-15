@@ -32,6 +32,7 @@ import { getMasker, type Masker } from "./banned-words";
 import { encodeCursor, newerThan, olderThan, parseCursor } from "./cursor";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 import { rateLimit } from "./rate-limit";
+import { supportNeeded } from "./groups";
 
 export const CHAT_BODY_MAX = 2000;
 
@@ -42,7 +43,8 @@ export function joinNeedsApproval(tier: ChatTier): boolean {
 
 /** Tiers where a member's first message is held PENDING for a moderator. */
 export function firstPostHeld(tier: ChatTier): boolean {
-  return tier !== "PUBLIC";
+  // A group's members already chose to join it; their chat isn't held.
+  return tier !== "PUBLIC" && tier !== "GROUP";
 }
 
 /**
@@ -95,6 +97,201 @@ export interface ChatMessageDto {
   replyTo: ChatReplyPreview | null;
   reactions: ChatReactionDto[];
   attachments: Array<{ url: string; alt?: string | null }>;
+  /** Petitions and campaigns (a group's missions included) shared in the message, as cards. */
+  refs: ChatRefDto[];
+}
+
+/* ── shared petitions / campaigns ("refs") ─────────────────────
+ * Stored in the same `attachments` JSON as photos, as { ref, id }
+ * items without a `url`, so older readers (which keep only items
+ * with a url) simply skip them. Resolved at READ time: a petition
+ * that is pending or deleted, or a campaign that is not published,
+ * just drops out of the message instead of leaking through chat.
+ *
+ * A petition posted into a group for its members' vote is announced in
+ * the group's chat with { ref: "petition", id, vote: <groupId> }: its
+ * card then carries the vote's live state (lib/groups.ts, rule 6).
+ */
+export type ChatRefKind = "petition" | "campaign";
+export interface ChatRefDto {
+  kind: ChatRefKind;
+  id: string;
+  slug: string;
+  title: string;
+  coverUrl: string | null;
+  /** Petition still taking signatures / campaign not past its end date. */
+  open: boolean;
+  signatureCount: number | null;
+  goal: number | null;
+  supporterCount: number | null;
+  /** For a campaign started in a group (a mission): the group's name. */
+  groupName: string | null;
+  /** A petition posted for a group's vote: where the vote stands now. */
+  vote?: ChatRefVote | null;
+  /** A group's mission: when it starts and how many responders it has / asks for. */
+  mission?: { startsAt: string | null; responderCount: number; respondersNeeded: number | null } | null;
+}
+export interface ChatRefVote {
+  groupSlug: string;
+  /** OPEN = members are voting; BACKED = two thirds supported it; REMOVED = taken out of the group. */
+  status: "OPEN" | "BACKED" | "REMOVED";
+  support: number;
+  needed: number;
+}
+const MAX_REFS = 3;
+
+function parseRefIds(raw: unknown): Array<{ kind: ChatRefKind; id: string; vote?: string }> {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((i) => {
+    const r = i as { ref?: unknown; id?: unknown; vote?: unknown } | null;
+    if (!r || (r.ref !== "petition" && r.ref !== "campaign") || typeof r.id !== "string") return [];
+    return [{ kind: r.ref, id: r.id, ...(r.ref === "petition" && typeof r.vote === "string" ? { vote: r.vote } : {}) }];
+  });
+}
+
+/** Live state of group votes announced in chat, keyed "groupId:petitionId". */
+async function voteStates(pairs: Array<{ groupId: string; petitionId: string }>): Promise<Map<string, ChatRefVote>> {
+  const out = new Map<string, ChatRefVote>();
+  if (!pairs.length) return out;
+  const where = { OR: pairs.map((p) => ({ groupId: p.groupId, petitionId: p.petitionId })) };
+  const [shares, counts] = await Promise.all([
+    prisma.groupPetition.findMany({ where, select: { groupId: true, petitionId: true, endorsedAt: true, removedAt: true, group: { select: { slug: true, memberCount: true } } } }),
+    prisma.groupPetitionVote.groupBy({ by: ["groupId", "petitionId"], where: { ...where, support: true }, _count: { _all: true } }),
+  ]);
+  const support = new Map(counts.map((c) => [`${c.groupId}:${c.petitionId}`, c._count._all]));
+  for (const s of shares) {
+    const key = `${s.groupId}:${s.petitionId}`;
+    out.set(key, {
+      groupSlug: s.group.slug,
+      status: s.removedAt ? "REMOVED" : s.endorsedAt ? "BACKED" : "OPEN",
+      support: support.get(key) ?? 0,
+      needed: supportNeeded(s.group.memberCount),
+    });
+  }
+  return out;
+}
+
+const PETITION_REF_SELECT = { id: true, slug: true, title: true, coverUrl: true, status: true, closesAt: true, signatureCount: true, goal: true } as const;
+const CAMPAIGN_REF_SELECT = {
+  id: true, slug: true, title: true, coverUrl: true, endsAt: true, supporterCount: true, group: { select: { name: true } },
+  startsAt: true, responderCount: true, respondersNeeded: true,
+} as const;
+
+function petitionRef(p: Prisma.PetitionGetPayload<{ select: typeof PETITION_REF_SELECT }>): ChatRefDto {
+  return {
+    kind: "petition", id: p.id, slug: p.slug, title: p.title, coverUrl: p.coverUrl,
+    open: p.status === "APPROVED" && (!p.closesAt || p.closesAt.getTime() > Date.now()),
+    signatureCount: p.signatureCount, goal: p.goal, supporterCount: null, groupName: null,
+  };
+}
+function campaignRef(c: Prisma.CampaignGetPayload<{ select: typeof CAMPAIGN_REF_SELECT }>): ChatRefDto {
+  return {
+    kind: "campaign", id: c.id, slug: c.slug, title: c.title, coverUrl: c.coverUrl,
+    open: !c.endsAt || c.endsAt.getTime() > Date.now(),
+    signatureCount: null, goal: null, supporterCount: c.supporterCount, groupName: c.group?.name ?? null,
+    mission: c.group ? { startsAt: c.startsAt?.toISOString() ?? null, responderCount: c.responderCount, respondersNeeded: c.respondersNeeded } : null,
+  };
+}
+
+/** Fill `refs` on mapped messages from their rows' stored ref ids, in one query per kind. */
+async function withRefs(rows: Array<{ id: string; attachments: unknown }>, dtos: ChatMessageDto[]): Promise<ChatMessageDto[]> {
+  const want = new Map<string, Array<{ kind: ChatRefKind; id: string; vote?: string }>>();
+  for (const r of rows) {
+    const refs = parseRefIds(r.attachments);
+    if (refs.length) want.set(r.id, refs);
+  }
+  if (!want.size) return dtos;
+  const all = [...want.values()].flat();
+  const pIds = [...new Set(all.filter((x) => x.kind === "petition").map((x) => x.id))];
+  const cIds = [...new Set(all.filter((x) => x.kind === "campaign").map((x) => x.id))];
+  const [ps, cs] = await Promise.all([
+    pIds.length ? prisma.petition.findMany({ where: { id: { in: pIds }, status: { in: ["APPROVED", "CLOSED"] } }, select: PETITION_REF_SELECT }) : [],
+    cIds.length ? prisma.campaign.findMany({ where: { id: { in: cIds }, status: "PUBLISHED" }, select: CAMPAIGN_REF_SELECT }) : [],
+  ]);
+  const cards = new Map<string, ChatRefDto>([
+    ...ps.map((p) => [`petition:${p.id}`, petitionRef(p)] as const),
+    ...cs.map((c) => [`campaign:${c.id}`, campaignRef(c)] as const),
+  ]);
+  const votes = await voteStates(all.flatMap((x) => (x.vote ? [{ groupId: x.vote, petitionId: x.id }] : [])));
+  for (const d of dtos) {
+    d.refs = (want.get(d.id) ?? []).flatMap((x) => {
+      const card = cards.get(`${x.kind}:${x.id}`);
+      if (!card) return [];
+      return [x.vote ? { ...card, vote: votes.get(`${x.vote}:${x.id}`) ?? null } : card];
+    });
+  }
+  return dtos;
+}
+
+/** Links to petitions or campaigns typed into a message ("…/petitions/keep-the-shelter-open"). */
+const REF_LINK = /(?:^|[\s(])(?:https?:\/\/[^\s/]+)?\/(petitions|campaigns)\/([a-z0-9][a-z0-9-]{0,190})/gi;
+
+/** What the member asked to share plus links in the text, checked: live petitions, published campaigns. */
+async function resolveRefInputs(asked: Array<{ kind: string; slug: string }>, body: string): Promise<Array<{ ref: ChatRefKind; id: string }>> {
+  const wanted: Array<{ kind: ChatRefKind; slug: string }> = [];
+  const push = (kind: string, slug: string) => {
+    const k = kind === "petition" || kind === "petitions" ? "petition" : kind === "campaign" || kind === "campaigns" ? "campaign" : null;
+    if (k && slug && !wanted.some((w) => w.kind === k && w.slug === slug)) wanted.push({ kind: k, slug: slug.toLowerCase() });
+  };
+  for (const a of asked) push(a.kind, a.slug);
+  for (const m of body.matchAll(REF_LINK)) push(m[1].toLowerCase(), m[2]);
+  const list = wanted.slice(0, MAX_REFS);
+  if (!list.length) return [];
+  const pSlugs = list.filter((x) => x.kind === "petition").map((x) => x.slug);
+  const cSlugs = list.filter((x) => x.kind === "campaign").map((x) => x.slug);
+  const [ps, cs] = await Promise.all([
+    pSlugs.length ? prisma.petition.findMany({ where: { slug: { in: pSlugs }, status: { in: ["APPROVED", "CLOSED"] } }, select: { id: true, slug: true } }) : [],
+    cSlugs.length ? prisma.campaign.findMany({ where: { slug: { in: cSlugs }, status: "PUBLISHED" }, select: { id: true, slug: true } }) : [],
+  ]);
+  return list.flatMap((x) => {
+    const row = (x.kind === "petition" ? ps : cs).find((r) => r.slug === x.slug);
+    return row ? [{ ref: x.kind, id: row.id }] : [];
+  });
+}
+
+/**
+ * What a member can share in this room: the group's missions and the
+ * petitions it backs (group rooms), and a title search across live
+ * petitions and published campaigns.
+ */
+export async function listShareables(opts: { slug: string; viewerId: string; q?: string | null }) {
+  const room = await getRoomForUser({ viewerId: opts.viewerId, slug: opts.slug });
+  if (!room || !room.canRead) return null;
+  const q = (opts.q ?? "").trim().slice(0, 80);
+  const groupId = room.group?.id ?? null;
+  const [missions, groupPetitions, petitions, campaigns] = await Promise.all([
+    groupId
+      ? prisma.campaign.findMany({ where: { groupId, status: "PUBLISHED", ...(q ? { title: { contains: q } } : {}) }, orderBy: [{ endsAt: { sort: "desc", nulls: "first" } }, { publishedAt: "desc" }], take: 12, select: CAMPAIGN_REF_SELECT })
+      : [],
+    groupId
+      ? prisma.groupPetition.findMany({
+          where: { groupId, removedAt: null, petition: { status: { in: ["APPROVED", "CLOSED"] }, ...(q ? { title: { contains: q } } : {}) } },
+          orderBy: { createdAt: "desc" },
+          take: 12,
+          select: { petition: { select: PETITION_REF_SELECT } },
+        })
+      : [],
+    prisma.petition.findMany({
+      where: { status: "APPROVED", ...(q ? { title: { contains: q } } : {}) },
+      orderBy: q ? { signatureCount: "desc" } : { createdAt: "desc" },
+      take: 20,
+      select: PETITION_REF_SELECT,
+    }),
+    prisma.campaign.findMany({
+      where: { status: "PUBLISHED", OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }], ...(q ? { title: { contains: q } } : {}) },
+      orderBy: { publishedAt: "desc" },
+      take: 20,
+      select: CAMPAIGN_REF_SELECT,
+    }),
+  ]);
+  // Each item once: the group's own lists win, the general lists skip them.
+  const seen = new Set([...missions.map((c) => c.id), ...groupPetitions.map((g) => g.petition.id)]);
+  return {
+    missions: missions.map(campaignRef),
+    groupPetitions: groupPetitions.map((g) => petitionRef(g.petition)),
+    petitions: petitions.filter((p) => !seen.has(p.id)).slice(0, 8).map(petitionRef),
+    campaigns: campaigns.filter((c) => !seen.has(c.id)).slice(0, 8).map(campaignRef),
+  };
 }
 
 type MsgRow = {
@@ -168,6 +365,7 @@ function mapMessage(m: MsgRow, viewerId: string | null): ChatMessageDto {
       : null,
     reactions,
     attachments: parseAttachments(m.attachments),
+    refs: [],
   };
 }
 
@@ -185,7 +383,8 @@ const MSG_INCLUDE = {
 /* ── browse ──────────────────────────────────────────────────── */
 
 export async function listRoomsForUser(opts: { viewerId: string; countryId?: string }) {
-  const where: Prisma.ChatRoomWhereInput = { status: "ACTIVE" };
+  // A group's chat is reached from the group, and only by its members.
+  const where: Prisma.ChatRoomWhereInput = { status: "ACTIVE", groupId: null };
   if (opts.countryId) where.OR = [{ countryId: null }, { countryId: opts.countryId }];
 
   const rooms = await prisma.chatRoom.findMany({
@@ -272,6 +471,7 @@ export async function getRoomForUser(opts: { viewerId: string; slug: string }) {
       })
     : [];
   const roomMask = await getMasker();
+  const group = r.groupId ? await prisma.group.findUnique({ where: { id: r.groupId }, select: { id: true, slug: true, name: true } }) : null;
 
   return {
     id: r.id,
@@ -303,6 +503,8 @@ export async function getRoomForUser(opts: { viewerId: string; slug: string }) {
     requestPending: membership?.status === "PENDING",
     postNeedsApproval,
     pendingRequests,
+    /** Set for a group's chat: joining and leaving happen on the group. */
+    group,
     pinned: pinnedRows.map((p) => ({
       id: p.id,
       authorName: p.isAnonymous ? "Anonymous member" : p.authorNameSnapshot,
@@ -326,6 +528,7 @@ export async function joinRoom(opts: {
   const room = await prisma.chatRoom.findUnique({ where: { slug: opts.slug } });
   if (!room) throw new Error("Room not found");
   if (room.status !== "ACTIVE") throw new Error("This room is archived.");
+  if (room.groupId) throw new Error("Join the group to chat with its members.");
   const existing = await prisma.chatMembership.findUnique({
     where: { roomId_userId: { roomId: room.id, userId: opts.viewerId } },
   });
@@ -397,8 +600,9 @@ export async function joinRoom(opts: {
  * used to let a banned member leave and immediately re-join.
  */
 export async function leaveRoom(opts: { slug: string; viewerId: string }) {
-  const room = await prisma.chatRoom.findUnique({ where: { slug: opts.slug }, select: { id: true } });
+  const room = await prisma.chatRoom.findUnique({ where: { slug: opts.slug }, select: { id: true, groupId: true } });
   if (!room) throw new Error("Room not found");
+  if (room.groupId) throw new Error("Leave the group to leave its chat.");
   const existing = await prisma.chatMembership.findUnique({
     where: { roomId_userId: { roomId: room.id, userId: opts.viewerId } },
     select: { id: true, status: true },
@@ -552,7 +756,7 @@ export async function listMessages(opts: {
     const maskA = await getMasker();
     const newest = rows[rows.length - 1];
     return {
-      items: rows.map((m) => maskDto(mapMessage(m, opts.viewerId), maskA)),
+      items: await withRefs(rows, rows.map((m) => maskDto(mapMessage(m, opts.viewerId), maskA))),
       hasMoreBefore: false,
       beforeCursor: null,
       // Where the next poll should resume. The caller must use this
@@ -577,7 +781,7 @@ export async function listMessages(opts: {
   const oldest = slice[slice.length - 1];
   const beforeCursor = hasMore && oldest ? encodeCursor(oldest.createdAt, oldest.id) : null;
   const mask = await getMasker();
-  const items = [...slice].reverse().map((m) => maskDto(mapMessage(m, opts.viewerId), mask));
+  const items = await withRefs(slice, [...slice].reverse().map((m) => maskDto(mapMessage(m, opts.viewerId), mask)));
   // Same shape on both branches so callers don't have to narrow.
   return { items, hasMoreBefore: hasMore, beforeCursor, afterCursor: null };
 }
@@ -592,14 +796,17 @@ export async function postMessage(opts: {
   replyToId?: string | null;
   attachments?: Array<{ url: string; alt?: string | null }>;
   mentions?: string[];
+  /** Petitions / campaigns to show as cards: [{ kind: "petition" | "campaign", slug }]. */
+  refs?: Array<{ kind: string; slug: string }>;
 }): Promise<{ message: ChatMessageDto; pending: boolean }> {
   const body = opts.body.trim();
   const attachments = (opts.attachments ?? [])
     .filter((a) => a && typeof a.url === "string" && a.url.length > 0)
     .slice(0, 4)
     .map((a) => ({ url: a.url, alt: a.alt ?? null }));
-  if (!body && attachments.length === 0) throw new Error("Message can't be empty.");
   if (body.length > CHAT_BODY_MAX) throw new Error(`Message is too long (${body.length}/${CHAT_BODY_MAX}).`);
+  const refs = await resolveRefInputs(opts.refs ?? [], body);
+  if (!body && attachments.length === 0 && refs.length === 0) throw new Error("Message can't be empty.");
 
   const room = await prisma.chatRoom.findUnique({ where: { slug: opts.slug } });
   if (!room) throw new Error("Room not found");
@@ -684,7 +891,7 @@ export async function postMessage(opts: {
       isAnonymous: anon,
       status: pending ? "PENDING" : "PUBLISHED",
       replyToId,
-      attachments: attachments.length > 0 ? attachments : undefined,
+      attachments: attachments.length + refs.length > 0 ? [...attachments, ...refs] : undefined,
     },
   });
 
@@ -701,7 +908,7 @@ export async function postMessage(opts: {
         userId: parentAuthorId,
         type: "CHAT_REPLY",
         title: `${senderLabel} replied to you`,
-        body: body.slice(0, 120) || "Sent an image",
+        body: body.slice(0, 120) || (refs.length ? "Shared something with you" : "Sent an image"),
         actionUrl: `/chatrooms/${room.slug}`,
       });
     }
@@ -734,7 +941,8 @@ export async function postMessage(opts: {
 
   const full = await prisma.chatMessage.findUnique({ where: { id: created.id }, include: MSG_INCLUDE });
   const mask = await getMasker();
-  return { message: maskDto(mapMessage(full as MsgRow, opts.viewerId), mask), pending };
+  const [message] = await withRefs([full as MsgRow], [maskDto(mapMessage(full as MsgRow, opts.viewerId), mask)]);
+  return { message, pending };
 }
 
 /* ── change tracking (SSE `updated` / `deleted`, native sync) ──── */
@@ -826,7 +1034,7 @@ export async function messagesForViewer(opts: {
   const mask = await getMasker();
   const seen = new Set(rows.map((r) => r.id));
   return {
-    updated: rows.map((m) => maskDto(mapMessage(m, opts.viewerId), mask)),
+    updated: await withRefs(rows, rows.map((m) => maskDto(mapMessage(m, opts.viewerId), mask))),
     deleted: ids.filter((id) => !seen.has(id)),
   };
 }
@@ -846,7 +1054,8 @@ export async function editOwnMessage(viewerId: string, messageId: string, body: 
   await prisma.chatMessage.update({ where: { id: messageId }, data: { body: trimmed, editedAt: new Date() } });
   const full = await prisma.chatMessage.findUnique({ where: { id: messageId }, include: MSG_INCLUDE });
   const mask = await getMasker();
-  return maskDto(mapMessage(full as MsgRow, viewerId), mask);
+  const [edited] = await withRefs([full as MsgRow], [maskDto(mapMessage(full as MsgRow, viewerId), mask)]);
+  return edited;
 }
 
 export async function deleteOwnMessage(viewerId: string, messageId: string) {

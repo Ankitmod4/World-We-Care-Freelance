@@ -1,7 +1,7 @@
 /**
  * Your teacher profile: GET / PUT /api/user/education/teacher-profile.
- * Headline, about you, subjects, languages, time zone (searchable IANA
- * list) and website. PUT replaces every field, so the whole form is sent.
+ * Headline, about you, subjects, languages, qualifications, years of
+ * teaching, time zone (searchable IANA list) and website. PUT replaces every field, so the whole form is sent.
  * New courses use this time zone unless you pick another one.
  */
 import { useState } from "react";
@@ -54,6 +54,8 @@ function ProfileForm({ initial }: { initial: Ed.MyTeacherProfile["profile"] }) {
   const [languages, setLanguages] = useState(initial.languages ?? "");
   const [timezone, setTimezone] = useState<string | null>(initial.timezone ?? null);
   const [website, setWebsite] = useState(initial.website ?? "");
+  const [qualifications, setQualifications] = useState(initial.qualifications ?? "");
+  const [yearsText, setYearsText] = useState(initial.experienceYears !== null && initial.experienceYears !== undefined ? String(initial.experienceYears) : "");
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
@@ -63,10 +65,19 @@ function ProfileForm({ initial }: { initial: Ed.MyTeacherProfile["profile"] }) {
     subjects !== (initial.subjects ?? "") ||
     languages !== (initial.languages ?? "") ||
     timezone !== (initial.timezone ?? null) ||
-    website !== (initial.website ?? "");
+    website !== (initial.website ?? "") ||
+    qualifications !== (initial.qualifications ?? "") ||
+    yearsText !== (initial.experienceYears !== null && initial.experienceYears !== undefined ? String(initial.experienceYears) : "");
 
   const site = website.trim();
-  const blocker = site && !/^https?:\/\//i.test(site) ? t("mobile.edu.websiteHttp", "The website must start with http:// or https://.") : null;
+  const years = yearsText.trim() ? Number(yearsText.trim()) : null;
+  const badYears = years !== null && (!Number.isInteger(years) || years < 0 || years > COURSE_LIMITS.experienceMax);
+  const blocker =
+    site && !/^https?:\/\//i.test(site)
+      ? t("mobile.edu.websiteHttp", "The website must start with http:// or https://.")
+      : badYears
+        ? t("mobile.edu.experienceRange", "Years of teaching go from 0 to {max}.", { max: t.number(COURSE_LIMITS.experienceMax) })
+        : null;
 
   const disablePrevention = usePreventRemove(dirty && !done, ({ repeat }) => {
     void confirmAction({
@@ -90,6 +101,8 @@ function ProfileForm({ initial }: { initial: Ed.MyTeacherProfile["profile"] }) {
         languages: languages.trim() || null,
         timezone,
         website: site || null,
+        qualifications: qualifications.trim() || null,
+        experienceYears: years,
       },
       {
         onSuccess: () => {
@@ -136,6 +149,23 @@ function ProfileForm({ initial }: { initial: Ed.MyTeacherProfile["profile"] }) {
         onChangeText={(v) => setLanguages(v.slice(0, COURSE_LIMITS.languagesMax))}
         maxLength={COURSE_LIMITS.languagesMax}
         placeholder={t("mobile.edu.languagesPlaceholder", "e.g. English, Portuguese")}
+      />
+      <TextField
+        label={t("mobile.edu.qualificationsLabel", "Qualifications (optional)")}
+        value={qualifications}
+        onChangeText={(v) => setQualifications(v.slice(0, COURSE_LIMITS.qualificationsMax))}
+        multiline
+        placeholder={t("mobile.edu.qualificationsPlaceholder", "e.g. BSc Mathematics")}
+        hint={t("mobile.edu.qualificationsHint", "Degrees, certificates or teaching licences, one per line. Shown on your teacher page.")}
+        style={{ minHeight: 90 }}
+      />
+      <TextField
+        label={t("mobile.edu.experienceLabel", "Years of teaching (optional)")}
+        value={yearsText}
+        onChangeText={(v) => setYearsText(v.replace(/[^0-9]/g, "").slice(0, 2))}
+        keyboardType="number-pad"
+        maxLength={2}
+        placeholder="0"
       />
       <TimeZoneField
         label={t("mobile.edu.timezone", "Time zone")}

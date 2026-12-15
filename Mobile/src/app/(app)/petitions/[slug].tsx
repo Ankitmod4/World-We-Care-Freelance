@@ -9,6 +9,8 @@ import { PhotoStrip } from "@/features/content/components/PetitionPhotoStrip";
 import { ReportButton } from "@/features/feed/components/ReportButton";
 import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { BigStatCard, DetailScroll, PhotoHero, SwitchCard, TileRow } from "@/features/money/components/CauseKit";
+import { ActionSheet, type SheetAction } from "@/features/feed/components/ActionSheet";
+import { usePostableGroups } from "@/features/groups";
 import { editHref } from "@/features/submissions";
 import { errorMessage, isApiError } from "@/lib/api";
 import { getT, useT, type TFunction } from "@/lib/i18n";
@@ -338,6 +340,8 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
         <TileRow icon="account-balance" title={p.target} sub={t("mobile.petitions.addressedTo", "Addressed to")} />
       </Card>
 
+      {visible && data.supportedBy?.total ? <SupportedByGroups data={data.supportedBy} /> : null}
+
       {p.summary ? (
         <AppText variant="lede" tone="muted">
           {tr.pick("summary", p.summary)}
@@ -355,6 +359,7 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
           <Button title={t("mobile.petitions.share", "Share")} icon="ios-share" variant="tonal" size="sm" onPress={() => sharePetition(p)} />
         </View>
       ) : null}
+      {p.status === "APPROVED" && p.open ? <AskGroupButton petitionSlug={p.slug} /> : null}
 
       {p.isMine && p.status === "APPROVED" && p.open ? (
         <Card padding={spacing.lg}>
@@ -404,6 +409,102 @@ function PetitionView({ data, onRefresh, refreshing }: { data: C.PetitionDetailR
 
       {visible && !p.isMine ? <ReportButton kind="PETITION" id={p.id} /> : null}
     </DetailScroll>
+  );
+}
+
+/**
+ * "Supported by": groups whose members voted (two thirds) to back this
+ * petition, biggest first. Tapping one opens the group.
+ */
+function SupportedByGroups({ data }: { data: NonNullable<C.PetitionDetailResponse["supportedBy"]> }) {
+  const { spacing, gold, colors } = useTheme();
+  const t = useT();
+  const more = data.total - data.groups.length;
+  return (
+    <View style={{ gap: spacing.md }}>
+      <SectionHeader title={data.total === 1 ? t("mobile.petitions.supportedByOne", "Supported by this group") : t("mobile.petitions.supportedByMany", "Supported by these groups")} />
+      <Card padding={spacing.md} style={{ gap: 0, paddingVertical: spacing.xs }}>
+        {data.groups.map((g, i) => {
+          const members = t.plural("mobile.groups.memberCount", g.memberCount, { one: "{count} member", other: "{count} members" });
+          return (
+            <Pressable
+              key={g.slug}
+              onPress={() => router.push(`/groups/${g.slug}`)}
+              accessibilityRole="button"
+              accessibilityLabel={t("mobile.petitions.supportedByA11y", "{name}, {members}, voted to support this petition. Opens the group", { name: g.name, members })}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.md,
+                paddingVertical: spacing.sm + 2,
+                borderTopWidth: i ? 1 : 0,
+                borderTopColor: colors.borderSoft,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <View style={{ width: 48 }}>
+                <PhotoHero uri={g.coverUrl} fallbackId={g.slug} aspectRatio={1} radius={12} alt="" thumb />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText style={{ fontSize: 15.5, lineHeight: 21, fontWeight: "700" }}>{g.name}</AppText>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                  <Icon name="verified" size={14} color={gold} />
+                  <AppText style={{ fontSize: 13, lineHeight: 17, color: gold, fontWeight: "600" }}>{t("mobile.petitions.groupVoted", "Members voted to support it")}</AppText>
+                </View>
+                <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 16 }}>
+                  {[members, g.category?.name].filter(Boolean).join(" · ")}
+                </AppText>
+              </View>
+              <Icon name="chevron-right" size={18} color={colors.textMuted} />
+            </Pressable>
+          );
+        })}
+      </Card>
+      {more > 0 ? (
+        <AppText variant="caption" tone="muted" align="center">
+          {t.plural("mobile.petitions.moreGroups", more, { one: "…and {count} more group", other: "…and {count} more groups" })}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/** "Ask one of your groups": pick a group, then the post page opens with this petition chosen. */
+function AskGroupButton({ petitionSlug }: { petitionSlug: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const groups = usePostableGroups(petitionSlug, open);
+  const list = groups.data ?? [];
+  const actions: SheetAction[] = groups.isPending
+    ? [{ label: t("mobile.petitions.loadingGroups", "Loading your groups…"), icon: "groups", onPress: () => undefined }]
+    : groups.isError
+      ? [{ label: t("mobile.petitions.groupsError", "Couldn't load your groups. Try again"), icon: "refresh", onPress: () => void groups.refetch() }]
+      : list.length === 0
+        ? [{ label: t("mobile.petitions.findGroup", "Find a group to join"), hint: t("mobile.petitions.findGroupHint", "You're not in a group yet"), icon: "search", onPress: () => router.push("/groups") }]
+        : list.map((g) => ({
+            label: g.name,
+            hint: g.alreadyPosted
+              ? t("mobile.petitions.alreadyInGroup", "Already posted in this group")
+              : g.nextPetitionAt
+                ? t("mobile.petitions.nextPostOn", "You can post here again on {date}", { date: t.date(g.nextPetitionAt, { day: "numeric", month: "short" }) })
+                : t.plural("mobile.groups.memberCount", g.memberCount, { one: "{count} member", other: "{count} members" }),
+            icon: g.alreadyPosted || g.nextPetitionAt ? ("hourglass-empty" as const) : ("groups" as const),
+            onPress: () => {
+              if (g.alreadyPosted) router.push(`/groups/${g.slug}`);
+              else router.push({ pathname: "/groups/[slug]/post-petition", params: { slug: g.slug, petition: petitionSlug } });
+            },
+          }));
+  return (
+    <>
+      <Button
+        title={t("mobile.petitions.askGroup", "Ask one of your groups")}
+        icon="groups"
+        variant="tonal"
+        onPress={() => setOpen(true)}
+        accessibilityHint={t("mobile.petitions.askGroupHint", "Post it in a group you're in, for its members to vote on")}
+      />
+      <ActionSheet visible={open} title={t("mobile.petitions.askGroupSheet", "Post it in a group")} actions={actions} onClose={() => setOpen(false)} />
+    </>
   );
 }
 

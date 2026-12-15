@@ -58,11 +58,15 @@ export interface ProgressBarProps {
   height?: number;
   /** Spoken label, e.g. "23 of 40 places taken". */
   accessibilityLabel?: string;
+  /** A second fill inside the first, from the left: a part of the whole (e.g. verified responders). 0–1 of the bar. */
+  inner?: { value: number; color: string } | null;
 }
 
-export function ProgressBar({ value, color, height = 6, accessibilityLabel }: ProgressBarProps) {
+export function ProgressBar({ value, color, height = 6, accessibilityLabel, inner }: ProgressBarProps) {
   const { colors, radius, scheme, gradients } = useTheme();
-  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  const clamp = (x: number) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0));
+  const v = clamp(value);
+  const iv = inner ? Math.min(v, clamp(inner.value)) : 0;
   // Gold, like the designs; only a warning colour passed on purpose changes it.
   const warn = color === statusColors.danger || color === statusColors.warning ? color : null;
   return (
@@ -82,6 +86,9 @@ export function ProgressBar({ value, color, height = 6, accessibilityLabel }: Pr
           backgroundImage: warn ? undefined : `linear-gradient(90deg, ${gradients.gold[0]}, ${gradients.gold[1]})`,
         }}
       />
+      {inner && iv > 0 ? (
+        <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${iv * 100}%`, borderRadius: radius.pill, backgroundColor: inner.color }} />
+      ) : null}
     </View>
   );
 }

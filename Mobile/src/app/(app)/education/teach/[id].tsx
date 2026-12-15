@@ -15,7 +15,10 @@
  * "Attendance": who joined out of how many are enrolled
  * (GET …/sessions/[sid]/attendance).
  * Which actions show comes from `item.me` and the status; the server decides.
- * "Learning material" opens the materials page (add files and links).
+ * "Learning material" opens the materials page (add files and links);
+ * "Assignments and quizzes" opens the assignments page (set and mark work).
+ * Each class links to its class page (chat, questions, recordings), and
+ * "How it's going" shows the course's performance (loaded when opened).
  */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -24,12 +27,15 @@ import { CavalryNotice } from "@/features/cavalry";
 import {
   AttendancePanel,
   COURSE_LIMITS,
+  PerformanceCard,
   COURSE_STATUS,
+  ClassActionBar,
   ClassroomPanel,
   SessionForm,
   SessionRow,
   eduRoutes,
   hasClassroom,
+  useTeacherStart,
   useArchiveCourse,
   useCancelSession,
   useCourse,
@@ -103,6 +109,7 @@ export default function ManageCourseScreen() {
     >
       <StatusCard item={item} />
       <Actions item={item} />
+      {item.status === "PUBLISHED" || item.status === "ARCHIVED" ? <PerformanceCard courseId={item.id} paid={item.priceCents > 0} /> : null}
       <MaterialsLink item={item} />
       <ClassesSection item={item} />
       <Roster item={item} />
@@ -231,7 +238,7 @@ function Actions({ item }: { item: Ed.CourseDetail }) {
   );
 }
 
-/** "Learning material" → the materials page, where the teacher adds files and links. */
+/** "Learning material" → the materials page; "Assignments and quizzes" → the assignments page. */
 function MaterialsLink({ item }: { item: Ed.CourseDetail }) {
   const { spacing } = useTheme();
   const card = useCardLook();
@@ -248,6 +255,13 @@ function MaterialsLink({ item }: { item: Ed.CourseDetail }) {
             : t("mobile.edu.materials.manageEmpty", "Add files and links for your students")
         }
         onPress={() => eduRoutes.materials(item.slug)}
+        divider
+      />
+      <ListRow
+        icon="edit-note"
+        title={t("mobile.edu.work.rowTitle", "Assignments and quizzes")}
+        subtitle={t("mobile.edu.work.rowTeacher", "Set work and quizzes, and mark what comes in")}
+        onPress={() => eduRoutes.assignments(item.slug)}
       />
     </View>
   );
@@ -311,7 +325,8 @@ function ClassesSection({ item }: { item: Ed.CourseDetail }) {
               session={s}
               timezone={item.timezone}
               divider={i < upcoming.length - 1}
-              footer={<ClassFooter item={item} session={s} />}
+              footer={hasClassroom(s) ? <ClassroomPanel courseId={item.id} session={s} isTeacher hideJoin /> : undefined}
+                below={<ClassActions item={item} session={s} />}
               trailing={
                 editable ? (
                   <View style={{ flexDirection: "row", gap: spacing.xs }}>
@@ -343,7 +358,8 @@ function ClassesSection({ item }: { item: Ed.CourseDetail }) {
                 timezone={item.timezone}
                 divider={i < earlier.length - 1}
                 compact
-                footer={s.status === "CANCELLED" ? undefined : <ClassFooter item={item} session={s} />}
+                footer={s.status !== "CANCELLED" && hasClassroom(s) ? <ClassroomPanel courseId={item.id} session={s} isTeacher hideJoin /> : undefined}
+                below={s.status === "CANCELLED" ? undefined : <ClassActions item={item} session={s} />}
               />
             ))}
           </View>
@@ -353,23 +369,33 @@ function ClassesSection({ item }: { item: Ed.CourseDetail }) {
   );
 }
 
-/** Under a class: how students join (with Join to test it) and who joined. */
-function ClassFooter({ item, session: s }: { item: Ed.CourseDetail; session: Ed.Session }) {
+/** Under a class, full width: Start class (or Open studio / Open meeting), Attendance, Class page; and who joined. */
+function ClassActions({ item, session: s }: { item: Ed.CourseDetail; session: Ed.Session }) {
   const { spacing } = useTheme();
   const t = useT();
   const [open, setOpen] = useState(false);
+  const start = useTeacherStart(item.id, s);
   return (
     <View style={{ gap: spacing.sm }}>
-      {hasClassroom(s) ? <ClassroomPanel courseId={item.id} session={s} isTeacher /> : null}
-      <Button
-        title={open ? t("mobile.edu.class.hideAttendance", "Hide attendance") : t("mobile.edu.class.attendance", "Attendance")}
-        icon="groups"
-        variant="secondary"
-        size="xs"
-        onPress={() => setOpen((o) => !o)}
-        accessibilityLabel={t("mobile.edu.class.attendanceA11y", "Who joined {title}", { title: s.title })}
-        accessibilityState={{ expanded: open }}
-        style={{ alignSelf: "flex-start" }}
+      <ClassActionBar
+        actions={[
+          ...(start ? [{ key: "start", primary: true, ...start }] : []),
+          {
+            key: "attendance",
+            icon: "groups" as const,
+            label: open ? t("mobile.edu.class.hideAttendance", "Hide attendance") : t("mobile.edu.class.attendance", "Attendance"),
+            onPress: () => setOpen((o) => !o),
+            a11y: t("mobile.edu.class.attendanceA11y", "Who joined {title}", { title: s.title }),
+            expanded: open,
+          },
+          {
+            key: "page",
+            icon: "forum" as const,
+            label: t("mobile.edu.classPage.open", "Class page"),
+            onPress: () => eduRoutes.classPage(item.slug, s.id),
+            a11y: t("mobile.edu.classPage.openA11y", "Open the class page for {title}: chat, questions and recordings", { title: s.title }),
+          },
+        ]}
       />
       {open ? <AttendancePanel courseId={item.id} sessionId={s.id} /> : null}
     </View>

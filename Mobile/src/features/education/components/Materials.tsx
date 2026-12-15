@@ -11,8 +11,8 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { errorMessage } from "@/lib/api";
 import { msg, useT, type Msg } from "@/lib/i18n";
-import { useTheme } from "@/theme";
-import { AppText, Button, Icon, IconTile, SelectField, TextField, toast, useCardLook, type IconName, type SelectOption } from "@/ui";
+import { statusColors, useTheme } from "@/theme";
+import { AppText, Button, Icon, IconTile, SelectField, StatusPill, TextField, Toggle, toast, useCardLook, type IconName, type SelectOption } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 import { MATERIAL_MIME_TYPES, useAddMaterialLink, useUpdateMaterial, useUploadMaterial, type PickedMaterialFile } from "../api";
 import { classDay } from "../format";
@@ -117,6 +117,11 @@ export function MaterialRow({ item, onOpen, opening, divider, onEdit, onRemove, 
           <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "600" }} numberOfLines={2}>
             {item.title}
           </AppText>
+          {item.isRecording ? (
+            <View style={{ flexDirection: "row" }}>
+              <StatusPill label={t("mobile.edu.rec.recordingPill", "Class recording")} color={statusColors.danger} />
+            </View>
+          ) : null}
           {item.note ? (
             <AppText style={{ fontSize: 13.5, lineHeight: 19 }} numberOfLines={4}>
               {item.note}
@@ -171,7 +176,7 @@ export interface MaterialFormProps {
   courseId: string;
   limits: Ed.MaterialLimits;
   /** The course's classes, for "Which class is it for?". */
-  sessions: readonly Pick<Ed.Session, "id" | "title" | "startsAt" | "status">[];
+  sessions: readonly Pick<Ed.Session, "id" | "title" | "startsAt" | "status" | "recorded">[];
   /** A picked file to add. */
   file?: PickedMaterialFile;
   /** Add a link (when neither `file` nor `editing` is given). */
@@ -198,6 +203,7 @@ export function MaterialForm({ courseId, limits, sessions, file, editing, onDone
   const [url, setUrl] = useState(editing?.url ?? "");
   const firstSession = editing?.session?.id ?? "";
   const [sessionId, setSessionId] = useState(firstSession);
+  const [recording, setRecording] = useState(editing?.isRecording ?? false);
   const [progress, setProgress] = useState<number | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -224,6 +230,13 @@ export function MaterialForm({ courseId, limits, sessions, file, editing, onDone
     sessionOptions.unshift({ value: editing.session.id, label: editing.session.title, hint: classDay(t, editing.session.startsAt) });
   }
 
+  // A recording belongs to a class marked recorded that has started (or the one it's already on).
+  const picked = sessions.find((s) => s.id === sessionId);
+  const canRecord =
+    (!!picked && picked.recorded && picked.status !== "CANCELLED" && new Date(picked.startsAt).getTime() <= Date.now()) ||
+    (!!editing?.isRecording && sessionId === firstSession && !!sessionId);
+  const isRecording = recording && canRecord;
+
   const onError = (err: unknown) => setServerError(errorMessage(err));
 
   const save = () => {
@@ -235,6 +248,7 @@ export function MaterialForm({ courseId, limits, sessions, file, editing, onDone
         ...(tNote !== (editing.note ?? "") ? { note: tNote || null } : {}),
         ...(sessionId !== firstSession ? { sessionId: sessionId || null } : {}),
         ...(editing.kind === "LINK" && tUrl !== (editing.url ?? "") ? { url: tUrl } : {}),
+        ...(isRecording !== editing.isRecording ? { isRecording } : {}),
       };
       if (!Object.keys(body).length) {
         onDone();
@@ -259,12 +273,12 @@ export function MaterialForm({ courseId, limits, sessions, file, editing, onDone
     if (file) {
       setProgress(0);
       upload.mutate(
-        { file, title: tTitle || undefined, note: tNote || undefined, sessionId: sessionId || undefined, onProgress: setProgress },
+        { file, title: tTitle || undefined, note: tNote || undefined, sessionId: sessionId || undefined, isRecording: isRecording || undefined, onProgress: setProgress },
         { onSuccess: done, onError, onSettled: () => setProgress(null) },
       );
       return;
     }
-    addLink.mutate({ title: tTitle, url: tUrl, ...(tNote ? { note: tNote } : {}), ...(sessionId ? { sessionId } : {}) }, { onSuccess: done, onError });
+    addLink.mutate({ title: tTitle, url: tUrl, ...(tNote ? { note: tNote } : {}), ...(sessionId ? { sessionId } : {}), ...(isRecording ? { isRecording: true } : {}) }, { onSuccess: done, onError });
   };
 
   const heading = editing
@@ -341,6 +355,17 @@ export function MaterialForm({ courseId, limits, sessions, file, editing, onDone
         disabled={busy || (!sessionOptions.length && !sessionId)}
         hint={sessionOptions.length ? undefined : t("mobile.edu.materials.noClassesHint", "Add classes to the course to put material under one of them.")}
       />
+      {canRecord ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText style={{ fontSize: 14.5, lineHeight: 20, fontWeight: "600" }}>{t("mobile.edu.rec.isRecording", "This is the class recording")}</AppText>
+            <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 17 }}>
+              {t("mobile.edu.rec.isRecordingHint", "It shows under Recordings on the class page. Only enrolled students see it.")}
+            </AppText>
+          </View>
+          <Toggle value={recording} onValueChange={setRecording} disabled={busy} accessibilityLabel={t("mobile.edu.rec.isRecording", "This is the class recording")} />
+        </View>
+      ) : null}
 
       {busy && file ? (
         <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">

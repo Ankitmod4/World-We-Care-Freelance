@@ -26,6 +26,7 @@ import {
   usePublicProfile,
   useSidebar,
 } from "@/features/profile";
+import { TeacherOnProfile } from "@/features/education";
 import { badgeText, progressApi, streakText } from "@/features/progress";
 import { useConfirmBlock } from "@/features/social";
 import { isApiError, queryKeys } from "@/lib/api";
@@ -272,6 +273,7 @@ export default function ProfileScreen() {
               onLink={() => router.push("/progress/streak")}
             />
           )}
+          <TeacherOnProfile userId={p.id} self />
           <Badges badges={sidebar.data?.badges ?? []} />
           <Rooms rooms={sidebar.data?.rooms ?? []} />
           <GroupHeading label={t("mobile.profile.yourPosts", "Your posts")} />
@@ -340,6 +342,7 @@ export default function ProfileScreen() {
             const text = streakText(st, t);
             return <StreakCard key={st.id} title={`${t.number(st.days)} ${text.unit}`} subtitle={t("mobile.social.publicStreak", "Public streak")} />;
           })}
+          <TeacherOnProfile userId={p.id} />
           <Badges badges={profile.data?.badges ?? []} />
           <GroupHeading label={t("mobile.social.theirPosts", "Posts")} />
         </View>

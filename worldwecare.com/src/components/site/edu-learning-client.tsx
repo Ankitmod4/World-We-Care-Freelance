@@ -12,6 +12,10 @@
  * Learning material (module 7): each course card says how much
  * material it has (a link to the course's material page), and "New
  * material" lists the newest pieces across all of them.
+ *
+ * Progress and history (part 10): each course card shows every family
+ * learner's progress, and "History" lists every place ever held (ended
+ * ones too) and every payment for a course (fees and donations).
  */
 
 import { useMemo, useState } from "react";
@@ -35,10 +39,14 @@ import {
   type EduSession,
 } from "./edu-parts";
 import { LocalDate, MaterialIcon, materialType, materialTypeLabel, type EduMaterial } from "./edu-material-parts";
+import type { learningHistory } from "@/lib/learning-progress";
+import { ProgressBlock, type EduProgress } from "./edu-extra-parts";
+import { EduHistory } from "./edu-history";
 
 type Upcoming = EduSession & { course: { id: string; slug: string; title: string } };
 /** "self" has name null. */
-type LearnerRef = { key: string; name: string | null };
+type LearnerRef = { key: string; name: string | null; progress?: EduProgress | null };
+type History = Awaited<ReturnType<typeof learningHistory>>;
 type LearningCourse = EduCourseCard & { learners: LearnerRef[]; materialCount: number };
 type RecentMaterial = EduMaterial & { course: { id: string; slug: string; title: string } };
 
@@ -58,11 +66,13 @@ export function EduLearningClient({
   courses,
   upcoming,
   recentMaterials = [],
+  history = null,
   initialLearner = null,
 }: {
   courses: LearningCourse[];
   upcoming: Upcoming[];
   recentMaterials?: RecentMaterial[];
+  history?: History | null;
   initialLearner?: string | null;
 }) {
   const t = useT();
@@ -104,6 +114,12 @@ export function EduLearningClient({
   const footerFor = (c: LearningCourse) => (
     <div className="space-y-1.5">
       {whoFor(c)}
+      {[...c.learners]
+        .filter((l) => l.progress && (filter === ALL || l.key === filter))
+        .sort((a, b) => (a.key === SELF ? -1 : b.key === SELF ? 1 : 0))
+        .map((l) => (
+          <ProgressBlock key={l.key} progress={l.progress!} name={c.learners.length > 1 ? nameOf(l) : null} />
+        ))}
       <button
         type="button"
         onClick={(e) => {
@@ -270,6 +286,10 @@ export function EduLearningClient({
           <CourseGrid courses={shown} footerFor={footerFor} />
         )}
       </section>
+
+      {history && (history.enrollments.length > 0 || history.payments.length > 0) && (
+        <EduHistory history={history} learnerFilter={filter === ALL ? null : filter} />
+      )}
 
       {toast}
     </>

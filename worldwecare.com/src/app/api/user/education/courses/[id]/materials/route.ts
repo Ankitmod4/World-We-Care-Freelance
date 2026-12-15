@@ -2,9 +2,10 @@
  * GET  /api/user/education/courses/[id]/materials → CourseMaterialsResult
  *      The teacher and enrolled learners (a student, or the parent of an enrolled child).
  * POST /api/user/education/courses/[id]/materials → { item } (201), teacher only:
- *      • multipart/form-data { file, title?, note?, sessionId? }: a file (PDF, photo,
+ *      • multipart/form-data { file, title?, note?, sessionId?, isRecording?: "1" }: a file (PDF, photo,
  *        Word, PowerPoint, Excel; up to 20 MB), stored encrypted;
- *      • JSON { title, url, note?, sessionId? }: an https link.
+ *      • JSON { title, url, note?, sessionId?, isRecording? }: an https link. isRecording marks the
+ *        recording of a class marked recorded (it must have started).
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         title: form.get("title"),
         note: form.get("note"),
         sessionId: form.get("sessionId"),
+        isRecording: form.get("isRecording") === "1" || form.get("isRecording") === "true",
       });
       return NextResponse.json({ item }, { status: 201 });
     }

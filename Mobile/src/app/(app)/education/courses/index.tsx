@@ -2,14 +2,15 @@
  * The course catalogue, a cursor page at a time:
  * GET /api/user/education/courses?category=&language=&level=&audience=&teacherId=&q=&sort=&cursor=
  * Category picker; newest / starting soon / most popular; level and
- * audience chips; search (titles, summaries, teachers) and teaching language.
+ * audience chips; one-to-one or group classes, free only, and "Top rated";
+ * search (titles, summaries, teachers) and teaching language.
  * `?category=<slug>`, `?sort=soon` and `?teacherId=` preselect.
  */
 import { useCallback, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { CategoryFilter } from "@/features/content";
-import { AUDIENCES, COURSE_SORTS, CourseCard, LEVELS, eduRoutes, useCourseCategories, useCourses, type CourseFilters } from "@/features/education";
+import { AUDIENCES, COURSE_FORMATS, COURSE_SORTS, CourseCard, LEVELS, eduRoutes, useCourseCategories, useCourses, type CourseFilters } from "@/features/education";
 import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -34,12 +35,12 @@ function ChipRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const SORTS = new Set(["new", "soon", "popular"]);
+const SORTS = new Set(["new", "soon", "popular", "rating"]);
 
 export default function CoursesScreen() {
   const { colors, spacing } = useTheme();
   const t = useT();
-  const params = useLocalSearchParams<{ category?: string; sort?: string; teacherId?: string; q?: string; level?: string; audience?: string; language?: string }>();
+  const params = useLocalSearchParams<{ category?: string; sort?: string; teacherId?: string; q?: string; level?: string; audience?: string; language?: string; format?: string; free?: string }>();
   const [category, setCategory] = useState(params.category ?? "");
   const [sort, setSort] = useState<CourseFilters["sort"]>(SORTS.has(params.sort ?? "") ? (params.sort as CourseFilters["sort"]) : "new");
   const [level, setLevel] = useState<Ed.CourseLevel | "">(LEVELS.some((l) => l.value === params.level) ? (params.level as Ed.CourseLevel) : "");
@@ -47,14 +48,16 @@ export default function CoursesScreen() {
   const [teacherId, setTeacherId] = useState(params.teacherId ?? "");
   const [search, setSearch] = useState(params.q ?? "");
   const [language, setLanguage] = useState(params.language ?? "");
+  const [format, setFormat] = useState<CourseFilters["format"]>(params.format === "one-to-one" || params.format === "group" ? params.format : "");
+  const [free, setFree] = useState(params.free === "1");
   const [searching, setSearching] = useState(!!(params.q || params.language));
   const q = useDebounced(search.trim(), 300);
   const lang = useDebounced(language.trim(), 300);
 
   const categories = useCourseCategories();
-  const filters: CourseFilters = { category, language: lang, level, audience, teacherId, q, sort };
+  const filters: CourseFilters = { category, language: lang, level, audience, teacherId, q, sort, format, free };
   const list = useCourses(filters);
-  const filtered = !!(category || level || audience || teacherId || q || lang);
+  const filtered = !!(category || level || audience || teacherId || q || lang || format || free);
   const teacherName = teacherId ? list.items.find((c) => c.teacher.id === teacherId)?.teacher.name : undefined;
 
   const clear = () => {
@@ -64,6 +67,8 @@ export default function CoursesScreen() {
     setTeacherId("");
     setSearch("");
     setLanguage("");
+    setFormat("");
+    setFree(false);
   };
 
   const open = useCallback((item: Ed.CourseCard) => eduRoutes.course(item.slug), []);
@@ -111,6 +116,14 @@ export default function CoursesScreen() {
         {AUDIENCES.map((a) => (
           <Chip key={a.value} label={t.msg(a.label)} emoji={a.emoji} active={audience === a.value} onPress={() => setAudience(audience === a.value ? "" : a.value)} />
         ))}
+      </ChipRow>
+      <ChipRow label={t("mobile.edu.formatA11y", "Class format and price")}>
+        <Chip label={t("mobile.edu.anyFormat", "Any format")} active={!format} onPress={() => setFormat("")} />
+        {COURSE_FORMATS.map((f) => (
+          <Chip key={f.value} label={t.msg(f.label)} active={format === f.value} onPress={() => setFormat(format === f.value ? "" : f.value)} />
+        ))}
+        <View style={{ width: 1, height: 22, marginHorizontal: spacing.xs, backgroundColor: colors.border }} />
+        <Chip label={t("mobile.edu.freeOnly", "Free only")} active={free} onPress={() => setFree((x) => !x)} />
       </ChipRow>
       {teacherId ? (
         <View style={{ flexDirection: "row" }}>

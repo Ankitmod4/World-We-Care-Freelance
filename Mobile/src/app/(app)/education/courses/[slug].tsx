@@ -20,7 +20,13 @@
  * several of the family are enrolled).
  *
  * Learning material: the teacher and enrolled learners (`me.materialCount`
- * isn't null) get a "Learning material (N)" row to the materials page.
+ * isn't null) get a "Learning material (N)" row to the materials page, and
+ * an "Assignments and quizzes" row.
+ *
+ * Module 4 completion: the rating under the summary, "What you'll learn"
+ * (outcomes), how long the course runs, "Recorded" on recorded classes
+ * (joining asks for consent), "Class page" under each class for the teacher
+ * and enrolled learners (chat, questions, recordings), and the reviews.
  */
 import { Pressable, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -30,6 +36,10 @@ import {
   AUDIENCE,
   COURSE_STATUS,
   ClassroomPanel,
+  CourseReviews,
+  RatingLine,
+  classDay,
+  durationLabel,
   LEVEL,
   SessionRow,
   coursePrice,
@@ -95,8 +105,10 @@ export default function CourseScreen() {
       <CourseHeader item={item} />
       <EnrolBox item={item} />
       <MaterialsRow item={item} />
+      <AssignmentsRow item={item} />
       <SupportTeacher item={item} />
       <ZoneNote item={item} />
+      <Outcomes item={item} />
       <View style={{ gap: spacing.sm }}>
         <GroupHeading label={t("mobile.edu.about", "About this course")} />
         <AppText selectable style={{ fontSize: 15.5, lineHeight: 22 }}>
@@ -104,6 +116,7 @@ export default function CourseScreen() {
         </AppText>
       </View>
       <Classes item={item} />
+      {item.status === "PUBLISHED" || item.status === "ARCHIVED" ? <CourseReviews courseId={item.id} slug={item.slug} /> : null}
     </Page>
   );
 }
@@ -155,6 +168,7 @@ function CourseHeader({ item }: { item: Ed.CourseDetail }) {
           ) : null}
           <StatusPill label={t.msg(LEVEL[item.level])} color={statusColors.neutral} />
           <StatusPill label={t.msg(audience.label)} emoji={audience.emoji} color={statusColors.gold} />
+          {item.isOneToOne ? <StatusPill label={t("mobile.edu.oneToOne", "One-to-one")} color={statusColors.gold} /> : null}
           {item.isFull ? <StatusPill label={t("mobile.edu.fullPill", "Full")} color={statusColors.warning} /> : null}
         </View>
 
@@ -164,6 +178,7 @@ function CourseHeader({ item }: { item: Ed.CourseDetail }) {
         <AppText tone="muted" style={{ fontSize: 15, lineHeight: 21 }} selectable>
           {item.summary}
         </AppText>
+        <RatingLine rating={item.rating} size={14} />
 
         <Pressable
           onPress={() => eduRoutes.teacher(item.teacher.id)}
@@ -196,6 +211,21 @@ function CourseHeader({ item }: { item: Ed.CourseDetail }) {
             <Icon name="group" size={17} color={colors.textMuted} />
             <AppText style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>{[classes, students].join(" · ")}</AppText>
           </View>
+          {item.duration.classes ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <Icon name="schedule" size={17} color={colors.textMuted} />
+              <AppText style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>
+                {[
+                  t("mobile.edu.durationTotal", "{time} of class in total", { time: durationLabel(t, item.duration.totalMinutes) }),
+                  item.duration.firstAt && item.duration.lastAt && item.duration.classes > 1
+                    ? t("mobile.edu.durationRange", "{from} to {to}", { from: classDay(t, item.duration.firstAt), to: classDay(t, item.duration.lastAt) })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </AppText>
+            </View>
+          ) : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <Icon name="payments" size={17} color={colors.textMuted} />
             <AppText style={{ flex: 1, fontSize: 14, lineHeight: 19, fontWeight: item.priceCents > 0 ? "600" : undefined }}>
@@ -469,6 +499,54 @@ function MaterialsRow({ item }: { item: Ed.CourseDetail }) {
   );
 }
 
+/** "Assignments and quizzes" → the assignments page; only for the teacher and enrolled learners. */
+function AssignmentsRow({ item }: { item: Ed.CourseDetail }) {
+  const { spacing } = useTheme();
+  const card = useCardLook();
+  const t = useT();
+  if (item.me.materialCount === null) return null;
+  return (
+    <View style={{ ...card, paddingHorizontal: spacing.md + 2 }}>
+      <ListRow
+        icon="edit-note"
+        title={t("mobile.edu.work.rowTitle", "Assignments and quizzes")}
+        subtitle={
+          item.me.isTeacher
+            ? t("mobile.edu.work.rowTeacher", "Set work and quizzes, and mark what comes in")
+            : t("mobile.edu.work.rowLearner", "Hand in work and take quizzes")
+        }
+        onPress={() => eduRoutes.assignments(item.slug)}
+      />
+    </View>
+  );
+}
+
+/** "What you'll learn": the outcomes, one per line. */
+function Outcomes({ item }: { item: Ed.CourseDetail }) {
+  const { spacing, gold } = useTheme();
+  const card = useCardLook();
+  const t = useT();
+  const lines = (item.outcomes ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <GroupHeading label={t("mobile.edu.outcomes", "What you'll learn")} />
+      <View style={[card, { padding: spacing.lg - 2, gap: spacing.sm }]}>
+        {lines.map((l, i) => (
+          <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
+            <View style={{ paddingTop: 2 }}>
+              <Icon name="check-circle-outline" size={18} color={gold} />
+            </View>
+            <AppText selectable style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>
+              {l}
+            </AppText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** "Support this teacher": a donation to the course's teacher through the app's donation flow. */
 function SupportTeacher({ item }: { item: Ed.CourseDetail }) {
   const { spacing } = useTheme();
@@ -529,9 +607,29 @@ function Classes({ item }: { item: Ed.CourseDetail }) {
   // Who in the family can join: the enrolled ones.
   const learners = item.me.learners
     .filter((l) => l.enrolled)
-    .map((l) => ({ key: l.key, name: l.isChild ? l.name : t("mobile.edu.family.youName", "{name} (you)", { name: l.name }) }));
-  const room = (s: Ed.Session) =>
-    hasClassroom(s) ? <ClassroomPanel courseId={item.id} session={s} learners={learners} isTeacher={item.me.isTeacher} /> : undefined;
+    .map((l) => ({ key: l.key, name: l.isChild ? l.name : t("mobile.edu.family.youName", "{name} (you)", { name: l.name }), isChild: l.isChild }));
+  // The class page (chat, questions, recordings) is for the teacher and enrolled learners: `classroom` is set for them.
+  const room = (s: Ed.Session) => {
+    const panel = hasClassroom(s) ? <ClassroomPanel courseId={item.id} session={s} learners={learners} isTeacher={item.me.isTeacher} /> : null;
+    const page = s.classroom && s.status !== "CANCELLED";
+    if (!panel && !page) return undefined;
+    return (
+      <View style={{ gap: spacing.sm }}>
+        {panel}
+        {page ? (
+          <Button
+            title={t("mobile.edu.classPage.open", "Class page")}
+            icon="forum"
+            variant="secondary"
+            size="xs"
+            onPress={() => eduRoutes.classPage(item.slug, s.id)}
+            accessibilityLabel={t("mobile.edu.classPage.openA11y", "Open the page for {title}: chat, questions and recordings", { title: s.title })}
+            style={{ alignSelf: "flex-start" }}
+          />
+        ) : null}
+      </View>
+    );
+  };
 
   return (
     <View style={{ gap: spacing.md }}>

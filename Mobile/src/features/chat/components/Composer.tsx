@@ -2,7 +2,8 @@
  * Room composer: auto-growing input (≤ 2000 chars, counter near the limit),
  * up to 4 photos (uploaded first via POST /api/user/upload), reply chip,
  * "post anonymously" switch when the room allows it, @mention suggestions
- * from the roster and a slow-mode countdown.
+ * from the roster and a slow-mode countdown. The share button drops up to 3
+ * petitions or campaigns (a group's missions first) into the message as cards.
  */
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
@@ -19,6 +20,10 @@ import type { MessagingLive as M } from "@/types/api-types";
 import { CHAT_BODY_MAX, CHAT_MAX_ATTACHMENTS } from "../api";
 import { displayName } from "../format";
 import type { SendInput, SendResult } from "../hooks";
+import { RefChip } from "./RefCard";
+import { SharePickerSheet } from "./SharePickerSheet";
+
+const MAX_REFS = 3;
 
 interface Photo {
   key: string;
@@ -48,6 +53,8 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
   const [anon, setAnon] = useState(false);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [mentioned, setMentioned] = useState<M.ChatMember[]>([]);
+  const [refs, setRefs] = useState<M.ChatRef[]>([]);
+  const [sharing, setSharing] = useState(false);
   const [until, setUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
 
@@ -67,7 +74,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
   const trimmed = text.trim();
   const over = trimmed.length > CHAT_BODY_MAX;
   const uploading = photos.some((p) => !p.url);
-  const ready = (trimmed.length > 0 || photos.some((p) => p.url)) && !over && !uploading && wait === 0;
+  const ready = (trimmed.length > 0 || photos.some((p) => p.url) || refs.length > 0) && !over && !uploading && wait === 0;
   const look = useComposerLook(over);
 
   // "@ali" at the end of the text → roster suggestions.
@@ -106,11 +113,13 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
       replyTo: replyTo ? { id: replyTo.id, authorName: displayName(replyTo), body: replyTo.body } : null,
       attachments: photos.flatMap((p) => (p.url ? [{ url: p.url }] : [])),
       mentions: mentioned.filter((m) => trimmed.includes(`@${m.userName}`)).map((m) => m.userId),
+      refs,
     };
     // Optimistic: clear right away; the timeline shows the "sending" copy.
     setText("");
     setPhotos([]);
     setMentioned([]);
+    setRefs([]);
     onCancelReply();
     if (slow) setUntil(Date.now() + room.slowModeSeconds * 1000);
     setNow(Date.now());
@@ -191,6 +200,23 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
         </View>
       ) : null}
 
+      {refs.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+          {refs.map((r) => (
+            <RefChip key={`${r.kind}:${r.id}`} r={r} onRemove={() => setRefs((list) => list.filter((x) => !(x.kind === r.kind && x.id === r.id)))} />
+          ))}
+        </View>
+      ) : null}
+
+      <SharePickerSheet
+        slug={room.slug}
+        inGroup={room.tier === "GROUP"}
+        visible={sharing}
+        picked={refs}
+        onPick={(r) => setRefs((list) => (list.length >= MAX_REFS || list.some((x) => x.kind === r.kind && x.id === r.id) ? list : [...list, r]))}
+        onClose={() => setSharing(false)}
+      />
+
       <View style={[look, { flexDirection: "row", alignItems: "flex-end", minHeight: 54, paddingLeft: spacing.xs, paddingRight: 7, paddingVertical: 7, gap: 2 }]}>
         <Pressable
           onPress={() => void addPhoto()}
@@ -202,6 +228,15 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
           style={({ pressed }) => ({ width: 38, height: 38, alignItems: "center", justifyContent: "center", opacity: photos.length >= CHAT_MAX_ATTACHMENTS ? 0.4 : pressed ? 0.6 : 1 })}
         >
           <Icon name="add-photo-alternate" size={21} color={colors.textMuted} />
+        </Pressable>
+        <Pressable
+          onPress={() => (refs.length >= MAX_REFS ? toast(t("mobile.chat.refLimit", "Up to {max} shares per message.", { max: t.number(MAX_REFS) }), "info") : setSharing(true))}
+          accessibilityRole="button"
+          accessibilityLabel={room.tier === "GROUP" ? t("mobile.chat.shareA11yGroup", "Share a mission, petition or campaign") : t("mobile.chat.shareA11y", "Share a petition or campaign")}
+          hitSlop={hitSlopFor(38)}
+          style={({ pressed }) => ({ width: 38, height: 38, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+        >
+          <Icon name="add-link" size={21} color={refs.length ? gold : colors.textMuted} />
         </Pressable>
         {room.allowAnonymous ? (
           <Pressable
@@ -223,7 +258,7 @@ export function Composer({ room, members, meId, replyTo, onCancelReply, onSend, 
           placeholder={
             anon
               ? t("mobile.chat.placeholderAnon", "Write anonymously…")
-              : room.tier === "PUBLIC"
+              : room.tier === "PUBLIC" || room.tier === "GROUP"
                 ? t("mobile.chat.placeholderKind", "Write something kind...")
                 : t("mobile.chat.placeholderCalm", "Share gently…")
           }

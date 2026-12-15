@@ -10,13 +10,26 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = "force-dynamic";
 
-/** The teachers directory. Public; search and paging in GET /api/user/education/teachers. */
-export default async function TeachersPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
-  const { q } = await searchParams;
+/** The teachers directory. Public; search, filters (subject, country, language, children) and paging in GET /api/user/education/teachers. */
+export default async function TeachersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const one = (k: string, max: number) => (typeof sp[k] === "string" ? (sp[k] as string).slice(0, max) : "");
   const viewer = await getCurrentUser();
   return (
     <EduFrame viewer={viewer}>
-      <EduTeachersClient initialQ={typeof q === "string" ? q.slice(0, 100) : ""} />
+      <EduTeachersClient
+        initialQ={one("q", 100)}
+        initialFilters={{
+          subject: one("subject", 60),
+          country: one("country", 2).toUpperCase(),
+          language: one("language", 40),
+          children: sp.children === "1",
+        }}
+      />
     </EduFrame>
   );
 }

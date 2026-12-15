@@ -14,6 +14,7 @@ import { alpha, reactionColors, useTheme } from "@/theme";
 import { AppText, Avatar, Emoji, Icon } from "@/ui";
 import type { MessagingLive as M } from "@/types/api-types";
 import { clockTime, displayName } from "../format";
+import { RefCard } from "./RefCard";
 import type { TimelineMessage } from "../hooks";
 
 export interface MessageBubbleProps {
@@ -56,6 +57,18 @@ function isReaction(e: string): e is M.ChatReactionEmoji {
   return e === "❤️" || e === "🙏" || e === "🫂" || e === "👍" || e === "🎉" || e === "😢";
 }
 
+/** A pasted link that became a card below the bubble doesn't need saying twice. */
+function withoutRefLinks(body: string, refs: M.ChatRef[] | undefined): string {
+  if (!body || !refs?.length) return body;
+  let out = body;
+  for (const r of refs) {
+    const path = `/${r.kind === "petition" ? "petitions" : "campaigns"}/${r.slug}`;
+    const esc = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`(?:https?:\\/\\/[^\\s/]+)?${esc}(?=$|[\\s?#/.,!)])[^\\s]*`, "gi"), "");
+  }
+  return out.replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+
 export const MessageBubble = memo(function MessageBubble({ m, first, last, calm, canReact, onLongPress, onReact, onRetry, onDiscard, translation }: MessageBubbleProps) {
   const { colors, spacing, radius, gradients, gold } = useTheme();
   const look = useBubbleLook();
@@ -68,6 +81,9 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
   const sending = m.local?.status === "sending";
   const failed = m.local?.status === "failed";
   const profileId = !m.isAnonymous && !own && m.authorId ? m.authorId : null;
+  const body = withoutRefLinks(m.body, m.refs);
+  // Only shared cards: no empty bubble above them.
+  const cardsOnly = !body && !m.attachments.length && !m.replyTo && !!m.refs?.length;
 
   // Sent: Aurora gradient, white text. Received: glass, with the author's name inside.
   const solid = own;
@@ -85,6 +101,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
   const spoken = [
     own ? t("mobile.chat.you", "You") : name,
     m.body || (m.attachments.length ? t.plural("mobile.chat.photoCount", m.attachments.length, { one: "{count} photo", other: "{count} photos" }) : ""),
+    m.refs?.length ? t.plural("mobile.chat.sharedCount", m.refs.length, { one: "shared {count} item, below", other: "shared {count} items, below" }) : null,
     clockTime(m.createdAt, t),
     m.edited ? t("mobile.chat.edited", "edited") : null,
     m.isPinned ? t("mobile.chat.pinned", "pinned") : null,
@@ -111,6 +128,11 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
       ) : null}
 
       <View style={{ maxWidth: maxW, alignItems: own ? "flex-end" : "flex-start", gap: spacing.xxs, flexShrink: 1 }}>
+        {cardsOnly ? (
+          first && !own ? (
+            <AppText style={{ fontSize: 14.5, lineHeight: 19, fontWeight: "700", color: m.isAnonymous ? colors.textMuted : colors.text, paddingHorizontal: spacing.xs }}>{name}</AppText>
+          ) : null
+        ) : (
         <Pressable
           onLongPress={() => onLongPress(m)}
           delayLongPress={300}
@@ -162,7 +184,7 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
               <PostImageGrid images={m.attachments} />
             </View>
           ) : null}
-          {m.body ? <Body text={translation?.text ?? m.body} color={fg} mentionColor={mention} /> : null}
+          {body ? <Body text={translation?.text ?? body} color={fg} mentionColor={mention} /> : null}
           {m.body && translation ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xxs }}>
               <Icon name="translate" size={12} color={fg} />
@@ -172,6 +194,15 @@ export const MessageBubble = memo(function MessageBubble({ m, first, last, calm,
             </View>
           ) : null}
         </Pressable>
+        )}
+
+        {m.refs?.length ? (
+          <View style={{ gap: spacing.xs, alignItems: own ? "flex-end" : "flex-start" }}>
+            {m.refs.map((r) => (
+              <RefCard key={`${r.kind}:${r.id}`} r={r} width={Math.min(maxW, 300)} onLongPress={() => onLongPress(m)} />
+            ))}
+          </View>
+        ) : null}
 
         {m.reactions.length ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, justifyContent: own ? "flex-end" : "flex-start" }}>

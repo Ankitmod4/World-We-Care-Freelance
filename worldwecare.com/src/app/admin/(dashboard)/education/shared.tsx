@@ -99,6 +99,8 @@ export function eduAdminLabels(t: T) {
     COURSE_REJECTED: t("admin.edu.hRejected", "Sent back"),
     COURSE_REMOVED: t("admin.edu.hRemoved", "Taken down"),
     COURSE_RESTORED: t("admin.edu.hRestored", "Restored"),
+    COURSE_REVIEW_HIDDEN: t("admin.edu.hReviewHidden", "Review hidden"),
+    COURSE_REVIEW_RESTORED: t("admin.edu.hReviewRestored", "Review shown again"),
   };
   return { filters, statuses, levels, audiences, sessionStatuses, enrollmentStatuses, verificationStatuses, decisions, history };
 }

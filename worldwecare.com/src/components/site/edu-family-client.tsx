@@ -10,6 +10,10 @@
  *
  * Every call (add, edit, remove) answers with the whole list again,
  * so the page replaces what it has with what came back.
+ *
+ * Homeschooling (part 10): each child has "Plan and report": a
+ * learning plan the parent keeps (goals, subjects, hours a week, notes)
+ * and a report of their courses, progress, classes and work.
  */
 
 import { useState } from "react";
@@ -32,6 +36,7 @@ import {
   EduAvatar,
   EduBack,
 } from "./edu-parts";
+import { ChildLearning } from "./edu-child-report";
 
 export type EduChild = StudentProfileDto;
 
@@ -58,6 +63,8 @@ export function EduFamilyClient({ initial, year }: { initial: EduChild[]; year: 
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<EduChild | null>(null);
+  /** Whose plan and report is open. */
+  const [reportFor, setReportFor] = useState<string | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const full = children.length >= MAX_CHILDREN;
 
@@ -224,7 +231,15 @@ export function EduFamilyClient({ initial, year }: { initial: EduChild[]; year: 
                       )}
                     </p>
                   </div>
-                  <div className="flex shrink-0 gap-1.5">
+                  <div className="flex shrink-0 flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      aria-expanded={reportFor === c.id}
+                      onClick={() => setReportFor((v) => (v === c.id ? null : c.id))}
+                      className={`${EDU_LINK_BTN} ${reportFor === c.id ? "border-[color:var(--color-brand)] text-[color:var(--color-brand)]" : ""}`}
+                    >
+                      {t("edu.plan.open", "Plan and report")}
+                    </button>
                     <button type="button" onClick={() => setEditing(c.id)} className={EDU_LINK_BTN}>
                       {t("edu.family.edit", "Edit")}
                     </button>
@@ -236,6 +251,11 @@ export function EduFamilyClient({ initial, year }: { initial: EduChild[]; year: 
                       {t("edu.family.remove", "Remove")}
                     </button>
                   </div>
+                  {reportFor === c.id && (
+                    <div className="basis-full">
+                      <ChildLearning childId={c.id} childName={c.name} notify={notify} />
+                    </div>
+                  )}
                 </li>
               ),
             )}

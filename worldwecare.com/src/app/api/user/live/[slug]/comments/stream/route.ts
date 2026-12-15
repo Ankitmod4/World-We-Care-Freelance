@@ -12,6 +12,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
+import { classStreamRefusal, CLASS_ONLY } from "@/lib/course-access";
 import { getBySlug } from "@/lib/live-streams";
 import { listComments, removedCommentIdsSince } from "@/lib/live-comments";
 
@@ -36,6 +37,8 @@ export async function GET(
   if (!viewer) return NextResponse.json({ error: "Sign in to watch." }, { status: 401 });
   const stream = await getBySlug(slug, viewer.id);
   if (!stream) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const classOnly = await classStreamRefusal(stream, viewer.id);
+  if (classOnly) return NextResponse.json({ error: CLASS_ONLY, code: "CLASS_ONLY", course: classOnly }, { status: 403 });
 
   const sp = new URL(request.url).searchParams;
   // A "<iso>|<id>" cursor string, not a Date — resuming from a bare

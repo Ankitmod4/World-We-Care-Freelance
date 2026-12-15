@@ -14,7 +14,7 @@
 import type { TFunction } from "@/lib/i18n-core";
 import { useT } from "./locale-context";
 
-export type Tier = "PUBLIC" | "SUPPORT" | "CRISIS" | "CAVALRY";
+export type Tier = "PUBLIC" | "SUPPORT" | "CRISIS" | "CAVALRY" | "GROUP";
 
 export function tierText(t: TFunction): Record<Tier, { label: string; hint: string }> {
   return {
@@ -33,6 +33,10 @@ export function tierText(t: TFunction): Record<Tier, { label: string; hint: stri
     CAVALRY: {
       label: t("tier.cavalry", "Cavalry"),
       hint: t("tier.cavalryHint", "Verified members, real-world action."),
+    },
+    GROUP: {
+      label: t("tier.group", "Group"),
+      hint: t("tier.groupHint", "The group's own chat, for its members."),
     },
   };
 }
@@ -57,6 +61,11 @@ export const TIER_META: Record<Tier, { text: string; bg: string; dot: string }> 
     text: "text-[color:var(--color-accent-ink)]",
     bg: "bg-[color:var(--color-accent-soft)]",
     dot: "var(--color-accent)",
+  },
+  GROUP: {
+    text: "text-[color:var(--color-brand-ink)]",
+    bg: "bg-[color:var(--color-brand-tint)]",
+    dot: "var(--color-brand)",
   },
 };
 

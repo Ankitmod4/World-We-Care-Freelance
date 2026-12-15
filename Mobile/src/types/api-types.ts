@@ -30,12 +30,12 @@ export type TranslationSource = "GOOGLE" | "HUMAN";
 export type StreakKind = "SOBER" | "MEDITATION" | "VOLUNTEERING" | "JOURNALING" | "CUSTOM";
 export type EmailStatus = "QUEUED" | "SENT" | "FAILED";
 export type PetitionStatus = "PENDING" | "APPROVED" | "REJECTED" | "CLOSED";
-export type ChatTier = "PUBLIC" | "SUPPORT" | "CRISIS" | "CAVALRY";
+export type ChatTier = "PUBLIC" | "SUPPORT" | "CRISIS" | "CAVALRY" | "GROUP";
 export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
 export type ChatMemberRole = "MEMBER" | "MODERATOR";
 export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
 export type ChatMessageStatus = "PUBLISHED" | "PENDING" | "REMOVED";
-export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SUPPORT_UPDATE" | "ANNOUNCEMENT" | "CLASS_REMINDER" | "SYSTEM";
+export type UserNotifType = "CHAT_REPLY" | "CHAT_MENTION" | "CHAT_REACTION" | "CRISIS_ALERT" | "POST_LIKE" | "POST_COMMENT" | "FOLLOW" | "DIRECT_MESSAGE" | "EVENT_APPROVED" | "EVENT_REJECTED" | "EVENT_CANCELLED" | "EVENT_UPDATED" | "EVENT_REMINDER" | "COMMENT_REPLY" | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED" | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SUPPORT_UPDATE" | "ANNOUNCEMENT" | "CLASS_REMINDER" | "GROUP_UPDATE" | "SYSTEM";
 export type ConfessionStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type GratitudeStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -520,7 +520,7 @@ export namespace Account {
     | "PLACE_APPROVED" | "PLACE_REJECTED" | "PETITION_APPROVED" | "PETITION_REJECTED"
     | "CAMPAIGN_APPROVED" | "CAMPAIGN_REJECTED" | "DONATION_RECEIVED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED"
-    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SUPPORT_UPDATE" | "ANNOUNCEMENT" | "CLASS_REMINDER" | "SYSTEM";
+    | "TOWN_HERO_APPROVED" | "TOWN_HERO_REJECTED" | "VERIFICATION_UPDATE" | "CONFESSION_UPDATE" | "AID_UPDATE" | "COURSE_UPDATE" | "SUPPORT_UPDATE" | "ANNOUNCEMENT" | "CLASS_REMINDER" | "GROUP_UPDATE" | "SYSTEM";
   export interface AccountNotification {
     id: string; type: AccountNotificationType; title: string; body: string | null;
     actionUrl: string | null; isRead: boolean; createdAt: string;
@@ -1260,7 +1260,7 @@ export namespace MessagingLive {
 
   /* ───────────── Chat rooms: enums ───────────── */
 
-  export type ChatTier = "PUBLIC" | "SUPPORT" | "CRISIS" | "CAVALRY";
+  export type ChatTier = "PUBLIC" | "SUPPORT" | "CRISIS" | "CAVALRY" | "GROUP";
   export type ChatRoomStatus = "ACTIVE" | "ARCHIVED";
   export type ChatMemberStatus = "PENDING" | "ACTIVE" | "BANNED";
   export type ChatMemberRole = "MEMBER" | "MODERATOR";
@@ -1345,6 +1345,8 @@ export namespace MessagingLive {
     /** Join requests waiting — only filled for room moderators (0 otherwise). */
     pendingRequests: number;
     pinned: ChatPinnedPreview[];
+    /** Set for a group's chat (tier GROUP): joining and leaving happen on the group. Missing on older servers. */
+    group?: { id: string; slug: string; name: string } | null;
   }
 
   export interface ChatRoomDetailResponse {
@@ -1435,6 +1437,48 @@ export namespace MessagingLive {
     replyTo: ChatReplyPreview | null;
     reactions: ChatReaction[];
     attachments: ChatAttachment[];
+    /** Petitions / campaigns (missions) shared in the message, as cards. Missing on older servers. */
+    refs?: ChatRef[];
+  }
+
+  /** A petition or campaign shared in chat. Pending or removed ones are dropped by the server. */
+  export interface ChatRef {
+    kind: "petition" | "campaign";
+    id: string;
+    slug: string;
+    title: string;
+    coverUrl: string | null;
+    /** Petition still taking signatures / campaign not past its end date. */
+    open: boolean;
+    signatureCount: number | null;
+    goal: number | null;
+    supporterCount: number | null;
+    /** A campaign started in a group (a mission): the group's name. */
+    groupName: string | null;
+    /** A petition posted for a group's vote: where the vote stands now. Missing on older servers. */
+    vote?: ChatRefVote | null;
+    /** A group's mission: when it starts and its responders. */
+    mission?: { startsAt: string | null; responderCount: number; respondersNeeded: number | null } | null;
+  }
+
+  export interface ChatRefVote {
+    groupSlug: string;
+    /** OPEN = members are voting; BACKED = two thirds supported it; REMOVED = taken out of the group. */
+    status: "OPEN" | "BACKED" | "REMOVED";
+    support: number;
+    needed: number;
+  }
+
+  /** GET /api/user/chatrooms/[slug]/shareables?q= — what can be shared here as a card. */
+  export interface ChatShareablesResponse {
+    /** Group rooms: the group's missions (campaigns started in it). */
+    missions: ChatRef[];
+    /** Group rooms: petitions posted into the group. */
+    groupPetitions: ChatRef[];
+    /** Live petitions: newest, or matching ?q= by title. */
+    petitions: ChatRef[];
+    /** Running campaigns: newest, or matching ?q= by title. */
+    campaigns: ChatRef[];
   }
 
   export interface ChatListMessagesQuery {
@@ -1462,6 +1506,8 @@ export namespace MessagingLive {
     attachments?: ChatAttachment[];
     /** User ids to notify (must be ACTIVE members of the room). */
     mentions?: string[];
+    /** Up to 3 petitions / campaigns to show as cards. Links to them in `body` become cards too. */
+    refs?: Array<{ kind: "petition" | "campaign"; slug: string }>;
   }
 
   export interface ChatPostMessageResponse {
@@ -2367,6 +2413,8 @@ export namespace Content {
     petition: PetitionDetail;
     /** up to 50 newest non-anonymous */
     signatures: PetitionSignature[];
+    /** Groups whose members voted to back it (two thirds). Missing on older servers. */
+    supportedBy?: Groups.SupportedBy;
   }
 
   export interface CreatePetitionRequest {
@@ -2474,9 +2522,39 @@ export namespace Content {
     campaigns: CampaignCard[];
   }
 
+  /** Why the viewer can't respond to a mission; null = they can. */
+  export type MissionBlock = "SIGN_IN" | "OWN" | "NOT_LIVE" | "ENDED" | "FULL" | "NOT_ELIGIBLE";
+  export interface MissionInfo {
+    startsAt: string | null;
+    endsAt: string | null;
+    meetingPlace: string | null;
+    respondersNeeded: number | null;
+    responderCount: number;
+    /** Of those, how many responded as verified responders; the rest are group members. */
+    verifiedCount: number;
+    responding: boolean;
+    isOrganiser: boolean;
+    block: MissionBlock | null;
+    /** The viewer holds a verified-responder badge. */
+    verifiedResponder: boolean;
+    /** Names for the organiser, group members and responders; empty for everyone else. */
+    responders: Array<{ id: string; name: string; avatar: string | null; verified: boolean; respondedAt: string }>;
+  }
+  /** POST / DELETE /api/user/campaigns/[slug]/respond */
+  export interface MissionRespondResponse { ok: true; responding: boolean; responderCount: number }
+
   export interface CreateCampaignRequest {
     /** Save an edit to your own submission instead (see Account.Submission). Fields left out keep their value. */
     editId?: string;
+    /** Start it as a mission of this group (its slug). New submissions only; you must be a member. */
+    groupSlug?: string | null;
+    /** Missions only (required for them): when it happens (ISO), where to meet, how many responders (1..200, optional). */
+    startsAt?: string | null;
+    endsAt?: string | null;
+    meetingPlace?: string | null;
+    respondersNeeded?: number | null;
+    /** Read back when editing: set for a group's mission. Never sent. */
+    groupId?: string | null;
     /** 6..200 chars after trim */
     title: string;
     /** max 400 */
@@ -2637,6 +2715,10 @@ export namespace Content {
     events: { id: string; slug: string; title: string; startsAt: string; city: string | null; isOnline: boolean }[];
     room: { slug: string; name: string } | null;
     petition: { slug: string; title: string; signatureCount: number } | null;
+    /** A mission: the group it was started in. Missing on older servers. */
+    group?: { slug: string; name: string; coverUrl: string | null; memberCount: number } | null;
+    /** A group's mission: when, where, who's coming. Missions take no donations. */
+    mission?: MissionInfo | null;
     /** null until somebody has given. What went back to donors is taken off. */
     raised: { cents: number; currency: string; donations: number } | null;
     [extra: string]: unknown;
@@ -5304,6 +5386,10 @@ export namespace Education {
     publishedAt: string | null;
     isTeacher: boolean;
     enrolled: boolean;
+    /** Learners' stars. */
+    rating: Rating;
+    /** One place only: a private one-to-one course. */
+    isOneToOne: boolean;
   }
 
   export interface Session {
@@ -5316,6 +5402,8 @@ export namespace Education {
     durationMin: number;
     status: SessionStatus;
     cancelledReason: string | null;
+    /** The teacher records this class. Joining asks the learner (or parent) to agree. */
+    recorded: boolean;
     /** Only for the teacher and enrolled learners (null for everyone else). */
     classroom: Classroom | null;
   }
@@ -5331,11 +5419,12 @@ export namespace Education {
     joinOpen: boolean;
   }
   /**
-   * POST /api/user/education/courses/[id]/sessions/[sessionId]/join — { learner?: "self" | childId }.
+   * POST /api/user/education/courses/[id]/sessions/[sessionId]/join — { learner?: "self" | childId, recordingConsent? }.
+   * A recorded class without recordingConsent: true → 409 { error, code: "RECORDING_CONSENT" }: ask, then send it again.
    * Records attendance once and returns where to go: "/live/<slug>" (open in the app's live screen) or the meeting URL
    * (open in the browser). 403 when not enrolled or outside the join window.
    */
-  export interface JoinRequest { learner?: string }
+  export interface JoinRequest { learner?: string; recordingConsent?: boolean }
   export interface JoinResponse { url: string; kind: "live" | "meeting" }
   /** GET /api/user/education/courses/[id]/sessions/[sessionId]/attendance (the teacher). */
   export interface AttendanceResponse {
@@ -5346,6 +5435,10 @@ export namespace Education {
 
   export interface CourseDetail extends CourseCard {
     description: string;
+    /** "By the end you'll be able to…": one outcome per line. */
+    outcomes: string | null;
+    /** From the classes not cancelled. */
+    duration: { classes: number; totalMinutes: number; firstAt: string | null; lastAt: string | null };
     /** The teacher's time zone (IANA), e.g. to say "7pm in Lisbon". */
     timezone: string;
     /** Teacher only: why it was sent back or taken down. */
@@ -5417,10 +5510,15 @@ export namespace Education {
     languages: string | null;
     timezone: string | null;
     website: string | null;
+    /** Degrees, certificates, licences: one per line. */
+    qualifications: string | null;
+    experienceYears: number | null;
     country: { name: string; code: string; emojiFlag: string | null } | null;
     worksWithChildren: boolean;
     publishedCourses: number;
     studentCount: number;
+    /** Across all their courses. */
+    rating: Rating;
   }
 
   /** GET /api/user/education (public). */
@@ -5431,7 +5529,7 @@ export namespace Education {
     teacherCount: number;
     me: { signedIn: boolean; isTeacher: boolean; worksWithChildren: boolean; enrolledCount: number };
   }
-  /** GET /api/user/education/courses?category=<slug>&language=&level=&audience=&teacherId=&q=&sort=new|soon|popular&cursor= (public). */
+  /** GET /api/user/education/courses?category=<slug>&language=&level=&audience=&teacherId=&format=one-to-one|group&free=1&q=&sort=new|soon|popular|rating&cursor= (public). */
   export interface CourseListResponse { items: CourseCard[]; nextCursor: string | null; unknownCategory?: boolean }
   /** GET /api/public/course-categories */
   export interface CategoriesResponse { categories: Category[] }
@@ -5455,6 +5553,8 @@ export namespace Education {
     priceCents?: number;
     /** Default true. */
     acceptsDonations?: boolean;
+    /** Learning outcomes, one per line (≤20 lines, ≤3000 characters); null clears. */
+    outcomes?: string | null;
   }
   /** GET/POST/PATCH /api/user/education/courses/[id] and every course action. */
   export interface CourseResponse { item: CourseDetail }
@@ -5470,6 +5570,8 @@ export namespace Education {
     liveStreamSlug?: string | null;
     /** https only (Zoom, Meet, Jitsi…); null clears. */
     meetingUrl?: string | null;
+    /** The class will be recorded; learners agree when they join. Can only change before the class starts. */
+    recorded?: boolean;
   }
   /** POST /[id]/sessions/[sessionId] — enrolled students are told. */
   export interface SessionCancelRequest { action: "cancel"; reason?: string }
@@ -5496,7 +5598,7 @@ export namespace Education {
   /** GET /api/user/education/learning */
   export interface LearningResponse {
     /** One per course; `learners` says who in the family is in it ("self" has name null). */
-    courses: (CourseCard & { learners: { key: string; name: string | null }[]; materialCount: number })[];
+    courses: (CourseCard & { learners: { key: string; name: string | null; progress: Progress | null }[]; materialCount: number })[];
     upcoming: (Session & { course: { id: string; slug: string; title: string } })[];
     /** The newest learning material across their courses (up to 10). */
     recentMaterials: (Material & { course: { id: string; slug: string; title: string } })[];
@@ -5522,6 +5624,8 @@ export namespace Education {
     opensInline: boolean;
     /** The class it belongs to, if any. */
     session: { id: string; title: string; startsAt: string } | null;
+    /** The recording of its class (shown on the class page). */
+    isRecording: boolean;
     createdAt: string;
     updatedAt: string;
   }
@@ -5536,25 +5640,293 @@ export namespace Education {
   }
   /**
    * POST /api/user/education/courses/[id]/materials (teacher) → { item: Material } (201).
-   * A file: multipart/form-data { file, title?, note?, sessionId? } (title defaults to the file name).
-   * A link: JSON MaterialLinkInput.
+   * A file: multipart/form-data { file, title?, note?, sessionId?, isRecording?: "1" } (title defaults to the file name).
+   * A link: JSON MaterialLinkInput. isRecording needs the sessionId of a class marked recorded that has started.
    */
-  export interface MaterialLinkInput { title: string; url: string; note?: string | null; sessionId?: string | null }
+  export interface MaterialLinkInput { title: string; url: string; note?: string | null; sessionId?: string | null; isRecording?: boolean }
   /** PATCH /api/user/education/courses/[id]/materials/[materialId] → { item }. `url` for links only. DELETE → { ok: true }. */
-  export interface MaterialUpdateInput { title?: string; note?: string | null; sessionId?: string | null; url?: string }
+  export interface MaterialUpdateInput { title?: string; note?: string | null; sessionId?: string | null; url?: string; isRecording?: boolean }
   /** POST …/materials/[materialId]/link (member or admin route) → a five-minute address to open the file. */
   export interface MaterialFileLink { url: string; expiresAt: string }
-  /** GET /api/user/education/teachers?q=&cursor= (public). */
-  export interface TeachersResponse { items: Teacher[]; nextCursor: string | null }
+  /** GET /api/user/education/teachers?q=&subject=&country=<ISO>&language=&children=1&cursor= (public). */
+  export interface TeachersResponse {
+    items: Teacher[];
+    nextCursor: string | null;
+    /** First page only: countries with teachers, for the filter. */
+    countries?: { code: string; name: string; emojiFlag: string | null; teachers: number }[];
+  }
   /** GET /api/user/education/teachers/[userId] (public). */
   export interface TeacherResponse { teacher: Teacher; courses: CourseCard[] }
   /** GET /api/user/education/teacher-profile; PUT takes TeacherProfileInput and returns the same. */
   export interface MyTeacherProfile {
     verified: boolean;
     worksWithChildren: boolean;
-    profile: { headline: string; bio: string | null; subjects: string | null; languages: string | null; timezone: string | null; website: string | null };
+    profile: {
+      headline: string; bio: string | null; subjects: string | null; languages: string | null; timezone: string | null; website: string | null;
+      qualifications: string | null; experienceYears: number | null;
+    };
   }
-  export interface TeacherProfileInput { headline?: string; bio?: string | null; subjects?: string | null; languages?: string | null; timezone?: string | null; website?: string | null }
+  /** qualifications ≤2000; experienceYears 0–70 or null. */
+  export interface TeacherProfileInput {
+    headline?: string; bio?: string | null; subjects?: string | null; languages?: string | null; timezone?: string | null; website?: string | null;
+    qualifications?: string | null; experienceYears?: number | null;
+  }
+
+  /* ── Reviews and ratings (part 7) ── */
+  /** average: 1 decimal, null with no reviews. Shown on cards, the course page and teacher profiles. */
+  export interface Rating { average: number | null; count: number }
+  export interface Review {
+    id: string;
+    /** 1–5. */
+    rating: number;
+    body: string | null;
+    author: { id: string; name: string; avatarUrl: string | null };
+    createdAt: string;
+    updatedAt: string;
+    /** The teacher's public reply. */
+    reply: string | null;
+    repliedAt: string | null;
+    mine: boolean;
+  }
+  /**
+   * GET /api/user/education/courses/[id]/reviews?cursor= (public).
+   * POST { rating, body? } writes or edits the viewer's review; DELETE removes it. Both return this.
+   * POST …/reviews/[reviewId]/reply { reply } (the teacher; empty removes it) returns this.
+   * Who can review: anyone who had a place (not only removed) once a class has taken place; not the teacher.
+   */
+  export interface ReviewsResponse {
+    /** breakdown[0] = one-star reviews … breakdown[4] = five-star. */
+    summary: Rating & { breakdown: number[] };
+    items: Review[];
+    nextCursor: string | null;
+    mine: Review | null;
+    /** Null when the viewer can write or change a review; otherwise the sentence to show. */
+    reviewBlockedReason: string | null;
+    isTeacher: boolean;
+  }
+  export interface ReviewInput { rating: number; body?: string | null }
+  /** Limits: review ≤2000 characters, reply ≤1500. */
+
+  /* ── Assignments and quizzes (part 8) ── */
+  export type AssignmentKind = "ASSIGNMENT" | "QUIZ";
+  export interface Submission {
+    id: string;
+    /** "self" or the child's id. */
+    learnerKey: string;
+    learnerName: string;
+    text: string | null;
+    /** QUIZ: the chosen option for each question. */
+    answers: number[] | null;
+    /** Open with POST …/submissions/[id]/link. */
+    file: { name: string; mime: string; bytes: number; opensInline: boolean } | null;
+    /** A quiz is REVIEWED (marked) at once. Written work is REVIEWED once the teacher marks it, and then can't change. */
+    status: "SUBMITTED" | "REVIEWED";
+    score: number | null;
+    feedback: string | null;
+    submittedAt: string;
+    reviewedAt: string | null;
+    /** Handed in after the due date. */
+    late: boolean;
+  }
+  export interface Assignment {
+    id: string;
+    kind: AssignmentKind;
+    title: string;
+    /** May be "" for a quiz. */
+    instructions: string;
+    dueAt: string | null;
+    /** ASSIGNMENT: points available (null = feedback only). QUIZ: the number of questions. */
+    maxPoints: number | null;
+    /** ASSIGNMENT: a file can be attached. */
+    allowFile: boolean;
+    session: { id: string; title: string; startsAt: string } | null;
+    /** QUIZ: `answer` (the right option's index) only for the teacher, and for a learner once they've answered. */
+    questions: { question: string; options: string[]; answer?: number }[] | null;
+    createdAt: string;
+    /** Teacher only. */
+    counts: { learners: number; submitted: number; reviewed: number } | null;
+    /** Learner view: one row per learner on the account (the member and/or children), with their work or null. */
+    mine: { learnerKey: string; learnerName: string; submission: Submission | null }[] | null;
+  }
+  export interface AssignmentLimits {
+    perCourse: number; titleMax: number; instructionsMin: number; instructionsMax: number; answerMax: number; feedbackMax: number;
+    pointsMax: number; questionsMax: number; optionsMin: number; optionsMax: number; questionMax: number; optionMax: number; fileMaxMb: number;
+  }
+  /** GET /api/user/education/courses/[id]/assignments — the teacher and enrolled learners. */
+  export interface AssignmentsResponse { role: "teacher" | "learner"; course: { id: string; slug: string; title: string }; limits: AssignmentLimits; items: Assignment[] }
+  /** POST …/assignments (teacher) → 201 { item }; PATCH …/assignments/[id] → { item } (a quiz's questions lock once answered); DELETE → { ok }. */
+  export interface AssignmentInput {
+    kind?: AssignmentKind;
+    title: string;
+    instructions?: string;
+    dueAt?: string | null;
+    sessionId?: string | null;
+    /** ASSIGNMENT only; null = feedback only. */
+    maxPoints?: number | null;
+    /** ASSIGNMENT only. Default true. */
+    allowFile?: boolean;
+    /** QUIZ only: 2–6 options each; `answer` is the right option's index. */
+    questions?: { question: string; options: string[]; answer: number }[];
+  }
+  /**
+   * POST …/assignments/[id]/submit → { item: Assignment }. JSON SubmitInput, or multipart/form-data
+   * { learner?, text?, file?, removeFile?: "1" } for a file (PDF, photo, Word, PowerPoint, Excel; up to 20 MB).
+   * A quiz is answered once; written work can be handed in again until the teacher marks it.
+   */
+  export interface SubmitInput { learner?: string; text?: string; answers?: number[]; removeFile?: boolean }
+  /** GET …/assignments/[id]/submissions and POST …/submissions/[submissionId]/review { score?, feedback? } (teacher). */
+  export interface SubmissionsResponse {
+    assignment: Assignment;
+    learners: { enrollmentId: string; name: string; childAge: number | null; parent: { id: string; name: string } | null; submission: Submission | null }[];
+  }
+  export interface ReviewSubmissionInput { score?: number | null; feedback?: string | null }
+  /** POST …/submissions/[submissionId]/link → MaterialFileLink (the teacher, or the account that handed it in). */
+
+  /* ── The class page: chat, questions, recordings (part 9) ── */
+  /**
+   * GET /api/user/education/courses/[id]/sessions/[sessionId]/classroom — the teacher and enrolled learners.
+   * Joining a class marked `recorded` needs JoinRequest.recordingConsent: true, otherwise 409 { code: "RECORDING_CONSENT" }.
+   */
+  export interface ClassroomResponse {
+    role: "teacher" | "learner";
+    course: { id: string; slug: string; title: string };
+    teacher: { id: string; name: string; avatarUrl: string | null } | null;
+    session: {
+      id: string; title: string; description: string | null; startsAt: string; endsAt: string; durationMin: number;
+      status: SessionStatus;
+      recorded: boolean;
+      chatClosed: boolean;
+      /** The join window is open: 15 minutes before to 15 minutes after. Learners can chat only then. */
+      isOn: boolean;
+      opensAt: string;
+      closesAt: string;
+      liveStream: { slug: string; title: string; status: MessagingLive.LiveStreamStatus } | null;
+      meetingUrl: string | null;
+    };
+    /** The viewer's learners and whether each has joined. Empty for the teacher. */
+    learners: { key: string; name: string; isChild: boolean; joined: boolean }[];
+    /** LINK: open `url`. FILE: POST …/materials/[id]/link. */
+    recordings: { id: string; kind: MaterialKind; title: string; url: string | null }[];
+    /**
+     * The class's broadcast, once it has ended, if it was recorded: each recorded segment with a signed MP4 link
+     * (good for 6 hours; ask again after). `available: false` comes with the reason to show. Null when there's none.
+     */
+    broadcastRecording: { available: boolean; reason: string | null; segments: { start: string; durationSec: number; url: string; expiresAt: string }[] } | null;
+    /** Teacher only. */
+    attendance: { enrolled: number; joined: { enrollmentId: string; name: string; joinedAt: string; recordingConsent: boolean }[] } | null;
+    canPost: boolean;
+  }
+  export type ClassMessageKind = "CHAT" | "QUESTION";
+  export interface ClassMessage {
+    id: string;
+    kind: ClassMessageKind;
+    body: string;
+    /** A child is shown as "Mia (Sam's child)": the parent posts for them. */
+    authorName: string;
+    isTeacher: boolean;
+    mine: boolean;
+    /** QUESTION: the teacher marked it answered. */
+    answered: boolean;
+    /** Teacher view only (learners don't get hidden messages). */
+    hidden: boolean;
+    createdAt: string;
+  }
+  /**
+   * GET …/sessions/[sessionId]/messages?after=<ISO> — the latest 200, oldest first. Poll every few seconds while open.
+   * POST { body (≤1000), kind?: "QUESTION" (learners), learner? } and the teacher's
+   * POST …/moderate { action: "close" | "open" | "hide" | "show" | "answered" | "unanswered", messageId? } return this.
+   */
+  export interface ClassMessagesResponse { chatClosed: boolean; items: ClassMessage[] }
+  export interface ClassMessageInput { body: string; kind?: ClassMessageKind; learner?: string }
+  export interface ModerateClassInput { action: "close" | "open" | "hide" | "show" | "answered" | "unanswered"; messageId?: string }
+
+  /* ── Progress, history, children's plans (part 10) ── */
+  export type CompletionStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+  /** Worked out, never stored. A class counts as held once its end has passed. */
+  export interface Progress {
+    classesTotal: number;
+    classesHeld: number;
+    attended: number;
+    /** attended / held, 0–100; null before any class was held. */
+    attendanceRate: number | null;
+    assignmentsTotal: number;
+    assignmentsDone: number;
+    /** Average mark of marked work with points, 0–100, or null. */
+    averageScore: number | null;
+    status: CompletionStatus;
+    /** How far through the course: held / classes, 0–100. */
+    percent: number;
+  }
+  /** GET /api/user/education/learning/history — every place ever held, and every course payment. */
+  export interface HistoryResponse {
+    currency: string;
+    enrollments: {
+      id: string;
+      course: { id: string; slug: string; title: string; status: CourseStatus };
+      /** name null = the member themself. */
+      learner: { key: string; name: string | null };
+      status: EnrollmentStatus;
+      enrolledAt: string;
+      endedAt: string | null;
+      removedReason: string | null;
+      paid: boolean;
+      progress: Progress | null;
+    }[];
+    payments: {
+      id: string;
+      purpose: "COURSE_FEE" | "DONATION";
+      amountCents: number;
+      refundedCents: number;
+      currency: string;
+      status: "SUCCEEDED" | "REFUNDED" | "DISPUTED";
+      at: string;
+      refundedAt: string | null;
+      course: { id: string; slug: string | null; title: string } | null;
+    }[];
+  }
+  /** A child's homeschooling plan, kept by the parent. PUT /api/user/education/students/[id]/plan (LearningPlanInput) → ChildReport. */
+  export interface LearningPlan { goals: string | null; subjects: string | null; hoursPerWeek: number | null; notes: string | null; updatedAt: string | null }
+  /** goals ≤3000, subjects ≤300, hoursPerWeek 1–60 or null, notes ≤3000. */
+  export interface LearningPlanInput { goals?: string | null; subjects?: string | null; hoursPerWeek?: number | null; notes?: string | null }
+  /** GET /api/user/education/students/[id]/report — the parent. */
+  export interface ChildReport {
+    child: { id: string; name: string; birthYear: number; ageMin: number; ageMax: number };
+    plan: LearningPlan;
+    /** Hours of class in the next 7 days, to compare with plan.hoursPerWeek. */
+    hoursThisWeek: number;
+    courses: { enrollmentId: string; course: { id: string; slug: string; title: string; status: CourseStatus; teacher: string }; status: EnrollmentStatus; enrolledAt: string; progress: Progress | null }[];
+    upcoming: { id: string; title: string; startsAt: string; durationMin: number; recorded: boolean; course: { id: string; slug: string; title: string } }[];
+    /** The latest classes that have started (up to 40), newest first. */
+    attendance: { id: string; title: string; startsAt: string; ended: boolean; attended: boolean; course: { id: string; slug: string; title: string } }[];
+    assignments: {
+      id: string; kind: AssignmentKind; title: string; dueAt: string | null; maxPoints: number | null;
+      course: { id: string; slug: string; title: string };
+      state: "TO_DO" | "SUBMITTED" | "REVIEWED" | "MISSED";
+      score: number | null;
+      submittedAt: string | null;
+    }[];
+  }
+
+  /** GET /api/user/education/courses/[id]/performance — the teacher. Money is after refunds, before the payout fee. */
+  export interface PerformanceResponse {
+    currency: string;
+    students: { active: number; everEnrolled: number; left: number; removed: number; children: number; paid: number };
+    classes: {
+      total: number;
+      held: number;
+      /** Average share of active students who joined each held class, 0–100. */
+      averageAttendance: number | null;
+      list: { id: string; title: string; startsAt: string; held: boolean; attended: number; messages: number }[];
+    };
+    assignments: { id: string; kind: AssignmentKind; title: string; submitted: number; reviewed: number; averageScore: number | null }[];
+    rating: Rating;
+    earnings: { fees: { cents: number; count: number }; donations: { cents: number; count: number }; refunded: { cents: number; count: number } };
+  }
+
+  /* ── Admin: reviews (education.manage) ── */
+  /** GET /api/admin/education/courses/[id]/reviews → { items }; POST …/reviews/[reviewId] { action: "hide" | "restore", reason (3+) } → { items }. */
+  export interface AdminReview extends Review { hiddenAt: string | null; hiddenReason: string | null; editedSinceHidden: boolean }
+  export interface AdminReviewsResponse { items: AdminReview[] }
 
   /* ── Admin (education.manage) ── */
   export type CourseAdminFilter = "PENDING" | "PUBLISHED" | "REJECTED" | "ARCHIVED" | "REMOVED" | "DRAFT" | "ALL";
@@ -5811,4 +6183,146 @@ export namespace ActivityMonitor {
   export interface ScanResponse { flagged: number; newlyOpen: number; cleared: number }
   /** POST /api/admin/activity/[id]. "review" closes it until the score goes higher (audit log: ACTIVITY_REVIEWED). */
   export interface ReviewRequest { action: "review" | "reopen"; note?: string }
+}
+
+// ════════════════════════════════════════════════════════════
+// Groups (worldwecare.com/src/lib/groups.ts, /api/user/groups/**)
+// ════════════════════════════════════════════════════════════
+
+export namespace Groups {
+  export type GroupStatus = "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
+  export type GroupRole = "OWNER" | "MODERATOR" | "MEMBER";
+  export interface CategoryRef { id: string; name: string; slug: string; emoji: string | null; color: string | null }
+
+  export interface GroupCard {
+    id: string;
+    slug: string;
+    name: string;
+    tagline: string | null;
+    coverUrl: string | null;
+    status: GroupStatus;
+    memberCount: number;
+    /** Missions running right now. */
+    liveMissions: number;
+    category: CategoryRef | null;
+    createdAt: string;
+    /** The viewer's place in it; null when not a member. */
+    myRole: GroupRole | null;
+  }
+
+  /** A mission is a campaign started in the group. */
+  export interface Mission {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string | null;
+    coverUrl: string | null;
+    supporterCount: number;
+    startedBy: string | null;
+    publishedAt: string | null;
+    startsAt?: string | null;
+    endsAt: string | null;
+    meetingPlace?: string | null;
+    respondersNeeded?: number | null;
+    responderCount?: number;
+    category: CategoryRef | null;
+  }
+
+  export interface GroupPetition {
+    id: string;
+    slug: string;
+    title: string;
+    target: string;
+    coverUrl: string | null;
+    goal: number | null;
+    signatureCount: number;
+    open: boolean;
+    note: string | null;
+    sharedBy: string;
+    sharedAt: string;
+    /** When the group's vote backed it; null while it's up for a vote. */
+    endorsedAt: string | null;
+    canRemove: boolean;
+  }
+
+  /** A petition posted into the group and up for the members' vote. Backed at `needed` supports (two thirds of members). */
+  export interface VotePetition extends GroupPetition {
+    support: number;
+    against: number;
+    needed: number;
+    /** The viewer's vote: true = support, false = not, null = hasn't voted. */
+    myVote: boolean | null;
+  }
+
+  export interface MemberPreview { id: string; name: string; avatar: string | null; role: GroupRole }
+
+  export interface GroupDetail extends GroupCard {
+    about: string;
+    /** Only for the creator, when turned down. */
+    rejectionReason: string | null;
+    creator: { id: string | null; name: string; avatar: string | null };
+    currentMissions: Mission[];
+    pastMissions: Mission[];
+    pastMissionCount: number;
+    /** Petitions the group backs (two thirds of members voted to support). */
+    petitions: GroupPetition[];
+    petitionCount: number;
+    /** Backed petitions still collecting: open, before their deadline, short of their goal. */
+    openPetitionCount: number;
+    /** Members only: petitions still up for a vote. Missing on older servers. */
+    votes?: VotePetition[];
+    memberPreview: MemberPreview[];
+    /** When the viewer may next post a petition here; null = now. */
+    nextPetitionAt: string | null;
+    cooldownDays: number;
+    /** Members only: the group's chat. Null for everyone else. */
+    chat: { slug: string; unread: number; last: { authorName: string; body: string; createdAt: string; vote?: boolean; mission?: boolean } | null } | null;
+    /** The viewer's missions in this group waiting for review, or turned down. Missing on older servers. */
+    myMissionsInReview?: Array<{ id: string; slug: string; title: string; coverUrl: string | null; status: "PENDING" | "REJECTED"; reviewNote: string | null; createdAt: string }>;
+  }
+
+  export interface Category extends CategoryRef { description: string | null; groupCount: number }
+
+  /** GET /api/user/groups?category=&q=&page=&take= */
+  export interface ListQuery { category?: string; q?: string; page?: number; take?: number }
+  export interface ListResponse { groups: GroupCard[] }
+  /** GET /api/user/groups/mine */
+  export interface MineResponse { groups: GroupCard[] }
+  /** GET /api/user/groups/categories */
+  export interface CategoriesResponse { categories: Category[] }
+  /** GET /api/user/groups/[slug] */
+  export interface DetailResponse { group: GroupDetail }
+  /** POST /api/user/groups → 201 { slug }. Lands PENDING. */
+  export interface CreateRequest { name: string; tagline?: string | null; about: string; categoryId: string; countryId?: string | null; coverUrl?: string | null }
+  export interface CreateResponse { slug: string }
+  /** POST (join) / DELETE (leave) /api/user/groups/[slug]/join */
+  export interface JoinResponse { member: boolean; memberCount: number }
+  export interface Member { id: string; name: string; avatar: string | null; role: GroupRole; joinedAt: string; canRemove?: boolean }
+  export interface RemovedMember { id: string; name: string; removedAt: string }
+  /** GET /api/user/groups/[slug]/members. `removed` and `canManage` for the owner and moderators. */
+  export interface MembersResponse { members: Member[]; removed?: RemovedMember[]; canManage?: boolean }
+  /** DELETE /api/user/groups/[slug]/members/[userId]: removes them and every petition they posted in the group. */
+  export interface RemoveMemberResponse { ok: true; petitionsRemoved: number }
+  /** POST /api/user/groups/[slug]/petitions/[petitionId]/vote */
+  export interface VoteRequest { support: boolean }
+  export interface VoteResponse { ok: true; support: number; against: number; needed: number; endorsed: boolean }
+  export interface PetitionChoice { id: string; slug: string; title: string; target: string; coverUrl: string | null; goal: number | null; signatureCount: number; mine: boolean }
+  /** GET /api/user/groups/[slug]/petition-choices?q=&petition= */
+  export interface PetitionChoicesResponse {
+    selected: PetitionChoice | null;
+    mine: PetitionChoice[];
+    others: PetitionChoice[];
+    nextPetitionAt: string | null;
+    cooldownDays: number;
+  }
+  /** POST /api/user/groups/[slug]/petitions. 429 with code COOLDOWN + nextAt when the weekly limit is used. */
+  export interface SharePetitionRequest { petitionSlug: string; note?: string | null }
+  /** GET /api/user/groups/postable?petition=<slug> */
+  export interface PostableGroup { slug: string; name: string; coverUrl: string | null; memberCount: number; alreadyPosted: boolean; nextPetitionAt: string | null }
+  export interface PostableResponse { groups: PostableGroup[] }
+  /** On GET /api/user/petitions/[slug]: the groups it was posted into, biggest first. */
+  export interface SupportedBy {
+    total: number;
+    groups: Array<{ slug: string; name: string; coverUrl: string | null; memberCount: number; category: CategoryRef | null; sharedAt: string; backedAt?: string }>;
+  }
 }

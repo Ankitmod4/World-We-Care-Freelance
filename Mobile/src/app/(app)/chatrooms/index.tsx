@@ -49,7 +49,7 @@ export default function ChatRooms() {
   const rooms = useMemo(() => list.data ?? [], [list.data]);
 
   const counts = useMemo(() => {
-    const c: Record<M.ChatTier, number> = { PUBLIC: 0, SUPPORT: 0, CRISIS: 0, CAVALRY: 0 };
+    const c: Record<M.ChatTier, number> = { PUBLIC: 0, SUPPORT: 0, CRISIS: 0, CAVALRY: 0, GROUP: 0 };
     rooms.forEach((r) => (c[r.tier] += 1));
     return c;
   }, [rooms]);

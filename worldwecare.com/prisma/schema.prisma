@@ -279,9 +279,16 @@ model User {
   courseEnrollments CourseEnrollment[] @relation("CourseStudent")
   /// Children a parent manages (accounts are 18+, so learners under 18 are profiles).
   studentProfiles   StudentProfile[]
+  courseReviews     CourseReview[]
+  classMessages     ClassMessage[]
 
   /// Support tickets, complaints, disputes and appeals (docs/features/support.md).
   supportTickets SupportTicket[]
+
+  /// Groups this member belongs to (docs/features/groups.md).
+  groupMemberships GroupMember[]
+  groupPetitionVotes GroupPetitionVote[]
+  missionResponses   MissionResponse[]
 
   @@index([isActive, bannedAt])
   @@index([email])
@@ -438,6 +445,8 @@ enum AdminAction {
   COURSE_REMOVED
   COURSE_RESTORED
   COURSE_MATERIAL_REMOVED
+  COURSE_REVIEW_HIDDEN
+  COURSE_REVIEW_RESTORED
   CONTENT_MARKED_SENSITIVE
   CONTENT_UNMARKED_SENSITIVE
   ACTIVITY_REVIEWED
@@ -445,6 +454,10 @@ enum AdminAction {
   ANNOUNCEMENT_SENT
   USER_SUSPENDED
   USER_UNSUSPENDED
+  GROUP_APPROVED
+  GROUP_REJECTED
+  GROUP_REMOVED
+  GROUP_RESTORED
 }
 
 model AdminActionLog {
@@ -497,6 +510,7 @@ enum AdminNotifType {
   COURSE_PENDING
   SUPPORT_TICKET
   SUSPICIOUS_ACTIVITY
+  GROUP_PENDING
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 
@@ -1455,6 +1469,8 @@ model Petition {
 
   signatures PetitionSignature[]
   reactions  PetitionReaction[]
+  /// Groups this petition was posted into — "Supported by these groups".
+  groupShares GroupPetition[]
 
   // NO back-relation to Campaign, on purpose. Campaign holds its parts
   // as loose scalar ids and resolves them at read time — its own
@@ -1529,6 +1545,9 @@ enum ChatTier {
   SUPPORT
   CRISIS
   CAVALRY
+  /// A group's own chat (docs/features/groups.md). Members of the group
+  /// only: joining the group joins the room, leaving it leaves.
+  GROUP
 }
 
 enum ChatRoomStatus {
@@ -1582,6 +1601,8 @@ model ChatRoom {
   eventId String? @unique
   // Same idea for places: one room per place, created on approval.
   placeId String? @unique
+  // And for groups: the group's chat, created when it is approved.
+  groupId String? @unique
 
   createdByAdminId String?
   createdAt        DateTime @default(now())
@@ -1762,6 +1783,8 @@ enum UserNotifType {
   SUPPORT_UPDATE
   ANNOUNCEMENT
   CLASS_REMINDER
+  /// A group was approved or turned down, or something happened in one you run.
+  GROUP_UPDATE
   SYSTEM
 }
 
@@ -2966,6 +2989,22 @@ model Campaign {
   events   CampaignEvent[]
   supports CampaignSupport[]
 
+  /// The group this was started in, when it is a group's mission.
+  /// SetNull: a group being removed leaves the campaign itself (and
+  /// the donations made to it) standing, just no longer "in" a group.
+  groupId String?
+  group   Group?  @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  // ── a group's mission: people come and help (lib/groups.ts) ──
+  /// Where to meet: an address, a landmark, or "Online".
+  meetingPlace     String?           @db.VarChar(200)
+  /// How many responders the mission asks for. Null = no set number.
+  /// Responses stop once it is reached.
+  respondersNeeded Int?
+  /// Recounted from mission_responses, never incremented.
+  responderCount   Int               @default(0)
+  responses        MissionResponse[]
+
   createdByAdminId String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -2976,6 +3015,8 @@ model Campaign {
   @@index([categoryId, status, publishedAt])
   /// "What have I sent in?", and the admin queue's submitter column.
   @@index([submittedByUserId])
+  /// The group page: its missions, current and past.
+  @@index([groupId, status])
   @@map("campaigns")
 }
 
@@ -4287,6 +4328,12 @@ model TeacherProfile {
   /// IANA name, e.g. "Europe/London". Used to show class times.
   timezone  String?  @db.VarChar(64)
   website   String?  @db.VarChar(300)
+  /// What the teacher shows the public about their qualifications
+  /// ("BSc Mathematics, PGCE"). The documents behind it stay with the
+  /// verification, which only admins see.
+  qualifications  String?  @db.Text
+  /// Years of teaching or professional experience.
+  experienceYears Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4318,6 +4365,8 @@ model Course {
   acceptsDonations Boolean        @default(true)
   /// The teacher's time zone when they scheduled it (IANA).
   timezone         String         @default("UTC") @db.VarChar(64)
+  /// "What you'll learn": the curriculum in the teacher's words, one point per line.
+  outcomes         String?        @db.Text
 
   status       CourseStatus @default(DRAFT)
   /// Why it was sent back or taken down.
@@ -4329,6 +4378,9 @@ model Course {
 
   enrollmentCount Int @default(0)
   sessionCount    Int @default(0)
+  /// Visible reviews, recounted (never incremented): how many and the sum of their stars.
+  ratingCount     Int @default(0)
+  ratingSum       Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4336,6 +4388,8 @@ model Course {
   sessions    CourseSession[]
   enrollments CourseEnrollment[]
   materials   CourseMaterial[]
+  reviews     CourseReview[]
+  assignments CourseAssignment[]
 
   @@index([status, publishedAt])
   @@index([teacherId, status])
@@ -4358,14 +4412,21 @@ model CourseSession {
   /// only to the teacher and enrolled students, and only around class time.
   liveStreamId    String?
   meetingUrl      String?             @db.VarChar(500)
+  /// The teacher records this class. Learners are told beforehand and
+  /// agree when they join (CourseAttendance.recordingConsentAt).
+  recorded        Boolean             @default(false)
+  /// The teacher closed the class chat and Q&A.
+  chatClosed      Boolean             @default(false)
   /// When the day-before and hour-before reminders went out (claimed once).
   dayReminderAt   DateTime?
   hourReminderAt  DateTime?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
-  attendance CourseAttendance[]
-  materials  CourseMaterial[]
+  attendance  CourseAttendance[]
+  materials   CourseMaterial[]
+  messages    ClassMessage[]
+  assignments CourseAssignment[]
 
   @@index([courseId, startsAt])
   @@index([status, startsAt])
@@ -4394,7 +4455,8 @@ model CourseEnrollment {
   cancelledAt         DateTime?
   removedReason       String?                @db.Text
 
-  attendance CourseAttendance[]
+  attendance  CourseAttendance[]
+  submissions AssignmentSubmission[]
 
   @@unique([courseId, studentId, learnerKey])
   @@index([studentId, status])
@@ -4430,6 +4492,8 @@ model CourseMaterial {
   sha256       String?            @db.Char(64)
   /// Path under the private store. Never a URL.
   storageKey   String?            @unique @db.VarChar(191)
+  /// The recording of its class (sessionId), only for a class marked as recorded.
+  isRecording  Boolean            @default(false)
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 
@@ -4447,6 +4511,13 @@ model StudentProfile {
   /// First name or nickname, shown to the teacher.
   name      String   @db.VarChar(60)
   birthYear Int
+  /// The parent's learning plan for this child (homeschooling): goals,
+  /// subjects to focus on, hours a week and notes. Private to the parent.
+  planGoals        String?   @db.Text
+  planSubjects     String?   @db.VarChar(300)
+  planHoursPerWeek Int?
+  planNotes        String?   @db.Text
+  planUpdatedAt    DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4464,10 +4535,134 @@ model CourseAttendance {
   enrollmentId String
   enrollment   CourseEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   joinedAt     DateTime         @default(now())
+  /// The learner (or the parent, for a child) agreed to the class being recorded.
+  recordingConsentAt DateTime?
 
   @@unique([sessionId, enrollmentId])
   @@index([enrollmentId])
   @@map("course_attendance")
+}
+
+/// A learner's review of a course: 1 to 5 stars and an optional comment.
+/// One per account per course (a parent reviews for their family).
+/// Only accounts that have been enrolled can review. Counted into
+/// Course.ratingCount/ratingSum, and through the courses into the teacher.
+model CourseReview {
+  id         String    @id @default(cuid())
+  courseId   String
+  course     Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Copied from the course, so a teacher's rating is one query.
+  teacherId  String
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating     Int
+  body       String?   @db.Text
+  /// The teacher's public reply.
+  reply      String?   @db.Text
+  repliedAt  DateTime?
+  /// Hidden by the Education team; not counted and not shown.
+  hiddenAt     DateTime?
+  hiddenReason String?  @db.VarChar(500)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([courseId, userId])
+  @@index([courseId, hiddenAt, createdAt])
+  @@index([teacherId, hiddenAt])
+  @@map("course_reviews")
+}
+
+enum CourseAssignmentKind {
+  /// Written work, with an optional file.
+  ASSIGNMENT
+  /// Multiple-choice questions, scored automatically.
+  QUIZ
+}
+
+/// Work the teacher sets for a course, optionally for one class.
+model CourseAssignment {
+  id           String               @id @default(cuid())
+  courseId     String
+  course       Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sessionId    String?
+  session      CourseSession?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  kind         CourseAssignmentKind @default(ASSIGNMENT)
+  title        String               @db.VarChar(160)
+  instructions String               @db.Text
+  dueAt        DateTime?
+  /// ASSIGNMENT: the most points the teacher can give (null = feedback only).
+  maxPoints    Int?
+  /// QUIZ: [{ question, options: string[], answer: index }]. The answers never leave the server for learners.
+  questions    Json?
+  /// ASSIGNMENT: learners may attach a file.
+  allowFile    Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  submissions AssignmentSubmission[]
+
+  @@index([courseId, createdAt])
+  @@map("course_assignments")
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  /// The teacher gave a score and/or feedback (quizzes are scored at once).
+  REVIEWED
+}
+
+/// One learner's work for an assignment (a parent submits for a child).
+model AssignmentSubmission {
+  id            String               @id @default(cuid())
+  assignmentId  String
+  assignment    CourseAssignment     @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  enrollmentId  String
+  enrollment    CourseEnrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  text          String?              @db.Text
+  /// QUIZ: the chosen option for each question.
+  answers       Json?
+  /// An attached file, stored encrypted like learning material.
+  originalName  String?              @db.VarChar(200)
+  mime          String?              @db.VarChar(120)
+  bytes         Int?
+  storageKey    String?              @unique @db.VarChar(191)
+  status        SubmissionStatus     @default(SUBMITTED)
+  score         Int?
+  feedback      String?              @db.Text
+  submittedAt   DateTime             @default(now())
+  reviewedAt    DateTime?
+
+  @@unique([assignmentId, enrollmentId])
+  @@index([enrollmentId])
+  @@map("assignment_submissions")
+}
+
+enum ClassMessageKind {
+  CHAT
+  QUESTION
+}
+
+/// The class chat and Q&A for one class. Only the teacher and enrolled
+/// learners' accounts (a parent speaks for a child) can read and post.
+model ClassMessage {
+  id           String           @id @default(cuid())
+  sessionId    String
+  session      CourseSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// "Sam", or "Sam (Mia's parent)"; the teacher's name for the teacher.
+  authorName   String           @db.VarChar(160)
+  isTeacher    Boolean          @default(false)
+  kind         ClassMessageKind @default(CHAT)
+  body         String           @db.VarChar(1000)
+  /// QUESTION: the teacher marked it answered.
+  answeredAt   DateTime?
+  /// Hidden by the teacher.
+  hiddenAt     DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([sessionId, createdAt])
+  @@map("class_messages")
 }
 
 /**
@@ -4574,4 +4769,194 @@ model Announcement {
 
   @@index([createdAt])
   @@map("announcements")
+}
+
+// ─── Groups (docs/features/groups.md) ────────────────────────────
+// Members gather around a cause, run missions and fundraisers (which
+// are campaigns started in the group) and lend the group's numbers to
+// petitions posted into it.
+
+enum GroupStatus {
+  /// Created by a member, waiting for an admin. Visible to its creator only.
+  PENDING
+  APPROVED
+  REJECTED
+  /// Taken down by an admin. Kept, so it can be restored.
+  REMOVED
+}
+
+enum GroupRole {
+  /// The member who created it. Cannot leave; can remove members and posts.
+  OWNER
+  /// Can remove petitions posted into the group.
+  MODERATOR
+  MEMBER
+}
+
+/// What a group is about. Admin-managed, like the other category lists;
+/// seeded by prisma/seed-group-categories.ts.
+model GroupCategory {
+  id          String  @id @default(cuid())
+  name        String  @db.VarChar(80)
+  slug        String  @unique @db.VarChar(80)
+  description String? @db.VarChar(300)
+  emoji       String? @db.VarChar(8)
+  /// Hex accent for the tile's icon disc, e.g. "#0ea5e9".
+  color       String? @db.VarChar(9)
+  sortOrder   Int     @default(0)
+  /// Hidden rather than deleted, so the groups under it keep their label.
+  isActive    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  groups Group[]
+
+  @@index([isActive, sortOrder])
+  @@map("group_categories")
+}
+
+model Group {
+  id       String  @id @default(cuid())
+  slug     String  @unique
+  name     String  @db.VarChar(80)
+  /// One line under the name on cards.
+  tagline  String? @db.VarChar(160)
+  /// What the group is for and what members do. Plain text.
+  about    String  @db.Text
+  coverUrl String?
+
+  /// Required at the edge, nullable in the column (same split as petitions).
+  categoryId String?
+  category   GroupCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  countryId  String?
+
+  status          GroupStatus @default(PENDING)
+  rejectionReason String?     @db.Text
+  reviewedAt      DateTime?
+  reviewedById    String?
+
+  /// Loose id plus snapshots, so the byline survives the account going.
+  creatorUserId         String?
+  creatorNameSnapshot   String  @db.VarChar(120)
+  creatorAvatarSnapshot String?
+
+  /// Recounted from group_members on every join/leave, never incremented.
+  memberCount Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members   GroupMember[]
+  petitions GroupPetition[]
+  missions  Campaign[]
+  removedMembers GroupRemovedMember[]
+
+  @@index([status, createdAt])
+  @@index([categoryId, status, memberCount])
+  @@index([creatorUserId])
+  // `groups` is a reserved word in MySQL 8.
+  @@map("member_groups")
+}
+
+model GroupMember {
+  groupId  String
+  userId   String
+  role     GroupRole @default(MEMBER)
+  joinedAt DateTime  @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId, joinedAt])
+  @@index([groupId, role, joinedAt])
+  @@map("group_members")
+}
+
+/// A petition posted into a group. One row per group per petition.
+///
+/// A removed post keeps its row (`removedAt`), because the row is also
+/// what the posting cooldown counts: deleting it would hand the member
+/// who spammed the group a fresh allowance.
+model GroupPetition {
+  groupId    String
+  petitionId String
+
+  sharedByUserId       String?
+  sharedByNameSnapshot String  @db.VarChar(120)
+  /// Why the member is bringing it to the group. Optional.
+  note                 String? @db.VarChar(280)
+
+  createdAt   DateTime  @default(now())
+  removedAt   DateTime?
+  removedById String?
+  /// Set once two thirds of the group's members vote to support it. From
+  /// then on it carries the group's mark ("Supported by"), and stays so.
+  endorsedAt  DateTime?
+
+  group    Group               @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  petition Petition            @relation(fields: [petitionId], references: [id], onDelete: Cascade)
+  votes    GroupPetitionVote[]
+
+  @@id([groupId, petitionId])
+  @@index([groupId, endorsedAt])
+  @@index([petitionId, removedAt])
+  @@index([groupId, removedAt, createdAt])
+  /// The cooldown: this member's latest post in this group.
+  @@index([groupId, sharedByUserId, createdAt])
+  @@map("group_petitions")
+}
+
+/// A member's vote on a petition posted into their group. Only members'
+/// votes exist: leaving or being removed deletes that member's votes.
+model GroupPetitionVote {
+  groupId    String
+  petitionId String
+  userId     String
+  support    Boolean
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  share GroupPetition @relation(fields: [groupId, petitionId], references: [groupId, petitionId], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, petitionId, userId])
+  @@index([groupId, petitionId, support])
+  @@index([userId])
+  @@map("group_petition_votes")
+}
+
+/// Someone coming to help with a group's mission: a member of the group,
+/// or a verified responder (who doesn't have to be in it).
+model MissionResponse {
+  campaignId   String
+  userId       String
+  /// Held an approved RESPONDER verification when they responded; shown as a badge.
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([campaignId, userId])
+  @@index([campaignId, createdAt])
+  @@index([userId])
+  @@map("mission_responses")
+}
+
+/// Members the group's owner or a moderator removed. They can't rejoin
+/// until one of them lets them back in (which deletes the row).
+model GroupRemovedMember {
+  groupId     String
+  userId      String
+  nameSnapshot String  @db.VarChar(120)
+  removedById String?
+  createdAt   DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([groupId, createdAt])
+  @@map("group_removed_members")
 }

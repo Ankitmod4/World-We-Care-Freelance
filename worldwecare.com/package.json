@@ -29,6 +29,7 @@
     "media:sweep:apply": "tsx prisma/sweep-media.ts --apply",
     "db:seed-campaigns": "tsx prisma/seed-campaigns.ts",
     "db:seed-petition-categories": "tsx prisma/seed-petition-categories.ts",
+    "db:seed-group-categories": "tsx prisma/seed-group-categories.ts",
     "db:seed-campaign-categories": "tsx prisma/seed-campaign-categories.ts",
     "db:seed-petitions": "tsx prisma/seed-petitions.ts",
     "db:seed-places": "tsx prisma/seed-places.ts",

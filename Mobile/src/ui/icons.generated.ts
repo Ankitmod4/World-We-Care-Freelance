@@ -433,6 +433,7 @@ export const ICONS = {
   "article": "article",
   "auto-stories": "book-open-text",
   "menu-book": "book-open",
+  "school": "graduation-cap",
   "video-library": "film-reel",
   "movie": "film-slate",
   "movie-filter": "film-strip",

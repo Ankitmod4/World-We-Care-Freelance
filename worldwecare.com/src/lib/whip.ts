@@ -133,9 +133,15 @@ export class StreamError extends Error {
   }
 }
 
-/** A live WHIP connection, and the one thing you do to it. */
+/** A live WHIP connection, and what you do to it. */
 export interface StreamHandle {
   pc: RTCPeerConnection;
+  /**
+   * Send a different picture or sound on the same connection: the
+   * camera, a shared screen or the slides. `replaceTrack` needs no new
+   * offer, so viewers see the switch without the stream stopping.
+   */
+  replaceTrack: (kind: "audio" | "video", track: MediaStreamTrack | null) => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -202,6 +208,12 @@ function attachClose(pc: RTCPeerConnection, location: string | null, token: stri
   let closed = false;
   return {
     pc,
+    replaceTrack: async (kind, track) => {
+      // By the receiver's kind: a sender whose track was swapped out
+      // (or set to null) no longer says what it carries.
+      const tx = pc.getTransceivers().find((x) => x.receiver.track?.kind === kind);
+      if (tx) await tx.sender.replaceTrack(track);
+    },
     close: async () => {
       if (closed) return;
       closed = true;
@@ -214,7 +226,11 @@ function attachClose(pc: RTCPeerConnection, location: string | null, token: stri
           keepalive: true,
         }).catch(() => undefined);
       }
-      pc.getSenders().forEach((s) => s.track?.stop());
+      // The tracks are NOT stopped here. They belong to the page: the
+      // camera preview carries on after a dropped connection, and the
+      // same camera is what Reconnect sends. Stopping them here left
+      // Reconnect publishing a camera that had already been switched
+      // off, which MediaMTX saw as no video at all.
       pc.close();
     },
   };
@@ -256,6 +272,39 @@ export async function publish(
     throw err instanceof StreamError
       ? err
       : new StreamError("Couldn't start your camera stream.", err);
+  }
+}
+
+/** Can this browser share a screen? (Desktop browsers yes; phones no.) */
+export function canShareScreen(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
+}
+
+/**
+ * Ask to share a screen, a window or a tab, with its sound when the
+ * browser offers it (a tab's sound in Chrome and Edge). Null when the
+ * person closed the picker: that is a change of mind, not an error.
+ */
+export async function getScreen(): Promise<MediaStream | null> {
+  if (!canShareScreen()) throw new StreamError("This browser can't share your screen. Try Chrome, Edge or Firefox on a computer.");
+  try {
+    return await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 15, max: 30 }, height: { max: 1080 } },
+      audio: true,
+      // Chrome: don't offer the broadcast tab itself (a hall of mirrors),
+      // and let the person switch what they share without stopping.
+      ...({ selfBrowserSurface: "exclude", surfaceSwitching: "include", systemAudio: "include" } as object),
+    });
+  } catch (err) {
+    const name = err instanceof Error ? err.name : "";
+    // macOS and some Linux desktops refuse for the browser as a whole.
+    if (name === "NotAllowedError" && /system/i.test(err instanceof Error ? err.message : "")) {
+      throw new StreamError(
+        "Your computer blocked screen sharing for this browser. Allow it in your system's privacy settings, then try again.",
+      );
+    }
+    if (name === "NotAllowedError" || name === "AbortError") return null;
+    throw new StreamError("Couldn't share your screen.", err);
   }
 }
 

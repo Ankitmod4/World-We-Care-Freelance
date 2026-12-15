@@ -1,12 +1,13 @@
 /**
  * A teacher's page: GET /api/user/education/teachers/[userId] → { teacher, courses }.
  * Avatar, name and headline; where they are, their time zone, subjects,
- * languages and website; about; their published courses; and their member profile.
+ * languages and website; their rating and years teaching; qualifications;
+ * about; their published courses; and their member profile.
  */
 import { View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { CourseCard, eduRoutes, teacherCountry, useTeacher, zoneWithOffset } from "@/features/education";
+import { CourseCard, RatingLine, eduRoutes, teacherCountry, useTeacher, zoneWithOffset } from "@/features/education";
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { statusColors, useTheme } from "@/theme";
@@ -81,7 +82,11 @@ export default function TeacherScreen() {
           <StatusPill label={t("mobile.edu.verifiedTeacher", "Verified teacher")} color={statusColors.gold} />
           {teacher.worksWithChildren ? <StatusPill label={t("mobile.edu.worksWithChildren", "Verified to teach children")} emoji="🧒" color={statusColors.success} /> : null}
         </View>
+        <RatingLine rating={teacher.rating} size={14} />
         <View style={{ gap: spacing.xs + 2 }}>
+          {teacher.experienceYears !== null && teacher.experienceYears !== undefined ? (
+            <Fact icon="emoji-events" text={t.plural("mobile.edu.experienceYears", teacher.experienceYears, { one: "{count} year teaching", other: "{count} years teaching" })} />
+          ) : null}
           {country ? <Fact icon="public" text={country} /> : null}
           {teacher.timezone ? <Fact icon="schedule" text={zoneWithOffset(teacher.timezone)} /> : null}
           {teacher.subjects ? <Fact icon="menu-book" text={teacher.subjects} /> : null}
@@ -99,6 +104,28 @@ export default function TeacherScreen() {
           {website ? <Button title={t("mobile.edu.website", "Website")} icon="language" variant="secondary" size="sm" onPress={() => void WebBrowser.openBrowserAsync(website)} /> : null}
         </View>
       </View>
+
+      {teacher.qualifications ? (
+        <View style={{ gap: spacing.sm }}>
+          <GroupHeading label={t("mobile.edu.qualifications", "Qualifications")} />
+          <View style={[card, { padding: spacing.lg - 2, gap: spacing.sm }]}>
+            {teacher.qualifications
+              .split("\n")
+              .map((l) => l.trim())
+              .filter(Boolean)
+              .map((l, i) => (
+                <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
+                  <View style={{ paddingTop: 2 }}>
+                    <Icon name="verified-user" size={16} color={gold} />
+                  </View>
+                  <AppText selectable style={{ flex: 1, fontSize: 14.5, lineHeight: 20 }}>
+                    {l}
+                  </AppText>
+                </View>
+              ))}
+          </View>
+        </View>
+      ) : null}
 
       {teacher.bio ? (
         <View style={{ gap: spacing.sm }}>

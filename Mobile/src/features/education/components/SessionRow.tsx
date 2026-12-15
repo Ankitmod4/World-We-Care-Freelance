@@ -8,14 +8,14 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useT } from "@/lib/i18n";
-import { useTheme } from "@/theme";
+import { statusColors, useTheme } from "@/theme";
 import { AppText, DateTile, StatusPill } from "@/ui";
 import type { Education as Ed } from "@/types/api-types";
 import { classWhen, clock, differentZone, durationLabel, zoneCity } from "../format";
 import { SESSION_STATUS } from "../labels";
 
 export interface SessionRowProps {
-  session: Pick<Ed.Session, "title" | "description" | "startsAt" | "endsAt" | "durationMin" | "status" | "cancelledReason">;
+  session: Pick<Ed.Session, "title" | "description" | "startsAt" | "endsAt" | "durationMin" | "status" | "cancelledReason"> & { recorded?: boolean };
   /** The teacher's IANA zone: adds "19:00 in Lisbon" when it differs from the device. */
   timezone?: string | null;
   /** Course title above the class (My learning). */
@@ -26,9 +26,11 @@ export interface SessionRowProps {
   compact?: boolean;
   /** Under the details, e.g. how to join the class. */
   footer?: ReactNode;
+  /** Under the whole row, full width (not beside the date): the teacher's action bar. */
+  below?: ReactNode;
 }
 
-export function SessionRow({ session: s, timezone, courseTitle, divider, trailing, compact, footer }: SessionRowProps) {
+export function SessionRow({ session: s, timezone, courseTitle, divider, trailing, compact, footer, below }: SessionRowProps) {
   const { colors, spacing, scheme, gold } = useTheme();
   const t = useT();
   const d = new Date(s.startsAt);
@@ -40,14 +42,13 @@ export function SessionRow({ session: s, timezone, courseTitle, divider, trailin
   return (
     <View
       style={{
-        flexDirection: "row",
-        gap: spacing.md,
+        gap: spacing.sm,
         paddingVertical: spacing.md - 2,
         borderBottomWidth: divider ? 1 : 0,
         borderBottomColor: scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border,
-        opacity: done ? 0.7 : 1,
       }}
     >
+    <View style={{ flexDirection: "row", gap: spacing.md, opacity: done ? 0.7 : 1 }}>
       <DateTile month={t.date(d, { month: "short" })} day={d.getDate()} weekday={t.date(d, { weekday: "short" })} color={gold} size={46} />
       <View style={{ flex: 1, gap: 2 }}>
         {courseTitle ? (
@@ -64,9 +65,10 @@ export function SessionRow({ session: s, timezone, courseTitle, divider, trailin
             {teacherClock}
           </AppText>
         ) : null}
-        {s.status !== "SCHEDULED" ? (
-          <View style={{ marginTop: spacing.xs }}>
-            <StatusPill label={t.msg(status.label)} color={status.color} />
+        {s.status !== "SCHEDULED" || (s.recorded && !cancelled) ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs }}>
+            {s.status !== "SCHEDULED" ? <StatusPill label={t.msg(status.label)} color={status.color} /> : null}
+            {s.recorded && !cancelled ? <StatusPill label={t("mobile.edu.rec.pill", "Recorded")} color={statusColors.danger} /> : null}
           </View>
         ) : null}
         {cancelled && s.cancelledReason ? (
@@ -82,6 +84,8 @@ export function SessionRow({ session: s, timezone, courseTitle, divider, trailin
         {footer ? <View style={{ marginTop: spacing.sm }}>{footer}</View> : null}
       </View>
       {trailing ? <View style={{ alignSelf: "flex-start" }}>{trailing}</View> : null}
+    </View>
+    {below}
     </View>
   );
 }

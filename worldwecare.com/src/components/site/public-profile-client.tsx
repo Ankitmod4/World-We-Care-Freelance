@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteShell, type ShellViewer } from "./site-shell";
 import { PostFeedList } from "./post-feed-list";
+import { ProfileTeacherSection, type ProfileTeacher } from "./profile-teacher";
 import { ProgressSummary, type ProfileBadge } from "./progress-summary";
 import type { StreakView } from "@/lib/streaks";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function PublicProfileClient({
   initialBlocked,
   streaks,
   badges,
+  teacher = null,
 }: {
   viewer: ShellViewer;
   profile: PublicProfile;
@@ -45,6 +47,8 @@ export function PublicProfileClient({
   /** Already filtered to what this member chose to show. */
   streaks: StreakView[];
   badges: ProfileBadge[];
+  /** Set for a verified teacher: the Teacher section. */
+  teacher?: ProfileTeacher | null;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -275,6 +279,8 @@ export function PublicProfileClient({
             readOnly
             who={`${profile.displayName}'s`}
           />
+
+          <ProfileTeacherSection userId={profile.id} teacher={teacher} />
 
           <h2 className="mt-5 mb-3 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)]">
             {t("rail.posts", "Posts")}

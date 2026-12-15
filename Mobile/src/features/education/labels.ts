@@ -11,6 +11,7 @@ export const COURSE_LIMITS = {
   summaryMax: 300,
   descriptionMin: 50,
   descriptionMax: 10000,
+  outcomesMax: 3000,
   languageMin: 2,
   languageMax: 40,
   maxStudentsMax: 1000,
@@ -25,6 +26,8 @@ export const COURSE_LIMITS = {
   subjectsMax: 300,
   languagesMax: 200,
   websiteMax: 300,
+  qualificationsMax: 2000,
+  experienceMax: 70,
   removeReasonMax: 500,
   cancelReasonMax: 500,
   meetingUrlMax: 500,
@@ -87,10 +90,17 @@ export const SESSION_STATUS: Record<Ed.SessionStatus, { label: Msg; color: strin
 };
 
 /** Catalogue sort chips. */
-export const COURSE_SORTS: readonly { value: "new" | "soon" | "popular"; label: Msg }[] = [
+export const COURSE_SORTS: readonly { value: "new" | "soon" | "popular" | "rating"; label: Msg }[] = [
   { value: "new", label: msg("mobile.edu.sortNew", "Newest") },
   { value: "soon", label: msg("mobile.edu.sortSoon", "Starting soon") },
   { value: "popular", label: msg("mobile.edu.sortPopular", "Most popular") },
+  { value: "rating", label: msg("mobile.edu.sortRating", "Top rated") },
+];
+
+/** Catalogue format chips: a single place (one-to-one) or a group class. */
+export const COURSE_FORMATS: readonly { value: "one-to-one" | "group"; label: Msg }[] = [
+  { value: "one-to-one", label: msg("mobile.edu.formatOneToOne", "One-to-one") },
+  { value: "group", label: msg("mobile.edu.formatGroup", "Group classes") },
 ];
 
 /** Quick class lengths in minutes for the class form. */

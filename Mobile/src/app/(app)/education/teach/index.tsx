@@ -5,6 +5,8 @@
  * Settings → Verification.
  */
 import { View } from "react-native";
+import { router } from "expo-router";
+import { useMe } from "@/features/profile";
 import { CavalryNotice } from "@/features/cavalry";
 import { COURSE_STATUS, CourseCard, eduRoutes, useTeaching } from "@/features/education";
 import { useT } from "@/lib/i18n";
@@ -19,6 +21,7 @@ export default function TeachScreen() {
   const { spacing } = useTheme();
   const card = useCardLook();
   const t = useT();
+  const me = useMe();
   const q = useTeaching();
   const data = q.data;
 
@@ -65,7 +68,25 @@ export default function TeachScreen() {
           title={t("mobile.edu.teacherProfile", "Teacher profile")}
           subtitle={t("mobile.edu.teacherProfileHint", "Headline, subjects, languages and time zone")}
           onPress={eduRoutes.profile}
+          divider
         />
+        {me ? (
+          <>
+            <ListRow
+              icon="school"
+              title={t("mobile.edu.viewTeacherPage", "View my teacher page")}
+              subtitle={t("mobile.edu.viewTeacherPageHint", "What families see: your profile, courses and reviews")}
+              onPress={() => eduRoutes.teacher(me.id)}
+              divider
+            />
+            <ListRow
+              icon="person-outline"
+              title={t("mobile.edu.viewMyProfile", "View my profile")}
+              subtitle={t("mobile.edu.viewMyProfileHint", "Your member profile, with your posts and a Teacher section")}
+              onPress={() => router.push({ pathname: "/u/[id]", params: { id: me.id } })}
+            />
+          </>
+        ) : null}
       </View>
 
       {data.worksWithChildren ? null : (

@@ -36,7 +36,7 @@ import type { ReactNode } from "react";
  *  a string rather than a ReactNode so this config module stays
  *  safe to import from server components — the sidebar renderer
  *  maps the key to the actual client component. */
-export type NavChildBadge = "reports-open-count" | "other-reports-open-count";
+export type NavChildBadge = "reports-open-count" | "other-reports-open-count" | "groups-pending-count";
 
 export interface NavItem {
   label: string;
@@ -157,6 +157,15 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         children: [
           { label: "Rooms", href: "/admin/chatrooms" },
           { label: "Categories", href: "/admin/chatrooms/categories" },
+        ],
+      },
+      {
+        label: "Groups",
+        href: "/admin/groups",
+        icon: <IconUsers />,
+        children: [
+          { label: "Review", href: "/admin/groups", badge: "groups-pending-count" },
+          { label: "Categories", href: "/admin/groups/categories" },
         ],
       },
       {

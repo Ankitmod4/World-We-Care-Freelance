@@ -899,7 +899,8 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Watching** uses **HLS**. Viewers play `watchUrl` (`<publicUrl>/<pathPrefix>live-<slug>/index.m3u8`). HLS was chosen over WHEP so one publisher can fan out to many viewers through plain HTTP or a CDN, at the cost of a few seconds of latency.
   - **Authorisation.** MediaMTX calls `POST https://worldwecare.com/api/mediamtx/auth` (`authMethod: http`) before every publish and every read:
     - **publish** needs the owner's live grant token.
-    - **read** is allowed for any stream with status `LIVE`, PUBLIC or UNLISTED, with no token, because HLS viewers carry no credential.
+    - **read** is allowed for any stream with status `LIVE`, PUBLIC or UNLISTED, with no token, because HLS viewers carry no credential. **A class broadcast** (linked to a course session) is the exception: the app hands its enrolled viewers a signed address (`watchUrlFor`, `?wwc=<exp>.<hmac>`, valid for the broadcast's time limit plus 1 h), and the hook refuses a class read without a valid signature. MediaMTX copies the query onto the sub-playlists it lists, so players need nothing extra.
+    - **playback** (recordings) needs the signed `wwc` link from `GET …/recordings` (6 h).
     - Control actions (`api`, `metrics`, `pprof`) are excluded from the hook and use an internal API user. The password is in `mediamtx.yml` (value withheld; a placeholder in the repo).
   - **Control API.** The app calls MediaMTX's Control API (`<apiUrl>/v3/...`, Basic auth with `stream.apiUser` / `stream.apiPass` platform settings) for these jobs:
     - Read path state: whether a publisher is present, which tracks it sends, and reader count (`/paths/get`).
@@ -920,6 +921,10 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   5. Poll `POST /api/user/live/<slug>/live` up to **6 times, 1.2 s apart**. When it returns `live: true`, the stream flips to `LIVE`. If it never does, close the WHIP session and show `problem`.
   6. While live, poll `GET …/viewers` every 10 s. Optionally toggle recording.
   7. **End:** `POST …/end`, then send `DELETE` to the WHIP `Location` and stop the tracks.
+  8. **Camera, screen or slides** (any time, before or during the broadcast):
+     - **Share your screen** calls `getDisplayMedia` for a screen, window or tab. A tab's sound is mixed with the microphone through Web Audio, and muting still works. The browser's own "Stop sharing" returns to the camera. The button is hidden where the browser can't share a screen (phones).
+     - **Present slides** takes images (PNG, JPG, WebP or GIF; up to 200, ordered by file name with numbers sorted properly). It draws them on a 16:9 canvas with the camera in the bottom-right corner, at 15 fps on a timer so it keeps going in a background tab, and sends `canvas.captureStream()`. Pages turn with the overlay arrows or the arrow and Page Up/Down keys. For PDF or PowerPoint, share the window instead.
+     - Switching uses `RTCRtpSender.replaceTrack` (`StreamHandle.replaceTrack` in `whip.ts`), so there's no new offer and the broadcast never stops. The closing WHIP connection no longer stops the page's tracks, so after a dropped connection the preview keeps running and Reconnect sends the same camera (it used to send a stopped one).
 - **Suggested mobile screen(s):** see the Broadcast, LiveWatch and GoLiveCreate screens below.
 - **API(s):** none directly. See the following sections.
 - **Form fields:** none.
@@ -975,7 +980,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Reports.** Members report a broadcast (`kind: "LIVE_STREAM"`, id = stream id) or a chat message (`kind: "LIVE_COMMENT"`, id = comment id) through `POST /api/user/reports`. They land in Admin → Reports; "Remove" ends a broadcast (`endedBy: ADMIN`) or hides a chat message (`removedBy: ADMIN`). The website shows "Report" on the watch page and on others' chat messages; the app shows a report button under the stream and long-press on a chat message.
   - **Chat before the start.** Posting while the stream is still IDLE returns 400 `"The chat opens when the broadcast starts."`.
   - `recordingStoppedAt` is now only stamped when a recording was actually running (by `endStream` / `stopRecording`), so it means "a recording exists up to here". Rows ended before this change may have it set without a recording; they simply list no segments.
-  - **Member recording playback.** `GET /api/user/live/[slug]/recordings` lists the recorded segments (from the Control API's `/v3/recordings/get/<path>`) as MediaMTX playback-server links (`<playbackUrl>/get?path=…&start=…&duration=…&format=mp4&wwc=<exp>.<hmac>`). The auth hook allows `playback` only with a valid, unexpired `wwc` signature for that stream (HMAC-SHA256 keyed from `USER_SESSION_SECRET`, 6 h) read from the `query` field MediaMTX sends, and never for a stream with `recordingDeletedAt`. ⚠️ Verified against the code and MediaMTX's documented auth-hook body (`query` is included); not exercised against a running MediaMTX in this environment (streaming isn't configured locally). `stream.playbackUrl` must be set and port 9996 reachable from viewers.
+  - **Member recording playback.** `GET /api/user/live/[slug]/recordings` lists the recorded segments (from the Control API's `/v3/recordings/get/<path>`) as MediaMTX playback-server links (`<playbackUrl>/get?path=…&start=…&duration=…&format=mp4&wwc=<exp>.<hmac>`). The auth hook allows `playback` only with a valid, unexpired `wwc` signature for that stream (HMAC-SHA256 keyed from `USER_SESSION_SECRET`, 6 h) read from the `query` field MediaMTX sends, and never for a stream with `recordingDeletedAt`. Exercised against a running MediaMTX v1.22.1 on 15 Dec: a recorded browser broadcast played back as MP4 from the signed link, and a tampered link was refused (`docs/features/education.md`, Tests). `stream.playbackUrl` must be set and port 9996 reachable from viewers.
 - **Edge cases / notes for the mobile app:**
   - **Watching on mobile is easy.** Play `watchUrl` with a native HLS player: `react-native-video` or `expo-video` (AVPlayer on iOS, ExoPlayer on Android). Native players are not subject to the CORS rule in `hlsAllowOrigins`. No token is needed for the manifest. Low-latency HLS works best on iOS AVPlayer and ExoPlayer.
   - **Broadcasting from the phone (built).** The app publishes natively with `react-native-webrtc` (`Mobile/src/features/live/whip-native.ts` + `components/WhipBroadcaster.tsx`):
@@ -1134,7 +1139,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 
 ## Live Streaming → Watch stream
 - **Description:** Returns one stream for the watch page, plus the HLS manifest URL while it is live.
-- **Who can use it:** Any signed-in member. A valid session cookie is required (`getCurrentUser`). Works for PUBLIC and UNLISTED streams alike: anyone holding the slug can watch an UNLISTED stream.
+- **Who can use it:** Any signed-in member. A valid session cookie is required (`getCurrentUser`). Works for PUBLIC and UNLISTED streams alike: anyone holding the slug can watch an UNLISTED stream. **Except a class broadcast** (linked to a course session): only its owner and the course's enrolled learners can watch it. Anyone else gets 403 `{ error: "This broadcast is a class for the course's enrolled students.", code: "CLASS_ONLY", course: { courseSlug, courseTitle } }`, from this route, its chat, its comment stream and its recordings. The watch pages show "This is a class" with a link to the course.
 - **Source files:** `src/app/api/user/live/[slug]/route.ts`, `src/app/api/user/live/[slug]/recordings/route.ts`, `src/lib/live-streams.ts` (`getBySlug`, `pathForStream`, `noteView`, `maybeSweepStreams`, `listStreamRecordings`), `src/lib/mediamtx.ts` (`hlsUrl`, `isConfigured`, `listRecordingSegments`, `playbackUrl`), `src/app/live/[slug]/page.tsx`, `src/components/site/live-clients.tsx` (`LiveWatch`, `HlsPlayer`), `Mobile/src/app/(app)/live/[slug].tsx` (`RecordingCard`).
 - **User flow:**
   1. Open a stream from a card or a shared link (`/live/<slug>`). Call `GET /api/user/live/<slug>`.
@@ -1154,10 +1159,10 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
     ```json
     { "stream": { "id": "ls1", "slug": "3f9c0a1b2c3d4e5f60718293a4b5c6d7", "title": "Morning meditation", "summary": null, "status": "LIVE", "visibility": "PUBLIC", "ownerUserId": "u3", "ownerName": "Chloe", "ownerAvatar": null, "startedAt": "2026-11-20T07:00:00.000Z", "endedAt": null, "viewerCount": 14, "viewerPeak": 20, "isMine": false, "recording": true, "category": null }, "watchUrl": "https://stream.example.org/live/live-3f9c0a1b2c3d4e5f60718293a4b5c6d7/index.m3u8" }
     ```
-  - Errors: 401 `Sign in to watch.` 404 `Not found`.
+  - Errors: 401 `Sign in to watch.` 403 `CLASS_ONLY` (a class broadcast, viewer not enrolled). 404 `Not found`.
 - **Form fields:** none.
 - **Business rules:**
-  - `watchUrl` is non-null only when streaming is configured **and** `status === "LIVE"`.
+  - `watchUrl` is non-null only when streaming is configured **and** `status === "LIVE"`. For a class broadcast it ends in `?wwc=<exp>.<hmac>` (see the auth hook).
   - MediaMTX serves the manifest without a token, but only while the stream is LIVE (enforced by the auth hook).
   - The total view counter (`viewCount`, `noteView`) counts a view when the web page `/live/[slug]` renders for a signed-in member **and** when this API is fetched (so app viewers count). Both are de-duplicated per member per stream for 30 minutes (process memory), so reloads and refetches don't inflate it.
   - Each call also runs the throttled stream sweep (see the infrastructure section).
@@ -1480,7 +1485,7 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
 
     | Field | Type | Required | Validation / Rules | Default | Example |
     |---|---|---|---|---|---|
-    | `action` | string | yes | `publish` or `read` are evaluated. `api`, `metrics` and `pprof` are always denied. Anything else (for example `playback`) is denied. | — | `"publish"` |
+    | `action` | string | yes | `publish`, `read` and `playback` are evaluated. `api`, `metrics` and `pprof` are always denied, and so is anything else. | — | `"publish"` |
     | `path` | string | yes | Must be `<pathPrefix>live-<32 hex>` | — | `"live/live-3f9c…"` |
     | `token` | string | for publish | The Bearer token from the WHIP `Authorization` header. Must be 64 chars. | — | `<64-hex>` |
     | `password` | string | alt. for publish | Used when `token` is empty (Basic-auth WHIP clients) | — | — |
@@ -1490,7 +1495,8 @@ All routes are Next.js App Router handlers. Auth uses the HMAC-signed `wwc-user-
   - **Decision rules** (`authoriseStream`):
     - Streaming disabled → deny. Source IP not on the allowlist → deny. Unparseable body → deny. Bad path shape → deny.
     - Unknown stream → deny. Stream `ENDED` → deny.
-    - `read`: allow only if status is `LIVE`, for both PUBLIC and UNLISTED. No token is needed.
+    - `read`: allow only if status is `LIVE`, for both PUBLIC and UNLISTED. No token is needed, except for a class broadcast, which needs a valid `wwc` watch signature in `query`.
+    - `playback`: a valid `wwc` playback signature for this stream, and the recording not deleted.
     - `publish`: the token must be 64 chars, exist, not be revoked or expired, belong to this stream, and belong to the stream's owner.
     - Any database error → deny.
   - Side effect: on an allow that carried a token, the grant's `useCount`, `lastUsedAt` and `lastIp` are updated **after** the response is decided (fire-and-forget).

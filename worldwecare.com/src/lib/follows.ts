@@ -28,7 +28,7 @@ export async function getFollowCounts(userId: string): Promise<{ followers: numb
 
 export async function followUser(followerId: string, followingId: string, followerName?: string): Promise<void> {
   if (!followingId) throw new Error("No user given.");
-  if (followerId === followingId) throw new Error("You can't follow yourself.");
+  if (followerId === followingId) throw new Error("You can't get inspired by yourself.");
 
   // Can't follow someone you've blocked (or who you've been blocked by,
   // as far as the viewer is concerned — we only track the viewer's blocks).
@@ -41,7 +41,7 @@ export async function followUser(followerId: string, followingId: string, follow
     },
     select: { id: true },
   });
-  if (blocked) throw new Error("You can't follow a blocked member.");
+  if (blocked) throw new Error("You can't get inspired by a blocked member.");
 
   // Idempotent: only notify on a genuinely new edge.
   const existing = await prisma.userFollow.findUnique({

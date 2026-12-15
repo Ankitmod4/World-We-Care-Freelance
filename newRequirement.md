@@ -52,9 +52,10 @@ Robert has shared several important requirements and ideas for the next phase of
 
 ### Education
 
-- **The two-way live classroom** (audio and video for everyone, screen sharing, presentations, class chat, questions and answers, classroom moderation). This needs a LiveKit server (question 5.5). Until then, a class uses one of the teacher's own live streams or a meeting link, such as Zoom or Google Meet. Joining and attendance already work.
-- **Class recordings** (question 5.6). Not started.
-- **Assignments, quizzes and certificates** (question 5.9). Not started. Learning material (files and links for each course and class) was added on 13 December 2026.
+- **Video and audio both ways in the classroom, screen sharing and presentations.** These need a LiveKit server (question 5.5). Until then, a class uses one of the teacher's own live streams or a meeting link, such as Zoom or Google Meet. Since 15 December 2026, everything else in the classroom works: each class has its own page with chat, questions and answers, teacher controls, attendance, and recorded classes that learners agree to before joining.
+- **Certificates of completion** (question 5.9). Not started, and not in the requirement list. Learners see each course's completion status instead.
+
+Added on 15 December 2026, to complete the module: reviews and ratings, assignments and quizzes, recordings, progress and completion, learning and payment history, children's learning plans and reports, the teacher's course performance and earnings, teacher qualifications and experience, and searching teachers by country, language and subject. See `worldwecare.com/docs/features/education.md`, parts 7 to 10.
 
 ### Cavalry, Rescue and First Responders
 

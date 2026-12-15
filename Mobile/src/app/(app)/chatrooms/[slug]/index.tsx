@@ -234,7 +234,10 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
     { label: t("mobile.chat.menuRules", "Room rules & info"), icon: "info-outline", onPress: () => setRulesOpen(true) },
     { label: t("mobile.chat.menuWhosHere", "Who's here"), hint: memberCount(t, room.memberCount), icon: "groups", onPress: () => router.push({ pathname: "/chatrooms/[slug]/members", params: { slug } }) },
     { label: t("mobile.chat.menuCrisisHelp", "Crisis help"), hint: t("mobile.chat.needHelpNowHint", "Alerts the room's moderators and shows crisis lines"), icon: "support-agent", onPress: () => void askForHelp() },
-    ...(room.isMember
+    // A group's chat follows group membership: leave the group, not the room.
+    ...(room.group
+      ? [{ label: t("mobile.chat.openGroup", "Open {name}", { name: room.group.name }), icon: "groups" as const, onPress: () => router.push(`/groups/${room.group!.slug}`) }]
+      : room.isMember
       ? [{ label: t("mobile.chat.leaveRoom", "Leave room"), icon: "logout" as const, destructive: true, onPress: () => void leaveRoom() }]
       : room.requestPending
         ? [{ label: t("mobile.chat.cancelRequest", "Cancel request"), icon: "close" as const, destructive: true, onPress: () => cancelRequest.mutate() }]
@@ -433,6 +436,13 @@ function Room({ room }: { room: M.ChatRoomDetail }) {
                 )
               }
             />
+          </View>
+        ) : room.group ? (
+          <View style={{ gap: spacing.sm }}>
+            <AppText align="center" variant="caption" tone="muted">
+              {t("mobile.chat.groupJoinHint", "This is {name}'s chat. Join the group to read and post.", { name: room.group.name })}
+            </AppText>
+            <Button title={t("mobile.chat.openGroupToJoin", "Go to the group")} icon="groups" onPress={() => router.push(`/groups/${room.group!.slug}`)} />
           </View>
         ) : room.joinNeedsVerification ? (
           <View style={{ gap: spacing.sm }}>
