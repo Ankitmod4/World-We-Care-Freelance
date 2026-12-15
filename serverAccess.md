@@ -175,6 +175,7 @@ cd /var/www/worldwecare.com && git fetch -q origin && git merge --ff-only -q ori
 cd /var/www/worldwecare.com/worldwecare.com
 npm ci --include=dev            # only if package-lock.json changed
 npm run db:migrate
+npm run db:seed-group-categories   # once, with the Groups release (safe to repeat); see "Next deploy" in deployment.md for any other one-off step
 npm run build > /root/wwc-build.log 2>&1; echo "build exit $?"
 pm2 restart world --update-env && pm2 save
 curl -s https://worldwecare.com/api/public/health   # should print {"ok":true}
