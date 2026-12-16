@@ -34,7 +34,8 @@ export type NavIconName =
   | "spark"
   | "card"
   | "shield"
-  | "school";
+  | "school"
+  | "group";
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
   // Broadcast waves, not a camera: this is "someone is on air right
@@ -170,6 +171,17 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
       <path d="M2.5 9.5L12 5l9.5 4.5L12 14 2.5 9.5z" />
       <path d="M6.5 11.5v4c1.4 1.3 3.3 2 5.5 2s4.1-.7 5.5-2v-4" />
       <path d="M21.5 9.5v5" />
+    </>
+  ),
+  // Groups: three people side by side, the one in front a little bigger.
+  group: (
+    <>
+      <circle cx="12" cy="8" r="3" />
+      <path d="M6 19.5c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5" />
+      <circle cx="5.5" cy="9.5" r="2.2" />
+      <path d="M2 18c0-2.3 1.6-4 3.8-4.3" />
+      <circle cx="18.5" cy="9.5" r="2.2" />
+      <path d="M22 18c0-2.3-1.6-4-3.8-4.3" />
     </>
   ),
   user: (

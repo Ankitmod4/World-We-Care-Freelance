@@ -46,6 +46,8 @@ const RULES = {
   posts: "community.posts",
   chat: "community.chat",
   gratitude: "community.gratitude",
+  /** Group review and group categories. */
+  groups: "community.groups",
   confessions: "confessions.moderate",
   articles: "content.articles",
   events: "content.events",

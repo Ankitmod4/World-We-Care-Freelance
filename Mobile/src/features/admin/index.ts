@@ -62,6 +62,8 @@ export {
 } from "./utils/support-labels";
 export { supportAdmin, type SupportAdminListQuery } from "./api/support-admin-api";
 export { announcementsAdmin } from "./api/announcements-api";
+export { groupsAdmin, GROUP_DECISIONS, MIN_GROUP_REASON } from "./api/groups-admin-api";
+export { GROUP_STATUS, GROUP_DECISION, GROUP_ROLE } from "./utils/group-labels";
 export { financeAdmin, type PlatformStats, type FinanceReport, type FinanceReportQuery, type FinanceGroupBy, type FinanceCause, type FinanceSeriesPoint, type FinanceRecipient } from "./api/finance-report-api";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
 export { ADMIN_ACTION, adminActionLabel, adminActionColor } from "./utils/audit-labels";
@@ -70,3 +72,4 @@ export { useAdminBell } from "./hooks/use-admin-bell";
 export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./components/OneTimeSecret";
 export { AccessPicker, type AccessValue } from "./components/AccessPicker";
 export { AdminContentWarning, type AdminContentWarningProps } from "./components/AdminContentWarning";
+export { AdminPhotos } from "./components/AdminPhotos";

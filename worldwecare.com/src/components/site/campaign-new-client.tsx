@@ -23,7 +23,7 @@
  * petition form and the signup form.)
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SiteShell, type ShellViewer } from "./site-shell";
@@ -38,9 +38,12 @@ export function CampaignNewClient({
   viewer,
   categories,
   edit,
+  group,
 }: {
   viewer: ShellViewer;
   edit: SubmissionEdit | null;
+  /** Starting a MISSION of this group (`?group=`): the viewer is a member of it. */
+  group: { slug: string; name: string } | null;
   /**
    * Read on the server and passed down, not fetched here: a required
    * field whose options arrive a moment after the form does is one
@@ -60,6 +63,18 @@ export function CampaignNewClient({
   const [photos, setPhotos] = useState<DropzonePhoto[]>(() => (was ? [...(was.coverUrl ? [{ url: was.coverUrl }] : []), ...(was.photos ?? [])] : []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A mission: a new one for a group, or an edit of one. These ask when,
+  // where and how many people, because people are asked to turn up.
+  const mission = !!group || !!was?.groupId;
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [meetingPlace, setMeetingPlace] = useState<string>(was?.meetingPlace ?? "");
+  const [needed, setNeeded] = useState<string>(was?.respondersNeeded ? String(was.respondersNeeded) : "");
+  // The reader's own clock, so filled in after the page reaches the browser.
+  useEffect(() => {
+    if (was?.startsAt) setStartsAt(toLocalInput(was.startsAt));
+    if (was?.endsAt) setEndsAt(toLocalInput(was.endsAt));
+  }, [was?.startsAt, was?.endsAt]);
 
   const submit = async () => {
     setBusy(true);
@@ -81,6 +96,13 @@ export function CampaignNewClient({
         // behave the same way for anyone who has met one already.
         coverUrl: photos[0]?.url ?? null,
         photos: photos.slice(1),
+        ...(mission && {
+          ...(group && { groupSlug: group.slug }),
+          startsAt: startsAt ? new Date(startsAt).toISOString() : null,
+          endsAt: endsAt ? new Date(endsAt).toISOString() : null,
+          meetingPlace: meetingPlace.trim() || null,
+          respondersNeeded: needed.trim() ? Number(needed.trim()) : null,
+        }),
       }),
     }).catch(() => null);
 
@@ -101,15 +123,20 @@ export function CampaignNewClient({
   return (
     <SiteShell viewer={viewer}>
       <Link
-        href="/campaigns"
+        href={group ? `/groups/${group.slug}` : "/campaigns"}
         className="mb-3 inline-flex items-center gap-1 text-[13px] text-[color:var(--color-text-muted)] hover:text-[color:var(--color-brand)]"
       >
-        ← All campaigns
+        ← {group ? group.name : t("campaignDetail.all", "All campaigns")}
       </Link>
 
       <div className="overflow-hidden rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card">
         <div className="border-b border-[color:var(--color-border-soft)] px-5 py-4">
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{edit ? t("submissions.editTitle", "Edit what you sent") : t("campaigns.start", "Start a campaign")}</h1>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em]">
+            {edit ? t("submissions.editTitle", "Edit what you sent") : group ? t("missions.startTitle", "Start a mission") : t("campaigns.start", "Start a campaign")}
+          </h1>
+          {group && (
+            <p className="mt-1 text-[13px] font-medium text-[color:var(--color-brand)]">{t("missions.forGroup", "For {name}", { name: group.name })}</p>
+          )}
           <p className="mt-1 text-[13px] text-[color:var(--color-text-muted)]">
             {edit
               ? t("submissions.editHint", "A moderator checks your changes before it goes public.")
@@ -200,6 +227,28 @@ export function CampaignNewClient({
             />
           </Field>
 
+          {mission && (
+            <div className="space-y-4 rounded-xl border border-[color:var(--color-border-soft)] p-4">
+              <p className="text-[13px] text-[color:var(--color-text-muted)]">
+                {t("missions.formHint", "A mission is something the group does together. Say when and where, and how many people you need: group members and verified responders can say they're coming.")}
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t("missions.startsLabel", "Starts")}>
+                  <input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className={inputClass} />
+                </Field>
+                <Field label={t("missions.endsLabel", "Ends")} hint={t("missions.endsHint", "At most a week after it starts.")}>
+                  <input type="datetime-local" value={endsAt} min={startsAt || undefined} onChange={(e) => setEndsAt(e.target.value)} className={inputClass} />
+                </Field>
+              </div>
+              <Field label={t("missions.placeLabel", "Where to meet")} hint={t("missions.placeHint", "An address, a landmark, or Online.")}>
+                <input value={meetingPlace} onChange={(e) => setMeetingPlace(e.target.value)} maxLength={200} className={inputClass} />
+              </Field>
+              <Field label={t("missions.neededLabel", "Responders needed (optional)")} hint={t("missions.neededHint", "Between 1 and 200. Leave empty for no limit.")}>
+                <input type="number" inputMode="numeric" min={1} max={200} value={needed} onChange={(e) => setNeeded(e.target.value)} className={inputClass} />
+              </Field>
+            </div>
+          )}
+
           <Field
             label={t("common.photos", "Photos")}
             hint={t(
@@ -233,23 +282,31 @@ export function CampaignNewClient({
               {busy ? t("common.submitting", "Submitting…") : edit ? t("submissions.saveAndSend", "Save and send for review") : t("common.submitForReview", "Submit for review")}
             </button>
             <Link
-              href="/campaigns"
+              href={group ? `/groups/${group.slug}` : "/campaigns"}
               className="text-[13.5px] text-[color:var(--color-text-muted)] hover:underline"
             >
               {t("common.cancel", "Cancel")}
             </Link>
           </div>
 
-          <p className="text-[12px] leading-relaxed text-[color:var(--color-text-subtle)]">
+          {!mission && <p className="text-[12px] leading-relaxed text-[color:var(--color-text-subtle)]">
             {t(
               "campaignNew.note",
               "If it's approved, a moderator may add a link, dates, or a chatroom to go with it. Campaigns naming a specific person or business are held to a higher bar.",
             )}
-          </p>
+          </p>}
         </div>
       </div>
     </SiteShell>
   );
+}
+
+/** A stored time as the value a datetime-local input wants, in the reader's zone. */
+function toLocalInput(v: string | Date): string {
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 const inputClass =

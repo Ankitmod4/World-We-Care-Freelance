@@ -4418,6 +4418,8 @@ model Course {
   /// Visible reviews, recounted (never incremented): how many and the sum of their stars.
   ratingCount     Int @default(0)
   ratingSum       Int @default(0)
+  /// ratingSum / ratingCount, kept with them, so "Top rated" can sort by the average.
+  ratingAvg       Float @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4431,6 +4433,7 @@ model Course {
   @@index([status, publishedAt])
   @@index([teacherId, status])
   @@index([categoryId, status])
+  @@index([status, ratingAvg])
   @@map("courses")
 }
 

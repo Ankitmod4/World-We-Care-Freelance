@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/user-auth";
 import { getPetitionBySlug, listSignatures } from "@/lib/petitions";
 import { PetitionDetailClient } from "@/components/site/petition-detail-client";
+import { groupsForPetition } from "@/lib/groups";
 
 export const dynamic = "force-dynamic";
 
@@ -29,13 +30,14 @@ export default async function PetitionPage({
   const petition = await getPetitionBySlug(slug, viewer.id);
   if (!petition) notFound();
 
-  const signatures = await listSignatures(petition.id);
+  const [signatures, supportedBy] = await Promise.all([listSignatures(petition.id), groupsForPetition(petition.id)]);
 
   return (
     <PetitionDetailClient
       viewer={viewer}
       initial={petition}
       initialSignatures={signatures}
+      supportedBy={supportedBy}
     />
   );
 }

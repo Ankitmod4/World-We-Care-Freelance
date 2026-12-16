@@ -18,6 +18,7 @@ import { LinkPreview, firstUrl } from "./link-preview";
 import { useT } from "./locale-context";
 import { TranslationToggle, useTranslatedContent } from "./translated-content";
 import type { ContentKind } from "@/lib/content-kinds";
+import type { ChatRefDto } from "@/lib/chat-user";
 
 export const REACTIONS = ["❤️", "🙏", "🫂", "👍", "🎉", "😢"];
 
@@ -38,6 +39,8 @@ export interface Msg {
   replyTo: ReplyPreview | null;
   reactions: Reaction[];
   attachments: Array<{ url: string; alt?: string | null }>;
+  /** Petitions and campaigns shared in it. Direct messages have none. */
+  refs?: ChatRefDto[];
 }
 
 /* ── message row ─────────────────────────────────────────────── */
@@ -155,7 +158,7 @@ export function MessageRow({
             </div>
           </div>
         ) : (
-          <div className={cn("mt-0.5 rounded-[14px] px-3 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words", m.isOwn ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]" : "bg-[color:var(--color-surface-muted)] text-[color:var(--color-text)]", m.pending && "opacity-70")}>
+          <div className={cn("mt-0.5 rounded-[14px] px-3 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words", m.isOwn ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]" : "bg-[color:var(--color-surface-muted)] text-[color:var(--color-text)]", m.pending && "opacity-70", !m.body.trim() && m.attachments.length === 0 && !!m.refs?.length && "hidden")}>
             {renderBody(bodyT.text)}
             {bodyT.translated && (
               <span className="mt-1 block">
@@ -179,6 +182,12 @@ export function MessageRow({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {m.refs && m.refs.length > 0 && (
+          <div className={cn("mt-1.5 flex w-full max-w-[340px] flex-col gap-1.5", m.isOwn && "items-end")}>
+            {m.refs.map((r) => <RefCard key={`${r.kind}:${r.id}`} r={r} />)}
           </div>
         )}
 
@@ -352,4 +361,91 @@ function clockTime(iso: string): string {
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return "";
   return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+/* ── shared petitions and campaigns ─────────────────────────── */
+
+const fmt = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+/**
+ * A petition or campaign (a group's mission) shared in the room, as the
+ * app shows it: thumbnail, what it is, title, numbers, and a progress
+ * bar for a petition with a goal or a group vote. The whole card opens it.
+ */
+function RefCard({ r }: { r: ChatRefDto }) {
+  const t = useT();
+  const voting = r.vote?.status === "OPEN" ? r.vote : null;
+  const kind = r.vote
+    ? r.vote.status === "BACKED"
+      ? t("chat.refVoteBacked", "Backed by the group")
+      : r.vote.status === "REMOVED"
+        ? t("chat.refVoteRemoved", "Taken out of the group")
+        : t("chat.refVoteOpen", "Up for a group vote")
+    : r.kind === "petition"
+      ? t("chat.refPetition", "Petition")
+      : r.groupName
+        ? t("chat.refMission", "Mission")
+        : t("chat.refCampaign", "Campaign");
+  let stats: string;
+  if (voting) {
+    stats = t("chat.refVoteTally", "{count} of {needed} supports", { count: voting.support, needed: voting.needed });
+  } else if (r.kind === "petition") {
+    const n = r.signatureCount ?? 0;
+    stats = [
+      n === 1 ? t("chat.refSignature", "1 signature") : t("chat.refSignatures", "{count} signatures", { count: fmt(n) }),
+      r.open ? null : t("chat.refClosed", "closed"),
+    ].filter(Boolean).join(" · ");
+  } else if (r.mission) {
+    const m = r.mission;
+    stats = [
+      m.respondersNeeded
+        ? t("chat.refRespondersOf", "{count} of {needed} responders", { count: fmt(m.responderCount), needed: fmt(m.respondersNeeded) })
+        : m.responderCount === 1
+          ? t("chat.refResponder", "1 responder")
+          : t("chat.refResponders", "{count} responders", { count: fmt(m.responderCount) }),
+      m.startsAt ? new Date(m.startsAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : null,
+      r.open ? null : t("chat.refEnded", "ended"),
+    ].filter(Boolean).join(" · ");
+  } else {
+    const n = r.supporterCount ?? 0;
+    stats = [
+      n === 1 ? t("chat.refSupporter", "1 supporter") : t("chat.refSupporters", "{count} supporters", { count: fmt(n) }),
+      r.open ? null : t("chat.refEnded", "ended"),
+    ].filter(Boolean).join(" · ");
+  }
+  const pct = voting
+    ? Math.min(1, voting.support / Math.max(1, voting.needed))
+    : r.kind === "petition" && r.goal
+      ? Math.min(1, (r.signatureCount ?? 0) / r.goal)
+      : null;
+  const href = r.kind === "petition" ? `/petitions/${r.slug}` : `/campaigns/${r.slug}`;
+  return (
+    <div className="w-full rounded-[14px] border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] p-2.5 shadow-card">
+      <a href={href} className="flex items-center gap-2.5 hover:opacity-90" aria-label={`${kind} · ${stats}. ${r.title}`}>
+        {r.coverUrl ? (
+          <Img src={r.coverUrl} alt="" className="h-14 w-14 shrink-0 rounded-[10px] object-cover" />
+        ) : (
+          <span className="h-14 w-14 shrink-0 rounded-[10px] bg-[color:var(--color-surface-muted)]" aria-hidden />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[11px] font-bold uppercase tracking-wide text-[color:var(--color-brand)]">{kind}</span>
+          <span className="line-clamp-3 block text-[14px] font-semibold leading-snug text-[color:var(--color-text)]">{r.title}</span>
+          <span className="block truncate text-[12px] text-[color:var(--color-text-muted)]">{stats}</span>
+        </span>
+      </a>
+      {pct !== null && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[color:var(--color-surface-muted)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}>
+          <div className="h-full rounded-full bg-[color:var(--color-brand)]" style={{ width: `${Math.max(pct, pct > 0 ? 0.03 : 0) * 100}%` }} />
+        </div>
+      )}
+      {voting && (
+        <a
+          href={`/groups/${voting.groupSlug}`}
+          className="mt-2 flex h-9 items-center justify-center rounded-[10px] bg-[color:var(--color-brand)] text-[13.5px] font-semibold text-[color:var(--color-on-brand)] hover:bg-[color:var(--color-brand-hover)]"
+        >
+          {t("chat.refVote", "Vote")}
+        </a>
+      )}
+    </div>
+  );
 }

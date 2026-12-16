@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, adminRouteFor, commentReportsAdmin, humanize, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { AdminPhotos, adminKey, adminRouteFor, commentReportsAdmin, humanize, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { openWebPath } from "@/lib/utils/web-path";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -201,6 +201,7 @@ export default function CommentReports() {
                 <ScrollView nestedScrollEnabled style={{ maxHeight: 260, borderLeftWidth: 3, borderLeftColor: a.color, paddingLeft: spacing.sm }}>
                   <AppText>{c.body}</AppText>
                 </ScrollView>
+                {c.photos?.length ? <AdminPhotos urls={c.photos} dimmed={c.status === "REMOVED"} /> : null}
               </>
             ) : (
               <AppText tone="muted" style={{ fontStyle: "italic" }}>

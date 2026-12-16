@@ -3515,6 +3515,8 @@ export namespace AdminCore {
       isAnonymous: boolean;
       status: "PUBLISHED" | "REMOVED";
       createdAt: string;
+      /** Chat messages: photos sent with it (a photo-only message has no text). */
+      photos?: string[];
     } | null;
     target: AdminCommentReportTarget | null;
     /** Its page on the site. */
@@ -3637,6 +3639,10 @@ export namespace AdminCore {
     authorName: string;
     isAnonymous: boolean;
     body: string;
+    /** Photos sent with it. */
+    photos: Array<{ url: string; alt?: string | null }>;
+    /** Petitions or campaigns shared in it; slug and title are null once it's gone. */
+    shared: Array<{ kind: "petition" | "campaign"; id: string; slug: string | null; title: string | null }>;
     status: "PUBLISHED" | "PENDING" | "REMOVED";
     isPinned: boolean;
     reportCount: number;
@@ -4562,6 +4568,62 @@ export namespace AdminContent {
   export interface AdminArticleCommentsResponse { comments: AdminArticleComment[] }
   export interface AdminArticleCommentActionRequest { action: "remove" | "restore"; reason?: string }
   export interface AdminArticleCommentActionResponse { ok: true; status: AdminArticleCommentStatus; commentCount: number }
+
+  /* ── Groups (admin) ───────────────────────────────────── */
+  // community.groups. Server: src/lib/groups-admin.ts.
+  // GET /api/admin/groups?status=&q=, GET /api/admin/groups/[id],
+  // POST /api/admin/groups/[id]/review, GET /api/admin/groups/count
+  // GET/POST /api/admin/group-categories, PATCH/DELETE /api/admin/group-categories/[id]
+  export type AdminGroupStatus = "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
+  /** Unknown values fall back to PENDING. */
+  export type AdminGroupFilter = AdminGroupStatus | "ALL";
+  /** approve: PENDING / REJECTED → APPROVED; reject: PENDING → REJECTED; remove: APPROVED → REMOVED; restore: REMOVED → APPROVED. */
+  export type AdminGroupDecision = "approve" | "reject" | "remove" | "restore";
+  export interface AdminGroupListQuery { status?: AdminGroupFilter; q?: string }
+  export interface AdminGroupRow {
+    id: string; slug: string; name: string; tagline: string | null; coverUrl: string | null;
+    status: AdminGroupStatus; memberCount: number;
+    creatorUserId: string | null; creatorNameSnapshot: string;
+    /** The reason given on reject or remove (the creator reads it). */
+    rejectionReason: string | null;
+    reviewedAt: string | null; createdAt: string;
+    category: { id: string; name: string; emoji: string | null; color: string | null } | null;
+  }
+  /** At most 200 rows: PENDING oldest first, the rest newest first. `counts` covers every status, ignoring `q`. */
+  export interface AdminGroupListResponse { groups: AdminGroupRow[]; counts: Partial<Record<AdminGroupStatus, number>> }
+  export interface AdminGroupDetail {
+    /** The same row the queue shows, so a group opened on its own has its name, status and creator. */
+    row: AdminGroupRow;
+    about: string; coverUrl: string | null;
+    country: { name: string; emojiFlag: string | null } | null;
+    petitions: number;
+    /** Petitions the group's vote backed. */
+    backedPetitions: number;
+    missions: number;
+    /** Members removed by the group's owner or moderators. */
+    removedMembers: number;
+    otherGroupsByCreator: number;
+    /** The admin who last decided on it. */
+    reviewedBy: string | null;
+    /** The owner and moderators. */
+    team: Array<{ role: "OWNER" | "MODERATOR"; id: string; name: string }>;
+  }
+  export interface AdminGroupDetailResponse { group: AdminGroupDetail }
+  /** reject and remove need a reason of 10+ characters. `categoryId` (approve only) refiles it in an active category. 409: someone else decided first. */
+  export interface AdminGroupReviewRequest { action: AdminGroupDecision; reason?: string; categoryId?: string | null }
+  export interface AdminGroupReviewResponse { ok: true; status: AdminGroupStatus }
+  export interface AdminGroupCountResponse { openCount: number }
+  export interface AdminGroupCategory {
+    id: string; name: string; slug: string; description: string | null; emoji: string | null; color: string | null;
+    sortOrder: number; isActive: boolean;
+    /** Live (APPROVED) groups in it. */
+    liveGroups: number;
+    /** Every group filed under it, any status. Delete is refused while this is above 0. */
+    totalGroups: number;
+  }
+  export interface AdminGroupCategoriesResponse { categories: AdminGroupCategory[] }
+  /** POST (name required) and PATCH. Omitted = unchanged; null clears. Name ≤80, description ≤300, colour a hex code. */
+  export interface AdminGroupCategoryInput { name?: string; description?: string | null; emoji?: string | null; color?: string | null; sortOrder?: number; isActive?: boolean }
 
 }
 

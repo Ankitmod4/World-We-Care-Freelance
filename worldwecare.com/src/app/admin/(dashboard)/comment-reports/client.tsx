@@ -212,6 +212,16 @@ function Report({ report: r, onDone }: { report: CommentReportRow; onDone: () =>
               {r.comment.status === "REMOVED" && " · removed"}
             </p>
             {r.comment.body}
+            {r.comment.photos && r.comment.photos.length > 0 && (
+              <span className="mt-2 flex flex-wrap gap-2">
+                {r.comment.photos.map((url) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer" title="Open the full photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={url} alt="Photo in the reported message" className="h-24 w-24 rounded-lg border border-[color:var(--color-border-soft)] object-cover" />
+                  </a>
+                ))}
+              </span>
+            )}
           </div>
         ) : (
           <p className="text-[13.5px] italic text-[color:var(--color-text-muted)]">It no longer exists.</p>

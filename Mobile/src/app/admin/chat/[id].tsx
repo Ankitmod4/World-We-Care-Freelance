@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { adminKey, chatAdmin, humanize, orNull, statusColor, useAdminMutation, useAdminQuery, useEditForm } from "@/features/admin";
+import { AdminPhotos, adminKey, chatAdmin, humanize, orNull, statusColor, useAdminMutation, useAdminQuery, useEditForm } from "@/features/admin";
 import { useCountries } from "@/features/auth";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -241,6 +241,16 @@ function Messages({ roomId, header, intro }: { roomId: string; header: PageHeade
               {m.reportCount ? <StatusPill emoji="🚩" label={String(m.reportCount)} color={statusColors.danger} /> : null}
             </View>
             <AppText style={m.status === "REMOVED" ? { textDecorationLine: "line-through", color: colors.textMuted } : undefined}>{m.body}</AppText>
+            <AdminPhotos urls={m.photos.map((p) => p.url)} dimmed={m.status === "REMOVED"} />
+            {m.shared.map((r) => (
+              <AppText key={`${r.kind}:${r.id}`} variant="caption" tone="muted">
+                {r.title
+                  ? r.kind === "petition"
+                    ? t("mobile.admin.chat.sharedPetition", "Shared petition: {title}", { title: r.title })
+                    : t("mobile.admin.chat.sharedCampaign", "Shared campaign: {title}", { title: r.title })
+                  : t("mobile.admin.chat.sharedGone", "Shared something that's no longer there")}
+              </AppText>
+            ))}
             {m.removedReason ? <AppText variant="caption" tone="muted">{t("mobile.admin.chat.removedReason", "Removed: {reason}", { reason: m.removedReason })}</AppText> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {m.status === "PENDING" ? <Button title={t("mobile.admin.chat.approve", "Approve")} icon="check" size="sm" color={statusColors.success} disabled={act.isPending} onPress={() => act.mutate({ mid: m.id, b: { action: "approve" } })} /> : null}

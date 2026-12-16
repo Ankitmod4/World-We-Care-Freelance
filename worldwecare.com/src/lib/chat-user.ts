@@ -142,7 +142,7 @@ export interface ChatRefVote {
 }
 const MAX_REFS = 3;
 
-function parseRefIds(raw: unknown): Array<{ kind: ChatRefKind; id: string; vote?: string }> {
+export function parseRefIds(raw: unknown): Array<{ kind: ChatRefKind; id: string; vote?: string }> {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((i) => {
     const r = i as { ref?: unknown; id?: unknown; vote?: unknown } | null;
@@ -317,7 +317,7 @@ type MsgRow = {
   reactions?: Array<{ emoji: string; userId: string }>;
 };
 
-function parseAttachments(raw: unknown): Array<{ url: string; alt?: string | null }> {
+export function parseAttachments(raw: unknown): Array<{ url: string; alt?: string | null }> {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((i) =>
     i && typeof i === "object" && "url" in i && typeof (i as { url: unknown }).url === "string"

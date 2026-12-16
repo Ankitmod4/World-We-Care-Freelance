@@ -33,6 +33,7 @@ import { setArticleCommentStatus } from "./articles-admin";
 import { setClipCommentStatus } from "./clip-comments";
 import { removeGratitudeCommentAsAdmin } from "./gratitude-comments";
 import { moderateMessage } from "./chat-admin";
+import { parseAttachments } from "./chat-user";
 import { removeMessage } from "./dm";
 import { AUTHOR_DELETED } from "./evidence";
 import { moderateGratitude } from "./gratitude";
@@ -259,6 +260,8 @@ export interface CommentReportRow {
     /** "PUBLISHED" | "REMOVED" for article/clip comments; gratitude comments are always "PUBLISHED". */
     status: "PUBLISHED" | "REMOVED";
     createdAt: string;
+    /** Chat messages: the photos sent with it (a photo-only message has no text). */
+    photos?: string[];
   } | null;
   target: CommentReportTarget | null;
   /** The page it's on, for members. */
@@ -416,7 +419,15 @@ export async function listCommentReports(opts: {
     const c = chatById.get(r.id)?.message;
     if (c) {
       found.set(`CHAT_MESSAGE:${c.id}`, {
-        comment: { body: preview(c.body), authorId: c.authorId, authorName: c.authorNameSnapshot, isAnonymous: c.isAnonymous, status: c.status === "REMOVED" ? "REMOVED" : "PUBLISHED", createdAt: c.createdAt.toISOString() },
+        comment: {
+          body: preview(c.body),
+          authorId: c.authorId,
+          authorName: c.authorNameSnapshot,
+          isAnonymous: c.isAnonymous,
+          status: c.status === "REMOVED" ? "REMOVED" : "PUBLISHED",
+          createdAt: c.createdAt.toISOString(),
+          photos: parseAttachments(c.attachments).map((a) => a.url),
+        },
         target: { ...empty, kind: "CHAT_MESSAGE", title: c.room.name },
       });
     } else if (r.snapshot !== null) {

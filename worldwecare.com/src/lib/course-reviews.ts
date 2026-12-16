@@ -61,7 +61,7 @@ export async function recount(courseId: string): Promise<void> {
     _count: { _all: true },
     _sum: { rating: true },
   });
-  await prisma.course.update({ where: { id: courseId }, data: { ratingCount: agg._count._all, ratingSum: agg._sum.rating ?? 0 } });
+  await prisma.course.update({ where: { id: courseId }, data: { ratingCount: agg._count._all, ratingSum: agg._sum.rating ?? 0, ratingAvg: agg._count._all ? (agg._sum.rating ?? 0) / agg._count._all : 0 } });
 }
 
 /** Teachers' ratings over all their courses' visible reviews. */

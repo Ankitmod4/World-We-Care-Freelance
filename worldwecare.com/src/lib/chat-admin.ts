@@ -15,6 +15,7 @@ import { tellReporters } from "./report-outcome";
 import { slugify } from "./geography-admin";
 import { createUserNotification } from "./notifications";
 import { AUTHOR_DELETED, AUTHOR_DELETED_UPHELD, assertRestorable } from "./evidence";
+import { parseAttachments, parseRefIds } from "./chat-user";
 
 /* ── slugs ───────────────────────────────────────────────────── */
 
@@ -347,12 +348,30 @@ export async function listMessagesAdmin(
     orderBy: { createdAt: "desc" },
     take: Math.min(200, Math.max(10, opts.limit ?? 100)),
   });
+  // Photos and shared petitions or campaigns live in `attachments`, not
+  // the text: without them a reported photo looks like an empty message.
+  const refs = rows.flatMap((m) => parseRefIds(m.attachments));
+  const petitionIds = refs.filter((r) => r.kind === "petition").map((r) => r.id);
+  const campaignIds = refs.filter((r) => r.kind === "campaign").map((r) => r.id);
+  const [petitions, campaigns] = await Promise.all([
+    petitionIds.length ? prisma.petition.findMany({ where: { id: { in: petitionIds } }, select: { id: true, slug: true, title: true } }) : [],
+    campaignIds.length ? prisma.campaign.findMany({ where: { id: { in: campaignIds } }, select: { id: true, slug: true, title: true } }) : [],
+  ]);
+  const titles = new Map<string, { slug: string; title: string }>([
+    ...petitions.map((p) => [`petition:${p.id}`, p] as const),
+    ...campaigns.map((c) => [`campaign:${c.id}`, c] as const),
+  ]);
   return rows.map((m) => ({
     id: m.id,
     authorId: m.authorId,
     authorName: m.authorNameSnapshot,
     isAnonymous: m.isAnonymous,
     body: m.body,
+    photos: parseAttachments(m.attachments),
+    shared: parseRefIds(m.attachments).map((r) => {
+      const hit = titles.get(`${r.kind}:${r.id}`);
+      return { kind: r.kind, id: r.id, slug: hit?.slug ?? null, title: hit?.title ?? null };
+    }),
     status: m.status,
     isPinned: m.isPinned,
     reportCount: m.reportCount,

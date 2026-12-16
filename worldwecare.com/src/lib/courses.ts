@@ -373,9 +373,9 @@ export async function listCourses(q: CourseListQuery): Promise<{ items: CourseCa
         q.sort === "popular"
           ? [{ enrollmentCount: "desc" }, { publishedAt: "desc" }]
           : q.sort === "rating"
-            ? // Rated courses first, best average first: ratingSum/ratingCount isn't a column, so
-              // the total (rewarding many good ratings) is a fair stand-in, then the count.
-              [{ ratingSum: "desc" }, { ratingCount: "desc" }, { publishedAt: "desc" }]
+            ? // Best average first; between equal averages, the one more people rated.
+              // Unrated courses (average 0) come last.
+              [{ ratingAvg: "desc" }, { ratingCount: "desc" }, { publishedAt: "desc" }]
             : [{ publishedAt: "desc" }, { id: "desc" }],
       skip: offset,
       take: take + 1,

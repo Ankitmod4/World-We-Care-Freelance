@@ -6,6 +6,7 @@ import {
   adminCan,
   adminKey,
   dashboardAdmin,
+  groupsAdmin,
   humanize,
   useAdminBell,
   useAdminQuery,
@@ -85,6 +86,7 @@ label: msg("mobile.admin.home.group.content", "Content"),
 label: msg("mobile.admin.home.group.community", "Community"),
     tiles: [
       { title: msg("mobile.admin.home.tile.gratitude", "Gratitude"), hint: msg("mobile.admin.home.tile.gratitudeHint", "Moderation queue"), emoji: "💛", area: "notifications", href: "/admin/gratitude", needs: "gratitude" },
+      { title: msg("mobile.admin.groups.tile", "Groups"), hint: msg("mobile.admin.groups.tileHint", "Review new groups, take groups down"), emoji: "👥", area: "groups", href: "/admin/groups", needs: "groups" },
       { title: msg("mobile.admin.confess.tile", "Confessions"), hint: msg("mobile.admin.confess.tileHint", "The Confession Wall: review & reports"), emoji: "🤫", area: "journal", href: "/admin/confessions", needs: "confessions" },
       { title: msg("mobile.admin.home.tile.townHeroes", "Town heroes"), hint: msg("mobile.admin.home.tile.townHeroesHint", "Nominations"), emoji: "⭐", area: "social", href: "/admin/heroes", needs: "heroes" },
       { title: msg("mobile.admin.home.tile.places", "Places"), hint: msg("mobile.admin.home.tile.placesHint", "Directory & map"), emoji: "📍", area: "places", href: "/admin/places", needs: "places" },
@@ -98,6 +100,7 @@ label: msg("mobile.admin.home.group.taxonomies", "Taxonomies"),
       { title: msg("mobile.admin.home.tile.eventCategories", "Event categories"), hint: msg("mobile.admin.home.tile.eventCategoriesHint", "Event types"), emoji: "🏷️", area: "events", href: "/admin/categories/event", needs: "events" },
       { title: msg("mobile.admin.home.tile.gratitudeCategories", "Gratitude categories"), hint: msg("mobile.admin.home.tile.gratitudeCategoriesHint", "Wall tabs"), emoji: "💛", area: "notifications", href: "/admin/categories/gratitude", needs: "gratitude" },
       { title: msg("mobile.admin.confess.categoriesTile", "Confession categories"), hint: msg("mobile.admin.confess.categoriesTileHint", "Confession Wall topics"), emoji: "🤫", area: "journal", href: "/admin/categories/confession", needs: "confessions" },
+      { title: msg("mobile.admin.groups.categoriesTile", "Group categories"), hint: msg("mobile.admin.groups.categoriesTileHint", "What groups are about"), emoji: "👥", area: "groups", href: "/admin/groups/categories", needs: "groups" },
       { title: msg("mobile.admin.home.tile.heroCategories", "Hero categories"), hint: msg("mobile.admin.home.tile.heroCategoriesHint", "Kinds of heroes"), emoji: "⭐", area: "social", href: "/admin/categories/hero", needs: "heroes" },
       { title: msg("mobile.admin.home.tile.liveCategories", "Live categories"), hint: msg("mobile.admin.home.tile.liveCategoriesHint", "Stream topics"), emoji: "🎥", area: "live", href: "/admin/categories/live", needs: "liveCategories" },
       { title: msg("mobile.admin.home.tile.campaignCategories", "Campaign categories"), hint: msg("mobile.admin.home.tile.campaignCategoriesHint", "Kinds of causes"), emoji: "📣", area: "campaigns", href: "/admin/categories/campaign", needs: "campaigns" },
@@ -177,15 +180,22 @@ export default function AdminHome() {
   const bell = useAdminBell();
   const d = dash.data;
   const qs = d?.queues;
+  // The dashboard has no group count: it has its own call.
+  const canGroups = adminCan(admin, "groups");
+  const groupCount = useAdminQuery(adminKey("group-count"), groupsAdmin.count, canGroups, 30_000);
 
   // Counts change on the review screens; refresh when coming back here.
   useFocusEffect(
     useCallback(() => {
       void dash.refetch();
-    }, []), // eslint-disable-line react-hooks/exhaustive-deps
+      if (canGroups) void groupCount.refetch();
+    }, [canGroups]), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const refetchAll = () => [dash, bell].forEach((q) => void q.refetch());
+  const refetchAll = () => {
+    [dash, bell].forEach((q) => void q.refetch());
+    if (canGroups) void groupCount.refetch();
+  };
 
   const signOut = async () => {
     const ok = await confirmAction({
@@ -231,7 +241,7 @@ export default function AdminHome() {
     >
       {dash.isError && !d ? <ErrorView error={dash.error} onRetry={() => void dash.refetch()} /> : null}
 
-      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions", "cavalry", "education", "support"] as const).some(can) ? (
+      {(["posts", "events", "places", "gratitude", "heroes", "campaigns", "petitions", "verifications", "confessions", "groups", "cavalry", "education", "support"] as const).some(can) ? (
       <View style={{ gap: spacing.md }}>
         <SectionHeader emoji="⏳" title={t("mobile.admin.home.needsReview", "Needs review")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -246,6 +256,8 @@ export default function AdminHome() {
           {/* Older servers leave the Confession Wall counts out: no cards then. */}
           {can("confessions") && (!qs || qs.confessions !== undefined) ? <QueueCard label={t("mobile.admin.confess.queueHeld", "Confessions")} emoji="🤫" count={qs?.confessions} href="/admin/confessions" color={areas.journal.strong} /> : null}
           {can("confessions") && (!qs || qs.confessionReports !== undefined) ? <QueueCard label={t("mobile.admin.confess.queueReports", "Confession reports")} emoji="🚩" count={qs?.confessionReports} href="/admin/confessions/reports" color={statusColors.danger} /> : null}
+          {/* Older servers have no group count: no card then. */}
+          {canGroups && !groupCount.isError ? <QueueCard label={t("mobile.admin.groups.queuePending", "Groups")} emoji="👥" count={groupCount.data?.openCount} href="/admin/groups" color={areas.groups.strong} /> : null}
           {/* Older servers leave the Cavalry counts out: no cards then. */}
           {can("cavalry") && (!qs || qs.cavalryPending !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queuePending", "Cavalry requests")} emoji="🛟" count={qs?.cavalryPending} href="/admin/cavalry" color={areas.live.strong} /> : null}
           {can("cavalry") && (!qs || qs.cavalryReported !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queueReported", "Reported Cavalry requests")} emoji="🚩" count={qs?.cavalryReported} href="/admin/cavalry/reports" color={statusColors.danger} /> : null}

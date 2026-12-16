@@ -296,6 +296,8 @@ interface AdminMsg {
   authorName: string;
   isAnonymous: boolean;
   body: string;
+  photos: Array<{ url: string; alt?: string | null }>;
+  shared: Array<{ kind: "petition" | "campaign"; id: string; slug: string | null; title: string | null }>;
   status: "PUBLISHED" | "PENDING" | "REMOVED";
   isPinned: boolean;
   reportCount: number;
@@ -350,6 +352,28 @@ function MessagesTab({ roomId, onChange }: { roomId: string; onChange: () => voi
                 <span className="text-[11px] text-[color:var(--color-text-subtle)] ml-auto">{new Date(m.createdAt).toLocaleString()}</span>
               </div>
               <p className={cn("mt-1 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words", m.status === "REMOVED" && "line-through opacity-60")}>{m.body}</p>
+              {m.photos.length > 0 && (
+                <div className={cn("mt-2 flex flex-wrap gap-2", m.status === "REMOVED" && "opacity-60")}>
+                  {m.photos.map((p) => (
+                    <a key={p.url} href={p.url} target="_blank" rel="noreferrer" title="Open the full photo">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.url} alt={p.alt ?? "Photo in the message"} className="h-24 w-24 rounded-lg border border-[color:var(--color-border-soft)] object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {m.shared.map((r) => (
+                <p key={`${r.kind}:${r.id}`} className="mt-1.5 text-[12.5px] text-[color:var(--color-text-muted)]">
+                  Shared {r.kind}:{" "}
+                  {r.slug ? (
+                    <a href={`/${r.kind === "petition" ? "petitions" : "campaigns"}/${r.slug}`} target="_blank" rel="noreferrer" className="font-medium text-[color:var(--color-brand)] hover:underline">
+                      {r.title}
+                    </a>
+                  ) : (
+                    <span className="italic">no longer there</span>
+                  )}
+                </p>
+              ))}
               <div className="mt-2 flex items-center gap-2 flex-wrap">
                 {m.status === "PENDING" && <MiniBtn onClick={() => act(m.id, "approve")}>Approve</MiniBtn>}
                 {m.status === "REMOVED" && <MiniBtn onClick={() => act(m.id, "restore")}>Restore</MiniBtn>}

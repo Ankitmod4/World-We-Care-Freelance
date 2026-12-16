@@ -85,6 +85,7 @@ const DESTINATIONS: Destination[] = [
   { key: "menu.events",      href: "/events",      icon: "calendar",  tint: "#E0900B" },
   { key: "menu.campaigns",   href: "/campaigns",   icon: "megaphone", tint: "#F97316" },
   { key: "menu.petitions",   href: "/petitions",   icon: "petition",  tint: "#8B5CF6" },
+  { key: "menu.groups",      href: "/groups",      icon: "group",     tint: "#22A06B" },
   { key: "menu.articles",    href: "/articles",    icon: "article",   tint: "#3B82F6" },
   { key: "menu.library",     href: "/library",     icon: "clip",      tint: "#D946EF" },
   // Red because it is red everywhere else on the site — the live
@@ -116,6 +117,8 @@ function destText(t: TFunction): Record<string, string> {
     "menu.campaigns.hint": t("menu.campaigns.hint", "Awareness"),
     "menu.petitions": t("menu.petitions", "Petitions"),
     "menu.petitions.hint": t("menu.petitions.hint", "Ask for change"),
+    "menu.groups": t("menu.groups", "Groups"),
+    "menu.groups.hint": t("menu.groups.hint", "Act together"),
     "menu.articles": t("menu.articles", "Articles"),
     "menu.articles.hint": t("menu.articles.hint", "Read"),
     "menu.library": t("menu.library", "Library"),

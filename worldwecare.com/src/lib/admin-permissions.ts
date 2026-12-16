@@ -501,7 +501,7 @@ export const BUILT_IN_ROLES: ReadonlyArray<{
     id: "role_rescue_admin",
     name: "Rescue Admin",
     description: "Rescue requests, organisations, volunteers, rescue updates, Rescue live categories and volunteer groups.",
-    permissions: ["members.view", "rescue.manage"],
+    permissions: ["members.view", "rescue.manage", "community.groups"],
   },
   {
     id: "role_first_responders_admin",

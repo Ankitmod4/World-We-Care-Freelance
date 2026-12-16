@@ -93,6 +93,8 @@ function navText(t: TFunction): Record<string, string> {
     "nav.campaigns.blurb": t("nav.campaigns.blurb", "Causes to get behind"),
     "nav.petitions": t("nav.petitions", "Petitions"),
     "nav.petitions.blurb": t("nav.petitions.blurb", "Ask for something to change"),
+    "nav.groups": t("nav.groups", "Groups"),
+    "nav.groups.blurb": t("nav.groups.blurb", "People acting together on a cause"),
   };
 }
 
@@ -146,6 +148,7 @@ export const NAV_GROUPS: NavGroup[] = [
     children: [
       { href: "/campaigns", key: "nav.campaigns", icon: "megaphone" },
       { href: "/petitions", key: "nav.petitions", icon: "petition" },
+      { href: "/groups", key: "nav.groups", icon: "group" },
     ],
   },
 ];

@@ -22,6 +22,8 @@ import { VideoPlayer } from "@/components/ui/video-player";
 import { PhotoGallery } from "./photo-gallery";
 import { useT } from "./locale-context";
 import { ReportLink } from "./report-modal";
+import { PetitionGroups } from "./petition-groups";
+import type { groupsForPetition } from "@/lib/groups";
 import { serverText } from "@/lib/i18n-core";
 import { TranslatedContent } from "./translated-content";
 import { TranslatedMarkdown } from "./translated-markdown";
@@ -71,10 +73,13 @@ export function PetitionDetailClient({
   viewer,
   initial,
   initialSignatures,
+  supportedBy,
 }: {
   viewer: ShellViewer;
   initial: PetitionDetail;
   initialSignatures: SignatureDTO[];
+  /** Groups whose members voted to back it (lib/groups.ts rule 6). */
+  supportedBy: Awaited<ReturnType<typeof groupsForPetition>>;
 }) {
   const t = useT();
   const router = useRouter();
@@ -391,6 +396,8 @@ export function PetitionDetailClient({
           )}
         </div>
       </article>
+
+      <PetitionGroups petitionSlug={petition.slug} open={petition.status === "APPROVED" && petition.open} supportedBy={supportedBy} />
 
       <section className="mt-4 overflow-hidden rounded-2xl border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface)] shadow-card">
         <h2 className="border-b border-[color:var(--color-border-soft)] px-5 py-3.5 text-[14px] font-semibold">

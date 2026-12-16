@@ -68,6 +68,8 @@ import { getMasker, maskFields } from "./banned-words";
 import { createForAdminsAllowed } from "./admin-notifications";
 import { createUserNotification } from "./notifications";
 import { isVerified } from "./verifications";
+import { isOwnUpload } from "./local-path";
+import { getUploadBase } from "./settings";
 
 /** What members write in these, for the banned-words list. */
 export const GROUP_TEXT = ["name", "tagline", "about"] as const;
@@ -658,7 +660,8 @@ export async function createGroup(raw: GroupInput, user: { id: string; displayNa
       about,
       categoryId: raw.categoryId as string,
       countryId: raw.countryId?.trim() || null,
-      coverUrl: raw.coverUrl?.trim() || null,
+      // Only a picture uploaded here; a link to another site is dropped.
+      coverUrl: isOwnUpload(raw.coverUrl?.trim(), await getUploadBase()) ? raw.coverUrl!.trim() : null,
       creatorUserId: user.id,
       creatorNameSnapshot: user.displayName.slice(0, 120),
       creatorAvatarSnapshot: user.avatarUrl ?? null,

@@ -23,6 +23,7 @@ import { formatCents } from "@/lib/money";
 import { TranslatedContent } from "./translated-content";
 import { TranslatedMarkdown } from "./translated-markdown";
 import { DonateButton } from "./donate-button";
+import { MissionPanel, type MissionInfo } from "./mission-panel";
 
 export interface CampaignArticleRef {
   id: string;
@@ -94,6 +95,10 @@ export interface CampaignDetail {
     goal: number | null;
     signatureCount: number;
   } | null;
+  /** The group it was started in, when it's a mission (only while the group is live). */
+  group: { slug: string; name: string; coverUrl: string | null; memberCount: number } | null;
+  /** A group's mission: when, where, responders. Null for an ordinary campaign. */
+  mission: MissionInfo | null;
 }
 
 export function CampaignDetailClient({
@@ -295,7 +300,7 @@ export function CampaignDetailClient({
 
                 The button hides itself when Stripe is not connected.
               */}
-              {campaign.status === "PUBLISHED" && (
+              {campaign.status === "PUBLISHED" && !campaign.mission && (
                 <DonateButton
                   campaignId={campaign.id}
                   causeLabel={campaign.title}
@@ -322,6 +327,9 @@ export function CampaignDetailClient({
             </div>
           </div>
         </header>
+
+        {/* ── a group's mission: when, where, who's coming ── */}
+        {campaign.mission && <MissionPanel slug={campaign.slug} mission={campaign.mission} group={campaign.group} />}
 
         {/* ── the case ─────────────────────────────────────── */}
         {campaign.body?.trim() && (

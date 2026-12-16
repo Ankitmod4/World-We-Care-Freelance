@@ -43,6 +43,22 @@ const CATEGORY = { select: { id: true, name: true, emoji: true, color: true } } 
 
 /* ── the queue ───────────────────────────────────────────────── */
 
+const ROW_SELECT = {
+  id: true,
+  slug: true,
+  name: true,
+  tagline: true,
+  coverUrl: true,
+  status: true,
+  memberCount: true,
+  creatorUserId: true,
+  creatorNameSnapshot: true,
+  rejectionReason: true,
+  reviewedAt: true,
+  createdAt: true,
+  category: CATEGORY,
+} as const;
+
 export async function listAdminGroups(filters: { status?: GroupStatus | "ALL"; q?: string } = {}) {
   const status = filters.status && filters.status !== "ALL" ? filters.status : undefined;
   const q = filters.q?.trim().slice(0, 100);
@@ -57,21 +73,7 @@ export async function listAdminGroups(filters: { status?: GroupStatus | "ALL"; q
       // The waiting ones oldest first: whoever has waited longest is next.
       orderBy: status === "PENDING" ? [{ createdAt: "asc" }] : [{ createdAt: "desc" }],
       take: 200,
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        tagline: true,
-        coverUrl: true,
-        status: true,
-        memberCount: true,
-        creatorUserId: true,
-        creatorNameSnapshot: true,
-        rejectionReason: true,
-        reviewedAt: true,
-        createdAt: true,
-        category: CATEGORY,
-      },
+      select: ROW_SELECT,
     }),
     prisma.group.groupBy({ by: ["status"], _count: { _all: true } }),
   ]);
@@ -88,7 +90,7 @@ export async function getAdminGroup(id: string) {
   const g = await prisma.group.findUnique({
     where: { id },
     select: {
-      id: true,
+      ...ROW_SELECT,
       about: true,
       coverUrl: true,
       countryId: true,
@@ -110,6 +112,22 @@ export async function getAdminGroup(id: string) {
     prisma.groupPetition.count({ where: { groupId: id, removedAt: null, endorsedAt: { not: null } } }),
   ]);
   return {
+    /** The same row the queue shows, so the group can be opened on its own (from a link or a notification). */
+    row: {
+      id: g.id,
+      slug: g.slug,
+      name: g.name,
+      tagline: g.tagline,
+      coverUrl: g.coverUrl,
+      status: g.status,
+      memberCount: g.memberCount,
+      creatorUserId: g.creatorUserId,
+      creatorNameSnapshot: g.creatorNameSnapshot,
+      rejectionReason: g.rejectionReason,
+      reviewedAt: g.reviewedAt?.toISOString() ?? null,
+      createdAt: g.createdAt.toISOString(),
+      category: g.category,
+    },
     about: g.about,
     coverUrl: g.coverUrl,
     country,

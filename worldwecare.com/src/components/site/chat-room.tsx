@@ -9,6 +9,7 @@ import { TIER_META, TierBadge, tierText, type Tier } from "./chat-tier";
 import { EmojiPicker } from "./emoji-picker";
 import { Img } from "@/components/ui/img";
 import { MessageRow, DayDivider, Avatar, type Msg } from "./chat-message";
+import { JoinRequestsBar } from "./chat-join-requests";
 import { groupMessages } from "@/lib/chat-grouping";
 import { reportReasons } from "@/lib/report-reasons";
 import { useT } from "./locale-context";
@@ -387,6 +388,8 @@ export function ChatRoomView({ viewer, initialRoom }: { viewer: ShellViewer; ini
             <Button size="sm" onClick={join} loading={busy}>{t("chat.join", "Join")}</Button>
           ) : null}
         </div>
+
+        {room.isModerator && <JoinRequestsBar slug={room.slug} onDecided={() => void refetchRoom()} />}
 
         {room.tier === "CRISIS" && room.canRead && (
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--color-danger-soft)] bg-[color:var(--color-danger-soft)] px-3 py-2 sm:px-4">
