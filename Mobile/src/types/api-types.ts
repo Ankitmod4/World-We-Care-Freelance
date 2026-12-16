@@ -279,6 +279,8 @@ export namespace Account {
     password: string;
     displayName: string;
     countryId: string;
+    /** "YYYY-MM-DD"; under-18s are refused. Only used to check age. */
+    dateOfBirth: string;
     acceptedTerms: true;
     captchaToken: string;
     captchaAnswer: string | number;
@@ -290,6 +292,14 @@ export namespace Account {
 
   export interface AccountLoginRequest { email: string; password: string }
   export type AccountLoginResponse = AccountOkResponse;
+  /** 403 from login, only after the right password: banned or suspended. `appealToken` opens /appeal (30 minutes). */
+  export interface AccountLoginBlockedError {
+    error: string;
+    code: "ACCOUNT_BANNED" | "ACCOUNT_SUSPENDED";
+    reason: string | null;
+    suspendedUntil: string | null;
+    appealToken: string;
+  }
 
   export type AccountResendVerificationResponse = { ok: true } | { ok: true; alreadyVerified: true };
   /** `email` / `pendingEmail`: the session's account (null signed out) — the verify gate shows where the link went. */

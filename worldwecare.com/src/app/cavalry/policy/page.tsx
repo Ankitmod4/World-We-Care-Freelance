@@ -4,6 +4,7 @@ import { getT } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/user-auth";
 import { hasAcceptedCavalryPolicy } from "@/lib/cavalry-policy";
 import { CavalryPolicyAccept } from "@/components/site/cavalry-policy-accept";
+import { localPathOr } from "@/lib/local-path";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -25,7 +26,7 @@ export default async function CavalryPolicyPage({ searchParams }: { searchParams
   const viewer = await getCurrentUser();
   const accepted = viewer ? await hasAcceptedCavalryPolicy(viewer.id) : false;
   const { next } = await searchParams;
-  const back = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/cavalry";
+  const back = localPathOr(next, "/cavalry");
 
   return (
     <LegalPage title={t("cavalry.policy.title", "Cavalry participation and safety policy")} updated="December 2026">

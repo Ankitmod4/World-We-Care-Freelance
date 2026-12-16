@@ -25,6 +25,8 @@ import {
   newMessageSignatures,
 } from "@/lib/chat-user";
 import { getBlockedIds } from "@/lib/blocks";
+import { canUseRoom } from "@/lib/chat-user";
+import { streamGuard } from "@/lib/stream-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,6 +55,7 @@ export async function GET(
   let cursor = sp.get("after") ?? new Date().toISOString();
   const blockedIds = await getBlockedIds(auth.id);
   const moderator = room.isModerator;
+  const allowed = streamGuard({ userId: auth.id, extra: () => canUseRoom(auth.id, room.id) });
   const encoder = new TextEncoder();
 
   // Fingerprints of what this connection watches, oldest first.
@@ -114,6 +117,12 @@ export async function GET(
 
       const tick = async () => {
         if (cancelled) return;
+        if (!(await allowed())) {
+          // Banned, signed out everywhere, or lost access since this opened.
+          cancelled = true;
+          try { controller.close(); } catch { /* already closed */ }
+          return;
+        }
         try {
           const page = await listMessages({
             roomId: room.id,

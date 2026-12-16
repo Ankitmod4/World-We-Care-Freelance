@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/user-auth";
 import { AuthShell } from "@/components/site/auth-shell";
 import { UserAuthForm } from "./user-auth-form";
 import { getT } from "@/lib/i18n";
+import { isLocalPath } from "@/lib/local-path";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -26,7 +27,7 @@ export default async function UserLoginPage({
     // they were going, not to the feed. Same same-site guard as the
     // form uses; see safeNext there.
     const target =
-      next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+      isLocalPath(next)
         ? next
         : "/";
     redirect(target);

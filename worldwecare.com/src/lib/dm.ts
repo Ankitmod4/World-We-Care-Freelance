@@ -12,6 +12,8 @@ import { wantedBy } from "./notification-prefs";
 import { isFollowing } from "./follows";
 import { encodeCursor as encodeChatCursor, newerThan, type Cursor } from "./cursor";
 import { tooFast } from "./spam-guard";
+import { isOwnUpload } from "./local-path";
+import { getUploadBase } from "./settings";
 
 const BODY_MAX = 4000;
 
@@ -215,6 +217,7 @@ export async function sendMessage(
   if (otherId === viewerId) throw new Error("You can't message yourself.");
   const body = (input.body ?? "").trim();
   const imageUrl = input.imageUrl?.trim() || null;
+  if (imageUrl && !isOwnUpload(imageUrl, await getUploadBase())) throw new Error("Send a picture you upload here.");
   if (!body && !imageUrl) throw new Error("Write a message first.");
   if (body.length > BODY_MAX) throw new Error("Message is too long.");
   if (await areBlocked(viewerId, otherId)) throw new Error("You can't message this member.");

@@ -13,6 +13,7 @@
  * removed admin doesn't erase a byline.
  */
 
+import { getUploadBase } from "./settings";
 import { Prisma } from "@prisma/client";
 import { attachedImageUrls, sanitiseImages, MAX_GALLERY_PHOTOS } from "./attached-media";
 import { prisma } from "./db";
@@ -235,8 +236,9 @@ export interface ArticleWriteInput {
  */
 function galleryColumn(
   photos: Array<{ url?: unknown; alt?: unknown }> | null | undefined,
+  cdnBase: string,
 ): Prisma.InputJsonValue | typeof Prisma.DbNull {
-  const list = sanitiseImages(photos, MAX_GALLERY_PHOTOS);
+  const list = sanitiseImages(photos, MAX_GALLERY_PHOTOS, cdnBase);
   return list.length ? (list as unknown as Prisma.InputJsonValue) : Prisma.DbNull;
 }
 
@@ -274,7 +276,7 @@ export async function createArticle(
       // Stamp the publish time the moment it first goes live so the
       // reader can sort by it.
       publishedAt: status === "PUBLISHED" ? new Date() : null,
-      photos: galleryColumn(input.photos),
+      photos: galleryColumn(input.photos, await getUploadBase()),
       readMinutes: estimateReadMinutes(body),
       authorAdminId: author.id,
       authorNameSnapshot: author.displayName,
@@ -306,7 +308,7 @@ export async function updateArticle(id: string, input: Partial<ArticleWriteInput
   if (input.coverUrl !== undefined) data.coverUrl = cleanOptional(input.coverUrl);
   if (input.coverAlt !== undefined) data.coverAlt = cleanOptional(input.coverAlt);
   if (input.videoUrl !== undefined) data.videoUrl = cleanOptional(input.videoUrl);
-  if (input.photos !== undefined) data.photos = galleryColumn(input.photos);
+  if (input.photos !== undefined) data.photos = galleryColumn(input.photos, await getUploadBase());
   if (input.categoryId !== undefined) {
     const categoryId = cleanOptional(input.categoryId);
     data.category = categoryId ? { connect: { id: categoryId } } : { disconnect: true };

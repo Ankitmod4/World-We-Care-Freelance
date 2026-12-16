@@ -38,6 +38,43 @@ function displayNameField(t: TFunction) {
     .max(MAX_NAME, t("mobile.auth.maxChars", "{max} characters at most.", { max: MAX_NAME }));
 }
 
+/** Whole years from a "YYYY-MM-DD" date to today; null if it isn't a real date. Same as signup-rules.ts ageFrom. */
+export function ageFrom(value: string, today = new Date()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  let age = today.getUTCFullYear() - y;
+  if (today.getUTCMonth() + 1 < mo || (today.getUTCMonth() + 1 === mo && today.getUTCDate() < d)) age -= 1;
+  return age;
+}
+
+/** Typing help: digits only, dashes added as they go (2001-05-09). */
+export function typeDate(v: string): string {
+  const d = v.replace(/\D/g, "").slice(0, 8);
+  return [d.slice(0, 4), d.slice(4, 6), d.slice(6, 8)].filter(Boolean).join("-");
+}
+
+function dobField(t: TFunction) {
+  return z
+    .string()
+    .trim()
+    .min(1, t("mobile.auth.dobRequired", "Enter your date of birth."))
+    .superRefine((v, ctx) => {
+      const age = ageFrom(v);
+      if (age === null || age > 120) ctx.addIssue({ code: "custom", message: t("mobile.auth.dobInvalid", "Use the form YYYY-MM-DD, e.g. 1990-04-23.") });
+      else if (age < 0) ctx.addIssue({ code: "custom", message: t("mobile.auth.dobFuture", "That date is in the future.") });
+      else if (age < 18)
+        ctx.addIssue({
+          code: "custom",
+          message: t("mobile.auth.dobUnder18", "You need to be 18 or older to have your own account. A parent or guardian can sign up and add you from their Family page."),
+        });
+    });
+}
+
 export function makeLoginSchema(t: TFunction) {
   return z.object({
     email: emailField(t),
@@ -65,6 +102,7 @@ export function makeSignupSchema(t: TFunction) {
       password: passwordField(t),
       confirmPassword: z.string().min(1, t("mobile.auth.confirmRequired", "Type it once more.")),
       countryId: z.string().min(1, t("mobile.auth.countryRequired", "Choose your country.")),
+      dateOfBirth: dobField(t),
       captchaAnswer: z
         .string()
         .trim()

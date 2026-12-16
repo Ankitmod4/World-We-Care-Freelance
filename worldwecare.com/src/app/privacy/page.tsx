@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PrivacyPage() {
   const t = await getT();
   return (
-    <LegalPage title={t("privacy.title", "Privacy notice")} updated="August 2026">
+    <LegalPage title={t("privacy.title", "Privacy notice")} updated="December 2026">
       <p>
         {t(
           "privacy.PeopleTellThisSite",
@@ -27,8 +27,8 @@ export default async function PrivacyPage() {
           <li>
             <strong className="text-[color:var(--color-text)]">{t("privacy.holdAccount", "Your account")}</strong> —{" "}
             {t(
-              "privacy.holdAccountBody",
-              "display name, email address, a hashed password (never the password itself), the country you chose, and when you accepted these terms.",
+              "privacy.holdAccountBodyDob",
+              "display name, email address, a hashed password (never the password itself), the country you chose, when you accepted these terms, and your date of birth. The date of birth is only used to check you are 18 or over; it is never shown to anyone.",
             )}
           </li>
           <li>
@@ -43,6 +43,13 @@ export default async function PrivacyPage() {
             {t(
               "privacy.holdSavedBody",
               "bookmarked places and articles, the rooms you have joined, your saved filters.",
+            )}
+          </li>
+          <li>
+            <strong className="text-[color:var(--color-text)]">{t("privacy.holdVerification", "Verification documents")}</strong> —{" "}
+            {t(
+              "privacy.holdVerificationBody",
+              "if you apply to be a verified teacher, responder or organisation, the ID and proof you send. They are stored encrypted, seen only by the team that reviews them, and never shown to other members.",
             )}
           </li>
           <li>
@@ -101,6 +108,13 @@ export default async function PrivacyPage() {
             "Your account and its content stay until you delete them. Deleting your account removes your profile and your posts. Anything that has been reported is hidden, and kept for our moderators until they have looked at it. Some records — the fact that a moderation decision was made, for instance — are kept without your personal details attached, because removing them entirely would undermine the safety of everyone else.",
           )}
         </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{t("privacy.keepDocs", "Verification documents: kept while your verification is approved or being reviewed, and deleted 90 days after an application is turned down, withdrawn, or left unsent.")}</li>
+          <li>{t("privacy.keepLinks", "Email links (confirmations and password resets): deleted 30 days after they are used or expire. We only store a scrambled form of them.")}</li>
+          <li>{t("privacy.keepNotifications", "Notifications: deleted 180 days after you have read them.")}</li>
+          <li>{t("privacy.keepEmailLog", "Our record of emails sent to you: 180 days.")}</li>
+          <li>{t("privacy.keepActivity", "Your account activity (sign-ins, password changes): one year.")}</li>
+        </ul>
       </Section>
 
       <Section heading={t("privacy.WhatYouCanDo", "What you can do")}>

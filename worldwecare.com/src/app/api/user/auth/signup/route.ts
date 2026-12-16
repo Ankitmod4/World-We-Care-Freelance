@@ -49,6 +49,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 // import { appBaseUrl } from "@/lib/app-url";
 import {
   countryError,
+  dobError,
   emailError,
   nameError,
   passwordError,
@@ -80,6 +81,7 @@ export async function POST(request: NextRequest) {
     displayName?: unknown;
     countryId?: unknown;
     acceptedTerms?: unknown;
+    dateOfBirth?: unknown;
     captchaToken?: unknown;
     captchaAnswer?: unknown;
     /** The honeypot. See below — it must arrive empty. */
@@ -101,12 +103,14 @@ export async function POST(request: NextRequest) {
       ? body.countryId.trim()
       : null;
   const acceptedTerms = body.acceptedTerms === true;
+  const dateOfBirth = typeof body.dateOfBirth === "string" ? body.dateOfBirth.trim() : "";
 
   const problem =
     emailError(email) ??
     passwordError(password) ??
     nameError(displayName) ??
     countryError(countryId) ??
+    dobError(dateOfBirth) ??
     termsError(acceptedTerms);
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 400 });
@@ -188,6 +192,8 @@ export async function POST(request: NextRequest) {
         // Recorded at the moment of acceptance, so "which version did
         // they agree to" is answerable from the timestamp alone.
         termsAcceptedAt: new Date(),
+        // Only to check age (see dobError); never shown to anyone.
+        dateOfBirth: new Date(`${dateOfBirth}T00:00:00Z`),
         // ON STANDBY (Dec 2026): email isn't set up yet, so new accounts
         // count as confirmed straight away. When email goes live, delete
         // this line and turn the confirmation email back on below.

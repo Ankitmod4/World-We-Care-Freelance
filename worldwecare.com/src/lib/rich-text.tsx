@@ -22,6 +22,7 @@ import React from "react";
 import { cn } from "./utils";
 import { toEmbed } from "./embeds";
 import { Img } from "@/components/ui/img";
+import { isLocalPath } from "./local-path";
 
 type ParseFn = (text: string, key: string) => React.ReactNode[];
 
@@ -39,7 +40,7 @@ function safeUrl(raw: string): string | null {
   const url = raw.trim();
   if (!url) return null;
   // Site-relative — but not protocol-relative "//host".
-  if (url.startsWith("/") && !url.startsWith("//")) return url;
+  if (isLocalPath(url)) return url;
   if (/^https?:\/\/[^\s]+$/i.test(url)) return url;
   return null;
 }

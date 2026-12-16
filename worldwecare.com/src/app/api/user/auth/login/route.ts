@@ -5,7 +5,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { verifyPassword } from "@/lib/password";
+import { decoyHash, verifyPassword } from "@/lib/password";
+import { appealToken } from "@/lib/account-appeal";
 import { setUserCookie, setVerifiedCookie } from "@/lib/user-auth";
 import { logUserActivity } from "@/lib/user-activity";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -46,42 +47,41 @@ export async function POST(request: NextRequest) {
 
   const user = await prisma.user.findUnique({ where: { email } }).catch(() => null);
   if (!user) {
-    // Constant-time compare against a fake hash — same trick as
-    // admin-login so response timing doesn't leak account existence.
-    await verifyPassword(
-      password,
-      "$2a$10$abcdefghijklmnopqrstuv0000000000000000000000000000000000",
-    );
+    // Compare against a real hash at the same cost, so the timing of the
+    // answer doesn't say whether the email has an account.
+    await verifyPassword(password, await decoyHash());
     return NextResponse.json(
       { error: "Invalid email or password" },
       { status: 401 },
     );
   }
 
-  // Distinguish banned vs deactivated vs bad-password so the admin
-  // action leaves the user with a clear message, not a generic
-  // "invalid credentials". Order matters: check ban FIRST so a
-  // banned user's bad password doesn't reveal password status.
-  if (user.bannedAt) {
+  // A ban or suspension is only revealed to someone who knows the password:
+  // to anyone else it's the usual "Invalid email or password", so typing an
+  // address doesn't say it was banned, or why. With the right password they
+  // get the reason and an appeal token (lib/account-appeal), not a session.
+  const suspended = !!user.suspendedUntil && user.suspendedUntil > new Date();
+  if (user.bannedAt || suspended) {
+    const right = await verifyPassword(password, user.passwordHash);
     await logUserActivity({
       userId: user.id,
       type: "SIGN_IN_FAILED",
-      message: "Sign-in blocked — account is banned.",
+      message: right
+        ? `Sign-in blocked — account is ${user.bannedAt ? "banned" : "suspended"}.`
+        : "Wrong password.",
     });
-    return NextResponse.json(
-      { error: "This account has been banned. Contact support if you believe this is a mistake." },
-      { status: 403 },
-    );
-  }
-  // A time-limited suspension: say until when, and why. Checked before
-  // the password for the same reason as a ban.
-  if (user.suspendedUntil && user.suspendedUntil > new Date()) {
-    await logUserActivity({ userId: user.id, type: "SIGN_IN_FAILED", message: "Sign-in blocked — account is suspended." });
-    const until = user.suspendedUntil.toUTCString().replace(/ GMT$/, " UTC");
+    if (!right) return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+    const until = suspended ? user.suspendedUntil!.toUTCString().replace(/ GMT$/, " UTC") : null;
+    const reason = user.bannedAt ? user.banReason : user.suspendedReason;
     return NextResponse.json(
       {
-        error: `This account is suspended until ${until}.${user.suspendedReason ? ` Reason: ${user.suspendedReason}` : ""} Contact support if you believe this is a mistake.`,
-        suspendedUntil: user.suspendedUntil.toISOString(),
+        error: user.bannedAt
+          ? `This account has been banned.${reason ? ` Reason: ${reason}` : ""} You can appeal.`
+          : `This account is suspended until ${until}.${reason ? ` Reason: ${reason}` : ""} You can appeal.`,
+        code: user.bannedAt ? "ACCOUNT_BANNED" : "ACCOUNT_SUSPENDED",
+        reason: reason ?? null,
+        suspendedUntil: suspended ? user.suspendedUntil!.toISOString() : null,
+        appealToken: appealToken(user.id),
       },
       { status: 403 },
     );

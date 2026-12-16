@@ -12,6 +12,7 @@
  * there would be two titles and one of them would be wrong.
  */
 
+import { getUploadBase } from "./settings";
 import { prisma } from "./db";
 import { isSelectableCategory, liveCampaignWhere } from "./campaign-categories";
 import { sanitiseImages, MAX_GALLERY_PHOTOS } from "./attached-media";
@@ -439,7 +440,7 @@ export async function submitCampaign(
     mission = { startsAt: m.startsAt, endsAt: m.endsAt, meetingPlace, respondersNeeded: m.respondersNeeded };
   }
 
-  const photos = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS);
+  const photos = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS, await getUploadBase());
   const fields = {
     title,
     summary,

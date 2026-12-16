@@ -23,6 +23,7 @@ import { serverText, type TFunction } from "@/lib/i18n-core";
 import { Img } from "@/components/ui/img";
 import { useLocale, useT } from "./locale-context";
 import { RatingLine, RecordedBadge, RecordingConsentDialog } from "./edu-extra-parts";
+import { isLocalPath } from "@/lib/local-path";
 
 export type EduCourseCard = CourseCard;
 export type EduCourseDetail = CourseDetail;
@@ -708,7 +709,7 @@ export function JoinClass({
       setChoosing(false);
       if (d.kind === "live") {
         // A site path such as /live/<slug>; never follow anything else.
-        if (d.url.startsWith("/") && !d.url.startsWith("//")) router.push(d.url);
+        if (isLocalPath(d.url)) router.push(d.url);
         return;
       }
       if (!/^https:\/\//i.test(d.url)) return;

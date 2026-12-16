@@ -9,6 +9,9 @@
  *     (userId, purpose) pair so an admin re-send doesn't leave stale
  *     links floating around.
  *   • Expires after 24h for confirm, 10 minutes for password reset.
+ *   • Only a SHA-256 hash of the token is stored. The link in the email
+ *     is the only copy of the token itself, so someone who reads the
+ *     database (a backup, a leaked dump) can't use a live reset link.
  *
  * WHY TEN MINUTES FOR A RESET. A reset link is a bearer credential —
  * anyone holding it becomes the account. It travels through an inbox,
@@ -19,6 +22,7 @@
  * power, which is why they get a day.
  */
 
+import { createHash } from "crypto";
 import type { User, VerificationPurpose } from "@prisma/client";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
@@ -49,6 +53,11 @@ function randomToken(): string {
   return hex;
 }
 
+/** What is stored for a token: its SHA-256, also 64 hex characters. */
+function tokenHash(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
 /**
  * Mint a fresh token for the (user, purpose) pair. Invalidates any
  * outstanding token for the same pair — a user hitting "Resend
@@ -65,7 +74,7 @@ export async function createToken(
   const token = randomToken();
   await prisma.verificationToken.create({
     data: {
-      token,
+      token: tokenHash(token),
       userId,
       purpose,
       expiresAt: new Date(Date.now() + TTL_MS[purpose]),
@@ -94,7 +103,7 @@ export async function consumeToken(
     return { ok: false, error: "Invalid or expired link." };
   }
   const row = await prisma.verificationToken
-    .findUnique({ where: { token } })
+    .findUnique({ where: { token: tokenHash(token) } })
     .catch(() => null);
   if (!row || row.purpose !== purpose) {
     return { ok: false, error: "Invalid or expired link." };

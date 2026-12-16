@@ -9,6 +9,7 @@
  * blocked by Nominatim rather than producing a nicer map.
  */
 
+import { getUploadBase } from "./settings";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { createUserNotification } from "./notifications";
@@ -71,7 +72,7 @@ async function uniquePlaceSlug(base: string, excludeId?: string): Promise<string
   }
 }
 
-function normalise(input: PlaceWriteInput) {
+function normalise(input: PlaceWriteInput, cdnBase: string) {
   const name = input.name?.trim();
   if (!name) throw new Error("Name is required");
 
@@ -109,7 +110,7 @@ function normalise(input: PlaceWriteInput) {
      * admin removing the last photo would silently keep it.
      */
     photos: ((): Prisma.InputJsonValue | typeof Prisma.DbNull => {
-      const list = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS);
+      const list = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS, cdnBase);
       return list.length ? (list as unknown as Prisma.InputJsonValue) : Prisma.DbNull;
     })(),
     isDonor: input.isDonor ?? false,
@@ -236,7 +237,7 @@ export async function getAdminPlace(id: string) {
 /* ── write ───────────────────────────────────────────────────── */
 
 export async function createPlaceAsAdmin(input: PlaceWriteInput, adminId?: string) {
-  const data = normalise(input);
+  const data = normalise(input, await getUploadBase());
   const slug = await uniquePlaceSlug(data.name);
 
   // An admin who typed coordinates is trusted over the geocoder.
@@ -291,7 +292,7 @@ export async function updatePlace(id: string, input: Partial<PlaceWriteInput>) {
         ? input.photos
         : (current.photos as Array<{ url?: unknown; alt?: unknown }> | null),
     isDonor: input.isDonor ?? current.isDonor,
-  });
+  }, await getUploadBase());
 
   // Re-geocode ONLY when the address actually changed. Editing a phone
   // number should not spend a Nominatim request.
@@ -376,7 +377,7 @@ export async function submitPlace(
     if (edit.status === "REJECTED") await announcePlace(user.displayName, input.name);
     return { id: saved.id, slug: saved.slug, name: input.name };
   }
-  const data = normalise(input);
+  const data = normalise(input, await getUploadBase());
   const slug = await uniquePlaceSlug(data.name);
 
   // Submissions are geocoded on the way in, so the reviewing admin can

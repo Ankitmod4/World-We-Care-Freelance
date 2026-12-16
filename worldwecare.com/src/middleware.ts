@@ -45,6 +45,8 @@ const GATE_EXEMPT = [
   "/signup",
   "/forgot-password",
   "/reset-password",
+  // A banned or suspended member's appeal page (their token is the permission).
+  "/appeal",
   "/terms",
   "/privacy",
   "/contact",

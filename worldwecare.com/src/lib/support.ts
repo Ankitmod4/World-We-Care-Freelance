@@ -71,7 +71,7 @@ function text(v: unknown, field: string, min: number, max: number): string {
   return s;
 }
 
-function newRef(): string {
+export function newRef(): string {
   // No 0/O/1/I: it gets read out over the phone.
   const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
   const bytes = randomBytes(6);
@@ -485,9 +485,10 @@ export async function listTicketsAdmin(
   const text = typeof q.q === "string" ? q.q.trim().slice(0, 100) : "";
   const scope = ticketScope(admin);
   if (!scope) throw new SupportError("You can't open support tickets.", 403);
+  // The role's own limit (Finance: disputes only) can't be widened by the
+  // kind filter: both have to hold.
   const base: Prisma.SupportTicketWhereInput = {
-    ...scope,
-    ...(kind ? { kind } : {}),
+    AND: [scope, kind ? { kind } : {}],
     ...(q.assigned === "me" ? { assignedToId: admin.id } : q.assigned === "none" ? { assignedToId: null } : {}),
     ...(text
       ? { OR: [{ ref: { contains: text } }, { subject: { contains: text } }, { user: { displayName: { contains: text } } }, { user: { email: { contains: text } } }] }
@@ -544,6 +545,7 @@ function targetLink(type: string | null, id: string | null, userId: string): str
       return `/admin/confessions/${id}`;
     case "CONFESSION_BLOCK":
     case "STREAMING":
+    case "ACCOUNT":
       return `/admin/users/${userId}`;
     case "AID_REQUEST":
       return `/admin/cavalry/${id}`;

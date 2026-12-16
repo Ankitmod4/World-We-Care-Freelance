@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TermsPage() {
   const t = await getT();
   return (
-    <LegalPage title={t("terms.title", "Terms of use")} updated="August 2026">
+    <LegalPage title={t("terms.title", "Terms of use")} updated="December 2026">
       <p>
         {t(
           "terms.WorldwecareIsACommunity",
@@ -26,6 +26,12 @@ export default async function TermsPage() {
           {t(
             "terms.YouNeedToBe",
             "You need to be 18 or over to hold an account. One account per person. Give us an email address you can actually reach, because that is how we confirm it is you and how we reach you if something goes wrong.",
+          )}
+        </p>
+        <p>
+          {t(
+            "terms.UnderEighteen",
+            "We ask your date of birth when you join. Young people can still take part in classes: a parent or guardian holds the account and adds them from the Family page, and stays responsible for what they do here.",
           )}
         </p>
       </Section>
@@ -97,6 +103,12 @@ export default async function TermsPage() {
           {t(
             "terms.WeCanRemoveContent",
             "We can remove content, close chatrooms, and suspend or delete accounts that break these rules. Where we can, we will tell you why. Serious cases — anything that puts someone at risk — we act on first and explain afterwards.",
+          )}
+        </p>
+        <p>
+          {t(
+            "terms.Appeals",
+            "If your account is suspended or banned, signing in with your password shows you the reason and lets you appeal. The support team will look at it, and their reply appears on that same page.",
           )}
         </p>
       </Section>

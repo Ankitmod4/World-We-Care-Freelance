@@ -14,6 +14,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
+import { streamGuard } from "@/lib/stream-guard";
 import { isParticipant, pollThread } from "@/lib/dm";
 import { parseCursor, type Cursor } from "@/lib/cursor";
 
@@ -32,6 +33,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const allowed = streamGuard({ userId: auth.id, extra: () => isParticipant(auth.id, id) });
   const sp = new URL(request.url).searchParams;
   let cursor: Cursor = parseCursor(sp.get("after")) ?? { at: new Date(), id: null };
   // Deletions are reported from the moment the stream opens; a client
@@ -60,6 +62,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       };
       const tick = async () => {
         if (cancelled) return;
+        if (!(await allowed())) {
+          // Banned, signed out everywhere, or lost access since this opened.
+          cancelled = true;
+          try { controller.close(); } catch { /* already closed */ }
+          return;
+        }
         try {
           const res = await pollThread(auth.id, id, cursor, deletedSince);
           if (res === null) {

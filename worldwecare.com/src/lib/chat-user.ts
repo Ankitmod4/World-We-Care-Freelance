@@ -33,6 +33,8 @@ import { encodeCursor, newerThan, olderThan, parseCursor } from "./cursor";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 import { rateLimit } from "./rate-limit";
 import { supportNeeded } from "./groups";
+import { isOwnUpload } from "./local-path";
+import { getUploadBase } from "./settings";
 
 export const CHAT_BODY_MAX = 2000;
 
@@ -800,8 +802,10 @@ export async function postMessage(opts: {
   refs?: Array<{ kind: string; slug: string }>;
 }): Promise<{ message: ChatMessageDto; pending: boolean }> {
   const body = opts.body.trim();
+  const cdnBase = await getUploadBase();
   const attachments = (opts.attachments ?? [])
-    .filter((a) => a && typeof a.url === "string" && a.url.length > 0)
+    // Only pictures uploaded here (see isOwnUpload).
+    .filter((a) => a && isOwnUpload(a.url, cdnBase))
     .slice(0, 4)
     .map((a) => ({ url: a.url, alt: a.alt ?? null }));
   if (body.length > CHAT_BODY_MAX) throw new Error(`Message is too long (${body.length}/${CHAT_BODY_MAX}).`);
@@ -1039,16 +1043,33 @@ export async function messagesForViewer(opts: {
   };
 }
 
+/**
+ * May this member act on messages in this room (react, report, edit their own)?
+ * Public rooms: anyone not banned from it. Other rooms: active members only.
+ * Without this, anyone holding a message id could react in a private room
+ * (and so notify its author), and a banned member could still edit.
+ */
+export async function canUseRoom(viewerId: string, roomId: string): Promise<boolean> {
+  const [room, membership] = await Promise.all([
+    prisma.chatRoom.findUnique({ where: { id: roomId }, select: { tier: true, status: true } }),
+    prisma.chatMembership.findUnique({ where: { roomId_userId: { roomId, userId: viewerId } }, select: { status: true } }),
+  ]);
+  if (!room) return false;
+  if (membership?.status === "BANNED") return false;
+  return room.tier === "PUBLIC" || membership?.status === "ACTIVE";
+}
+
 export async function editOwnMessage(viewerId: string, messageId: string, body: string) {
   const trimmed = body.trim();
   if (!trimmed) throw new Error("Message can't be empty.");
   if (trimmed.length > CHAT_BODY_MAX) throw new Error("Message is too long.");
   const m = await prisma.chatMessage.findUnique({
     where: { id: messageId },
-    select: { authorId: true, authorNameSnapshot: true, body: true, status: true },
+    select: { authorId: true, authorNameSnapshot: true, body: true, status: true, roomId: true },
   });
   if (!m) throw new Error("Message not found");
   if (m.authorId !== viewerId) throw new Error("Not your message");
+  if (!(await canUseRoom(viewerId, m.roomId))) throw new Error("You can't change messages in this room any more.");
   if (m.status === "REMOVED") throw new Error("This message was removed.");
   if (m.body !== trimmed) await keepOriginalWords("CHAT_MESSAGE", [{ ...m, id: messageId }], "edited");
   await prisma.chatMessage.update({ where: { id: messageId }, data: { body: trimmed, editedAt: new Date() } });
@@ -1086,6 +1107,7 @@ export async function toggleReaction(viewerId: string, messageId: string, emoji:
   if (!REACTION_EMOJIS.includes(emoji)) throw new Error("Unsupported reaction.");
   const msg = await prisma.chatMessage.findUnique({ where: { id: messageId }, select: { status: true, authorId: true, roomId: true } });
   if (!msg || msg.status === "REMOVED") throw new Error("Message not found");
+  if (!(await canUseRoom(viewerId, msg.roomId))) throw new Error("Message not found");
   const existing = await prisma.chatMessageReaction.findUnique({
     where: { messageId_userId_emoji: { messageId, userId: viewerId, emoji } },
     select: { id: true },
@@ -1121,6 +1143,7 @@ export async function reportMessage(opts: {
     select: { id: true, roomId: true, authorNameSnapshot: true, isAnonymous: true, body: true },
   });
   if (!msg) throw new Error("Message not found");
+  if (!(await canUseRoom(opts.viewerId, msg.roomId))) throw new Error("Message not found");
 
   // `openMessageId` is set while the report is open and cleared on
   // resolve; the unique index on (reporterId, openMessageId) is what

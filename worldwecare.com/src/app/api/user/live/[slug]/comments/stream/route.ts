@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/user-auth";
 import { classStreamRefusal, CLASS_ONLY } from "@/lib/course-access";
 import { getBySlug } from "@/lib/live-streams";
+import { streamGuard } from "@/lib/stream-guard";
 import { listComments, removedCommentIdsSince } from "@/lib/live-comments";
 
 export const runtime = "nodejs";
@@ -40,6 +41,13 @@ export async function GET(
   const classOnly = await classStreamRefusal(stream, viewer.id);
   if (classOnly) return NextResponse.json({ error: CLASS_ONLY, code: "CLASS_ONLY", course: classOnly }, { status: 403 });
 
+  const allowed = streamGuard({
+    userId: viewer.id,
+    extra: async () => {
+      const s = await getBySlug(slug, viewer.id);
+      return !!s && !(await classStreamRefusal(s, viewer.id));
+    },
+  });
   const sp = new URL(request.url).searchParams;
   // A "<iso>|<id>" cursor string, not a Date — resuming from a bare
   // timestamp drops a comment that shares the boundary millisecond.
@@ -55,6 +63,12 @@ export async function GET(
 
       const tick = async () => {
         if (cancelled) return;
+        if (!(await allowed())) {
+          // Banned, signed out everywhere, or lost access since this opened.
+          cancelled = true;
+          try { controller.close(); } catch { /* already closed */ }
+          return;
+        }
         try {
           ticks += 1;
           if (ticks % REMOVED_EVERY === 0) {

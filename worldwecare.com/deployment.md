@@ -30,7 +30,7 @@ On the server:
 cd /var/www/worldwecare.com
 git fetch origin && git merge --ff-only origin/master
 cd worldwecare.com
-npm run db:migrate                    # 15 migrations, all additive (list below)
+npm run db:migrate                    # 16 migrations, all additive (list below)
 npm run db:seed-group-categories      # the 13 group categories; safe to repeat
 npm run db:seed-payment-emails        # adds the course payment receipt email; safe to repeat
 npm run build
@@ -48,9 +48,9 @@ Then:
 1. Admin → Translations: translate the new and changed keys. Until then other languages show English.
 2. Open `/cavalry`, `/cavalry/rescue`, `/cavalry/responders` and `/live`. Admin → Groups → Categories must list 13. (Members use Groups in the phone app; the website has no Groups page yet.)
 3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
-4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working.
+4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
 
-`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`.
+`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`.
 
 Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
 
@@ -222,7 +222,9 @@ Installed in root's crontab (`crontab -l`):
 | Remove unused uploads (older than 24 hours, used by nothing) | daily 03:30 | `npm run -s media:sweep:apply` | `/var/log/worldwecare-sweep.log` |
 | Backup: database dump and `public/uploads/`, kept 7 days | daily 02:00 | `/root/wwc-backup.sh` | `/var/log/worldwecare-backup.log` |
 
-Both app jobs run with `cd /var/www/worldwecare.com/worldwecare.com`. The backup also covers `storage/private/` once it exists. The backup script logs in to MySQL with `/root/.wwc-db.cnf` (root-only). If the database password changes, update that file too.
+Both app jobs run with `cd /var/www/worldwecare.com/worldwecare.com`.
+
+The website process also runs its own timers (nothing to install): class and event reminders, ending stale broadcasts, and once a day the data clean-up in `src/lib/retention.ts` (ID documents 90 days after a rejection or withdrawal, used email links after 30 days, read notifications and the email log after 180 days, account activity after a year). It logs `[retention] removed …` in `pm2 logs world` when it deletes something. The backup also covers `storage/private/` once it exists. The backup script logs in to MySQL with `/root/.wwc-db.cnf` (root-only). If the database password changes, update that file too.
 
 The backups are on the same server. Copy them somewhere else now and then; a server failure would take them with it.
 
@@ -404,6 +406,19 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - Members: a **receipt page** for every payment (Donations → Receipt, printable), "Ask for a refund" on receipts and course payment history (opens a payment ticket for Finance), course receipts and notices say "payment", not "donation". Refund amounts shown to payers and teachers' per-course earnings are now correct. Disputed money no longer counts as credited in the finance reports.
 - A teacher with students who paid for places can't delete their account until support has refunded them.
 - The red "webhook" warning in Donations only appears for payments still pending after Stripe's 24-hour expiry.
+
+**Accounts and security**
+- **Banned or suspended members:** after the right password they see why, and an appeal form, instead of being signed in. The appeal arrives as a support ticket (kind Appeal, "Open the account" goes to the member's page) for Support and member admins; the member reads the reply by signing in again. A wrong password never reveals that an account is banned.
+- **Sign-up asks for a date of birth** and refuses under-18s, pointing them to a parent account (Education → Family). It's stored only to check age, never shown. Existing members aren't asked.
+- Email links (password reset, confirm email) are stored scrambled. **Links sent before this deploy stop working**; members just ask for a new one.
+- Confirming a new email address signs the account out on every other device.
+- Open chat, message and live-comment connections now drop within 30 seconds of a ban, suspension, password change or removal from the room.
+- Admin → member → Send email can no longer replace the links or the site name in a template.
+- Profile pictures, post and gallery photos, chat and message pictures must be uploaded here; links to pictures on other sites are refused.
+- An admin can only delete another member's lesson video with community post rights. Support staff only see the ticket kinds their role covers. The admin dashboard only shows sign-ups, posts and reports to admins whose role covers them.
+- Chat: editing, reacting to and reporting messages, and translating them, now check the member can still use the room.
+- Every page tells browsers not to show it inside other sites (clickjacking protection).
+- **ID documents are deleted 90 days** after an application is turned down, withdrawn or left unsent (kept while approved or under review). The Privacy page lists all the retention periods and was updated with this and the date of birth; Terms mention the age rule and appeals.
 
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
 Steps: in [Next deploy](#next-deploy).

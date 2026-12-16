@@ -57,6 +57,7 @@ export function useSignup() {
         email: form.email.trim().toLowerCase(),
         password: form.password,
         countryId: form.countryId,
+        dateOfBirth: form.dateOfBirth.trim(),
         acceptedTerms: true,
         captchaToken,
         captchaAnswer: form.captchaAnswer.trim(),

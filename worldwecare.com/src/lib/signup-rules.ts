@@ -62,6 +62,39 @@ export function countryError(value: string | null | undefined): string | null {
   return null;
 }
 
+export const MIN_AGE = 18;
+
+/** Whole years between a "YYYY-MM-DD" birth date and today. Null if it isn't a real date. */
+export function ageFrom(value: string, today = new Date()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  let age = today.getUTCFullYear() - y;
+  const beforeBirthday =
+    today.getUTCMonth() + 1 < mo || (today.getUTCMonth() + 1 === mo && today.getUTCDate() < d);
+  if (beforeBirthday) age -= 1;
+  return age;
+}
+
+/**
+ * Date of birth, "YYYY-MM-DD". Kept only to check age — it is never shown.
+ * Under-18s can't have their own account; a parent adds them instead.
+ */
+export function dobError(value: string): string | null {
+  if (!value.trim()) return "Enter your date of birth.";
+  const age = ageFrom(value);
+  if (age === null || age > 120) return "That doesn't look like a real date.";
+  if (age < 0) return "That date is in the future.";
+  if (age < MIN_AGE) {
+    return "You need to be 18 or older to have your own account. A parent or guardian can sign up and add you from their Family page.";
+  }
+  return null;
+}
+
 export function termsError(accepted: boolean): string | null {
   // The same tick confirms the member is 18 or over (the terms require it).
   if (!accepted) return "You'll need to confirm you're 18 or older and accept the terms to join.";
@@ -92,6 +125,7 @@ export interface SignupFields {
   password: string;
   confirm: string;
   countryId: string;
+  dateOfBirth: string;
   acceptedTerms: boolean;
   captchaAnswer: string;
 }
@@ -108,6 +142,7 @@ export function validateSignup(f: SignupFields): SignupErrors {
   put("password", passwordError(f.password));
   put("confirm", confirmError(f.password, f.confirm));
   put("countryId", countryError(f.countryId));
+  put("dateOfBirth", dobError(f.dateOfBirth));
   put("acceptedTerms", termsError(f.acceptedTerms));
   put("captchaAnswer", captchaAnswerError(f.captchaAnswer));
   return errors;

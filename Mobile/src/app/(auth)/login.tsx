@@ -20,7 +20,18 @@ export default function LoginScreen() {
   });
 
   // On success the session status changes and the root gate moves the user on.
-  const onSubmit = () => void handleSubmit((form) => login.mutate(form))();
+  // Banned or suspended, with the right password: the appeal screen.
+  const onSubmit = () =>
+    void handleSubmit((form) =>
+      login.mutate(form, {
+        onError: (err) => {
+          const b = isApiError(err) ? err.body : null;
+          if (isApiError(err) && err.status === 403 && typeof b?.appealToken === "string") {
+            router.push({ pathname: "/appeal", params: { token: b.appealToken } });
+          }
+        },
+      }),
+    )();
   // 401: the pair doesn't match. Say so once, at the top, and outline both fields.
   const mismatch = isApiError(login.error) && login.error.status === 401;
   const banner = login.isError ? (

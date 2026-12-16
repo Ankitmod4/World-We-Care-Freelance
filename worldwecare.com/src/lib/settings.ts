@@ -101,6 +101,12 @@ export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   return v === undefined || v === null ? fallback : (v as T);
 }
 
+/** Where uploads are served from when a CDN is set ("" otherwise). See isOwnUpload. */
+export async function getUploadBase(): Promise<string> {
+  const v = await getSetting<string>("storage.publicBaseUrl", "");
+  return typeof v === "string" ? v.trim() : "";
+}
+
 /** Pull every setting in a group as a { key: value } object. */
 export async function getGroup(group: string): Promise<Record<string, unknown>> {
   const rows = await prisma.platformSetting.findMany({

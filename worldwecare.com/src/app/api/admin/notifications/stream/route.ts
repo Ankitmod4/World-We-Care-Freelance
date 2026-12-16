@@ -19,6 +19,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
+import { streamGuard } from "@/lib/stream-guard";
 import { getBellPayload } from "@/lib/admin-notifications";
 
 export const runtime = "nodejs";
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
 
+  const allowed = streamGuard({ userId: auth.id, admin: true });
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -53,6 +55,12 @@ export async function GET(request: NextRequest) {
 
       const tick = async () => {
         if (cancelled) return;
+        if (!(await allowed())) {
+          // Banned, signed out everywhere, or lost access since this opened.
+          cancelled = true;
+          try { controller.close(); } catch { /* already closed */ }
+          return;
+        }
         try {
           const payload = await getBellPayload(auth.id);
           const newestId = payload.items[0]?.id ?? null;

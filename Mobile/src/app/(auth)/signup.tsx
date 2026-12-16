@@ -14,6 +14,7 @@ import {
   HumanCheck,
   PasswordStrengthMeter,
   makeSignupSchema,
+  typeDate,
   useCaptcha,
   useSignup,
   type SignupForm,
@@ -45,6 +46,7 @@ export default function SignupScreen() {
       password: "",
       confirmPassword: "",
       countryId: "",
+      dateOfBirth: "",
       captchaAnswer: "",
       acceptedTerms: false,
     },
@@ -178,6 +180,25 @@ export default function SignupScreen() {
         control={control}
         name="countryId"
         render={({ field }) => <CountryPicker value={field.value} onChange={field.onChange} error={err.countryId?.message} />}
+      />
+      <Controller
+        control={control}
+        name="dateOfBirth"
+        render={({ field }) => (
+          <AuthField
+            label={t("mobile.auth.dateOfBirth", "Date of birth")}
+            icon="calendar-today"
+            placeholder={t("mobile.verify.datePlaceholder", "YYYY-MM-DD")}
+            hint={t("mobile.auth.dobHint", "Only to check you're 18 or over. It isn't shown to anyone.")}
+            value={field.value}
+            onChangeText={(v) => field.onChange(typeDate(v))}
+            onBlur={field.onBlur}
+            error={err.dateOfBirth?.message}
+            keyboardType="number-pad"
+            maxLength={10}
+            autoComplete="birthdate-full"
+          />
+        )}
       />
 
       {/* Arithmetic check from the server (spam protection). */}

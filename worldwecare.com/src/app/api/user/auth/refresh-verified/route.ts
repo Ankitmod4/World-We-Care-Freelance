@@ -24,6 +24,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser, setVerifiedCookie } from "@/lib/user-auth";
+import { localPathOr } from "@/lib/local-path";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +36,7 @@ export const dynamic = "force-dynamic";
  * "/\evil.com" is the same trick with a backslash.
  */
 function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/")) return "/";
-  if (raw.startsWith("//") || raw.startsWith("/\\")) return "/";
-  return raw;
+  return localPathOr(raw, "/");
 }
 
 interface RefreshResult {

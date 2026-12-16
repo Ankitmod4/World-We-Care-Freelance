@@ -17,6 +17,18 @@ const nextConfig: NextConfig = {
   // /uploads itself, set the same headers there.
   async headers() {
     return [
+      // Every page: no other site may frame us (clickjacking), no
+      // plugins, and a <base> tag can't send relative links elsewhere.
+      // Deliberately not a full script policy — that needs nonces
+      // through every inline script Next writes.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
       { source: "/uploads/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }] },
       {
         source: "/uploads/:path(.*\\.svg)",

@@ -10,6 +10,8 @@ import { isBlockedBy } from "./blocks";
 import { getFollowCounts } from "./follows";
 import { maskFields } from "./banned-words";
 import { parseProfileBackground } from "./profile-backgrounds";
+import { isOwnUpload } from "./local-path";
+import { getUploadBase } from "./settings";
 
 export interface MyProfile {
   id: string;
@@ -70,8 +72,16 @@ export async function updateMyProfile(
     if (loc.length > 100) throw new Error("Location is too long.");
     data.location = loc || null;
   }
-  if (input.avatarUrl !== undefined) data.avatarUrl = input.avatarUrl || null;
-  if (input.coverUrl !== undefined) data.coverUrl = input.coverUrl || null;
+  // Only pictures uploaded here (see isOwnUpload).
+  const cdnBase = await getUploadBase();
+  if (input.avatarUrl !== undefined) {
+    if (input.avatarUrl && !isOwnUpload(input.avatarUrl, cdnBase)) throw new Error("Upload the picture here instead of linking to it.");
+    data.avatarUrl = input.avatarUrl || null;
+  }
+  if (input.coverUrl !== undefined) {
+    if (input.coverUrl && !isOwnUpload(input.coverUrl, cdnBase)) throw new Error("Upload the picture here instead of linking to it.");
+    data.coverUrl = input.coverUrl || null;
+  }
   await prisma.user.update({ where: { id: userId }, data });
 }
 

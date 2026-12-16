@@ -85,7 +85,7 @@ export async function cancelEmailChange(userId: string): Promise<void> {
 
 export async function confirmEmailChange(
   token: string,
-): Promise<{ ok: boolean; email?: string; error?: string }> {
+): Promise<{ ok: boolean; email?: string; userId?: string; error?: string }> {
   const consumed = await consumeToken(token, "EMAIL_CHANGE");
   if (!consumed.ok || !consumed.userId) {
     return { ok: false, error: consumed.error ?? "Invalid or expired link." };
@@ -118,11 +118,15 @@ export async function confirmEmailChange(
       // The new address is proven — it is the one that received this
       // link — so the account is verified, not un-verified.
       emailVerifiedAt: new Date(),
+      // The sign-in address changed, so every device signs in again.
+      // Someone who took over a session can't ride through the change.
+      // The app route re-issues a session for the device that confirmed.
+      sessionsValidFrom: new Date(),
     },
   });
   // Tell the old address. If this wasn't the owner, it's how they find out.
   void sendEmailChangedAlert(user, user.email, user.pendingEmail);
-  return { ok: true, email: user.pendingEmail };
+  return { ok: true, email: user.pendingEmail, userId: user.id };
 }
 
 /* ── password ────────────────────────────────────────────────── */

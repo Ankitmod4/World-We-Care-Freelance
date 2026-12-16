@@ -19,6 +19,9 @@ import { logAdminAction } from "@/lib/admin-action-log";
 import { appBaseUrl } from "@/lib/app-url";
 import { createToken, RESET_TTL_MINUTES } from "@/lib/verification";
 
+/** Filled in by the server only. Anything named like a link is refused too. */
+const PROTECTED = new Set(["name", "email", "siteName", "appUrl", "supportEmail", "confirmLink", "resetLink", "minutes"]);
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -46,12 +49,17 @@ export async function POST(
   const supportEmail = await getSetting<string>("general.supportEmail", "");
   const appUrl = appBaseUrl(request);
 
-  // Real links, minted only when the template actually uses them and the
-  // admin didn't type their own: a reset token invalidates the member's
-  // earlier reset link, so don't mint one for an email that never shows it.
+  // Real links, minted only when the template actually uses them: a
+  // reset token invalidates the member's earlier reset link, so don't
+  // mint one for an email that never shows it.
+  //
+  // The admin can fill in a template's own blanks, but never the links
+  // or the site's identity. Otherwise the genuine "reset your password"
+  // email, from our own address, could carry a link to another site.
   const overrides: Record<string, string> = {};
   for (const [k, v] of Object.entries(body.variables ?? {})) {
-    if (typeof v === "string" && v.trim()) overrides[k] = v;
+    if (PROTECTED.has(k) || /link|url/i.test(k)) continue;
+    if (typeof v === "string" && v.trim()) overrides[k] = v.slice(0, 2000);
   }
   const tpl = await prisma.emailTemplate.findUnique({
     where: { slug: templateSlug },
@@ -60,11 +68,11 @@ export async function POST(
   const text = tpl ? [tpl.subject, tpl.htmlBody, tpl.textBody ?? ""].join("\n") : "";
   const uses = (name: string) => new RegExp(String.raw`\{\{\s*${name}\s*\}\}`).test(text);
   const links: Record<string, string> = {};
-  if (!overrides.resetLink && uses("resetLink")) {
+  if (uses("resetLink")) {
     links.resetLink = `${appUrl}reset-password?token=${await createToken(user.id, "PASSWORD_RESET")}`;
     links.minutes = String(RESET_TTL_MINUTES);
   }
-  if (!overrides.confirmLink && uses("confirmLink") && !user.emailVerifiedAt) {
+  if (uses("confirmLink") && !user.emailVerifiedAt) {
     links.confirmLink = `${appUrl}verify?token=${await createToken(user.id, "EMAIL_CONFIRM")}`;
   }
 
@@ -93,6 +101,7 @@ export async function POST(
     targetUserId: id,
     meta: {
       templateSlug,
+      filledIn: Object.keys(overrides),
       status: result.status,
       providerId: result.providerId ?? null,
     } as unknown as Prisma.InputJsonValue,

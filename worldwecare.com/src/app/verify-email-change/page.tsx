@@ -39,9 +39,15 @@ export default async function VerifyEmailChangePage({
           : t("emailChange.badSub", "It may have expired, or already been used.")
       }
       footer={
-        <Link href="/settings" className="font-medium text-[color:var(--color-brand)] hover:underline">
-          {t("emailChange.backToSettings", "Back to settings")}
-        </Link>
+        result.ok ? (
+          <Link href="/login" className="font-medium text-[color:var(--color-brand)] hover:underline">
+            {t("emailChange.signIn", "Sign in")}
+          </Link>
+        ) : (
+          <Link href="/settings" className="font-medium text-[color:var(--color-brand)] hover:underline">
+            {t("emailChange.backToSettings", "Back to settings")}
+          </Link>
+        )
       }
     >
       <div className="text-center">
@@ -56,7 +62,7 @@ export default async function VerifyEmailChangePage({
             <p className="mx-auto mt-1.5 max-w-[40ch] text-[13.5px] leading-relaxed text-[color:var(--color-text-muted)]">
               {t(
                 "emailChange.okBody",
-                "That's the address on your account now, and it's already verified \u2014 you confirmed it by opening this link.",
+                "That's the address on your account now, and it's already verified. For safety you've been signed out on every device \u2014 sign in again with the new address.",
               )}
             </p>
           </>

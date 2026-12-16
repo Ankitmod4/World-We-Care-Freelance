@@ -7,6 +7,7 @@
  * drift out of step with the article or event it points at.
  */
 
+import { getUploadBase } from "./settings";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { deleteMediaByUrls, extractLocalImageUrls } from "./media";
@@ -70,7 +71,7 @@ function toDate(v: string | Date | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function normalise(input: CampaignWriteInput) {
+function normalise(input: CampaignWriteInput, cdnBase: string) {
   const title = input.title?.trim();
   if (!title) throw new Error("Title is required");
 
@@ -109,7 +110,7 @@ function normalise(input: CampaignWriteInput) {
      * admin removing the last photo would silently keep it.
      */
     photos: ((): Prisma.InputJsonValue | typeof Prisma.DbNull => {
-      const list = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS);
+      const list = sanitiseImages(input.photos, MAX_GALLERY_PHOTOS, cdnBase);
       return list.length ? (list as unknown as Prisma.InputJsonValue) : Prisma.DbNull;
     })(),
     emoji: clean(input.emoji, 8),
@@ -238,7 +239,7 @@ export async function getAdminCampaign(id: string) {
 /* ── write ───────────────────────────────────────────────────── */
 
 export async function createCampaign(input: CampaignWriteInput, adminId?: string) {
-  const data = normalise(input);
+  const data = normalise(input, await getUploadBase());
   await assertCategory(data.categoryId, {
     creating: true,
     publishing: data.status === "PUBLISHED",
@@ -280,7 +281,7 @@ export async function updateCampaign(id: string, input: Partial<CampaignWriteInp
     chatRoomId: input.chatRoomId !== undefined ? input.chatRoomId : current.chatRoomId,
     petitionId: input.petitionId !== undefined ? input.petitionId : current.petitionId,
     categoryId: input.categoryId !== undefined ? input.categoryId : current.categoryId,
-  });
+  }, await getUploadBase());
 
   await assertCategory(merged.categoryId, {
     creating: false,

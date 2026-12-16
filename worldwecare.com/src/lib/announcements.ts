@@ -12,6 +12,7 @@ import { prisma } from "./db";
 import { createManyUserNotifications } from "./notifications";
 import { logAdminAction } from "./admin-action-log";
 import { containsBannedWord } from "./banned-words";
+import { isLocalPath } from "./local-path";
 
 export const AUDIENCES = ["ALL", "TEACHERS", "RESPONDERS", "ORGANIZATIONS", "PARENTS", "STUDENTS"] as const;
 export type Audience = (typeof AUDIENCES)[number];
@@ -55,7 +56,7 @@ function cleanLink(v: unknown): string | null {
   if (v === null || v === undefined || v === "") return null;
   if (typeof v !== "string" || v.length > 300) throw new AnnouncementError("That link isn't valid.");
   const s = v.trim();
-  if (s.startsWith("/") && !s.startsWith("//")) return s;
+  if (isLocalPath(s)) return s;
   try {
     const u = new URL(s);
     if (u.protocol === "https:") return u.toString();

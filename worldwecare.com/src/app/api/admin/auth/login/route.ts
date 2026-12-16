@@ -12,7 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { verifyPassword } from "@/lib/password";
+import { decoyHash, verifyPassword } from "@/lib/password";
 import { setAdminCookie } from "@/lib/admin-auth";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -60,10 +60,9 @@ export async function POST(request: NextRequest) {
   // give away whether the email exists (timing side-channel).
   if (!admin || !admin.isActive) {
     // Fake compare against a known hash to keep timings stable.
-    await verifyPassword(
-      password,
-      "$2a$10$abcdefghijklmnopqrstuv0000000000000000000000000000000000",
-    );
+    // A real hash at the same cost: the old 63-character constant failed
+    // instantly, so a missing account answered faster than a real one.
+    await verifyPassword(password, await decoyHash());
     return NextResponse.json(
       { error: "Invalid email or password" },
       { status: 401 },

@@ -146,6 +146,9 @@ model User {
   /// they agree"; a timestamp answers "when, and so to which version" —
   /// the only form of the question anyone asks later.
   termsAcceptedAt DateTime?
+  /// Asked at sign-up since Dec 2026, only to refuse under-18s. Never
+  /// shown. Older accounts leave it empty and aren't asked.
+  dateOfBirth     DateTime? @db.Date
 
   /// Anyone can go live. This is the off switch for ONE person, used
   /// by a moderator — not a permission anybody has to earn.

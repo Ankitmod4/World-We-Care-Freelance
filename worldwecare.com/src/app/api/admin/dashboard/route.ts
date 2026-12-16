@@ -143,14 +143,15 @@ export async function GET(request: NextRequest) {
         ...(await supportQueueCounts(auth).then((c) => ({ supportOpen: c.open, supportMine: c.mine }))),
       },
       recent: {
-        signups: recentSignups.map((u) => ({
+        // Members' emails and post text only for the roles that look after them (the page filters the same way).
+        signups: !allows(auth, "members.view") ? [] : recentSignups.map((u) => ({
           id: u.id,
           displayName: u.displayName,
           email: u.email,
           createdAt: u.createdAt.toISOString(),
           verified: u.emailVerifiedAt !== null,
         })),
-        posts: recentPosts.map((p) => ({
+        posts: !allows(auth, "community.posts") ? [] : recentPosts.map((p) => ({
           id: p.id,
           // Anonymous posts never expose the author, even to the dashboard list.
           author: p.isAnonymous ? null : p.authorNameSnapshot,
@@ -158,7 +159,7 @@ export async function GET(request: NextRequest) {
           snippet: p.body.slice(0, 200),
           createdAt: p.createdAt.toISOString(),
         })),
-        reports: recentReports.map((r) => ({
+        reports: !allows(auth, "community.posts") ? [] : recentReports.map((r) => ({
           id: r.id,
           postId: r.postId,
           reason: r.reason,

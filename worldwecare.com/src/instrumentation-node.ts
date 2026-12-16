@@ -6,6 +6,7 @@ import { productionConfigProblems } from "./lib/startup-check";
 import { startEventReminders } from "./lib/event-reminders";
 import { startLiveSweeper } from "./lib/live-streams";
 import { recoverVideoQueue } from "./lib/video";
+import { startRetention } from "./lib/retention";
 
 // `next build` loads this too; the checks and jobs are for a running server.
 if (process.env.NEXT_PHASE !== "phase-production-build") {
@@ -19,5 +20,6 @@ if (process.env.NEXT_PHASE !== "phase-production-build") {
 
   startEventReminders();
   startLiveSweeper();
+  startRetention();
   void recoverVideoQueue().catch((err) => console.warn("[video] recovery at start-up failed:", err));
 }

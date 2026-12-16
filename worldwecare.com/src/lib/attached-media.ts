@@ -9,6 +9,7 @@
  */
 
 import { prisma } from "./db";
+import { isOwnUpload } from "./local-path";
 
 export interface AttachedImage {
   url: string;
@@ -70,10 +71,12 @@ export function readGallery(raw: unknown): Array<{ url: string; alt?: string }> 
 export function sanitiseImages(
   raw: Array<{ url?: unknown; alt?: unknown }> | null | undefined,
   max: number,
+  cdnBase = "",
 ): AttachedImage[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((i) => typeof i?.url === "string" && i.url.length > 0)
+    // Only pictures uploaded here (see isOwnUpload).
+    .filter((i) => isOwnUpload(i?.url, cdnBase))
     .slice(0, max)
     .map((i) => ({
       url: i.url as string,

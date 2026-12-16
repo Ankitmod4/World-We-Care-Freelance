@@ -41,6 +41,7 @@ import {
   type SignupFields,
 } from "@/lib/signup-rules";
 import { useT } from "@/components/site/locale-context";
+import { localPathOr } from "@/lib/local-path";
 
 export interface CountryOption {
   id: string;
@@ -70,10 +71,7 @@ type FieldName = keyof SignupFields;
  * a backslash. Both are refused here.
  */
 function safeNext(raw: string | null): string {
-  if (!raw) return "/";
-  if (!raw.startsWith("/")) return "/";
-  if (raw.startsWith("//") || raw.startsWith("/\\")) return "/";
-  return raw;
+  return localPathOr(raw, "/");
 }
 
 export function UserAuthForm({
@@ -110,6 +108,7 @@ export function UserAuthForm({
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [countryId, setCountryId] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [captchaAnswer, setCaptchaAnswer] = useState("");
 
@@ -200,10 +199,11 @@ export function UserAuthForm({
       password,
       confirm,
       countryId,
+      dateOfBirth,
       acceptedTerms,
       captchaAnswer,
     }),
-    [displayName, email, password, confirm, countryId, acceptedTerms, captchaAnswer],
+    [displayName, email, password, confirm, countryId, dateOfBirth, acceptedTerms, captchaAnswer],
   );
 
   const errors: SignupErrors = useMemo(
@@ -253,6 +253,7 @@ export function UserAuthForm({
                 password,
                 displayName,
                 countryId,
+                dateOfBirth,
                 acceptedTerms,
                 captchaToken: captcha?.token ?? "",
                 captchaAnswer,
@@ -264,7 +265,14 @@ export function UserAuthForm({
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         newChallenge?: boolean;
+        code?: string;
+        appealToken?: string;
       };
+      // Banned or suspended, with the right password: their one page.
+      if (res.status === 403 && data.appealToken && (data.code === "ACCOUNT_BANNED" || data.code === "ACCOUNT_SUSPENDED")) {
+        window.location.assign(`/appeal?t=${encodeURIComponent(data.appealToken)}`);
+        return;
+      }
       if (!res.ok) {
         setError(
           data.error ??
@@ -424,6 +432,25 @@ export function UserAuthForm({
                 )}
               </p>
             )}
+          </Field>
+
+          <Field label={t("auth.dateOfBirth", "Date of birth")} htmlFor="dateOfBirth" error={shown("dateOfBirth")}>
+            <Input
+              id="dateOfBirth"
+              name="dateOfBirth"
+              type="date"
+              autoComplete="bday"
+              max={new Date().toISOString().slice(0, 10)}
+              value={dateOfBirth}
+              onChange={(e) => setDateOfBirth(e.target.value)}
+              onBlur={blur("dateOfBirth")}
+              invalid={!!shown("dateOfBirth")}
+              aria-invalid={!!shown("dateOfBirth")}
+              aria-describedby={shown("dateOfBirth") ? "dateOfBirth-error" : "dateOfBirth-hint"}
+            />
+            <p id="dateOfBirth-hint" className="mt-1.5 text-[11px] text-[color:var(--color-text-subtle)]">
+              {t("auth.dobHint", "Only to check you\u2019re 18 or over. It isn\u2019t shown to anyone.")}
+            </p>
           </Field>
 
           <div>

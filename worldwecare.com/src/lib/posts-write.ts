@@ -12,6 +12,7 @@
  * post (empty caption) is allowed; a truly empty post is not.
  */
 
+import { getUploadBase } from "./settings";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { createForAllAdmins } from "./admin-notifications";
@@ -58,7 +59,7 @@ export async function createPost(input: CreatePostInput): Promise<CreatePostOutc
     throw new Error(`Post is too long (${body.length}/${BODY_MAX}).`);
   }
 
-  const images = sanitiseImages(input.images, MAX_IMAGES);
+  const images = sanitiseImages(input.images, MAX_IMAGES, await getUploadBase());
 
   const video = await resolveAttachedVideo(input.videoAssetId, input.authorId);
 

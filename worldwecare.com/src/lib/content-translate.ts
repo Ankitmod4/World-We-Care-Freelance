@@ -410,9 +410,18 @@ const LOADERS: Record<ContentKind, Loader> = {
     });
     return new Map(rows.map((r) => [r.id, { body: r.body }]));
   },
-  chatMessage: async (ids) => {
+  // Public rooms' messages for anyone; other rooms' only for their active
+  // members (it was readable by anyone holding a message id).
+  chatMessage: async (ids, viewerId) => {
     const rows = await prisma.chatMessage.findMany({
-      where: { id: { in: ids }, status: "PUBLISHED" },
+      where: {
+        id: { in: ids },
+        status: "PUBLISHED",
+        OR: [
+          { room: { tier: "PUBLIC" } },
+          ...(viewerId ? [{ room: { memberships: { some: { userId: viewerId, status: "ACTIVE" as const } } } }] : []),
+        ],
+      },
       select: { id: true, body: true },
     });
     return new Map(rows.map((r) => [r.id, { body: r.body }]));

@@ -27,6 +27,7 @@
  *     having run it. It simply stops accepting new names.
  */
 
+import { getUploadBase } from "./settings";
 import { reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 import { prisma } from "./db";
@@ -383,7 +384,7 @@ async function uniqueSlug(base: string): Promise<string> {
   return candidate;
 }
 
-export function normalise(input: PetitionInput) {
+export function normalise(input: PetitionInput, cdnBase = "") {
   const title = input.title.trim().slice(0, MAX_TITLE);
   const target = input.target.trim().slice(0, MAX_TARGET);
   const body = input.body.trim();
@@ -404,7 +405,7 @@ export function normalise(input: PetitionInput) {
     categoryId: input.categoryId?.trim() || null,
     closesAt: input.closesAt ? new Date(input.closesAt) : null,
     coverUrl: input.coverUrl?.trim() || null,
-    photos: sanitiseImages(input.photos, MAX_PHOTOS),
+    photos: sanitiseImages(input.photos, MAX_PHOTOS, cdnBase),
   };
 }
 
@@ -419,7 +420,7 @@ export async function submitPetition(
   edit?: Edit,
 ): Promise<CreateResult> {
   const input = await maskFields(raw, PETITION_TEXT);
-  const data = normalise(input);
+  const data = normalise(input, await getUploadBase());
   if (data.title.length < 6) return { ok: false, error: "TITLE" };
   if (data.target.length < 2) return { ok: false, error: "TARGET" };
   if (data.body.length < 40) return { ok: false, error: "BODY" };
