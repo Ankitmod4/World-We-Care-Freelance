@@ -159,6 +159,11 @@ export interface Strength {
   advice: string | null;
 }
 
+/** A password that is just a run along one of these is guessable. */
+const KEYBOARD_RUNS = ["01234567890", "9876543210", "abcdefghijklmnopqrstuvwxyz", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+/** Guessable when this is all there is, give or take digits and symbols at the ends. */
+const COMMON_PASSWORDS = ["password", "passw0rd", "welcome", "letmein", "iloveyou", "admin", "qwerty", "monkey", "dragon", "football"];
+
 /**
  * A length-first strength estimate.
  *
@@ -182,12 +187,13 @@ export function passwordStrength(password: string): Strength {
   const variety = [lower, upper, digit, symbol].filter(Boolean).length;
 
   // Things that are long but obvious shouldn't score for their length.
+  // Only the WHOLE password counts: "Dragonfly!River9" is fine even
+  // though it starts with "dragon"; "Password@2024" is not.
+  const lowered = password.toLowerCase();
   const repeated = /^(.)\1+$/.test(password);
-  const sequential = /^(?:0123|1234|2345|abcd|qwer|asdf)/i.test(password);
-  const common =
-    /^(?:password|passw0rd|welcome|letmein|iloveyou|admin|qwerty|monkey|dragon|football|123456)/i.test(
-      password,
-    );
+  const sequential = KEYBOARD_RUNS.some((run) => run.includes(lowered));
+  const core = lowered.replace(/^[^a-z]+|[^a-z]+$/g, "");
+  const common = COMMON_PASSWORDS.includes(core);
 
   if (repeated || sequential || common) {
     return {
@@ -197,11 +203,14 @@ export function passwordStrength(password: string): Strength {
     };
   }
 
+  // 8+ characters is Weak, mixing 3 kinds of character lifts it, and
+  // length lifts it further. A 10+ character password using all four
+  // kinds is Strong, as is anything 16+ with a mix.
   let score = 0;
   if (len >= MIN_PASSWORD) score += 1;
-  if (len >= 12) score += 1;
-  if (len >= 16) score += 1;
   if (variety >= 3 && len >= MIN_PASSWORD) score += 1;
+  if (len >= 12) score += 1;
+  if (len >= 16 || (variety === 4 && len >= 10)) score += 1;
   // Variety alone can't rescue something short.
   if (len < MIN_PASSWORD) score = 0;
 

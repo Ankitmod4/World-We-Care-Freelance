@@ -186,14 +186,20 @@ export interface PasswordStrength {
   advice: string | null;
 }
 
+const KEYBOARD_RUNS = ["01234567890", "9876543210", "abcdefghijklmnopqrstuvwxyz", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const COMMON_PASSWORDS = ["password", "passw0rd", "welcome", "letmein", "iloveyou", "admin", "qwerty", "monkey", "dragon", "football"];
+
 /** Length-first estimate, same rules as the website meter. A hint only; nothing is rejected for scoring low. */
 export function passwordStrength(password: string, t: TFunction): PasswordStrength {
   if (!password) return { score: 0, label: "", advice: null };
   const len = password.length;
   const variety = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length;
+  // Only the WHOLE password counts: "Dragonfly!River9" is fine, "Password@2024" is not.
+  const lowered = password.toLowerCase();
   const repeated = /^(.)\1+$/.test(password);
-  const sequential = /^(?:0123|1234|2345|abcd|qwer|asdf)/i.test(password);
-  const common = /^(?:password|passw0rd|welcome|letmein|iloveyou|admin|qwerty|monkey|dragon|football|123456)/i.test(password);
+  const sequential = KEYBOARD_RUNS.some((run) => run.includes(lowered));
+  const core = lowered.replace(/^[^a-z]+|[^a-z]+$/g, "");
+  const common = COMMON_PASSWORDS.includes(core);
   if (repeated || sequential || common) {
     return {
       score: 0,
@@ -204,9 +210,9 @@ export function passwordStrength(password: string, t: TFunction): PasswordStreng
 
   let score = 0;
   if (len >= MIN_PASSWORD) score += 1;
-  if (len >= 12) score += 1;
-  if (len >= 16) score += 1;
   if (variety >= 3 && len >= MIN_PASSWORD) score += 1;
+  if (len >= 12) score += 1;
+  if (len >= 16 || (variety === 4 && len >= 10)) score += 1;
   if (len < MIN_PASSWORD) score = 0;
   const clamped = Math.min(4, score) as StrengthLevel;
 
