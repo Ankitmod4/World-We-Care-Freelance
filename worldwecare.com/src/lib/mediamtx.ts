@@ -301,6 +301,41 @@ export async function enableRecording(
 }
 
 /** Stop recording, and take the concrete path entry away with it. */
+/**
+ * How long recordings stay, in MediaMTX's own format. 0 days means
+ * keep them forever, which MediaMTX spells "0s" (no automatic deletion).
+ */
+export function recordingDeleteAfter(retentionDays: number): string {
+  return retentionDays > 0 ? `${retentionDays * 24}h` : "0s";
+}
+
+/** "168h", "168h0m0s", "1d", "0s" → seconds; null when unreadable. */
+function durationSeconds(s: string): number | null {
+  const m = /^(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(s.trim());
+  if (!m || !s.trim()) return null;
+  return Number(m[1] ?? 0) * 86_400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
+}
+
+/**
+ * Make the server-wide `recordDeleteAfter` match "Keep recordings for".
+ *
+ * The per-stream value set in enableRecording() only lives while the
+ * stream records: when it stops, that path entry is deleted and the
+ * MediaMTX cleaner falls back to the server-wide default for the old
+ * files. API changes also vanish when MediaMTX restarts. So this is
+ * re-applied by the stream sweep and whenever the admin saves.
+ *
+ * Patches only when the value differs, so the once-a-minute sweep
+ * doesn't reload MediaMTX's config for nothing. True when it patched.
+ */
+export async function syncDefaultRecordingRetention(c: MediamtxConfig, deleteAfter: string): Promise<boolean> {
+  const current = await call<{ recordDeleteAfter?: string }>(c, "GET", "/config/pathdefaults/get");
+  const want = durationSeconds(deleteAfter);
+  if (typeof current.recordDeleteAfter === "string" && durationSeconds(current.recordDeleteAfter) === want) return false;
+  await call(c, "PATCH", "/config/pathdefaults/patch", { recordDeleteAfter: deleteAfter });
+  return true;
+}
+
 export async function disableRecording(c: MediamtxConfig, name: string): Promise<void> {
   try {
     await call(c, "DELETE", `/config/paths/delete/${encodeURIComponent(name)}`);

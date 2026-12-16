@@ -13,7 +13,14 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requireAdmin, hasPermission } from "@/lib/admin-auth";
 import { getGroup, setSettings } from "@/lib/settings";
-import { checkHealth, normalisePrefix } from "@/lib/mediamtx";
+import {
+  checkHealth,
+  getMediamtxConfig,
+  isConfigured,
+  normalisePrefix,
+  recordingDeleteAfter,
+  syncDefaultRecordingRetention,
+} from "@/lib/mediamtx";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +119,14 @@ export async function PUT(request: NextRequest) {
   }
 
   if (entries.length > 0) await setSettings(entries);
+  // Apply "Keep recordings for" to the streaming server now; the stream
+  // sweep re-applies it anyway, so a failure here isn't an error.
+  if (entries.some((e) => e.key === "stream.recordingRetentionDays")) {
+    const c = await getMediamtxConfig();
+    if (isConfigured(c)) {
+      await syncDefaultRecordingRetention(c, recordingDeleteAfter(c.recordingRetentionDays)).catch(() => undefined);
+    }
+  }
   return NextResponse.json({ ok: true });
 }
 

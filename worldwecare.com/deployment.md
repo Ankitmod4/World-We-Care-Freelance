@@ -248,7 +248,7 @@ Members broadcast from the website or the phone app; viewers watch through Media
    Below, `STREAM_HOST` means the stream address.
 2. **Install MediaMTX.** ✅ v1.22.1 in `/usr/local/bin/mediamtx`.
 3. **User and folders.** ✅ User `mediamtx`, config `/etc/mediamtx/mediamtx.yml`, recordings `/var/lib/mediamtx/recordings`. If you copy the config from Windows again, run `sed -i 's/\r$//' /etc/mediamtx/mediamtx.yml` first; Windows line endings stop the edits below from matching.
-4. **Config.** ✅ Control API password set: it's in `/root/wwc-mediamtx/api-password.txt` on the server and goes in the admin panel in step 9. `webrtcAdditionalHosts: ["2.25.118.85"]`. `moq: no` (MediaMTX 1.22 turns MoQ on by default, on public ports 8892 and 8893). `recordDeleteAfter: 168h` (7 days): keep it the same as "Keep recordings for" in step 9 (days × 24h).
+4. **Config.** ✅ Control API password set: it's in `/root/wwc-mediamtx/api-password.txt` on the server and goes in the admin panel in step 9. `webrtcAdditionalHosts: ["2.25.118.85"]`. `moq: no` (MediaMTX 1.22 turns MoQ on by default, on public ports 8892 and 8893). `recordDeleteAfter: 168h` (7 days) is only the starting value: the site keeps it equal to "Keep recordings for" (step 9) by itself.
 5. **Service.** ✅ systemd `mediamtx`, enabled and running. Check with `systemctl status mediamtx` and `journalctl -u mediamtx -n 50`.
 6. **nginx.** ✅ Site `/etc/nginx/sites-available/stream.2-25-118-85.sslip.io`. To redo it for another name:
    ```
@@ -272,7 +272,7 @@ Members broadcast from the website or the phone app; viewers watch through Media
    | Control API password | from `/root/wwc-mediamtx/api-password.txt` |
    | Playback URL | `https://STREAM_HOST/playback` |
    | Media server IPs | `2.25.118.85` |
-   | Maximum length, Streams at once, Maximum height, Default visibility, Require a verified email, Record every broadcast, Keep recordings for | as you like. "Keep recordings for" should match `recordDeleteAfter` (step 4). |
+   | Maximum length, Streams at once, Maximum height, Default visibility, Require a verified email, Record every broadcast, Keep recordings for | as you like. "Keep recordings for" applies to the streaming server by itself; 0 keeps recordings forever. |
 
    Press **Test connection**. It must pass before you switch streaming on. (It passes: host, Control API and path prefix.)
 10. **Admin → Live → Categories.** ✅ 9 categories already exist. Members can't create a stream without at least one.
@@ -378,6 +378,7 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - **Reported broadcasts** now reach the Live Streaming Moderator, Rescue Admin and First Responders Admin: Live → Reported broadcasts, and Cavalry → Reported broadcasts (website), or the "Reported broadcasts" tile (app admin). They see broadcast and live-chat reports only. The alert goes only to admins who can open them.
 - **Banning or suspending a member ends their live broadcast.** Suspending a verification, or asking for more information, ends broadcasts in categories that needed it and removes the member from Cavalry chat rooms (moderators stay). A responder whose verification lapses can no longer post on incidents they were accepted on.
 - **Ending a broadcast:** the broadcaster is now told, with the reason. The admin chooses whether to remove its recording too (yes for a prohibited broadcast). Ended broadcasts with a recording have **Remove recording**. If the streaming server doesn't confirm the broadcaster was cut off, the admin is told. Removing a reported broadcast from the report queue also removes its recording.
+- **"Keep recordings for" now really applies.** Before, the streaming server deleted every finished broadcast's recording after 7 days, whatever the setting said. The site now keeps the server in step with the setting by itself (within a minute, or at once when an admin saves it), and **0 keeps recordings forever**. Recordings already deleted don't come back.
 - Broadcast history is no longer cut at 50: **Show older** (website) and pages (app), once a status is picked.
 - **Urgent alerts:** a new High or Critical incident alerts the First Responders admins and the verified first responders in the same country; a new High or Critical help request alerts the Rescue admins and the verified organisations in that country. Country only, never a location; members can mute them under Notifications → Cavalry.
 - **Cavalry participation and safety policy** at `/cavalry/policy`, marked as a draft for Robert's lawyer. Members accept it once before volunteering, responding to an incident or going live in a Cavalry category (asking for help and reporting are never blocked). When the lawyer's text is in, update the page; if what members agree to changes, raise `POLICY_UPDATED_AT` in `src/lib/cavalry-policy.ts` so everyone is asked again.

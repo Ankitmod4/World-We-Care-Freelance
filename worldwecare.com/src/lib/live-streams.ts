@@ -43,6 +43,8 @@ import {
   kickPath,
   listRecordingSegments,
   playbackUrl,
+  recordingDeleteAfter,
+  syncDefaultRecordingRetention,
   whipUrl,
   type MediamtxConfig,
 } from "./mediamtx";
@@ -776,7 +778,7 @@ async function startRecording(streamId: string, path: string): Promise<boolean> 
   if (!isConfigured(c)) return false;
   try {
     await enableRecording(c, path, {
-      deleteAfter: c.recordingRetentionDays > 0 ? `${c.recordingRetentionDays * 24}h` : "8760h",
+      deleteAfter: recordingDeleteAfter(c.recordingRetentionDays),
     });
   } catch {
     await disableRecording(c, path).catch(() => undefined);
@@ -1119,6 +1121,11 @@ export async function sweepStreams(): Promise<{ ended: number }> {
         data: { recordingDeletedAt: new Date() },
       })
       .catch(() => undefined);
+  }
+  // Ended streams' files are deleted by the server-wide default, so
+  // keep it equal to the setting (and restore it after a MediaMTX restart).
+  if (isConfigured(c)) {
+    await syncDefaultRecordingRetention(c, recordingDeleteAfter(c.recordingRetentionDays)).catch(() => undefined);
   }
   return { ended };
 }

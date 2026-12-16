@@ -129,12 +129,10 @@ pathDefaults:
   recordFormat: fmp4
   recordPath: /var/lib/mediamtx/recordings/%path/%Y-%m-%d_%H-%M-%S-%f
   recordSegmentDuration: 1h
-  # Seven days. Long enough to be useful, short enough that a
-  # recording nobody asked to keep does not live forever.
-  # The app sets this per stream from Settings → Live streaming →
-  # "Keep recordings for", but only while recording; afterwards this
-  # value applies. Keep the two the same (days × 24h; 0 days in the
-  # admin panel means forever, so use e.g. 87600h here).
+  # Seven days, the same as the app's default. Only a starting value:
+  # the app keeps this in step with Settings → Live streaming → "Keep
+  # recordings for" through the Control API (every minute and on save;
+  # 0 days there becomes 0s here, which means never delete).
   recordDeleteAfter: 168h
 
 paths:
