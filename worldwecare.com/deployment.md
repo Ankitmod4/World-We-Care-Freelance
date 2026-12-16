@@ -20,19 +20,17 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 ## 0. Where things stand
 
 ### Next deploy
-The live server is on `e01e6e9`. This deploy brings everything after it: learning material, content warnings, the activity monitor, Inspired/Inspirers, Groups, Education complete, the Live page rows and the new Cavalry pages. Release notes for the team are in [section 9](#9-release-history).
+The live server is on `6032096` (checked on the server, 16 Dec). This deploy brings everything after it: Inspired/Inspirers, Groups, Education complete, the Live page rows and the new Cavalry pages. Release notes for the team are in [section 9](#9-release-history).
 
-Nothing to add to `.env`. No `npm ci` (package-lock.json is unchanged). No cron, MediaMTX or admin-setting changes.
+Nothing to add to `.env`. No `npm ci` (package-lock.json is unchanged). No cron, MediaMTX, nginx or admin-setting changes (checked 16 Dec: upload limit 10G, 180G disk free).
 
 On the server:
 ```
-grep -n client_max_body_size /etc/nginx/sites-enabled/*   # must be 520m or more (lesson videos up to 500 MB)
-df -h /var/www                                            # lesson videos go to storage/private and into the daily backup: leave room
 /root/wwc-backup.sh
 cd /var/www/worldwecare.com
 git fetch origin && git merge --ff-only origin/master
 cd worldwecare.com
-npm run db:migrate                    # 20 migrations, all additive (list below)
+npm run db:migrate                    # 17 migrations, all additive (list below)
 npm run db:seed-group-categories      # the 13 group categories; safe to repeat
 npm run db:seed-payment-emails        # adds the course payment receipt email; safe to repeat
 npm run db:seed-notification-emails   # adds the activity and announcement emails; safe to repeat
@@ -47,8 +45,6 @@ On your computer, from `Mobile/` (the address must be given, otherwise it pushes
 WWC_API_URL=https://worldwecare.com WWC_ADMIN_EMAIL=<owner email> WWC_ADMIN_PASSWORD=<password> npm run i18n:push-mobile
 ```
 
-If `client_max_body_size` is smaller than 520m: set it to `520m` in the site's nginx file, then `nginx -t && systemctl reload nginx`.
-
 Then:
 1. Admin → Translations: translate the new and changed keys. Until then other languages show English.
 2. Open `/cavalry`, `/cavalry/rescue`, `/cavalry/responders` and `/live`. Open `/groups` and one group. Admin → Groups → Categories must list 13. Admin → Settings → Email templates must list the activity and announcement emails.
@@ -56,7 +52,7 @@ Then:
 4. Upload one short lesson video to a course (Materials → Lesson video), wait for it to finish converting, and play it as an enrolled student.
 5. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
 
-`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`, `20261231000006_admin_teams`, `20261231000007_rating_average`, `20261231000008_education_flexible`, `20261231000009_community_privacy`.
+`npm run db:migrate` must list exactly these: `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`, `20261231000006_admin_teams`, `20261231000007_rating_average`, `20261231000008_education_flexible`, `20261231000009_community_privacy`.
 
 Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
 
