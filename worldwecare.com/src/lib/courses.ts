@@ -22,7 +22,7 @@ import { createManyUserNotifications, createUserNotification } from "./notificat
 import { slugify } from "./geography-admin";
 import { validCourseCategoryId } from "./course-categories";
 import { EducationError, VERIFIED_TEACHER, cleanTimezone, requireTeacher, teacherStatus } from "./teachers";
-import { SELF, childAudienceBlock, selfAudienceBlock } from "./families";
+import { SELF, childAudienceBlock, removedMarkerKey, selfAudienceBlock } from "./families";
 import { getPaymentSettings } from "./payments";
 import { deleteMaterialFilesFor, materialCount, materialsForExport, materialsForLearning } from "./course-materials";
 import { ratingOf, recount as recountRatings } from "./course-reviews";
@@ -146,7 +146,21 @@ type SessionRow = {
 };
 
 /** Classroom details for sessions, for viewers allowed to see them. */
-async function classrooms(rows: SessionRow[]): Promise<Map<string, SessionClassroom>> {
+/**
+ * The meeting's site only ("https://zoom.us/"), for learners: enough to show
+ * "Video meeting on zoom.us", while the link itself comes from Join, which
+ * checks the time window, records attendance and asks for recording consent.
+ */
+function meetingSiteOnly(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    return `${new URL(url).origin}/`;
+  } catch {
+    return null;
+  }
+}
+
+async function classrooms(rows: SessionRow[], forTeacher = false): Promise<Map<string, SessionClassroom>> {
   const ids = [...new Set(rows.map((r) => r.liveStreamId).filter((v): v is string => !!v))];
   const streams = ids.length
     ? await prisma.liveStream.findMany({ where: { id: { in: ids } }, select: { id: true, slug: true, title: true, status: true } })
@@ -155,7 +169,11 @@ async function classrooms(rows: SessionRow[]): Promise<Map<string, SessionClassr
   return new Map(
     rows.map((r) => [
       r.id,
-      { liveStream: r.liveStreamId ? (byId.get(r.liveStreamId) ?? null) : null, meetingUrl: r.meetingUrl ?? null, joinOpen: joinOpen(r) },
+      {
+        liveStream: r.liveStreamId ? (byId.get(r.liveStreamId) ?? null) : null,
+        meetingUrl: forTeacher ? (r.meetingUrl ?? null) : meetingSiteOnly(r.meetingUrl ?? null),
+        joinOpen: joinOpen(r),
+      },
     ]),
   );
 }
@@ -371,6 +389,14 @@ export async function listCourses(q: CourseListQuery): Promise<{ items: CourseCa
 type EnrolCourse = { id: string; status: CourseStatus; teacherId: string; audience: CourseAudience; maxStudents: number | null; enrollmentCount: number };
 
 /** Why `learner` can't be enrolled, or null. `enrollment` is that learner's existing row, if any. */
+/** A teacher's removal of a child whose profile was deleted and added again (see families.removeChild). */
+async function removedMarker(courseId: string, parentId: string, childName: string) {
+  return prisma.courseEnrollment.findUnique({
+    where: { courseId_studentId_learnerKey: { courseId, studentId: parentId, learnerKey: removedMarkerKey(childName) } },
+    select: { status: true },
+  });
+}
+
 function enrollBlock(
   c: EnrolCourse,
   viewerId: string | null,
@@ -409,7 +435,7 @@ async function learnersFor(c: EnrolCourse, viewerId: string | null): Promise<Cou
     blockedReason: enrollBlock(c, viewerId, { child: null }, mine),
   });
   for (const ch of children) {
-    const row = byKey.get(ch.id) ?? null;
+    const row = byKey.get(ch.id) ?? byKey.get(removedMarkerKey(ch.name)) ?? null;
     out.push({
       key: ch.id,
       name: ch.name,
@@ -450,7 +476,7 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
     getMasker(),
     prisma.courseSession.findMany({ where: { courseId: c.id }, orderBy: { startsAt: "asc" }, take: COURSE_LIMITS.sessionsMax }),
   ]);
-  const rooms = isTeacher || anyEnrolled ? await classrooms(sessions) : null;
+  const rooms = isTeacher || anyEnrolled ? await classrooms(sessions, isTeacher) : null;
   const held = sessions.filter((x) => x.status !== "CANCELLED");
   return {
     ...card,
@@ -680,7 +706,39 @@ export async function updateCourse(id: string, teacherId: string, input: CourseI
     (data.description as string | undefined) ?? c.description,
     (data.outcomes as string | null | undefined) ?? c.outcomes ?? "",
   );
+  // A live course changed after it was approved (PDF 7.6, "review and approve
+  // courses"). Opening it to children or teenagers goes back to review first:
+  // it pauses until the team agrees. Other changes stay up, and the team is
+  // told what changed so they can look.
+  const live = c.status === "PUBLISHED" || c.status === "ARCHIVED";
+  const nowYoung = data.audience !== undefined && YOUNG.includes(data.audience as CourseAudience) && data.audience !== c.audience;
+  if (live && nowYoung) {
+    Object.assign(data, { status: "PENDING", submittedAt: new Date(), reviewNote: null });
+  }
   await prisma.course.update({ where: { id: c.id }, data });
+  if (live) {
+    const watched: Array<[keyof typeof data, string]> = [
+      ["title", "title"], ["summary", "summary"], ["description", "description"], ["outcomes", "outcomes"],
+      ["audience", "who it's for"], ["level", "level"], ["language", "language"], ["category", "subject"], ["priceCents", "price"],
+    ];
+    const newCategoryId =
+      data.category === undefined ? undefined : ((data.category as { connect?: { id: string } }).connect?.id ?? null);
+    const changed = watched
+      .filter(([k]) =>
+        k === "category"
+          ? newCategoryId !== undefined && newCategoryId !== c.categoryId
+          : data[k] !== undefined && JSON.stringify(data[k]) !== JSON.stringify((c as Record<string, unknown>)[k as string]),
+      )
+      .map(([, w]) => w);
+    if (nowYoung || changed.length) {
+      await createForAdminsAllowed("education.manage", {
+        type: "COURSE_PENDING",
+        title: nowYoung ? "A live course now includes children: waiting for review" : "A live course was edited",
+        message: `"${(((data.title as string | undefined) ?? c.title)).slice(0, 80)}" by ${c.teacherNameSnapshot}${changed.length ? `. Changed: ${changed.join(", ")}` : ""}`,
+        actionUrl: `/admin/education/courses/${c.id}`,
+      });
+    }
+  }
   return (await getCourse(c.id, teacherId))!;
 }
 
@@ -859,9 +917,12 @@ export async function updateSession(courseId: string, sessionId: string, teacher
     data.recorded = input.recorded === true;
   }
   await noBannedWords((data.title as string | undefined) ?? s.title, (data.description as string | null | undefined) ?? s.description ?? "");
+  const moved = !!data.startsAt && (data.startsAt as Date).getTime() !== s.startsAt.getTime();
+  // A new time means new reminders: the ones already sent were for the old one.
+  if (moved) Object.assign(data, { dayReminderAt: null, hourReminderAt: null });
   await prisma.courseSession.update({ where: { id: s.id }, data });
-  const moved = data.startsAt && (data.startsAt as Date).getTime() !== s.startsAt.getTime();
-  if (data.recorded === true && c.status === "PUBLISHED") {
+  // Archived courses keep their students and classes, so they hear too.
+  if (data.recorded === true && (c.status === "PUBLISHED" || c.status === "ARCHIVED")) {
     await createManyUserNotifications(await studentIds(c.id), {
       type: "COURSE_UPDATE",
       title: `A class in "${c.title.slice(0, 60)}" will be recorded`,
@@ -869,11 +930,24 @@ export async function updateSession(courseId: string, sessionId: string, teacher
       actionUrl: `/education/courses/${c.slug}`,
     });
   }
-  if (moved && c.status === "PUBLISHED") {
+  const name = (data.title as string | undefined) ?? s.title;
+  const longer = data.durationMin !== undefined && data.durationMin !== s.durationMin;
+  const newLink =
+    (data.meetingUrl !== undefined && data.meetingUrl !== s.meetingUrl) ||
+    (data.liveStreamId !== undefined && data.liveStreamId !== s.liveStreamId);
+  if ((moved || longer || newLink) && c.status !== "DRAFT" && c.status !== "REMOVED") {
+    const { when } = await import("./event-reminders");
+    const startsAt = (data.startsAt as Date | undefined) ?? s.startsAt;
+    const minutes = (data.durationMin as number | undefined) ?? s.durationMin;
     await createManyUserNotifications(await studentIds(c.id), {
       type: "COURSE_UPDATE",
-      title: `A class in "${c.title.slice(0, 60)}" moved`,
-      body: (data.title as string | undefined) ?? s.title,
+      title: moved
+        ? `A class in "${c.title.slice(0, 60)}" moved`
+        : longer
+          ? `A class in "${c.title.slice(0, 60)}" changed length`
+          : `A class in "${c.title.slice(0, 60)}" has a new joining link`,
+      // The new time in the course's own time zone, named, so it reads right anywhere.
+      body: `${name} · ${when(startsAt, c.timezone)} · ${minutes} min`,
       actionUrl: `/education/courses/${c.slug}`,
     });
   }
@@ -918,7 +992,7 @@ export async function enroll(
     key === SELF ? null : await prisma.studentProfile.findFirst({ where: { id: key, parentId: user.id } });
   if (key !== SELF && !child) throw new EducationError("That child's profile isn't there.", 404);
   const where = { courseId_studentId_learnerKey: { courseId: c.id, studentId: user.id, learnerKey: key } };
-  const existing = await prisma.courseEnrollment.findUnique({ where, select: { status: true } });
+  const existing = (await prisma.courseEnrollment.findUnique({ where, select: { status: true } })) ?? (child ? await removedMarker(c.id, user.id, child.name) : null);
   if (existing?.status === "ACTIVE") return (await getCourse(c.id, user.id))!;
   if (!(await teacherStatus(c.teacherId)).verified) throw new EducationError("This course isn't taking new students.");
   const blocked = enrollBlock(c, user.id, { child }, existing);
@@ -971,6 +1045,8 @@ export async function leaveCourse(courseId: string, userId: string, learner?: un
 }
 
 export async function listRoster(courseId: string, teacherId: string) {
+  // The families on a course are for a teacher who is still verified.
+  await requireTeacher(teacherId);
   const c = await ownCourse(courseId, teacherId);
   const rows = await prisma.courseEnrollment.findMany({
     where: { courseId: c.id, status: { in: ["ACTIVE", "REMOVED"] } },
@@ -1174,10 +1250,11 @@ export async function prepareCoursePurchase(
   const key = typeof opts.learner === "string" && opts.learner && opts.learner !== SELF ? opts.learner : SELF;
   const child = key === SELF ? null : await prisma.studentProfile.findFirst({ where: { id: key, parentId: user.id } });
   if (key !== SELF && !child) throw new EducationError("That child's profile isn't there.", 404);
-  const existing = await prisma.courseEnrollment.findUnique({
-    where: { courseId_studentId_learnerKey: { courseId: c.id, studentId: user.id, learnerKey: key } },
-    select: { status: true },
-  });
+  const existing =
+    (await prisma.courseEnrollment.findUnique({
+      where: { courseId_studentId_learnerKey: { courseId: c.id, studentId: user.id, learnerKey: key } },
+      select: { status: true },
+    })) ?? (child ? await removedMarker(c.id, user.id, child.name) : null);
   if (existing?.status === "ACTIVE") throw new EducationError(child ? `${child.name} is already enrolled.` : "You're already enrolled.");
   if (!(await teacherStatus(c.teacherId)).verified) throw new EducationError("This course isn't taking new students.");
   const blocked = enrollBlock(c, user.id, { child }, existing);
@@ -1281,6 +1358,15 @@ export async function joinSession(
   const s = await prisma.courseSession.findFirst({ where: { id: sessionId, courseId: c.id } });
   if (!s) throw new EducationError("That class isn't there any more.", 404);
   const isTeacher = c.teacherId === userId;
+  // Classes pause while the teacher's verification isn't active (PDF 6).
+  if (!(await teacherStatus(c.teacherId)).verified) {
+    throw new EducationError(
+      isTeacher
+        ? "Your teaching is paused while your teacher verification isn't active. See Settings → Verification."
+        : "This course is paused for now. The teacher can't teach until their verification is active again.",
+      403,
+    );
+  }
   let enrollmentId: string | null = null;
   if (!isTeacher) {
     const key = typeof learner === "string" && learner ? learner : SELF;

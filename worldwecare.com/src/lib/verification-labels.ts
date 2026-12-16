@@ -15,8 +15,10 @@ import type { TFunction } from "./i18n-core";
 type Kind = "RESPONDER" | "TEACHER" | "ORGANIZATION";
 type Status = "DRAFT" | "SUBMITTED" | "NEEDS_INFO" | "APPROVED" | "REJECTED" | "SUSPENDED";
 type DocType = "ID" | "QUALIFICATION" | "EXPERIENCE" | "BACKGROUND_CHECK" | "ORGANIZATION_PROOF" | "OTHER";
-type EventType = "SUBMITTED" | "WITHDRAWN" | "INFO_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "REINSTATED" | "NOTE";
-type Decision = "APPROVE" | "REJECT" | "REQUEST_INFO" | "SUSPEND" | "REINSTATE";
+type EventType =
+  | "SUBMITTED" | "WITHDRAWN" | "INFO_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "REINSTATED"
+  | "UPDATE_SUBMITTED" | "UPDATE_APPROVED" | "UPDATE_REJECTED" | "NOTE";
+type Decision = "APPROVE" | "REJECT" | "REQUEST_INFO" | "SUSPEND" | "REINSTATE" | "APPROVE_UPDATE" | "REJECT_UPDATE";
 
 export function verificationLabels(t: TFunction) {
   const kinds: Record<Kind, { title: string; short: string; blurb: string }> = {
@@ -179,6 +181,9 @@ export function verificationLabels(t: TFunction) {
     REJECTED: t("verify.event.rejected", "Not approved"),
     SUSPENDED: t("verify.event.suspended", "Suspended"),
     REINSTATED: t("verify.event.reinstated", "Reinstated"),
+    UPDATE_SUBMITTED: t("verify.event.updateSubmitted", "Update sent for review"),
+    UPDATE_APPROVED: t("verify.event.updateApproved", "Update approved"),
+    UPDATE_REJECTED: t("verify.event.updateRejected", "Update not approved"),
     NOTE: t("verify.event.note", "Internal note"),
   };
 
@@ -192,6 +197,14 @@ export function verificationLabels(t: TFunction) {
     },
     SUSPEND: { label: t("verify.decide.suspend", "Suspend"), prompt: t("verify.decide.suspendPrompt", "Why? The applicant will read this.") },
     REINSTATE: { label: t("verify.decide.reinstate", "Reinstate"), prompt: t("verify.decide.reinstatePrompt", "Optional message to the applicant") },
+    APPROVE_UPDATE: {
+      label: t("verify.decide.approveUpdate", "Approve the update"),
+      prompt: t("verify.decide.approveUpdatePrompt", "Optional message to the applicant"),
+    },
+    REJECT_UPDATE: {
+      label: t("verify.decide.rejectUpdate", "Turn down the update"),
+      prompt: t("verify.decide.rejectUpdatePrompt", "Why? The applicant will read this. They stay verified."),
+    },
   };
 
   const common = {

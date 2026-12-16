@@ -30,7 +30,7 @@ On the server:
 cd /var/www/worldwecare.com
 git fetch origin && git merge --ff-only origin/master
 cd worldwecare.com
-npm run db:migrate                    # 13 migrations, all additive (list below)
+npm run db:migrate                    # 14 migrations, all additive (list below)
 npm run db:seed-group-categories      # the 13 group categories; safe to repeat
 npm run build
 pm2 restart world --update-env && pm2 save
@@ -49,7 +49,7 @@ Then:
 3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
 4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working.
 
-`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`.
+`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`.
 
 Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
 
@@ -379,6 +379,18 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - On the website, a new category put in Rescue or First Responders starts with that section's rules (as in the app). Renaming a Rescue or First Responders category no longer changes its address, so the Cavalry pages keep working; ordinary categories behave as before.
 - Category emojis such as 🌪️, 🛡️ and ⚖️ are no longer cut when a category is saved.
 - Links to the Rescue and First Responders pages open in the app.
+
+**Classes, courses and verification**
+- **Verified members can now update their verification** (for example a teacher adding a background check to teach children, or a responder with a new qualification). They stay verified while the team reviews it. It appears under Verifications → Waiting, marked "Update to review", showing only what changed and the new documents. **Approve the update** applies it (new rights start at once); **Turn down the update** discards it, with a reason. Name, date of birth and country can't change this way.
+- A class broadcast set up ahead of its class is no longer ended before the class.
+- A class can only be recorded if it was marked recorded beforehand (which asks learners to agree). Learners get the real meeting link and the class broadcast through **Join**, which checks the time, records attendance and asks for consent.
+- A moved class gets its reminders again, and the notice gives the new time; a change of length or joining link is announced too. Archived courses still send notices and reminders to their students.
+- **A teacher whose verification is suspended or under question** loses access to their students' details, materials and classes, and their students are told the course is paused.
+- **A published course changed to include children or teenagers goes back to review** and pauses until approved. Other edits to live courses stay up, but the Education team is told what changed. If an approved update removes a teacher's clearance to work with children, their courses for young people pause for review.
+- Completion is "Completed" only if the learner attended at least half the classes; otherwise "Ended, not completed".
+- One broadcast used for two courses lets both courses' students in. Average attendance can no longer go over 100%.
+- A child a teacher removed stays removed even if the parent deletes and re-adds the child's profile.
+- The website can add a 17-year-old whose birthday hasn't come yet this year (as the app could).
 
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
 Steps: in [Next deploy](#next-deploy).

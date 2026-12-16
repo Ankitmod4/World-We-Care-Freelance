@@ -471,11 +471,14 @@ export async function createStream(input: CreateInput): Promise<StreamCard> {
   // Setting up a new stream abandons any previous setup that never
   // started. Otherwise every failed attempt leaves a ghost on the
   // member's list that they have no reason to understand.
-  const abandoned = await prisma.liveStream.findMany({
+  const idle = await prisma.liveStream.findMany({
     where: { ownerUserId: owner.id, status: "IDLE" },
     select: { id: true },
     take: 20,
   });
+  // A teacher prepares class broadcasts ahead: those are kept.
+  const keep = await classStreamIdsStillNeeded(idle.map((a) => a.id));
+  const abandoned = idle.filter((a) => !keep.has(a.id));
   for (const a of abandoned) {
     await endStream(a.id, "STALE", "Replaced by a newer stream.").catch(() => undefined);
   }
@@ -555,7 +558,9 @@ export async function startBroadcast(
 
   const path = pathForStream(c, s.slug);
   let recording = !!s.recordingStartedAt;
-  if (s.recordingEnabled && !recording) {
+  // A class records only when the class was marked recorded, which is what
+  // asks its learners (or their parents) to agree (PDF 4.4).
+  if (s.recordingEnabled && !recording && !(await classRecordingRefused(s.id))) {
     recording = await startRecording(s.id, path);
   }
 
@@ -817,6 +822,8 @@ export async function setRecording(
     await prisma.liveStream.update({ where: { id: s.id }, data: { recordingEnabled: false } });
     return { recording: false };
   }
+  const refused = await classRecordingRefused(s.id);
+  if (refused) throw new Error(refused);
   await prisma.liveStream.update({ where: { id: s.id }, data: { recordingEnabled: true } });
   return { recording: await startRecording(s.id, path) };
 }
@@ -934,6 +941,41 @@ export async function noteView(slug: string, viewerId: string): Promise<void> {
 /* ── ending ──────────────────────────────────────────────────── */
 
 /**
+ * Why this broadcast may not be recorded, or null. A broadcast linked to a
+ * class that wasn't marked "recorded" may not: its learners were never
+ * asked to agree. (Marking it is only possible before the class starts.)
+ */
+async function classRecordingRefused(streamId: string): Promise<string | null> {
+  const cls = await prisma.courseSession.findFirst({
+    where: { liveStreamId: streamId, status: { not: "CANCELLED" } },
+    orderBy: { startsAt: "desc" },
+    select: { recorded: true },
+  });
+  if (!cls || cls.recorded) return null;
+  return "This broadcast is a class that wasn't marked as recorded, so its learners haven't agreed to a recording. Mark the class as recorded before it starts.";
+}
+
+/**
+ * Broadcasts linked to a class that hasn't finished yet (scheduled, and
+ * not more than six hours past its end). The clean-ups that end
+ * unstarted broadcasts must leave these alone: a teacher sets up the
+ * day before, and the class's Start button and students' link need it.
+ */
+async function classStreamIdsStillNeeded(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const sessions = await prisma.courseSession.findMany({
+    where: { liveStreamId: { in: ids }, status: "SCHEDULED" },
+    select: { liveStreamId: true, startsAt: true, durationMin: true },
+  });
+  const now = Date.now();
+  return new Set(
+    sessions
+      .filter((s) => s.startsAt.getTime() + s.durationMin * 60_000 + 6 * 3600_000 > now)
+      .map((s) => s.liveStreamId as string),
+  );
+}
+
+/**
  * Rule 4: always finishes. Resolves to whether the media server confirmed
  * the broadcaster was cut off (null when there was nothing to ask), so an
  * admin who pulls a broadcast is told when it may still be reaching viewers.
@@ -1047,12 +1089,15 @@ export async function sweepStreams(): Promise<{ ended: number }> {
   // Broadcasts whose publisher went away without ending the stream.
   ended += await reconcileStuck().catch(() => 0);
 
-  // Created, never started, and long abandoned.
-  const stale = await prisma.liveStream.findMany({
+  // Created, never started, and long abandoned. Not a class broadcast
+  // set up ahead of its class: that one waits for the class.
+  const idleOld = await prisma.liveStream.findMany({
     where: { status: "IDLE", createdAt: { lt: new Date(Date.now() - 6 * 3600_000) } },
     select: { id: true },
     take: 200,
   });
+  const keep = await classStreamIdsStillNeeded(idleOld.map((s) => s.id));
+  const stale = idleOld.filter((s) => !keep.has(s.id));
   for (const s of stale) {
     await endStream(s.id, "STALE").then(() => { ended += 1; }).catch(() => undefined);
   }

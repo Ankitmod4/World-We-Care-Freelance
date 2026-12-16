@@ -257,8 +257,12 @@ export function VerificationForm({
   const legalNameLabel = isOrg ? L.core.legalNameOrganization : L.core.legalName;
   const aboutLabel = isOrg ? L.core.aboutOrganization : L.core.about;
   const showMissing =
-    (status === "DRAFT" || status === "NEEDS_INFO" || status === "REJECTED") && item.missing.length > 0;
+    (status === "DRAFT" || status === "NEEDS_INFO" || status === "REJECTED" || (status === "APPROVED" && !!item.update)) &&
+    item.missing.length > 0;
   const canSend = declared && canEdit && (item.canSubmit || dirty || status === "REJECTED");
+  // Approved: what they change is an update the team reviews; they stay verified.
+  const approved = status === "APPROVED";
+  const identityLocked = item.identityLocked;
   const events = [...item.events].reverse();
   const uploaded = new Set(item.documents.map((d) => d.type));
 
@@ -308,6 +312,18 @@ export function VerificationForm({
             {L.common.lockedSubmitted}
           </p>
         )}
+        {approved && (
+          <p className="mt-3 rounded-xl bg-[color:var(--color-surface-muted)] px-3.5 py-3 text-[13px] leading-relaxed text-[color:var(--color-text-muted)]">
+            {item.update?.submittedAt
+              ? t("verify.updateWaiting", "Your update is waiting for review. You stay verified meanwhile.")
+              : item.update
+                ? t("verify.updateDraft", "You've started an update. Send it for review when it's ready; you stay verified meanwhile.")
+                : t(
+                    "verify.updateHow",
+                    "Something changed, such as a new qualification or a background check to work with children? Change your answers or add a document, then send the update for review. You stay verified while the team looks at it.",
+                  )}
+          </p>
+        )}
       </section>
 
       {/* ── answers ── */}
@@ -322,7 +338,7 @@ export function VerificationForm({
               value={form.legalName}
               maxLength={120}
               autoComplete="name"
-              disabled={!canEdit}
+              disabled={!canEdit || identityLocked}
               onChange={(e) => setForm({ ...form, legalName: e.target.value })}
             />
           </Field>
@@ -335,7 +351,7 @@ export function VerificationForm({
                 value={form.dateOfBirth}
                 max={new Date().toISOString().slice(0, 10)}
                 autoComplete="bday"
-                disabled={!canEdit}
+                disabled={!canEdit || identityLocked}
                 onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
               />
             </Field>
@@ -348,7 +364,7 @@ export function VerificationForm({
               onChange={(id) => setForm({ ...form, countryId: id })}
               countries={countries}
               placeholder={L.common.pickOne}
-              disabled={!canEdit}
+              disabled={!canEdit || identityLocked}
             />
           </Field>
 
@@ -422,6 +438,11 @@ export function VerificationForm({
                   <p className="text-[13.5px] font-medium">
                     {L.documents[d.type as VerificationDocTypeKey]?.label ?? d.type}
                     {d.label && <span className="font-normal text-[color:var(--color-text-muted)]"> · {d.label}</span>}
+                    {d.pending && (
+                      <span className="ml-2 rounded-full bg-[color:var(--color-warning-soft)] px-2 py-0.5 text-[10.5px] font-medium text-[color:var(--color-warning-ink)]">
+                        {t("verify.docInUpdate", "In your update")}
+                      </span>
+                    )}
                   </p>
                   <p className="truncate text-[12px] text-[color:var(--color-text-subtle)]">
                     {d.originalName} · {fileSize(d.bytes)} · {when(d.createdAt)}
@@ -435,7 +456,7 @@ export function VerificationForm({
                 >
                   {L.common.open}
                 </button>
-                {canEdit && (
+                {canEdit && (!approved || d.pending) && (
                   <button
                     type="button"
                     disabled={!!busy}
@@ -517,8 +538,8 @@ export function VerificationForm({
                 <span>{L.common.declaration}</span>
               </label>
               <div className="mt-4">
-                <Button loading={busy === "submit"} disabled={!canSend || !!busy} onClick={() => void send()}>
-                  {L.common.submit}
+                <Button loading={busy === "submit"} disabled={!canSend || !!busy || (approved && !item.update && !dirty)} onClick={() => void send()}>
+                  {approved ? t("verify.sendUpdate", "Send the update for review") : L.common.submit}
                 </Button>
               </div>
             </>
@@ -526,7 +547,7 @@ export function VerificationForm({
 
           {item.canWithdraw && (
             <Button variant="secondary" loading={busy === "withdraw"} disabled={!!busy} onClick={() => void withdraw()}>
-              {L.common.withdraw}
+              {approved ? t("verify.withdrawUpdate", "Take the update back to change it") : L.common.withdraw}
             </Button>
           )}
         </section>

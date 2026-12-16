@@ -15,7 +15,7 @@ import { Avatar, StatusPill, When, formatBytes, type AdminDetail } from "../shar
 type Decision = AdminDetail["allowedActions"][number];
 
 /** These go to the applicant and must say why. */
-const NEEDS_MESSAGE: readonly Decision[] = ["REJECT", "REQUEST_INFO", "SUSPEND"];
+const NEEDS_MESSAGE: readonly Decision[] = ["REJECT", "REQUEST_INFO", "SUSPEND", "REJECT_UPDATE"];
 
 const DECISION_VARIANT: Record<Decision, "primary" | "secondary" | "danger"> = {
   APPROVE: "primary",
@@ -23,6 +23,8 @@ const DECISION_VARIANT: Record<Decision, "primary" | "secondary" | "danger"> = {
   REQUEST_INFO: "secondary",
   REJECT: "danger",
   SUSPEND: "danger",
+  APPROVE_UPDATE: "primary",
+  REJECT_UPDATE: "danger",
 };
 
 /**
@@ -139,6 +141,40 @@ export function VerificationDetailClient({ initial }: { initial: AdminDetail }) 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
         {/* Left column */}
         <div className="xl:col-span-2 space-y-4 sm:space-y-6">
+          {/* An approved member's update: only what it changes. They stay verified meanwhile. */}
+          {item.update && (
+            <Card>
+              <CardBody className="p-5 sm:p-6">
+                <SectionTitle>
+                  {item.update.submittedAt
+                    ? t("verify.admin.updateWaiting", "Update waiting for review")
+                    : t("verify.admin.updateDraft", "Update in progress (not sent yet)")}
+                </SectionTitle>
+                <p className="mt-1 text-[12.5px] text-[color:var(--color-text-muted)]">
+                  {t(
+                    "verify.admin.updateHint",
+                    "They stay verified while you review this. Approving it replaces the answers below and keeps the new documents (marked New); turning it down discards both.",
+                  )}
+                </p>
+                <dl className="mt-3 divide-y divide-[color:var(--color-border-soft)]">
+                  {item.update.about !== null && item.update.about !== item.about && (
+                    <Answer label={isOrg ? L.core.aboutOrganization.label : L.core.about.label}>
+                      <span className="whitespace-pre-wrap break-words">{item.update.about || "—"}</span>
+                    </Answer>
+                  )}
+                  {item.update.details &&
+                    fields
+                      .filter((f) => JSON.stringify(item.update?.details?.[f.key] ?? null) !== JSON.stringify(item.details[f.key] ?? null))
+                      .map((f) => (
+                        <Answer key={f.key} label={L.fields[f.key]?.label ?? f.key}>
+                          <FieldValue field={f} value={item.update?.details?.[f.key]} L={L} />
+                        </Answer>
+                      ))}
+                </dl>
+              </CardBody>
+            </Card>
+          )}
+
           {/* Answers */}
           <Card>
             <CardBody className="p-5 sm:p-6">
@@ -192,6 +228,11 @@ export function VerificationDetailClient({ initial }: { initial: AdminDetail }) 
                           {item.requiredDocuments.includes(doc.type) && (
                             <span className="px-2 py-0.5 rounded-full bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand-ink)] text-[10.5px] font-medium">
                               {L.common.required}
+                            </span>
+                          )}
+                          {doc.pending && (
+                            <span className="px-2 py-0.5 rounded-full bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)] text-[10.5px] font-medium">
+                              {t("verify.admin.docNew", "New, part of the update")}
                             </span>
                           )}
                         </p>

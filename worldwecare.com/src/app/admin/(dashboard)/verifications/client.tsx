@@ -215,7 +215,11 @@ export function VerificationsClient({ initial, initialFilters }: { initial: Admi
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-[14px] font-medium truncate">{r.title}</p>
-                        <StatusPill status={r.status} label={L.statuses[r.status].label} />
+{r.isUpdate ? (
+          <StatusPill status="SUBMITTED" label={t("verify.admin.updatePill", "Update to review")} />
+        ) : (
+          <StatusPill status={r.status} label={L.statuses[r.status].label} />
+        )}
                       </div>
                       <p className="text-[12px] text-[color:var(--color-text-muted)] truncate">
                         {L.kinds[r.kind].short} · {r.user.displayName} · {r.user.email}
@@ -281,6 +285,7 @@ function RowDesktop({
   L: ReturnType<typeof verificationLabels>;
   openLabel: string;
 }) {
+  const t = useT();
   const href = `/admin/verifications/${row.id}`;
   return (
     <tr className="border-t border-[color:var(--color-border-soft)] hover:bg-[color:var(--color-surface-hover)] transition-colors">
@@ -302,7 +307,11 @@ function RowDesktop({
         </p>
       </td>
       <td className="px-4 py-3">
-        <StatusPill status={row.status} label={L.statuses[row.status].label} />
+{row.isUpdate ? (
+          <StatusPill status="SUBMITTED" label={t("verify.admin.updatePill", "Update to review")} />
+        ) : (
+          <StatusPill status={row.status} label={L.statuses[row.status].label} />
+        )}
       </td>
       <td className="px-4 py-3 text-[color:var(--color-text-muted)] whitespace-nowrap">
         <When iso={row.submittedAt} />

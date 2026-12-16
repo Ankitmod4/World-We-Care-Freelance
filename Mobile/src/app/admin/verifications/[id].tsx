@@ -36,7 +36,7 @@ const OPTION_FIELDS = new Set(["training", "availability", "orgType"]);
 const URL_FIELDS = new Set(["introVideoUrl", "website"]);
 
 /** The applicant reads these messages; the server wants at least 5 characters. */
-const NEEDS_MESSAGE = new Set<V.Decision>(["REJECT", "REQUEST_INFO", "SUSPEND"]);
+const NEEDS_MESSAGE = new Set<V.Decision>(["REJECT", "REQUEST_INFO", "SUSPEND", "REJECT_UPDATE"]);
 const MIN_MESSAGE = 5;
 const MAX_TEXT = 3000;
 
@@ -59,6 +59,9 @@ const EVENT_ICON: Record<V.EventType, IconName> = {
   REJECTED: "highlight-off",
   SUSPENDED: "pause-circle-outline",
   REINSTATED: "play-circle-outline",
+  UPDATE_SUBMITTED: "send",
+  UPDATE_APPROVED: "verified-user",
+  UPDATE_REJECTED: "highlight-off",
   NOTE: "lock-outline",
 };
 
@@ -215,6 +218,14 @@ export default function AdminVerificationDetail() {
     })
     .filter((x) => x !== null);
 
+  // An approved member's update: only the answers it changes.
+  const upd = item.update;
+  const updateAnswers = upd?.details
+    ? Object.keys(upd.details)
+        .filter((k) => JSON.stringify((upd.details as Record<string, unknown>)[k] ?? null) !== JSON.stringify((item.details as Record<string, unknown>)[k] ?? null))
+        .map((k) => ({ key: k, label: FIELDS[k] ? t.msg(FIELDS[k].label) : k, value: answerText(k, (upd.details as Record<string, unknown>)[k], t) ?? "—" }))
+    : [];
+
   return (
     <Page area="admin" title={title} subtitle={t.msg(KINDS[item.kind].title)} back>
       <Card color={STATUS_COLOR[status]} tinted>
@@ -294,6 +305,26 @@ export default function AdminVerificationDetail() {
         ) : null}
       </Card>
 
+      {upd ? (
+        <Card color={statusColors.warning} tinted>
+          <AppText variant="cardTitle">
+            {upd.submittedAt ? t("mobile.admin.verify.updateWaiting", "Update waiting for review") : t("mobile.admin.verify.updateDraft", "Update in progress (not sent yet)")}
+          </AppText>
+          <AppText variant="caption" tone="muted">
+            {t(
+              "mobile.admin.verify.updateHint",
+              "They stay verified while you review this. Approving it replaces their answers and keeps the new documents (marked New); turning it down discards both.",
+            )}
+          </AppText>
+          {upd.about !== null && upd.about !== item.about ? (
+            <Answer label={t.msg(isOrg ? CORE.aboutOrganization.label : CORE.about.label)} value={upd.about || "—"} />
+          ) : null}
+          {updateAnswers.map(({ key: k, label, value }) => (
+            <Answer key={k} label={label} value={value} />
+          ))}
+        </Card>
+      ) : null}
+
       <Card>
         <AppText variant="cardTitle">{t("mobile.admin.verify.answers", "Answers")}</AppText>
         <Answer label={t.msg(isOrg ? CORE.legalNameOrganization.label : CORE.legalName.label)} value={item.legalName || "—"} />
@@ -320,6 +351,7 @@ export default function AdminVerificationDetail() {
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
                 <AppText style={{ fontWeight: "600" }}>{DOCS[doc.type] ? t.msg(DOCS[doc.type].label) : doc.type}</AppText>
                 {required.has(doc.type) ? <StatusPill label={t.msg(COMMON.required)} color={statusColors.warning} /> : null}
+                {doc.pending ? <StatusPill label={t("mobile.admin.verify.docNew", "New, part of the update")} color={statusColors.gold} /> : null}
               </View>
               {doc.label ? <AppText selectable>{doc.label}</AppText> : null}
               <AppText variant="caption" tone="muted">

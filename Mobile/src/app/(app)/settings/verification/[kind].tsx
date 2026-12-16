@@ -87,6 +87,9 @@ function Application({ item, limits, refreshing, onRefresh }: { item: V.Applicat
   const [sending, setSending] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
   const locked = !item.canEdit;
+  // Approved: changes become an update the team reviews; name, birth date and country stay as verified.
+  const approved = item.status === "APPROVED";
+  const identityLocked = locked || item.identityLocked;
   const busy = save.isPending || submit.isPending || sending;
 
   const dobInvalid = cfg.minAge !== null && form.dateOfBirth.trim() !== "" && !DATE_RE.test(form.dateOfBirth.trim());
@@ -177,7 +180,8 @@ function Application({ item, limits, refreshing, onRefresh }: { item: V.Applicat
 
   const statusKey = item.status ?? "NONE";
   const noteTone = item.status ? NOTE_TONE[item.status] : undefined;
-  const canTrySubmit = item.canSubmit || (dirty && item.canEdit) || (item.status === "REJECTED" && item.missing.length === 0);
+  const canTrySubmit =
+    item.canSubmit || (dirty && item.canEdit) || (item.status === "REJECTED" && item.missing.length === 0);
   const legalName = org ? core.legalNameOrganization : core.legalName;
   const about = org ? core.aboutOrganization : core.about;
 
@@ -191,9 +195,18 @@ function Application({ item, limits, refreshing, onRefresh }: { item: V.Applicat
       <Card padding={spacing.lg}>
         <VerificationStatusPill status={item.status} />
         <AppText style={{ fontSize: 14.5, lineHeight: 21 }}>{t.msg(statuses[statusKey].hint)}</AppText>
+        {approved ? (
+          <AppText tone="muted" style={{ fontSize: 14, lineHeight: 20 }}>
+            {item.update?.submittedAt
+              ? t("mobile.verify.updateWaiting", "Your update is waiting for review. You stay verified meanwhile.")
+              : item.update
+                ? t("mobile.verify.updateDraft", "You've started an update. Send it for review when it's ready; you stay verified meanwhile.")
+                : t("mobile.verify.updateHow", "Something changed, such as a new qualification or a background check to work with children? Change your answers or add a document, then send the update for review. You stay verified while the team looks at it.")}
+          </AppText>
+        ) : null}
         {item.canWithdraw ? (
           <Button
-            title={t.msg(common.withdraw)}
+            title={approved ? t("mobile.verify.withdrawUpdate", "Take the update back to change it") : t.msg(common.withdraw)}
             icon="undo"
             variant="secondary"
             size="sm"
@@ -226,7 +239,7 @@ function Application({ item, limits, refreshing, onRefresh }: { item: V.Applicat
             maxLength={CORE_LIMITS.legalNameMax}
             autoComplete="name"
             textContentType="name"
-            editable={!locked}
+            editable={!identityLocked}
           />
           {cfg.minAge !== null ? (
             <TextField
@@ -240,10 +253,10 @@ function Application({ item, limits, refreshing, onRefresh }: { item: V.Applicat
               keyboardType="number-pad"
               maxLength={10}
               autoComplete="birthdate-full"
-              editable={!locked}
+              editable={!identityLocked}
             />
           ) : null}
-          <View style={{ gap: spacing.xs + spacing.xxs, pointerEvents: locked ? "none" : "auto" }}>
+          <View style={{ gap: spacing.xs + spacing.xxs, pointerEvents: identityLocked ? "none" : "auto", opacity: identityLocked && !locked ? 0.7 : 1 }}>
             <CountryPicker value={form.countryId} onChange={(id) => set("countryId", id)} />
             <AppText variant="caption" tone="muted" style={{ paddingHorizontal: spacing.md }}>
               {t.msg(core.countryId.hint)}
@@ -307,7 +320,7 @@ function Application({ item, limits, refreshing, onRefresh }: { item: V.Applicat
             <Toggle value={declared} onValueChange={setDeclared} accessibilityLabel={t.msg(common.declaration)} disabled={busy} />
           </View>
           <Button
-            title={t.msg(common.submit)}
+            title={approved ? t("mobile.verify.sendUpdate", "Send the update for review") : t.msg(common.submit)}
             icon="send"
             loading={sending}
             disabled={!declared || !canTrySubmit || busy}

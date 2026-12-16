@@ -71,7 +71,7 @@ function DocumentRow({ doc, canRemove, divider }: { doc: V.Document; canRemove: 
         <View style={{ flex: 1, gap: 2 }}>
           <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "600" }}>{typeLabel}</AppText>
           <AppText variant="caption" tone="muted" numberOfLines={2}>
-            {sub}
+            {doc.pending ? `${t("mobile.verify.docInUpdate", "In your update")} · ${sub}` : sub}
           </AppText>
         </View>
       </View>
@@ -213,7 +213,7 @@ export function DocumentsSection({ item, limits }: { item: V.Application; limits
       {item.documents.length ? (
         <View>
           {item.documents.map((d, i) => (
-            <DocumentRow key={d.id} doc={d} canRemove={item.canEdit} divider={i < item.documents.length - 1} />
+            <DocumentRow key={d.id} doc={d} canRemove={item.canEdit && (item.status !== "APPROVED" || d.pending)} divider={i < item.documents.length - 1} />
           ))}
         </View>
       ) : (

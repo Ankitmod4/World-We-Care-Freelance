@@ -28,7 +28,7 @@ import { prisma } from "./db";
 import { containsBannedWord } from "./banned-words";
 import { createManyUserNotifications, createUserNotification } from "./notifications";
 import { logAdminAction } from "./admin-action-log";
-import { EducationError } from "./teachers";
+import { EducationError, teacherStatus } from "./teachers";
 import {
   deletePrivateFile,
   privateFileLink,
@@ -172,7 +172,10 @@ async function findCourse(idOrSlug: string) {
 /** The teacher, or an account with an active enrolment in a live or archived course. Otherwise 403/404. */
 async function accessFor(idOrSlug: string, userId: string): Promise<Access> {
   const c = await findCourse(idOrSlug);
-  if (c.teacherId === userId) return { course: c, role: "teacher" };
+  if (c.teacherId === userId) {
+    await assertTeachingActive(userId);
+    return { course: c, role: "teacher" };
+  }
   if (c.status === "PUBLISHED" || c.status === "ARCHIVED") {
     const enrolled = await prisma.courseEnrollment.count({ where: { courseId: c.id, studentId: userId, status: "ACTIVE" } });
     if (enrolled > 0) return { course: c, role: "learner" };
@@ -184,7 +187,15 @@ async function teacherAccess(idOrSlug: string, userId: string) {
   const c = await findCourse(idOrSlug);
   if (c.teacherId !== userId) throw new EducationError("Only the course's teacher can do that.", 403);
   if (c.status === "REMOVED") throw new EducationError("This course was taken down by the Education team.", 403);
+  await assertTeachingActive(userId);
   return c;
+}
+
+/** A teacher whose verification isn't active has no access to their courses' families. */
+async function assertTeachingActive(userId: string): Promise<void> {
+  if (!(await teacherStatus(userId)).verified) {
+    throw new EducationError("Your teaching is paused while your teacher verification isn't active. See Settings → Verification.", 403);
+  }
 }
 
 /* ── validation ──────────────────────────────────────────────── */

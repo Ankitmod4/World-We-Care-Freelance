@@ -74,8 +74,9 @@ export async function getClassroom(idOrSlug: string, sessionId: string, userId: 
   ]);
   const status = s.status === "SCHEDULED" && ends < now ? "COMPLETED" : s.status;
   // The lesson's broadcast, once over: its recording, as signed links (lib/live-streams).
+  // Only a class marked recorded shows its broadcast's recording: the others' learners never agreed.
   const broadcastRecording =
-    stream && stream.status === "ENDED" && stream.recordingStoppedAt
+    s.recorded && stream && stream.status === "ENDED" && stream.recordingStoppedAt
       ? await import("./live-streams").then((m) => m.listStreamRecordings(stream.slug, userId)).catch(() => null)
       : null;
   const joinedKeys = new Set(
@@ -100,7 +101,8 @@ export async function getClassroom(idOrSlug: string, sessionId: string, userId: 
       opensAt: new Date(windowOf(s).opens).toISOString(),
       closesAt: new Date(windowOf(s).closes).toISOString(),
       liveStream: stream ? { slug: stream.slug, title: stream.title, status: stream.status } : null,
-      meetingUrl: s.meetingUrl,
+      // Learners join through Join (time window, attendance, recording consent); they see only the site.
+      meetingUrl: role === "teacher" ? s.meetingUrl : s.meetingUrl ? (() => { try { return `${new URL(s.meetingUrl).origin}/`; } catch { return null; } })() : null,
     },
     /** The viewer's learners, each with whether they've joined (attendance) this class. */
     learners: learners.map((l) => ({ key: l.key, name: l.name, isChild: l.isChild, joined: joinedKeys.has(l.key) })),

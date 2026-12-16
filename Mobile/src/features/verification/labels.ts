@@ -169,6 +169,9 @@ export const events: Record<V.EventType, Msg> = {
   REJECTED: msg("mobile.verify.event.rejected", "Not approved"),
   SUSPENDED: msg("mobile.verify.event.suspended", "Suspended"),
   REINSTATED: msg("mobile.verify.event.reinstated", "Reinstated"),
+  UPDATE_SUBMITTED: msg("mobile.verify.event.updateSubmitted", "Update sent for review"),
+  UPDATE_APPROVED: msg("mobile.verify.event.updateApproved", "Update approved"),
+  UPDATE_REJECTED: msg("mobile.verify.event.updateRejected", "Update not approved"),
   NOTE: msg("mobile.verify.event.note", "Internal note"),
 };
 
@@ -182,6 +185,14 @@ export const decisions: Record<V.Decision, { label: Msg; prompt: Msg }> = {
   },
   SUSPEND: { label: msg("mobile.verify.decide.suspend", "Suspend"), prompt: msg("mobile.verify.decide.suspendPrompt", "Why? The applicant will read this.") },
   REINSTATE: { label: msg("mobile.verify.decide.reinstate", "Reinstate"), prompt: msg("mobile.verify.decide.reinstatePrompt", "Optional message to the applicant") },
+  APPROVE_UPDATE: {
+    label: msg("mobile.verify.decide.approveUpdate", "Approve the update"),
+    prompt: msg("mobile.verify.decide.approveUpdatePrompt", "Optional message to the applicant"),
+  },
+  REJECT_UPDATE: {
+    label: msg("mobile.verify.decide.rejectUpdate", "Turn down the update"),
+    prompt: msg("mobile.verify.decide.rejectUpdatePrompt", "Why? The applicant will read this. They stay verified."),
+  },
 };
 
 export const common = {

@@ -180,6 +180,10 @@ export function CompletionPill({ status }: { status: EduProgress["status"] }) {
     <span className={`${PILL} bg-[color:var(--color-brand-tint)] text-[color:var(--color-brand-ink)]`}>
       {t("edu.progress.inProgress", "In progress")}
     </span>
+  ) : status === "ENDED" ? (
+    <span className={`${PILL} bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)]`}>
+      {t("edu.progress.ended", "Ended, not completed")}
+    </span>
   ) : (
     <span className={`${PILL} bg-[color:var(--color-surface-muted)] text-[color:var(--color-text-muted)]`}>
       {t("edu.progress.notStarted", "Not started")}

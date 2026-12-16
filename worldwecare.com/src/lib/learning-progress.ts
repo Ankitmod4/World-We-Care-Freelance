@@ -8,9 +8,11 @@
  *     those whose end has passed;
  *   • attended: held classes the learner joined (part 4);
  *   • assignments and quizzes set, and how many the learner handed in;
- *   • status: NOT_STARTED until a class has been held, COMPLETED once
- *     every class has been held, IN_PROGRESS in between. A course with
- *     no classes yet is NOT_STARTED.
+ *   • status: NOT_STARTED until a class has been held, IN_PROGRESS while
+ *     classes remain. Once every class has been held: COMPLETED if the
+ *     learner attended at least half of them, ENDED otherwise (the course
+ *     is over, but they didn't complete it). A course with no classes yet
+ *     is NOT_STARTED.
  *   • percent: how far through the course it is (held / classes).
  */
 
@@ -22,7 +24,7 @@ import { getPaymentSettings } from "./payments";
 import { teacherCourse } from "./course-access";
 import { ratingOf } from "./course-reviews";
 
-export type CompletionStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+export type CompletionStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "ENDED";
 
 export interface LearnerProgress {
   classesTotal: number;
@@ -73,7 +75,14 @@ export async function progressFor(enrollments: Array<{ id: string; courseId: str
       assignmentsTotal: set.length,
       assignmentsDone: done.length,
       averageScore,
-      status: total === 0 || heldN === 0 ? "NOT_STARTED" : heldN >= total ? "COMPLETED" : "IN_PROGRESS",
+      status:
+        total === 0 || heldN === 0
+          ? "NOT_STARTED"
+          : heldN < total
+            ? "IN_PROGRESS"
+            : attended * 2 >= heldN
+              ? "COMPLETED"
+              : "ENDED",
       percent: total ? Math.round((heldN / total) * 100) : 0,
     });
   }
@@ -269,7 +278,14 @@ export async function coursePerformance(idOrSlug: string, teacherId: string) {
     prisma.courseSession.findMany({
       where: { courseId: c.id, status: { not: "CANCELLED" } },
       orderBy: { startsAt: "asc" },
-      select: { id: true, title: true, startsAt: true, durationMin: true, _count: { select: { attendance: true, messages: true } } },
+      // Attendance of learners still on the course: those who left don't count against today's class size.
+      select: {
+        id: true,
+        title: true,
+        startsAt: true,
+        durationMin: true,
+        _count: { select: { attendance: { where: { enrollment: { status: "ACTIVE" } } }, messages: true } },
+      },
     }),
     prisma.courseAssignment.findMany({
       where: { courseId: c.id },
@@ -286,7 +302,7 @@ export async function coursePerformance(idOrSlug: string, teacherId: string) {
   ]);
   const active = enrolments.filter((e) => e.status === "ACTIVE").length;
   const held = sessions.filter((s) => s.startsAt.getTime() + s.durationMin * 60_000 < now);
-  const rates = held.map((s) => (active ? s._count.attendance / active : 0));
+  const rates = held.map((s) => (active ? Math.min(1, s._count.attendance / active) : 0));
   // Gross received, less whatever was refunded since.
   const sum = (purpose: "COURSE_FEE" | "DONATION") =>
     money

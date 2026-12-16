@@ -4552,8 +4552,11 @@ export namespace Verification {
   export type KindSlug = "responder" | "teacher" | "organization";
   export type Status = "DRAFT" | "SUBMITTED" | "NEEDS_INFO" | "APPROVED" | "REJECTED" | "SUSPENDED";
   export type DocType = "ID" | "QUALIFICATION" | "EXPERIENCE" | "BACKGROUND_CHECK" | "ORGANIZATION_PROOF" | "OTHER";
-  export type EventType = "SUBMITTED" | "WITHDRAWN" | "INFO_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "REINSTATED" | "NOTE";
-  export type Decision = "APPROVE" | "REJECT" | "REQUEST_INFO" | "SUSPEND" | "REINSTATE";
+  export type EventType =
+    | "SUBMITTED" | "WITHDRAWN" | "INFO_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "REINSTATED"
+    | "UPDATE_SUBMITTED" | "UPDATE_APPROVED" | "UPDATE_REJECTED" | "NOTE";
+  /** APPROVE_UPDATE / REJECT_UPDATE: an approved member's update (they stay verified). */
+  export type Decision = "APPROVE" | "REJECT" | "REQUEST_INFO" | "SUSPEND" | "REINSTATE" | "APPROVE_UPDATE" | "REJECT_UPDATE";
 
   /** Option values for the kinds' own questions (labels are translated in each app). */
   export type ResponderTraining =
@@ -4599,6 +4602,8 @@ export namespace Verification {
 
   export interface Document {
     id: string; type: DocType; label: string | null; originalName: string; mime: string; bytes: number; createdAt: string;
+    /** Added to an approved application with an update not yet approved. */
+    pending: boolean;
   }
   export interface Event {
     id: string; type: EventType;
@@ -4636,6 +4641,14 @@ export namespace Verification {
     canEdit: boolean;
     canSubmit: boolean;
     canWithdraw: boolean;
+    /** Name, date of birth and country can't change once approved. */
+    identityLocked: boolean;
+    /**
+     * An approved member's update (re-verification): they stay verified while it is reviewed.
+     * Members get `about`/`details` above with the update applied; admins get the approved
+     * ones above and the proposed ones here. submittedAt null: not sent yet.
+     */
+    update: { submittedAt: string | null; about: string | null; details: Details | null } | null;
   }
 
   /* ── Member ──────────────────────────────────────────────── */
@@ -4668,6 +4681,8 @@ export namespace Verification {
     title: string;
     submittedAt: string | null; decidedAt: string | null; documentCount: number;
     user: { id: string; displayName: string; email: string; avatarUrl: string | null };
+    /** An approved member's update waiting for review (listed under SUBMITTED). */
+    isUpdate: boolean;
   }
   export interface AdminListResponse {
     items: AdminListItem[]; total: number; page: number; perPage: number; totalPages: number;
@@ -5849,7 +5864,8 @@ export namespace Education {
   export interface ModerateClassInput { action: "close" | "open" | "hide" | "show" | "answered" | "unanswered"; messageId?: string }
 
   /* ── Progress, history, children's plans (part 10) ── */
-  export type CompletionStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+  /** COMPLETED: every class held and at least half attended; ENDED: every class held, fewer attended. */
+  export type CompletionStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "ENDED";
   /** Worked out, never stored. A class counts as held once its end has passed. */
   export interface Progress {
     classesTotal: number;

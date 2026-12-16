@@ -123,6 +123,11 @@ export async function updateChild(parentId: string, id: string, input: { name?: 
 }
 
 /** Removes the profile and its enrolments; the courses it was in are recounted. */
+/** The learner key that remembers a teacher removed a child whose profile was later deleted. */
+export function removedMarkerKey(name: string): string {
+  return `gone:${name.trim().toLowerCase().replace(/\s+/g, " ")}`.slice(0, 40);
+}
+
 export async function removeChild(parentId: string, id: string): Promise<StudentProfileDto[]> {
   await ownChild(parentId, id);
   const courses = await prisma.courseEnrollment.findMany({
@@ -133,7 +138,30 @@ export async function removeChild(parentId: string, id: string): Promise<Student
   // (Imported here: course-assignments imports this file through course-access.)
   const { deleteSubmissionFilesFor } = await import("./course-assignments");
   await deleteSubmissionFilesFor({ studentProfileId: id }).catch(() => undefined);
+  // A teacher's removal outlives the profile: otherwise deleting the child and
+  // adding them again would get round it. Kept as a marker on the parent's
+  // account, keyed by the child's name (see removedMarkerKey).
+  const child = await prisma.studentProfile.findUnique({ where: { id }, select: { name: true } });
+  const removed = await prisma.courseEnrollment.findMany({
+    where: { studentProfileId: id, status: "REMOVED" },
+    select: { courseId: true, studentNameSnapshot: true, removedReason: true },
+  });
   await prisma.studentProfile.delete({ where: { id } });
+  for (const r of removed) {
+    await prisma.courseEnrollment
+      .create({
+        data: {
+          courseId: r.courseId,
+          studentId: parentId,
+          learnerKey: removedMarkerKey(child?.name ?? r.studentNameSnapshot),
+          studentNameSnapshot: r.studentNameSnapshot,
+          status: "REMOVED",
+          removedReason: r.removedReason,
+          cancelledAt: new Date(),
+        },
+      })
+      .catch(() => undefined); // already marked
+  }
   for (const c of courses) {
     const n = await prisma.courseEnrollment.count({ where: { courseId: c.courseId, status: "ACTIVE" } });
     await prisma.course.update({ where: { id: c.courseId }, data: { enrollmentCount: n } }).catch(() => undefined);

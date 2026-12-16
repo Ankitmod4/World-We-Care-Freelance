@@ -49,7 +49,8 @@ const AGE_MAX = 17;
 /** Birth years for ages 3–17 this year, youngest first; `keep` is added if it has aged out. */
 function birthYears(year: number, keep?: number): number[] {
   const list: number[] = [];
-  for (let y = year - AGE_MIN; y >= year - AGE_MAX; y--) list.push(y);
+  // year − 18 too: someone born then is still 17 until their birthday (the server and the app allow it).
+  for (let y = year - AGE_MIN; y >= year - AGE_MAX - 1; y--) list.push(y);
   if (keep !== undefined && !list.includes(keep)) list.push(keep);
   return list;
 }

@@ -432,6 +432,8 @@ enum AdminAction {
   VERIFICATION_INFO_REQUESTED
   VERIFICATION_SUSPENDED
   VERIFICATION_REINSTATED
+  VERIFICATION_UPDATE_APPROVED
+  VERIFICATION_UPDATE_REJECTED
   VERIFICATION_DOCUMENT_VIEWED
   // ── Confession Wall ──
   /// Taken off the wall after it was live (approve/reject are CONTENT_*).
@@ -4026,6 +4028,10 @@ enum VerificationEventType {
   REJECTED
   SUSPENDED
   REINSTATED
+  /// An approved member sent changes; the team approved or turned them down.
+  UPDATE_SUBMITTED
+  UPDATE_APPROVED
+  UPDATE_REJECTED
   /// Admin-only. Never shown to the applicant.
   NOTE
 }
@@ -4055,6 +4061,13 @@ model VerificationApplication {
   /// what more is needed, why it was suspended.
   decisionNote String?   @db.Text
 
+  /// An approved member's proposed changes ({ about?, details? }), reviewed
+  /// while they stay verified. Approving it copies it over `about` and
+  /// `details` (which is what grants rights, e.g. teaching children).
+  pendingUpdate     Json?
+  /// When that update was sent for review; null while it is still a draft.
+  updateSubmittedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4082,6 +4095,9 @@ model VerificationDocument {
   sha256        String                  @db.Char(64)
   /// Path under the private store. Never a URL.
   storageKey    String                  @unique @db.VarChar(191)
+  /// Added to an approved application as part of an update not yet
+  /// approved. Rejecting the update deletes it.
+  pendingUpdate Boolean                 @default(false)
   createdAt     DateTime                @default(now())
 
   @@index([applicationId])

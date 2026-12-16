@@ -23,7 +23,8 @@
  * stay with the admins.
  */
 
-import type { Prisma, VerificationDocType, VerificationKind, VerificationStatus } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import type { VerificationDocType, VerificationKind, VerificationStatus } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { prisma } from "./db";
 import { logAdminAction } from "./admin-action-log";
@@ -64,6 +65,8 @@ export interface VerificationDocumentDto {
   mime: string;
   bytes: number;
   createdAt: string;
+  /** Sent with an update to an approved application, not yet approved. */
+  pending: boolean;
 }
 
 export interface VerificationEventDto {
@@ -99,6 +102,14 @@ export interface VerificationApplicationDto {
   canEdit: boolean;
   canSubmit: boolean;
   canWithdraw: boolean;
+  /** Name, date of birth and country can't change once approved (contact support). */
+  identityLocked: boolean;
+  /**
+   * An approved member's update (PDF 6, re-verification): they stay verified
+   * while the team reviews it. Members see `about`/`details` above with the
+   * update applied; admins see the approved ones above and the update here.
+   */
+  update: { submittedAt: string | null; about: string | null; details: Record<string, unknown> | null } | null;
 }
 
 const fullInclude = {
@@ -160,6 +171,18 @@ function docDto(d: FullRow["documents"][number]): VerificationDocumentDto {
     mime: d.mime,
     bytes: d.bytes,
     createdAt: d.createdAt.toISOString(),
+    pending: d.pendingUpdate,
+  };
+}
+
+/** An approved member's proposed changes, or null. */
+function pendingOf(row: { pendingUpdate: Prisma.JsonValue | null }): { about?: string | null; details?: Record<string, unknown> } | null {
+  const p = row.pendingUpdate;
+  if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+  const o = p as Record<string, unknown>;
+  return {
+    ...(o.about !== undefined ? { about: typeof o.about === "string" ? o.about : null } : {}),
+    ...(o.details && typeof o.details === "object" && !Array.isArray(o.details) ? { details: o.details as Record<string, unknown> } : {}),
   };
 }
 
@@ -172,7 +195,15 @@ async function countryNames(ids: (string | null)[]): Promise<Map<string, string>
 
 function toDto(row: FullRow, countryName: string | null, forAdmin: boolean): VerificationApplicationDto {
   const status = row.status;
-  const missing = whatsMissing(row);
+  const approved = status === "APPROVED";
+  const pending = approved ? pendingOf(row) : null;
+  const hasUpdate = !!pending || row.documents.some((d) => d.pendingUpdate);
+  // The application as it would be with the update applied: what the member
+  // edits, and what must be complete before the update can be sent.
+  const mergedAbout = pending && pending.about !== undefined ? pending.about : row.about;
+  const mergedDetails = (pending?.details ?? detailsOf(row)) as Prisma.JsonValue;
+  const missing = whatsMissing({ ...row, about: mergedAbout, details: mergedDetails });
+  const showMerged = !forAdmin && hasUpdate;
   return {
     id: row.id,
     kind: row.kind,
@@ -181,8 +212,8 @@ function toDto(row: FullRow, countryName: string | null, forAdmin: boolean): Ver
     dateOfBirth: dateOnly(row.dateOfBirth),
     countryId: row.countryId,
     countryName,
-    about: row.about ?? "",
-    details: detailsOf(row),
+    about: (showMerged ? mergedAbout : row.about) ?? "",
+    details: showMerged ? detailsOf({ details: mergedDetails }) : detailsOf(row),
     submittedAt: iso(row.submittedAt),
     decidedAt: iso(row.decidedAt),
     decisionNote: row.decisionNote,
@@ -199,11 +230,22 @@ function toDto(row: FullRow, countryName: string | null, forAdmin: boolean): Ver
         message: e.message,
         createdAt: e.createdAt.toISOString(),
       })),
-    requiredDocuments: requiredDocumentsFor(row.kind, detailsOf(row)),
+    requiredDocuments: requiredDocumentsFor(row.kind, detailsOf({ details: mergedDetails })),
     missing,
-    canEdit: EDITABLE.includes(status),
-    canSubmit: (status === "DRAFT" || status === "NEEDS_INFO") && missing.length === 0,
-    canWithdraw: status === "SUBMITTED",
+    canEdit: EDITABLE.includes(status) || (approved && !row.updateSubmittedAt),
+    canSubmit:
+      ((status === "DRAFT" || status === "NEEDS_INFO") && missing.length === 0) ||
+      (approved && hasUpdate && !row.updateSubmittedAt && missing.length === 0),
+    canWithdraw: status === "SUBMITTED" || (approved && !!row.updateSubmittedAt),
+    identityLocked: approved || status === "SUSPENDED",
+    update:
+      approved && hasUpdate
+        ? {
+            submittedAt: iso(row.updateSubmittedAt),
+            about: pending && pending.about !== undefined ? pending.about ?? null : null,
+            details: pending?.details ?? null,
+          }
+        : null,
   };
 }
 
@@ -230,6 +272,8 @@ function emptyDto(kind: VerificationKindKey): VerificationApplicationDto {
     canEdit: true,
     canSubmit: false,
     canWithdraw: false,
+    identityLocked: false,
+    update: null,
   };
 }
 
@@ -297,12 +341,20 @@ export async function getMyVerification(userId: string, kind: VerificationKindKe
   return toDto(row, row.countryId ? names.get(row.countryId) ?? null : null, false);
 }
 
-/** A rejected application becomes a draft again the moment they change anything. */
-async function editableRow(userId: string, kind: VerificationKindKey) {
+/**
+ * A rejected application becomes a draft again the moment they change
+ * anything. With `allowUpdate`, an approved one can be changed too: the
+ * changes become an update for review (until it is sent).
+ */
+async function editableRow(userId: string, kind: VerificationKindKey, allowUpdate = false) {
   const row = await prisma.verificationApplication.findUnique({
     where: { userId_kind: { userId, kind } },
-    select: { id: true, status: true },
+    select: { id: true, status: true, updateSubmittedAt: true, pendingUpdate: true, about: true, details: true },
   });
+  if (row && allowUpdate && row.status === "APPROVED") {
+    if (row.updateSubmittedAt) throw new Error("Your update is being reviewed. Withdraw it first if you need to change something.");
+    return row;
+  }
   if (row && !EDITABLE.includes(row.status)) {
     throw new Error(
       row.status === "SUBMITTED"
@@ -329,9 +381,35 @@ export async function saveMyVerification(
   kind: VerificationKindKey,
   input: SaveVerificationInput,
 ): Promise<VerificationApplicationDto> {
-  const existing = await editableRow(userId, kind);
+  const existing = await editableRow(userId, kind, true);
   const cfg = VERIFICATION_CONFIG[kind];
   const data: Prisma.VerificationApplicationUncheckedUpdateInput = {};
+
+  // Approved: what they change is an update for review. Name, date of birth
+  // and country stay as verified (the form shows them locked).
+  if (existing?.status === "APPROVED") {
+    const next: Record<string, unknown> = { ...(pendingOf(existing) ?? {}) };
+    if (input.about !== undefined) {
+      if (input.about !== null && typeof input.about !== "string") throw new Error("Tell us a little about yourself.");
+      const v = (input.about ?? "").trim();
+      if (v.length > 3000) throw new Error("Keep it under 3000 characters.");
+      next.about = v || null;
+    }
+    if (input.details !== undefined) {
+      const cleaned = cleanDetails(kind, input.details);
+      if (!cleaned.ok) throw new Error(cleaned.error);
+      next.details = cleaned.details;
+    }
+    // Nothing different from what was approved: no update to review.
+    const same =
+      (next.about === undefined || (next.about ?? null) === (existing.about ?? null)) &&
+      (next.details === undefined || JSON.stringify(next.details) === JSON.stringify(detailsOf(existing)));
+    await prisma.verificationApplication.updateMany({
+      where: { id: existing.id, status: "APPROVED", updateSubmittedAt: null },
+      data: { pendingUpdate: same ? Prisma.DbNull : (next as Prisma.InputJsonValue) },
+    });
+    return getMyVerification(userId, kind);
+  }
 
   if (input.legalName !== undefined) {
     if (typeof input.legalName !== "string") throw new Error("Enter your name as it appears on your ID.");
@@ -410,6 +488,7 @@ export async function submitMyVerification(userId: string, kind: VerificationKin
     include: { documents: { select: { type: true } }, user: { select: { displayName: true } } },
   });
   if (!row) throw new Error("Fill in the form first.");
+  if (row.status === "APPROVED") return submitMyUpdate(userId, kind);
   if (row.status === "REJECTED") throw new Error("Change something before sending it again.");
   if (row.status !== "DRAFT" && row.status !== "NEEDS_INFO") throw new Error("It has already been sent.");
   const missing = whatsMissing(row);
@@ -434,12 +513,44 @@ export async function submitMyVerification(userId: string, kind: VerificationKin
   return getMyVerification(userId, kind);
 }
 
+/** An approved member sends their update for review; they stay verified meanwhile. */
+async function submitMyUpdate(userId: string, kind: VerificationKindKey) {
+  const row = await prisma.verificationApplication.findUnique({
+    where: { userId_kind: { userId, kind } },
+    include: { ...fullInclude, user: { select: { displayName: true } } },
+  });
+  if (!row || row.status !== "APPROVED") throw new Error("Fill in the form first.");
+  if (row.updateSubmittedAt) throw new Error("It has already been sent.");
+  const dto = toDto(row, null, false);
+  if (!dto.update) throw new Error("Change something or add a document first.");
+  if (dto.missing.length) throw new Error("Some answers or documents are still missing.");
+  const done = await prisma.verificationApplication.updateMany({
+    where: { id: row.id, status: "APPROVED", updateSubmittedAt: null },
+    data: { updateSubmittedAt: new Date() },
+  });
+  if (!done.count) throw new Error("It has already been sent.");
+  await prisma.verificationEvent.create({ data: { applicationId: row.id, type: "UPDATE_SUBMITTED" } });
+  void createForAdminsAllowed(VERIFICATION_CONFIG[kind].permission, {
+    type: "VERIFICATION_PENDING",
+    title: `${row.user.displayName} sent an update to their ${KIND_NOUN[kind]} verification`,
+    message: "They stay verified while you review it.",
+    actionUrl: `/admin/verifications/${row.id}`,
+  });
+  return getMyVerification(userId, kind);
+}
+
 export async function withdrawMyVerification(userId: string, kind: VerificationKindKey) {
   const row = await prisma.verificationApplication.findUnique({
     where: { userId_kind: { userId, kind } },
-    select: { id: true },
+    select: { id: true, status: true, updateSubmittedAt: true },
   });
   if (!row) throw new Error("There's nothing to withdraw.");
+  // An update waiting for review goes back to being a draft of the update.
+  if (row.status === "APPROVED" && row.updateSubmittedAt) {
+    await prisma.verificationApplication.updateMany({ where: { id: row.id, status: "APPROVED" }, data: { updateSubmittedAt: null } });
+    await prisma.verificationEvent.create({ data: { applicationId: row.id, type: "WITHDRAWN" } });
+    return getMyVerification(userId, kind);
+  }
   const done = await prisma.verificationApplication.updateMany({
     where: { id: row.id, status: "SUBMITTED" },
     data: { status: "DRAFT" },
@@ -467,7 +578,7 @@ export async function addMyDocument(
   if (!mime) throw new Error("Send a PDF or a photo (JPEG, PNG or WebP).");
   const label = typeof input.label === "string" ? input.label.trim().slice(0, 120) || null : null;
 
-  let row = await editableRow(userId, kind);
+  let row: { id: string; status: VerificationStatus } | null = await editableRow(userId, kind, true);
   if (!row) {
     row = await prisma.verificationApplication.create({ data: { userId, kind }, select: { id: true, status: true } });
   }
@@ -486,6 +597,8 @@ export async function addMyDocument(
         bytes: input.buffer.length,
         sha256: createHash("sha256").update(input.buffer).digest("hex"),
         storageKey,
+        // Added after approval: part of an update, until it is approved.
+        pendingUpdate: row.status === "APPROVED",
       },
     });
     if (row.status === "REJECTED") {
@@ -501,10 +614,16 @@ export async function addMyDocument(
 export async function deleteMyDocument(userId: string, documentId: string): Promise<VerificationApplicationDto> {
   const doc = await prisma.verificationDocument.findUnique({
     where: { id: documentId },
-    select: { id: true, storageKey: true, application: { select: { userId: true, kind: true, status: true } } },
+    select: {
+      id: true,
+      storageKey: true,
+      pendingUpdate: true,
+      application: { select: { userId: true, kind: true, status: true, updateSubmittedAt: true } },
+    },
   });
   if (!doc || doc.application.userId !== userId) throw new Error("Document not found.");
-  if (!EDITABLE.includes(doc.application.status)) {
+  const ownUpdateDraft = doc.application.status === "APPROVED" && doc.pendingUpdate && !doc.application.updateSubmittedAt;
+  if (!EDITABLE.includes(doc.application.status) && !ownUpdateDraft) {
     throw new Error("Documents can't be removed while the application is being reviewed or after a decision.");
   }
   await prisma.verificationDocument.delete({ where: { id: doc.id } });
@@ -572,7 +691,14 @@ export interface AdminVerificationListItem {
   decidedAt: string | null;
   documentCount: number;
   user: { id: string; displayName: string; email: string; avatarUrl: string | null };
+  /** An approved member's update waiting for review (they stay verified). */
+  isUpdate: boolean;
 }
+
+/** "Waiting for review": new applications, and approved members' updates. */
+const WAITING: Prisma.VerificationApplicationWhereInput = {
+  OR: [{ status: "SUBMITTED" }, { status: "APPROVED", updateSubmittedAt: { not: null } }],
+};
 
 const ADMIN_STATUSES: VerificationStatus[] = ["SUBMITTED", "NEEDS_INFO", "APPROVED", "REJECTED", "SUSPENDED"];
 
@@ -589,11 +715,13 @@ export async function listVerificationsAdmin(
   const kinds = q.kind && (allowed as string[]).includes(q.kind) ? [q.kind as VerificationKindKey] : allowed;
   const status = (q.status ?? "SUBMITTED").toUpperCase();
   const where: Prisma.VerificationApplicationWhereInput = { ...adminWhere(kinds) };
-  if (status !== "ALL") {
-    // A withdrawn application is a draft again: it shows nowhere until sent.
-    where.status = (ADMIN_STATUSES as string[]).includes(status) ? (status as VerificationStatus) : "SUBMITTED";
-  } else {
+  if (status === "ALL") {
     where.status = { in: ADMIN_STATUSES };
+  } else if (status === "SUBMITTED" || !(ADMIN_STATUSES as string[]).includes(status)) {
+    // A withdrawn application is a draft again: it shows nowhere until sent.
+    Object.assign(where, WAITING);
+  } else {
+    where.status = status as VerificationStatus;
   }
   const term = q.search?.trim();
   if (term) {
@@ -626,6 +754,9 @@ export async function listVerificationsAdmin(
 
   const counts = Object.fromEntries(ADMIN_STATUSES.map((s) => [s, 0])) as Record<string, number>;
   for (const g of grouped) counts[g.status] = g._count._all;
+  counts.SUBMITTED += await prisma.verificationApplication.count({
+    where: { ...adminWhere(kinds), status: "APPROVED", updateSubmittedAt: { not: null } },
+  });
 
   const items: AdminVerificationListItem[] = rows.map((r) => {
     const d = detailsOf(r);
@@ -639,6 +770,7 @@ export async function listVerificationsAdmin(
       decidedAt: iso(r.decidedAt),
       documentCount: r._count.documents,
       user: r.user,
+      isUpdate: r.status === "APPROVED" && !!r.updateSubmittedAt,
     };
   });
   return {
@@ -656,7 +788,7 @@ export async function listVerificationsAdmin(
 export async function pendingVerificationCount(admin: AdminAccess): Promise<number> {
   const kinds = reviewableKinds(admin);
   if (!kinds.length) return 0;
-  return prisma.verificationApplication.count({ where: { kind: { in: kinds }, status: "SUBMITTED" } });
+  return prisma.verificationApplication.count({ where: { kind: { in: kinds }, ...WAITING } });
 }
 
 async function loadForAdmin(admin: AdminAccess, id: string) {
@@ -694,11 +826,13 @@ export async function getVerificationAdmin(admin: AdminAccess, id: string) {
     },
     /** Their other applications, only those this admin may open. */
     otherApplications: others.filter((o) => allows(admin, VERIFICATION_CONFIG[o.kind].permission)),
-    allowedActions: allowedActions(row.status),
+    allowedActions: allowedActions(row.status, !!row.updateSubmittedAt),
   };
 }
 
-export const DECISIONS = ["APPROVE", "REJECT", "REQUEST_INFO", "SUSPEND", "REINSTATE"] as const;
+export const DECISIONS = ["APPROVE", "REJECT", "REQUEST_INFO", "SUSPEND", "REINSTATE", "APPROVE_UPDATE", "REJECT_UPDATE"] as const;
+/** Decisions on an approved member's update; the approval itself stays. */
+const UPDATE_DECISIONS: readonly VerificationDecision[] = ["APPROVE_UPDATE", "REJECT_UPDATE"];
 export type VerificationDecision = (typeof DECISIONS)[number];
 
 const DECISION_RULES: Record<
@@ -710,10 +844,13 @@ const DECISION_RULES: Record<
   REQUEST_INFO: { from: ["SUBMITTED", "APPROVED", "SUSPENDED"], to: "NEEDS_INFO", event: "INFO_REQUESTED", needsMessage: true },
   SUSPEND: { from: ["APPROVED"], to: "SUSPENDED", event: "SUSPENDED", needsMessage: true },
   REINSTATE: { from: ["SUSPENDED"], to: "APPROVED", event: "REINSTATED", needsMessage: false },
+  // Handled by decideUpdate (the status doesn't change); listed for the type.
+  APPROVE_UPDATE: { from: ["APPROVED"], to: "APPROVED", event: "APPROVED", needsMessage: false },
+  REJECT_UPDATE: { from: ["APPROVED"], to: "APPROVED", event: "REJECTED", needsMessage: true },
 };
 
-export function allowedActions(status: VerificationStatus): VerificationDecision[] {
-  return DECISIONS.filter((d) => DECISION_RULES[d].from.includes(status));
+export function allowedActions(status: VerificationStatus, updateWaiting = false): VerificationDecision[] {
+  return DECISIONS.filter((d) => (UPDATE_DECISIONS.includes(d) ? status === "APPROVED" && updateWaiting : DECISION_RULES[d].from.includes(status)));
 }
 
 const AUDIT_ACTION = {
@@ -722,6 +859,8 @@ const AUDIT_ACTION = {
   REQUEST_INFO: "VERIFICATION_INFO_REQUESTED",
   SUSPEND: "VERIFICATION_SUSPENDED",
   REINSTATE: "VERIFICATION_REINSTATED",
+  APPROVE_UPDATE: "VERIFICATION_UPDATE_APPROVED",
+  REJECT_UPDATE: "VERIFICATION_UPDATE_REJECTED",
 } as const;
 
 function memberNotice(kind: VerificationKindKey, decision: VerificationDecision, message: string | null) {
@@ -732,6 +871,8 @@ function memberNotice(kind: VerificationKindKey, decision: VerificationDecision,
     REQUEST_INFO: `We need a little more for your ${noun} application`,
     SUSPEND: `Your ${noun} verification is suspended`,
     REINSTATE: `Your ${noun} verification is active again`,
+    APPROVE_UPDATE: `Your update to your ${noun} verification was approved`,
+    REJECT_UPDATE: `Your update to your ${noun} verification wasn't approved`,
   };
   return { title: titles[decision], body: message };
 }
@@ -746,6 +887,7 @@ export async function decideVerification(
     throw new Error("Unknown decision.");
   }
   const d = decision as VerificationDecision;
+  if (UPDATE_DECISIONS.includes(d)) return decideUpdate(admin, id, d === "APPROVE_UPDATE", rawMessage);
   const rule = DECISION_RULES[d];
   const message = typeof rawMessage === "string" ? rawMessage.trim().slice(0, 3000) || null : null;
   if (rule.needsMessage && (!message || message.length < 5)) {
@@ -772,7 +914,7 @@ export async function decideVerification(
   // Losing an approval takes away what it allowed, at once: broadcasts in
   // categories that needed it, and Cavalry rooms (PDF 3.2, "only verified
   // and authorised responders").
-  if (row.status === "APPROVED" && rule.to !== "APPROVED") await afterApprovalLost(row.userId);
+  if (row.status === "APPROVED" && rule.to !== "APPROVED") await afterApprovalLost(row.userId, row.kind);
   await logAdminAction({
     adminId: admin.id,
     action: AUDIT_ACTION[d],
@@ -788,9 +930,99 @@ export async function decideVerification(
   return getVerificationAdmin(admin, row.id);
 }
 
+/**
+ * Approve or turn down an approved member's update. Approving copies it over
+ * the application (so new rights, such as teaching children, apply at once)
+ * and keeps the new documents; turning it down discards both. They stay
+ * verified either way.
+ */
+async function decideUpdate(admin: AdminAccess & { id: string; displayName: string }, id: string, approve: boolean, rawMessage: unknown) {
+  const message = typeof rawMessage === "string" ? rawMessage.trim().slice(0, 3000) || null : null;
+  if (!approve && (!message || message.length < 5)) throw new Error("Give a reason. The applicant will see it.");
+  const row = await loadForAdmin(admin, id);
+  if (!row) throw new Error("Application not found.");
+  if (row.status !== "APPROVED" || !row.updateSubmittedAt) throw new Error("Someone else may have acted on it already. Reload to see where it stands.");
+  const pending = pendingOf(row);
+  const newDocs = row.documents.filter((d) => d.pendingUpdate);
+  if (approve) {
+    await prisma.$transaction([
+      prisma.verificationApplication.update({
+        where: { id: row.id },
+        data: {
+          ...(pending && pending.about !== undefined ? { about: pending.about } : {}),
+          ...(pending?.details ? { details: pending.details as Prisma.InputJsonValue } : {}),
+          pendingUpdate: Prisma.DbNull,
+          updateSubmittedAt: null,
+          decidedAt: new Date(),
+          decidedById: admin.id,
+        },
+      }),
+      prisma.verificationDocument.updateMany({ where: { applicationId: row.id, pendingUpdate: true }, data: { pendingUpdate: false } }),
+    ]);
+    // A teacher no longer cleared to work with children: their courses for
+    // young people pause for the Education team to look at.
+    if (row.kind === "TEACHER" && pending?.details && pending.details.worksWithChildren !== true && detailsOf(row).worksWithChildren === true) {
+      const young = await prisma.course.updateMany({
+        where: { teacherId: row.userId, status: { in: ["PUBLISHED", "ARCHIVED"] }, audience: { in: ["TEENS", "CHILDREN", "ALL_AGES"] } },
+        data: { status: "PENDING", reviewNote: "The teacher is no longer cleared to work with children." },
+      });
+      if (young.count) {
+        void createForAdminsAllowed("education.manage", {
+          type: "COURSE_PENDING",
+          title: `${young.count} course(s) for young people paused`,
+          message: "Their teacher is no longer cleared to work with children.",
+          actionUrl: "/admin/education",
+        });
+      }
+    }
+  } else {
+    await prisma.verificationApplication.update({
+      where: { id: row.id },
+      data: { pendingUpdate: Prisma.DbNull, updateSubmittedAt: null, decisionNote: message },
+    });
+    await prisma.verificationDocument.deleteMany({ where: { applicationId: row.id, pendingUpdate: true } });
+    for (const doc of newDocs) await deletePrivateFile(doc.storageKey).catch(() => undefined);
+  }
+  await prisma.verificationEvent.create({
+    data: { applicationId: row.id, type: approve ? "UPDATE_APPROVED" : "UPDATE_REJECTED", adminId: admin.id, adminName: admin.displayName, message },
+  });
+  const kind = row.kind as VerificationKindKey;
+  const d: VerificationDecision = approve ? "APPROVE_UPDATE" : "REJECT_UPDATE";
+  await logAdminAction({
+    adminId: admin.id,
+    action: AUDIT_ACTION[d],
+    targetUserId: row.userId,
+    reason: message,
+    meta: { applicationId: row.id, kind, documentsAdded: newDocs.length },
+  });
+  const notice = memberNotice(kind, d, message);
+  const actionUrl = `/settings/verification/${KIND_SLUG[kind]}`;
+  await createUserNotification({ userId: row.userId, type: "VERIFICATION_UPDATE", title: notice.title, body: notice.body, actionUrl });
+  emailNotice([row.userId], { ...notice, type: "VERIFICATION_UPDATE", actionUrl, actionLabel: "See your application" });
+  return getVerificationAdmin(admin, row.id);
+}
+
 /** What an approval allowed, taken back once it is suspended or sent back for more information. */
-async function afterApprovalLost(userId: string): Promise<void> {
+async function afterApprovalLost(userId: string, lostKind?: VerificationKind): Promise<void> {
   const kinds = await verifiedKinds(userId);
+  // A teacher's classes pause: tell their students (and parents) so nobody waits for a class that won't happen.
+  if (lostKind === "TEACHER") {
+    const courses = await prisma.course.findMany({
+      where: { teacherId: userId, status: { in: ["PUBLISHED", "ARCHIVED"] } },
+      select: { slug: true, title: true, enrollments: { where: { status: "ACTIVE" }, select: { studentId: true } } },
+    });
+    for (const c of courses) {
+      const ids = [...new Set(c.enrollments.map((e) => e.studentId))];
+      if (!ids.length) continue;
+      const { createManyUserNotifications } = await import("./notifications");
+      await createManyUserNotifications(ids, {
+        type: "COURSE_UPDATE",
+        title: `"${c.title.slice(0, 60)}" is paused`,
+        body: "The teacher can't teach for now. We'll let you know when classes can go ahead again; contact support about anything you paid.",
+        actionUrl: `/education/courses/${c.slug}`,
+      }).catch(() => undefined);
+    }
+  }
   const { endStreamsAfterAccessLost } = await import("./live-streams");
   await endStreamsAfterAccessLost(userId, "The broadcaster's verification is no longer active.", kinds).catch(() => 0);
   const { isCavalryVerified } = await import("./broadcast-rules");

@@ -327,7 +327,6 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         </View>
         <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
           {t.msg(AUDIENCES.find((a) => a.value === audience)!.hint)}
-          {audience === "CHILDREN" ? " " + t("mobile.edu.childrenNotYet", "Children's courses can't take enrolments yet, but they are listed so families can find them.") : ""}
         </AppText>
         {young && !worksWithChildren ? (
           <CavalryNotice tone="warning" icon="lock-outline" title={t("mobile.edu.youngNeedsCheckTitle", "Needs a children's check")}>

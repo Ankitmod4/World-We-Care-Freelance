@@ -10,7 +10,7 @@
  */
 
 import { prisma } from "./db";
-import { EducationError } from "./teachers";
+import { EducationError, teacherStatus } from "./teachers";
 import { SELF } from "./families";
 
 export type CourseRef = { id: string; slug: string; title: string; status: string; teacherId: string };
@@ -29,6 +29,9 @@ export async function teacherCourse(idOrSlug: string, userId: string): Promise<C
   const c = await findCourseRef(idOrSlug);
   if (c.teacherId !== userId) throw new EducationError("Only the course's teacher can do that.", 403);
   if (c.status === "REMOVED") throw new EducationError("This course was taken down by the Education team.", 403);
+  if (!(await teacherStatus(userId)).verified) {
+    throw new EducationError("Your teaching is paused while your teacher verification isn't active. See Settings → Verification.", 403);
+  }
   return c;
 }
 
@@ -59,7 +62,14 @@ export async function myLearners(courseId: string, userId: string): Promise<Lear
 /** Teacher, or an account with an active place on a live or archived course. */
 export async function courseAccess(idOrSlug: string, userId: string): Promise<{ course: CourseRef; role: "teacher" | "learner"; learners: LearnerRow[] }> {
   const course = await findCourseRef(idOrSlug);
-  if (course.teacherId === userId) return { course, role: "teacher", learners: [] };
+  if (course.teacherId === userId) {
+    // A teacher whose verification is suspended or under question keeps no
+    // access to the families on their courses (materials, roster, class chat).
+    if (!(await teacherStatus(userId)).verified) {
+      throw new EducationError("Your teaching is paused while your teacher verification isn't active. See Settings → Verification.", 403);
+    }
+    return { course, role: "teacher", learners: [] };
+  }
   if (course.status === "PUBLISHED" || course.status === "ARCHIVED") {
     const learners = await myLearners(course.id, userId);
     if (learners.length) return { course, role: "learner", learners };
@@ -93,14 +103,37 @@ export async function classStreamRefusal(
   userId: string,
 ): Promise<{ courseSlug: string; courseTitle: string } | null> {
   if (stream.ownerUserId === userId) return null;
-  const cls = await classOfStream(stream.id);
-  if (!cls) return null;
-  try {
-    await courseAccess(cls.courseId, userId);
-    return null;
-  } catch {
-    return { courseSlug: cls.courseSlug, courseTitle: cls.courseTitle };
+  // Every course this broadcast is a class of: enrolled in any of them is enough
+  // (a teacher may use one broadcast for two courses' joint class).
+  const linked = await prisma.courseSession.findMany({
+    where: { liveStreamId: stream.id },
+    orderBy: { startsAt: "desc" },
+    select: { course: { select: { id: true, slug: true, title: true } } },
+    take: 20,
+  });
+  if (!linked.length) return null;
+  const courses = [...new Map(linked.map((s) => [s.course.id, s.course])).values()];
+  for (const c of courses) {
+    try {
+      const { role, learners } = await courseAccess(c.id, userId);
+      if (role === "teacher") return null;
+      // A recorded class: only once one of their learners agreed to the recording on Join.
+      const recorded = await prisma.courseSession.findFirst({
+        where: { liveStreamId: stream.id, courseId: c.id, recorded: true, status: { not: "CANCELLED" } },
+        select: { id: true },
+      });
+      if (recorded) {
+        const agreed = await prisma.courseAttendance.count({
+          where: { sessionId: recorded.id, enrollmentId: { in: learners.map((l) => l.enrollmentId) }, recordingConsentAt: { not: null } },
+        });
+        if (!agreed) continue;
+      }
+      return null;
+    } catch {
+      // try the next course
+    }
   }
+  return { courseSlug: courses[0].slug, courseTitle: courses[0].title };
 }
 
 /** The course (and class) a broadcast is linked to, or null when it isn't a class. */

@@ -90,6 +90,7 @@ export const COMPLETION: Record<Ed.CompletionStatus, { label: Msg; color: string
   NOT_STARTED: { label: msg("mobile.edu.progress.notStarted", "Not started"), color: statusColors.neutral },
   IN_PROGRESS: { label: msg("mobile.edu.progress.inProgress", "In progress"), color: statusColors.gold },
   COMPLETED: { label: msg("mobile.edu.progress.completed", "Completed"), color: statusColors.success },
+  ENDED: { label: msg("mobile.edu.progress.ended", "Ended, not completed"), color: statusColors.warning },
 };
 
 /** A place on a course: still on it, left, or taken off by the teacher. */

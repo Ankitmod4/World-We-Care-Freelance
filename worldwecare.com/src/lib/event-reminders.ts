@@ -15,7 +15,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const EVERY = 5 * MINUTE;
 
-const when = (startsAt: Date, timeZone: string) => {
+/** "Mon, Dec 21, 4:00 PM GMT+1": a class or event time in its own time zone, named. */
+export const when = (startsAt: Date, timeZone: string) => {
   const f: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" };
   try {
     return startsAt.toLocaleString("en-US", { ...f, timeZone });
@@ -70,7 +71,8 @@ export async function sendDueClassReminders(now = new Date()): Promise<number> {
       status: "SCHEDULED",
       startsAt: { gt: now, lte: new Date(now.getTime() + 24 * HOUR) },
       hourReminderAt: null,
-      course: { status: "PUBLISHED" },
+      // Archived: no new students, but its classes still run for those enrolled.
+      course: { status: { in: ["PUBLISHED", "ARCHIVED"] } },
     },
     select: {
       id: true,
