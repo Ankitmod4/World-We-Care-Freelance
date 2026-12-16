@@ -31,7 +31,7 @@ import {
 } from "@/features/admin";
 import { sameAuthorAbove, ThreadMessage } from "@/features/support";
 import { isApiError } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { msg, useT, type Msg } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { openOnWeb } from "@/lib/utils/web-path";
 import { alpha, statusColors, useArea, useStatusColors, useTheme } from "@/theme";
@@ -42,6 +42,18 @@ const BODY_MAX = 5000;
 
 type Detail = S.AdminTicketResponse;
 type HistoryRow = Detail["history"][number];
+
+/** Teams a ticket can be escalated to; the key is that team's permission (server: ESCALATION_TEAMS). */
+const ESCALATION_TEAMS: { key: string; label: Msg }[] = [
+  { key: "finance.donations", label: msg("mobile.admin.support.teamFinance", "Finance") },
+  { key: "education.manage", label: msg("mobile.admin.support.teamEducation", "Education") },
+  { key: "rescue.manage", label: msg("mobile.admin.support.teamRescue", "Rescue") },
+  { key: "responders.manage", label: msg("mobile.admin.support.teamResponders", "First Responders") },
+  { key: "community.posts", label: msg("mobile.admin.support.teamCommunity", "Community moderators") },
+  { key: "confessions.moderate", label: msg("mobile.admin.support.teamConfessions", "Confession moderators") },
+  { key: "live.moderate", label: msg("mobile.admin.support.teamLive", "Live streaming") },
+  { key: "members.accounts", label: msg("mobile.admin.support.teamAccounts", "Account changes (email, deletion)") },
+];
 
 /** `changes` from the log: { status: [from, to], priority: [from, to], assignedToId: [from, to] }. */
 function changePairs(changes: unknown): { field: string; from: unknown; to: unknown }[] {
@@ -62,6 +74,11 @@ export default function AdminSupportTicket() {
   const qc = useQueryClient();
   const [body, setBody] = useState("");
   const [internal, setInternal] = useState(false);
+  const [escalateTo, setEscalateTo] = useState<string | null>(null);
+  const [escalateNote, setEscalateNote] = useState("");
+  const isSupport = useAdminCan("supportAll");
+  const myPermissions = useAdminSession((s) => s.admin?.permissions ?? []);
+  const isSuperAdmin = useAdminSession((s) => !!s.admin?.isSuperAdmin);
 
   const lists = [["admin", "support-tickets"], ["admin", "dashboard"]];
   // Someone else may have acted first: show where it stands now.
@@ -73,7 +90,15 @@ export default function AdminSupportTicket() {
   const update = useAdminMutation((b: S.AdminUpdateRequest) => supportAdmin.update(id, b).catch(refetchOnConflict), {
     success: t("mobile.admin.support.saved", "Saved"),
     invalidate: lists,
-    onSuccess: (r) => qc.setQueryData(key, r),
+    onSuccess: (r) => {
+      // Handed back: it left this team's queue, so go back to the list.
+      if ((r as { leftQueue?: boolean }).leftQueue) {
+        if (router.canGoBack()) router.back();
+        else router.replace("/admin/support");
+        return;
+      }
+      qc.setQueryData(key, r);
+    },
   });
   const reply = useAdminMutation(
     (b: S.AdminReplyRequest) =>
@@ -136,7 +161,16 @@ export default function AdminSupportTicket() {
       ? t("mobile.admin.support.nobody", "nobody")
       : (agentName.get(String(v)) ?? (String(v) === ticket.assignedTo?.id ? ticket.assignedTo.name : t("mobile.admin.support.formerAdmin", "a former admin")));
 
+  const teamName = (k: unknown) => {
+    const team = ESCALATION_TEAMS.find((x) => x.key === k);
+    return team ? t.msg(team.label) : typeof k === "string" ? k : t("mobile.admin.support.teamSupport", "Support");
+  };
+  const escalatedLabel = ticket.escalatedTo ? teamName(ticket.escalatedTo) : null;
+  // Support escalates; the team it went to (or support) can hand it back.
+  const canHandBack = !!ticket.escalatedTo && (isSupport || isSuperAdmin || myPermissions.includes(ticket.escalatedTo));
+
   const changeLine = (c: { field: string; from: unknown; to: unknown }) => {
+    if (c.field === "escalatedTo") return t("mobile.admin.support.historyTeam", "Team: {from} → {to}", { from: teamName(c.from), to: teamName(c.to) });
     if (c.field === "status") {
       const label = (v: unknown) => (SUPPORT_STATUS[v as S.Status] ? t.msg(SUPPORT_STATUS[v as S.Status].label) : humanize(String(v)));
       return t("mobile.admin.support.historyStatus", "Status: {from} → {to}", { from: label(c.from), to: label(c.to) });
@@ -257,6 +291,72 @@ export default function AdminSupportTicket() {
           />
         ) : null}
       </Card>
+
+      {/* Escalation */}
+      {isSupport || canHandBack ? (
+        <Card>
+          <AppText variant="cardTitle">{t("mobile.admin.support.teamTitle", "Team")}</AppText>
+          <AppText tone="muted">
+            {escalatedLabel
+              ? t("mobile.admin.support.escalatedTo", "Escalated to {team}. They can see it and reply.", { team: escalatedLabel })
+              : t("mobile.admin.support.withSupport", "With the support team.")}
+          </AppText>
+          {isSupport ? (
+            <>
+              <SelectField<string>
+                label={t("mobile.admin.support.escalateTo", "Escalate to")}
+                value={escalateTo ?? ""}
+                options={ESCALATION_TEAMS.filter((x) => x.key !== ticket.escalatedTo).map((x) => ({ value: x.key, label: t.msg(x.label) }))}
+                onChange={(v) => setEscalateTo(v)}
+                placeholder={t("mobile.admin.support.chooseTeam", "Choose a team")}
+                disabled={update.isPending}
+              />
+              <TextField
+                label={t("mobile.admin.support.escalateNoteLabel", "Note for that team")}
+                value={escalateNote}
+                onChangeText={setEscalateNote}
+                multiline
+                maxLength={2000}
+                hint={t("mobile.admin.support.escalateNoteHint", "Only the team sees this.")}
+              />
+              <Button
+                title={t("mobile.admin.support.escalate", "Escalate")}
+                icon="arrow-forward"
+                size="sm"
+                variant="tonal"
+                color={a.color}
+                textColor={a.text}
+                disabled={!escalateTo || update.isPending}
+                loading={update.isPending && update.variables?.escalateTo === escalateTo}
+                onPress={() =>
+                  escalateTo &&
+                  update.mutate(
+                    { escalateTo, note: escalateNote.trim() },
+                    {
+                      onSuccess: () => {
+                        setEscalateTo(null);
+                        setEscalateNote("");
+                      },
+                    },
+                  )
+                }
+                style={{ alignSelf: "flex-start" }}
+              />
+            </>
+          ) : null}
+          {canHandBack ? (
+            <Button
+              title={t("mobile.admin.support.handBack", "Hand back to support")}
+              icon="undo"
+              size="sm"
+              variant="ghost"
+              disabled={update.isPending}
+              onPress={() => update.mutate({ escalateTo: null })}
+              style={{ alignSelf: "flex-start" }}
+            />
+          ) : null}
+        </Card>
+      ) : null}
 
       {/* The member */}
       <Card>

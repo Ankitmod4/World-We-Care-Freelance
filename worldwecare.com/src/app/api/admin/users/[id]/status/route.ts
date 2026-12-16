@@ -8,7 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
+import { hasPermission, requireAdmin } from "@/lib/admin-auth";
 import {
   banUserAdmin,
   setActiveAdmin,
@@ -38,6 +38,10 @@ export async function POST(
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   }
   const reason = (body.reason ?? "").trim() || undefined;
+  // "Suspend members" covers suspending and lifting it; the rest needs "Manage members".
+  if (action !== "suspend" && action !== "unsuspend" && !hasPermission(auth, "members.manage")) {
+    return NextResponse.json({ error: "Your role can suspend members, not ban or deactivate them." }, { status: 403 });
+  }
 
   try {
     if (action === "ban") {

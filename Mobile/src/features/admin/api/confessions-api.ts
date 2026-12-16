@@ -40,6 +40,8 @@ export const confessionsAdmin = {
   reveal: (b: C.RevealRequest) => api.post<C.RevealResponse>("/api/admin/confessions/reveal", b),
   /** Bars (or lets back) the author of that post from posting and commenting on the wall. Reason needed to block. */
   block: (b: C.BlockRequest) => api.post<{ blocked: boolean }>("/api/admin/confessions/block", b),
+  /** Suspend the author of a reported post from the whole site, without revealing who they are. */
+  suspendAuthor: (b: C.SuspendRequest) => api.post<{ suspended: true; until: string }>("/api/admin/confessions/suspend", b),
   reports: (q: ConfessionReportsQuery) => api.get<C.ReportListResponse>("/api/admin/confessions/reports", { ...q }),
   /** `takeDown` (resolve only) also takes the reported thing down, which closes its other open reports. */
   closeReport: (id: string, b: C.CloseReportRequest) => api.post<C.CloseReportResponse>(`/api/admin/confessions/reports/${id$(id)}`, b),

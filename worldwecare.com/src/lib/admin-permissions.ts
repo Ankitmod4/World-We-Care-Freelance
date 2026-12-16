@@ -39,6 +39,11 @@ export const PERMISSION_GROUPS = [
         description: "Edit names, suspend, ban or reactivate members, email them and send password resets.",
       },
       {
+        key: "members.suspend",
+        label: "Suspend members",
+        description: "Suspend a member for a set number of days, with a reason, and lift it. Banning still needs Manage members.",
+      },
+      {
         key: "members.accounts",
         label: "Change member emails and delete members",
         description: "Change the email address on a member's account, or delete the account.",
@@ -245,6 +250,33 @@ interface PathRule {
 const WRITE: readonly Method[] = ["POST", "PUT", "PATCH", "DELETE"];
 
 /**
+ * Who can open the support queue at all. support.manage sees everything;
+ * the others only what ticketScope (src/lib/support.ts) gives their area.
+ */
+export const SUPPORT_SCOPED: readonly AdminPermission[] = [
+  "support.manage",
+  "finance.donations",
+  "community.posts",
+  "confessions.moderate",
+  "education.manage",
+  "rescue.manage",
+  "responders.manage",
+  "live.moderate",
+];
+
+/** Teams a support ticket can be escalated to (stored as the permission key). */
+export const ESCALATION_TEAMS: ReadonlyArray<{ key: AdminPermission; label: string }> = [
+  { key: "finance.donations", label: "Finance" },
+  { key: "education.manage", label: "Education" },
+  { key: "rescue.manage", label: "Rescue" },
+  { key: "responders.manage", label: "First Responders" },
+  { key: "community.posts", label: "Community moderators" },
+  { key: "confessions.moderate", label: "Confession moderators" },
+  { key: "live.moderate", label: "Live streaming" },
+  { key: "members.accounts", label: "Account changes (email, deletion)" },
+];
+
+/**
  * API rules. The most specific prefix wins; at the same prefix, a rule
  * that names the method wins over one that doesn't.
  */
@@ -254,6 +286,8 @@ export const API_RULES: readonly PathRule[] = [
   // content forms use.
   { prefix: "/api/admin/auth", rule: "any" },
   { prefix: "/api/admin/dashboard", rule: "any" },
+  // Each section is limited to the admin's own areas (src/lib/platform-stats.ts).
+  { prefix: "/api/admin/statistics", rule: "any" },
   { prefix: "/api/admin/notifications", rule: "any" },
   { prefix: "/api/admin/upload", rule: "any" },
   { prefix: "/api/admin/geography/options", rule: "any" },
@@ -270,6 +304,8 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/users", rule: "members.view", methods: ["GET"] },
   { prefix: "/api/admin/users", rule: "members.manage" },
   { prefix: "/api/admin/users", rule: "members.accounts", methods: ["DELETE"] },
+  // Suspending and lifting it; the route keeps ban and the rest for members.manage.
+  { prefix: "/api/admin/users/*/status", rule: ["members.manage", "members.suspend"], methods: ["POST"] },
 
   // Community
   // Content warnings: the exact permission per kind is checked in lib/sensitive.
@@ -309,12 +345,16 @@ export const API_RULES: readonly PathRule[] = [
   // route also checks the application's own kind: an Education Admin
   // sees teachers only.
   { prefix: "/api/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
+  // Rescue and First Responders admins manage their own section's live
+  // categories (who may broadcast in them); src/lib/live-categories checks the section.
+  { prefix: "/api/admin/live-categories", rule: ["live.moderate", "rescue.manage", "responders.manage"] },
   // Cavalry requests: each section is checked again in src/lib/aid-admin.ts.
   { prefix: "/api/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
   // Education: course review and subject categories.
   { prefix: "/api/admin/education", rule: "education.manage" },
-  // Support: Finance admins see payment disputes only (src/lib/support.ts ticketScope).
-  { prefix: "/api/admin/support", rule: ["support.manage", "finance.donations"] },
+  // Support: other teams see their own complaints, appeals and what's
+  // escalated to them (src/lib/support.ts ticketScope).
+  { prefix: "/api/admin/support", rule: SUPPORT_SCOPED },
   { prefix: "/api/admin/announcements", rule: "members.announce" },
   // Finance reports and CSV exports.
   { prefix: "/api/admin/finance", rule: ["finance.donations", "finance.payouts"] },
@@ -353,6 +393,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/admins", rule: "super" },
   { prefix: "/admin/roles", rule: "super" },
   { prefix: "/admin/audit-log", rule: "system.audit" },
+  { prefix: "/admin/statistics", rule: "any" },
   { prefix: "/admin/users", rule: "members.view" },
   { prefix: "/admin/posts", rule: "community.posts" },
   { prefix: "/admin/comment-reports", rule: ["community.posts", "live.moderate", "rescue.manage", "responders.manage"] },
@@ -370,11 +411,12 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/library", rule: "content.library" },
   { prefix: "/admin/daily-reflections", rule: "content.reflections" },
   { prefix: "/admin/live", rule: "live.moderate" },
+  { prefix: "/admin/live/categories", rule: ["live.moderate", "rescue.manage", "responders.manage"] },
   { prefix: "/admin/verifications", rule: ["responders.manage", "education.manage", "rescue.manage"] },
   { prefix: "/admin/cavalry", rule: ["rescue.manage", "responders.manage"] },
   { prefix: "/admin/education", rule: "education.manage" },
   { prefix: "/admin/activity", rule: "members.manage" },
-  { prefix: "/admin/support", rule: ["support.manage", "finance.donations"] },
+  { prefix: "/admin/support", rule: SUPPORT_SCOPED },
   { prefix: "/admin/announcements", rule: "members.announce" },
   { prefix: "/admin/finance", rule: ["finance.donations", "finance.payouts"] },
   { prefix: "/admin/donations", rule: "finance.donations" },
@@ -388,8 +430,13 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/settings/ffmpeg", rule: ["system.settings", "system.ffmpeg"] },
 ];
 
+/** A "*" segment in a prefix matches any one segment, e.g. users, then *, then status. */
 function under(prefix: string, path: string): boolean {
-  return path === prefix || path.startsWith(prefix + "/");
+  if (!prefix.includes("*")) return path === prefix || path.startsWith(prefix + "/");
+  const want = prefix.split("/");
+  const got = path.split("/");
+  if (got.length < want.length) return false;
+  return want.every((seg, i) => seg === "*" ? got[i] !== "" : seg === got[i]);
 }
 
 function match(rules: readonly PathRule[], path: string, method: string): AccessRule | undefined {
@@ -447,26 +494,26 @@ export const BUILT_IN_ROLES: ReadonlyArray<{
   {
     id: "role_confession_moderator",
     name: "Confession Moderator",
-    description: "Confessions, their comments, reports and categories.",
-    permissions: ["members.view", "confessions.moderate"],
+    description: "Confessions, their comments, reports and categories, and suspending repeat offenders.",
+    permissions: ["members.view", "members.suspend", "confessions.moderate"],
   },
   {
     id: "role_rescue_admin",
     name: "Rescue Admin",
-    description: "Rescue requests, organisations, volunteers and rescue updates.",
+    description: "Rescue requests, organisations, volunteers, rescue updates, Rescue live categories and volunteer groups.",
     permissions: ["members.view", "rescue.manage"],
   },
   {
     id: "role_first_responders_admin",
     name: "First Responders Admin",
-    description: "Responder applications, credentials, emergency reports and complaints.",
-    permissions: ["members.view", "responders.manage"],
+    description: "Responder applications, credentials, emergency reports, responder live categories, complaints and suspending accounts.",
+    permissions: ["members.view", "members.suspend", "responders.manage"],
   },
   {
     id: "role_education_admin",
     name: "Education Admin",
-    description: "Teachers, students, courses and course categories.",
-    permissions: ["members.view", "education.manage"],
+    description: "Teachers, students, courses, course categories and course complaints, and suspending accounts.",
+    permissions: ["members.view", "members.suspend", "education.manage"],
   },
   {
     id: "role_finance_admin",

@@ -41,6 +41,8 @@ const RULES = {
   // Areas — which screens are open at all.
   members: "members.view",
   manageMembers: "members.manage",
+  /** Suspending (and lifting it) without the rest of member management. */
+  suspendMembers: ["members.manage", "members.suspend"],
   posts: "community.posts",
   chat: "community.chat",
   gratitude: "community.gratitude",
@@ -59,13 +61,17 @@ const RULES = {
   cavalry: ["rescue.manage", "responders.manage"],
   /** Education: course review and course categories. */
   education: "education.manage",
-  /** Support tickets: support.manage sees every ticket, finance.donations only payment disputes. */
-  support: ["support.manage", "finance.donations"],
+  /** Support tickets: support.manage sees every ticket; other teams their own complaints, appeals and escalations. */
+  support: ["support.manage", "finance.donations", "community.posts", "confessions.moderate", "education.manage", "rescue.manage", "responders.manage", "live.moderate"],
   /** Every kind of ticket (not just payment disputes). */
   supportAll: "support.manage",
   /** Sending an announcement to members (all, or one audience). */
   announcements: "members.announce",
   live: "live.moderate",
+  /** Live categories: all of them, or (Rescue / First Responders admins) their own section's. */
+  liveCategories: ["live.moderate", "rescue.manage", "responders.manage"],
+  rescue: "rescue.manage",
+  responders: "responders.manage",
   /** Reported broadcasts and live chat (the shared report queue, limited to those). */
   liveReports: ["community.posts", "live.moderate", "rescue.manage", "responders.manage"],
   liveSettingsView: ["live.moderate", "live.settings"],
@@ -73,6 +79,19 @@ const RULES = {
   payouts: "finance.payouts",
   /** Finance reports: money in, refunds, payouts and the platform's income. */
   finance: ["finance.donations", "finance.payouts"],
+  /** Platform statistics: open to every area; the server returns only the admin's own areas. */
+  statistics: [
+    "members.view",
+    "community.posts",
+    "confessions.moderate",
+    "rescue.manage",
+    "responders.manage",
+    "live.moderate",
+    "education.manage",
+    "finance.donations",
+    "finance.payouts",
+    "support.manage",
+  ],
   geography: "system.geography",
   translations: "system.translations",
   media: ["system.settings", "system.ffmpeg"],

@@ -162,6 +162,49 @@ export interface ConfessionReportRow {
   resolvedAt: string | null;
   resolvedByName: string | null;
   resolution: string | null;
+  /**
+   * The author's record on the wall, so repeat offenders stand out. Counts
+   * only: it never says who they are. Null when the author is unknown.
+   */
+  authorHistory: AuthorHistory | null;
+}
+
+export interface AuthorHistory {
+  /** Confessions taken down or turned down by a moderator. */
+  removedConfessions: number;
+  /** Comments taken down by a moderator. */
+  removedComments: number;
+  /** Reports about them that moderators upheld. */
+  upheldReports: number;
+  blocked: boolean;
+  suspended: boolean;
+}
+
+/** Three or more strikes reads as a repeat offender. */
+export function isRepeatOffender(h: AuthorHistory | null): boolean {
+  return !!h && h.removedConfessions + h.removedComments + h.upheldReports >= 3;
+}
+
+async function authorHistories(authorIds: string[]): Promise<Map<string, AuthorHistory>> {
+  const out = new Map<string, AuthorHistory>();
+  if (!authorIds.length) return out;
+  const [confs, comments, upheld, users] = await Promise.all([
+    prisma.confession.groupBy({ by: ["authorId"], where: { authorId: { in: authorIds }, status: { in: ["REMOVED", "REJECTED"] } }, _count: { _all: true } }),
+    prisma.confessionComment.groupBy({ by: ["authorId"], where: { authorId: { in: authorIds }, removedBy: { not: null } }, _count: { _all: true } }),
+    prisma.confessionReport.groupBy({ by: ["authorId"], where: { authorId: { in: authorIds }, status: ReportStatus.RESOLVED }, _count: { _all: true } }),
+    prisma.user.findMany({ where: { id: { in: authorIds } }, select: { id: true, confessionsBlockedAt: true, suspendedUntil: true } }),
+  ]);
+  const now = new Date();
+  for (const u of users) {
+    out.set(u.id, {
+      removedConfessions: confs.find((c) => c.authorId === u.id)?._count._all ?? 0,
+      removedComments: comments.find((c) => c.authorId === u.id)?._count._all ?? 0,
+      upheldReports: upheld.find((c) => c.authorId === u.id)?._count._all ?? 0,
+      blocked: !!u.confessionsBlockedAt,
+      suspended: !!u.suspendedUntil && u.suspendedUntil > now,
+    });
+  }
+  return out;
 }
 
 export async function shapeReports(
@@ -172,13 +215,15 @@ export async function shapeReports(
   const reporterIds = [...new Set(rows.map((r) => r.reporterId).filter((x): x is string => !!x))];
   const adminIds = [...new Set(rows.map((r) => r.resolvedById).filter((x): x is string => !!x))];
 
-  const [confessions, comments, reporters, admins] = await Promise.all([
+  const authorIds = [...new Set(rows.map((r) => r.authorId).filter((x): x is string => !!x))];
+  const [confessions, comments, reporters, admins, histories] = await Promise.all([
     confessionIds.length ? prisma.confession.findMany({ where: { id: { in: confessionIds } }, select: { id: true, status: true } }) : [],
     commentIds.length
       ? prisma.confessionComment.findMany({ where: { id: { in: commentIds } }, select: { id: true, removedAt: true, confession: { select: { status: true } } } })
       : [],
     reporterIds.length ? prisma.user.findMany({ where: { id: { in: reporterIds } }, select: { id: true, displayName: true } }) : [],
     adminIds.length ? prisma.adminUser.findMany({ where: { id: { in: adminIds } }, select: { id: true, displayName: true } }) : [],
+    authorHistories(authorIds),
   ]);
 
   const state = new Map<string, ReportTargetState>();
@@ -208,6 +253,7 @@ export async function shapeReports(
     resolvedAt: r.resolvedAt?.toISOString() ?? null,
     resolvedByName: r.resolvedById ? adminName.get(r.resolvedById) ?? null : null,
     resolution: r.resolution,
+    authorHistory: r.authorId ? histories.get(r.authorId) ?? null : null,
   }));
 }
 

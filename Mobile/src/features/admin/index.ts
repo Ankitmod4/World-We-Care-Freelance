@@ -62,7 +62,7 @@ export {
 } from "./utils/support-labels";
 export { supportAdmin, type SupportAdminListQuery } from "./api/support-admin-api";
 export { announcementsAdmin } from "./api/announcements-api";
-export { financeAdmin, type FinanceReport, type FinanceReportQuery, type FinanceGroupBy, type FinanceCause, type FinanceSeriesPoint, type FinanceRecipient } from "./api/finance-report-api";
+export { financeAdmin, type PlatformStats, type FinanceReport, type FinanceReportQuery, type FinanceGroupBy, type FinanceCause, type FinanceSeriesPoint, type FinanceRecipient } from "./api/finance-report-api";
 export { formatMoney, adminRouteFor, adminNotifMeta, userState } from "./utils/admin-links";
 export { ADMIN_ACTION, adminActionLabel, adminActionColor } from "./utils/audit-labels";
 export { SIGNAL_EMOJI, signalText, signalEmoji } from "./utils/activity-labels";

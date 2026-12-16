@@ -72,4 +72,14 @@ export interface FinanceReport {
 export const financeAdmin = {
   /** 400 {error} for a bad range (start after end, or more than 400 days). */
   report: (q: FinanceReportQuery) => api.get<FinanceReport>("/api/admin/finance/report", { ...q }),
+  /** Platform statistics: only the sections the admin's role covers (worldwecare.com/src/lib/platform-stats.ts). */
+  statistics: (q: { from: string; to: string }) => api.get<PlatformStats>("/api/admin/statistics", { ...q }),
 };
+
+/** GET /api/admin/statistics. `kind: "money"` values are cents. */
+export interface PlatformStats {
+  from: string;
+  to: string;
+  currency: string;
+  sections: { key: string; title: string; rows: { label: string; value: number; kind?: "count" | "money" }[] }[];
+}

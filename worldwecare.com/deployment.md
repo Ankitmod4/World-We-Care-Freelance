@@ -30,7 +30,7 @@ On the server:
 cd /var/www/worldwecare.com
 git fetch origin && git merge --ff-only origin/master
 cd worldwecare.com
-npm run db:migrate                    # 16 migrations, all additive (list below)
+npm run db:migrate                    # 17 migrations, all additive (list below)
 npm run db:seed-group-categories      # the 13 group categories; safe to repeat
 npm run db:seed-payment-emails        # adds the course payment receipt email; safe to repeat
 npm run build
@@ -50,7 +50,7 @@ Then:
 3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
 4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
 
-`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`.
+`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`, `20261231000006_admin_teams`.
 
 Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
 
@@ -419,6 +419,15 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - Chat: editing, reacting to and reporting messages, and translating them, now check the member can still use the room.
 - Every page tells browsers not to show it inside other sites (clickjacking protection).
 - **ID documents are deleted 90 days** after an application is turned down, withdrawn or left unsent (kept while approved or under review). The Privacy page lists all the retention periods and was updated with this and the date of birth; Terms mention the age rule and appeals.
+
+**Admin roles and the audit log**
+- New permission **Suspend members** (suspend only; banning and deactivating still need "Manage members"). The First Responders, Education and Confession moderator roles have it, so they can suspend from the member's page or, for confessions, straight from the report card.
+- **Complaints go to the right team.** Finance sees payment disputes, Education course complaints and appeals, community moderators post and account complaints, confession moderators confession appeals, Rescue and First Responders safety complaints, the Live moderator streaming appeals. Support still sees everything.
+- **Escalation:** on a ticket, Support picks a team, adds a note and presses **Escalate**; that team is notified and sees the ticket until it presses **Hand back to support**. Both steps are written in the ticket as staff notes.
+- **Live categories:** the Rescue and First Responders admins can now add and edit the live categories of their own section (Admin → Cavalry → Live categories; app admin tile).
+- **Every admin change is now in the audit log** (articles, events, campaigns, places, categories, settings and the rest), shown as "Created article", "Edited place" and so on, with who did it.
+- **Confession reports** show the author's history (removed confessions and comments, upheld reports, past blocks and suspensions) and mark repeat offenders.
+- **Statistics** (Admin → Statistics, and a tile in the app admin): members, community, confessions, Rescue, First Responders, live, education, money and support for a chosen period, each admin seeing only the areas their role covers. **Download CSV** for a spreadsheet.
 
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
 Steps: in [Next deploy](#next-deploy).

@@ -58,6 +58,7 @@ export function UserDetailClient({
   // A role can see members without managing them (Finance Admin), and
   // manage them without owning their accounts (Community Moderator).
   const canManage = useCan("members.manage");
+  const canSuspend = useCan("members.suspend");
   const canAccounts = useCan("members.accounts");
   // The audit log follows its page rule (system.audit; Super Admins always).
   const canAudit = useCanOpen()("/admin/audit-log");
@@ -168,6 +169,16 @@ export function UserDetailClient({
             onError={(msg) => pushToast(false, msg)}
             onDeleted={() => router.replace("/admin/users")}
           />}
+          {!canManage && canSuspend && !user.bannedAt && (
+            <SuspendOnlyPanel
+              user={user}
+              onDone={(msg) => {
+                pushToast(true, msg);
+                reload();
+              }}
+              onError={(msg) => pushToast(false, msg)}
+            />
+          )}
         </div>
       </div>
 
@@ -476,6 +487,48 @@ function ActivityPanel({
 /* ────────────────────────────────────────────────────────────────
  * Actions panel — moderation controls.
  * ──────────────────────────────────────────────────────────────── */
+
+/** For roles that may suspend but not manage members (First Responders, Education, Confessions). */
+function SuspendOnlyPanel({
+  user,
+  onDone,
+  onError,
+}: {
+  user: UserDto;
+  onDone: (msg: string) => void;
+  onError: (msg: string) => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const call = async (body: unknown, label: string, okMessage: string): Promise<boolean> => {
+    setBusy(label);
+    const res = await fetch(`/api/admin/users/${user.id}/status`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+    setBusy(null);
+    if (res?.ok) onDone(okMessage);
+    else onError(d?.error ?? `${label} failed`);
+    return !!res?.ok;
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Suspend</CardTitle>
+        <CardDescription>Blocks sign-in for a set number of days, with a reason the member sees. They can appeal.</CardDescription>
+      </CardHeader>
+      <CardBody className="space-y-2">
+        <SuspendBlock
+          user={user}
+          busy={busy}
+          onSuspend={(days, reason) => call({ action: "suspend", days, reason }, "Suspend", `Suspended for ${days} day${days === 1 ? "" : "s"}.`)}
+          onEnd={() => call({ action: "unsuspend" }, "End suspension", "Suspension ended.")}
+        />
+      </CardBody>
+    </Card>
+  );
+}
 
 function ActionsPanel({
   user,

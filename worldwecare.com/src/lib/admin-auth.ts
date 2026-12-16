@@ -8,6 +8,7 @@
  * cookie config and never overlap.
  */
 
+import { noteAdminChange } from "./admin-change-log";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse, type NextRequest } from "next/server";
@@ -173,6 +174,8 @@ export async function requireAdmin(
   }
   const path = new URL(request.url).pathname;
   if (!allows(session, apiRule(path, request.method))) return forbidden(NO_ACCESS);
+  // Audit trail for changes that have no log entry of their own.
+  if (request.method !== "GET" && request.method !== "HEAD") noteAdminChange(session.id, path, request.method);
   return session;
 }
 

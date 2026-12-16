@@ -16,6 +16,7 @@ import {
   type AdminCategoryRow,
   type CavalryCategoryFields,
   type CategoryKind,
+  useAdminCan,
   useAdminMutation,
   useAdminQuery,
 } from "@/features/admin";
@@ -166,8 +167,20 @@ export default function CategoriesScreen() {
   const list = useAdminQuery(key, () => categoriesAdmin.list(kind));
 
   const [editing, setEditing] = useState<{ id: string | null; v: AdminCategoryInput } | null>(null);
-  /** A blank form; kinds with the cavalry feature start as an ordinary category anyone can stream in. */
-  const blank = (sortOrder: number): AdminCategoryInput => ({ ...EMPTY, sortOrder, ...(features.cavalry ? { cavalry: CAVALRY_FIELDS_DEFAULT } : {}) });
+  // Rescue / First Responders admins edit only their own section's live
+  // categories (the server lists only those and refuses the rest).
+  const allSections = useAdminCan("live");
+  const canRescue = useAdminCan("rescue");
+  const canResponders = useAdminCan("responders");
+  const mySections = allSections ? CAVALRY_SECTIONS : CAVALRY_SECTIONS.filter((s) => (s === "RESCUE" ? canRescue : canResponders));
+  /** A blank form; kinds with the cavalry feature start as an ordinary category anyone can stream in (or in a section admin's own section). */
+  const blank = (sortOrder: number): AdminCategoryInput => ({
+    ...EMPTY,
+    sortOrder,
+    ...(features.cavalry
+      ? { cavalry: !allSections && mySections[0] ? { ...CAVALRY_FIELDS_DEFAULT, section: mySections[0], ...CAVALRY_SECTION_DEFAULTS[mySections[0]] } : CAVALRY_FIELDS_DEFAULT }
+      : {}),
+  });
 
   const save = useAdminMutation(
     ({ id, v }: { id: string | null; v: AdminCategoryInput }) => (id ? categoriesAdmin.update(kind, id, v) : categoriesAdmin.create(kind, v)),
@@ -407,9 +420,9 @@ export default function CategoriesScreen() {
                     <SelectField
                       label={t("mobile.admin.cavalry.sectionLabel", "Section")}
                       value={cav.section}
-                      options={CAVALRY_SECTIONS.map((s) => ({ value: s, label: t.msg(CAVALRY_SECTION[s].label), emoji: CAVALRY_SECTION[s].emoji }))}
+                      options={mySections.map((s) => ({ value: s, label: t.msg(CAVALRY_SECTION[s].label), emoji: CAVALRY_SECTION[s].emoji }))}
                       onChange={pickSection}
-                      onClear={() => pickSection(null)}
+                      onClear={allSections ? () => pickSection(null) : undefined}
                       clearLabel={t("mobile.admin.cavalry.sectionNone", "None (an ordinary category)")}
                       placeholder={t("mobile.admin.cavalry.sectionNone", "None (an ordinary category)")}
                       hint={t("mobile.admin.cavalry.sectionHint", "Categories in a section are listed on its Cavalry page.")}

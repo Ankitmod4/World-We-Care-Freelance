@@ -158,7 +158,9 @@ export default function AdminAuditLog() {
         data={d?.items ?? []}
         keyExtractor={(x) => x.id}
         renderItem={({ item: x }) => {
-          const label = adminActionLabel(x.action);
+          // Generic changes carry their own description ("Edited article").
+          const what = x.action === "ADMIN_CHANGE" ? (x.meta as { what?: unknown } | null)?.what : undefined;
+          const label = typeof what === "string" ? what : adminActionLabel(x.action);
           const adminName = x.admin?.displayName ?? t("mobile.admin.security.deletedAdmin", "A deleted admin");
           return (
             <Card color={adminActionColor(x.action)}>

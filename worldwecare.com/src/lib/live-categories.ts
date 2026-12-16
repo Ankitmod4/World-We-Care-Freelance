@@ -17,6 +17,7 @@ import { prisma } from "./db";
 import { slugify } from "./geography-admin";
 import { isBroadcastRule, ruleAllows } from "./broadcast-rules";
 import { cleanEmoji } from "./emoji";
+import { allows, type AdminAccess } from "./admin-permissions";
 
 export const CAVALRY_SECTIONS: CavalrySection[] = ["RESCUE", "FIRST_RESPONDERS"];
 
@@ -25,6 +26,35 @@ export function isCavalrySection(v: unknown): v is CavalrySection {
 }
 
 const SAFETY_NOTICE_MAX = 1000;
+
+/**
+ * Which categories an admin may edit. Live moderators: all of them.
+ * Rescue and First Responders admins: only their own section's, so they
+ * set who may broadcast there without touching the rest of Live.
+ */
+export function editableSections(admin: AdminAccess): "all" | CavalrySection[] {
+  if (allows(admin, "live.moderate")) return "all";
+  const out: CavalrySection[] = [];
+  if (allows(admin, "rescue.manage")) out.push("RESCUE");
+  if (allows(admin, "responders.manage")) out.push("FIRST_RESPONDERS");
+  return out;
+}
+
+/** Throws unless the admin may edit a category in `section` (null = not in Cavalry). */
+export function assertSectionEditable(admin: AdminAccess, section: CavalrySection | null | undefined): void {
+  const ok = editableSections(admin);
+  if (ok === "all") return;
+  if (!section || !ok.includes(section)) {
+    throw new Error("You can only change categories in your own Cavalry section.");
+  }
+}
+
+/** The section a category is in now, for the checks above. */
+export async function sectionOf(id: string): Promise<CavalrySection | null> {
+  const row = await prisma.liveCategory.findUnique({ where: { id }, select: { section: true } });
+  if (!row) throw new Error("Category not found.");
+  return row.section;
+}
 
 export interface LiveCategoryRow {
   id: string;

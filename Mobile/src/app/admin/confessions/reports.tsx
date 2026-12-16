@@ -6,7 +6,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { adminKey, confessionsAdmin, humanize, REPORT_TARGET, REPORT_TARGET_STATE, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { adminKey, confessionsAdmin, humanize, REPORT_TARGET, REPORT_TARGET_STATE, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { chooseAction } from "@/lib/utils/confirm";
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -50,6 +51,39 @@ export default function ConfessionReports() {
     success: () => t("mobile.admin.confess.blockedToast", "Blocked from the Confession Wall"),
     invalidate: [["admin", "confession-reports"], ["admin", "confession"]],
   });
+  const canSuspend = useAdminCan("suspendMembers");
+  const suspend = useAdminMutation((b: C.SuspendRequest) => confessionsAdmin.suspendAuthor(b), {
+    success: () => t("mobile.admin.confess.suspendedToast", "The author is suspended"),
+    invalidate: [["admin", "confession-reports"], ["admin", "confession"]],
+  });
+  const suspendAuthor = async (r: C.Report) => {
+    const days = await chooseAction({
+      title: t("mobile.admin.confess.suspendTitle", "Suspend the author?"),
+      message: t("mobile.admin.confess.suspendMessage", "Their whole account: they can't sign in until it ends. You won't see who they are. They're told, with your reason, and can appeal."),
+      choices: [
+        { value: "7", label: t("mobile.admin.confess.days7", "7 days") },
+        { value: "30", label: t("mobile.admin.confess.days30", "30 days") },
+        { value: "90", label: t("mobile.admin.confess.days90", "90 days") },
+      ],
+    });
+    if (!days) return;
+    const reason = await promptText({
+      title: t("mobile.admin.confess.suspendReasonTitle", "Why?"),
+      message: t("mobile.admin.confess.suspendReasonMessage", "The author reads this."),
+      confirmText: t("mobile.admin.confess.suspend", "Suspend"),
+      required: true,
+      destructive: true,
+      multiline: true,
+      maxLength: 2000,
+    });
+    if (reason === null) return;
+    if (reason.trim().length < 5) {
+      toast(t("mobile.admin.confess.reasonTooShort", "Write at least {min} characters. The author reads this.", { min: t.number(5) }), "error");
+      return;
+    }
+    suspend.mutate({ targetType: r.targetType, targetId: r.targetId, days: Number(days), reason: reason.trim() });
+  };
+
   const blockAuthor = async (r: C.Report) => {
     const reason = await promptText({
       title: t("mobile.admin.confess.blockTitle", "Block the author from the wall?"),
@@ -167,6 +201,22 @@ export default function ConfessionReports() {
               {r.snapshot}
             </AppText>
             {r.notes ? <AppText tone="muted">{t("mobile.admin.confess.reporterNote", "Reporter: “{note}”", { note: r.notes })}</AppText> : null}
+            {r.authorHistory ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
+                {r.authorHistory.removedConfessions + r.authorHistory.removedComments + r.authorHistory.upheldReports >= 3 ? (
+                  <StatusPill label={t("mobile.admin.confess.repeatOffender", "Repeat offender")} color={statusColors.danger} />
+                ) : null}
+                <AppText variant="caption" tone="muted" style={{ flexShrink: 1 }}>
+                  {t("mobile.admin.confess.authorHistory", "Before: {confessions} confessions and {comments} comments taken down, {reports} reports upheld.", {
+                    confessions: t.number(r.authorHistory.removedConfessions),
+                    comments: t.number(r.authorHistory.removedComments),
+                    reports: t.number(r.authorHistory.upheldReports),
+                  })}
+                  {r.authorHistory.blocked ? ` ${t("mobile.admin.confess.authorBlocked", "Blocked from the wall.")}` : ""}
+                  {r.authorHistory.suspended ? ` ${t("mobile.admin.confess.authorSuspended", "Suspended now.")}` : ""}
+                </AppText>
+              </View>
+            ) : null}
             {!open && (r.resolution || r.resolvedByName) ? (
               <AppText variant="caption" tone="muted">
                 {r.resolution
@@ -225,6 +275,17 @@ export default function ConfessionReports() {
                       size="sm"
                       disabled={block.isPending}
                       onPress={() => void blockAuthor(r)}
+                    />
+                  ) : null}
+                  {canSuspend && r.authorHistory && !r.authorHistory.suspended ? (
+                    <Button
+                      title={t("mobile.admin.confess.suspendAuthor", "Suspend the author")}
+                      icon="hourglass-top"
+                      variant="ghost"
+                      size="sm"
+                      color={statusColors.warning}
+                      disabled={suspend.isPending}
+                      onPress={() => void suspendAuthor(r)}
                     />
                   ) : null}
                 </>

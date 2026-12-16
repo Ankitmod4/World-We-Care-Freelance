@@ -2,12 +2,14 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Card, CardBody } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/components/site/locale-context";
-import { useCanOpen } from "@/components/admin/admin-access";
+import { useAdminAccess, useCanOpen } from "@/components/admin/admin-access";
+import { allows, ESCALATION_TEAMS, type AdminPermission } from "@/lib/admin-permissions";
 import { cn } from "@/lib/utils";
 import { PRIORITIES, STATUSES } from "../constants";
 import {
@@ -103,12 +105,31 @@ export function SupportDetailClient({ initial, me }: { initial: TicketDetail; me
 
   /* ── status, priority, assignee ── */
 
-  const update = async (key: string, patch: { status?: TicketStatus; priority?: TicketPriority; assignedToId?: string | null }, done: string) => {
+  const access = useAdminAccess();
+  const router = useRouter();
+  const isSupport = allows(access, "support.manage");
+  const [escalateTo, setEscalateTo] = useState("");
+  const [escalateNote, setEscalateNote] = useState("");
+  const escalatedLabel = ticket.escalatedTo ? (ESCALATION_TEAMS.find((x) => x.key === ticket.escalatedTo)?.label ?? ticket.escalatedTo) : null;
+  // Support escalates; the team it went to (or support) can hand it back.
+  const canHandBack = !!ticket.escalatedTo && (isSupport || allows(access, ticket.escalatedTo as AdminPermission));
+
+  const update = async (
+    key: string,
+    patch: { status?: TicketStatus; priority?: TicketPriority; assignedToId?: string | null; escalateTo?: string | null; note?: string },
+    done: string,
+  ) => {
     setBusy(key);
-    const r = await sendJson<TicketDetail>("PATCH", base, patch, failed);
+    const r = await sendJson<TicketDetail & { leftQueue?: boolean }>("PATCH", base, patch, failed);
     setBusy(null);
     if (!r.ok) {
       await failedWith(r);
+      return;
+    }
+    if (r.data.leftQueue) {
+      // Handed back: it's no longer in this team's queue.
+      toast.push(true, done);
+      router.push("/admin/support");
       return;
     }
     setDetail(r.data);
@@ -338,6 +359,68 @@ export function SupportDetailClient({ initial, me }: { initial: TicketDetail; me
             </CardBody>
           </Card>
 
+          {/* Escalation: hand the ticket to another team */}
+          {(isSupport || canHandBack) && (
+            <Card>
+              <CardBody className="space-y-3 p-5">
+                <SectionTitle>{t("admin.support.escalation", "Team")}</SectionTitle>
+                <p className="text-[13px] text-[color:var(--color-text-muted)]">
+                  {escalatedLabel
+                    ? t("admin.support.escalatedTo", "Escalated to {team}. They can see it and reply.", { team: escalatedLabel })
+                    : t("admin.support.withSupport", "With the support team.")}
+                </p>
+                {isSupport && (
+                  <>
+                    <select
+                      className={SELECT}
+                      value={escalateTo}
+                      disabled={busy !== null}
+                      onChange={(e) => setEscalateTo(e.target.value)}
+                      aria-label={t("admin.support.escalateTo", "Escalate to")}
+                    >
+                      <option value="">{t("admin.support.chooseTeam", "Choose a team…")}</option>
+                      {ESCALATION_TEAMS.filter((x) => x.key !== ticket.escalatedTo).map((x) => (
+                        <option key={x.key} value={x.key}>
+                          {x.label}
+                        </option>
+                      ))}
+                    </select>
+                    <Textarea
+                      value={escalateNote}
+                      onChange={(e) => setEscalateNote(e.target.value)}
+                      rows={2}
+                      maxLength={2000}
+                      placeholder={t("admin.support.escalateNote", "What do they need to look at? (only the team sees this)")}
+                    />
+                    <Button
+                      variant="secondary"
+                      className="w-full"
+                      disabled={!escalateTo || busy !== null}
+                      loading={busy === "escalate"}
+                      onClick={async () => {
+                        await update("escalate", { escalateTo, note: escalateNote.trim() }, t("admin.support.escalated", "Escalated. That team has been told."));
+                        setEscalateTo("");
+                        setEscalateNote("");
+                      }}
+                    >
+                      {t("admin.support.escalate", "Escalate")}
+                    </Button>
+                  </>
+                )}
+                {canHandBack && (
+                  <button
+                    type="button"
+                    className={LINK}
+                    disabled={busy !== null}
+                    onClick={() => void update("escalate", { escalateTo: null }, t("admin.support.handedBack", "Handed back to support."))}
+                  >
+                    {t("admin.support.handBack", "Hand back to support")}
+                  </button>
+                )}
+              </CardBody>
+            </Card>
+          )}
+
           {/* Member */}
           <Card>
             <CardBody className="p-5">
@@ -454,6 +537,11 @@ function describeChanges(changes: unknown, L: SupportAdminLabels, t: T, agentNam
         to: L.priorities[p[1] as TicketPriority] ?? String(p[1]),
       }),
     );
+  }
+  const e = pair(c.escalatedTo);
+  if (e) {
+    const team = (k: unknown) => (typeof k === "string" ? (ESCALATION_TEAMS.find((x) => x.key === k)?.label ?? k) : t("admin.support.supportTeam", "Support"));
+    out.push(t("admin.support.hEscalated", "Team: {from} → {to}", { from: team(e[0]), to: team(e[1]) }));
   }
   const a = pair(c.assignedToId);
   if (a) {

@@ -438,6 +438,9 @@ enum AdminAction {
   VERIFICATION_UPDATE_APPROVED
   VERIFICATION_UPDATE_REJECTED
   VERIFICATION_DOCUMENT_VIEWED
+  /// Any other admin change (content, categories, settings…): meta.what,
+  /// meta.path. Recorded by requireAdmin, see src/lib/admin-change-log.ts.
+  ADMIN_CHANGE
   // ── Confession Wall ──
   /// Taken off the wall after it was live (approve/reject are CONTENT_*).
   CONFESSION_REMOVED
@@ -4752,6 +4755,10 @@ model SupportTicket {
   openKey       String?
   /// The support admin handling it.
   assignedToId  String?
+  /// Handed to another team: the permission key of that team (see
+  /// ESCALATION_TEAMS in src/lib/admin-permissions.ts). Null = support.
+  escalatedTo   String?               @db.VarChar(40)
+  escalatedAt   DateTime?
   lastMessageAt DateTime              @default(now())
   /// When the member last opened it; newer team replies are unread.
   memberReadAt  DateTime?
@@ -4766,6 +4773,7 @@ model SupportTicket {
   @@index([status, lastMessageAt])
   @@index([kind, status])
   @@index([assignedToId, status])
+  @@index([escalatedTo, status])
   @@index([userId, lastMessageAt])
   @@map("support_tickets")
 }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/components/site/locale-context";
 import { useCan } from "@/components/admin/admin-access";
 import { cn } from "@/lib/utils";
+import { ESCALATION_TEAMS } from "@/lib/admin-permissions";
 import { FILTER_TABS, KINDS, type AssignedKey, type FilterTab, type KindKey } from "./constants";
 import {
   KindPill,
@@ -316,6 +317,11 @@ function RowDesktop({ row, L, t }: { row: TicketListItem; L: SupportAdminLabels;
           {row.category && <span className="text-[11.5px] text-[color:var(--color-text-subtle)]">{L.categories[row.category] ?? row.category}</span>}
           {row.targetType && !row.category && (
             <span className="text-[11.5px] text-[color:var(--color-text-subtle)]">{L.targets[row.targetType] ?? row.targetType}</span>
+          )}
+          {row.escalatedTo && (
+            <span className="rounded-full bg-[color:var(--color-warning)]/12 px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-warning)]">
+              {t("admin.support.escalatedPill", "Escalated: {team}", { team: ESCALATION_TEAMS.find((x) => x.key === row.escalatedTo)?.label ?? row.escalatedTo })}
+            </span>
           )}
         </div>
         <Link href={href} className="mt-1.5 block group">

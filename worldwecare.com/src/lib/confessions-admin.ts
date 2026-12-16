@@ -30,6 +30,7 @@ import { REQUIRE_APPROVAL_KEY, CONFESSION_SEARCH_MAX, type HeldReason } from "./
 import { recountConfessionComments } from "./confession-comments";
 import { closeOpenReportsOn, shapeReports, type ConfessionReportRow } from "./confession-reports";
 import { tellReporters } from "./report-outcome";
+import { suspendUserAdmin } from "./users-admin";
 
 export class ConfessionAdminError extends Error {
   constructor(message: string, readonly status: number) {
@@ -556,6 +557,30 @@ export async function setConfessionAuthorBlocked(
     });
   }
   return { blocked };
+}
+
+/**
+ * Suspend the author of a reported confession or comment from the whole
+ * site, without the moderator learning who they are. Needs "Suspend
+ * members" as well as confession moderation (checked by the route).
+ */
+export async function suspendConfessionAuthor(
+  adminId: string,
+  target: { type: ConfessionReportTarget; id: string },
+  days: number,
+  rawReason: unknown,
+): Promise<{ suspended: true; until: string }> {
+  const reason = typeof rawReason === "string" ? rawReason.trim().slice(0, 2000) : "";
+  if (reason.length < REASON_MIN) throw new ConfessionAdminError("Say why they're being suspended.", 400);
+  if (!Number.isInteger(days) || days < 1 || days > 365) throw new ConfessionAdminError("Suspend for 1 to 365 days.", 400);
+  const found = await authorOf(target);
+  if (!found) throw new ConfessionAdminError("Not found", 404);
+  const reported = await prisma.confessionReport.count({ where: { targetType: target.type, targetId: target.id } });
+  if (!reported) throw new ConfessionAdminError("Only the author of something reported can be suspended from here.", 403);
+  const exists = await prisma.user.count({ where: { id: found.authorId } });
+  if (!exists) throw new ConfessionAdminError("That account no longer exists.", 404);
+  const u = await suspendUserAdmin(adminId, found.authorId, days, `${reason} (Confession Wall)`);
+  return { suspended: true, until: u.suspendedUntil ?? new Date(Date.now() + days * 86_400_000).toISOString() };
 }
 
 /* ── settings ──────────────────────────────────────────────────── */

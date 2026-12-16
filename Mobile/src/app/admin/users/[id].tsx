@@ -98,6 +98,7 @@ export default function AdminUserDetail() {
   const canManageAccount = useAdminCan("memberAccounts");
   // A role may let someone see members without managing them (Finance Admin).
   const canManage = useAdminCan("manageMembers");
+  const canSuspend = useAdminCan("suspendMembers");
   const canLive = useAdminCan("live");
   const a = useArea("social");
   const { id = "" } = useLocalSearchParams<{ id: string }>();
@@ -317,6 +318,15 @@ export default function AdminUserDetail() {
           )}
           <Button title={t("mobile.admin.users.sendReset", "Send password reset")} icon="lock-reset" variant="tonal" size="sm" color={a.color} textColor={a.text} loading={reset.isPending} onPress={() => void sendReset()} />
         </View>
+        ) : canSuspend && !u.bannedAt ? (
+          // Roles that may suspend but not manage members (First Responders, Education, Confessions).
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            {u.suspendedUntil ? (
+              <Button title={t("mobile.admin.security.unsuspend", "End suspension")} icon="lock-open" size="sm" color={statusColors.success} disabled={status.isPending} onPress={() => void unsuspend()} />
+            ) : (
+              <Button title={t("mobile.admin.security.suspend", "Suspend")} icon="hourglass-top" variant="secondary" size="sm" color={statusColors.warning} disabled={status.isPending} onPress={() => setSuspending({ days: 7, custom: "", reason: "" })} />
+            )}
+          </View>
         ) : null}
         {canManage && !u.bannedAt ? (
           <AppText variant="caption" tone="muted">

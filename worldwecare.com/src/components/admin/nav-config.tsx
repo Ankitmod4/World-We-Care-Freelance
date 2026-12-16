@@ -82,7 +82,11 @@ export interface NavSection {
 export const ADMIN_NAV_SECTIONS: NavSection[] = [
   {
     title: null,
-    items: [{ label: "Dashboard", href: "/admin", icon: <IconDashboard /> }],
+    items: [
+      { label: "Dashboard", href: "/admin", icon: <IconDashboard /> },
+      /* Numbers for any range, by area; each admin sees their own areas. */
+      { label: "Statistics", href: "/admin/statistics", icon: <IconChart /> },
+    ],
   },
   {
     title: "Community",
@@ -129,6 +133,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
           { label: "Requests", href: "/admin/cavalry" },
           { label: "Reports", href: "/admin/cavalry/reports" },
           { label: "Reported broadcasts", href: "/admin/comment-reports?kind=LIVE_STREAM" },
+          { label: "Live categories", href: "/admin/live/categories" },
         ],
       },
       /* Course review and subject categories. Shown to education.manage

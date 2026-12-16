@@ -122,13 +122,23 @@ export function AdminLiveCategoriesClient() {
   const [edit, setEdit] = useState<EditDraft | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  /** "all", or the Cavalry sections a Rescue / First Responders admin may edit. */
+  const [sections, setSections] = useState<"all" | CavalrySection[]>("all");
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/live-categories", { cache: "no-store" });
     const d = (await res.json().catch(() => ({ categories: [] }))) as {
       categories: Category[];
+      sections?: "all" | CavalrySection[];
     };
     setCats(d.categories ?? []);
+    const allowed = d.sections ?? "all";
+    setSections(allowed);
+    // A section admin's new categories start in their own section.
+    if (allowed !== "all" && allowed[0]) {
+      const first = allowed[0];
+      setCavalry((c) => (c.section ? c : { ...c, section: first, ...SECTION_DEFAULTS[first] }));
+    }
   }, []);
   useEffect(() => {
     void load();
@@ -161,7 +171,7 @@ export function AdminLiveCategoriesClient() {
     setColor("");
     setDescription("");
     setSortOrder("0");
-    setCavalry(EMPTY_CAVALRY);
+    setCavalry(sections !== "all" && sections[0] ? { ...EMPTY_CAVALRY, section: sections[0], ...SECTION_DEFAULTS[sections[0]] } : EMPTY_CAVALRY);
     void load();
   };
 
@@ -294,7 +304,7 @@ export function AdminLiveCategoriesClient() {
               placeholder="Quiet company while you get on with your day."
             />
           </label>
-          <CavalryFields value={cavalry} onChange={setCavalry} isNew />
+          <CavalryFields value={cavalry} onChange={setCavalry} isNew sections={sections} />
           {error && (
             <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]">{error}</p>
           )}
@@ -448,6 +458,7 @@ export function AdminLiveCategoriesClient() {
                     <CavalryFields
                       value={edit}
                       onChange={(next) => setEdit({ ...edit, ...next })}
+                      sections={sections}
                     />
                     {editError && (
                       <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]">
@@ -487,11 +498,14 @@ function CavalryFields({
   value,
   onChange,
   isNew = false,
+  sections = "all",
 }: {
   value: CavalryDraft;
   onChange: (next: CavalryDraft) => void;
   /** Picking a section on a new category fills in its usual rules. */
   isNew?: boolean;
+  /** Section admins can only pick their own section (and never "None"). */
+  sections?: "all" | CavalrySection[];
 }) {
   const t = useT();
   const C = cavalryLabels(t);
@@ -521,8 +535,8 @@ function CavalryFields({
               set(isNew && section ? { section, ...SECTION_DEFAULTS[section] } : { section });
             }}
           >
-            <option value="">{t("admin.cavalry.form.sectionNone", "None")}</option>
-            {CAVALRY_SECTIONS.map((s) => (
+            {sections === "all" && <option value="">{t("admin.cavalry.form.sectionNone", "None")}</option>}
+            {CAVALRY_SECTIONS.filter((s) => sections === "all" || sections.includes(s)).map((s) => (
               <option key={s} value={s}>
                 {C.sections[s]}
               </option>

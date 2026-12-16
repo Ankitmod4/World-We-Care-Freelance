@@ -37,6 +37,7 @@ const ACTION_LABELS: Record<string, string> = {
   CONTENT_MARKED_SENSITIVE: "Added a content warning",
   CONTENT_UNMARKED_SENSITIVE: "Removed a content warning",
   COURSE_MATERIAL_REMOVED: "Removed learning material",
+  ADMIN_CHANGE: "Change",
 };
 
 /** USER_PASSWORD_RESET_SENT → "User password reset sent". */
@@ -51,7 +52,7 @@ function metaSummary(meta: unknown): string {
   if (!meta || typeof meta !== "object") return "";
   const parts: string[] = [];
   for (const [k, v] of Object.entries(meta as Record<string, unknown>)) {
-    if (k === "adminTargetId" || k === "roleId" || k === "kind") continue;
+    if (k === "adminTargetId" || k === "roleId" || k === "kind" || k === "what" || k === "method") continue;
     if (v === null || v === undefined || v === "") continue;
     // A suspension's end date reads better in the admin's own time.
     if (k === "until" && typeof v === "string" && !Number.isNaN(Date.parse(v))) {
@@ -324,7 +325,10 @@ export function AuditLogClient({
                             "Deleted admin"
                           )}
                         </span>{" "}
-                        <span className="text-[color:var(--color-text-muted)]">·</span> {actionLabel(e.action)}
+                        <span className="text-[color:var(--color-text-muted)]">·</span>{" "}
+                        {e.action === "ADMIN_CHANGE" && typeof (e.meta as { what?: unknown } | null)?.what === "string"
+                          ? (e.meta as { what: string }).what
+                          : actionLabel(e.action)}
                         {target && (
                           <>
                             {" "}

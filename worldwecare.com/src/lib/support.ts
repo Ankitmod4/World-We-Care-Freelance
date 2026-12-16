@@ -19,7 +19,7 @@
 import type { Prisma, SupportTicketKind, SupportTicketPriority, SupportTicketStatus } from "@prisma/client";
 import { randomBytes } from "crypto";
 import { prisma } from "./db";
-import { allows, cleanPermissions, type AdminAccess } from "./admin-permissions";
+import { allows, cleanPermissions, ESCALATION_TEAMS, type AdminAccess, type AdminPermission } from "./admin-permissions";
 import { createForAdminsAllowed } from "./admin-notifications";
 import { createUserNotification } from "./notifications";
 import { logAdminAction } from "./admin-action-log";
@@ -443,10 +443,32 @@ function filterWhere(f: TicketFilter): Prisma.SupportTicketWhereInput {
  * Finance admin (finance.donations) sees payment disputes only, so the
  * team that can refund can answer them.
  */
+/**
+ * Which tickets an admin can see. Support sees all of them. Every other
+ * team sees the complaints and appeals about its own area, and anything
+ * support escalated to it:
+ *   Finance            payment disputes
+ *   Education          course complaints, course appeals
+ *   Community          content and member complaints, post appeals
+ *   Confessions        confession and wall-block appeals
+ *   Live streaming     streaming-ban appeals
+ *   Rescue / Responders safety complaints, help-request appeals
+ */
 export function ticketScope(admin: AdminAccess): Prisma.SupportTicketWhereInput | null {
   if (allows(admin, "support.manage")) return {};
-  if (allows(admin, "finance.donations")) return { kind: "DISPUTE" };
-  return null;
+  const has = (p: AdminPermission) => admin.permissions.includes(p);
+  const or: Prisma.SupportTicketWhereInput[] = [];
+  if (has("finance.donations")) or.push({ kind: "DISPUTE" });
+  if (has("education.manage")) or.push({ kind: "COMPLAINT", category: "COURSE" }, { kind: "APPEAL", targetType: "COURSE" });
+  if (has("community.posts")) or.push({ kind: "COMPLAINT", category: { in: ["CONTENT", "ACCOUNT"] } }, { kind: "APPEAL", targetType: "POST" });
+  if (has("confessions.moderate")) or.push({ kind: "APPEAL", targetType: { in: ["CONFESSION", "CONFESSION_BLOCK"] } });
+  if (has("live.moderate")) or.push({ kind: "APPEAL", targetType: "STREAMING" });
+  if (has("rescue.manage") || has("responders.manage")) {
+    or.push({ kind: "COMPLAINT", category: "SAFETY" }, { kind: "APPEAL", targetType: "AID_REQUEST" });
+  }
+  const teams = ESCALATION_TEAMS.map((t) => t.key).filter(has);
+  if (teams.length) or.push({ escalatedTo: { in: teams } });
+  return or.length ? { OR: or } : null;
 }
 
 async function scopedTicket(admin: AdminAccess, id: string) {
@@ -527,6 +549,7 @@ export async function listTicketsAdmin(
       status: r.status,
       priority: r.priority,
       targetType: r.targetType,
+      escalatedTo: r.escalatedTo,
       member: { id: r.user.id, name: r.user.displayName, email: r.user.email },
       assignedTo: r.assignedToId ? { id: r.assignedToId, name: agentName.get(r.assignedToId) ?? "Former admin" } : null,
       lastMessageAt: r.lastMessageAt.toISOString(),
@@ -593,6 +616,8 @@ export async function getTicketAdmin(admin: AdminAccess, id: string) {
       targetType: t.targetType,
       targetId: t.targetId,
       targetLink: targetLink(t.targetType, t.targetId, t.userId),
+      escalatedTo: t.escalatedTo,
+      escalatedAt: t.escalatedAt?.toISOString() ?? null,
       assignedTo: t.assignedToId ? { id: t.assignedToId, name: agentName.get(t.assignedToId) ?? "Former admin" } : null,
       lastMessageAt: t.lastMessageAt.toISOString(),
       resolvedAt: t.resolvedAt?.toISOString() ?? null,
@@ -686,12 +711,28 @@ function statusData(status: SupportTicketStatus, now: Date): Prisma.SupportTicke
 export async function updateTicketAdmin(
   admin: AdminAccess & { id: string },
   id: string,
-  input: { status?: unknown; priority?: unknown; assignedToId?: unknown },
+  input: { status?: unknown; priority?: unknown; assignedToId?: unknown; escalateTo?: unknown; note?: unknown },
 ) {
   const t = await scopedTicket(admin, id);
   const data: Prisma.SupportTicketUpdateInput = {};
   const changes: Record<string, unknown> = {};
   const now = new Date();
+  let escalatedTo: AdminPermission | null | undefined;
+  if (input.escalateTo !== undefined) {
+    const to = input.escalateTo === null || input.escalateTo === "" ? null : String(input.escalateTo);
+    const team = to ? ESCALATION_TEAMS.find((x) => x.key === to) : null;
+    if (to && !team) throw new SupportError("Unknown team.");
+    // Support hands tickets over; the team it went to can hand it back.
+    const isSupport = allows(admin, "support.manage");
+    const isThatTeam = !!t.escalatedTo && admin.permissions.includes(t.escalatedTo as AdminPermission);
+    if (!isSupport && !(to === null && isThatTeam)) throw new SupportError("Only support can escalate a ticket.", 403);
+    if (to !== t.escalatedTo) {
+      data.escalatedTo = to;
+      data.escalatedAt = to ? now : null;
+      changes.escalatedTo = [t.escalatedTo, to];
+      escalatedTo = team ? team.key : null;
+    }
+  }
   if (input.status !== undefined) {
     if (typeof input.status !== "string" || !["OPEN", "WAITING_MEMBER", "RESOLVED", "CLOSED"].includes(input.status)) {
       throw new SupportError("Unknown status.");
@@ -731,6 +772,27 @@ export async function updateTicketAdmin(
   }
   if (Object.keys(changes).length) {
     await prisma.supportTicket.update({ where: { id: t.id }, data });
+    if (escalatedTo !== undefined) {
+      const note = typeof input.note === "string" ? input.note.trim().slice(0, 2000) : "";
+      const label = escalatedTo ? ESCALATION_TEAMS.find((x) => x.key === escalatedTo)?.label : null;
+      // A staff-only note so the next person sees why.
+      await prisma.supportMessage.create({
+        data: {
+          ticketId: t.id,
+          authorType: "ADMIN",
+          authorAdminId: admin.id,
+          authorName: "Escalation",
+          internal: true,
+          body: (escalatedTo ? `Escalated to ${label}.` : "Handed back to support.") + (note ? `\n\n${note}` : ""),
+        },
+      });
+      await createForAdminsAllowed(escalatedTo ?? "support.manage", {
+        type: "SUPPORT_TICKET",
+        title: escalatedTo ? `${t.ref} was escalated to ${label}` : `${t.ref} was handed back to support`,
+        message: (note || t.subject).slice(0, 120),
+        actionUrl: `/admin/support/${t.id}`,
+      });
+    }
     await logAdminAction({
       adminId: admin.id,
       action: "SUPPORT_TICKET_UPDATED",
@@ -747,15 +809,22 @@ export async function updateTicketAdmin(
       });
     }
   }
-  return getTicketAdmin(admin, t.id);
+  // Handing a ticket back takes it out of this team's queue: return it as
+  // it now stands, flagged, so the screen goes back to the list.
+  try {
+    return { ...(await getTicketAdmin(admin, t.id)), leftQueue: false };
+  } catch (err) {
+    if (!(err instanceof SupportError) || err.status !== 404) throw err;
+    return { ...(await getTicketAdmin({ isSuperAdmin: true, permissions: [] }, t.id)), leftQueue: true };
+  }
 }
 
 export async function supportQueueCounts(admin: AdminAccess & { id: string }): Promise<{ open: number; mine: number }> {
   const scope = ticketScope(admin);
   if (!scope) return { open: 0, mine: 0 };
   const [open, mine] = await Promise.all([
-    prisma.supportTicket.count({ where: { ...scope, status: "OPEN" } }),
-    prisma.supportTicket.count({ where: { ...scope, status: "OPEN", assignedToId: admin.id } }),
+    prisma.supportTicket.count({ where: { AND: [scope, { status: "OPEN" }] } }),
+    prisma.supportTicket.count({ where: { AND: [scope, { status: "OPEN", assignedToId: admin.id }] } }),
   ]);
   return { open, mine };
 }

@@ -74,6 +74,15 @@ export const ADMIN_ACTION: Record<AdminAction, Msg> = {
   ACTIVITY_REVIEWED: msg("mobile.admin.security.action.activityReviewed", "Reviewed unusual activity"),
   SUPPORT_TICKET_UPDATED: msg("mobile.admin.security.action.supportTicketUpdated", "Support ticket updated"),
   ANNOUNCEMENT_SENT: msg("mobile.admin.security.action.announcementSent", "Announcement sent"),
+  VERIFICATION_UPDATE_APPROVED: msg("mobile.admin.security.action.verificationUpdateApproved", "Verification update approved"),
+  VERIFICATION_UPDATE_REJECTED: msg("mobile.admin.security.action.verificationUpdateRejected", "Verification update turned down"),
+  ADMIN_CHANGE: msg("mobile.admin.security.action.adminChange", "Change"),
+  COURSE_REVIEW_HIDDEN: msg("mobile.admin.security.action.courseReviewHidden", "Course review hidden"),
+  COURSE_REVIEW_RESTORED: msg("mobile.admin.security.action.courseReviewRestored", "Course review restored"),
+  GROUP_APPROVED: msg("mobile.admin.security.action.groupApproved", "Group approved"),
+  GROUP_REJECTED: msg("mobile.admin.security.action.groupRejected", "Group rejected"),
+  GROUP_REMOVED: msg("mobile.admin.security.action.groupRemoved", "Group taken down"),
+  GROUP_RESTORED: msg("mobile.admin.security.action.groupRestored", "Group restored"),
 };
 
 /** "USER_SUSPENDED" → "Member suspended" (translated); unknown values are humanized. */

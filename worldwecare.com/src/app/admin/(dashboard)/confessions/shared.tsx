@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/components/site/locale-context";
+import { useAdminAccess } from "@/components/admin/admin-access";
+import { allows } from "@/lib/admin-permissions";
 import { reportReasons } from "@/lib/report-reasons";
 import { cn } from "@/lib/utils";
 import type {
@@ -346,6 +348,28 @@ export function ReportCard({
   const [busy, setBusy] = useState<"resolve" | "dismiss" | "takeDown" | null>(null);
   const [note, setNote] = useState("");
   const [modal, setModal] = useState<ReasonRequest | null>(null);
+  const access = useAdminAccess();
+  const canSuspend = allows(access, ["members.suspend", "members.manage"]);
+  const [suspending, setSuspending] = useState<{ days: number; reason: string; busy: boolean; error: string | null } | null>(null);
+  const h = r.authorHistory;
+  const strikes = h ? h.removedConfessions + h.removedComments + h.upheldReports : 0;
+
+  const suspendAuthor = async () => {
+    if (!suspending) return;
+    setSuspending({ ...suspending, busy: true, error: null });
+    const res = await fetch("/api/admin/confessions/suspend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: r.targetType, targetId: r.targetId, days: suspending.days, reason: suspending.reason.trim() }),
+    }).catch(() => null);
+    const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+    if (!res?.ok) {
+      setSuspending({ ...suspending, busy: false, error: d?.error ?? t("confess.admin.failed", "That didn't work. Try again.") });
+      return;
+    }
+    setSuspending(null);
+    await onDone({ ok: true, message: t("confess.admin.suspended", "The author is suspended for {days} days.", { days: suspending.days }) });
+  };
 
   // Its author deleted it, so its page is gone: blocking happens here.
   // The server finds the author through the report.
@@ -430,6 +454,54 @@ export function ReportCard({
           </p>
         )}
 
+        {h && (
+          <p className="text-[12px] text-[color:var(--color-text-muted)]">
+            {strikes >= 3 && (
+              <span className="mr-1.5 rounded-full bg-[color:var(--color-danger)]/12 px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-danger)]">
+                {t("confess.admin.repeatOffender", "Repeat offender")}
+              </span>
+            )}
+            {t("confess.admin.authorHistory", "This author before: {confessions} confessions and {comments} comments taken down, {reports} reports upheld.", {
+              confessions: h.removedConfessions,
+              comments: h.removedComments,
+              reports: h.upheldReports,
+            })}
+            {h.blocked && ` ${t("confess.admin.authorBlocked", "Blocked from the wall.")}`}
+            {h.suspended && ` ${t("confess.admin.authorSuspended", "Suspended now.")}`}
+          </p>
+        )}
+
+        {suspending && (
+          <div className="space-y-2 rounded-xl border border-[color:var(--color-border-soft)] p-3">
+            <p className="text-[12.5px] text-[color:var(--color-text-muted)]">
+              {t("confess.admin.suspendIntro", "Suspends their whole account: they can't sign in until it ends. You still won't see who they are. They are told, with your reason, and can appeal.")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[7, 30, 90].map((n) => (
+                <Button key={n} size="sm" variant={suspending.days === n ? "primary" : "secondary"} onClick={() => setSuspending({ ...suspending, days: n })}>
+                  {t("confess.admin.days", "{count} days", { count: n })}
+                </Button>
+              ))}
+            </div>
+            <Input
+              value={suspending.reason}
+              onChange={(e) => setSuspending({ ...suspending, reason: e.target.value })}
+              maxLength={2000}
+              placeholder={t("confess.admin.reason", "Reason")}
+              aria-label={t("confess.admin.reason", "Reason")}
+            />
+            {suspending.error && <p className="text-[12px] text-[color:var(--color-danger)]">{suspending.error}</p>}
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setSuspending(null)}>
+                {t("common.cancel", "Cancel")}
+              </Button>
+              <Button size="sm" variant="danger" loading={suspending.busy} disabled={suspending.reason.trim().length < 5} onClick={() => void suspendAuthor()}>
+                {t("confess.admin.suspendConfirm", "Suspend")}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {r.status === "OPEN" ? (
           <>
             <Input
@@ -464,6 +536,11 @@ export function ReportCard({
               {r.targetState === "DELETED" && (
                 <Button size="sm" variant="danger" disabled={!!busy} onClick={blockAuthor}>
                   {t("confess.admin.blockAuthorShort", "Block the author")}
+                </Button>
+              )}
+              {canSuspend && h && !h.suspended && !suspending && (
+                <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setSuspending({ days: 7, reason: "", busy: false, error: null })}>
+                  {t("confess.admin.suspendAuthor", "Suspend the author")}
                 </Button>
               )}
             </div>
