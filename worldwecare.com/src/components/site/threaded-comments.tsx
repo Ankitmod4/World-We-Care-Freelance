@@ -70,6 +70,7 @@ export function ThreadedComments({
   onCountChange,
   reactPath = "like",
   anonLabel,
+  defaultAnonymous = false,
   canWrite = true,
   cannotWriteNote,
 }: {
@@ -94,6 +95,11 @@ export function ThreadedComments({
   reactPath?: string;
   /** The composer's anonymity checkbox. Defaults to "Post anonymously". */
   anonLabel?: string;
+  /**
+   * Start the anonymous box ticked: the viewer is commenting under their
+   * own anonymous post, where their real name would give them away.
+   */
+  defaultAnonymous?: boolean;
   /**
    * False when the viewer may read and react but not write — a member
    * a moderator has kept off the confession wall. The composer and the
@@ -120,10 +126,10 @@ export function ThreadedComments({
   const t = useT();
   const [comments, setComments] = useState<ThreadComment[] | null>(null);
   const [draft, setDraft] = useState("");
-  const [anon, setAnon] = useState(false);
+  const [anon, setAnon] = useState(defaultAnonymous);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState("");
-  const [replyAnon, setReplyAnon] = useState(false);
+  const [replyAnon, setReplyAnon] = useState(defaultAnonymous);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const replyRef = useRef<HTMLTextAreaElement>(null);
@@ -198,10 +204,10 @@ export function ThreadedComments({
     if (parentId) {
       setReplyDraft("");
       setReplyTo(null);
-      setReplyAnon(false);
+      setReplyAnon(defaultAnonymous);
     } else {
       setDraft("");
-      setAnon(false);
+      setAnon(defaultAnonymous);
     }
   };
 

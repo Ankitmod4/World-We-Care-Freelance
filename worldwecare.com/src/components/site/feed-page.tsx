@@ -8,6 +8,8 @@ export interface FeedViewer {
   email: string;
   avatarUrl: string | null;
   emailVerifiedAt: string | null;
+  /** Settings → "Post anonymously by default". */
+  anonymousByDefault?: boolean;
 }
 
 /**

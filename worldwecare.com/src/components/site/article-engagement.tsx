@@ -35,6 +35,8 @@ export interface ArticleComment {
   authorAvatarSnapshot: string | null;
   body: string;
   isAnonymous: boolean;
+  /** Set by the server (anonymous authors arrive masked). */
+  isOwn?: boolean;
   likeCount: number;
   liked: boolean;
   myReaction: ReactionType | null;
@@ -277,7 +279,7 @@ export function ArticleEngagement({
 
   const renderComment = (c: ArticleComment, isReply: boolean) => {
     const name = c.isAnonymous ? t("post.anonymous", "Anonymous member") : c.authorNameSnapshot;
-    const mine = viewer?.id === c.authorId;
+    const mine = c.isOwn ?? (!!viewer && viewer.id === c.authorId);
     return (
       // Avatar + bubble, matching the post comment rows in
       // comment-thread.tsx. The previous card-per-comment (white

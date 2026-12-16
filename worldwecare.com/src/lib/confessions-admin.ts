@@ -448,6 +448,28 @@ export interface RevealedAuthor {
 }
 
 /**
+ * The author of a confession or comment, from the post itself or, once
+ * its author has deleted it, from a report about it (reports keep the
+ * author and outlive the post). Without the fallback, deleting a reported
+ * post was a way to escape both the look-up and the block.
+ */
+async function authorOf(target: { type: ConfessionReportTarget; id: string }) {
+  const live =
+    target.type === "CONFESSION"
+      ? await prisma.confession.findUnique({ where: { id: target.id }, select: { id: true, authorId: true, isAnonymous: true } })
+      : await prisma.confessionComment.findUnique({ where: { id: target.id }, select: { confessionId: true, authorId: true, isAnonymous: true } });
+  if (live) {
+    return { authorId: live.authorId, isAnonymous: live.isAnonymous, confessionId: "confessionId" in live ? live.confessionId : live.id };
+  }
+  const report = await prisma.confessionReport.findFirst({
+    where: { targetType: target.type, targetId: target.id, authorId: { not: null } },
+    orderBy: { createdAt: "desc" },
+    select: { authorId: true, isAnonymous: true, confessionId: true },
+  });
+  return report?.authorId ? { authorId: report.authorId, isAnonymous: report.isAnonymous, confessionId: report.confessionId } : null;
+}
+
+/**
  * Who wrote this anonymous confession or comment. Reported ones only,
  * with a reason, logged every time.
  */
@@ -459,12 +481,9 @@ export async function revealConfessionAuthor(
   const reason = typeof rawReason === "string" ? rawReason.trim().slice(0, 2000) : "";
   if (reason.length < 10) throw new ConfessionAdminError("Write down why you need to know who wrote it (at least 10 characters).", 400);
 
-  const found =
-    target.type === "CONFESSION"
-      ? await prisma.confession.findUnique({ where: { id: target.id }, select: { id: true, authorId: true, isAnonymous: true } })
-      : await prisma.confessionComment.findUnique({ where: { id: target.id }, select: { confessionId: true, authorId: true, isAnonymous: true } });
+  const found = await authorOf(target);
   if (!found) throw new ConfessionAdminError("Not found", 404);
-  const confessionId = "confessionId" in found ? found.confessionId : found.id;
+  const { confessionId } = found;
   if (!found.isAnonymous) throw new ConfessionAdminError("This one isn't anonymous: the author is already shown.", 400);
 
   const reported = await prisma.confessionReport.count({ where: { targetType: target.type, targetId: target.id } });
@@ -505,12 +524,9 @@ export async function setConfessionAuthorBlocked(
 ): Promise<{ blocked: boolean }> {
   const reason = typeof rawReason === "string" ? rawReason.trim().slice(0, 2000) : "";
   if (blocked && reason.length < REASON_MIN) throw new ConfessionAdminError("Say why they're being blocked.", 400);
-  const found =
-    target.type === "CONFESSION"
-      ? await prisma.confession.findUnique({ where: { id: target.id }, select: { id: true, authorId: true } })
-      : await prisma.confessionComment.findUnique({ where: { id: target.id }, select: { confessionId: true, authorId: true } });
+  const found = await authorOf(target);
   if (!found) throw new ConfessionAdminError("Not found", 404);
-  const confessionId = "confessionId" in found ? found.confessionId : found.id;
+  const { confessionId } = found;
 
   const res = await prisma.user.updateMany({
     where: { id: found.authorId },
@@ -523,7 +539,10 @@ export async function setConfessionAuthorBlocked(
   await logAdminAction({
     adminId,
     action: blocked ? AdminAction.CONFESSION_POSTING_BLOCKED : AdminAction.CONFESSION_POSTING_UNBLOCKED,
-    targetUserId: found.authorId,
+    // Not for something posted anonymously: the log (and the member's own
+    // admin history) would then say who wrote it, which the moderator was
+    // promised they wouldn't see. The confession id is kept in meta.
+    targetUserId: found.isAnonymous ? null : found.authorId,
     reason: reason || null,
     meta: { kind: "confession", confessionId, ...(target.type === "COMMENT" ? { commentId: target.id } : {}) },
   });

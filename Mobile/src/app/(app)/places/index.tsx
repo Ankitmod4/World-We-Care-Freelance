@@ -265,7 +265,7 @@ export default function PlacesDirectory() {
     countText || filtered || view === "map" ? (
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.sm }}>
         <AppText variant="caption" tone="muted" style={{ flex: 1, minWidth: 120 }}>
-          {[countText, loc.position ? t("mobile.places.nearMeHint", "Closest first · your location stays on this phone") : null].filter(Boolean).join(" · ")}
+          {[countText, loc.position ? t("mobile.places.nearMeHint", "Closest first · your location is only used to sort, never saved") : null].filter(Boolean).join(" · ")}
         </AppText>
         {view === "map" ? <Button title={t("mobile.places.showList", "Show the list")} icon="view-list" variant="ghost" size="sm" onPress={() => setView("list")} /> : null}
         {filtered ? (

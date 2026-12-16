@@ -49,6 +49,8 @@ export interface CommentThreadProps {
    * comments that aren't yours get a "Report" action opening the ReportSheet.
    */
   onReport?: (commentId: string, b: F.FeedReportRequest) => Promise<F.FeedReportResponse>;
+  /** Start "Post anonymously" ticked: the viewer is commenting under their own anonymous post. */
+  defaultAnonymous?: boolean;
   /** false hides the composer and the Reply buttons (e.g. a member barred from the Confession Wall). Default true. */
   canComment?: boolean;
 }
@@ -89,11 +91,11 @@ function TranslatableBody({ id, body, kind, color }: { id: string; body: string;
   );
 }
 
-function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo }: { onPost: CommentThreadProps["onPost"]; color: string; max: number; parentId: string | null; onDone?: () => void; autoFocus?: boolean; replyingTo?: string }) {
+function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo, defaultAnonymous = false }: { onPost: CommentThreadProps["onPost"]; color: string; max: number; parentId: string | null; onDone?: () => void; autoFocus?: boolean; replyingTo?: string; defaultAnonymous?: boolean }) {
   const { spacing, radius } = useTheme();
   const t = useT();
   const [body, setBody] = useState("");
-  const [anon, setAnon] = useState(false);
+  const [anon, setAnon] = useState(defaultAnonymous);
   const [busy, setBusy] = useState(false);
   const trimmed = body.trim();
 
@@ -103,7 +105,7 @@ function Composer({ onPost, color, max, parentId, onDone, autoFocus, replyingTo 
     try {
       await onPost(trimmed, anon, parentId);
       setBody("");
-      setAnon(false);
+      setAnon(defaultAnonymous);
       onDone?.();
     } catch (e) {
       toast(errorMessage(e), "error");
@@ -269,6 +271,7 @@ export function CommentThread(props: CommentThreadProps) {
             {canComment && replyTo === c.id ? (
               <View style={{ marginLeft: spacing.xl }}>
                 <Composer
+                  defaultAnonymous={props.defaultAnonymous}
                   onPost={props.onPost}
                   color={gold}
                   max={max}
@@ -282,7 +285,7 @@ export function CommentThread(props: CommentThreadProps) {
           </View>
         ))
       )}
-      {canComment ? <Composer onPost={props.onPost} color={gold} max={max} parentId={null} /> : null}
+      {canComment ? <Composer onPost={props.onPost} color={gold} max={max} parentId={null} defaultAnonymous={props.defaultAnonymous} /> : null}
       {props.onReport ? (
         <ReportSheet
           visible={reporting !== null}

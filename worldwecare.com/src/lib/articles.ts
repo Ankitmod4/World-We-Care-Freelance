@@ -345,8 +345,19 @@ export async function listArticleComments(articleId: string, viewerId?: string |
   });
   const mask = await getMasker();
   for (const c of comments) c.body = mask(c.body);
-  if (!viewerId || comments.length === 0) {
-    return comments.map((c) => ({ ...c, liked: false, myReaction: null }));
+  // Anonymous comments are masked HERE, for every caller: the article page
+  // renders from this function on the server and hands the result to the
+  // browser, so an unmasked row put the author's id, name and photo in the
+  // page source for anyone, signed in or not. `isOwn` replaces comparing
+  // authorId on the client.
+  const masked = comments.map((c) => {
+    const isOwn = !!viewerId && c.authorId === viewerId;
+    return c.isAnonymous && !isOwn
+      ? { ...c, authorId: "", authorNameSnapshot: "Anonymous member", authorAvatarSnapshot: null, isOwn }
+      : { ...c, isOwn };
+  });
+  if (!viewerId || masked.length === 0) {
+    return masked.map((c) => ({ ...c, liked: false, myReaction: null }));
   }
   // One query for the viewer's likes across every comment on the page.
   const likes = await prisma.articleCommentLike.findMany({
@@ -354,7 +365,7 @@ export async function listArticleComments(articleId: string, viewerId?: string |
     select: { commentId: true, type: true },
   });
   const mine = new Map(likes.map((l) => [l.commentId, l.type as ReactionType]));
-  return comments.map((c) => ({ ...c, liked: mine.has(c.id), myReaction: mine.get(c.id) ?? null }));
+  return masked.map((c) => ({ ...c, liked: mine.has(c.id), myReaction: mine.get(c.id) ?? null }));
 }
 
 /** Leave, change or take back a reaction on a comment. */

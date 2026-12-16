@@ -89,7 +89,7 @@ export default async function PrivacyPage() {
         <p>
           {t(
             "privacy.TheCountryYouPick",
-            "The country you pick is stored on your account so lists can be scoped to where you are. Using “Near me” on the map asks your browser for your position and uses it in that moment to sort what is on screen — that position is not sent to us or stored.",
+            "The country you pick is stored on your account so lists can be scoped to where you are. Using “Near me” on the map asks your browser for your position and sends it with that one request so the closest places come first. It is not saved to your account or kept.",
           )}
         </p>
       </Section>

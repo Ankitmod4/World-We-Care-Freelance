@@ -45,7 +45,7 @@ WWC_API_URL=https://worldwecare.com WWC_ADMIN_EMAIL=<owner email> WWC_ADMIN_PASS
 
 Then:
 1. Admin → Translations: translate the new and changed keys. Until then other languages show English.
-2. Open `/cavalry`, `/cavalry/rescue`, `/cavalry/responders`, `/groups` and `/live`. Admin → Groups → Categories must list 13.
+2. Open `/cavalry`, `/cavalry/rescue`, `/cavalry/responders` and `/live`. Admin → Groups → Categories must list 13. (Members use Groups in the phone app; the website has no Groups page yet.)
 3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
 4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working.
 
@@ -353,6 +353,18 @@ To move the existing site instead, restore the latest database dump and uploads 
 
 Newest first. Each block lists the one-off steps for that release.
 
+### Fixes from the requirements audit (not deployed yet)
+Steps: in [Next deploy](#next-deploy). Each part below adds only what the team needs to know.
+
+**Privacy and anonymity**
+- Anonymous comments on articles no longer reveal their author in the page.
+- On the website, new posts start anonymous when Settings → "Post anonymously by default" is on, as in the app.
+- When a reported post is edited or deleted, the report keeps its words but no longer names the author.
+- Commenting under your own anonymous confession starts with "Comment anonymously" ticked.
+- Blocking the author of an anonymous confession no longer records who they are in the admin log.
+- A reported confession or comment its author deleted can still be blocked: **Block the author** is on its report card (website and app admin).
+- The places screen and the privacy page now say the "Near me" position is sent to sort the list, and not saved.
+
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
 Steps: in [Next deploy](#next-deploy).
 
@@ -361,7 +373,7 @@ What changes for the team (website and app):
 - **Rescue page** (`/cavalry/rescue`): live first, a row per category; boxes for homeless people, food distribution, animals, vulnerable families; help requests; requests in the member's country; volunteer opportunities; the member's activity; verified organisations; helping-safely rules.
 - **Post a volunteer opportunity** has its own form ("How many volunteers?", at least 1). It's saved as a help request that asks for volunteers.
 - **First Responders page** (`/cavalry/responders`): safety rules, then live by category; eight report types; incident reports; the member's activity; the public list of verified responders; who can do what.
-- **12 new live categories** (4 Rescue, 8 First Responders) with their section's rules. Manage them in Admin → Live → Categories, but **don't change their slugs**: the Cavalry pages match boxes to categories by slug. The go-live picker groups categories by section.
+- **12 new live categories** (4 Rescue, 8 First Responders) with their section's rules. Manage them in Admin → Live → Categories, but **don't rename them yet**: renaming changes the slug, and the Cavalry pages match boxes to categories by slug. The go-live picker groups categories by section.
 - **New incident types:** Emergency rescue operation, Community safety, Public update (shown as "Emergency awareness"). "Crime" now reads "Street crime or gangs".
 - **Verified responders are listed publicly:** display name, training, years, organisation, availability. Never their legal name, ID or skills notes.
 - **"Available now":** a verified responder switches it on for 12 hours. Available responders are listed first.

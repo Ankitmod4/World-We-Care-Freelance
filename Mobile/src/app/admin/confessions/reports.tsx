@@ -11,7 +11,7 @@ import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useStatusColors, useTheme } from "@/theme";
-import { AppText, Button, Card, EmptyState, ErrorView, Icon, LoadingView, Pager, PageList, promptText, SegmentedControl, StatusPill } from "@/ui";
+import { AppText, Button, Card, EmptyState, ErrorView, Icon, LoadingView, Pager, PageList, promptText, SegmentedControl, StatusPill, toast } from "@/ui";
 import type { Confessions as C, ReportStatus } from "@/types/api-types";
 
 type Outcome = "takeDown" | "resolve" | "dismiss";
@@ -43,6 +43,30 @@ export default function ConfessionReports() {
   );
   const d = list.data;
   const counts = d?.counts;
+
+  // Its author deleted it, so its page is gone: block from here. The
+  // server finds the author through the report.
+  const block = useAdminMutation((b: C.BlockRequest) => confessionsAdmin.block(b), {
+    success: () => t("mobile.admin.confess.blockedToast", "Blocked from the Confession Wall"),
+    invalidate: [["admin", "confession-reports"], ["admin", "confession"]],
+  });
+  const blockAuthor = async (r: C.Report) => {
+    const reason = await promptText({
+      title: t("mobile.admin.confess.blockTitle", "Block the author from the wall?"),
+      message: t("mobile.admin.confess.blockMessage", "They won't be able to post or comment on the Confession Wall. They're told, with this reason. You won't see who they are."),
+      confirmText: t("mobile.admin.confess.block", "Block"),
+      required: true,
+      destructive: true,
+      multiline: true,
+      maxLength: 2000,
+    });
+    if (reason === null) return;
+    if (reason.trim().length < 5) {
+      toast(t("mobile.admin.confess.reasonTooShort", "Write at least {min} characters. The author reads this.", { min: t.number(5) }), "error");
+      return;
+    }
+    block.mutate({ targetType: r.targetType, targetId: r.targetId, blocked: true, reason: reason.trim() });
+  };
 
   const handle = async (r: C.Report, outcome: Outcome) => {
     const note = await promptText({
@@ -193,6 +217,16 @@ export default function ConfessionReports() {
                     disabled={act.isPending}
                     onPress={() => void handle(r, "dismiss")}
                   />
+                  {r.targetState === "DELETED" ? (
+                    <Button
+                      title={t("mobile.admin.confess.blockAuthorShort", "Block the author")}
+                      icon="block"
+                      variant="danger"
+                      size="sm"
+                      disabled={block.isPending}
+                      onPress={() => void blockAuthor(r)}
+                    />
+                  ) : null}
                 </>
               ) : null}
             </View>

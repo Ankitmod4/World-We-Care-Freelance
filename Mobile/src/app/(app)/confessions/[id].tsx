@@ -115,6 +115,7 @@ export default function ConfessionDetailScreen() {
             color={gold}
             max={COMMENT_MAX}
             canComment={canComment}
+            defaultAnonymous={item.isOwn && item.isAnonymous}
             onPost={async (body, isAnonymous, parentId) => {
               const r = await confessionApi.comment(id, { body, isAnonymous, parentId: parentId ?? undefined });
               await refresh(r.commentCount);

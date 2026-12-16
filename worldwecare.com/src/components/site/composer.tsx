@@ -48,7 +48,8 @@ export function Composer({
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const [body, setBody] = useState("");
-  const [isAnonymous, setIsAnonymous] = useState(false);
+  // Starts from Settings → "Post anonymously by default".
+  const [isAnonymous, setIsAnonymous] = useState(!!viewer.anonymousByDefault);
   const [sensitive, setSensitive] = useState(false);
   const [images, setImages] = useState<PendingImage[]>([]);
   // One video per post, and never alongside images — two different
@@ -70,7 +71,7 @@ export function Composer({
   const collapse = () => {
     setExpanded(false);
     setBody("");
-    setIsAnonymous(false);
+    setIsAnonymous(!!viewer.anonymousByDefault);
     setSensitive(false);
     setImages([]);
     setVideo(null);

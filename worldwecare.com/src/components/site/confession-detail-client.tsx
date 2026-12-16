@@ -214,6 +214,7 @@ export function ConfessionDetailClient({
             commentUrlFor={(id) => `/api/user/confessions/comments/${id}`}
             reactPath="react"
             anonLabel={t("confess.commentAnon", "Comment anonymously")}
+            defaultAnonymous={item.isOwn && item.isAnonymous}
             canWrite={canPost}
             cannotWriteNote={t("confess.cannotComment", "You can't comment on the Confession Wall right now. You can still read and react.")}
             viewer={viewer}

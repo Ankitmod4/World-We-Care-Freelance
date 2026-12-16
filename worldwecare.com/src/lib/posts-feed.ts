@@ -428,7 +428,9 @@ export async function listSaved(opts: {
     post: {
       status: "PUBLISHED",
       // `notIn` alone would also drop posts whose author is gone.
-      OR: [{ authorId: null }, { authorId: { notIn: await getHiddenIds(opts.viewerId) } }],
+      // Anonymous posts stay whoever wrote them: hiding them when their
+      // author is blocked would tell the viewer who that author is.
+      OR: [{ authorId: null }, { isAnonymous: true }, { authorId: { notIn: await getHiddenIds(opts.viewerId) } }],
     },
   };
 

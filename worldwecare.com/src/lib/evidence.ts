@@ -59,7 +59,10 @@ export async function keepOriginalWords(
   for (const r of reports) {
     const item = r.target ? byId.get(r.target) : undefined;
     if (!item || (r.notes?.length ?? 0) > NOTES_MAX) continue;
-    const said = `[${what === "deleted" ? "Deleted" : "Edited"} by its author after this report. ${item.authorNameSnapshot} had written: "${item.body}"]`;
+    // No name: the reporter reads these notes in "Download my data", and
+    // the author may have posted anonymously. Moderators see the author
+    // on the report itself.
+    const said = `[${what === "deleted" ? "Deleted" : "Edited"} by its author after this report. It had said: "${item.body}"]`;
     const where = { id: r.id };
     const data = { notes: r.notes ? `${r.notes}\n\n${said}` : said };
     if (target === "POST" || target === "POST_COMMENT") await prisma.postReport.update({ where, data });

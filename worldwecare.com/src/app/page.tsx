@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/user-auth";
+import { prisma } from "@/lib/db";
 import { LandingPage } from "@/components/site/landing";
 import { FeedPage } from "@/components/site/feed-page";
 
@@ -23,5 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const user = await getCurrentUser();
   if (!user) return <LandingPage />;
-  return <FeedPage viewer={user} />;
+  // Settings → "Post anonymously by default": the composer starts there.
+  const prefs = await prisma.user.findUnique({ where: { id: user.id }, select: { anonymousByDefault: true } });
+  return <FeedPage viewer={{ ...user, anonymousByDefault: !!prefs?.anonymousByDefault }} />;
 }

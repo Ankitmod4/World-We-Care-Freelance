@@ -345,6 +345,34 @@ export function ReportCard({
   const reasons = reportReasons(t);
   const [busy, setBusy] = useState<"resolve" | "dismiss" | "takeDown" | null>(null);
   const [note, setNote] = useState("");
+  const [modal, setModal] = useState<ReasonRequest | null>(null);
+
+  // Its author deleted it, so its page is gone: blocking happens here.
+  // The server finds the author through the report.
+  const blockAuthor = () =>
+    setModal({
+      title: t("confess.admin.blockTitle", "Block the author from the wall"),
+      intro: t(
+        "confess.admin.blockIntro",
+        "They won't be able to post confessions or comment on the wall. You still won't see who they are. They are told, with your reason.",
+      ),
+      label: t("confess.admin.reason", "Reason"),
+      minLength: 5,
+      confirmLabel: t("confess.admin.block", "Block"),
+      danger: true,
+      submit: async (reason) => {
+        const res = await fetch("/api/admin/confessions/block", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetType: r.targetType, targetId: r.targetId, blocked: true, reason }),
+        }).catch(() => null);
+        const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+        if (!res?.ok) return d?.error ?? t("confess.admin.failed", "That didn't work. Try again.");
+        setModal(null);
+        await onDone({ ok: true, message: t("confess.admin.blocked", "Blocked from the wall.") });
+        return null;
+      },
+    });
 
   const act = async (action: "resolve" | "dismiss", takeDown = false) => {
     setBusy(takeDown ? "takeDown" : action);
@@ -433,6 +461,11 @@ export function ReportCard({
                   {t("confess.admin.resolveTakeDown", "Resolve and take down")}
                 </Button>
               )}
+              {r.targetState === "DELETED" && (
+                <Button size="sm" variant="danger" disabled={!!busy} onClick={blockAuthor}>
+                  {t("confess.admin.blockAuthorShort", "Block the author")}
+                </Button>
+              )}
             </div>
           </>
         ) : (
@@ -456,6 +489,7 @@ export function ReportCard({
           </div>
         )}
       </CardBody>
+      <ReasonModal request={modal} onClose={() => setModal(null)} />
     </Card>
   );
 }
