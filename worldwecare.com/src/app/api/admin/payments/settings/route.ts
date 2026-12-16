@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
       currency: s.currency,
       creditRecipient: s.creditRecipient,
       payoutFeeBasisPoints: s.payoutFeeBasisPoints,
+      courseFeeBasisPoints: s.courseFeeBasisPoints,
+      donationFeeBasisPoints: s.donationFeeBasisPoints,
       payoutMinCents: s.payoutMinCents,
       payoutHoldDays: s.payoutHoldDays,
       payoutMethods: s.payoutMethods,
@@ -70,6 +72,8 @@ export async function PUT(request: NextRequest) {
       creditRecipient:
         b.creditRecipient === "gross" ? "gross" : b.creditRecipient === "net" ? "net" : undefined,
       payoutFeeBasisPoints: asInt(b.payoutFeeBasisPoints),
+      courseFeeBasisPoints: asInt(b.courseFeeBasisPoints),
+      donationFeeBasisPoints: asInt(b.donationFeeBasisPoints),
       payoutMinCents: asInt(b.payoutMinCents),
       payoutHoldDays: asInt(b.payoutHoldDays),
       payoutMethods: Array.isArray(b.payoutMethods)

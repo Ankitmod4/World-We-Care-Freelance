@@ -28,6 +28,8 @@ const ALL_METHODS = [
 
 interface Settings {
   payoutFeeBasisPoints: number;
+  courseFeeBasisPoints: number;
+  donationFeeBasisPoints: number;
   payoutMinCents: number;
   payoutHoldDays: number;
   payoutMethods: string[];
@@ -39,6 +41,8 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 export function PayoutSettingsPanel({ canEdit }: { canEdit: boolean }) {
   const [s, setS] = useState<Settings | null>(null);
   const [feePercent, setFeePercent] = useState("1");
+  const [coursePercent, setCoursePercent] = useState("0");
+  const [donationPercent, setDonationPercent] = useState("0");
   const [minDollars, setMinDollars] = useState("10.00");
   const [holdDays, setHoldDays] = useState("14");
   const [saving, setSaving] = useState(false);
@@ -54,6 +58,8 @@ export function PayoutSettingsPanel({ canEdit }: { canEdit: boolean }) {
     const d = (await res.json()) as { settings: Settings };
     setS(d.settings);
     setFeePercent(String(d.settings.payoutFeeBasisPoints / 100));
+    setCoursePercent(String((d.settings.courseFeeBasisPoints ?? 0) / 100));
+    setDonationPercent(String((d.settings.donationFeeBasisPoints ?? 0) / 100));
     setMinDollars((d.settings.payoutMinCents / 100).toFixed(2));
     setHoldDays(String(d.settings.payoutHoldDays));
   }, []);
@@ -81,6 +87,8 @@ export function PayoutSettingsPanel({ canEdit }: { canEdit: boolean }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         payoutFeeBasisPoints: bp,
+        courseFeeBasisPoints: clampBp(Math.round((Number(coursePercent) || 0) * 100)),
+        donationFeeBasisPoints: clampBp(Math.round((Number(donationPercent) || 0) * 100)),
         payoutMinCents: minCents,
         payoutHoldDays: Math.max(0, Math.round(Number(holdDays) || 0)),
         payoutMethods: s.payoutMethods,
@@ -127,6 +135,19 @@ export function PayoutSettingsPanel({ canEdit }: { canEdit: boolean }) {
             <strong>{money(example - exFee)}</strong>.
             {bp === 0 && " A zero fee means withdrawals are free."}
             {bp >= 5000 && " That is over half of what they asked for — check the number."}
+          </p>
+          <div className="grid grid-cols-2 gap-3 border-t border-[color:var(--color-border-soft)] pt-3">
+            <label className="block">
+              <span className={label}>Commission on course sales (%)</span>
+              <Input value={coursePercent} disabled={!canEdit} inputMode="decimal" onChange={(e) => setCoursePercent(e.target.value)} />
+            </label>
+            <label className="block">
+              <span className={label}>Commission on donations (%)</span>
+              <Input value={donationPercent} disabled={!canEdit} inputMode="decimal" onChange={(e) => setDonationPercent(e.target.value)} />
+            </label>
+          </div>
+          <p className="text-[12px] leading-relaxed text-[color:var(--color-text-subtle)]">
+            Taken when a payment comes in, before the teacher or recipient is credited, and shown in the finance reports. 0% keeps the whole amount for them. Changes apply to new payments only.
           </p>
         </div>
       </div>

@@ -34,14 +34,29 @@ export async function sendDonationReceipt(donationId: string): Promise<void> {
       where: { id: donationId },
       select: {
         grossCents: true, currency: true, donorEmail: true, donorNameSnapshot: true,
-        causeTitleSnapshot: true, recipientNameSnapshot: true, succeededAt: true,
+        causeTitleSnapshot: true, recipientNameSnapshot: true, succeededAt: true, purpose: true, donorUserId: true,
       },
     });
-    if (!d?.donorEmail) return;
+    if (!d) return;
+    const course = d.purpose === "COURSE_FEE";
+    // In the app too, not only by email (which may be off): a course
+    // payment is a purchase, not a donation, and says so.
+    if (d.donorUserId) {
+      await createUserNotification({
+        userId: d.donorUserId,
+        type: "DONATION_RECEIVED",
+        title: course
+          ? `Payment received: ${formatCents(d.grossCents, d.currency)}`
+          : `Thank you for donating ${formatCents(d.grossCents, d.currency)}`,
+        body: d.causeTitleSnapshot ?? d.recipientNameSnapshot ?? null,
+        actionUrl: `/settings/donations/${donationId}`,
+      }).catch(() => undefined);
+    }
+    if (!d.donorEmail) return;
 
     const [name, base] = await Promise.all([siteName(), appUrl()]);
     await sendEmail({
-      templateSlug: "donation_receipt",
+      templateSlug: course ? "course_payment_receipt" : "donation_receipt",
       to: d.donorEmail,
       variables: {
         name: d.donorNameSnapshot ?? "there",
@@ -66,7 +81,7 @@ export async function notifyDonationReceived(donationId: string): Promise<void> 
       where: { id: donationId },
       select: {
         recipientUserId: true, netCents: true, currency: true, isAnonymous: true,
-        donorNameSnapshot: true, causeTitleSnapshot: true, availableAt: true,
+        donorNameSnapshot: true, causeTitleSnapshot: true, availableAt: true, purpose: true,
       },
     });
     if (!d?.recipientUserId) return;
@@ -81,7 +96,10 @@ export async function notifyDonationReceived(donationId: string): Promise<void> 
     await createUserNotification({
       userId: d.recipientUserId,
       type: "DONATION_RECEIVED",
-      title: `${from} donated ${formatCents(d.netCents, d.currency)}`,
+      title:
+        d.purpose === "COURSE_FEE"
+          ? `${from} paid for a course place: ${formatCents(d.netCents, d.currency)} to you`
+          : `${from} donated ${formatCents(d.netCents, d.currency)}`,
       body: (d.causeTitleSnapshot ? `Towards ${d.causeTitleSnapshot}.` : "") + clears,
       actionUrl: "/settings/donations",
     });

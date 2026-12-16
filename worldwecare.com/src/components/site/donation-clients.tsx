@@ -169,7 +169,8 @@ export function DonationHistory() {
             // strike the amount through when the whole credit went
             // back; otherwise say how much did.
             const refunded = r.refundedCents > 0;
-            const fullyRefunded = refunded && r.refundedCents >= r.netCents;
+            // Given: refunds are on the scale of what was paid; received: of what was credited.
+            const fullyRefunded = refunded && r.refundedCents >= (tab === "given" ? r.grossCents : r.netCents);
             const disputed = r.status === "DISPUTED";
             const pendingHold =
               tab === "received" && r.availableAt && new Date(r.availableAt) > new Date();
@@ -194,6 +195,11 @@ export function DonationHistory() {
                     )}
                   </p>
                   <p className="mt-0.5 text-[12px] text-[color:var(--color-text-subtle)]">
+                    {tab === "given" && (
+                      <Link href={`/settings/donations/${r.id}`} className="mr-2 font-medium text-[color:var(--color-brand)] hover:underline">
+                        {t("donations.receipt", "Receipt")}
+                      </Link>
+                    )}
                     {when(r.createdAt)}
                     {/* On the received side the cause is the thing
                         that distinguishes one donation from another,

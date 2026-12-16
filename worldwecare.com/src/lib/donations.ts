@@ -9,7 +9,8 @@
 
 import { isCavalryVerified } from "./broadcast-rules";
 import { verifiedKinds } from "./verifications";
-import { courseFeeRefunded, fulfillCoursePurchase, prepareCoursePurchase } from "./courses";
+import { courseFeeRefunded, courseFeeRestored, fulfillCoursePurchase, prepareCoursePurchase } from "./courses";
+import { createUserNotification } from "./notifications";
 import { EducationError } from "./teachers";
 import type { DonationStatus, Prisma } from "@prisma/client";
 import type Stripe from "stripe";
@@ -17,7 +18,7 @@ import { prisma } from "./db";
 import { getStripe } from "./stripe";
 import { logAdminAction } from "./admin-action-log";
 import { notifyDonationReceived, sendDonationReceipt } from "./payment-notify";
-import { donationMoneyFilter, getPaymentSettings, isLiveMoney } from "./payments";
+import { donationMoneyFilter, formatCents, getPaymentSettings, isLiveMoney } from "./payments";
 
 export interface CheckoutInput {
   amountCents: number;
@@ -340,6 +341,9 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
         mode: "payment",
         success_url: input.successUrl,
         cancel_url: cancelUrl,
+        // A course place: the page lapses after 30 minutes (Stripe's minimum),
+        // so an abandoned one can't be paid later on top of a newer one.
+        ...(courseFee ? { expires_at: Math.floor(Date.now() / 1000) + 30 * 60 + 30 } : {}),
         customer_email: input.donorEmail || undefined,
         line_items: [
           {
@@ -521,7 +525,13 @@ async function handleCompleted(s: Stripe.Checkout.Session) {
   }
 
   const gross = s.amount_total ?? 0;
-  const platformFeeCents = 0; // taken at payout, not here
+  // Commission (PDF 5.2): one rate for course fees, one for donations, both
+  // 0% until set in Admin → Payments. The payout fee is separate, at withdrawal.
+  const purpose = donationId
+    ? (await prisma.donation.findUnique({ where: { id: donationId }, select: { purpose: true } }))?.purpose ?? null
+    : null;
+  const bp = purpose === "COURSE_FEE" ? settings.courseFeeBasisPoints : settings.donationFeeBasisPoints;
+  const platformFeeCents = Math.round((gross * bp) / 10_000);
   const netCents = Math.max(
     0,
     (settings.creditRecipient === "net" ? gross - stripeFeeCents : gross) - platformFeeCents,
@@ -623,9 +633,14 @@ async function applyRefund(donationId: string, charge: Stripe.Charge): Promise<b
     where: { id: donationId, status: { in: ["SUCCEEDED", "REFUNDED"] } },
     data: { ...data, status: refunded > 0 ? "REFUNDED" : "SUCCEEDED" },
   });
-  // A refunded course fee ends the place it paid for (question 1.5: the
-  // Finance Admin decides refunds; refunding is the decision).
-  if (res.count > 0 && refunded > 0) await courseFeeRefunded(donationId).catch(() => undefined);
+  // A FULLY refunded course fee ends the place it paid for (question 1.5:
+  // the Finance Admin decides refunds). A partial refund keeps the place.
+  // A refund that failed (the total went back to 0) gives the place back.
+  if (res.count > 0 && refunded >= donation.grossCents) await courseFeeRefunded(donationId, "refund").catch(() => undefined);
+  if (res.count > 0 && refunded === 0) await courseFeeRestored(donationId).catch(() => undefined);
+  if (res.count > 0 && refunded > 0 && !(await prisma.donation.count({ where: { id: donationId, refundReason: { not: null } } }))) {
+    await prisma.donation.update({ where: { id: donationId }, data: { refundReason: "Refunded from the Stripe dashboard." } }).catch(() => undefined);
+  }
   if (res.count > 0) return true;
 
   // A disputed donation keeps its status — REFUNDED counts toward the
@@ -737,6 +752,8 @@ async function handleDispute(d: Stripe.Dispute) {
       prisma.donation.updateMany({ where: { ...back, refundedCents: { gt: 0 } }, data: { status: "REFUNDED" } }),
       prisma.donation.updateMany({ where: back, data: { status: "SUCCEEDED" } }),
     ]);
+    // Won: a course place the dispute paused comes back.
+    if (part.count + full.count > 0) await courseFeeRestored(donationId).catch(() => undefined);
     return {
       handled: true,
       note: part.count + full.count > 0
@@ -749,6 +766,8 @@ async function handleDispute(d: Stripe.Dispute) {
     where: { id: donationId, status: { in: ["SUCCEEDED", "REFUNDED"] } },
     data: { status: "DISPUTED", disputedAt: new Date() },
   });
+  // The bank took the money back: the course place it paid for pauses.
+  if (res.count > 0) await courseFeeRefunded(donationId, "dispute").catch(() => undefined);
   if (res.count > 0) return { handled: true, note: `Donation ${donationId} DISPUTED (${status}), credit reversed` };
 
   const already = await prisma.donation.count({ where: { id: donationId, status: "DISPUTED" } });
@@ -770,6 +789,12 @@ export interface DonationRow {
   id: string;
   grossCents: number;
   netCents: number;
+  /**
+   * What was refunded, as the reader sees it: for the person who PAID, the
+   * money that went back to them (on the scale of `grossCents`); for the
+   * person who RECEIVED it, what was taken back from their credit (on the
+   * scale of `netCents`). Stored, it is always the second.
+   */
   refundedCents: number;
   currency: string;
   status: string;
@@ -810,7 +835,10 @@ const shape = (audience: Audience) => (d: {
   id: d.id,
   grossCents: d.grossCents,
   netCents: d.netCents,
-  refundedCents: d.refundedCents,
+  refundedCents:
+    audience === "donor"
+      ? d.netCents > 0 ? Math.min(d.grossCents, Math.round((d.grossCents * d.refundedCents) / d.netCents)) : 0
+      : d.refundedCents,
   currency: d.currency,
   status: d.status,
   message: d.message,
@@ -897,20 +925,29 @@ export interface AdminDonationRow {
   succeededAt: string | null;
   availableAt: string | null;
   disputedAt: string | null;
+  /** DONATION, or COURSE_FEE for a place on a course (PDF 5.3, "course payment records"). */
+  purpose: "DONATION" | "COURSE_FEE";
+  courseId: string | null;
+  refundReason: string | null;
+  /** A paid course fee whose place isn't active: refund it, or Enrol by hand. */
+  needsEnrolment: boolean;
 }
 
 export async function listAllDonations(
-  opts: { status?: string; q?: string; take?: number } = {},
+  opts: { status?: string; q?: string; take?: number; purpose?: string; page?: number } = {},
 ): Promise<AdminDonationRow[]> {
   const where: Prisma.DonationWhereInput = {
     // No session id means Stripe was never reached; still worth seeing.
     AND: [{ OR: [await currentMoney(), { stripeSessionId: null }] }],
   };
   if (opts.status && opts.status !== "ALL") where.status = opts.status as DonationStatus;
+  if (opts.purpose === "COURSE_FEE" || opts.purpose === "DONATION") where.purpose = opts.purpose;
 
   const q = opts.q?.trim();
   if (q) {
     where.OR = [
+      // Our own reference (receipts, support tickets) finds the row too.
+      { id: q },
       { donorNameSnapshot: { contains: q } },
       { donorEmail: { contains: q } },
       { recipientNameSnapshot: { contains: q } },
@@ -924,6 +961,8 @@ export async function listAllDonations(
   const rows = await prisma.donation.findMany({
     where,
     orderBy: { createdAt: "desc" },
+    // Paged (PDF 5.3 / 7.7): the list no longer stops at the newest 50.
+    skip: opts.page && opts.page > 1 ? (opts.page - 1) * Math.min(200, opts.take ?? 50) : 0,
     take: Math.min(200, opts.take ?? 50),
     select: {
       id: true, status: true, grossCents: true, netCents: true, stripeFeeCents: true,
@@ -932,8 +971,21 @@ export async function listAllDonations(
       recipientNameSnapshot: true, recipientUserId: true, causeTitleSnapshot: true,
       eventId: true, campaignId: true, stripeSessionId: true, stripePaymentIntentId: true,
       createdAt: true, succeededAt: true, availableAt: true, disputedAt: true,
+      purpose: true, courseId: true, refundReason: true, courseLearnerKey: true,
     },
   });
+  // Paid course fees with no active place behind them.
+  const fees = rows.filter((d) => d.purpose === "COURSE_FEE" && d.status === "SUCCEEDED");
+  const placed = new Set(
+    fees.length
+      ? (
+          await prisma.courseEnrollment.findMany({
+            where: { paidDonationId: { in: fees.map((d) => d.id) }, status: "ACTIVE" },
+            select: { paidDonationId: true },
+          })
+        ).map((e) => e.paidDonationId)
+      : [],
+  );
 
   return rows.map((d) => ({
     id: d.id,
@@ -963,6 +1015,10 @@ export async function listAllDonations(
     succeededAt: d.succeededAt?.toISOString() ?? null,
     availableAt: d.availableAt?.toISOString() ?? null,
     disputedAt: d.disputedAt?.toISOString() ?? null,
+    purpose: d.purpose,
+    courseId: d.courseId,
+    refundReason: d.refundReason,
+    needsEnrolment: d.purpose === "COURSE_FEE" && d.status === "SUCCEEDED" && !placed.has(d.id),
   }));
 }
 
@@ -1008,18 +1064,36 @@ export async function campaignRaised(campaignId: string): Promise<{ cents: numbe
  * of it and refuses a second time, so a double press is harmless. The
  * ledger is updated from the charge, exactly as the webhook does it.
  */
-export async function refundDonation(id: string, adminId: string): Promise<void> {
+export async function refundDonation(
+  id: string,
+  adminId: string,
+  opts: { amountCents?: number | null; reason?: string | null } = {},
+): Promise<void> {
   const d = await prisma.donation.findUnique({ where: { id } });
   if (!d) throw new Error("That donation isn't there any more.");
   if (d.status === "DISPUTED") throw new Error("The donor's bank is already taking this back. Answer the dispute in Stripe instead.");
   if ((d.status !== "SUCCEEDED" && d.status !== "REFUNDED") || !d.stripePaymentIntentId) {
     throw new Error("This donation was never paid, so there's nothing to refund.");
   }
-  if (keptCents(d) <= 0) throw new Error("This donation has already been refunded.");
+  const left = keptCents(d);
+  if (left <= 0) throw new Error("This donation has already been refunded.");
+  // Part of it (PDF 5.3, "refund management"), or all that is left.
+  const amount = opts.amountCents ?? null;
+  if (amount !== null && (!Number.isInteger(amount) || amount < 1 || amount > left)) {
+    throw new Error(`Refund between ${formatCents(1, d.currency)} and ${formatCents(left, d.currency)}.`);
+  }
+  const reason = typeof opts.reason === "string" && opts.reason.trim() ? opts.reason.trim().slice(0, 1000) : null;
+  if (!reason) throw new Error("Give a reason. The person who paid will see it.");
 
+  // Recorded first, so the webhook's copy of the refund keeps it.
+  await prisma.donation.update({ where: { id }, data: { refundReason: reason } });
   const stripe = await getStripe();
   try {
-    const refund = await stripe.refunds.create({ payment_intent: d.stripePaymentIntentId, metadata: { donationId: id, adminId } });
+    const refund = await stripe.refunds.create({
+      payment_intent: d.stripePaymentIntentId,
+      ...(amount !== null ? { amount } : {}),
+      metadata: { donationId: id, adminId },
+    });
     const chargeId = idOf(refund.charge);
     if (chargeId) await applyRefund(id, await stripe.charges.retrieve(chargeId));
   } catch (err) {
@@ -1030,8 +1104,19 @@ export async function refundDonation(id: string, adminId: string): Promise<void>
     adminId,
     action: "DONATION_REFUNDED",
     targetUserId: d.recipientUserId,
-    meta: { donationId: id, grossCents: d.grossCents, currency: d.currency },
+    reason,
+    meta: { donationId: id, grossCents: d.grossCents, refundCents: amount ?? left, currency: d.currency },
   });
+  // The person who paid hears what came back, and why.
+  if (d.donorUserId) {
+    await createUserNotification({
+      userId: d.donorUserId,
+      type: "DONATION_RECEIVED",
+      title: `${formatCents(amount ?? left, d.currency)} was refunded to you`,
+      body: `Reason: ${reason}. It can take 5 to 10 days to reach your account.`,
+      actionUrl: "/settings/donations",
+    }).catch(() => undefined);
+  }
 }
 
 export async function donationTotals(): Promise<DonationTotals> {
@@ -1046,9 +1131,11 @@ export async function donationTotals(): Promise<DonationTotals> {
     }),
     prisma.donation.count({ where: { feeUnknown: true, ...money } }),
     // PENDING with a session means Stripe was reached and nothing came
-    // back — the shape a missing webhook makes.
+    // back — the shape a missing webhook makes. Only once Stripe's own
+    // 24-hour expiry has passed: before that it may simply be a checkout
+    // someone left open (its expiry event marks it FAILED).
     prisma.donation.count({
-      where: { status: "PENDING", ...money },
+      where: { status: "PENDING", createdAt: { lt: new Date(Date.now() - 25 * 3600_000) }, ...money },
     }),
   ]);
 

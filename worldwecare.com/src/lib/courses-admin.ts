@@ -234,6 +234,31 @@ export async function decideCourse(admin: { id: string }, id: string, decision: 
         students.map((s) => s.studentId),
         { type: "COURSE_UPDATE", title: `"${c.title.slice(0, 60)}" is no longer available`, body: "It was taken down by the Education team.", actionUrl: "/education" },
       );
+      // Paid places are refunded in full (question 1.5's suggestion: a course
+      // that won't go ahead is refunded automatically). A refund Stripe refuses
+      // is left for the Finance team, who are told.
+      const paid = await prisma.courseEnrollment.findMany({
+        where: { courseId: id, status: "ACTIVE", paidDonationId: { not: null } },
+        select: { paidDonationId: true },
+      });
+      if (paid.length) {
+        const { refundDonation } = await import("./donations");
+        let failed = 0;
+        for (const p of paid) {
+          await refundDonation(p.paidDonationId!, admin.id, { reason: `The course "${c.title.slice(0, 60)}" was taken down.` }).catch(() => {
+            failed += 1;
+          });
+        }
+        if (failed) {
+          const { createForAdminsAllowed } = await import("./admin-notifications");
+          await createForAdminsAllowed("finance.donations", {
+            type: "SUPPORT_TICKET",
+            title: `${failed} refund(s) for a removed course didn't go through`,
+            message: `"${c.title.slice(0, 60)}". Refund them from Donations.`,
+            actionUrl: "/admin/donations",
+          }).catch(() => undefined);
+        }
+      }
       break;
     }
     case "restore":

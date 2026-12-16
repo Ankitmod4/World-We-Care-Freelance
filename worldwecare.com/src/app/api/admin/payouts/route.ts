@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
       status,
       q: p.get("q") ?? undefined,
       take: sizeParam(p, "take") ?? 50,
+      page: Number(p.get("page")) || undefined,
     }),
     payoutTotals(),
   ]);

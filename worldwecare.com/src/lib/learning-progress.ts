@@ -20,7 +20,7 @@ import { prisma } from "./db";
 import { containsBannedWord } from "./banned-words";
 import { EducationError } from "./teachers";
 import { ageRange } from "./families";
-import { getPaymentSettings } from "./payments";
+import { donationMoneyFilter, getPaymentSettings, isLiveMoney } from "./payments";
 import { teacherCourse } from "./course-access";
 import { ratingOf } from "./course-reviews";
 
@@ -108,7 +108,7 @@ export async function learningHistory(userId: string) {
       where: { donorUserId: userId, courseId: { not: null }, status: { in: ["SUCCEEDED", "REFUNDED", "DISPUTED"] } },
       orderBy: { createdAt: "desc" },
       take: 500,
-      select: { id: true, purpose: true, grossCents: true, refundedCents: true, currency: true, status: true, createdAt: true, succeededAt: true, refundedAt: true, courseId: true, causeTitleSnapshot: true },
+      select: { id: true, purpose: true, grossCents: true, netCents: true, refundedCents: true, currency: true, status: true, createdAt: true, succeededAt: true, refundedAt: true, courseId: true, causeTitleSnapshot: true },
     }),
     getPaymentSettings(),
   ]);
@@ -134,7 +134,8 @@ export async function learningHistory(userId: string) {
       /** COURSE_FEE (a place) or DONATION (to the teacher). */
       purpose: p.purpose,
       amountCents: p.grossCents,
-      refundedCents: p.refundedCents,
+      // What went back to the payer (stored refunds are the teacher's share).
+      refundedCents: p.netCents > 0 ? Math.min(p.grossCents, Math.round((p.grossCents * p.refundedCents) / p.netCents)) : 0,
       currency: p.currency,
       status: p.status,
       at: (p.succeededAt ?? p.createdAt).toISOString(),
@@ -294,8 +295,15 @@ export async function coursePerformance(idOrSlug: string, teacherId: string) {
     }),
     prisma.donation.groupBy({
       by: ["purpose", "status"],
-      where: { courseId: c.id, recipientUserId: teacherId, status: { in: ["SUCCEEDED", "REFUNDED"] } },
-      _sum: { grossCents: true, refundedCents: true },
+      // What the teacher was credited (after Stripe's fee and any commission),
+      // real money only once payments are live. Disputed money isn't theirs.
+      where: {
+        courseId: c.id,
+        recipientUserId: teacherId,
+        status: { in: ["SUCCEEDED", "REFUNDED"] },
+        ...donationMoneyFilter(isLiveMoney(await getPaymentSettings())),
+      },
+      _sum: { netCents: true, refundedCents: true },
       _count: { _all: true },
     }),
     getPaymentSettings(),
@@ -303,11 +311,11 @@ export async function coursePerformance(idOrSlug: string, teacherId: string) {
   const active = enrolments.filter((e) => e.status === "ACTIVE").length;
   const held = sessions.filter((s) => s.startsAt.getTime() + s.durationMin * 60_000 < now);
   const rates = held.map((s) => (active ? Math.min(1, s._count.attendance / active) : 0));
-  // Gross received, less whatever was refunded since.
+  // Credited to the teacher, less whatever was taken back by refunds since.
   const sum = (purpose: "COURSE_FEE" | "DONATION") =>
     money
       .filter((m) => m.purpose === purpose)
-      .reduce((n, m) => ({ cents: n.cents + (m._sum?.grossCents ?? 0) - (m._sum?.refundedCents ?? 0), count: n.count + (m.status === "SUCCEEDED" ? m._count._all : 0) }), { cents: 0, count: 0 });
+      .reduce((n, m) => ({ cents: n.cents + (m._sum?.netCents ?? 0) - (m._sum?.refundedCents ?? 0), count: n.count + (m.status === "SUCCEEDED" ? m._count._all : 0) }), { cents: 0, count: 0 });
   return {
     currency: settings.currency,
     students: {

@@ -120,7 +120,8 @@ export async function financeReport(q: { from?: string | null; to?: string | nul
     totals.count += 1;
     totals.grossCents += d.grossCents;
     totals.stripeFeeCents += d.stripeFeeCents;
-    totals.netCents += d.netCents;
+    // "Credited" leaves out what a dispute took back.
+    if (d.status !== "DISPUTED") totals.netCents += d.netCents;
     totals.refundedCents += d.refundedCents;
     if (d.status === "DISPUTED") totals.disputedCount += 1;
     const c = byCause[causeOf(d)];
@@ -132,7 +133,8 @@ export async function financeReport(q: { from?: string | null; to?: string | nul
       s.grossCents += d.grossCents;
       s.refundedCents += d.refundedCents;
     }
-    if (d.recipientUserId) {
+    // Disputed money was taken back by the bank: nobody was credited with it.
+    if (d.recipientUserId && d.status !== "DISPUTED") {
       const r = recipients.get(d.recipientUserId) ?? { userId: d.recipientUserId, name: d.recipientNameSnapshot ?? "Member", count: 0, netCents: 0 };
       r.count += 1;
       r.netCents += d.netCents - Math.min(d.refundedCents, d.netCents);

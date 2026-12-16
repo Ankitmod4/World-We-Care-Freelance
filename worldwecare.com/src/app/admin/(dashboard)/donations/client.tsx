@@ -20,8 +20,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ConfirmDialog } from "@/components/site/confirm-dialog";
-import { formatCents } from "@/lib/money";
+import { useSearchParams } from "next/navigation";
+import { formatCents, parseAmountToCents } from "@/lib/money";
 
 interface Row {
   id: string;
@@ -44,6 +44,9 @@ interface Row {
   succeededAt: string | null;
   availableAt: string | null;
   disputedAt: string | null;
+  purpose: "DONATION" | "COURSE_FEE";
+  refundReason: string | null;
+  needsEnrolment: boolean;
 }
 
 interface Totals {
@@ -77,19 +80,29 @@ const LABEL: Record<string, string> = {
   ALL: "All",
 };
 
+const PAGE = 50;
+
 export function AdminDonationsClient() {
-  const [status, setStatus] = useState<string>("SUCCEEDED");
-  const [q, setQ] = useState("");
+  // ?q= from a support ticket's "Open the payment" link finds that payment.
+  const initialQ = useSearchParams().get("q") ?? "";
+  const [status, setStatus] = useState<string>(initialQ ? "ALL" : "SUCCEEDED");
+  const [purpose, setPurpose] = useState<"" | "DONATION" | "COURSE_FEE">("");
+  const [q, setQ] = useState(initialQ);
+  const [page, setPage] = useState(1);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [totals, setTotals] = useState<Totals | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
   const [refunding, setRefunding] = useState<Row | null>(null);
+  const [refundAmount, setRefundAmount] = useState("");
+  const [refundReason, setRefundReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setRows(null);
-    const url = `/api/admin/donations?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`;
-    const res = await fetch(url, { cache: "no-store" }).catch(() => null);
+    const sp = new URLSearchParams({ status, q, page: String(page), take: String(PAGE) });
+    if (purpose) sp.set("purpose", purpose);
+    const res = await fetch(`/api/admin/donations?${sp}`, { cache: "no-store" }).catch(() => null);
     if (!res?.ok) {
       setError("Couldn't load the donations.");
       setRows([]);
@@ -99,16 +112,50 @@ export function AdminDonationsClient() {
     setError(null);
     setRows(d.donations);
     setTotals(d.totals);
-  }, [status, q]);
+  }, [status, q, purpose, page]);
 
-  const refund = async (r: Row) => {
+  // What is left of it to refund, on the scale of what the payer paid.
+  const leftOf = (r: Row) => (r.netCents > 0 ? Math.round(r.grossCents * (1 - r.refundedCents / r.netCents)) : 0);
+
+  const refund = async () => {
+    if (!refunding) return;
+    const cents = refundAmount.trim() ? parseAmountToCents(refundAmount) : null;
+    if (refundAmount.trim() && (cents === null || cents < 1 || cents > leftOf(refunding))) {
+      setError(`Enter an amount up to ${money(leftOf(refunding), refunding.currency)}, or leave it empty to refund all of it.`);
+      return;
+    }
+    if (refundReason.trim().length < 3) {
+      setError("Give a reason. The person who paid will see it.");
+      return;
+    }
     setBusy(true);
-    const res = await fetch(`/api/admin/donations/${r.id}/refund`, { method: "POST" }).catch(() => null);
+    const res = await fetch(`/api/admin/donations/${refunding.id}/refund`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: refundReason.trim(), ...(cents !== null ? { amountCents: cents } : {}) }),
+    }).catch(() => null);
     const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
     setBusy(false);
+    if (!res?.ok) {
+      setError(d?.error ?? "The refund didn't go through.");
+      return;
+    }
     setRefunding(null);
+    setRefundAmount("");
+    setRefundReason("");
+    setFlash("Refunded. The person who paid has been told.");
     await load();
-    if (!res?.ok) setError(d?.error ?? "The refund didn't go through.");
+  };
+
+  const enrol = async (r: Row) => {
+    setBusy(true);
+    const res = await fetch(`/api/admin/donations/${r.id}/enrol`, { method: "POST" }).catch(() => null);
+    const d = (await res?.json().catch(() => ({}))) as { enrolled?: boolean; error?: string } | undefined;
+    setBusy(false);
+    if (!res?.ok) setError(d?.error ?? "Couldn't enrol them.");
+    else if (!d?.enrolled) setError("There's no place to give (the course or the child's profile is gone, or another payment holds it). Refund it instead.");
+    else setFlash("Enrolled. They've been told.");
+    await load();
   };
 
   useEffect(() => {
@@ -183,7 +230,10 @@ export function AdminDonationsClient() {
             <button
               key={t}
               type="button"
-              onClick={() => setStatus(t)}
+              onClick={() => {
+                setStatus(t);
+                setPage(1);
+              }}
               className={`h-8 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${
                 status === t
                   ? "bg-[color:var(--color-brand)] text-[color:var(--color-on-brand)]"
@@ -195,16 +245,33 @@ export function AdminDonationsClient() {
             </button>
           ))}
         </div>
+        <select
+          aria-label="Kind of payment"
+          value={purpose}
+          onChange={(e) => {
+            setPurpose(e.target.value as typeof purpose);
+            setPage(1);
+          }}
+          className="h-8 rounded-full border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-[12.5px]"
+        >
+          <option value="">Donations and course payments</option>
+          <option value="DONATION">Donations only</option>
+          <option value="COURSE_FEE">Course payments only</option>
+        </select>
         <div className="ml-auto w-full max-w-[18rem]">
           <Input
             value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Name, email, cause or Stripe id"
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Name, email, cause, reference or Stripe id"
           />
         </div>
       </div>
 
       {error && <p className="text-[13px] text-[color:var(--color-danger)]">{error}</p>}
+      {flash && <p className="text-[13px] text-[color:var(--color-success-ink)]">{flash}</p>}
 
       {rows === null ? (
         <p className="text-[13px] text-[color:var(--color-text-subtle)]">Loading…</p>
@@ -247,6 +314,11 @@ export function AdminDonationsClient() {
                       )}
                     </td>
                     <td className="px-4 py-3">
+                      {r.purpose === "COURSE_FEE" && (
+                        <span className="mr-1.5 rounded-full bg-[color:var(--color-brand-tint)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[color:var(--color-brand-ink)]">
+                          course place
+                        </span>
+                      )}
                       {r.causeTitle ?? <span className="text-[color:var(--color-text-subtle)]">—</span>}
                       {r.message && (
                         <span className="mt-0.5 block max-w-[24ch] truncate text-[11.5px] italic text-[color:var(--color-text-subtle)]">
@@ -262,8 +334,8 @@ export function AdminDonationsClient() {
                     <td className="px-4 py-3 text-right tabular-nums">
                       {money(r.grossCents, r.currency)}
                       {r.refundedCents > 0 && (
-                        <span className="block text-[11.5px] text-[color:var(--color-text-subtle)]">
-                          −{money(r.refundedCents, r.currency)} back
+                        <span className="block text-[11.5px] text-[color:var(--color-text-subtle)]" title={r.refundReason ?? undefined}>
+                          −{money(r.grossCents - leftOf(r), r.currency)} back
                         </span>
                       )}
                     </td>
@@ -295,10 +367,26 @@ export function AdminDonationsClient() {
                       {(r.status === "SUCCEEDED" || r.status === "REFUNDED") && r.refundedCents < r.netCents && (
                         <button
                           type="button"
-                          onClick={() => setRefunding(r)}
+                          onClick={() => {
+                            setRefunding(r);
+                            setRefundAmount("");
+                            setRefundReason("");
+                            setError(null);
+                          }}
                           className="mt-1 block text-[12px] font-medium text-[color:var(--color-danger)] hover:underline"
                         >
                           Refund
+                        </button>
+                      )}
+                      {r.needsEnrolment && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void enrol(r)}
+                          className="mt-1 block text-[12px] font-semibold text-[color:var(--color-warning-ink)] hover:underline disabled:opacity-50"
+                          title="Paid, but no active place: enrol them by hand, or refund."
+                        >
+                          No place yet: Enrol
                         </button>
                       )}
                     </td>
@@ -310,15 +398,44 @@ export function AdminDonationsClient() {
         </div>
       )}
 
+      {rows && (page > 1 || rows.length >= PAGE) && (
+        <div className="flex items-center justify-between text-[13px]">
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            Newer
+          </Button>
+          <span className="text-[color:var(--color-text-muted)]">Page {page}</span>
+          <Button variant="secondary" size="sm" disabled={rows.length < PAGE} onClick={() => setPage((p) => p + 1)}>
+            Older
+          </Button>
+        </div>
+      )}
+
       {refunding && (
-        <ConfirmDialog
-          title={`Refund ${money(refunding.grossCents, refunding.currency)}?`}
-          message="All that's left of it goes back to the donor. If the recipient already withdrew the money, it comes out of their next donations."
-          confirmLabel="Refund"
-          loading={busy}
-          onConfirm={() => void refund(refunding)}
-          onCancel={() => setRefunding(null)}
-        />
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[color:var(--color-surface)] p-5 shadow-card">
+            <h2 className="text-[16px] font-semibold">Refund {refunding.purpose === "COURSE_FEE" ? "this course payment" : "this donation"}</h2>
+            <p className="mt-1 text-[13px] text-[color:var(--color-text-muted)]">
+              Up to {money(leftOf(refunding), refunding.currency)} can go back. Leave the amount empty to refund all of it.
+              {refunding.purpose === "COURSE_FEE" ? " A full refund ends the place; a partial one keeps it." : ""} If the recipient already withdrew the money, it comes out of their next donations.
+            </p>
+            <label className="mt-3 block text-[12px] font-medium text-[color:var(--color-text-muted)]">
+              Amount (optional)
+              <Input value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} placeholder={(leftOf(refunding) / 100).toFixed(2)} inputMode="decimal" />
+            </label>
+            <label className="mt-3 block text-[12px] font-medium text-[color:var(--color-text-muted)]">
+              Reason (the person who paid sees this)
+              <Input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} maxLength={1000} />
+            </label>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => setRefunding(null)}>
+                Cancel
+              </Button>
+              <Button variant="danger" size="sm" loading={busy} onClick={() => void refund()}>
+                Refund
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

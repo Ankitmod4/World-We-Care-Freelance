@@ -17,6 +17,8 @@ interface Form {
   minDonation: string;
   maxDonation: string;
   payoutFeePercent: string;
+  coursePercent: string;
+  donationPercent: string;
   payoutMin: string;
   payoutHoldDays: string;
   payoutMethods: string[];
@@ -58,6 +60,8 @@ export default function PaymentSettings() {
       minDonation: fromCents(s.minDonationCents),
       maxDonation: fromCents(s.maxDonationCents),
       payoutFeePercent: String(s.payoutFeeBasisPoints / 100),
+      coursePercent: String((s.courseFeeBasisPoints ?? 0) / 100),
+      donationPercent: String((s.donationFeeBasisPoints ?? 0) / 100),
       payoutMin: fromCents(s.payoutMinCents),
       payoutHoldDays: String(s.payoutHoldDays),
       payoutMethods: s.payoutMethods,
@@ -108,6 +112,8 @@ export default function PaymentSettings() {
       minDonationCents: toCents(f.minDonation),
       maxDonationCents: toCents(f.maxDonation),
       payoutFeeBasisPoints: Math.round(fee * 100),
+      courseFeeBasisPoints: Math.round((Number(f.coursePercent) || 0) * 100),
+      donationFeeBasisPoints: Math.round((Number(f.donationPercent) || 0) * 100),
       payoutMinCents: toCents(f.payoutMin),
       payoutHoldDays: Number(f.payoutHoldDays),
       payoutMethods: f.payoutMethods,
@@ -191,6 +197,14 @@ export default function PaymentSettings() {
       </FormSection>
 
       <FormSection step={3} title={t("mobile.admin.payments.sectionPayouts", "Payouts")} color={a.strong}>
+        <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
+          <View style={{ flex: 1, minWidth: 140 }}>
+            <TextField label={t("mobile.admin.payments.courseCommission", "Commission on course sales (%)")} value={f.coursePercent} onChangeText={(v) => set("coursePercent", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" />
+          </View>
+          <View style={{ flex: 1, minWidth: 140 }}>
+            <TextField label={t("mobile.admin.payments.donationCommission", "Commission on donations (%)")} value={f.donationPercent} onChangeText={(v) => set("donationPercent", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" />
+          </View>
+        </View>
         <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
           <View style={{ flex: 1, minWidth: 120 }}>
             <TextField label={t("mobile.admin.payments.fee", "Fee (%)")} value={f.payoutFeePercent} onChangeText={(v) => set("payoutFeePercent", v.replace(/[^\d.]/g, ""))} keyboardType="decimal-pad" />

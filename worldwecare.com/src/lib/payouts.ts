@@ -328,6 +328,14 @@ export async function requestPayout(
       });
       return row.id;
     });
+    // The Finance team hears about it (PDF 5.3 "withdrawal requests").
+    const { createForAdminsAllowed } = await import("./admin-notifications");
+    await createForAdminsAllowed("finance.payouts", {
+      type: "SUPPORT_TICKET",
+      title: `New withdrawal request: ${(amount / 100).toFixed(2)} ${settings.currency.toUpperCase()}`,
+      message: `From ${user.displayName}.`,
+      actionUrl: `/admin/payouts/${id}`,
+    }).catch(() => undefined);
     return { ok: true, id };
   } catch (err) {
     return {
@@ -356,7 +364,7 @@ export async function listPayouts(userId: string, take = 50) {
 
 /* ── admin ───────────────────────────────────────────────────── */
 
-export async function listAllPayouts(opts: { status?: string; q?: string; take?: number } = {}) {
+export async function listAllPayouts(opts: { status?: string; q?: string; take?: number; page?: number } = {}) {
   const where: Record<string, unknown> = {};
   if (opts.status && opts.status !== "ALL") where.status = opts.status;
   if (opts.q?.trim()) {
@@ -366,12 +374,16 @@ export async function listAllPayouts(opts: { status?: string; q?: string; take?:
       { externalRef: { contains: opts.q.trim() } },
     ];
   }
+  const take = Math.min(200, opts.take ?? 50);
+  // Waiting ones oldest first (the queue exists to be drained, and whoever
+  // waited longest goes first); finished ones newest first, so new payouts
+  // never fall off the end of the list. Paged either way.
+  const open = opts.status === "REQUESTED" || opts.status === "APPROVED";
   return prisma.payout.findMany({
     where,
-    // Oldest request first: the queue exists to be drained, and the
-    // person who has waited longest should be looked at first.
-    orderBy: [{ status: "asc" }, { requestedAt: "asc" }],
-    take: Math.min(200, opts.take ?? 50),
+    orderBy: open ? [{ requestedAt: "asc" }] : [{ requestedAt: "desc" }],
+    skip: opts.page && opts.page > 1 ? (opts.page - 1) * take : 0,
+    take,
   });
 }
 

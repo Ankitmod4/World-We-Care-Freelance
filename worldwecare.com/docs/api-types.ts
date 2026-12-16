@@ -3859,6 +3859,9 @@ export namespace AdminCore {
     currency: string;
     creditRecipient: "net" | "gross";
     payoutFeeBasisPoints: number; // 0..10000
+    /** Commission on course sales and on donations, basis points (0 until set). */
+    courseFeeBasisPoints: number;
+    donationFeeBasisPoints: number;
     payoutMinCents: number;
     payoutHoldDays: number;
     payoutMethods: string[];
@@ -3876,6 +3879,8 @@ export namespace AdminCore {
     publishableKey?: string;
     creditRecipient?: "net" | "gross";
     payoutFeeBasisPoints?: number;
+    courseFeeBasisPoints?: number;
+    donationFeeBasisPoints?: number;
     payoutMinCents?: number;
     payoutHoldDays?: number;
     payoutMethods?: string[];
@@ -3976,7 +3981,16 @@ export namespace AdminCore {
     succeededAt: string | null;
     availableAt: string | null;
     disputedAt: string | null;
+    /** DONATION, or COURSE_FEE for a course place. */
+    purpose: "DONATION" | "COURSE_FEE";
+    courseId: string | null;
+    /** Why it was refunded (shown to the payer). */
+    refundReason: string | null;
+    /** A paid course fee with no active place: POST /api/admin/donations/[id]/enrol, or refund it. */
+    needsEnrolment: boolean;
   }
+  /** POST /api/admin/donations/[id]/refund. amountCents omitted: all that's left. */
+  export interface AdminRefundRequest { reason: string; amountCents?: number }
   export interface AdminDonationTotals {
     byStatus: Record<string, { count: number; grossCents: number; netCents: number }>;
     collectedCents: number;

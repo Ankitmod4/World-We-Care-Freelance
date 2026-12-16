@@ -3678,6 +3678,9 @@ model Donation {
 
   succeededAt DateTime?
   refundedAt  DateTime?
+  /// Why the team refunded it (shown to the payer), or "STRIPE" when it was
+  /// refunded from the Stripe dashboard.
+  refundReason String? @db.Text
   failedAt    DateTime?
   /// True when Stripe's real processing fee could not be read at the
   /// time of crediting. The donation is still credited — the money is

@@ -22,7 +22,13 @@ export async function GET(request: NextRequest) {
   }
 
   const [donations, totals] = await Promise.all([
-    listAllDonations({ status, q: p.get("q") ?? undefined, take: sizeParam(p, "take") ?? 50 }),
+    listAllDonations({
+      status,
+      q: p.get("q") ?? undefined,
+      take: sizeParam(p, "take") ?? 50,
+      purpose: p.get("purpose") ?? undefined,
+      page: Number(p.get("page")) || undefined,
+    }),
     donationTotals(),
   ]);
   return NextResponse.json({ donations, totals });

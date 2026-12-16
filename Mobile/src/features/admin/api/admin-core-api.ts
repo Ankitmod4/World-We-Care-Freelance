@@ -220,7 +220,9 @@ export const moneyAdmin = {
   payout: (id: string) => api.get<A.AdminPayoutDetailResponse>(`/api/admin/payouts/${id$(id)}`),
   payoutAction: (id: string, b: A.AdminPayoutActionRequest) => api.put<Ok>(`/api/admin/payouts/${id$(id)}`, b),
   donations: (q: A.AdminDonationListQuery) => api.get<A.AdminDonationListResponse>("/api/admin/donations", { ...q }),
-  refund: (id: string) => api.post<Ok>(`/api/admin/donations/${id$(id)}/refund`),
+  refund: ({ id, ...b }: { id: string } & A.AdminRefundRequest) => api.post<Ok>(`/api/admin/donations/${id$(id)}/refund`, b),
+  /** A paid course fee whose place isn't active: enrol them by hand. */
+  enrol: (id: string) => api.post<{ enrolled: boolean }>(`/api/admin/donations/${id$(id)}/enrol`),
 };
 
 /* ── Media (ffmpeg) ── */

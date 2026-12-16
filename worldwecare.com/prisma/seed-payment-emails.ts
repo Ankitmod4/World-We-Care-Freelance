@@ -1,5 +1,5 @@
 /**
- * The donation receipt template.
+ * The donation receipt and course payment receipt templates.
  *
  *   npm run db:seed-payment-emails
  *
@@ -16,7 +16,7 @@ import { PrismaClient, type Prisma } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-const html = () => `<!doctype html>
+const html = (lead = "Thank you. Your donation of <strong>{{amount}}</strong> to {{cause}} came through on {{date}}.") => `<!doctype html>
 <html><body style="margin:0;padding:0;background:#f7f5f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f5f2;padding:32px 16px;">
     <tr><td align="center">
@@ -24,7 +24,7 @@ const html = () => `<!doctype html>
         <tr><td>
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#1a1510;">Hi {{name}},</p>
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#1a1510;">
-            Thank you. Your donation of <strong>{{amount}}</strong> to {{cause}} came through on {{date}}.
+            ${lead}
           </p>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f5f2;border-radius:12px;padding:16px;margin:0 0 20px;">
             <tr><td style="font-size:14px;line-height:1.7;color:#605a52;">
@@ -43,9 +43,9 @@ const html = () => `<!doctype html>
   </table>
 </body></html>`;
 
-const text = () => `Hi {{name}},
+const text = (lead = "Thank you. Your donation of {{amount}} to {{cause}} came through on {{date}}.") => `Hi {{name}},
 
-Thank you. Your donation of {{amount}} to {{cause}} came through on {{date}}.
+${lead}
 
   {{amount}}
   {{cause}}
@@ -67,6 +67,16 @@ const TEMPLATES = [
     previewText: "Thank you — here's your receipt.",
     htmlBody: html(),
     textBody: text(),
+    variables: ["name", "amount", "cause", "date", "siteName", "appUrl"],
+  },
+  {
+    slug: "course_payment_receipt",
+    name: "Course payment receipt",
+    description: "Sent to whoever paid for a course place, once Stripe confirms the payment.",
+    subject: "Your receipt: {{cause}}",
+    previewText: "Your payment went through. Here's your receipt.",
+    htmlBody: html("Your payment of <strong>{{amount}}</strong> for {{cause}} came through on {{date}}. The place is yours."),
+    textBody: text("Your payment of {{amount}} for {{cause}} came through on {{date}}. The place is yours."),
     variables: ["name", "amount", "cause", "date", "siteName", "appUrl"],
   },
 ];

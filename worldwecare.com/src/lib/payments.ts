@@ -47,6 +47,14 @@ export interface PaymentSettings {
 
   /** Platform fee on withdrawal, in basis points. 100 = 1%. */
   payoutFeeBasisPoints: number;
+  /**
+   * Commission kept when a course is bought (PDF 5.2, "platform commission
+   * configuration"), in basis points, taken when the payment is credited.
+   * 0 until Robert decides (question 1.1).
+   */
+  courseFeeBasisPoints: number;
+  /** Commission kept on donations (question 1.2). 0: the whole donation goes on. */
+  donationFeeBasisPoints: number;
   /** Smallest withdrawal, in cents. */
   payoutMinCents: number;
   /** Days a donation is held before it can be withdrawn. */
@@ -67,6 +75,8 @@ export const PAYMENT_DEFAULTS: PaymentSettings = {
   currency: "usd",
   creditRecipient: "net",
   payoutFeeBasisPoints: 100, // 1%
+  courseFeeBasisPoints: 0,
+  donationFeeBasisPoints: 0,
   payoutMinCents: 1000, // $10
   payoutHoldDays: 14,
   payoutMethods: ["PAYPAL", "BANK"],
@@ -97,6 +107,8 @@ export async function getPaymentSettings(): Promise<PaymentSettings> {
     currency: typeof g.currency === "string" ? g.currency : d.currency,
     creditRecipient: g.creditRecipient === "gross" ? "gross" : "net",
     payoutFeeBasisPoints: clampBp(num(g.payoutFeeBasisPoints, d.payoutFeeBasisPoints)),
+    courseFeeBasisPoints: clampBp(num(g.courseFeeBasisPoints, d.courseFeeBasisPoints)),
+    donationFeeBasisPoints: clampBp(num(g.donationFeeBasisPoints, d.donationFeeBasisPoints)),
     payoutMinCents: Math.max(0, num(g.payoutMinCents, d.payoutMinCents)),
     payoutHoldDays: Math.max(0, num(g.payoutHoldDays, d.payoutHoldDays)),
     payoutMethods: Array.isArray(g.payoutMethods)
@@ -204,6 +216,8 @@ export async function savePaymentSettings(
   if (input.payoutFeeBasisPoints !== undefined) {
     patch.payoutFeeBasisPoints = clampBp(input.payoutFeeBasisPoints);
   }
+  if (input.courseFeeBasisPoints !== undefined) patch.courseFeeBasisPoints = clampBp(input.courseFeeBasisPoints);
+  if (input.donationFeeBasisPoints !== undefined) patch.donationFeeBasisPoints = clampBp(input.donationFeeBasisPoints);
   /*
     CHECKED BEFORE ANYTHING IS WRITTEN, all of it, so a bad key in one
     field does not leave the other changes half-applied. The publishable
@@ -221,6 +235,20 @@ export async function savePaymentSettings(
   // the real key back, so a blank field is "unchanged", not "clear it".
   if (input.secretKey) patch.secretKey = seal(input.secretKey.trim());
   if (input.webhookSecret) patch.webhookSecret = seal(input.webhookSecret.trim());
+
+  // Switching payments on needs both secrets: without the secret key every
+  // checkout fails, and without the webhook signing secret cards are charged
+  // but nobody is ever credited or enrolled.
+  if (patch.enabled === true) {
+    const current = await getPaymentSettings();
+    const hasSecret = !!input.secretKey || !!current.secretKey;
+    const hasWebhook = !!input.webhookSecret || !!current.webhookSecret;
+    if (!hasSecret || !hasWebhook) {
+      throw new Error(
+        "Add the Stripe secret key and the webhook signing secret before switching payments on. Without them, payments fail or are never credited.",
+      );
+    }
+  }
 
   if (Object.keys(patch).length === 0) return;
   await setSettings(

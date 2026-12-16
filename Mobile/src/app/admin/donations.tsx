@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { AdminRow, adminKey, copyWithToast, formatMoney, humanize, moneyAdmin, readableDateTime, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { useT } from "@/lib/i18n";
-import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { AppText, Button, Card, Chip, EmptyState, ErrorView, IconButton, LoadingView, PageList, SearchField, StatTile, StatusPill } from "@/ui";
+import { AppText, Button, Card, Chip, EmptyState, ErrorView, IconButton, LoadingView, PageList, promptText, SearchField, StatTile, StatusPill, toast } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 type Status = "ALL" | AdminCore.AdminDonationStatus;
@@ -40,19 +39,42 @@ function DonationSheet({ d, onClose }: { d: AdminCore.AdminDonation | null; onCl
   const { width } = useWindowDimensions();
   const t = useT();
   const refund = useAdminMutation(moneyAdmin.refund, {
-    success: () => t("mobile.admin.donations.refundedToast", "Refunded. The donor gets it back in 5 to 10 days."),
+    success: () => t("mobile.admin.donations.refundedToast2", "Refunded. The person who paid has been told; it reaches them in 5 to 10 days."),
     invalidate: [["admin", "donations"], ["admin", "dashboard"]],
   });
+  const enrol = useAdminMutation(moneyAdmin.enrol, {
+    success: (r) =>
+      r.enrolled
+        ? t("mobile.admin.donations.enrolled", "Enrolled. They've been told.")
+        : t("mobile.admin.donations.noPlace", "There's no place to give (the course or child's profile is gone, or another payment holds it). Refund it instead."),
+    invalidate: [["admin", "donations"]],
+  });
   const canRefund = d && (d.status === "SUCCEEDED" || d.status === "REFUNDED") && d.refundedCents < d.netCents;
+  // What is left to refund, on the scale of what was paid.
+  const left = d && d.netCents > 0 ? Math.round(d.grossCents * (1 - d.refundedCents / d.netCents)) : 0;
   const askRefund = async () => {
     if (!d) return;
-    const yes = await confirmAction({
-      title: t("mobile.admin.donations.refundTitle", "Refund this donation?"),
-      message: t("mobile.admin.donations.refundMessage", "All that's left of it goes back to the donor. If the recipient already withdrew the money, it comes out of their next donations."),
+    const amount = await promptText({
+      title: t("mobile.admin.donations.refundAmountTitle", "How much?"),
+      message: t("mobile.admin.donations.refundAmountMessage", "Up to {max}. Leave it empty to refund all of it. A full refund of a course payment ends the place; a partial one keeps it.", { max: formatMoney(left, d.currency) }),
+      confirmText: t("mobile.admin.donations.next", "Next"),
+    });
+    if (amount === null) return;
+    const cents = amount.trim() ? Math.round(Number(amount.replace(",", ".")) * 100) : null;
+    if (cents !== null && (!Number.isFinite(cents) || cents < 1 || cents > left)) {
+      toast(t("mobile.admin.donations.badAmount", "Enter an amount up to {max}.", { max: formatMoney(left, d.currency) }), "error");
+      return;
+    }
+    const reason = await promptText({
+      title: t("mobile.admin.donations.refundReasonTitle", "Why?"),
+      message: t("mobile.admin.donations.refundReasonMessage", "The person who paid sees this reason."),
       confirmText: t("mobile.admin.donations.refundConfirm", "Refund"),
       destructive: true,
+      required: true,
+      maxLength: 1000,
     });
-    if (yes) refund.mutate(d.id, { onSuccess: onClose });
+    if (!reason || reason.trim().length < 3) return;
+    refund.mutate({ id: d.id, reason: reason.trim(), ...(cents !== null ? { amountCents: cents } : {}) }, { onSuccess: onClose });
   };
   return (
     <Modal visible={!!d} transparent animationType="fade" onRequestClose={onClose}>
@@ -84,7 +106,17 @@ function DonationSheet({ d, onClose }: { d: AdminCore.AdminDonation | null; onCl
               <Row label={t("mobile.admin.donations.session", "Stripe checkout session")} value={d.stripeSessionId} copy />
               <Row label={t("mobile.admin.donations.paymentIntent", "Stripe payment intent")} value={d.stripePaymentIntentId} copy />
               <Row label={t("mobile.admin.donations.id", "Donation id")} value={d.id} copy />
-              {canRefund ? <Button title={t("mobile.admin.donations.refund", "Refund this donation")} icon="undo" variant="danger" loading={refund.isPending} onPress={() => void askRefund()} /> : null}
+              {d.refundReason ? <Row label={t("mobile.admin.donations.refundReason", "Refund reason")} value={d.refundReason} /> : null}
+              {d.needsEnrolment ? (
+                <Button
+                  title={t("mobile.admin.donations.enrol", "Paid, no place yet: Enrol")}
+                  icon="check"
+                  variant="secondary"
+                  loading={enrol.isPending}
+                  onPress={() => enrol.mutate(d.id)}
+                />
+              ) : null}
+              {canRefund ? <Button title={d.purpose === "COURSE_FEE" ? t("mobile.admin.donations.refundCourse", "Refund this course payment") : t("mobile.admin.donations.refund", "Refund this donation")} icon="undo" variant="danger" loading={refund.isPending} onPress={() => void askRefund()} /> : null}
               <AppText variant="caption" tone="muted">
                 {t("mobile.admin.donations.disputeNote", "Disputes are answered in the Stripe dashboard.")}
               </AppText>

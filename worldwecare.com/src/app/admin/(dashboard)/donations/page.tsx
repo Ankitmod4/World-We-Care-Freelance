@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AdminDonationsClient } from "./client";
 import { guardAdminPage } from "@/lib/admin-auth";
 
@@ -9,7 +10,9 @@ export default async function AdminDonationsPage() {
   await guardAdminPage();
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      <AdminDonationsClient />
+      <Suspense>
+        <AdminDonationsClient />
+      </Suspense>
     </div>
   );
 }

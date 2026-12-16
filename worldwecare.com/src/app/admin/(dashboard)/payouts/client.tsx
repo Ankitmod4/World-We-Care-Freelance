@@ -67,6 +67,7 @@ const BADGE: Record<Payout["status"], string> = {
 export function AdminPayoutsClient() {
   const [status, setStatus] = useState<string>("REQUESTED");
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
   const [rows, setRows] = useState<Payout[] | null>(null);
   const [totals, setTotals] = useState<Record<string, { count: number; amountCents: number }>>({});
   const [openId, setOpenId] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export function AdminPayoutsClient() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const params = new URLSearchParams({ status });
+    const params = new URLSearchParams({ status, page: String(page) });
     if (q.trim()) params.set("q", q.trim());
     const res = await fetch(`/api/admin/payouts?${params}`, { cache: "no-store" }).catch(() => null);
     if (!res?.ok) {
@@ -87,11 +88,12 @@ export function AdminPayoutsClient() {
     const d = (await res.json()) as { payouts: Payout[]; totals: typeof totals };
     setRows(d.payouts ?? []);
     setTotals(d.totals ?? {});
-  }, [status, q]);
+  }, [status, q, page]);
 
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => setPage(1), [status, q]);
 
   const openRow = async (id: string) => {
     if (openId === id) {
@@ -395,6 +397,17 @@ export function AdminPayoutsClient() {
               )}
             </div>
           ))}
+        </div>
+      )}
+      {rows && (page > 1 || rows.length >= 50) && (
+        <div className="flex items-center justify-between text-[13px]">
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            Previous
+          </Button>
+          <span className="text-[color:var(--color-text-muted)]">Page {page}</span>
+          <Button variant="secondary" size="sm" disabled={rows.length < 50} onClick={() => setPage((p) => p + 1)}>
+            Next
+          </Button>
         </div>
       )}
     </div>

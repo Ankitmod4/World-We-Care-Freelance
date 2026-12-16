@@ -30,8 +30,9 @@ On the server:
 cd /var/www/worldwecare.com
 git fetch origin && git merge --ff-only origin/master
 cd worldwecare.com
-npm run db:migrate                    # 14 migrations, all additive (list below)
+npm run db:migrate                    # 15 migrations, all additive (list below)
 npm run db:seed-group-categories      # the 13 group categories; safe to repeat
+npm run db:seed-payment-emails        # adds the course payment receipt email; safe to repeat
 npm run build
 pm2 restart world --update-env && pm2 save
 curl -s https://worldwecare.com/api/public/health    # must print {"ok":true}
@@ -49,7 +50,7 @@ Then:
 3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
 4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working.
 
-`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`.
+`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`.
 
 Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
 
@@ -391,6 +392,18 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - One broadcast used for two courses lets both courses' students in. Average attendance can no longer go over 100%.
 - A child a teacher removed stays removed even if the parent deletes and re-adds the child's profile.
 - The website can add a 17-year-old whose birthday hasn't come yet this year (as the app could).
+
+**Payments** (none of this has been tried with real Stripe: do one test-mode purchase, donation and refund before going live)
+- **Payments can't be switched on** without both the Stripe secret key and the webhook signing secret.
+- **Commission:** Admin → Settings → Payouts has "Commission on course sales" and "Commission on donations", both 0% until Robert decides. They're taken when a payment comes in; the withdrawal fee is separate.
+- **Refunds:** Donations → Refund asks for a reason (the payer is told) and can refund part of a payment. A full refund of a course payment ends the place; a partial one keeps it. A refund that fails, or a dispute that is won, gives the place back; a dispute ends it. Refunds made in the Stripe dashboard are handled the same way.
+- **Course taken down** by the Education team: everyone who paid is refunded automatically; Finance is told about any refund Stripe refuses.
+- **Paid but not enrolled** (a child's profile deleted mid-payment, or the same place paid twice): Finance is alerted and the payment shows **No place yet: Enrol** in Donations; enrol them by hand or refund. The buyer is told. Only one checkout per place can be open at a time, and course checkouts expire after 30 minutes.
+- Donations admin: filter by **course payments / donations**, pages beyond 50, search by our own payment reference (support tickets' "Open the payment" link now works).
+- Payouts: finished ones are listed newest first and paged; Finance gets a notification for each new withdrawal request.
+- Members: a **receipt page** for every payment (Donations → Receipt, printable), "Ask for a refund" on receipts and course payment history (opens a payment ticket for Finance), course receipts and notices say "payment", not "donation". Refund amounts shown to payers and teachers' per-course earnings are now correct. Disputed money no longer counts as credited in the finance reports.
+- A teacher with students who paid for places can't delete their account until support has refunded them.
+- The red "webhook" warning in Donations only appears for payments still pending after Stripe's 24-hour expiry.
 
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
 Steps: in [Next deploy](#next-deploy).

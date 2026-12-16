@@ -158,6 +158,14 @@ export function EduHistory({ history, learnerFilter }: { history: History; learn
                       {t("edu.history.disputed", "Disputed with your bank")}
                     </span>
                   )}
+                  {p.status !== "DISPUTED" && p.refundedCents < p.amountCents && (
+                    <Link
+                      href={`/support/new?kind=DISPUTE&targetType=DONATION&targetId=${encodeURIComponent(p.id)}`}
+                      className="block text-[11.5px] font-medium text-[color:var(--color-brand)] hover:underline"
+                    >
+                      {t("edu.history.askRefund", "Ask for a refund")}
+                    </Link>
+                  )}
                 </div>
               </li>
             );

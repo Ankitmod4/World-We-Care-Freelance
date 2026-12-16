@@ -77,6 +77,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // A teacher with students who paid for places: deleting would take their
+  // courses and those places with it, with nobody refunded. The team settles
+  // the refunds first.
+  const paidPlaces = await prisma.courseEnrollment.count({
+    where: { status: "ACTIVE", paidDonationId: { not: null }, course: { teacherId: auth.id } },
+  });
+  if (paidPlaces > 0) {
+    return NextResponse.json(
+      {
+        error: `${paidPlaces} student(s) paid for places on your courses. Contact support so they can be refunded before you delete your account.`,
+        code: "PAID_STUDENTS",
+      },
+      { status: 409 },
+    );
+  }
+
   let removed;
   try {
     removed = await deleteAccount(auth.id);

@@ -14,6 +14,7 @@
  * lists every place ever held, with its state and progress, and every course
  * payment, with refunds.
  */
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import {
@@ -212,7 +213,8 @@ function History() {
             {data.payments.length ? (
               <View>
                 {data.payments.map((p, i) => {
-                  const full = p.status === "REFUNDED" || (p.refundedCents > 0 && p.refundedCents >= p.amountCents);
+                  // REFUNDED is also a partial refund: only the amount decides "all of it".
+                  const full = p.refundedCents > 0 && p.refundedCents >= p.amountCents;
                   const pill =
                     p.status === "DISPUTED"
                       ? { label: t("mobile.edu.history.disputed", "Disputed"), color: statusColors.warning }
@@ -230,8 +232,17 @@ function History() {
                         <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 17 }}>
                           {[p.purpose === "DONATION" ? t("mobile.edu.history.donation", "Donation") : t("mobile.edu.history.fee", "Course place"), dayLabel(t, p.at)].join(" · ")}
                         </AppText>
-                        <View style={{ flexDirection: "row" }}>
+                        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
                           <StatusPill label={pill.label} color={pill.color} />
+                          {!full && p.status !== "DISPUTED" ? (
+                            <Button
+                              title={t("mobile.edu.history.askRefund", "Ask for a refund")}
+                              variant="ghost"
+                              size="sm"
+                              onPress={() => router.push({ pathname: "/support/new", params: { kind: "DISPUTE", targetType: "DONATION", targetId: p.id } } as Href)}
+                              style={{ paddingHorizontal: 0 }}
+                            />
+                          ) : null}
                         </View>
                       </View>
                       <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", fontVariant: ["tabular-nums"], textDecorationLine: full ? "line-through" : "none" }}>

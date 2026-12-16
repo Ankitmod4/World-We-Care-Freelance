@@ -1259,6 +1259,21 @@ export async function prepareCoursePurchase(
   if (!(await teacherStatus(c.teacherId)).verified) throw new EducationError("This course isn't taking new students.");
   const blocked = enrollBlock(c, user.id, { child }, existing);
   if (blocked) throw new EducationError(blocked, 403);
+  // One open payment per place: two checkout pages paid one after the other
+  // charged twice for one place. Course checkouts expire after 30 minutes.
+  const open = await prisma.donation.count({
+    where: {
+      purpose: "COURSE_FEE",
+      courseId: c.id,
+      donorUserId: user.id,
+      courseLearnerKey: key,
+      status: "PENDING",
+      createdAt: { gt: new Date(Date.now() - 31 * 60_000) },
+    },
+  });
+  if (open) {
+    throw new EducationError("A payment for this place is already open. Finish it in the other window, or try again in 30 minutes.", 409);
+  }
   if (child && opts.parentConsent !== true) {
     throw new EducationError("As their parent or guardian, confirm that you agree to your child joining this course.");
   }
@@ -1284,7 +1299,36 @@ export async function fulfillCoursePurchase(donationId: string): Promise<boolean
   if (!course || !buyer) return false;
   const key = d.courseLearnerKey || SELF;
   const child = key === SELF ? null : await prisma.studentProfile.findFirst({ where: { id: key, parentId: d.donorUserId } });
-  if (key !== SELF && !child) return false; // the child's profile was removed before payment landed
+  // Paid, but there is no place to give: the Finance team must refund or enrol
+  // by hand (Admin → Donations → Enrol), and the buyer is told.
+  const stranded = async (why: string) => {
+    await createForAdminsAllowed("finance.donations", {
+      type: "SUPPORT_TICKET",
+      title: "A paid course place needs your attention",
+      message: `${why} "${course.title.slice(0, 60)}", payment ${donationId}. Refund it, or enrol them by hand from Donations.`,
+      actionUrl: `/admin/donations?q=${encodeURIComponent(donationId)}`,
+    }).catch(() => undefined);
+    await createUserNotification({
+      userId: d.donorUserId!,
+      type: "COURSE_UPDATE",
+      title: `We couldn't add the place you paid for in "${course.title.slice(0, 60)}"`,
+      body: "Our team has been told and will refund you or sort it out. You don't need to pay again.",
+      actionUrl: `/education/courses/${course.slug}`,
+    }).catch(() => undefined);
+  };
+  if (key !== SELF && !child) {
+    await stranded("The child's profile was removed before the payment came through for");
+    return false;
+  }
+  // Already enrolled from another payment: keep that one's link, flag this one for a refund.
+  const current = await prisma.courseEnrollment.findUnique({
+    where: { courseId_studentId_learnerKey: { courseId: course.id, studentId: d.donorUserId, learnerKey: key } },
+    select: { status: true, paidDonationId: true },
+  });
+  if (current?.status === "ACTIVE" && current.paidDonationId && current.paidDonationId !== donationId) {
+    await stranded("Paid twice for the same place in");
+    return false;
+  }
   const name = (child?.name ?? buyer.displayName).slice(0, 120);
   await prisma.courseEnrollment.upsert({
     where: { courseId_studentId_learnerKey: { courseId: course.id, studentId: d.donorUserId, learnerKey: key } },
@@ -1327,14 +1371,47 @@ export async function fulfillCoursePurchase(donationId: string): Promise<boolean
 }
 
 /** A refunded course fee ends the place it paid for. */
-export async function courseFeeRefunded(donationId: string): Promise<void> {
+/** Marks on a place that a refund or a dispute ended (so a reversal can give it back). */
+const PAYMENT_ENDED = { refund: "Payment refunded.", dispute: "Payment disputed with the bank." } as const;
+
+/** A fully refunded or disputed course fee ends the place it paid for; the learner is told. */
+export async function courseFeeRefunded(donationId: string, why: keyof typeof PAYMENT_ENDED = "refund"): Promise<void> {
   const rows = await prisma.courseEnrollment.findMany({
     where: { paidDonationId: donationId, status: "ACTIVE" },
-    select: { id: true, courseId: true },
+    select: { id: true, courseId: true, studentId: true, studentNameSnapshot: true, course: { select: { title: true, slug: true } } },
   });
   for (const r of rows) {
-    await prisma.courseEnrollment.update({ where: { id: r.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+    await prisma.courseEnrollment.update({
+      where: { id: r.id },
+      data: { status: "CANCELLED", cancelledAt: new Date(), removedReason: PAYMENT_ENDED[why] },
+    });
     await recountEnrollment(r.courseId);
+    await createUserNotification({
+      userId: r.studentId,
+      type: "COURSE_UPDATE",
+      title: `The place for ${r.studentNameSnapshot} in "${r.course.title.slice(0, 60)}" has ended`,
+      body: why === "refund" ? "The payment for it was refunded." : "The payment for it was disputed with the bank.",
+      actionUrl: `/education/courses/${r.course.slug}`,
+    }).catch(() => undefined);
+  }
+}
+
+/** A refund that failed, or a dispute that was won: the place comes back. */
+export async function courseFeeRestored(donationId: string): Promise<void> {
+  const rows = await prisma.courseEnrollment.findMany({
+    where: { paidDonationId: donationId, status: "CANCELLED", removedReason: { in: Object.values(PAYMENT_ENDED) } },
+    select: { id: true, courseId: true, studentId: true, course: { select: { title: true, slug: true } } },
+  });
+  for (const r of rows) {
+    await prisma.courseEnrollment.update({ where: { id: r.id }, data: { status: "ACTIVE", cancelledAt: null, removedReason: null } });
+    await recountEnrollment(r.courseId);
+    await createUserNotification({
+      userId: r.studentId,
+      type: "COURSE_UPDATE",
+      title: `Your place in "${r.course.title.slice(0, 60)}" is back`,
+      body: "The payment went through after all.",
+      actionUrl: `/education/courses/${r.course.slug}`,
+    }).catch(() => undefined);
   }
 }
 
