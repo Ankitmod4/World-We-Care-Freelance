@@ -323,6 +323,7 @@ function Activity({ page }: { page: CavalrySectionPage }) {
 
 /** A short list of rules, one line each. */
 function Rules({ title, items, tone = "plain" }: { title: string; items: string[]; tone?: "plain" | "danger" }) {
+  const t = useT();
   const danger = tone === "danger";
   return (
     <section
@@ -347,6 +348,12 @@ function Rules({ title, items, tone = "plain" }: { title: string; items: string[
           </li>
         ))}
       </ul>
+      <Link
+        href="/cavalry/policy"
+        className={`mt-3 inline-flex text-[13px] font-semibold hover:underline ${danger ? "text-[color:var(--color-danger-ink)]" : "text-[color:var(--color-brand)]"}`}
+      >
+        {t("cavalry.policy.read", "Read the full participation and safety policy")} <span aria-hidden>&nbsp;&rarr;</span>
+      </Link>
     </section>
   );
 }
@@ -524,7 +531,7 @@ function RescueBody({ page, reload }: { page: CavalrySectionPage; reload: () => 
           )}
         </p>
       </div>
-      <Organizations organizations={page.organizations} responderCount={null} />
+      <Organizations organizations={page.organizations} responderCount={null} signedIn={page.me.signedIn} />
 
       <Rules
         title={t("cavalry.rescue.rulesTitle", "Helping safely")}

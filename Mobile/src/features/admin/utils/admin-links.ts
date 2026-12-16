@@ -113,6 +113,10 @@ export function adminNotifMeta(type: AdminCore.AdminNotifType): { icon: IconName
       return { icon: "support-agent", color: statusColors.warning };
     case "SUSPICIOUS_ACTIVITY":
       return { icon: "report", color: statusColors.danger };
+    case "AID_REQUEST_NEW":
+      return { icon: "emergency", color: statusColors.danger };
+    case "GROUP_PENDING":
+      return { icon: "groups", color: statusColors.warning };
   }
 }
 

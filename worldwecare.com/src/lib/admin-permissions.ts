@@ -277,7 +277,9 @@ export const API_RULES: readonly PathRule[] = [
   { prefix: "/api/admin/activity", rule: "members.manage" },
   { prefix: "/api/admin/posts", rule: "community.posts" },
   { prefix: "/api/admin/posts", rule: "community.purge", methods: ["DELETE"] },
-  { prefix: "/api/admin/comment-reports", rule: "community.posts" },
+  // Broadcast reports are also for the live, Rescue and First Responders
+  // teams; the routes then limit those to LIVE_STREAM and LIVE_COMMENT.
+  { prefix: "/api/admin/comment-reports", rule: ["community.posts", "live.moderate", "rescue.manage", "responders.manage"] },
   { prefix: "/api/admin/banned-words", rule: "community.posts" },
   { prefix: "/api/admin/chat", rule: "community.chat" },
   { prefix: "/api/admin/gratitude", rule: "community.gratitude" },
@@ -353,7 +355,7 @@ export const PAGE_RULES: readonly PathRule[] = [
   { prefix: "/admin/audit-log", rule: "system.audit" },
   { prefix: "/admin/users", rule: "members.view" },
   { prefix: "/admin/posts", rule: "community.posts" },
-  { prefix: "/admin/comment-reports", rule: "community.posts" },
+  { prefix: "/admin/comment-reports", rule: ["community.posts", "live.moderate", "rescue.manage", "responders.manage"] },
   { prefix: "/admin/banned-words", rule: "community.posts" },
   { prefix: "/admin/chatrooms", rule: "community.chat" },
   { prefix: "/admin/gratitude", rule: "community.gratitude" },

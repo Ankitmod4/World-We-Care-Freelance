@@ -19,6 +19,7 @@ import {
   type AidFilters,
 } from "@/features/cavalry";
 import { useDebounced } from "@/features/places";
+import { CountryPicker } from "@/features/auth";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, Button, Chip, EmptyState, ErrorView, IconButton, LoadingMore, PageList, SearchField, SegmentedControl, SkeletonCard, usePageGutter } from "@/ui";
@@ -54,6 +55,7 @@ export default function AidRequestsScreen() {
   // From a section page's tile: open on that kind.
   const [kind, setKind] = useState(typeof params.kind === "string" ? params.kind : "");
   const [urgency, setUrgency] = useState<Cv.AidUrgency | "">("");
+  const [countryId, setCountryId] = useState("");
   const [sort, setSort] = useState<AidFilters["sort"]>("new");
   const [search, setSearch] = useState("");
   const [searching, setSearching] = useState(false);
@@ -61,9 +63,9 @@ export default function AidRequestsScreen() {
 
   const words = REQUEST_SECTION[section];
   const kinds = kindsFor(section);
-  const filters: AidFilters = { section, status, kind, urgency, q, sort, mine: scope === "mine", volunteering: scope === "volunteering" };
+  const filters: AidFilters = { section, status, kind, urgency, countryId, q, sort, mine: scope === "mine", volunteering: scope === "volunteering" };
   const list = useAidRequests(filters);
-  const filtered = !!(kind || urgency || q || status === "done");
+  const filtered = !!(kind || urgency || countryId || q || status === "done");
 
   const setSection = (s: L.CavalrySection) => {
     setSectionState(s);
@@ -73,6 +75,7 @@ export default function AidRequestsScreen() {
   const clear = () => {
     setKind("");
     setUrgency("");
+    setCountryId("");
     setSearch("");
     setStatus("active");
   };
@@ -133,6 +136,21 @@ export default function AidRequestsScreen() {
           <Chip key={u.value} label={t.msg(u.label)} active={urgency === u.value} onPress={() => setUrgency(urgency === u.value ? "" : u.value)} />
         ))}
       </ChipRow>
+      <CountryPicker
+        value={countryId}
+        onChange={setCountryId}
+        renderTrigger={({ open, selected }) => (
+          <ChipRow label={t("mobile.cavalry.req.countryA11y", "Country")}>
+            <Chip label={t("mobile.cavalry.req.anyCountry", "Any country")} active={!countryId} onPress={() => setCountryId("")} />
+            <Chip
+              label={selected ? selected.name : t("mobile.cavalry.req.pickCountry", "Pick a country")}
+              emoji={selected ? undefined : "📍"}
+              active={!!countryId}
+              onPress={open}
+            />
+          </ChipRow>
+        )}
+      />
       {filtered ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <AppText variant="caption" tone="muted" style={{ flex: 1 }}>

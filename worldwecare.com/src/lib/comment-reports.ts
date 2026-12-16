@@ -27,7 +27,7 @@ import type { ContentCommentKind, Prisma, ReportReason } from "@prisma/client";
 import { AdminAction, ReportStatus } from "@prisma/client";
 import { prisma } from "./db";
 import { tellReporters } from "./report-outcome";
-import { createForAllAdmins } from "./admin-notifications";
+import { createForAdminsAllowed } from "./admin-notifications";
 import { logAdminAction } from "./admin-action-log";
 import { setArticleCommentStatus } from "./articles-admin";
 import { setClipCommentStatus } from "./clip-comments";
@@ -88,6 +88,15 @@ const REASON_LABEL: Record<ReportReason, string> = {
 
 /** Where the admin page lives (also the notification actionUrl). */
 export const COMMENT_REPORTS_ADMIN_URL = "/admin/comment-reports";
+
+/**
+ * Reported broadcasts and their chat. Besides the community team, the
+ * Live Streaming Moderator and the Rescue and First Responders admins
+ * work these (PDF 7.4, 7.5, 7.8), and only these.
+ */
+export const LIVE_REPORT_KINDS: readonly ReportKind[] = ["LIVE_STREAM", "LIVE_COMMENT"];
+export const LIVE_REPORT_RULE = ["live.moderate", "rescue.manage", "responders.manage"] as const;
+export const REPORT_QUEUE_RULE = ["community.posts", ...LIVE_REPORT_RULE] as const;
 
 /** The bits of a comment a report needs, whichever table it lives in. */
 interface CommentLookup {
@@ -196,7 +205,7 @@ export async function fileReport(input: {
     throw err;
   }
 
-  await createForAllAdmins({
+  await createForAdminsAllowed(LIVE_REPORT_KINDS.includes(input.kind) ? REPORT_QUEUE_RULE : "community.posts", {
     type: "POST_REPORTED",
     title: `${capitalise(KIND_LABEL[input.kind])} reported (${REASON_LABEL[input.reason]})`,
     message: input.message,
@@ -268,6 +277,8 @@ type Snapshot = NonNullable<CommentReportRow["comment"]>;
 export async function listCommentReports(opts: {
   status: ReportStatus;
   kind?: ReportKind;
+  /** Only these kinds (an admin who may see only broadcast reports). */
+  onlyKinds?: readonly ReportKind[];
   page: number;
   perPage: number;
 }): Promise<{
@@ -284,9 +295,11 @@ export async function listCommentReports(opts: {
   const orderBy = { createdAt: status === ReportStatus.OPEN ? ("asc" as const) : ("desc" as const) };
   // Two tables, one list: the newest page×perPage of each, merged.
   const take = page * perPage;
-  const kindWhere: Prisma.ContentCommentReportWhereInput = kind && kind !== "CHAT_MESSAGE" ? { kind } : {};
+  const only = opts.onlyKinds?.filter((k): k is ContentCommentKind => k !== "CHAT_MESSAGE");
+  const kindWhere: Prisma.ContentCommentReportWhereInput =
+    kind && kind !== "CHAT_MESSAGE" ? { kind } : only ? { kind: { in: only } } : {};
   const withContent = kind !== "CHAT_MESSAGE";
-  const withChat = !kind || kind === "CHAT_MESSAGE";
+  const withChat = (!kind || kind === "CHAT_MESSAGE") && (!opts.onlyKinds || opts.onlyKinds.includes("CHAT_MESSAGE"));
 
   const [content, chat, contentCounts, chatCounts] = await Promise.all([
     withContent ? prisma.contentCommentReport.findMany({ where: { ...kindWhere, status }, orderBy, take }) : [],
@@ -600,6 +613,9 @@ async function removeReported(adminId: string, kind: ContentCommentKind, comment
     const s = await prisma.liveStream.findUnique({ where: { id: commentId }, select: { status: true } });
     if (!s || s.status === "ENDED") return false;
     await endStream(commentId, "ADMIN", reason ?? "Taken off air after a report.");
+    // Removed after a report: its recording goes too.
+    const { withdrawRecording } = await import("./live-streams");
+    await withdrawRecording(commentId);
     return true;
   }
   if (kind === "LIVE_COMMENT") {
@@ -624,10 +640,23 @@ async function removeReported(adminId: string, kind: ContentCommentKind, comment
   return removeGratitudeCommentAsAdmin(commentId);
 }
 
-export async function openCommentReportCount(): Promise<number> {
+export async function openCommentReportCount(onlyLive = false): Promise<number> {
+  if (onlyLive) {
+    return prisma.contentCommentReport.count({
+      where: { status: ReportStatus.OPEN, kind: { in: LIVE_REPORT_KINDS as ContentCommentKind[] } },
+    });
+  }
   const [content, chat] = await Promise.all([
     prisma.contentCommentReport.count({ where: { status: ReportStatus.OPEN } }),
     prisma.chatMessageReport.count({ where: { status: ReportStatus.OPEN } }),
   ]);
   return content + chat;
+}
+
+/** The kind of a report, for checking an admin may close it (null: a chat-message report or none). */
+export async function reportKindOf(id: string): Promise<ReportKind | null> {
+  const r = await prisma.contentCommentReport.findUnique({ where: { id }, select: { kind: true } });
+  if (r) return r.kind;
+  const chat = await prisma.chatMessageReport.findUnique({ where: { id }, select: { id: true } });
+  return chat ? "CHAT_MESSAGE" : null;
 }

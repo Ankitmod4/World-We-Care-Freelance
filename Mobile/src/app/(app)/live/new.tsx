@@ -17,7 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/lib/api";
 import { msg, useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
-import { BROADCAST_RULE_NOTE, SafetyNotice, SECTIONS, VerifiedOnlyNote } from "@/features/cavalry";
+import { acceptCavalryPolicy, BROADCAST_RULE_NOTE, needsCavalryPolicy, SafetyNotice, SECTIONS, VerifiedOnlyNote } from "@/features/cavalry";
 import { LIVE_SUMMARY_MAX, LIVE_TITLE_MAX, liveApi, liveKeys, useLiveCategories, useMyStreams } from "@/features/live";
 import { useTheme } from "@/theme";
 import { AppText, Button, Chip, ContentWarningField, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, SectionHeader, TextField, toast, useCardLook } from "@/ui";
@@ -111,7 +111,14 @@ export default function GoLiveScreen() {
       toast(t("mobile.live.createdToast", "Your stream is ready"), "success");
       router.replace(`/live/studio/${r.stream.slug}`);
     },
-    onError: (err) => {
+    onError: (err, vars) => {
+      // Going live in Cavalry needs its policy accepted once; then try again.
+      if (needsCavalryPolicy(err)) {
+        void acceptCavalryPolicy().then((ok) => {
+          if (ok) create.mutate(vars);
+        });
+        return;
+      }
       setServerError(errorMessage(err));
       // The reason may have changed (e.g. streaming switched off) — refresh it.
       void mine.refetch();

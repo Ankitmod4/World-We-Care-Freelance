@@ -20,6 +20,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { slugify } from "./geography-admin";
+import { cleanEmoji } from "./emoji";
 
 export interface HeroCategoryRow {
   id: string;
@@ -121,12 +122,6 @@ function cleanColor(raw: unknown): string | null {
 }
 
 /** One codepoint, so a pasted string can't become the whole tile. */
-function cleanEmoji(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const first = [...raw.trim()][0];
-  return first ?? null;
-}
-
 export async function listHeroCategoriesAdmin(): Promise<HeroCategoryRow[]> {
   const cats = await prisma.townHeroCategory.findMany({
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],

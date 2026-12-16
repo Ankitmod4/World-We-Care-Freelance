@@ -50,10 +50,11 @@ export function cavalryAdminLabels(t: T) {
     RESCUE: t("admin.cavalry.req.sectionRescue", "Rescue"),
     FIRST_RESPONDERS: t("admin.cavalry.req.sectionResponders", "First Responders"),
   };
-  const filters: Record<"PENDING" | "REPORTED" | "ACTIVE" | "DONE" | "REMOVED" | "ALL", string> = {
+  const filters: Record<"PENDING" | "REPORTED" | "ACTIVE" | "COMPLETED" | "DONE" | "REMOVED" | "ALL", string> = {
     PENDING: t("admin.cavalry.req.filterPending", "Waiting"),
     REPORTED: t("admin.cavalry.req.filterReported", "Reported"),
     ACTIVE: t("admin.cavalry.req.filterActive", "Active"),
+    COMPLETED: t("admin.cavalry.req.filterCompleted", "Completed"),
     DONE: t("admin.cavalry.req.filterDone", "Resolved or closed"),
     REMOVED: t("admin.cavalry.req.filterRemoved", "Taken down"),
     ALL: t("admin.cavalry.req.filterAll", "All"),

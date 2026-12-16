@@ -29,7 +29,7 @@
  */
 
 import type { CavalrySection, VerificationKind } from "@prisma/client";
-import { whyRuleBlocks } from "./broadcast-rules";
+import { ruleAllows, whyRuleBlocks } from "./broadcast-rules";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
 import { gateFor, hidesSensitive, viewerPref, type ContentGate, type ViewerPref } from "./sensitive";
@@ -449,12 +449,17 @@ export async function createStream(input: CreateInput): Promise<StreamCard> {
   if (!categoryId) throw new Error("Choose a category so people can find your stream.");
   const category = await prisma.liveCategory.findFirst({
     where: { id: categoryId, isActive: true },
-    select: { id: true, broadcastRule: true, sensitiveDefault: true },
+    select: { id: true, broadcastRule: true, sensitiveDefault: true, section: true },
   });
   if (!category) throw new Error("That category isn't available any more — pick another.");
   // Some categories (First Responders) are for verified members only.
   const ruleBlock = await whyRuleBlocks(input.userId, category.broadcastRule);
   if (ruleBlock) throw new Error(ruleBlock);
+  // Going live in Cavalry needs the participation policy, once.
+  if (category.section) {
+    const { requireCavalryPolicy } = await import("./cavalry-policy");
+    await requireCavalryPolicy(input.userId);
+  }
 
   const c = await getMediamtxConfig();
   const owner = await prisma.user.findUnique({
@@ -928,26 +933,32 @@ export async function noteView(slug: string, viewerId: string): Promise<void> {
 
 /* ── ending ──────────────────────────────────────────────────── */
 
-/** Rule 4: always finishes. */
+/**
+ * Rule 4: always finishes. Resolves to whether the media server confirmed
+ * the broadcaster was cut off (null when there was nothing to ask), so an
+ * admin who pulls a broadcast is told when it may still be reaching viewers.
+ */
 export async function endStream(
   streamId: string,
   endedBy: "OWNER" | "ADMIN" | "LIMIT" | "STALE",
   reason?: string,
-): Promise<void> {
+): Promise<{ kicked: boolean | null }> {
   const s = await prisma.liveStream.findUnique({
     where: { id: streamId },
-    select: { id: true, slug: true, status: true, recordingStartedAt: true },
+    select: { id: true, slug: true, status: true, recordingStartedAt: true, ownerUserId: true, title: true },
   });
   if (!s) throw new Error("That stream doesn't exist.");
-  if (s.status === "ENDED") return; // idempotent
+  if (s.status === "ENDED") return { kicked: null }; // idempotent
 
+  let kicked: boolean | null = null;
   const c = await getMediamtxConfig();
   if (isConfigured(c)) {
     const path = pathForStream(c, s.slug);
-    await Promise.all([
+    const [, k] = await Promise.all([
       disableRecording(c, path).catch(() => undefined),
-      kickPath(c, path).catch(() => undefined),
+      kickPath(c, path).then(() => true).catch(() => false),
     ]);
+    kicked = k;
   }
 
   // Revoke before marking: if the process dies between the two, the
@@ -970,6 +981,31 @@ export async function endStream(
       ...(s.recordingStartedAt ? { recordingStoppedAt: new Date() } : {}),
     },
   });
+  // The team took it off air: the broadcaster hears why (PDF 7.8).
+  if (endedBy === "ADMIN" && s.ownerUserId) {
+    const { createUserNotification } = await import("./notifications");
+    await createUserNotification({
+      userId: s.ownerUserId,
+      type: "SYSTEM",
+      title: `Your broadcast "${s.title.slice(0, 60)}" was taken off air`,
+      body: reason ? `Reason: ${reason.slice(0, 300)}` : "Our team ended it.",
+      actionUrl: "/live/mine",
+    }).catch(() => undefined);
+  }
+  return { kicked };
+}
+
+/**
+ * Take a broadcast's recording away from everyone (PDF 7.8, "remove
+ * prohibited broadcasts"). The playback hook refuses it from then on; the
+ * files go with the media server's own retention.
+ */
+export async function withdrawRecording(streamId: string): Promise<boolean> {
+  const n = await prisma.liveStream.updateMany({
+    where: { id: streamId, recordingDeletedAt: null },
+    data: { recordingDeletedAt: new Date() },
+  });
+  return n.count > 0;
 }
 
 export async function endBySlug(
@@ -1311,16 +1347,21 @@ export interface AdminStreamRow extends StreamCard {
   viewCount: number;
   path: string;
   ownerCanStream: boolean;
+  /** An ended broadcast whose recording can still be watched (and removed). */
+  hasRecording: boolean;
 }
 
 export async function listAdminStreams(opts: {
   status?: "IDLE" | "LIVE" | "ENDED";
   q?: string;
   take?: number;
+  /** With a status: which page of the history (1+). */
+  page?: number;
 } = {}): Promise<AdminStreamRow[]> {
   const c = await getMediamtxConfig();
   const q = opts.q?.trim();
   const take = Math.min(200, Math.max(1, opts.take ?? 50));
+  const skip = opts.status && opts.page && opts.page > 1 ? (opts.page - 1) * take : 0;
   const find = (status: Prisma.LiveStreamWhereInput["status"], n: number) =>
     prisma.liveStream.findMany({
       where: {
@@ -1329,7 +1370,17 @@ export async function listAdminStreams(opts: {
       },
       orderBy: [{ startedAt: "desc" }, { createdAt: "desc" }],
       take: n,
-      select: { ...CARD_SELECT, countryId: true, createdAt: true, endedBy: true, endReason: true, viewCount: true },
+      skip: typeof status === "string" ? skip : 0,
+      select: {
+        ...CARD_SELECT,
+        countryId: true,
+        createdAt: true,
+        endedBy: true,
+        endReason: true,
+        viewCount: true,
+        recordingStoppedAt: true,
+        recordingDeletedAt: true,
+      },
     });
   // Live first, then most recent: a moderator opens this page to see what
   // is on air, not what happened last week. (Not `orderBy status`: the
@@ -1362,7 +1413,34 @@ export async function listAdminStreams(opts: {
     viewCount: r.viewCount,
     path: pathForStream(c, r.slug),
     ownerCanStream: r.ownerUserId ? (canStreamById.get(r.ownerUserId) ?? true) : true,
+    hasRecording: r.status === "ENDED" && !!r.recordingStoppedAt && !r.recordingDeletedAt,
   }));
+}
+
+/**
+ * End a member's broadcasts after an admin takes their access away: all
+ * of them on a ban or suspension, or (`kinds` given) only those in a
+ * category whose rule their remaining verifications no longer meet, after
+ * a verification is suspended or sent back for more information. A ban
+ * that leaves the broadcast on air is not a ban.
+ */
+export async function endStreamsAfterAccessLost(
+  userId: string,
+  reason: string,
+  kinds?: readonly VerificationKind[],
+): Promise<number> {
+  const running = await prisma.liveStream.findMany({
+    where: { ownerUserId: userId, status: { in: ["IDLE", "LIVE"] } },
+    select: { id: true, category: { select: { broadcastRule: true } } },
+  });
+  let ended = 0;
+  for (const s of running) {
+    if (kinds && (!s.category || ruleAllows(s.category.broadcastRule, kinds))) continue;
+    await endStream(s.id, "ADMIN", reason)
+      .then(() => { ended += 1; })
+      .catch(() => undefined);
+  }
+  return ended;
 }
 
 /**

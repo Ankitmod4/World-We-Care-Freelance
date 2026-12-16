@@ -294,7 +294,7 @@ export function AdminLiveCategoriesClient() {
               placeholder="Quiet company while you get on with your day."
             />
           </label>
-          <CavalryFields value={cavalry} onChange={setCavalry} />
+          <CavalryFields value={cavalry} onChange={setCavalry} isNew />
           {error && (
             <p className="mt-2 text-[12.5px] text-[color:var(--color-danger)]">{error}</p>
           )}
@@ -477,12 +477,21 @@ export function AdminLiveCategoriesClient() {
  * Section, who can go live, safety notice and the donations rule.
  * The same block in the create form and the edit form.
  */
+/** A new category in a section starts with that section's usual rules (as in the app). */
+const SECTION_DEFAULTS: Record<CavalrySection, Pick<CavalryDraft, "broadcastRule" | "donationsVerifiedOnly" | "sensitiveDefault">> = {
+  RESCUE: { broadcastRule: "ANYONE", donationsVerifiedOnly: true, sensitiveDefault: false },
+  FIRST_RESPONDERS: { broadcastRule: "VERIFIED_RESPONDER", donationsVerifiedOnly: true, sensitiveDefault: true },
+};
+
 function CavalryFields({
   value,
   onChange,
+  isNew = false,
 }: {
   value: CavalryDraft;
   onChange: (next: CavalryDraft) => void;
+  /** Picking a section on a new category fills in its usual rules. */
+  isNew?: boolean;
 }) {
   const t = useT();
   const C = cavalryLabels(t);
@@ -507,7 +516,10 @@ function CavalryFields({
           <span className={LABEL}>{t("admin.cavalry.form.section", "Section")}</span>
           <Select
             value={value.section}
-            onChange={(v) => set({ section: v as CavalrySection | "" })}
+            onChange={(v) => {
+              const section = v as CavalrySection | "";
+              set(isNew && section ? { section, ...SECTION_DEFAULTS[section] } : { section });
+            }}
           >
             <option value="">{t("admin.cavalry.form.sectionNone", "None")}</option>
             {CAVALRY_SECTIONS.map((s) => (

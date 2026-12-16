@@ -18,6 +18,7 @@ import { logAdminAction } from "./admin-action-log";
 import { logUserActivity } from "./user-activity";
 import { removeAllPushTokens } from "./push";
 import { deleteAccount } from "./account";
+import { endStreamsAfterAccessLost } from "./live-streams";
 
 export interface AdminUserDto {
   id: string;
@@ -269,6 +270,7 @@ export async function banUserAdmin(
     include: { _count: { select: { activities: true } } },
   });
   await removeAllPushTokens(id);
+  await endStreamsAfterAccessLost(id, "The account was banned.");
   await logAdminAction({
     adminId,
     action: AdminAction.USER_BANNED,
@@ -293,6 +295,7 @@ export async function suspendUserAdmin(adminId: string, id: string, days: number
     include: { _count: { select: { activities: true } } },
   });
   await removeAllPushTokens(id);
+  await endStreamsAfterAccessLost(id, "The account was suspended.");
   await logAdminAction({
     adminId,
     action: AdminAction.USER_SUSPENDED,

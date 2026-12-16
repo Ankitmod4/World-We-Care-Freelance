@@ -42,7 +42,8 @@ export interface NavItem {
   label: string;
   href: string;
   icon: ReactNode;
-  children?: Array<{ label: string; href: string; badge?: NavChildBadge }>;
+  /** `alsoNeeds`: a second page the admin must be able to open for the row to show. */
+  children?: Array<{ label: string; href: string; badge?: NavChildBadge; alsoNeeds?: string }>;
   /**
    * Show the row when ANY of these pages can be opened, instead of
    * checking `href` itself. For Settings, whose own href only
@@ -127,6 +128,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         children: [
           { label: "Requests", href: "/admin/cavalry" },
           { label: "Reports", href: "/admin/cavalry/reports" },
+          { label: "Reported broadcasts", href: "/admin/comment-reports?kind=LIVE_STREAM" },
         ],
       },
       /* Course review and subject categories. Shown to education.manage
@@ -147,7 +149,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         children: [
           { label: "Feed", href: "/admin/posts" },
           { label: "Reports", href: "/admin/posts/reports", badge: "reports-open-count" },
-          { label: "Other reports", href: "/admin/comment-reports", badge: "other-reports-open-count" },
+          { label: "Other reports", href: "/admin/comment-reports", badge: "other-reports-open-count", alsoNeeds: "/admin/posts" },
         ],
       },
       {
@@ -228,6 +230,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: <IconLive />,
         children: [
           { label: "Broadcasts", href: "/admin/live" },
+          { label: "Reported broadcasts", href: "/admin/comment-reports?kind=LIVE_STREAM" },
           { label: "Categories", href: "/admin/live/categories" },
         ],
       },

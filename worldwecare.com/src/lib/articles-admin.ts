@@ -20,6 +20,7 @@ import { slugify } from "./geography-admin";
 import { RESERVED_ARTICLE_SLUGS } from "./articles";
 import { deleteMediaByUrls, extractLocalImageUrls } from "./media";
 import { estimateReadMinutes } from "./rich-text";
+import { cleanEmoji } from "./emoji";
 
 export type ArticleStatusValue = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
@@ -70,12 +71,6 @@ function cleanColor(raw: unknown): string | null {
   const v = raw.trim();
   if (!v) return null;
   return /^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
-}
-
-function cleanEmoji(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const v = raw.trim();
-  return v ? Array.from(v)[0] ?? null : null;
 }
 
 export async function listArticleCategories() {

@@ -112,14 +112,14 @@ export function appRouteFor(path: string): Href | null {
   if (live?.[1]) return `/live/${live[1]}`;
   // Cavalry: Rescue and First Responders (cavalry.md).
   if (p === "/cavalry") return "/cavalry";
+  if (p === "/cavalry/rescue") return "/cavalry/rescue" as Href;
+  if (p === "/cavalry/responders") return "/cavalry/responders" as Href;
   // Help requests and incident reports (AID_UPDATE notifications): /cavalry/requests[?section=], /cavalry/requests/<id>.
-  if (p === "/cavalry/requests") {
-    const section = new URLSearchParams(search).get("section");
-    return section ? ({ pathname: "/cavalry/requests", params: { section } } as Href) : ("/cavalry/requests" as Href);
-  }
-  if (p === "/cavalry/requests/new") {
-    const section = new URLSearchParams(search).get("section");
-    return section ? ({ pathname: "/cavalry/requests/new", params: { section } } as Href) : ("/cavalry/requests/new" as Href);
+  if (p === "/cavalry/requests" || p === "/cavalry/requests/new") {
+    // section, kind and volunteers=1 carry over (the section pages' tiles and buttons).
+    const sp = new URLSearchParams(search);
+    const params = Object.fromEntries(["section", "kind", "volunteers"].flatMap((k) => (sp.get(k) ? [[k, sp.get(k) as string]] : [])));
+    return Object.keys(params).length ? ({ pathname: p, params } as Href) : (p as Href);
   }
   const aid = p.match(/^\/cavalry\/requests\/([^/]+)$/);
   if (aid?.[1]) return `/cavalry/requests/${aid[1]}` as Href;

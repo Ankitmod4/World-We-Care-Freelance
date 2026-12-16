@@ -769,6 +769,10 @@ export async function decideVerification(
   });
 
   const kind = row.kind as VerificationKindKey;
+  // Losing an approval takes away what it allowed, at once: broadcasts in
+  // categories that needed it, and Cavalry rooms (PDF 3.2, "only verified
+  // and authorised responders").
+  if (row.status === "APPROVED" && rule.to !== "APPROVED") await afterApprovalLost(row.userId);
   await logAdminAction({
     adminId: admin.id,
     action: AUDIT_ACTION[d],
@@ -782,6 +786,27 @@ export async function decideVerification(
   emailNotice([row.userId], { ...notice, type: "VERIFICATION_UPDATE", actionUrl, actionLabel: "See your application" });
 
   return getVerificationAdmin(admin, row.id);
+}
+
+/** What an approval allowed, taken back once it is suspended or sent back for more information. */
+async function afterApprovalLost(userId: string): Promise<void> {
+  const kinds = await verifiedKinds(userId);
+  const { endStreamsAfterAccessLost } = await import("./live-streams");
+  await endStreamsAfterAccessLost(userId, "The broadcaster's verification is no longer active.", kinds).catch(() => 0);
+  const { isCavalryVerified } = await import("./broadcast-rules");
+  if (isCavalryVerified(kinds)) return;
+  // Cavalry rooms admit verified members only; moderators appointed by the
+  // team stay, so a room is never left without one by accident.
+  const rows = await prisma.chatMembership.findMany({
+    where: { userId, status: "ACTIVE", role: { not: "MODERATOR" }, room: { tier: "CAVALRY" } },
+    select: { id: true, roomId: true },
+  });
+  for (const m of rows) {
+    await prisma.$transaction([
+      prisma.chatMembership.delete({ where: { id: m.id } }),
+      prisma.chatRoom.update({ where: { id: m.roomId }, data: { memberCount: { decrement: 1 } } }),
+    ]).catch(() => undefined);
+  }
 }
 
 export async function addVerificationNote(admin: AdminAccess & { id: string; displayName: string }, id: string, raw: unknown) {

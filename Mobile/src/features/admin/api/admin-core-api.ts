@@ -160,7 +160,9 @@ export const chatAdmin = {
 /* ── Live broadcasts ── */
 export const liveAdmin = {
   list: (q: A.AdminLiveListQuery) => api.get<A.AdminLiveListResponse>("/api/admin/live", { ...q }),
-  end: (id: string, b: A.AdminLiveEndRequest) => api.post<Ok>(`/api/admin/live/${id$(id)}/end`, b),
+  end: (id: string, b: A.AdminLiveEndRequest) => api.post<A.AdminLiveEndResponse>(`/api/admin/live/${id$(id)}/end`, b),
+  /** Ended broadcasts only: nobody can watch the recording afterwards. */
+  removeRecording: (id: string, reason?: string) => api.delete<Ok & { removed: boolean }>(`/api/admin/live/${id$(id)}/recording`, { reason }),
   /** Always send `allowed` — omitting it blocks the member. */
   setOwner: (userId: string, b: A.AdminLiveOwnerRequest) => api.post<A.AdminLiveOwnerResponse>(`/api/admin/live/owner/${id$(userId)}`, b),
 };

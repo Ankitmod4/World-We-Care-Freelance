@@ -19,7 +19,7 @@ export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
 export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "CONTENT_MARKED_SENSITIVE" | "CONTENT_UNMARKED_SENSITIVE" | "ACTIVITY_REVIEWED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED";
-export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET" | "SUSPICIOUS_ACTIVITY";
+export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET" | "SUSPICIOUS_ACTIVITY" | "GROUP_PENDING" | "AID_REQUEST_NEW";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
 export type ReportTargetType = "POST" | "COMMENT";
@@ -3754,10 +3754,15 @@ export namespace AdminCore {
     viewCount: number;
     path: string;
     ownerCanStream: boolean;
+    /** Ended, with a recording members can still watch (DELETE /api/admin/live/[id]/recording removes it). */
+    hasRecording?: boolean;
   }
-  export interface AdminLiveListQuery { status?: "IDLE" | "LIVE" | "ENDED"; q?: string }
+  export interface AdminLiveListQuery { status?: "IDLE" | "LIVE" | "ENDED"; q?: string; /** With a status: page of 50 (1+). */ page?: number }
   export interface AdminLiveListResponse { streams: AdminStream[] }
-  export interface AdminLiveEndRequest { reason?: string }
+  /** `reason` is sent to the broadcaster. `deleteRecording` (default true) also removes its recording. */
+  export interface AdminLiveEndRequest { reason?: string; deleteRecording?: boolean }
+  /** `cutOff: false`: marked ended and its key revoked, but the media server didn't confirm the broadcaster was cut off. */
+  export interface AdminLiveEndResponse { ok: true; recordingRemoved: boolean; cutOff: boolean }
   export interface AdminLiveOwnerRequest { allowed: boolean }
   export interface AdminLiveOwnerResponse { ok: true; ended: number }
 
@@ -3765,7 +3770,7 @@ export namespace AdminCore {
   export type AdminNotifType =
     | "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED"
     | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING"
-    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET" | "SUSPICIOUS_ACTIVITY";
+    | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET" | "SUSPICIOUS_ACTIVITY" | "GROUP_PENDING" | "AID_REQUEST_NEW";
   export interface AdminNotification {
     id: string;
     type: AdminNotifType;
@@ -5350,7 +5355,7 @@ export namespace Cavalry {
 
   /* ── Admin (rescue.manage for RESCUE, responders.manage for FIRST_RESPONDERS) ── */
 
-  export type AidAdminFilter = "PENDING" | "REPORTED" | "ACTIVE" | "DONE" | "REMOVED" | "ALL";
+  export type AidAdminFilter = "PENDING" | "REPORTED" | "ACTIVE" | "COMPLETED" | "DONE" | "REMOVED" | "ALL";
   export type AidDecision = "approve" | "remove" | "restore" | "resolve" | "close" | "reopen";
 
   export interface AidAdminListItem {

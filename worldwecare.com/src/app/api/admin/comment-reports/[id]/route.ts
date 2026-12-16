@@ -10,7 +10,8 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { closeCommentReport, CommentReportError } from "@/lib/comment-reports";
+import { closeCommentReport, CommentReportError, LIVE_REPORT_KINDS, reportKindOf } from "@/lib/comment-reports";
+import { allows } from "@/lib/admin-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,12 @@ export async function PATCH(
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
+  if (!allows(auth, "community.posts")) {
+    const kind = await reportKindOf(id);
+    if (!kind || !LIVE_REPORT_KINDS.includes(kind)) {
+      return NextResponse.json({ error: "You can only handle reports about live broadcasts." }, { status: 403 });
+    }
+  }
   const b = (await request.json().catch(() => ({}))) as {
     action?: unknown;
     resolution?: unknown;

@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
     streams: await listAdminStreams({
       status: STATUSES.includes(raw as Status) ? (raw as Status) : undefined,
       q: sp.get("q") ?? undefined,
+      page: Number(sp.get("page")) || undefined,
     }),
   });
 }

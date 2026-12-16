@@ -18,6 +18,8 @@ import * as WebBrowser from "expo-web-browser";
 import {
   AID_STATUS,
   AID_STATUS_CHOICES,
+  acceptCavalryPolicy,
+  needsCavalryPolicy,
   AidReportSheet,
   CavalryNotice,
   EmergencyCard,
@@ -575,7 +577,16 @@ function MyOffer({ item }: { item: Cv.AidRequestDetail }) {
           setMessage("");
           toast(t("mobile.cavalry.req.offerSent", "Sent. {name} will be told and can accept your offer.", { name: item.authorName }), "success");
         },
-        onError: (err) => toast(errorMessage(err), "error"),
+        onError: (err) => {
+          // The participation policy first, once; then the offer goes again.
+          if (needsCavalryPolicy(err)) {
+            void acceptCavalryPolicy().then((ok) => {
+              if (ok) send();
+            });
+            return;
+          }
+          toast(errorMessage(err), "error");
+        },
       },
     );
 

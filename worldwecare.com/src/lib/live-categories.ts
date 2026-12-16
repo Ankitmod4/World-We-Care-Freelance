@@ -16,6 +16,7 @@ import type { CavalrySection, LiveBroadcastRule, Prisma, VerificationKind } from
 import { prisma } from "./db";
 import { slugify } from "./geography-admin";
 import { isBroadcastRule, ruleAllows } from "./broadcast-rules";
+import { cleanEmoji } from "./emoji";
 
 export const CAVALRY_SECTIONS: CavalrySection[] = ["RESCUE", "FIRST_RESPONDERS"];
 
@@ -268,12 +269,6 @@ function cleanColor(raw: unknown): string | null {
   return /^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
 }
 
-function cleanEmoji(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const v = raw.trim();
-  return v ? Array.from(v)[0] ?? null : null;
-}
-
 export async function createCategory(input: CategoryInput) {
   const name = input.name.trim();
   if (!name) throw new Error("Name is required.");
@@ -304,12 +299,14 @@ export async function updateCategory(id: string, input: Partial<CategoryInput>) 
     if (name.length > 80) throw new Error("Keep the name under 80 characters.");
     data.name = name;
     // The slug is part of shareable /live?category= links, so it only
-    // moves when the name it was derived from actually changes.
+    // moves when the name it was derived from actually changes, and never
+    // for a Cavalry category: the Rescue and First Responders pages match
+    // their boxes to categories by slug (CAVALRY_LIVE_KINDS).
     const current = await prisma.liveCategory.findUnique({
       where: { id },
-      select: { name: true },
+      select: { name: true, section: true },
     });
-    if (current && current.name !== name) data.slug = await uniqueSlug(name, id);
+    if (current && current.name !== name && !current.section) data.slug = await uniqueSlug(name, id);
   }
   if (input.description !== undefined) {
     data.description = input.description?.trim()?.slice(0, 300) || null;

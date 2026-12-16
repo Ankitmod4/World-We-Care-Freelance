@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { OtherReportsClient } from "./client";
 import { guardAdminPage } from "@/lib/admin-auth";
 
@@ -8,7 +9,9 @@ export default async function OtherReportsPage() {
   await guardAdminPage();
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      <OtherReportsClient />
+      <Suspense>
+        <OtherReportsClient />
+      </Suspense>
     </div>
   );
 }

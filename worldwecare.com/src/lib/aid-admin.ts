@@ -21,7 +21,7 @@ export function manageableSections(admin: AdminAccess): CavalrySection[] {
   return (["RESCUE", "FIRST_RESPONDERS"] as const).filter((s) => allows(admin, SECTION_PERMISSION[s]));
 }
 
-export const AID_ADMIN_FILTERS = ["PENDING", "REPORTED", "ACTIVE", "DONE", "REMOVED", "ALL"] as const;
+export const AID_ADMIN_FILTERS = ["PENDING", "REPORTED", "ACTIVE", "COMPLETED", "DONE", "REMOVED", "ALL"] as const;
 export type AidAdminFilter = (typeof AID_ADMIN_FILTERS)[number];
 
 export function isAidAdminFilter(v: unknown): v is AidAdminFilter {
@@ -54,6 +54,10 @@ function filterWhere(f: AidAdminFilter): Prisma.AidRequestWhereInput {
       return { reports: { some: { status: "OPEN" } } };
     case "ACTIVE":
       return { status: { in: ACTIVE_STATUSES } };
+    // PDF 3.1 "track completed rescue activities": resolved only, kept
+    // apart from those closed without being resolved.
+    case "COMPLETED":
+      return { status: "RESOLVED" };
     case "DONE":
       return { status: { in: ["RESOLVED", "CLOSED"] } };
     case "REMOVED":

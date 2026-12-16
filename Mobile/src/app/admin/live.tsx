@@ -6,7 +6,7 @@ import { confirmAction } from "@/lib/utils/confirm";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { router } from "expo-router";
 import { statusColors, useArea, useTheme } from "@/theme";
-import { Button, EmptyState, ErrorView, LoadingView, PageList, promptText, SearchField, SegmentedControl, StatusPill } from "@/ui";
+import { Button, EmptyState, ErrorView, LoadingView, Pager, PageList, promptText, SearchField, SegmentedControl, StatusPill } from "@/ui";
 import type { AdminCore } from "@/types/api-types";
 
 type Status = "LIVE" | "IDLE" | "ENDED";
@@ -24,10 +24,23 @@ export default function AdminLive() {
   const a = useArea("live");
   const [status, setStatus] = useState<Status>("LIVE");
   const [q, setQ] = useState("");
-  const key = adminKey("live", status, q.trim());
-  const list = useAdminQuery(key, () => liveAdmin.list({ status, q: q.trim() || undefined }), true, status === "LIVE" ? 15_000 : undefined);
-  const end = useAdminMutation(({ id, reason }: { id: string; reason?: string }) => liveAdmin.end(id, { reason }), {
-    success: t("mobile.admin.liveEndedToast", "Broadcast ended."),
+  // History comes 50 at a time.
+  const [page, setPage] = useState(1);
+  const key = adminKey("live", status, q.trim(), page);
+  const list = useAdminQuery(key, () => liveAdmin.list({ status, q: q.trim() || undefined, page }), true, status === "LIVE" ? 15_000 : undefined);
+  const end = useAdminMutation(
+    ({ id, reason, deleteRecording }: { id: string; reason?: string; deleteRecording: boolean }) => liveAdmin.end(id, { reason, deleteRecording }),
+    {
+      // cutOff false: marked ended, but the media server didn't confirm the host was cut off.
+      success: (r) =>
+        r.cutOff
+          ? t("mobile.admin.liveEndedToast", "Broadcast ended.")
+          : t("mobile.admin.liveNotCutOff", "Ended and its key revoked, but the streaming server didn't confirm the host was cut off. Check the server's connection in Settings."),
+      invalidate: [["admin", "live"]],
+    },
+  );
+  const removeRecording = useAdminMutation(({ id, reason }: { id: string; reason?: string }) => liveAdmin.removeRecording(id, reason), {
+    success: t("mobile.admin.liveRecordingRemoved", "Recording removed."),
     invalidate: [["admin", "live"]],
   });
   const owner = useAdminMutation(({ userId, allowed }: { userId: string; allowed: boolean }) => liveAdmin.setOwner(userId, { allowed }), {
@@ -43,11 +56,29 @@ export default function AdminLive() {
     const reason = await promptText({
       maxLength: 2000,
       title: t("mobile.admin.liveEndConfirmTitle", "End “{title}”?", { title: s.title }),
-      message: t("mobile.admin.liveEndConfirmMessage", "The stream stops for everyone. Reason (optional, kept on the stream):"),
+      message: t("mobile.admin.liveEndConfirmMessage2", "The stream stops for everyone. The host is told this reason (optional), and it's kept on the stream:"),
       confirmText: t("mobile.admin.liveEndBroadcast", "End broadcast"),
       destructive: true,
     });
-    if (reason !== null) end.mutate({ id: s.id, reason: reason || undefined });
+    if (reason === null) return;
+    const deleteRecording = await confirmAction({
+      title: t("mobile.admin.liveRemoveRecordingTitle", "Remove its recording too?"),
+      message: t("mobile.admin.liveRemoveRecordingMessage", "For a prohibited broadcast, remove it so nobody can watch it later. Keep it if you only ended it for another reason."),
+      confirmText: t("mobile.admin.liveRemoveRecording", "Remove recording"),
+      cancelText: t("mobile.admin.liveKeepRecording", "Keep it"),
+      destructive: true,
+    });
+    end.mutate({ id: s.id, reason: reason || undefined, deleteRecording });
+  };
+  const removeRecordingOf = async (s: AdminCore.AdminStream) => {
+    const reason = await promptText({
+      maxLength: 2000,
+      title: t("mobile.admin.liveRemoveRecordingOfTitle", "Remove the recording of “{title}”?", { title: s.title }),
+      message: t("mobile.admin.liveRemoveRecordingOfMessage", "Nobody will be able to watch it. Reason (optional, kept on the record):"),
+      confirmText: t("mobile.admin.liveRemoveRecording", "Remove recording"),
+      destructive: true,
+    });
+    if (reason !== null) removeRecording.mutate({ id: s.id, reason: reason || undefined });
   };
   const block = async (s: AdminCore.AdminStream) => {
     if (!s.ownerUserId) return;
@@ -66,7 +97,7 @@ export default function AdminLive() {
       subtitle={
         status === "LIVE"
           ? t("mobile.admin.liveOnAir", "{count} on air · refreshes every 15 s", { count: t.number(streams.length) })
-          : t("mobile.admin.liveShown", "{count} shown (latest 50)", { count: t.number(streams.length) })
+          : t("mobile.admin.liveShownPage", "{count} shown · page {page}", { count: t.number(streams.length), page: t.number(page) })
       }
       controls={
         <View style={{ gap: spacing.sm }}>
@@ -77,10 +108,13 @@ export default function AdminLive() {
               { value: "ENDED", label: t("mobile.admin.liveEnded", "Ended") },
             ]}
             value={status}
-            onChange={setStatus}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
             color={a.strong}
           />
-          <SearchField value={q} onChangeText={setQ} label={t("mobile.admin.liveSearchLabel", "Search broadcasts")} placeholder={t("mobile.admin.liveSearchPlaceholder", "Search title or host")} />
+          <SearchField value={q} onChangeText={(v) => { setQ(v); setPage(1); }} label={t("mobile.admin.liveSearchLabel", "Search broadcasts")} placeholder={t("mobile.admin.liveSearchPlaceholder", "Search title or host")} />
         </View>
       }
       data={streams}
@@ -131,6 +165,7 @@ export default function AdminLive() {
               {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveView", "View")} icon="open-in-new" variant="ghost" size="sm" color={a.text} onPress={() => router.push(`/live/${s.slug}`)} /> : null}
               <AdminContentWarning kind="stream" id={s.id} sensitive={s.sensitive} invalidate={[["admin", "live"]]} />
               {s.status !== "ENDED" ? <Button title={t("mobile.admin.liveEndNow", "End now")} icon="stop-circle" variant="danger" size="sm" disabled={end.isPending} onPress={() => void endIt(s)} /> : null}
+              {s.hasRecording ? <Button title={t("mobile.admin.liveRemoveRecording", "Remove recording")} icon="delete-outline" variant="ghost" size="sm" color={colors.danger} disabled={removeRecording.isPending} onPress={() => void removeRecordingOf(s)} /> : null}
               {s.ownerUserId ? (
                 s.ownerCanStream ? (
                   <Button
@@ -153,6 +188,11 @@ export default function AdminLive() {
             message={t("mobile.admin.liveEmptyMessage", "Broadcasts show up here while they run.")}
             color={a.color}
           />}
+      ListFooterComponent={
+        status !== "LIVE" && (page > 1 || streams.length >= 50) ? (
+          <Pager page={page} pageCount={streams.length >= 50 ? page + 1 : page} onPage={setPage} color={a.strong} />
+        ) : undefined
+      }
       refreshing={list.isRefetching}
       onRefresh={() => void list.refetch()}
     />

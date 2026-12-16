@@ -1,7 +1,7 @@
 /** POST — pull a broadcast off air. */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { endStream } from "@/lib/live-streams";
+import { endStream, withdrawRecording } from "@/lib/live-streams";
 import { publicError } from "@/lib/public-error";
 import { logAdminAction } from "@/lib/admin-action-log";
 import { prisma } from "@/lib/db";
@@ -15,10 +15,13 @@ export async function POST(
   const auth = await requireAdmin(request);
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
-  const b = (await request.json().catch(() => ({}))) as { reason?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { reason?: unknown; deleteRecording?: unknown };
   try {
     const reason = typeof b.reason === "string" ? b.reason : undefined;
-    await endStream(id, "ADMIN", reason);
+    const { kicked } = await endStream(id, "ADMIN", reason);
+    // Removing a prohibited broadcast removes its recording too, unless the
+    // admin chose to keep it (e.g. a broadcast ended for running too long).
+    const recordingRemoved = b.deleteRecording !== false ? await withdrawRecording(id) : false;
     const stream = await prisma.liveStream.findUnique({
       where: { id },
       select: { ownerUserId: true, title: true },
@@ -28,9 +31,11 @@ export async function POST(
       action: "LIVE_STREAM_ENDED",
       targetUserId: stream?.ownerUserId ?? null,
       reason,
-      meta: { streamId: id, title: stream?.title ?? null },
+      meta: { streamId: id, title: stream?.title ?? null, recordingRemoved },
     });
-    return NextResponse.json({ ok: true });
+    // kicked === false: marked ended and its key revoked, but the media
+    // server didn't confirm the broadcaster was cut off.
+    return NextResponse.json({ ok: true, recordingRemoved, cutOff: kicked !== false });
   } catch (err) {
     return NextResponse.json(
       { error: publicError(err, "Couldn't end that.") },

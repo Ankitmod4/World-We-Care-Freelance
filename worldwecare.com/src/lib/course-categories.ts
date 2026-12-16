@@ -8,6 +8,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { slugify } from "./geography-admin";
+import { cleanEmoji } from "./emoji";
 
 export interface PublicCourseCategory {
   id: string;
@@ -44,12 +45,6 @@ function cleanColor(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const v = raw.trim();
   return /^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
-}
-
-function cleanEmoji(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const v = raw.trim();
-  return v ? (Array.from(v)[0] ?? null) : null;
 }
 
 async function publishedCounts(): Promise<Map<string, number>> {

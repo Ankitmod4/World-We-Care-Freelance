@@ -1394,7 +1394,13 @@ export function NewStream({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+      const d = (await res?.json().catch(() => ({}))) as { error?: string; code?: string } | undefined;
+      // Going live in Cavalry needs its policy accepted once.
+      if (res?.status === 428 && d?.code === "CAVALRY_POLICY") {
+        const cat = categories?.find((c) => c.id === categoryId);
+        window.location.assign(`/cavalry/policy?next=${encodeURIComponent(`/live/new${cat ? `?category=${encodeURIComponent(cat.slug)}` : ""}`)}`);
+        return;
+      }
       setError(serverText(t, d?.error) || t("live.createFailed", "Couldn't create that stream."));
       return;
     }

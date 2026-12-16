@@ -5,6 +5,7 @@ import { createStream, listLive, listLiveSections, maybeSweepStreams, whyNotAllo
 import { categoryIdForSlug, listPublicCategories } from "@/lib/live-categories";
 import { publicError } from "@/lib/public-error";
 import { verifiedKinds } from "@/lib/verifications";
+import { CavalryPolicyRequired, policyRequiredBody } from "@/lib/cavalry-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ ok: true, stream }, { status: 201 });
   } catch (err) {
+    if (err instanceof CavalryPolicyRequired) return NextResponse.json(policyRequiredBody(err), { status: err.status });
     return NextResponse.json(
       { error: publicError(err, "Couldn't create that stream.") },
       { status: 400 },

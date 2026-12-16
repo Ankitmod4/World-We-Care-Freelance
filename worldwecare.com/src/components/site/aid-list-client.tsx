@@ -51,6 +51,15 @@ export function AidListClient({
   const [status, setStatus] = useState<StatusFilter>("active");
   const [kind, setKind] = useState(initialKind);
   const [urgency, setUrgency] = useState("");
+  // Location-based (PDF 3.1): by country, from the same list as the forms.
+  const [countryId, setCountryId] = useState("");
+  const [countries, setCountries] = useState<Array<{ id: string; name: string; emojiFlag: string | null }>>([]);
+  useEffect(() => {
+    void fetch("/api/public/geo/countries")
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((d: { items?: Array<{ id: string; name: string; emojiFlag: string | null }> }) => setCountries(d.items ?? []))
+      .catch(() => undefined);
+  }, []);
   const [sort, setSort] = useState<Sort>("urgent");
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
@@ -89,12 +98,13 @@ export function AidListClient({
       if (tab !== "mine") p.set("status", status);
       if (section && kind) p.set("kind", kind);
       if (urgency) p.set("urgency", urgency);
+      if (countryId) p.set("countryId", countryId);
       if (q) p.set("q", q);
       p.set("sort", sort);
       if (next) p.set("cursor", next);
       return `/api/user/cavalry/requests?${p.toString()}`;
     },
-    [section, tab, status, kind, urgency, q, sort],
+    [section, tab, status, kind, urgency, countryId, q, sort],
   );
 
   const load = useCallback(async () => {
@@ -162,7 +172,7 @@ export function AidListClient({
       : []),
   ];
 
-  const filtered = !!(kind || urgency || q || status === "done");
+  const filtered = !!(kind || urgency || countryId || q || status === "done");
   const newHref = `/cavalry/requests/new?section=${tab === "FIRST_RESPONDERS" ? "FIRST_RESPONDERS" : "RESCUE"}`;
 
   return (
@@ -316,6 +326,23 @@ export function AidListClient({
             </option>
           ))}
         </select>
+
+        {countries.length > 0 && (
+          <select
+            aria-label={t("cavalry.req.countryLabel", "Country")}
+            value={countryId}
+            onChange={(e) => setCountryId(e.target.value)}
+            className={SELECT}
+          >
+            <option value="">{t("cavalry.req.anyCountry", "Any country")}</option>
+            {countries.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.emojiFlag ? `${c.emojiFlag} ` : ""}
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {loading ? (

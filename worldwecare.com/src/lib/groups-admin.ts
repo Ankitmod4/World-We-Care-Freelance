@@ -24,6 +24,7 @@ import { slugify } from "./geography-admin";
 import { logAdminAction } from "./admin-action-log";
 import { createManyUserNotifications, createUserNotification } from "./notifications";
 import { ensureGroupRoom } from "./groups";
+import { cleanEmoji } from "./emoji";
 
 export type GroupDecision = "approve" | "reject" | "remove" | "restore";
 
@@ -278,12 +279,6 @@ function cleanColor(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const v = raw.trim();
   return /^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
-}
-
-function cleanEmoji(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const v = raw.trim();
-  return v ? (Array.from(v)[0] ?? null) : null;
 }
 
 function cleanName(v: unknown): string {

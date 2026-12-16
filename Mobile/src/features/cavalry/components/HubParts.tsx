@@ -20,6 +20,7 @@ import type { Cavalry as Cv, MessagingLive as L } from "@/types/api-types";
 import { BROADCAST_RULE_NOTE, kindMeta, REQUEST_SECTION, SECTIONS } from "../labels";
 import { AidRequestCard } from "./AidRequestCard";
 import { VerifiedOnlyNote } from "./Notices";
+import { DonateButton } from "@/features/money";
 
 /** Live cards scroll sideways at this width. */
 const CARD_WIDTH = 210;
@@ -333,6 +334,8 @@ function OrganizationRow({ org, divider }: { org: Cv.Organization; divider: bool
       {website ? (
         <IconButton icon="language" label={t("mobile.cavalry.openWebsite", "Open {name}'s website", { name: org.name })} tone="glass" onPress={() => void WebBrowser.openBrowserAsync(website)} />
       ) : null}
+      {/* PDF 3.1: donations go to verified organisations (hidden while payments are off). */}
+      <DonateButton kind="member" id={org.userId} name={org.name} variant="tonal" title={t("mobile.cavalry.orgDonate", "Donate")} />
     </View>
   );
 }

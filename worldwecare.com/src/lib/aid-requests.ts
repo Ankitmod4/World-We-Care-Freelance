@@ -31,6 +31,7 @@ import { gateFor, hidesSensitive, viewerPref, type ContentGate } from "./sensiti
 import { containsBannedWord, getMasker } from "./banned-words";
 import { createForAdminsAllowed } from "./admin-notifications";
 import { createManyUserNotifications, createUserNotification } from "./notifications";
+import { getHiddenIds } from "./blocks";
 import { emergencyNumbersFor, type EmergencyNumbers } from "./emergency-numbers";
 import { verifiedKinds } from "./verifications";
 import { AID_LIMITS, AID_URGENCIES, isAidReportReason, isKindFor } from "./aid-kinds";
@@ -374,7 +375,7 @@ export async function aidActivity(userId: string, section: CavalrySection) {
 
 /** Why `userId` can't volunteer on this request, or null. */
 async function volunteerBlock(
-  r: { section: CavalrySection; status: AidStatus; authorId: string | null; volunteersNeeded: number },
+  r: { section: CavalrySection; status: AidStatus; authorId: string | null; volunteersNeeded: number; volunteerCount: number },
   userId: string,
   kinds: VerificationKind[],
 ): Promise<string | null> {
@@ -387,17 +388,24 @@ async function volunteerBlock(
     return null;
   }
   if (r.volunteersNeeded <= 0) return "This request isn't asking for volunteers.";
+  // Offers stop once enough have been accepted (the form promises it).
+  if (r.volunteerCount >= r.volunteersNeeded) return "Enough volunteers have been accepted for this.";
   return null;
 }
 
 function updateRole(
-  r: { authorId: string | null },
+  r: { authorId: string | null; section: CavalrySection },
   userId: string,
   kinds: VerificationKind[],
   acceptedVolunteer: boolean,
 ): string | null {
   if (r.authorId === userId) return "AUTHOR";
-  if (acceptedVolunteer) return "VOLUNTEER";
+  if (acceptedVolunteer) {
+    // An incident's responders must still be verified: one whose
+    // verification was suspended keeps no access to it.
+    if (r.section !== "FIRST_RESPONDERS") return "VOLUNTEER";
+    if (kinds.includes("RESPONDER")) return "RESPONDER";
+  }
   if (kinds.includes("RESPONDER")) return "RESPONDER";
   if (kinds.includes("ORGANIZATION")) return "ORGANIZATION";
   return null;
@@ -587,6 +595,65 @@ function cleanNeeded(v: unknown): number {
   return n;
 }
 
+/**
+ * A new, urgent help request or incident (PDF section 8: "Rescue requests"
+ * and "Emergency reports"). The section's admins hear about High and
+ * Critical ones, and so do the people who can act on it in the same
+ * country: verified first responders for an incident, verified rescue
+ * organisations for a help request. Country only, never a location. The
+ * members' own notification settings ("Cavalry") still apply to push.
+ * It is not an emergency service: the emergency number is on every page.
+ */
+async function alertNewRequest(r: {
+  id: string;
+  section: CavalrySection;
+  title: string;
+  urgency: AidUrgency;
+  countryId: string | null;
+  authorId: string;
+}): Promise<void> {
+  if (r.urgency !== "HIGH" && r.urgency !== "CRITICAL") return;
+  const incident = r.section === "FIRST_RESPONDERS";
+  const critical = r.urgency === "CRITICAL";
+  const mask = await getMasker();
+  const title = mask(r.title).slice(0, 80);
+  await createForAdminsAllowed(SECTION_PERMISSION[r.section], {
+    type: "AID_REQUEST_NEW",
+    title: incident
+      ? `${critical ? "Critical" : "Urgent"} incident reported`
+      : `${critical ? "Critical" : "Urgent"} help request`,
+    message: title,
+    actionUrl: `/admin/cavalry/${r.id}`,
+  });
+  if (!r.countryId) return;
+  const helpers = await prisma.verificationApplication.findMany({
+    where: {
+      kind: incident ? "RESPONDER" : "ORGANIZATION",
+      status: "APPROVED",
+      userId: { not: r.authorId },
+      user: {
+        countryId: r.countryId,
+        isActive: true,
+        bannedAt: null,
+        OR: [{ suspendedUntil: null }, { suspendedUntil: { lt: new Date() } }],
+      },
+    },
+    select: { userId: true },
+    take: 500,
+  });
+  const hidden = new Set(await getHiddenIds(r.authorId));
+  const ids = helpers.map((h) => h.userId).filter((id) => !hidden.has(id));
+  if (!ids.length) return;
+  await createManyUserNotifications(ids, {
+    type: "AID_UPDATE",
+    title: incident
+      ? `${critical ? "Critical" : "Urgent"} incident in your country`
+      : `${critical ? "Critical" : "Urgent"} help request in your country`,
+    body: title,
+    actionUrl: `/cavalry/requests/${r.id}`,
+  });
+}
+
 async function tellModerators(id: string, section: CavalrySection, title: string): Promise<void> {
   await createForAdminsAllowed(SECTION_PERMISSION[section], {
     type: "AID_REQUEST_PENDING",
@@ -641,6 +708,9 @@ export async function createAidRequest(
     select: { id: true },
   });
   if (held) await tellModerators(row.id, section, title);
+  else await alertNewRequest({ id: row.id, section, title, urgency, countryId, authorId: author.id }).catch((err) =>
+    console.warn("[aid] alert failed", err),
+  );
   return (await getAidRequest(row.id, author.id))!;
 }
 
@@ -790,6 +860,9 @@ export async function offerToHelp(
   if (existing?.status === "DECLINED") throw new AidError("The person who asked has already answered your offer.");
   const blocked = await volunteerBlock(r, user.id, await verifiedKinds(user.id));
   if (blocked) throw new AidError(blocked, 403);
+  // Volunteering and responding need the participation policy, once.
+  const { requireCavalryPolicy } = await import("./cavalry-policy");
+  await requireCavalryPolicy(user.id);
   const msg =
     typeof message === "string" && message.trim()
       ? text(message, "Message", 1, AID_LIMITS.volunteerMessageMax)
@@ -832,6 +905,15 @@ export async function decideOffer(
   const v = await prisma.aidVolunteer.findFirst({ where: { id: volunteerId, requestId: id } });
   if (!v || v.status === "WITHDRAWN") throw new AidError("That offer was withdrawn.", 404);
   const status: AidVolunteerStatus = action === "accept" ? "ACCEPTED" : "DECLINED";
+  if (
+    status === "ACCEPTED" &&
+    v.status !== "ACCEPTED" &&
+    r.section === "RESCUE" &&
+    r.volunteersNeeded > 0 &&
+    r.volunteerCount >= r.volunteersNeeded
+  ) {
+    throw new AidError(`You asked for ${r.volunteersNeeded} and have accepted that many. Raise the number on your request to accept more.`);
+  }
   if (v.status !== status) {
     await prisma.aidVolunteer.update({ where: { id: v.id }, data: { status, decidedAt: new Date() } });
     await recountVolunteers(id);

@@ -66,6 +66,8 @@ const RULES = {
   /** Sending an announcement to members (all, or one audience). */
   announcements: "members.announce",
   live: "live.moderate",
+  /** Reported broadcasts and live chat (the shared report queue, limited to those). */
+  liveReports: ["community.posts", "live.moderate", "rescue.manage", "responders.manage"],
   liveSettingsView: ["live.moderate", "live.settings"],
   donations: "finance.donations",
   payouts: "finance.payouts",

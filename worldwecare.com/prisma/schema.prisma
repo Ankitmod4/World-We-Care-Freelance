@@ -156,6 +156,10 @@ model User {
   /// after 12 hours, so a responder who forgot is never shown as
   /// available for days. Null or past means not available.
   responderAvailableUntil DateTime?
+  /// When they accepted the Cavalry participation and liability policy
+  /// (/cavalry/policy). Needed before volunteering, responding to an
+  /// incident or going live in a Cavalry category. Null: not yet.
+  cavalryPolicyAcceptedAt DateTime?
 
   /// Appearance. Both nullable, and null is the answer for "never
   /// chose", not a broken row — a member who has touched neither gets
@@ -517,6 +521,8 @@ enum AdminNotifType {
   SUPPORT_TICKET
   SUSPICIOUS_ACTIVITY
   GROUP_PENDING
+  /// A new help request or incident (High or Critical), for the section's admins.
+  AID_REQUEST_NEW
   // Room to grow — chatroom flagged, panic-button, etc.
 }
 

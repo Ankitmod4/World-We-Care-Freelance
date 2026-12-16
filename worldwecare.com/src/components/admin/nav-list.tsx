@@ -48,7 +48,7 @@ function visibleSections(canOpen: (path: string) => boolean): NavSection[] {
     ...section,
     items: section.items.flatMap((item): NavItem[] => {
       if (item.children?.length) {
-        const children = item.children.filter((c) => canOpen(c.href));
+        const children = item.children.filter((c) => canOpen(c.href.split("?")[0]) && (!c.alsoNeeds || canOpen(c.alsoNeeds)));
         return children.length ? [{ ...item, children }] : [];
       }
       const open = item.anyOf ? item.anyOf.some(canOpen) : canOpen(item.href);

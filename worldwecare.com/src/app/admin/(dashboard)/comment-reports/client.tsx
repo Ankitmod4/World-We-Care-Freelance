@@ -9,6 +9,8 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { CommentReportRow, ReportKind } from "@/lib/comment-reports";
 import { cn } from "@/lib/utils";
+import { useSearchParams } from "next/navigation";
+import { useCan } from "@/components/admin/admin-access";
 
 const KINDS: Record<ReportKind, string> = {
   MEMBER: "Member",
@@ -37,9 +39,16 @@ interface Page {
   counts: Record<Status, number>;
 }
 
+/** What the Live, Rescue and First Responders teams may open here. */
+const LIVE_KINDS: ReportKind[] = ["LIVE_STREAM", "LIVE_COMMENT"];
+
 export function OtherReportsClient() {
+  // Without the community team's permission, only broadcast reports.
+  const everything = useCan("community.posts");
+  const kinds = (Object.keys(KINDS) as ReportKind[]).filter((k) => everything || LIVE_KINDS.includes(k));
+  const wanted = useSearchParams().get("kind") ?? "";
   const [status, setStatus] = useState<Status>("OPEN");
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useState(kinds.includes(wanted as ReportKind) ? wanted : "");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,14 +68,20 @@ export function OtherReportsClient() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Other reports</h1>
-        <p className="mt-0.5 text-[13.5px] text-[color:var(--color-text-muted)]">
-          Members, messages, comments, events and the rest. Feed posts have{" "}
-          <Link href="/admin/posts/reports" className="text-[color:var(--color-brand)] hover:underline">
-            their own list
-          </Link>
-          .
-        </p>
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{everything ? "Other reports" : "Reported broadcasts"}</h1>
+        {everything ? (
+          <p className="mt-0.5 text-[13.5px] text-[color:var(--color-text-muted)]">
+            Members, messages, comments, events and the rest. Feed posts have{" "}
+            <Link href="/admin/posts/reports" className="text-[color:var(--color-brand)] hover:underline">
+              their own list
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="mt-0.5 text-[13.5px] text-[color:var(--color-text-muted)]">
+            Live broadcasts and live chat that members reported. Removing a broadcast takes it off air.
+          </p>
+        )}
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -97,10 +112,10 @@ export function OtherReportsClient() {
           }}
           className="h-9 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-[13px] sm:ml-auto"
         >
-          <option value="">Everything</option>
-          {Object.entries(KINDS).map(([value, label]) => (
+          <option value="">{everything ? "Everything" : "Broadcasts and live chat"}</option>
+          {kinds.map((value) => (
             <option key={value} value={value}>
-              {label}
+              {KINDS[value]}
             </option>
           ))}
         </select>

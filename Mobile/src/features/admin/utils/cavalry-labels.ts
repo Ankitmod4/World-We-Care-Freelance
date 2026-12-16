@@ -114,12 +114,13 @@ export const AID_FILTER: Record<Cavalry.AidAdminFilter, Msg> = {
   PENDING: msg("mobile.admin.cavalry.req.filterPending", "Waiting"),
   REPORTED: msg("mobile.admin.cavalry.req.filterReported", "Reported"),
   ACTIVE: msg("mobile.admin.cavalry.req.filterActive", "Active"),
+  COMPLETED: msg("mobile.admin.cavalry.req.filterCompleted", "Completed"),
   DONE: msg("mobile.admin.cavalry.req.filterDone", "Resolved or closed"),
   REMOVED: msg("mobile.admin.cavalry.req.filterRemoved", "Taken down"),
   ALL: msg("mobile.admin.cavalry.req.filterAll", "All"),
 };
 
-export const AID_FILTERS: readonly Cavalry.AidAdminFilter[] = ["PENDING", "REPORTED", "ACTIVE", "DONE", "REMOVED", "ALL"];
+export const AID_FILTERS: readonly Cavalry.AidAdminFilter[] = ["PENDING", "REPORTED", "ACTIVE", "COMPLETED", "DONE", "REMOVED", "ALL"];
 
 export const AID_HELD_REASON: Record<string, Msg> = {
   WORDS: msg("mobile.admin.cavalry.req.heldWords", "Held: banned words"),

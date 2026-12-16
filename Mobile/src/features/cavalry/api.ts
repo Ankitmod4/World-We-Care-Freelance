@@ -36,6 +36,8 @@ export interface AidFilters {
   status: "active" | "done" | "all";
   kind: string;
   urgency: Cv.AidUrgency | "";
+  /** Location-based (PDF 3.1): one country, or "" for all. */
+  countryId?: string;
   q: string;
   sort: "new" | "urgent";
   mine: boolean;
@@ -65,6 +67,7 @@ export const cavalryApi = {
         status: f.status && f.status !== "active" ? f.status : undefined,
         kind: f.kind || undefined,
         urgency: f.urgency || undefined,
+        countryId: f.countryId || undefined,
         q: f.q || undefined,
         sort: f.sort && f.sort !== "new" ? f.sort : undefined,
         mine: f.mine ? "1" : undefined,

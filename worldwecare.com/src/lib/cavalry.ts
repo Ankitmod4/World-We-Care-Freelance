@@ -14,6 +14,7 @@
  * meet a login wall first.
  */
 
+import type { Prisma } from "@prisma/client";
 import type { CavalrySection, VerificationKind } from "@prisma/client";
 import { prisma } from "./db";
 import { listPublicCategories, type PublicLiveCategory } from "./live-categories";
@@ -239,15 +240,31 @@ function numOrNull(v: unknown): number | null {
  * and availability. ID documents, legal names and skills are never part
  * of this. Available-now first, then the most recently verified.
  */
+/** Active, not banned, and not on a timed suspension. */
+const LISTABLE_RESPONDER = (): Prisma.UserWhereInput => ({
+  isActive: true,
+  bannedAt: null,
+  OR: [{ suspendedUntil: null }, { suspendedUntil: { lt: new Date() } }],
+});
+
+/** How many verified responders are available right now (all of them, not just those listed). */
+export async function countAvailableResponders(): Promise<number> {
+  return prisma.verificationApplication.count({
+    where: { kind: "RESPONDER", status: "APPROVED", user: { ...LISTABLE_RESPONDER(), responderAvailableUntil: { gt: new Date() } } },
+  });
+}
+
 export async function listCavalryResponders(opts: { take?: number; userId?: string } = {}): Promise<CavalryResponderSelf[]> {
   const rows = await prisma.verificationApplication.findMany({
     where: {
       kind: "RESPONDER",
       status: "APPROVED",
-      user: { isActive: true, bannedAt: null },
+      user: LISTABLE_RESPONDER(),
       ...(opts.userId ? { userId: opts.userId } : {}),
     },
-    orderBy: { decidedAt: "desc" },
+    // Available ones first in the query itself: sorting after `take`
+    // dropped anyone available who was verified earlier than the newest 60.
+    orderBy: [{ user: { responderAvailableUntil: { sort: "desc", nulls: "last" } } }, { decidedAt: "desc" }],
     take: Math.min(200, Math.max(1, opts.take ?? 60)),
     select: {
       userId: true,
@@ -446,7 +463,7 @@ export async function getCavalrySectionPage(opts: {
     organizations,
     responders: responders.map(strip),
     responderCount,
-    availableNow: responders.filter((r) => !!r.availableUntil).length,
+    availableNow: rescue ? 0 : await countAvailableResponders(),
     me: {
       signedIn: !!viewerId,
       verified: kinds,

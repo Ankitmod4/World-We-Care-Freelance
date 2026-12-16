@@ -26,6 +26,7 @@ import { Img } from "@/components/ui/img";
 import { PageHeading } from "./page-heading";
 import { useT } from "./locale-context";
 import { AidCard } from "./aid-parts";
+import { DonateButton } from "./donate-button";
 
 type Section = CavalryHub["sections"][number];
 
@@ -84,7 +85,7 @@ export function CavalryClient({
 
       <Rooms rooms={hub.rooms} cavalryVerified={me.cavalryVerified} signedIn={me.signedIn} />
 
-      <Organizations organizations={hub.organizations} responderCount={hub.responderCount} />
+      <Organizations organizations={hub.organizations} responderCount={hub.responderCount} signedIn={hub.me.signedIn} />
 
       {!me.signedIn ? <SignInPrompt /> : !me.cavalryVerified ? <GetVerifiedCard /> : null}
     </>
@@ -391,9 +392,12 @@ function Rooms({
 export function Organizations({
   organizations,
   responderCount,
+  signedIn = false,
 }: {
   organizations: CavalryHub["organizations"];
   responderCount: number | null;
+  /** For the Donate button on each card (PDF 3.1: donations to verified organisations). */
+  signedIn?: boolean;
 }) {
   const t = useT();
   const labels = verificationLabels(t);
@@ -470,6 +474,9 @@ export function Organizations({
                       {hostOf(o.website)}
                     </a>
                   )}
+                  <div className="mt-2">
+                    <DonateButton recipientUserId={o.userId} causeLabel={o.name} signedIn={signedIn} />
+                  </div>
                 </div>
               </li>
             );

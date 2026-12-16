@@ -99,7 +99,13 @@ export function AidDetailClient({ item: initial, signedIn }: { item: Item; signe
         headers: body === undefined ? undefined : { "Content-Type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      const d = (await res.json().catch(() => ({}))) as { item?: Item | null; error?: string };
+      const d = (await res.json().catch(() => ({}))) as { item?: Item | null; error?: string; code?: string };
+      // Volunteering or responding needs the Cavalry policy accepted once:
+      // read it, accept, and come straight back here.
+      if (res.status === 428 && d.code === "CAVALRY_POLICY") {
+        window.location.assign(`/cavalry/policy?next=${encodeURIComponent(`/cavalry/requests/${item.id}`)}`);
+        return false;
+      }
       if (!res.ok || !d.item) {
         notify(serverText(t, d?.error) || t("cavalry.req.actionFailed", "That didn't work. Try again."));
         return false;

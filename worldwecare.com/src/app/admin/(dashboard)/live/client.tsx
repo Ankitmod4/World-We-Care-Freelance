@@ -51,6 +51,8 @@ interface Row {
   recording: boolean;
   path: string;
   ownerCanStream: boolean;
+  /** Ended, with a recording members can still watch. */
+  hasRecording?: boolean;
   /** The owner's approved verifications, for the verified badge. */
   ownerVerified?: VerificationKind[];
   category?: { name: string; section: CavalrySection | null } | null;
@@ -84,16 +86,30 @@ export function LiveAdmin() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  // History is paged (50 at a time) once a status is picked.
+  const [pages, setPages] = useState(1);
+  const [more, setMore] = useState(false);
 
   const load = useCallback(async () => {
-    const sp = new URLSearchParams();
-    if (filter !== "ALL") sp.set("status", filter);
-    if (q.trim()) sp.set("q", q.trim());
-    const res = await fetch(`/api/admin/live?${sp}`, { cache: "no-store" }).catch(() => null);
-    if (!res?.ok) { setRows([]); return; }
-    const d = (await res.json()) as { streams: Row[] };
-    setRows(d.streams ?? []);
-  }, [filter, q]);
+    const fetchPage = async (page: number) => {
+      const sp = new URLSearchParams();
+      if (filter !== "ALL") sp.set("status", filter);
+      if (q.trim()) sp.set("q", q.trim());
+      if (page > 1) sp.set("page", String(page));
+      const res = await fetch(`/api/admin/live?${sp}`, { cache: "no-store" }).catch(() => null);
+      if (!res?.ok) return null;
+      return ((await res.json()) as { streams: Row[] }).streams ?? [];
+    };
+    const all: Row[] = [];
+    for (let p = 1; p <= pages; p++) {
+      const got = await fetchPage(p);
+      if (!got) { setRows([]); return; }
+      all.push(...got);
+      if (got.length < 50) { setMore(false); setRows(all); return; }
+    }
+    setMore(filter !== "ALL");
+    setRows(all);
+  }, [filter, q, pages]);
 
   // Debounced, so typing in the search box doesn't fire a request per
   // keystroke — same as the other admin lists.
@@ -113,18 +129,41 @@ export function LiveAdmin() {
   const onAir = (rows ?? []).filter((r) => r.status === "LIVE").length;
 
   const endStream = async (r: Row) => {
-    const reason = window.prompt(`End "${r.title}"? The reason is kept on the record.`, "");
+    const reason = window.prompt(`End "${r.title}"? The broadcaster is told this reason, and it is kept on the record.`, "");
     if (reason === null) return;
+    const deleteRecording = window.confirm(
+      "Also remove its recording, so nobody can watch it later?\n\nOK: remove it (for a prohibited broadcast). Cancel: keep it.",
+    );
     setBusyId(r.id);
     setError(null);
     const res = await fetch(`/api/admin/live/${r.id}/end`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, deleteRecording }),
     }).catch(() => null);
     setBusyId(null);
     if (!res?.ok) { setError("Couldn't end that broadcast."); return; }
-    say("Broadcast ended.");
+    const d = (await res.json().catch(() => ({}))) as { cutOff?: boolean };
+    if (d.cutOff === false) {
+      setError(
+        "Marked as ended and its stream key revoked, but the media server didn't confirm the broadcaster was cut off. Check the streaming server (Admin → Settings → Live streaming → Test connection).",
+      );
+    } else say("Broadcast ended.");
+    await load();
+  };
+
+  const removeRecording = async (r: Row) => {
+    const reason = window.prompt(`Remove the recording of "${r.title}"? Nobody will be able to watch it. Reason (kept on the record):`, "");
+    if (reason === null) return;
+    setBusyId(r.id);
+    const res = await fetch(`/api/admin/live/${r.id}/recording`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    }).catch(() => null);
+    setBusyId(null);
+    if (!res?.ok) { setError("Couldn't remove that recording."); return; }
+    say("Recording removed.");
     await load();
   };
 
@@ -186,14 +225,14 @@ export function LiveAdmin() {
 
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => (
-          <button key={f} type="button" onClick={() => setFilter(f)} className={chip(filter === f)}>
+          <button key={f} type="button" onClick={() => { setFilter(f); setPages(1); }} className={chip(filter === f)}>
             {FILTER_LABEL[f]}
             {f === "LIVE" && onAir > 0 ? ` · ${onAir}` : ""}
           </button>
         ))}
         <Input
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => { setQ(e.target.value); setPages(1); }}
           placeholder="Search title or broadcaster…"
           className="h-9 max-w-[260px] text-[13px]"
         />
@@ -336,6 +375,11 @@ export function LiveAdmin() {
                           End now
                         </Button>
                       )}
+                      {r.hasRecording && (
+                        <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => void removeRecording(r)}>
+                          Remove recording
+                        </Button>
+                      )}
                       {r.ownerUserId && (
                         <button
                           type="button"
@@ -367,6 +411,13 @@ export function LiveAdmin() {
                 </li>
               ))}
             </ul>
+            {more && (
+              <div className="border-t border-[color:var(--color-border-soft)] p-3 text-center">
+                <Button size="sm" variant="secondary" onClick={() => setPages((p) => p + 1)}>
+                  Show older
+                </Button>
+              </div>
+            )}
           </CardBody>
         </Card>
       )}

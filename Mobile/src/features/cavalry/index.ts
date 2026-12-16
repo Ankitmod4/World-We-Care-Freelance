@@ -19,6 +19,7 @@ export {
   type AidKind,
 } from "./labels";
 export { approximateLocation, openAppSettings, type ApproxLocation } from "./location";
+export { acceptCavalryPolicy, needsCavalryPolicy, CAVALRY_POLICY_PATH } from "./policy";
 export { EmergencyCard } from "./components/EmergencyCard";
 export { GetVerifiedCard, SafetyNotice, Tinted as CavalryNotice, VerifiedOnlyNote, openVerification } from "./components/Notices";
 export { AidRequestCard, placeLabel, type AidRequestCardProps } from "./components/AidRequestCard";

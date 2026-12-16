@@ -30,7 +30,7 @@ On the server:
 cd /var/www/worldwecare.com
 git fetch origin && git merge --ff-only origin/master
 cd worldwecare.com
-npm run db:migrate                    # 12 migrations, all additive (list below)
+npm run db:migrate                    # 13 migrations, all additive (list below)
 npm run db:seed-group-categories      # the 13 group categories; safe to repeat
 npm run build
 pm2 restart world --update-env && pm2 save
@@ -49,7 +49,7 @@ Then:
 3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
 4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working.
 
-`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`.
+`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`.
 
 Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
 
@@ -364,6 +364,21 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - Blocking the author of an anonymous confession no longer records who they are in the admin log.
 - A reported confession or comment its author deleted can still be blocked: **Block the author** is on its report card (website and app admin).
 - The places screen and the privacy page now say the "Near me" position is sent to sort the list, and not saved.
+
+**Live streaming and Cavalry safety**
+- **Reported broadcasts** now reach the Live Streaming Moderator, Rescue Admin and First Responders Admin: Live → Reported broadcasts, and Cavalry → Reported broadcasts (website), or the "Reported broadcasts" tile (app admin). They see broadcast and live-chat reports only. The alert goes only to admins who can open them.
+- **Banning or suspending a member ends their live broadcast.** Suspending a verification, or asking for more information, ends broadcasts in categories that needed it and removes the member from Cavalry chat rooms (moderators stay). A responder whose verification lapses can no longer post on incidents they were accepted on.
+- **Ending a broadcast:** the broadcaster is now told, with the reason. The admin chooses whether to remove its recording too (yes for a prohibited broadcast). Ended broadcasts with a recording have **Remove recording**. If the streaming server doesn't confirm the broadcaster was cut off, the admin is told. Removing a reported broadcast from the report queue also removes its recording.
+- Broadcast history is no longer cut at 50: **Show older** (website) and pages (app), once a status is picked.
+- **Urgent alerts:** a new High or Critical incident alerts the First Responders admins and the verified first responders in the same country; a new High or Critical help request alerts the Rescue admins and the verified organisations in that country. Country only, never a location; members can mute them under Notifications → Cavalry.
+- **Cavalry participation and safety policy** at `/cavalry/policy`, marked as a draft for Robert's lawyer. Members accept it once before volunteering, responding to an incident or going live in a Cavalry category (asking for help and reporting are never blocked). When the lawyer's text is in, update the page; if what members agree to changes, raise `POLICY_UPDATED_AT` in `src/lib/cavalry-policy.ts` so everyone is asked again.
+- Offers to volunteer stop once the number asked for is accepted.
+- The responder list puts available responders first from the whole list, and hides suspended accounts.
+- Cavalry request lists can be filtered by **country** (website and app). Admin → Cavalry has a **Completed** filter (resolved only) next to "Resolved or closed".
+- **Donate** on each verified organisation's card (website and app), shown once payments are on.
+- On the website, a new category put in Rescue or First Responders starts with that section's rules (as in the app). Renaming a Rescue or First Responders category no longer changes its address, so the Cavalry pages keep working; ordinary categories behave as before.
+- Category emojis such as 🌪️, 🛡️ and ⚖️ are no longer cut when a category is saved.
+- Links to the Rescue and First Responders pages open in the app.
 
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
 Steps: in [Next deploy](#next-deploy).

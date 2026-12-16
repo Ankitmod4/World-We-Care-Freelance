@@ -5,8 +5,8 @@
  */
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { router } from "expo-router";
-import { adminKey, adminRouteFor, commentReportsAdmin, humanize, statusColor, useAdminMutation, useAdminQuery } from "@/features/admin";
+import { router, useLocalSearchParams } from "expo-router";
+import { adminKey, adminRouteFor, commentReportsAdmin, humanize, statusColor, useAdminCan, useAdminMutation, useAdminQuery } from "@/features/admin";
 import { msg, useT, type Msg } from "@/lib/i18n";
 import { openWebPath } from "@/lib/utils/web-path";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -52,8 +52,12 @@ export default function CommentReports() {
   const sc = useStatusColors();
   const t = useT();
   const a = useArea("danger");
+  // Without the community team's permission, only broadcast reports (the server enforces it).
+  const everything = useAdminCan("posts");
+  const kinds = everything ? KINDS : KINDS.filter((k) => k.value === "LIVE_STREAM" || k.value === "LIVE_COMMENT");
+  const wanted = useLocalSearchParams<{ kind?: string }>().kind;
   const [status, setStatus] = useState<Status>("OPEN");
-  const [kind, setKind] = useState<Kind | null>(null);
+  const [kind, setKind] = useState<Kind | null>(kinds.some((k) => k.value === wanted) ? (wanted as Kind) : null);
   const [page, setPage] = useState(1);
   const list = useAdminQuery(adminKey("comment-reports", status, kind ?? "all", page), () =>
     commentReportsAdmin.list({ status, kind: kind ?? undefined, page, perPage: 20 }),
@@ -143,7 +147,10 @@ export default function CommentReports() {
           <SelectField
             label={t("mobile.admin.commentReports.kindFilter", "What was reported")}
             value={kind ?? ""}
-            options={[{ value: "", label: t("mobile.admin.commentReports.kindAll", "All") }, ...KINDS.map((k) => ({ value: k.value, label: t.msg(k.label), emoji: k.emoji }))]}
+            options={[
+              { value: "", label: everything ? t("mobile.admin.commentReports.kindAll", "All") : t("mobile.admin.commentReports.kindAllLive", "Broadcasts and live chat") },
+              ...kinds.map((k) => ({ value: k.value, label: t.msg(k.label), emoji: k.emoji })),
+            ]}
             onChange={(v) => {
               setKind((v || null) as Kind | null);
               setPage(1);

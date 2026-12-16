@@ -10,7 +10,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ReportStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/admin-auth";
-import { isReportKind, listCommentReports } from "@/lib/comment-reports";
+import { isReportKind, listCommentReports, LIVE_REPORT_KINDS } from "@/lib/comment-reports";
+import { allows } from "@/lib/admin-permissions";
 import { pageParam, sizeParam } from "@/lib/query-params";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +28,16 @@ export async function GET(request: NextRequest) {
   if (kindRaw && !isReportKind(kindRaw)) {
     return NextResponse.json({ error: "Invalid kind" }, { status: 400 });
   }
+  // Without community.posts this admin works broadcast reports only.
+  const liveOnly = !allows(auth, "community.posts");
+  const kind = kindRaw && isReportKind(kindRaw) ? kindRaw : undefined;
+  if (liveOnly && kind && !LIVE_REPORT_KINDS.includes(kind)) {
+    return NextResponse.json({ error: "You can only see reports about live broadcasts." }, { status: 403 });
+  }
   const result = await listCommentReports({
     status,
-    kind: kindRaw && isReportKind(kindRaw) ? kindRaw : undefined,
+    kind,
+    onlyKinds: liveOnly ? LIVE_REPORT_KINDS : undefined,
     page: pageParam(params) ?? 1,
     perPage: sizeParam(params, "perPage") ?? 25,
   });
