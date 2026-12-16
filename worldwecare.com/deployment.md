@@ -22,15 +22,17 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 ### Next deploy
 The live server is on `e01e6e9`. This deploy brings everything after it: learning material, content warnings, the activity monitor, Inspired/Inspirers, Groups, Education complete, the Live page rows and the new Cavalry pages. Release notes for the team are in [section 9](#9-release-history).
 
-Nothing to add to `.env`. No `npm ci` (package-lock.json is unchanged). No nginx, cron, MediaMTX or admin-setting changes.
+Nothing to add to `.env`. No `npm ci` (package-lock.json is unchanged). No cron, MediaMTX or admin-setting changes.
 
 On the server:
 ```
+grep -n client_max_body_size /etc/nginx/sites-enabled/*   # must be 520m or more (lesson videos up to 500 MB)
+df -h /var/www                                            # lesson videos go to storage/private and into the daily backup: leave room
 /root/wwc-backup.sh
 cd /var/www/worldwecare.com
 git fetch origin && git merge --ff-only origin/master
 cd worldwecare.com
-npm run db:migrate                    # 18 migrations, all additive (list below)
+npm run db:migrate                    # 19 migrations, all additive (list below)
 npm run db:seed-group-categories      # the 13 group categories; safe to repeat
 npm run db:seed-payment-emails        # adds the course payment receipt email; safe to repeat
 npm run build
@@ -44,13 +46,16 @@ On your computer, from `Mobile/` (the address must be given, otherwise it pushes
 WWC_API_URL=https://worldwecare.com WWC_ADMIN_EMAIL=<owner email> WWC_ADMIN_PASSWORD=<password> npm run i18n:push-mobile
 ```
 
+If `client_max_body_size` is smaller than 520m: set it to `520m` in the site's nginx file, then `nginx -t && systemctl reload nginx`.
+
 Then:
 1. Admin → Translations: translate the new and changed keys. Until then other languages show English.
 2. Open `/cavalry`, `/cavalry/rescue`, `/cavalry/responders` and `/live`. Open `/groups` and one group. Admin → Groups → Categories must list 13.
 3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
-4. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
+4. Upload one short lesson video to a course (Materials → Lesson video), wait for it to finish converting, and play it as an enrolled student.
+5. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
 
-`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`, `20261231000006_admin_teams`, `20261231000007_rating_average`.
+`npm run db:migrate` must list exactly these: `20261225000000_course_materials`, `20261226000000_content_warnings`, `20261227000000_activity_monitor`, `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`, `20261231000006_admin_teams`, `20261231000007_rating_average`, `20261231000008_education_flexible`.
 
 Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
 
@@ -437,6 +442,22 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - **Photos in chat messages are visible to moderators** in the room's messages and in reported messages (website and app admin); shared petitions and campaigns are named.
 - **"Top rated" courses** are sorted by their average rating, not the total of stars.
 - The **Rescue Admin** role can now review groups (for volunteer groups).
+
+**Education: classes, curriculum, one-to-one and moderation**
+- **Live classroom:** learners **Raise hand**; the teacher sees who is in class now (raised hands first), can lower a hand, **mute** someone in the class chat, or **remove** them from that class (with a reason; they can't rejoin it or watch its broadcast, and are told). **Let back in** undoes it. External Zoom/Meet links can't be controlled from here.
+- **Admin → Education → a course:** "Class monitoring" shows each class's attendance (joined, in class now, muted, removed) and its chat, with Hide / Show again.
+- **Curriculum:** teachers group their course into **modules** with **lessons** (text, plus a video or other material) and put classes into modules. Learners tick lessons off; progress counts them.
+- **At your own pace:** a course can be self-paced (lessons instead of dated classes). It needs at least one lesson to be sent for review, and is completed when every lesson is done.
+- **Lesson videos:** teachers upload videos up to 500 MB (website or app); the server converts them, and only the teacher, enrolled learners (and their parents) and the Education team can play them. They are kept in `storage/private`, not in `public/`.
+- **One-to-one:** a course can be "Students book times with you". The teacher sets weekly availability (Education → My teaching → Bookings); enrolled learners pick a free time in the next 4 weeks and ask; the teacher accepts (a private class only that learner sees) or declines; either can cancel.
+- **Learning plans:** parents can let a child's teachers see the child's plan; adults get their own plan. Teachers see shared plans and, per student, attendance, work handed in and marked, average mark, lessons done and last class.
+- **Consent:** parents see when they agreed to each course and to recordings, and can withdraw (takes the child off the course) or stop agreeing to recordings.
+- **Time zones:** reminders and "class moved" notices give the time in each member's own zone (Settings → Preferences → Time zone; without one, the course's zone, saying so).
+- **Add to calendar** on a class page and **Download my classes** on My learning (.ics files).
+- Courses and teacher profiles can be **translated** like posts ("Translate" / "Show original").
+- **Complaints:** **Report** on course pages and teacher profiles sends a complaint to the Education team (and Support). One open complaint per course or teacher per member.
+- **Teacher profile changes:** when an approved teacher edits their public profile, it goes live but appears under Admin → Education → Teacher profile changes (website and app), showing before and after: **Looks fine** or **Put it back** (the teacher is told why). Both are in the audit log.
+- **App admin:** course reviews can be hidden and restored, as on the website.
 
 ### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
 Steps: in [Next deploy](#next-deploy).

@@ -9,6 +9,7 @@ import { pendingConfessionCount } from "@/lib/confessions-admin";
 import { openConfessionReportCount } from "@/lib/confession-reports";
 import { aidAttentionCounts } from "@/lib/aid-admin";
 import { pendingCourseCount } from "@/lib/courses-admin";
+import { teacherProfileChangeCount } from "@/lib/teacher-profile-review";
 import { supportQueueCounts } from "@/lib/support";
 import { allows } from "@/lib/admin-permissions";
 import { Card, CardBody } from "@/components/ui/card";
@@ -71,6 +72,7 @@ export default async function AdminHomePage({
     cavalry,
     pendingCourses,
     support,
+    teacherChanges,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
@@ -129,6 +131,7 @@ export default async function AdminHomePage({
     aidAttentionCounts(admin),
     allows(admin, "education.manage") ? pendingCourseCount() : Promise.resolve(0),
     supportQueueCounts(admin),
+    allows(admin, "education.manage") ? teacherProfileChangeCount() : Promise.resolve(0),
   ]);
 
   const verifiedRate =
@@ -285,6 +288,7 @@ export default async function AdminHomePage({
             openConfessionReports={openConfessionReports}
             cavalry={cavalry}
             pendingCourses={pendingCourses}
+            teacherChanges={teacherChanges}
             supportOpen={support.open}
             unverified={usersUnverifiedOver3d}
             adminCount={adminCount}
@@ -381,6 +385,7 @@ function AttentionPanel({
   openConfessionReports,
   cavalry,
   pendingCourses,
+  teacherChanges = 0,
   supportOpen,
   unverified,
   adminCount,
@@ -392,6 +397,7 @@ function AttentionPanel({
   openConfessionReports: number;
   cavalry: { pending: number; reported: number };
   pendingCourses: number;
+  teacherChanges?: number;
   supportOpen: number;
   unverified: number;
   adminCount: number;
@@ -451,6 +457,14 @@ function AttentionPanel({
       label: `${pendingCourses.toLocaleString()} course${pendingCourses === 1 ? "" : "s"} waiting for review`,
       hint: "Teachers sent them to be published.",
       href: "/admin/education",
+      tone: "warn",
+    });
+  }
+  if (teacherChanges > 0) {
+    items.push({
+      label: `${teacherChanges.toLocaleString()} teacher profile change${teacherChanges === 1 ? "" : "s"} to look at`,
+      hint: "Already live. Check them, or put them back.",
+      href: "/admin/education/teachers",
       tone: "warn",
     });
   }

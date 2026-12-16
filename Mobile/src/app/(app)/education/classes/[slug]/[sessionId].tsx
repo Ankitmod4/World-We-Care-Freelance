@@ -14,13 +14,23 @@
  * a parent posts for their child, shown as "Mia (Sam's child)". Questions
  * stand out until the teacher marks them answered. The teacher can close
  * the chat, hide a message, and mark questions answered (tap ⋯ on a message).
+ *
+ * The live classroom (components/LiveClassroom): POST …/presence every 20 s while
+ * the screen is focused. Learners see how many are in class and raise a hand;
+ * the teacher sees who is in class (raised hands first) and, with ⋯, lowers a
+ * hand, mutes in the chat, removes from the class or lets back in. A removed
+ * learner's screen closes into a notice on the next heartbeat.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { CavalryNotice } from "@/features/cavalry";
 import {
+  AddToCalendarButton,
   ClassroomPanel,
+  LearnerClassBar,
+  ParticipantsPanel,
+  RemovedFromClass,
   SessionRow,
   eduRoutes,
   openInBrowser,
@@ -29,6 +39,7 @@ import {
   useClassroom,
   useModerateClass,
   usePostClassMessage,
+  useClassPresence,
   type ClassLearner,
 } from "@/features/education";
 import { errorMessage, isApiError } from "@/lib/api";
@@ -45,6 +56,7 @@ export default function ClassScreen() {
   const { slug = "", sessionId = "" } = useLocalSearchParams<{ slug: string; sessionId: string }>();
   const t = useT();
   const q = useClassroom(slug, sessionId);
+  const live = useClassPresence(slug, sessionId, q.data?.presence, !!q.data);
   const title = t("mobile.edu.classPage.title", "Class");
   const goBack = () => (router.canGoBack() ? router.back() : slug ? router.replace({ pathname: "/education/courses/[slug]", params: { slug } } as Href) : router.replace("/education" as Href));
 
@@ -70,12 +82,29 @@ export default function ClassScreen() {
   }
 
   const room = q.data;
+  const presence = live.data ?? room.presence ?? null;
+  const key = slug || room.course.id;
+  // Removed from this class by the teacher: the class closes into a notice (no chat, no polling).
+  if (room.role === "learner" && presence?.removed) {
+    return (
+      <Page area="library" title={title} subtitle={room.course.title} back onBack={goBack}>
+        <RemovedFromClass presence={presence} onOpenCourse={() => eduRoutes.course(slug || room.course.slug)} />
+      </Page>
+    );
+  }
   return (
     <Page area="library" title={title} subtitle={room.course.title} back onBack={goBack} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <ClassHeader room={room} />
+      {presence && room.role === "learner" ? <LearnerClassBar presence={presence} slugOrId={key} sessionId={room.session.id} /> : null}
       <Recordings room={room} slug={slug} />
-      <Chat room={room} slug={slug} />
-      {room.attendance ? <Attendance attendance={room.attendance} recorded={room.session.recorded} /> : null}
+      <Chat room={room} slug={slug} presence={presence} />
+      {room.attendance ? (
+        presence?.participants ? (
+          <ParticipantsPanel presence={presence} slugOrId={key} sessionId={room.session.id} enrolled={room.attendance.enrolled} recorded={room.session.recorded} />
+        ) : (
+          <Attendance attendance={room.attendance} recorded={room.session.recorded} />
+        )
+      ) : null}
     </Page>
   );
 }
@@ -110,6 +139,7 @@ function ClassHeader({ room }: { room: Ed.ClassroomResponse }) {
             <View style={{ gap: spacing.sm }}>
               {s.isOn ? <StatusPill label={t("mobile.edu.classPage.onNow", "On now")} color={statusColors.success} /> : null}
               {s.status !== "CANCELLED" ? <ClassroomPanel courseId={room.course.id} session={session} learners={learners} isTeacher={teacher} /> : null}
+              {s.status === "SCHEDULED" ? <AddToCalendarButton courseId={room.course.id} sessionId={s.id} /> : null}
               {joined.length ? (
                 <AppText tone="muted" style={{ fontSize: 12.5, lineHeight: 17 }}>
                   {t("mobile.edu.classPage.joinedAs", "Joined: {names}", { names: joined.map((l) => l.name).join(", ") })}
@@ -216,7 +246,7 @@ function Recordings({ room, slug }: { room: Ed.ClassroomResponse; slug: string }
 }
 
 /** The chat: questions stand out; the teacher's tools on each message; the composer. */
-function Chat({ room, slug }: { room: Ed.ClassroomResponse; slug: string }) {
+function Chat({ room, slug, presence }: { room: Ed.ClassroomResponse; slug: string; presence: Ed.ClassPresenceResponse | null }) {
   const { colors, spacing, gold } = useTheme();
   const card = useCardLook();
   const t = useT();
@@ -296,7 +326,7 @@ function Chat({ room, slug }: { room: Ed.ClassroomResponse; slug: string }) {
           </AppText>
         </View>
       ) : null}
-      {room.session.status === "CANCELLED" ? null : <Composer room={room} slug={key} closed={closed} />}
+      {room.session.status === "CANCELLED" ? null : <Composer room={room} slug={key} closed={closed} presence={presence} />}
     </View>
   );
 }
@@ -365,7 +395,7 @@ function Message({ m, teacher, slug, sessionId }: { m: Ed.ClassMessage; teacher:
 }
 
 /** Write a message; learners can mark it a question and, with children, say who it's for. */
-function Composer({ room, slug, closed }: { room: Ed.ClassroomResponse; slug: string; closed: boolean }) {
+function Composer({ room, slug, closed, presence }: { room: Ed.ClassroomResponse; slug: string; closed: boolean; presence: Ed.ClassPresenceResponse | null }) {
   const { spacing } = useTheme();
   const card = useCardLook();
   const t = useT();
@@ -374,7 +404,30 @@ function Composer({ room, slug, closed }: { room: Ed.ClassroomResponse; slug: st
   const [body, setBody] = useState("");
   const [question, setQuestion] = useState(false);
   const [learner, setLearner] = useState(room.learners[0]?.key ?? "");
-  const canPost = teacher ? true : room.canPost && !closed;
+  // The teacher muted or removed the learner speaking now (the heartbeat says so).
+  const mine = teacher ? null : (presence?.mine.find((m) => m.key === (learner || room.learners[0]?.key)) ?? null);
+  const blocked = !!mine && (mine.muted || mine.removed);
+  const otherKey = blocked ? presence?.mine.find((m) => !m.muted && !m.removed)?.key : undefined;
+  // A parent whose child was muted speaks for someone who still can.
+  useEffect(() => {
+    if (otherKey) setLearner(otherKey);
+  }, [otherKey]);
+  const canPost = teacher ? true : room.canPost && !closed && !blocked;
+
+  if (!canPost && blocked && mine && !closed) {
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <Icon name={mine.removed ? "person-remove" : "volume-off"} size={17} color={statusColors.warning} />
+        <AppText tone="muted" style={{ flex: 1, fontSize: 13.5, lineHeight: 19 }}>
+          {mine.removed
+            ? t("mobile.edu.live.cantPostRemoved", "The teacher removed {name} from this class, so the chat is closed for them.", { name: mine.isChild ? mine.name : t("mobile.edu.live.you", "You") })
+            : mine.isChild
+              ? t("mobile.edu.live.mutedChild", "The teacher has muted {name} in this class's chat.", { name: mine.name })
+              : t("mobile.edu.live.mutedSelf", "The teacher has muted you in this class's chat. You can still read it.")}
+        </AppText>
+      </View>
+    );
+  }
 
   if (!canPost) {
     if (closed) return null;

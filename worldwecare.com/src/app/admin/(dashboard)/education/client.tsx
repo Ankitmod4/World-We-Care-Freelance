@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/components/site/locale-context";
 import { cn } from "@/lib/utils";
 import { FILTER_TABS, type FilterTab } from "./constants";
+import { TeacherChangesButton } from "./teachers/link-button";
 import {
   AudiencePill,
   CategoryPill,
@@ -100,7 +101,8 @@ export function EducationQueueClient({ initial, initialFilters }: { initial: Cou
             )}
           </p>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <TeacherChangesButton />
           <Link href="/admin/education/categories">
             <Button variant="secondary" size="sm">
               {t("admin.edu.categoriesLink", "Categories")}

@@ -52,6 +52,7 @@ export const SUPPORT_CATEGORY: Record<Support.Category, Msg> = {
   CONTENT: msg("mobile.admin.support.catContent", "Content"),
   TECHNICAL: msg("mobile.admin.support.catTechnical", "Technical"),
   OTHER: msg("mobile.admin.support.catOther", "Other"),
+  TEACHER: msg("mobile.admin.support.catTeacher", "Teacher"),
 };
 
 /** What an appeal or dispute is about; unknown types fall back to humanize(). */
@@ -64,6 +65,7 @@ export const SUPPORT_TARGET: Record<string, Msg> = {
   VERIFICATION: msg("mobile.admin.support.targetVerification", "Verification decision"),
   STREAMING: msg("mobile.admin.support.targetStreaming", "Streaming turned off"),
   DONATION: msg("mobile.admin.support.targetDonation", "Payment"),
+  TEACHER: msg("mobile.admin.support.targetTeacher", "A teacher"),
 };
 
 export const MEMBER_STATE: Record<Support.AdminTicketResponse["member"]["status"], { label: Msg; color: string }> = {

@@ -373,6 +373,10 @@ export async function listOrphans(graceHours = 24): Promise<OrphanReport> {
 
   const attached = new Set<string>();
   for (const c of clipAssets) if (c.videoAssetId) attached.add(c.videoAssetId);
+  // Lesson videos: course material of kind VIDEO (lib/lesson-video) holds the id in a column too.
+  for (const m of await prisma.courseMaterial.findMany({ where: { videoAssetId: { not: null } }, select: { videoAssetId: true } })) {
+    if (m.videoAssetId) attached.add(m.videoAssetId);
+  }
   for (const row of jsonVideoRows) {
     const id = (row.video as { assetId?: unknown } | null)?.assetId;
     if (typeof id === "string" && id) attached.add(id);

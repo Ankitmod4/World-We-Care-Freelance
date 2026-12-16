@@ -8,7 +8,7 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { useMe } from "@/features/profile";
 import { CavalryNotice } from "@/features/cavalry";
-import { COURSE_STATUS, CourseCard, eduRoutes, useTeaching } from "@/features/education";
+import { COURSE_STATUS, CourseCard, TeachBookingRows, eduRoutes, useTeaching } from "@/features/education";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { AppText, EmptyState, ErrorView, GroupHeading, ListRow, LoadingView, Page, useCardLook } from "@/ui";
@@ -88,6 +88,8 @@ export default function TeachScreen() {
           </>
         ) : null}
       </View>
+
+      <TeachBookingRows />
 
       {data.worksWithChildren ? null : (
         <CavalryNotice tone="neutral" icon="info-outline" title={t("mobile.edu.adultsOnlyTitle", "Courses for adults")}>

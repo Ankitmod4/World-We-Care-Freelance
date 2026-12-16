@@ -17,6 +17,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import {
+  LessonVideoUpload,
   MaterialForm,
   MaterialRow,
   classDay,
@@ -161,6 +162,7 @@ function ManageBox({ slug, data, form, setForm }: { slug: string; data: Ed.Mater
         />
       ) : null}
       {editing ? <MaterialForm key={editing.id} courseId={slug} limits={data.limits} sessions={sessions} editing={editing} onDone={() => setForm(null)} /> : null}
+      <LessonVideoUpload courseId={slug} limits={data.limits} sessions={sessions} disabled={full || form !== null} />
     </View>
   );
 }

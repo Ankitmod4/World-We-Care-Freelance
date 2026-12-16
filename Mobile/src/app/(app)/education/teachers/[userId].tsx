@@ -7,13 +7,16 @@
 import { View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { CourseCard, RatingLine, eduRoutes, teacherCountry, useTeacher, zoneWithOffset } from "@/features/education";
+import { TranslateToggle, useTranslatedFields } from "@/features/feed";
+import { ComplaintButton, CourseCard, RatingLine, eduRoutes, teacherCountry, useTeacher, zoneWithOffset } from "@/features/education";
 import { isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { statusColors, useTheme } from "@/theme";
 import { AppText, Avatar, Button, EmptyState, ErrorView, GroupHeading, Icon, LoadingView, Page, StatusPill, useCardLook, type IconName } from "@/ui";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/education/teachers" as Href));
+/** The teacher's own words in the reader's language ("Translate", content kind "teacher", by user id). */
+const TEACHER_FIELDS = ["headline", "bio"] as const;
 
 function Fact({ icon, text }: { icon: IconName; text: string }) {
   const { colors, spacing } = useTheme();
@@ -33,6 +36,7 @@ export default function TeacherScreen() {
   const card = useCardLook();
   const t = useT();
   const q = useTeacher(userId);
+  const tr = useTranslatedFields("teacher", q.data?.teacher.userId ?? "", TEACHER_FIELDS);
 
   if (!q.data) {
     const missing = !userId || (isApiError(q.error) && q.error.status === 404);
@@ -73,7 +77,7 @@ export default function TeacherScreen() {
             </View>
             {teacher.headline ? (
               <AppText tone="muted" style={{ fontSize: 14.5, lineHeight: 20 }}>
-                {teacher.headline}
+                {tr.pick("headline", teacher.headline)}
               </AppText>
             ) : null}
           </View>
@@ -83,6 +87,7 @@ export default function TeacherScreen() {
           {teacher.worksWithChildren ? <StatusPill label={t("mobile.edu.worksWithChildren", "Verified to teach children")} emoji="🧒" color={statusColors.success} /> : null}
         </View>
         <RatingLine rating={teacher.rating} size={14} />
+        {teacher.headline || teacher.bio ? <TranslateToggle tr={tr} /> : null}
         <View style={{ gap: spacing.xs + 2 }}>
           {teacher.experienceYears !== null && teacher.experienceYears !== undefined ? (
             <Fact icon="emoji-events" text={t.plural("mobile.edu.experienceYears", teacher.experienceYears, { one: "{count} year teaching", other: "{count} years teaching" })} />
@@ -131,7 +136,7 @@ export default function TeacherScreen() {
         <View style={{ gap: spacing.sm }}>
           <GroupHeading label={t("mobile.edu.aboutTeacher", "About")} />
           <AppText selectable style={{ fontSize: 15.5, lineHeight: 22 }}>
-            {teacher.bio}
+            {tr.pick("bio", teacher.bio)}
           </AppText>
         </View>
       ) : null}
@@ -146,6 +151,7 @@ export default function TeacherScreen() {
           </AppText>
         )}
       </View>
+      <ComplaintButton kind="TEACHER" targetId={teacher.userId} name={teacher.name} />
     </Page>
   );
 }

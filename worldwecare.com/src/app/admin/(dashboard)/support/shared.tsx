@@ -71,6 +71,7 @@ export function supportAdminLabels(t: T) {
     CONTENT: t("admin.support.catContent", "Content"),
     TECHNICAL: t("admin.support.catTechnical", "Technical"),
     OTHER: t("admin.support.catOther", "Other"),
+    TEACHER: t("admin.support.catTeacher", "Teacher"),
   };
   const targets: Record<string, string> = {
     POST: t("admin.support.targetPost", "Removed post"),
@@ -81,6 +82,7 @@ export function supportAdminLabels(t: T) {
     VERIFICATION: t("admin.support.targetVerification", "Verification decision"),
     STREAMING: t("admin.support.targetStreaming", "Going live turned off"),
     DONATION: t("admin.support.targetDonation", "One payment"),
+    TEACHER: t("admin.support.targetTeacher", "A teacher"),
   };
   const memberStatuses: Record<"ACTIVE" | "DEACTIVATED" | "BANNED", string> = {
     ACTIVE: t("admin.support.memberActive", "Active"),

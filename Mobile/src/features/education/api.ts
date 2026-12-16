@@ -563,7 +563,13 @@ export async function openMaterial(courseId: string, m: Ed.Material): Promise<vo
 
 /** A course's learning material (the teacher and enrolled learners; 403 for anyone else). Takes the slug or the id. */
 export const useMaterials = (slugOrId: string) =>
-  useQuery({ queryKey: educationKeys.materialList(slugOrId), queryFn: ({ signal }) => educationApi.materials(slugOrId, signal), enabled: !!slugOrId });
+  useQuery({
+    queryKey: educationKeys.materialList(slugOrId),
+    queryFn: ({ signal }) => educationApi.materials(slugOrId, signal),
+    enabled: !!slugOrId,
+    // A lesson video still being prepared: look again every few seconds.
+    refetchInterval: (q) => (q.state.data?.items.some((m) => m.video && ["UPLOADING", "QUEUED", "PROCESSING"].includes(m.video.status)) ? 4000 : false),
+  });
 
 /** Material changed: every material list, the course (its count) and My learning refetch. */
 function refreshMaterials(qc: QueryClient) {

@@ -27,7 +27,10 @@ import { CavalryNotice } from "@/features/cavalry";
 import {
   AttendancePanel,
   COURSE_LIMITS,
+  BookingCourseCard,
+  CurriculumLink,
   PerformanceCard,
+  StudentProgressCard,
   COURSE_STATUS,
   ClassActionBar,
   ClassroomPanel,
@@ -110,9 +113,12 @@ export default function ManageCourseScreen() {
       <StatusCard item={item} />
       <Actions item={item} />
       {item.status === "PUBLISHED" || item.status === "ARCHIVED" ? <PerformanceCard courseId={item.id} paid={item.priceCents > 0} /> : null}
+      <BookingCourseCard item={item} />
+      <CurriculumLink item={item} />
       <MaterialsLink item={item} />
       <ClassesSection item={item} />
       <Roster item={item} />
+      {item.status === "PUBLISHED" || item.status === "ARCHIVED" ? <StudentProgressCard courseId={item.id} /> : null}
     </Page>
   );
 }
@@ -173,7 +179,7 @@ function Actions({ item }: { item: Ed.CourseDetail }) {
   const submit = useSubmitCourse(item.id);
   const archive = useArchiveCourse(item.id);
   const del = useDeleteCourse(item.id);
-  const scheduled = item.sessions.filter((s) => s.status === "SCHEDULED").length;
+  const scheduled = item.sessions.filter((s) => s.status === "SCHEDULED").length || (item.bookable || item.pacing === "SELF_PACED" ? 1 : 0);
   const canDelete = (item.status === "DRAFT" || item.status === "REJECTED") && !item.publishedAt && item.enrollmentCount === 0;
 
   const send = async () => {

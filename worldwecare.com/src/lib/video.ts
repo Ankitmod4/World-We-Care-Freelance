@@ -42,12 +42,31 @@ import { prisma } from "./db";
 import { getFfmpegPaths } from "./ffmpeg";
 import { getGroup, getSetting } from "./settings";
 import { normaliseLimits } from "./upload-limits";
+import { privateRoot } from "./private-files";
 
 const run = promisify(execFile);
 
 const PUBLIC_ROOT = path.join(process.cwd(), "public");
 export const VIDEO_DIR = path.join(PUBLIC_ROOT, "uploads", "videos");
 export const VIDEO_TMP_DIR = path.join(VIDEO_DIR, "tmp");
+
+/**
+ * Lesson videos (course material, lib/lesson-video) go through exactly
+ * the same conversion, but are kept OUTSIDE public/ (under the private
+ * store, never served by nginx) and are streamed only by an
+ * authenticated route. Their rows get no public `url`/`posterUrl`.
+ * Every other category is unchanged.
+ */
+export const LESSON_VIDEO_CATEGORY = "lessons";
+
+/** Where an asset of this category is written: public/uploads/videos, or the private store for lesson videos. */
+export function videoDirsFor(category: string | null | undefined): { dir: string; tmpDir: string; isPrivate: boolean } {
+  if (category === LESSON_VIDEO_CATEGORY) {
+    const dir = path.join(privateRoot(), "lesson-videos");
+    return { dir, tmpDir: path.join(dir, "tmp"), isPrivate: true };
+  }
+  return { dir: VIDEO_DIR, tmpDir: VIDEO_TMP_DIR, isPrivate: false };
+}
 
 /** Longest edge of the output. 4K phone footage is not worth serving. */
 const MAX_EDGE = 1920;
@@ -392,9 +411,10 @@ async function doConvert(id: string): Promise<void> {
     return;
   }
 
-  const source = path.join(VIDEO_TMP_DIR, `${id}.src`);
-  const finalMp4 = path.join(VIDEO_DIR, `${id}.mp4`);
-  const finalPoster = path.join(VIDEO_DIR, `${id}.jpg`);
+  const dirs = videoDirsFor(asset.category);
+  const source = path.join(dirs.tmpDir, `${id}.src`);
+  const finalMp4 = path.join(dirs.dir, `${id}.mp4`);
+  const finalPoster = path.join(dirs.dir, `${id}.jpg`);
   const partMp4 = `${finalMp4}.part`;
   const partPoster = `${finalPoster}.part`;
 
@@ -426,7 +446,8 @@ async function doConvert(id: string): Promise<void> {
     maxVideoSeconds: storage["storage.maxVideoSeconds"],
     maxFileMB: storage["storage.maxFileMB"],
   });
-  if (maxSeconds > 0 && probe.durationSec > maxSeconds) {
+  // Lesson videos are limited by size (500 MB, lib/lesson-video) only: a lesson runs as long as it needs.
+  if (!dirs.isPrivate && maxSeconds > 0 && probe.durationSec > maxSeconds) {
     await fs.rm(source, { force: true }).catch(() => {});
     await fail(id, `That video is ${Math.round(probe.durationSec)}s long — the limit is ${maxSeconds}s.`);
     return;
@@ -434,7 +455,7 @@ async function doConvert(id: string): Promise<void> {
   await setProgress(id, "inspect", 1, null);
 
   // ── convert (or remux) ──
-  await fs.mkdir(VIDEO_DIR, { recursive: true });
+  await fs.mkdir(dirs.dir, { recursive: true });
   const args = buildConvertArgs(probe, source, partMp4);
 
   let lastWrite = 0;
@@ -504,8 +525,10 @@ async function doConvert(id: string): Promise<void> {
     where: { id },
     data: {
       status: "READY",
-      url: `${prefix}/uploads/videos/${id}.mp4`,
-      posterUrl: hasPoster ? `${prefix}/uploads/videos/${id}.jpg` : null,
+      // A private (lesson) video has no public address: the files exist, and
+      // only lib/lesson-video's authenticated route streams them.
+      url: dirs.isPrivate ? null : `${prefix}/uploads/videos/${id}.mp4`,
+      posterUrl: dirs.isPrivate || !hasPoster ? null : `${prefix}/uploads/videos/${id}.jpg`,
       width: out.width,
       height: out.height,
       durationSec: out.durationSec,

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeading } from "./page-heading";
 import { useToast } from "./confession-parts";
 import { useT } from "./locale-context";
+import { EduTeachBookingsLink } from "./edu-booking";
 import {
   ChildrenBadge,
   CourseGrid,
@@ -70,6 +71,7 @@ export function EduTeachClient({
         note={worksWithChildren ? <ChildrenBadge /> : undefined}
         actions={
           <div className="flex flex-wrap gap-2">
+            <EduTeachBookingsLink />
             <Link href="/education/teach/profile" className={EDU_SECONDARY_LINK}>
               {t("edu.teach.editProfile", "Teacher profile")}
             </Link>

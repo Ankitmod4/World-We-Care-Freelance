@@ -19,6 +19,8 @@ import type { Education as Ed } from "@/types/api-types";
 import { useChildReport, useSavePlan } from "../api";
 import { classDay, durationLabel } from "../format";
 import { ENROLLMENT_STATUS, ProgressBlock } from "./Progress";
+import { ShareRow } from "./MyPlan";
+import { ChildConsents } from "./ChildConsents";
 
 /** Same paths as `eduRoutes` (kept here to avoid importing the feature index). */
 const eduRoute = {
@@ -98,6 +100,7 @@ function Report({ childId, r }: { childId: string; r: Ed.ChildReport }) {
   const [editing, setEditing] = useState(false);
   const [allAttendance, setAllAttendance] = useState(false);
   const [allWork, setAllWork] = useState(false);
+  const share = useSavePlan(childId);
   const line = scheme === "dark" ? "rgba(255,255,255,0.07)" : colors.border;
   const row = (i: number) => ({ paddingVertical: spacing.sm + 2, borderTopWidth: i ? 1 : 0, borderTopColor: line, gap: 4 }) as const;
   const plan = r.plan;
@@ -135,6 +138,29 @@ function Report({ childId, r }: { childId: string; r: Ed.ChildReport }) {
               onPress={() => setEditing(true)}
             />
           </View>
+          {hasPlan ? (
+            <ShareRow
+              value={!!plan.shared}
+              disabled={share.isPending}
+              label={t("mobile.edu.report.share", "Let this child's teachers see the plan")}
+              hint={plan.shared ? t("mobile.edu.report.sharedNote", "Their teachers can see this plan.") : t("mobile.edu.report.privateNote", "Only you see this plan.")}
+              onChange={(shared) =>
+                share.mutate(
+                  { shared },
+                  {
+                    onSuccess: () =>
+                      toast(
+                        shared
+                          ? t("mobile.edu.report.sharedOn", "{name}'s teachers can now see the plan.", { name: r.child.name })
+                          : t("mobile.edu.report.sharedOff", "The plan is private again."),
+                        "success",
+                      ),
+                    onError: (err) => toast(errorMessage(err), "error"),
+                  },
+                )
+              }
+            />
+          ) : null}
         </>
       )}
 
@@ -286,6 +312,8 @@ function Report({ childId, r }: { childId: string; r: Ed.ChildReport }) {
           {r.assignments.length > FIRST_ROWS ? <ShowAll on={allWork} onPress={() => setAllWork((x) => !x)} total={r.assignments.length} /> : null}
         </>
       ) : null}
+
+      <ChildConsents childId={childId} childName={r.child.name} />
     </View>
   );
 }
@@ -333,6 +361,7 @@ function PlanForm({ childId, plan, onDone }: { childId: string; plan: Ed.Learnin
   const [subjects, setSubjects] = useState(plan.subjects ?? "");
   const [hours, setHours] = useState(plan.hoursPerWeek ? String(plan.hoursPerWeek) : "");
   const [notes, setNotes] = useState(plan.notes ?? "");
+  const [shared, setShared] = useState(!!plan.shared);
   const [error, setError] = useState<string | null>(null);
   const hoursNum = hours.trim() ? Number(hours.trim()) : null;
   const badHours = hoursNum !== null && (!Number.isInteger(hoursNum) || hoursNum < PLAN.hoursMin || hoursNum > PLAN.hoursMax);
@@ -342,7 +371,7 @@ function PlanForm({ childId, plan, onDone }: { childId: string; plan: Ed.Learnin
     if (badHours || busy) return;
     setError(null);
     save.mutate(
-      { goals: goals.trim() || null, subjects: subjects.trim() || null, hoursPerWeek: hoursNum, notes: notes.trim() || null },
+      { goals: goals.trim() || null, subjects: subjects.trim() || null, hoursPerWeek: hoursNum, notes: notes.trim() || null, shared },
       {
         onSuccess: () => {
           toast(t("mobile.edu.report.planSaved", "Plan saved."), "success");
@@ -388,6 +417,13 @@ function PlanForm({ childId, plan, onDone }: { childId: string; plan: Ed.Learnin
         editable={!busy}
         placeholder={t("mobile.edu.report.notesPlaceholder", "Anything to keep in mind")}
         style={{ minHeight: 72 }}
+      />
+      <ShareRow
+        value={shared}
+        onChange={setShared}
+        disabled={busy}
+        label={t("mobile.edu.report.share", "Let this child's teachers see the plan")}
+        hint={t("mobile.edu.report.shareHint", "Teachers of their courses see it next to their progress. Otherwise only you see it.")}
       />
       {error ? (
         <AppText style={{ fontSize: 13, lineHeight: 18, color: colors.danger }} accessibilityLiveRegion="polite">

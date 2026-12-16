@@ -95,6 +95,9 @@ export const CONTENT_KINDS = [
   "clip",
   "liveStream",
   "room",
+  // Education: a course (title, summary, description, outcomes) and a teacher's public profile (headline, bio), by user id.
+  "course",
+  "teacher",
   // editorial
   "dailyQuote",
   "dailyQuestion",

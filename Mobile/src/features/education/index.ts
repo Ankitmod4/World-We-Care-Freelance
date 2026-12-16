@@ -1,6 +1,8 @@
 import { router, type Href } from "expo-router";
 
 export * from "./api";
+export * from "./booking";
+export { BOOKING_LENGTHS, BookingCourseCard, BookingFields, BookingItem, TeachBookingRows, bookingStatusPill, useBookingFields, type BookingFieldsState } from "./components/Booking";
 export { AUDIENCE, AUDIENCES, CLASSES_LIVE_CATEGORY, COURSE_LIMITS, FAMILY_LIMITS, COURSE_FORMATS, COURSE_SORTS, COURSE_STATUS, DURATIONS, LEVEL, LEVELS, SESSION_STATUS, childBirthYears } from "./labels";
 export { classDay, classWhen, clock, coursePrice, courseWebPath, dayLabel, deviceTimeZone, differentZone, durationLabel, timeZones, zoneCity, zoneWithOffset } from "./format";
 export { CourseCard, type CourseCardProps } from "./components/CourseCard";
@@ -10,12 +12,19 @@ export { TimeZoneField, type TimeZoneFieldProps } from "./components/TimeZoneFie
 export { SessionForm, type SessionFormProps } from "./components/SessionForm";
 export { TeacherOnProfile } from "./components/TeacherOnProfile";
 export { ClassActionBar, ClassroomPanel, hasClassroom, useTeacherStart, type ClassBarAction, openClassroom, useJoinWithConsent, type ClassLearner, type ClassroomPanelProps } from "./components/Classroom";
+export { LearnerClassBar, ParticipantsPanel, RemovedFromClass, liveClassApi, useClassPresence } from "./components/LiveClassroom";
 export { AttendancePanel, type AttendancePanelProps } from "./components/Attendance";
 export { COMPLETION, ENROLLMENT_STATUS, ProgressBlock, RatingLine, StarPicker, Stars } from "./components/Progress";
 export { CourseReviews } from "./components/Reviews";
 export { TeacherFilterSheet } from "./components/TeacherFilterSheet";
 export { ChildReportCard } from "./components/ChildReport";
+export { ComplaintButton, type ComplaintButtonProps } from "./components/ComplaintButton";
 export { PerformanceCard } from "./components/Performance";
+export * from "./learner-api";
+export { StudentProgressCard } from "./components/StudentProgress";
+export { MyPlanCard, ShareRow } from "./components/MyPlan";
+export { ChildConsents } from "./components/ChildConsents";
+export { AddToCalendarButton, DownloadMyClassesButton } from "./components/Calendar";
 export { AssignmentForm, AssignmentHead, Instructions, LearnerWork, SubmissionsPanel, dueLine, type AssignmentFormProps } from "./components/Assignments";
 export {
   MaterialForm,
@@ -29,6 +38,9 @@ export {
   type MaterialRowProps,
   type MaterialType,
 } from "./components/Materials";
+export * from "./curriculum-api";
+export { CurriculumLink, CurriculumProgressBar, CurriculumSection, LessonTick, PacingField, curriculumRoutes, usePacingField, type PacingFieldState } from "./components/Curriculum";
+export { LessonVideoPlayer, LessonVideoUpload, type LessonVideoUploadProps } from "./components/LessonVideo";
 
 /** Routes, so screens and notifications agree on the paths. */
 export const eduRoutes = {

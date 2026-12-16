@@ -83,6 +83,8 @@ export const ADMIN_ACTION: Record<AdminAction, Msg> = {
   GROUP_REJECTED: msg("mobile.admin.security.action.groupRejected", "Group rejected"),
   GROUP_REMOVED: msg("mobile.admin.security.action.groupRemoved", "Group taken down"),
   GROUP_RESTORED: msg("mobile.admin.security.action.groupRestored", "Group restored"),
+  TEACHER_PROFILE_REVIEWED: msg("mobile.admin.security.action.teacherProfileReviewed", "Teacher profile change looked at"),
+  TEACHER_PROFILE_REVERTED: msg("mobile.admin.security.action.teacherProfileReverted", "Teacher profile put back"),
 };
 
 /** "USER_SUSPENDED" → "Member suspended" (translated); unknown values are humanized. */

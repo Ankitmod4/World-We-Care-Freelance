@@ -36,6 +36,9 @@ import { useToast } from "./confession-parts";
 import { useLocale, useT } from "./locale-context";
 import { EduCourseForm } from "./edu-course-form";
 import { EduPerformance } from "./edu-performance";
+import { EduCurriculumEditor } from "./edu-curriculum-editor";
+import { EduBookingPanel } from "./edu-booking";
+import { EduStudentProgress } from "./edu-student-progress";
 import {
   CourseStatusPill,
   EDU_CARD,
@@ -228,7 +231,7 @@ export function EduManageClient({
           </Link>
         )}
 
-        {s === "DRAFT" && item.sessions.length === 0 && (
+        {s === "DRAFT" && item.sessions.length === 0 && !item.bookable && item.pacing !== "SELF_PACED" && (
           <p className="mt-2 text-[12.5px] text-[color:var(--color-text-subtle)]">
             {t("edu.manage.addClassFirst", "Tip: add at least one class before sending it, so reviewers and students know when it runs.")}
           </p>
@@ -257,6 +260,8 @@ export function EduManageClient({
           )}
         </div>
       </section>
+
+      <EduCurriculumEditor courseId={item.id} slug={item.slug} pacing={item.pacing} />
 
       {/* ── details ── */}
       <section className={`${EDU_CARD} mt-4 overflow-hidden`}>
@@ -300,10 +305,12 @@ export function EduManageClient({
       </section>
 
       {item.status !== "DRAFT" && item.status !== "PENDING" && <EduPerformance courseId={item.id} slug={item.slug} />}
+      <EduBookingPanel item={item} />
 
       <Classes item={item} canAdd={canAddClasses} act={act} busy={busy} notify={notify} />
 
       <Roster item={item} onChanged={() => void refresh()} notify={notify} />
+      {(item.status === "PUBLISHED" || item.status === "ARCHIVED") && <EduStudentProgress courseId={item.id} />}
 
       {confirmDelete && (
         <ConfirmDialog

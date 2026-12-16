@@ -263,6 +263,7 @@ export default function AdminHome() {
           {can("cavalry") && (!qs || qs.cavalryReported !== undefined) ? <QueueCard label={t("mobile.admin.cavalry.req.queueReported", "Reported Cavalry requests")} emoji="🚩" count={qs?.cavalryReported} href="/admin/cavalry/reports" color={statusColors.danger} /> : null}
           {/* Older servers leave the course count out: no card then. */}
           {can("education") && (!qs || qs.coursesPending !== undefined) ? <QueueCard label={t("mobile.admin.edu.queuePending", "Courses")} emoji="🎓" count={qs?.coursesPending} href="/admin/education" color={areas.library.strong} /> : null}
+          {can("education") && qs?.teacherProfileChanges !== undefined ? <QueueCard label={t("mobile.admin.edu.queueTeacherChanges", "Teacher profile changes")} emoji="🧑‍🏫" count={qs.teacherProfileChanges} href="/admin/education/teachers" color={areas.library.strong} /> : null}
           {/* Older servers leave the support counts out: no card then. */}
           {can("support") && (!qs || qs.supportOpen !== undefined) ? <QueueCard label={t("mobile.admin.support.queueOpen", "Support tickets")} emoji="🎧" count={qs?.supportOpen} href="/admin/support" color={statusColors.warning} /> : null}
           {can("support") && qs?.supportMine ? <QueueCard label={t("mobile.admin.support.queueMine", "Assigned to me")} emoji="🙋" count={qs.supportMine} href={{ pathname: "/admin/support", params: { assigned: "me" } }} color={statusColors.warning} /> : null}

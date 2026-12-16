@@ -73,9 +73,14 @@ export const SUPPORT_CATEGORIES: readonly { value: S.Category; label: Msg; emoji
   { value: "OTHER", label: msg("mobile.support.catOther", "Something else"), emoji: "💬" },
 ];
 
+/** Topics only the Report button on a teacher's page sets (not offered in the composer). */
+const OTHER_CATEGORIES: readonly { value: S.Category; label: Msg; emoji: string }[] = [
+  { value: "TEACHER", label: msg("mobile.support.catTeacher", "A teacher"), emoji: "🧑‍🏫" },
+];
+
 export function categoryMeta(category: string | null): { label: Msg; emoji: string } | null {
   if (!category) return null;
-  return SUPPORT_CATEGORIES.find((c) => c.value === category) ?? null;
+  return SUPPORT_CATEGORIES.find((c) => c.value === category) ?? OTHER_CATEGORIES.find((c) => c.value === category) ?? null;
 }
 
 /** A request's status, as the member reads it. */
@@ -87,7 +92,7 @@ export const TICKET_STATUS: Record<S.Status, { label: Msg; color: string }> = {
 };
 
 /** What an appeal or a dispute is about. */
-export const TARGET_TYPE: Record<S.AppealTarget | "DONATION", Msg> = {
+export const TARGET_TYPE: Record<S.AppealTarget | "DONATION" | "TEACHER", Msg> = {
   POST: msg("mobile.support.targetPost", "A removed post"),
   CONFESSION: msg("mobile.support.targetConfession", "A removed confession"),
   CONFESSION_BLOCK: msg("mobile.support.targetConfessionBlock", "Confession Wall block"),
@@ -96,6 +101,7 @@ export const TARGET_TYPE: Record<S.AppealTarget | "DONATION", Msg> = {
   VERIFICATION: msg("mobile.support.targetVerification", "A verification decision"),
   STREAMING: msg("mobile.support.targetStreaming", "Going live turned off"),
   DONATION: msg("mobile.support.targetDonation", "One payment"),
+  TEACHER: msg("mobile.support.targetTeacher", "A teacher"),
 };
 
 export function targetLabel(type: string | null): Msg | null {

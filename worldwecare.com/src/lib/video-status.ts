@@ -9,7 +9,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { prisma } from "./db";
-import { VIDEO_DIR, VIDEO_TMP_DIR, isStale, nudge, stageMessage } from "./video";
+import { VIDEO_DIR, VIDEO_TMP_DIR, isStale, nudge, stageMessage, videoDirsFor, LESSON_VIDEO_CATEGORY } from "./video";
 
 export interface VideoStatusPayload {
   id: string;
@@ -84,6 +84,11 @@ export async function discardVideo(
     path.join(VIDEO_DIR, `${id}.jpg`),
     path.join(VIDEO_DIR, `${id}.jpg.part`),
     path.join(VIDEO_TMP_DIR, `${id}.src`),
+    // A lesson video's files, in the private store (lib/lesson-video).
+    ...(() => {
+      const p = videoDirsFor(LESSON_VIDEO_CATEGORY);
+      return [`${id}.mp4`, `${id}.mp4.part`, `${id}.jpg`, `${id}.jpg.part`].map((f) => path.join(p.dir, f)).concat(path.join(p.tmpDir, `${id}.src`));
+    })(),
   ];
   await Promise.all(files.map((f) => fs.rm(f, { force: true }).catch(() => {})));
   await prisma.videoAsset.delete({ where: { id } }).catch(() => {});

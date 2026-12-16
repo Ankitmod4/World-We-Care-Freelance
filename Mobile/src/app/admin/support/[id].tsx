@@ -14,6 +14,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   adminKey,
+  adminRouteFor,
   humanize,
   MEMBER_STATE,
   SUPPORT_CATEGORY,
@@ -144,6 +145,8 @@ export default function AdminSupportTicket() {
   const pr = SUPPORT_PRIORITY[ticket.priority];
   const kd = SUPPORT_KIND[ticket.kind];
   const target = ticket.targetType ? (SUPPORT_TARGET[ticket.targetType] ? t.msg(SUPPORT_TARGET[ticket.targetType]!) : humanize(ticket.targetType)) : null;
+  // Course and teacher complaints open the console's own Education screens.
+  const inApp = ticket.targetType === "COURSE" || ticket.targetType === "TEACHER" ? adminRouteFor(ticket.targetLink) : null;
   const ms = MEMBER_STATE[member.status];
   const agentName = new Map(agents.map((x) => [x.id, x.name]));
   const amAgent = !!me && agentName.has(me);
@@ -232,7 +235,17 @@ export default function AdminSupportTicket() {
               {t("mobile.admin.support.about", "About: {target}", { target })}
               {ticket.targetId ? <AppText variant="caption" tone="muted" selectable>{` · ${ticket.targetId}`}</AppText> : null}
             </AppText>
-            {ticket.targetLink ? (
+            {ticket.targetLink && inApp ? (
+              <Button
+                title={ticket.targetType === "TEACHER" ? t("mobile.admin.support.openTeacher", "Teacher profile changes") : t("mobile.admin.support.openCourse", "Open the course")}
+                icon="arrow-forward"
+                size="sm"
+                variant="tonal"
+                color={a.color}
+                textColor={a.text}
+                onPress={() => router.push(inApp)}
+              />
+            ) : ticket.targetLink ? (
               <Button
                 title={t("mobile.admin.support.openTarget", "Open on the website")}
                 icon="open-in-new"

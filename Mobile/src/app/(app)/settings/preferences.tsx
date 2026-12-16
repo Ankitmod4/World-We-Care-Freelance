@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { CountryPicker } from "@/features/auth";
 import { useSavePreferences, useSettings } from "@/features/settings";
+import { TimeZoneCard } from "@/features/settings/TimeZoneCard";
 import { errorMessage } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -61,6 +62,7 @@ export default function PreferencesScreen() {
             <CountryPicker value={countryId} onChange={setCountryId} />
             {countryId ? <Button title={t("mobile.settings.noCountry", "Don't show a country")} variant="ghost" size="sm" onPress={() => setCountryId("")} style={{ alignSelf: "flex-start" }} /> : null}
           </Card>
+          <TimeZoneCard />
           <GroupHeading label={t("mobile.settings.posting", "Posting")} />
           <SettingsCard>
             <SettingsRow

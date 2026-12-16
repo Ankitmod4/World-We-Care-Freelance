@@ -31,12 +31,14 @@ import {
   COURSE_SESSION_STATUS,
   COURSE_STATUS,
   coursesAdmin,
+  CourseReviewsLink,
   humanize,
   TEACHER_VERIFICATION,
   useAdminCan,
   useAdminMutation,
   useAdminQuery,
 } from "@/features/admin";
+import { ClassMonitor } from "@/features/admin/components/ClassMonitor";
 import { linkHost, materialLook, materialType, useMaterialSize } from "@/features/education";
 import { buildUrl, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -442,11 +444,15 @@ export default function AdminEducationCourseDetail() {
         {d.sessions.map(sessionRow)}
       </Card>
 
+      <ClassMonitor courseId={item.id} sessions={d.sessions} />
+
       <Card>
         <AppText variant="cardTitle">{t("mobile.admin.edu.materialsTitle", "Learning material ({count})", { count: t.number((d.materials ?? []).length) })}</AppText>
         {(d.materials ?? []).length === 0 ? <AppText tone="muted">{t("mobile.admin.edu.noMaterials", "The teacher hasn't added any material.")}</AppText> : null}
         {(d.materials ?? []).map(materialRow)}
       </Card>
+
+      <CourseReviewsLink courseId={item.id} title={item.title} />
 
       <Card>
         <AppText variant="cardTitle">{t("mobile.admin.edu.historyTitle", "History")}</AppText>

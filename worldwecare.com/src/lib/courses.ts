@@ -13,7 +13,7 @@
  * and the apps show every time in the viewer's own zone.
  */
 
-import type { CourseAudience, CourseLevel, CourseSessionStatus, CourseStatus, Prisma } from "@prisma/client";
+import type { CourseAudience, CourseLevel, CoursePacing, CourseSessionStatus, CourseStatus, Prisma } from "@prisma/client";
 import { randomBytes } from "crypto";
 import { prisma } from "./db";
 import { containsBannedWord, getMasker } from "./banned-words";
@@ -28,6 +28,7 @@ import { deleteMaterialFilesFor, materialCount, materialsForExport, materialsFor
 import { ratingOf, recount as recountRatings } from "./course-reviews";
 import { deleteSubmissionFilesFor } from "./course-assignments";
 import { progressFor, type LearnerProgress } from "./learning-progress";
+import { bookingFields, closeBookingForSession, myEnrollmentIds, visibleSessions } from "./course-booking";
 
 /** What a course page needs to know about payments. Never the keys. */
 async function coursePayments(): Promise<{ enabled: boolean; currency: string; minCents: number; maxCents: number }> {
@@ -91,6 +92,8 @@ export interface CourseCard {
   rating: { average: number | null; count: number };
   /** One learner at a time: a private, one-to-one course. */
   isOneToOne: boolean;
+  /** SCHEDULED: dated classes. SELF_PACED: lessons at the learner's own pace (lib/course-curriculum). */
+  pacing: CoursePacing;
 }
 
 export interface CourseSessionDto {
@@ -187,6 +190,11 @@ export interface CourseDetail extends CourseCard {
   timezone: string;
   /** For the teacher: why it was sent back or taken down. */
   reviewNote: string | null;
+  /** One-to-one: enrolled learners book times from the teacher's availability (lib/course-booking). */
+  bookable: boolean;
+  /** Length of a booked class, in minutes (null when not bookable). */
+  bookingMinutes: number | null;
+  /** Group classes, plus the viewer's own booked one-to-one classes (the teacher sees all). */
   sessions: CourseSessionDto[];
   me: {
     isTeacher: boolean;
@@ -234,6 +242,7 @@ const CARD_SELECT = {
   teacherNameSnapshot: true,
   status: true,
   sessionCount: true,
+  pacing: true,
   enrollmentCount: true,
   maxStudents: true,
   priceCents: true,
@@ -255,7 +264,8 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<Course
     getMasker(),
     prisma.courseSession.groupBy({
       by: ["courseId"],
-      where: { courseId: { in: ids }, status: "SCHEDULED", startsAt: { gt: now } },
+      // Group classes only: a booked one-to-one is nobody else's business.
+      where: { courseId: { in: ids }, status: "SCHEDULED", startsAt: { gt: now }, enrollmentId: null },
       _min: { startsAt: true },
     }),
     viewerId
@@ -293,6 +303,7 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<Course
     enrolled: enrolled.has(r.id),
     rating: ratingOf(r.ratingCount, r.ratingSum),
     isOneToOne: r.maxStudents === 1,
+    pacing: r.pacing,
   }));
 }
 
@@ -356,7 +367,7 @@ export async function listCourses(q: CourseListQuery): Promise<{ items: CourseCa
     // Courses with a class coming up, soonest first, then the rest.
     const soon = await prisma.courseSession.groupBy({
       by: ["courseId"],
-      where: { status: "SCHEDULED", startsAt: { gt: new Date() }, course: where },
+      where: { status: "SCHEDULED", startsAt: { gt: new Date() }, course: where, enrollmentId: null },
       _min: { startsAt: true },
       orderBy: { _min: { startsAt: "asc" } },
       take: 500,
@@ -457,6 +468,8 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
       outcomes: true,
       timezone: true,
       reviewNote: true,
+      bookable: true,
+      bookingMinutes: true,
       teacher: { select: { displayName: true, avatarUrl: true, isActive: true, bannedAt: true } },
     },
   });
@@ -474,10 +487,15 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
   const [card] = await toCards([c], viewerId);
   const [mask, sessions] = await Promise.all([
     getMasker(),
-    prisma.courseSession.findMany({ where: { courseId: c.id }, orderBy: { startsAt: "asc" }, take: COURSE_LIMITS.sessionsMax }),
+    prisma.courseSession.findMany({
+      // Booked one-to-one classes: only the teacher and that learner (or their parent) see them.
+      where: { courseId: c.id, ...visibleSessions(isTeacher ? "all" : await myEnrollmentIds(c.id, viewerId)) },
+      orderBy: { startsAt: "asc" },
+      take: COURSE_LIMITS.sessionsMax,
+    }),
   ]);
   const rooms = isTeacher || anyEnrolled ? await classrooms(sessions, isTeacher) : null;
-  const held = sessions.filter((x) => x.status !== "CANCELLED");
+  const held = sessions.filter((x) => x.status !== "CANCELLED" && !x.enrollmentId);
   return {
     ...card,
     title: isTeacher ? c.title : card.title,
@@ -492,6 +510,8 @@ export async function getCourse(slugOrId: string, viewerId: string | null): Prom
     },
     timezone: c.timezone,
     reviewNote: isTeacher ? c.reviewNote : null,
+    bookable: c.bookable,
+    bookingMinutes: c.bookable ? c.bookingMinutes : null,
     // The classroom is for the teacher and enrolled learners only.
     sessions: sessions.map((x) => sessionDto(x, isTeacher || anyEnrolled ? rooms : null)),
     me: {
@@ -534,6 +554,12 @@ export interface CourseInput {
   timezone?: unknown;
   priceCents?: unknown;
   acceptsDonations?: unknown;
+  /** "SCHEDULED" (dated classes, the default) or "SELF_PACED" (lessons at your own pace). */
+  pacing?: unknown;
+  /** One-to-one: learners book times (lib/course-booking). */
+  bookable?: unknown;
+  /** 30, 45, 60, 90 or 120. */
+  bookingMinutes?: unknown;
 }
 
 /** 0 (free), or a whole number of cents inside the platform's limits. */
@@ -555,6 +581,11 @@ function text(v: unknown, field: string, min: number, max: number): string {
   if (s.length < min) throw new EducationError(min <= 1 ? `${field} is required.` : `${field} needs at least ${min} characters.`);
   if (s.length > max) throw new EducationError(`Keep the ${field.toLowerCase()} under ${max} characters.`);
   return s;
+}
+
+function cleanPacing(v: unknown): CoursePacing {
+  if (v === "SCHEDULED" || v === "SELF_PACED") return v;
+  throw new EducationError("Choose dated classes or at your own pace.");
 }
 
 function cleanOutcomes(v: unknown): string | null {
@@ -645,6 +676,8 @@ export async function createCourse(teacher: { id: string; displayName: string },
       timezone,
       priceCents: await cleanPrice(input.priceCents),
       acceptsDonations: input.acceptsDonations === undefined ? true : input.acceptsDonations === true,
+      pacing: input.pacing === undefined ? "SCHEDULED" : cleanPacing(input.pacing),
+      ...bookingFields(input),
     },
     select: { id: true },
   });
@@ -700,6 +733,8 @@ export async function updateCourse(id: string, teacherId: string, input: CourseI
   }
   if (input.priceCents !== undefined) data.priceCents = await cleanPrice(input.priceCents);
   if (input.acceptsDonations !== undefined) data.acceptsDonations = input.acceptsDonations === true;
+  if (input.pacing !== undefined) data.pacing = cleanPacing(input.pacing);
+  Object.assign(data, bookingFields(input, c));
   await noBannedWords(
     (data.title as string | undefined) ?? c.title,
     (data.summary as string | undefined) ?? c.summary,
@@ -719,7 +754,7 @@ export async function updateCourse(id: string, teacherId: string, input: CourseI
   if (live) {
     const watched: Array<[keyof typeof data, string]> = [
       ["title", "title"], ["summary", "summary"], ["description", "description"], ["outcomes", "outcomes"],
-      ["audience", "who it's for"], ["level", "level"], ["language", "language"], ["category", "subject"], ["priceCents", "price"],
+      ["audience", "who it's for"], ["level", "level"], ["language", "language"], ["category", "subject"], ["priceCents", "price"], ["pacing", "dated classes or own pace"],
     ];
     const newCategoryId =
       data.category === undefined ? undefined : ((data.category as { connect?: { id: string } }).connect?.id ?? null);
@@ -747,6 +782,10 @@ export async function submitCourse(id: string, teacherId: string): Promise<Cours
   await requireTeacher(teacherId);
   const c = await ownCourse(id, teacherId);
   if (c.status !== "DRAFT" && c.status !== "REJECTED") throw new EducationError("This course has already been sent for review.");
+  // A self-paced course needs no dated classes, but it is its lessons (lib/course-curriculum): at least one.
+  if (c.pacing === "SELF_PACED" && (await prisma.courseLesson.count({ where: { courseId: c.id } })) === 0) {
+    throw new EducationError("Add at least one lesson before sending a self-paced course for review.");
+  }
   await assertAudience(teacherId, c.audience);
   await prisma.course.update({ where: { id: c.id }, data: { status: "PENDING", submittedAt: new Date() } });
   await createForAdminsAllowed("education.manage", {
@@ -840,12 +879,17 @@ function cleanDuration(v: unknown): number {
 }
 
 async function recountSessions(courseId: string): Promise<void> {
-  const n = await prisma.courseSession.count({ where: { courseId, status: { not: "CANCELLED" } } });
+  // The catalogue's count is of group classes; booked one-to-ones are private.
+  const n = await prisma.courseSession.count({ where: { courseId, status: { not: "CANCELLED" }, enrollmentId: null } });
   await prisma.course.update({ where: { id: courseId }, data: { sessionCount: n } });
 }
 
-async function studentIds(courseId: string): Promise<string[]> {
-  const rows = await prisma.courseEnrollment.findMany({ where: { courseId, status: "ACTIVE" }, select: { studentId: true } });
+/** Accounts with an active place; for a booked one-to-one class (`enrollmentId`), only that learner's. */
+async function studentIds(courseId: string, enrollmentId?: string | null): Promise<string[]> {
+  const rows = await prisma.courseEnrollment.findMany({
+    where: { courseId, status: "ACTIVE", ...(enrollmentId ? { id: enrollmentId } : {}) },
+    select: { studentId: true },
+  });
   return rows.map((r) => r.studentId);
 }
 
@@ -923,7 +967,7 @@ export async function updateSession(courseId: string, sessionId: string, teacher
   await prisma.courseSession.update({ where: { id: s.id }, data });
   // Archived courses keep their students and classes, so they hear too.
   if (data.recorded === true && (c.status === "PUBLISHED" || c.status === "ARCHIVED")) {
-    await createManyUserNotifications(await studentIds(c.id), {
+    await createManyUserNotifications(await studentIds(c.id, s.enrollmentId), {
       type: "COURSE_UPDATE",
       title: `A class in "${c.title.slice(0, 60)}" will be recorded`,
       body: `${(data.title as string | undefined) ?? s.title}. You'll be asked to agree when you join.`,
@@ -936,18 +980,18 @@ export async function updateSession(courseId: string, sessionId: string, teacher
     (data.meetingUrl !== undefined && data.meetingUrl !== s.meetingUrl) ||
     (data.liveStreamId !== undefined && data.liveStreamId !== s.liveStreamId);
   if ((moved || longer || newLink) && c.status !== "DRAFT" && c.status !== "REMOVED") {
-    const { when } = await import("./event-reminders");
+    const { classAudience, notifyClassTime } = await import("./class-times");
     const startsAt = (data.startsAt as Date | undefined) ?? s.startsAt;
     const minutes = (data.durationMin as number | undefined) ?? s.durationMin;
-    await createManyUserNotifications(await studentIds(c.id), {
+    // Each reader gets the new time in their own time zone (or the course's, named); a booked one-to-one tells only its learner.
+    await notifyClassTime(await classAudience(c.id, s.enrollmentId), startsAt, c.timezone, {
       type: "COURSE_UPDATE",
       title: moved
         ? `A class in "${c.title.slice(0, 60)}" moved`
         : longer
           ? `A class in "${c.title.slice(0, 60)}" changed length`
           : `A class in "${c.title.slice(0, 60)}" has a new joining link`,
-      // The new time in the course's own time zone, named, so it reads right anywhere.
-      body: `${name} · ${when(startsAt, c.timezone)} · ${minutes} min`,
+      body: (at) => `${name} · ${at} · ${minutes} min`,
       actionUrl: `/education/courses/${c.slug}`,
     });
   }
@@ -960,7 +1004,8 @@ export async function cancelSession(courseId: string, sessionId: string, teacher
   const why = typeof reason === "string" && reason.trim() ? reason.trim().slice(0, 500) : null;
   await prisma.courseSession.update({ where: { id: s.id }, data: { status: "CANCELLED", cancelledReason: why } });
   await recountSessions(c.id);
-  await createManyUserNotifications(await studentIds(c.id), {
+  if (s.enrollmentId) await closeBookingForSession(s.id, why);
+  await createManyUserNotifications(await studentIds(c.id, s.enrollmentId), {
     type: "COURSE_UPDATE",
     title: `A class in "${c.title.slice(0, 60)}" was cancelled`,
     body: `${s.title}${why ? `: ${why}` : ""}`,
@@ -1123,7 +1168,7 @@ export async function myLearning(userId: string) {
       { key: e.learnerKey, name: e.studentProfile?.name ?? null, progress: progress.get(e.id) ?? null },
     ]);
   }
-  const material = await materialsForLearning([...rowsBy.keys()]);
+  const material = await materialsForLearning([...rowsBy.keys()], enrolments.map((e) => e.id));
   const courses = (await toCards([...rowsBy.values()], userId)).map((c) => ({
     ...c,
     /** Who is enrolled: "self" (name null) and/or children. */
@@ -1135,6 +1180,7 @@ export async function myLearning(userId: string) {
       courseId: { in: courses.map((c) => c.id) },
       status: "SCHEDULED",
       startsAt: { gt: new Date(Date.now() - 4 * 3600_000) },
+      ...visibleSessions(enrolments.map((e) => e.id)),
     },
     orderBy: { startsAt: "asc" },
     take: 50,
@@ -1167,6 +1213,12 @@ export async function educationBeforeAccountDelete(userId: string): Promise<void
   await deleteSubmissionFilesFor({ studentId: userId }).catch(() => undefined);
   await deleteSubmissionFilesFor({ teacherId: userId }).catch(() => undefined);
   const rated = await prisma.courseReview.findMany({ where: { userId }, select: { courseId: true } });
+  await prisma.learningPlan.deleteMany({ where: { userId } }).catch(() => undefined);
+  // Rows keyed by plain ids (no foreign key): lesson ticks, bookings, availability.
+  const mine = await prisma.courseEnrollment.findMany({ where: { studentId: userId }, select: { id: true } });
+  await prisma.lessonCompletion.deleteMany({ where: { enrollmentId: { in: mine.map((e) => e.id) } } }).catch(() => undefined);
+  await prisma.bookingRequest.deleteMany({ where: { OR: [{ requestedById: userId }, { enrollmentId: { in: mine.map((e) => e.id) } }] } }).catch(() => undefined);
+  await prisma.teacherAvailability.deleteMany({ where: { teacherId: userId } }).catch(() => undefined);
   await prisma.courseEnrollment.deleteMany({ where: { studentId: userId } });
   for (const a of active) await recountEnrollment(a.courseId).catch(() => undefined);
   // Their own courses' material files (the rows go with the courses).
@@ -1228,7 +1280,18 @@ export async function educationForExport(userId: string) {
       select: { body: true, kind: true, createdAt: true, session: { select: { title: true, course: { select: { title: true } } } } },
     }),
   ]);
-  return { teacherProfile, coursesTaught, enrollments, children, materials, reviews, submissions, classMessages };
+  // Kept apart from the batch above, which is already long: the adult learning plan, lesson ticks and bookings.
+  const myEnrollmentIds = (await prisma.courseEnrollment.findMany({ where: { studentId: userId }, select: { id: true } })).map((e) => e.id);
+  const [learningPlan, lessonsDone, bookings, availability] = await Promise.all([
+    prisma.learningPlan.findUnique({ where: { userId } }),
+    prisma.lessonCompletion.findMany({ where: { enrollmentId: { in: myEnrollmentIds } }, select: { lessonId: true, enrollmentId: true, completedAt: true } }),
+    prisma.bookingRequest.findMany({
+      where: { OR: [{ requestedById: userId }, { teacherId: userId }] },
+      select: { courseId: true, startsAt: true, durationMin: true, note: true, status: true, reply: true, createdAt: true },
+    }),
+    prisma.teacherAvailability.findMany({ where: { teacherId: userId }, select: { weekday: true, startMinute: true, endMinute: true, timezone: true } }),
+  ]);
+  return { teacherProfile, coursesTaught, enrollments, children, materials, reviews, submissions, classMessages, learningPlan, lessonsDone, bookings, availability };
 }
 
 /* ── paid courses (part 3) ───────────────────────────────────── */
@@ -1447,12 +1510,18 @@ export async function joinSession(
   let enrollmentId: string | null = null;
   if (!isTeacher) {
     const key = typeof learner === "string" && learner ? learner : SELF;
-    const e = await prisma.courseEnrollment.findUnique({
-      where: { courseId_studentId_learnerKey: { courseId: c.id, studentId: userId, learnerKey: key } },
-      select: { id: true, status: true },
-    });
+    // A booked one-to-one class is for its own learner only, whichever learner the caller picked.
+    const e = s.enrollmentId
+      ? await prisma.courseEnrollment.findFirst({ where: { id: s.enrollmentId, courseId: c.id, studentId: userId }, select: { id: true, status: true } })
+      : await prisma.courseEnrollment.findUnique({
+          where: { courseId_studentId_learnerKey: { courseId: c.id, studentId: userId, learnerKey: key } },
+          select: { id: true, status: true },
+        });
+    if (s.enrollmentId && !e) throw new EducationError("This one-to-one class is for another learner.", 403);
     if (e?.status !== "ACTIVE") throw new EducationError("Only enrolled students can join this class.", 403);
     enrollmentId = e.id;
+    // The teacher removed this learner from this class (lib/classroom): they can't rejoin it.
+    await (await import("./classroom")).refuseRemovedJoin(s.id, e.id);
   }
   if (s.status === "CANCELLED") throw new EducationError("This class was cancelled.");
   if (!isTeacher && !joinOpen(s)) {
@@ -1480,8 +1549,8 @@ export async function joinSession(
     const consent = s.recorded ? new Date() : null;
     await prisma.courseAttendance.upsert({
       where: { sessionId_enrollmentId: { sessionId: s.id, enrollmentId } },
-      create: { sessionId: s.id, enrollmentId, recordingConsentAt: consent },
-      update: consent ? { recordingConsentAt: consent } : {},
+      create: { sessionId: s.id, enrollmentId, recordingConsentAt: consent, lastSeenAt: new Date() },
+      update: consent ? { recordingConsentAt: consent, lastSeenAt: new Date() } : { lastSeenAt: new Date() },
     });
   }
   return target;
@@ -1507,7 +1576,8 @@ export async function sessionAttendance(courseId: string, sessionId: string, tea
         },
       },
     }),
-    prisma.courseEnrollment.count({ where: { courseId: c.id, status: "ACTIVE" } }),
+    // A booked one-to-one class is for one learner.
+    s.enrollmentId ? Promise.resolve(1) : prisma.courseEnrollment.count({ where: { courseId: c.id, status: "ACTIVE" } }),
   ]);
   const year = new Date().getUTCFullYear();
   return {

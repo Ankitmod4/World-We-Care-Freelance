@@ -137,6 +137,8 @@ export function appRouteFor(path: string): Href | null {
   if (p === "/education/teach") return "/education/teach" as Href;
   if (p === "/education/teach/new") return "/education/teach/new" as Href;
   if (p === "/education/teach/profile") return "/education/teach/profile" as Href;
+  // One-to-one requests and availability (booking notifications point at the inbox).
+  if (p === "/education/teach/bookings" || p === "/education/teach/availability") return p as Href;
   const teach = p.match(/^\/education\/teach\/([^/]+)$/);
   if (teach?.[1]) return { pathname: "/education/teach/[id]", params: { id: teach[1] } } as Href;
   if (p === "/education/teachers") return "/education/teachers" as Href;

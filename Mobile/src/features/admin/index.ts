@@ -47,6 +47,7 @@ export {
   COURSE_HISTORY_ACTION,
 } from "./utils/education-labels";
 export { coursesAdmin, type CourseAdminListQuery } from "./api/courses-admin-api";
+export { eduModerationAdmin, type RecentReviewsQuery } from "./api/edu-moderation-api";
 export {
   SUPPORT_FILTER,
   SUPPORT_FILTERS,
@@ -73,3 +74,4 @@ export { OneTimeSecret, copyWithToast, type OneTimeSecretProps } from "./compone
 export { AccessPicker, type AccessValue } from "./components/AccessPicker";
 export { AdminContentWarning, type AdminContentWarningProps } from "./components/AdminContentWarning";
 export { AdminPhotos } from "./components/AdminPhotos";
+export { EduModerationLinks, CourseReviewsLink } from "./components/EduModerationLinks";

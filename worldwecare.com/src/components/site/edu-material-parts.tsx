@@ -18,11 +18,12 @@ import { useViewerZone } from "./edu-parts";
 
 export type EduMaterial = CourseMaterialDto;
 
-export type MaterialType = "pdf" | "image" | "word" | "powerpoint" | "excel" | "link" | "file";
+export type MaterialType = "pdf" | "image" | "word" | "powerpoint" | "excel" | "link" | "video" | "file";
 
 /** What a piece is, by its kind and the file's real type (the server sniffed it). */
 export function materialType(m: Pick<EduMaterial, "kind" | "mime">): MaterialType {
   if (m.kind === "LINK") return "link";
+  if (m.kind === "VIDEO") return "video";
   const mime = m.mime ?? "";
   if (mime === "application/pdf") return "pdf";
   if (mime.startsWith("image/")) return "image";
@@ -46,6 +47,8 @@ export function materialTypeLabel(t: TFunction, type: MaterialType): string {
       return t("edu.materials.type.excel", "Excel spreadsheet");
     case "link":
       return t("edu.materials.type.link", "Link");
+    case "video":
+      return t("edu.materials.type.video", "Lesson video");
     default:
       return t("edu.materials.type.file", "File");
   }
@@ -58,6 +61,7 @@ const ICON_TONE: Record<MaterialType, string> = {
   powerpoint: "bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)]",
   excel: "bg-[color:var(--color-success-soft)] text-[color:var(--color-success-ink)]",
   link: "bg-[color:var(--color-surface-muted)] text-[color:var(--color-text-muted)]",
+  video: "bg-[color:var(--color-brand-tint)] text-[color:var(--color-brand-ink)]",
   file: "bg-[color:var(--color-surface-muted)] text-[color:var(--color-text-muted)]",
 };
 
@@ -74,6 +78,11 @@ export function MaterialIcon({ type, size = "md" }: { type: MaterialType; size?:
             strokeWidth="1.6"
             strokeLinecap="round"
           />
+        </svg>
+      ) : type === "video" ? (
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+          <rect x="2.5" y="5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M13.5 9l4-2.5v7l-4-2.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
       ) : type === "image" ? (
         <svg width="16" height="16" viewBox="0 0 20 20" fill="none">

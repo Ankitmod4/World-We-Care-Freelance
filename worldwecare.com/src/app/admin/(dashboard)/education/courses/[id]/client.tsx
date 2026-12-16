@@ -34,6 +34,7 @@ import {
   type ReasonRequest,
 } from "../../shared";
 import { CourseReviewsAdmin } from "./reviews";
+import { CourseClassroomAdmin } from "./classroom";
 
 const DECISION_VARIANT: Record<CourseDecision, "primary" | "secondary" | "danger"> = {
   approve: "primary",
@@ -446,6 +447,8 @@ export function CourseDetailClient({ initial }: { initial: CourseDetail }) {
               )}
             </CardBody>
           </Card>
+
+          <CourseClassroomAdmin courseId={item.id} sessions={detail.sessions} notify={(ok, msg) => toast.push(ok, msg)} />
 
           {/* Reviews */}
           <CourseReviewsAdmin

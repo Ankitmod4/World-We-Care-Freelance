@@ -36,6 +36,9 @@ import {
   AUDIENCE,
   COURSE_STATUS,
   ClassroomPanel,
+  ComplaintButton,
+  BookingCourseCard,
+  CurriculumSection,
   CourseReviews,
   RatingLine,
   classDay,
@@ -54,6 +57,7 @@ import {
   useLeaveCourse,
 } from "@/features/education";
 import { DonateButton, useDonationsConfig } from "@/features/money";
+import { TranslateToggle, useTranslatedFields } from "@/features/feed";
 import { errorMessage, isApiError } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { confirmAction } from "@/lib/utils/confirm";
@@ -63,12 +67,15 @@ import { AppText, Avatar, Button, EmptyState, Emoji, ErrorView, GroupHeading, Ic
 import type { Education as Ed } from "@/types/api-types";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/education" as Href));
+/** The course's words in the reader's language ("Translate", content kind "course"). */
+const COURSE_FIELDS = ["title", "summary", "description", "outcomes"] as const;
 
 export default function CourseScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   const { spacing } = useTheme();
   const t = useT();
   const q = useCourse(slug);
+  const tr = useTranslatedFields("course", q.data?.id ?? "", COURSE_FIELDS);
 
   if (!q.data) {
     const missing = !slug || (isApiError(q.error) && q.error.status === 404);
@@ -92,6 +99,7 @@ export default function CourseScreen() {
   }
 
   const item = q.data;
+  const shown: Ed.CourseDetail = { ...item, title: tr.pick("title", item.title), summary: tr.pick("summary", item.summary), outcomes: tr.pick("outcomes", item.outcomes) };
   return (
     <Page
       area="library"
@@ -102,21 +110,25 @@ export default function CourseScreen() {
       onRefresh={() => void q.refetch()}
     >
       <TeacherBanner item={item} />
-      <CourseHeader item={item} />
+      <CourseHeader item={shown} />
+      <TranslateToggle tr={tr} />
       <EnrolBox item={item} />
+      <BookingCourseCard item={item} />
       <MaterialsRow item={item} />
       <AssignmentsRow item={item} />
       <SupportTeacher item={item} />
       <ZoneNote item={item} />
-      <Outcomes item={item} />
+      <Outcomes item={shown} />
       <View style={{ gap: spacing.sm }}>
         <GroupHeading label={t("mobile.edu.about", "About this course")} />
         <AppText selectable style={{ fontSize: 15.5, lineHeight: 22 }}>
-          {item.description}
+          {tr.pick("description", item.description)}
         </AppText>
       </View>
+      <CurriculumSection item={item} />
       <Classes item={item} />
       {item.status === "PUBLISHED" || item.status === "ARCHIVED" ? <CourseReviews courseId={item.id} slug={item.slug} /> : null}
+      {item.me.isTeacher ? null : <ComplaintButton kind="COURSE" targetId={item.id} name={item.title} />}
     </Page>
   );
 }

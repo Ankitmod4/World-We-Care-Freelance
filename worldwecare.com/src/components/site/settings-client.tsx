@@ -46,6 +46,7 @@ import { TRich } from "./t-rich";
 import { DELETE_CONFIRM_WORD } from "@/lib/delete-confirm";
 import { formatCents } from "@/lib/money";
 import { serverText } from "@/lib/i18n-core";
+import { TimezoneRow } from "./settings-timezone";
 
 interface CountryOption {
   id: string;
@@ -912,6 +913,8 @@ function PreferencesSection({
           </select>
         }
       />
+
+      <TimezoneRow say={say} />
 
       <Row
         label={t("settings.anonDefault", "Post anonymously by default")}

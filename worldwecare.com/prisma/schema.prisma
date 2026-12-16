@@ -476,6 +476,8 @@ enum AdminAction {
   GROUP_REJECTED
   GROUP_REMOVED
   GROUP_RESTORED
+  TEACHER_PROFILE_REVIEWED
+  TEACHER_PROFILE_REVERTED
 }
 
 model AdminActionLog {
@@ -4371,6 +4373,13 @@ model TeacherProfile {
   qualifications  String?  @db.Text
   /// Years of teaching or professional experience.
   experienceYears Int?
+  /// Edits after approval go live at once but wait here for the Education team to look at.
+  reviewPending   Boolean   @default(false)
+  /// The profile as it was before the first unreviewed edit, so the team can see what changed or put it back.
+  previousVersion Json?
+  changedAt       DateTime?
+  reviewedAt      DateTime?
+  reviewedById    String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4404,6 +4413,12 @@ model Course {
   timezone         String         @default("UTC") @db.VarChar(64)
   /// "What you'll learn": the curriculum in the teacher's words, one point per line.
   outcomes         String?        @db.Text
+  /// SCHEDULED: dated classes. SELF_PACED: lessons learners work through at their own pace.
+  pacing           CoursePacing   @default(SCHEDULED)
+  /// One-to-one: enrolled learners ask for a time from the teacher's availability.
+  bookable         Boolean        @default(false)
+  /// Length of a booked class, in minutes.
+  bookingMinutes   Int?
 
   status       CourseStatus @default(DRAFT)
   /// Why it was sent back or taken down.
@@ -4429,6 +4444,9 @@ model Course {
   materials   CourseMaterial[]
   reviews     CourseReview[]
   assignments CourseAssignment[]
+  modules     CourseModule[]
+  lessons     CourseLesson[]
+  bookings    BookingRequest[]
 
   @@index([status, publishedAt])
   @@index([teacherId, status])
@@ -4452,6 +4470,11 @@ model CourseSession {
   /// only to the teacher and enrolled students, and only around class time.
   liveStreamId    String?
   meetingUrl      String?             @db.VarChar(500)
+  /// Part of this curriculum module.
+  moduleId        String?
+  module          CourseModule?       @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  /// A booked one-to-one class: only this enrolment (and the teacher) can see and join it.
+  enrollmentId    String?
   /// The teacher records this class. Learners are told beforehand and
   /// agree when they join (CourseAttendance.recordingConsentAt).
   recorded        Boolean             @default(false)
@@ -4470,6 +4493,7 @@ model CourseSession {
 
   @@index([courseId, startsAt])
   @@index([status, startsAt])
+  @@index([enrollmentId])
   @@map("course_sessions")
 }
 
@@ -4508,6 +4532,9 @@ model CourseEnrollment {
 enum CourseMaterialKind {
   FILE
   LINK
+  /// An uploaded lesson video, converted on the server (VideoAsset, category "lessons"),
+  /// stored outside public/ and streamed only to the teacher, enrolled learners and the Education team.
+  VIDEO
 }
 
 /// Learning material for a course (module 7): a file, stored encrypted
@@ -4534,6 +4561,8 @@ model CourseMaterial {
   storageKey   String?            @unique @db.VarChar(191)
   /// The recording of its class (sessionId), only for a class marked as recorded.
   isRecording  Boolean            @default(false)
+  /// VIDEO: the VideoAsset converting or holding it.
+  videoAssetId String?            @unique
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 
@@ -4558,6 +4587,8 @@ model StudentProfile {
   planHoursPerWeek Int?
   planNotes        String?   @db.Text
   planUpdatedAt    DateTime?
+  /// The parent lets this child's teachers read the plan.
+  planShared       Boolean   @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4577,9 +4608,19 @@ model CourseAttendance {
   joinedAt     DateTime         @default(now())
   /// The learner (or the parent, for a child) agreed to the class being recorded.
   recordingConsentAt DateTime?
+  /// Live classroom: last heartbeat from the class page; "in class now" = seen in the last minute.
+  lastSeenAt    DateTime?
+  /// Raised hand, until the learner lowers it or the teacher answers it.
+  handRaisedAt  DateTime?
+  /// The teacher stopped this learner posting in the class chat for this class.
+  mutedAt       DateTime?
+  /// The teacher removed this learner from this class: they can't rejoin it or post.
+  removedAt     DateTime?
+  removedReason String?   @db.VarChar(300)
 
   @@unique([sessionId, enrollmentId])
   @@index([enrollmentId])
+  @@index([sessionId, lastSeenAt])
   @@map("course_attendance")
 }
 
@@ -5004,4 +5045,124 @@ model GroupRemovedMember {
   @@id([groupId, userId])
   @@index([groupId, createdAt])
   @@map("group_removed_members")
+}
+
+enum CoursePacing {
+  SCHEDULED
+  SELF_PACED
+}
+
+/// A part of a course's curriculum: holds lessons and (dated) classes, in order.
+model CourseModule {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String   @db.VarChar(160)
+  summary   String?  @db.Text
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lessons  CourseLesson[]
+  sessions CourseSession[]
+
+  @@index([courseId, sortOrder])
+  @@map("course_modules")
+}
+
+/// A lesson learners work through at their own pace: text, and optionally a
+/// lesson video or other material. Learners mark it done.
+model CourseLesson {
+  id          String        @id @default(cuid())
+  courseId    String
+  course      Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleId    String?
+  module      CourseModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  title       String        @db.VarChar(160)
+  body        String?       @db.Text
+  /// A CourseMaterial of this course (a VIDEO, FILE or LINK) shown with the lesson.
+  materialId  String?
+  durationMin Int?
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  completions LessonCompletion[]
+
+  @@index([courseId, sortOrder])
+  @@index([moduleId])
+  @@map("course_lessons")
+}
+
+model LessonCompletion {
+  id           String       @id @default(cuid())
+  lessonId     String
+  lesson       CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  enrollmentId String
+  completedAt  DateTime     @default(now())
+
+  @@unique([lessonId, enrollmentId])
+  @@index([enrollmentId])
+  @@map("lesson_completions")
+}
+
+/// When a teacher can take one-to-one classes: weekly times in their time zone.
+model TeacherAvailability {
+  id          String   @id @default(cuid())
+  teacherId   String
+  /// 0 = Sunday … 6 = Saturday, in `timezone`.
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+  timezone    String   @db.VarChar(64)
+  createdAt   DateTime @default(now())
+
+  @@index([teacherId])
+  @@map("teacher_availability")
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+/// A learner (or parent) asks for a one-to-one class at a time; accepting it
+/// creates a private CourseSession for that enrolment.
+model BookingRequest {
+  id            String        @id @default(cuid())
+  courseId      String
+  course        Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacherId     String
+  enrollmentId  String
+  requestedById String
+  startsAt      DateTime
+  durationMin   Int
+  note          String?       @db.VarChar(500)
+  status        BookingStatus @default(PENDING)
+  reply         String?       @db.VarChar(500)
+  sessionId     String?       @unique
+  decidedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([teacherId, status, startsAt])
+  @@index([enrollmentId, status])
+  @@index([courseId, status])
+  @@map("booking_requests")
+}
+
+/// An adult learner's own learning plan (children's plans live on StudentProfile).
+model LearningPlan {
+  userId       String   @id
+  goals        String?  @db.Text
+  subjects     String?  @db.VarChar(300)
+  hoursPerWeek Int?
+  notes        String?  @db.Text
+  /// The learner lets their teachers read it.
+  shared       Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+
+  @@map("learning_plans")
 }

@@ -15,7 +15,7 @@ import { useT } from "./locale-context";
 
 export type SupportKind = "SUPPORT" | "COMPLAINT" | "DISPUTE" | "APPEAL";
 export type SupportStatus = "OPEN" | "WAITING_MEMBER" | "RESOLVED" | "CLOSED";
-export type SupportCategory = "ACCOUNT" | "PAYMENT" | "REFUND" | "PAYOUT" | "COURSE" | "SAFETY" | "CONTENT" | "TECHNICAL" | "OTHER";
+export type SupportCategory = "ACCOUNT" | "PAYMENT" | "REFUND" | "PAYOUT" | "COURSE" | "SAFETY" | "CONTENT" | "TECHNICAL" | "OTHER" | "TEACHER";
 export type AppealTarget = "POST" | "CONFESSION" | "CONFESSION_BLOCK" | "AID_REQUEST" | "COURSE" | "VERIFICATION" | "STREAMING";
 
 export interface SupportTicketSummary {
@@ -25,7 +25,7 @@ export interface SupportTicketSummary {
   category: SupportCategory | null;
   subject: string;
   status: SupportStatus;
-  targetType: AppealTarget | "DONATION" | null;
+  targetType: AppealTarget | "DONATION" | "TEACHER" | null;
   targetId: string | null;
   lastMessageAt: string;
   createdAt: string;
@@ -122,6 +122,8 @@ export function categoryLabel(t: TFunction, c: string): string {
       return t("support.cat.content", "Something posted");
     case "TECHNICAL":
       return t("support.cat.technical", "Something isn't working");
+    case "TEACHER":
+      return t("support.cat.teacher", "A teacher");
     default:
       return t("support.cat.other", "Something else");
   }
@@ -158,6 +160,8 @@ export function appealTargetLabel(t: TFunction, target: string): string {
       return t("support.target.streaming", "Going live");
     case "DONATION":
       return t("support.target.donation", "One payment");
+    case "TEACHER":
+      return t("support.target.teacher", "A teacher");
     default:
       return target;
   }

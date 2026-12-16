@@ -40,6 +40,9 @@ import { TRich } from "./t-rich";
 import { useToast } from "./confession-parts";
 import { useLocale, useT } from "./locale-context";
 import { CourseReviews } from "./edu-reviews";
+import { EduCurriculum } from "./edu-curriculum";
+import { EduBookingPanel } from "./edu-booking";
+import { TranslatedContent, TranslationToggle, useTranslatedContent } from "./translated-content";
 import { RatingLine, hoursLabel } from "./edu-extra-parts";
 import {
   CategoryChip,
@@ -238,7 +241,9 @@ export function EduCourseClient({
   /** The class pages and assignments are for the teacher and anyone with a place. */
   const insider = me.isTeacher || learners.some((l) => l.enrolled);
   const classHref = (id: string) => `/education/courses/${encodeURIComponent(item.slug)}/classes/${encodeURIComponent(id)}`;
-  const outcomes = (item.outcomes ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  // The course in the reader's language (lib/content-translate.ts, kind "course").
+  const outcomesTr = useTranslatedContent("course", item.id, "outcomes", item.outcomes ?? "");
+  const outcomes = outcomesTr.text.split("\n").map((l) => l.trim()).filter(Boolean);
   const day = (iso: string) => {
     try {
       return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(new Date(iso));
@@ -356,8 +361,8 @@ export function EduCourseClient({
             {me.isTeacher && <CourseStatusPill status={item.status} />}
           </div>
 
-          <h1 className="mt-2.5 text-[22px] font-semibold leading-snug tracking-[-0.02em]">{item.title}</h1>
-          <p className="mt-1 text-[14.5px] leading-relaxed text-[color:var(--color-text-muted)]">{item.summary}</p>
+          <h1 className="mt-2.5 text-[22px] font-semibold leading-snug tracking-[-0.02em]"><TranslatedContent kind="course" id={item.id} field="title" text={item.title} toggle={false} /></h1>
+          <p className="mt-1 text-[14.5px] leading-relaxed text-[color:var(--color-text-muted)]"><TranslatedContent kind="course" id={item.id} field="summary" text={item.summary} toggle={false} /></p>
           <a href="#reviews" className="mt-2 inline-flex hover:opacity-80">
             <RatingLine rating={rating} />
           </a>
@@ -654,7 +659,7 @@ export function EduCourseClient({
       {/* About */}
       <section className={`${EDU_CARD} mt-4 p-5`}>
         <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{t("edu.course.about", "About this course")}</h2>
-        <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{item.description}</p>
+        <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed"><TranslatedContent kind="course" id={item.id} field="description" text={item.description} /></p>
       </section>
 
       {/* What you'll learn */}
@@ -671,8 +676,17 @@ export function EduCourseClient({
               </li>
             ))}
           </ul>
+          {outcomesTr.translated && (
+            <p className="mt-2">
+              <TranslationToggle state={outcomesTr} />
+            </p>
+          )}
         </section>
       )}
+
+      <EduBookingPanel item={item} />
+
+      <EduCurriculum courseId={item.id} slug={item.slug} />
 
       {/* Classes */}
       <section className={`${EDU_CARD} mt-4 p-5`}>

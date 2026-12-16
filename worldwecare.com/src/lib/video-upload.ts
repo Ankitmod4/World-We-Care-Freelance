@@ -19,7 +19,7 @@ import { Readable, Transform } from "node:stream";
 import { prisma } from "./db";
 import { getGroup } from "./settings";
 import { normaliseLimits } from "./upload-limits";
-import { VIDEO_TMP_DIR, convertAsset } from "./video";
+import { convertAsset, videoDirsFor } from "./video";
 
 /**
  * Container types a browser will hand us. The real gate is ffprobe
@@ -42,6 +42,8 @@ export async function receiveVideoUpload(
   request: Request,
   owner: { id: string; kind: "USER" | "ADMIN" },
   category: string,
+  /** maxMB: a fixed limit for this kind of upload instead of storage.maxVideoMB (lesson videos: 500 MB). */
+  opts: { maxMB?: number } = {},
 ): Promise<VideoUploadOutcome> {
   const mime = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (!mime.startsWith(ALLOWED_PREFIX) && !EXTRA_ALLOWED.has(mime)) {
@@ -52,11 +54,13 @@ export async function receiveVideoUpload(
   const originalName = decodeURIComponent(rawName).replace(/[\r\n]/g, "").slice(0, 300);
 
   const group = await getGroup("storage");
-  const { maxVideoMB: maxMB } = normaliseLimits({
+  const { maxVideoMB: settingMB, bodyLimitMB } = normaliseLimits({
     maxVideoMB: group["storage.maxVideoMB"],
     maxVideoSeconds: group["storage.maxVideoSeconds"],
     maxFileMB: group["storage.maxFileMB"],
   });
+  // Never past the build-time body ceiling (see upload-limits).
+  const maxMB = opts.maxMB ? Math.min(opts.maxMB, bodyLimitMB) : settingMB;
   const hardCap = maxMB * 1024 * 1024;
 
   // A declared length that already exceeds the cap is worth refusing
@@ -81,8 +85,10 @@ export async function receiveVideoUpload(
     select: { id: true },
   });
 
-  await fs.mkdir(VIDEO_TMP_DIR, { recursive: true });
-  const target = path.join(VIDEO_TMP_DIR, `${asset.id}.src`);
+  // Lesson videos wait for conversion in the private store too, never under public/.
+  const { tmpDir } = videoDirsFor(category);
+  await fs.mkdir(tmpDir, { recursive: true });
+  const target = path.join(tmpDir, `${asset.id}.src`);
 
   let bytes = 0;
   let tooBig = false;

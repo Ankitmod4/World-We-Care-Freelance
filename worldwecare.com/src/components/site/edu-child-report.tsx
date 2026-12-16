@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale, useT } from "./locale-context";
 import { EDU_FIELD, EDU_HINT, EDU_LABEL, EDU_SECTION_LABEL, formatWhen, useViewerZone } from "./edu-parts";
 import { ProgressBar, ProgressBlock, RecordedBadge, SkeletonLines, eduFetch } from "./edu-extra-parts";
+import { ChildConsents } from "./edu-child-consents";
 
 type Report = Awaited<ReturnType<typeof childReport>>;
 
@@ -35,7 +36,10 @@ export function ChildLearning({ childId, childName, notify }: { childId: string;
   const [subjects, setSubjects] = useState("");
   const [hours, setHours] = useState("");
   const [notes, setNotes] = useState("");
+  const [shared, setShared] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Bumped to load the report again (after consent is withdrawn). */
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -48,7 +52,7 @@ export function ChildLearning({ childId, childName, notify }: { childId: string;
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base]);
+  }, [base, reload]);
 
   const startEdit = () => {
     if (!report) return;
@@ -56,6 +60,7 @@ export function ChildLearning({ childId, childName, notify }: { childId: string;
     setSubjects(report.plan.subjects ?? "");
     setHours(report.plan.hoursPerWeek ? String(report.plan.hoursPerWeek) : "");
     setNotes(report.plan.notes ?? "");
+    setShared(report.plan.shared);
     setEditing(true);
     setError(null);
   };
@@ -65,13 +70,28 @@ export function ChildLearning({ childId, childName, notify }: { childId: string;
     setError(null);
     const r = await eduFetch<Report>(t, `${base}/plan`, {
       method: "PUT",
-      body: { goals: goals.trim() || null, subjects: subjects.trim() || null, hoursPerWeek: hours.trim() ? Number(hours) : null, notes: notes.trim() || null },
+      body: { goals: goals.trim() || null, subjects: subjects.trim() || null, hoursPerWeek: hours.trim() ? Number(hours) : null, notes: notes.trim() || null, shared },
     });
     setBusy(false);
     if (!r.ok || !r.data) return setError(r.error);
     setReport(r.data);
     setEditing(false);
     notify(t("edu.plan.saved", "Plan saved."));
+  };
+
+  /** "Let this child's teachers see the plan", saved on its own. */
+  const toggleShared = async (next: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    const r = await eduFetch<Report>(t, `${base}/plan`, { method: "PUT", body: { shared: next } });
+    setBusy(false);
+    if (!r.ok || !r.data) return notify(r.error ?? t("edu.actionFailed", "That didn't work. Try again."));
+    setReport(r.data);
+    notify(
+      next
+        ? t("edu.plan.sharedOn", "{name}'s teachers can now see the plan.", { name: childName })
+        : t("edu.plan.sharedOff", "The plan is private again."),
+    );
   };
 
   if (!report) {
@@ -165,8 +185,19 @@ export function ChildLearning({ childId, childName, notify }: { childId: string;
                 onChange={(e) => setNotes(e.target.value)}
                 className={TEXTAREA}
               />
-              <span className={EDU_HINT}>{t("edu.plan.private", "Only you see the plan. Teachers don't.")}</span>
             </div>
+            <label className="flex items-start gap-2.5 text-[13px] leading-snug">
+              <input
+                type="checkbox"
+                checked={shared}
+                onChange={(e) => setShared(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+              />
+              <span>
+                {t("edu.plan.share", "Let this child's teachers see the plan")}
+                <span className={EDU_HINT}>{t("edu.plan.shareHint", "Teachers of {name}'s courses see it next to their progress. Otherwise only you see it.", { name: childName })}</span>
+              </span>
+            </label>
             {error && (
               <p role="alert" className="text-[12.5px] text-[color:var(--color-danger-ink)]">
                 {error}
@@ -220,6 +251,23 @@ export function ChildLearning({ childId, childName, notify }: { childId: string;
           <p className="mt-1 text-[13px] text-[color:var(--color-text-muted)]">
             {t("edu.plan.none", "Homeschooling? Write down goals, subjects and how many hours a week to aim for, and keep track here.")}
           </p>
+        )}
+        {!editing && hasPlan && (
+          <label className="mt-3 flex items-start gap-2.5 text-[13px] leading-snug">
+            <input
+              type="checkbox"
+              checked={plan.shared}
+              disabled={busy}
+              onChange={(e) => void toggleShared(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+            />
+            <span>
+              {t("edu.plan.share", "Let this child's teachers see the plan")}
+              <span className={EDU_HINT}>
+                {plan.shared ? t("edu.plan.sharedNote", "Their teachers can see this plan.") : t("edu.plan.privateNote", "Only you see this plan.")}
+              </span>
+            </span>
+          </label>
         )}
       </section>
 
@@ -359,6 +407,8 @@ export function ChildLearning({ childId, childName, notify }: { childId: string;
           </ul>
         </section>
       )}
+
+      <ChildConsents childId={childId} childName={childName} notify={notify} onChanged={() => setReload((n) => n + 1)} />
     </div>
   );
 }

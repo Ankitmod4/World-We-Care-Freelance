@@ -18,7 +18,7 @@ export interface ApiError { error: string; needsVerification?: boolean; [k: stri
 export type AdminRole = "OWNER" | "ADMIN" | "MODERATOR";
 export type VerificationPurpose = "EMAIL_CHANGE" | "EMAIL_CONFIRM" | "PASSWORD_RESET";
 export type UserActivityType = "SIGNED_UP" | "SIGNED_IN" | "SIGN_IN_FAILED" | "EMAIL_VERIFIED" | "PASSWORD_CHANGED" | "PROFILE_UPDATED" | "ADMIN_ACTION";
-export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "CONTENT_MARKED_SENSITIVE" | "CONTENT_UNMARKED_SENSITIVE" | "ACTIVITY_REVIEWED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED" | "VERIFICATION_UPDATE_APPROVED" | "VERIFICATION_UPDATE_REJECTED" | "ADMIN_CHANGE" | "COURSE_REVIEW_HIDDEN" | "COURSE_REVIEW_RESTORED" | "GROUP_APPROVED" | "GROUP_REJECTED" | "GROUP_REMOVED" | "GROUP_RESTORED";
+export type AdminAction = "USER_UPDATED" | "USER_ACTIVATED" | "USER_DEACTIVATED" | "USER_BANNED" | "USER_UNBANNED" | "USER_DELETED" | "USER_PASSWORD_RESET_SENT" | "USER_EMAIL_SENT" | "USER_CREATED" | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED" | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED" | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "CONTENT_MARKED_SENSITIVE" | "CONTENT_UNMARKED_SENSITIVE" | "ACTIVITY_REVIEWED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED" | "VERIFICATION_UPDATE_APPROVED" | "VERIFICATION_UPDATE_REJECTED" | "ADMIN_CHANGE" | "COURSE_REVIEW_HIDDEN" | "COURSE_REVIEW_RESTORED" | "GROUP_APPROVED" | "GROUP_REJECTED" | "GROUP_REMOVED" | "GROUP_RESTORED" | "TEACHER_PROFILE_REVIEWED" | "TEACHER_PROFILE_REVERTED";
 export type AdminNotifType = "USER_SIGNED_UP" | "USER_EMAIL_VERIFIED" | "USER_BANNED" | "USER_DELETED" | "POST_REPORTED" | "POST_REMOVED" | "CONFESSION_PENDING" | "EVENT_PENDING" | "PLACE_PENDING" | "PLACE_REPORTED" | "PETITION_PENDING" | "CAMPAIGN_PENDING" | "VERIFICATION_PENDING" | "CONFESSION_REPORTED" | "AID_REQUEST_PENDING" | "AID_REQUEST_REPORTED" | "COURSE_PENDING" | "SUPPORT_TICKET" | "SUSPICIOUS_ACTIVITY" | "GROUP_PENDING" | "AID_REQUEST_NEW";
 export type PostStatus = "PUBLISHED" | "PENDING" | "REMOVED" | "DRAFT";
 export type Reaction = "LIKE" | "HEART" | "CARE" | "STRENGTH" | "PROUD" | "SAME";
@@ -1170,6 +1170,9 @@ export namespace Feed {
     | "clip"
     | "liveStream"
     | "room"
+    /** Education: a course (title, summary, description, outcomes) and a teacher's profile by user id (headline, bio). */
+    | "course"
+    | "teacher"
     | "dailyQuote"
     | "dailyQuestion"
     | "post"
@@ -3322,6 +3325,8 @@ export namespace AdminCore {
       cavalryReported?: number;
       /** Courses waiting for review (0 unless the admin has education.manage). */
       coursesPending?: number;
+      /** Verified teachers' profile edits the Education team hasn't looked at yet (0 without education.manage). */
+      teacherProfileChanges?: number;
       /** Support tickets waiting for the team (OPEN), in what this admin may see; and those assigned to them. */
       supportOpen?: number;
       supportMine?: number;
@@ -3443,7 +3448,7 @@ export namespace AdminCore {
     | "POST_REMOVED" | "POST_RESTORED" | "POST_FEATURED" | "POST_UNFEATURED"
     | "COMMENT_REMOVED" | "COMMENT_RESTORED" | "REPORT_RESOLVED" | "REPORT_DISMISSED"
     | "PAYOUT_APPROVED" | "PAYOUT_PAID" | "PAYOUT_REJECTED" | "PAYOUT_REVERSED"
-    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "CONTENT_MARKED_SENSITIVE" | "CONTENT_UNMARKED_SENSITIVE" | "ACTIVITY_REVIEWED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED" | "VERIFICATION_UPDATE_APPROVED" | "VERIFICATION_UPDATE_REJECTED" | "ADMIN_CHANGE" | "COURSE_REVIEW_HIDDEN" | "COURSE_REVIEW_RESTORED" | "GROUP_APPROVED" | "GROUP_REJECTED" | "GROUP_REMOVED" | "GROUP_RESTORED";
+    | "PAYOUT_DETAILS_VIEWED" | "PAYMENT_SETTINGS_UPDATED" | "DONATION_REFUNDED" | "LIVE_STREAM_ENDED" | "STREAMING_PERMISSION_CHANGED" | "CHAT_MESSAGE_MODERATED" | "CHAT_MESSAGE_DELETED" | "CONTENT_APPROVED" | "CONTENT_REJECTED" | "SETTINGS_UPDATED" | "ADMIN_ROLE_CREATED" | "ADMIN_ROLE_UPDATED" | "ADMIN_ROLE_DELETED" | "ADMIN_ACCESS_CHANGED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_INFO_REQUESTED" | "VERIFICATION_SUSPENDED" | "VERIFICATION_REINSTATED" | "VERIFICATION_DOCUMENT_VIEWED" | "CONFESSION_REMOVED" | "CONFESSION_RESTORED" | "CONFESSION_COMMENT_REMOVED" | "CONFESSION_COMMENT_RESTORED" | "CONFESSION_AUTHOR_REVEALED" | "CONFESSION_POSTING_BLOCKED" | "CONFESSION_POSTING_UNBLOCKED" | "AID_REQUEST_APPROVED" | "AID_REQUEST_REMOVED" | "AID_REQUEST_RESTORED" | "AID_REQUEST_STATUS_CHANGED" | "AID_UPDATE_REMOVED" | "AID_REPORT_CLOSED" | "COURSE_APPROVED" | "COURSE_REJECTED" | "COURSE_REMOVED" | "COURSE_RESTORED" | "COURSE_MATERIAL_REMOVED" | "CONTENT_MARKED_SENSITIVE" | "CONTENT_UNMARKED_SENSITIVE" | "ACTIVITY_REVIEWED" | "SUPPORT_TICKET_UPDATED" | "ANNOUNCEMENT_SENT" | "USER_SUSPENDED" | "USER_UNSUSPENDED" | "VERIFICATION_UPDATE_APPROVED" | "VERIFICATION_UPDATE_REJECTED" | "ADMIN_CHANGE" | "COURSE_REVIEW_HIDDEN" | "COURSE_REVIEW_RESTORED" | "GROUP_APPROVED" | "GROUP_REJECTED" | "GROUP_REMOVED" | "GROUP_RESTORED" | "TEACHER_PROFILE_REVIEWED" | "TEACHER_PROFILE_REVERTED";
   export interface AdminActionEntry {
     id: string;
     action: AdminActionType;
@@ -5592,6 +5597,8 @@ export namespace Education {
     rating: Rating;
     /** One place only: a private one-to-one course. */
     isOneToOne: boolean;
+    /** Dated classes, or lessons at the learner's own pace (the curriculum). */
+    pacing: CoursePacing;
   }
 
   export interface Session {
@@ -5645,6 +5652,11 @@ export namespace Education {
     timezone: string;
     /** Teacher only: why it was sent back or taken down. */
     reviewNote: string | null;
+    /** One-to-one: enrolled learners book times from the teacher's availability (CourseBookingsResponse). */
+    bookable: boolean;
+    /** Length of a booked class, in minutes; null when not bookable. */
+    bookingMinutes: number | null;
+    /** Group classes, plus the viewer's own booked one-to-one classes (the teacher sees all). */
     sessions: Session[];
     me: {
       isTeacher: boolean;
@@ -5757,6 +5769,12 @@ export namespace Education {
     acceptsDonations?: boolean;
     /** Learning outcomes, one per line (≤20 lines, ≤3000 characters); null clears. */
     outcomes?: string | null;
+    /** One-to-one: enrolled learners book times from your availability. Needs no dated classes to be sent for review. */
+    bookable?: boolean;
+    /** Length of a booked class: 30, 45, 60, 90 or 120 minutes (60 when turned on without one). */
+    bookingMinutes?: number | null;
+    /** Default SCHEDULED. A SELF_PACED course is sent for review with at least one lesson. */
+    pacing?: CoursePacing;
   }
   /** GET/POST/PATCH /api/user/education/courses/[id] and every course action. */
   export interface CourseResponse { item: CourseDetail }
@@ -5806,8 +5824,124 @@ export namespace Education {
     recentMaterials: (Material & { course: { id: string; slug: string; title: string } })[];
   }
 
+  /* ── Curriculum: modules, lessons, self-paced courses (src/lib/course-curriculum.ts) ── */
+  /** SCHEDULED: dated classes. SELF_PACED: lessons learners work through at their own pace (sent for review with ≥1 lesson, no classes needed). */
+  export type CoursePacing = "SCHEDULED" | "SELF_PACED";
+  /** Limits: ≤50 modules, ≤300 lessons, titles 2–160, module summary ≤2000, lesson text ≤20000, lesson minutes 1–600. */
+  export interface CurriculumLimits { modulesMax: number; lessonsMax: number; titleMin: number; titleMax: number; summaryMax: number; bodyMax: number; minutesMax: number }
+  export interface CurriculumLesson {
+    id: string;
+    moduleId: string | null;
+    title: string;
+    durationMin: number | null;
+    /** What comes with it: a lesson video, a file or a link. */
+    material: { id: string; kind: MaterialKind; title: string } | null;
+    /** Learners: the chosen learner has done it. Null for the teacher and visitors. */
+    done: boolean | null;
+  }
+  export interface CurriculumClass {
+    id: string;
+    moduleId: string | null;
+    title: string;
+    startsAt: string;
+    durationMin: number;
+    status: SessionStatus;
+    /** Learners: the chosen learner joined it. Null for the teacher and visitors. */
+    attended: boolean | null;
+  }
+  export interface CurriculumModule { id: string; title: string; summary: string | null; lessons: CurriculumLesson[]; classes: CurriculumClass[] }
+  export interface CurriculumProgress { done: number; total: number; /** 0–100 */ percent: number }
+  /**
+   * GET /api/user/education/courses/[id]/curriculum?learner=self|<child id> — public outline for anyone who can see
+   * the course page (signed out too); enrolled learners also get done ticks and progress for the learner asked for
+   * (else themself, else their first enrolled child).
+   */
+  export interface CurriculumResponse {
+    course: { id: string; slug: string; title: string; status: CourseStatus; pacing: CoursePacing };
+    role: "teacher" | "learner" | "visitor";
+    canManage: boolean;
+    /** The teacher and enrolled learners can open lessons. */
+    canOpen: boolean;
+    /** The viewer's enrolled learners; send `key` as `learner`. */
+    learners: { key: string; name: string; isChild: boolean }[];
+    learnerKey: string | null;
+    modules: CurriculumModule[];
+    /** Lessons and classes in no module ("Other lessons"). */
+    loose: { lessons: CurriculumLesson[]; classes: CurriculumClass[] };
+    progress: CurriculumProgress | null;
+    limits: CurriculumLimits;
+  }
+  /**
+   * The teacher's curriculum writes all return { curriculum }:
+   *   POST   …/curriculum/modules ModuleInput (201) · PATCH/DELETE …/curriculum/modules/[moduleId] (a deleted module's lessons and classes move to "Other lessons")
+   *   POST   …/curriculum/lessons LessonInput (201) · PATCH/DELETE …/curriculum/lessons/[lessonId]
+   *   PUT    …/curriculum CurriculumOrderInput (new order)
+   *   PATCH  …/curriculum/classes/[sessionId] { moduleId: string | null } (put a class into a module)
+   */
+  export interface CurriculumMutationResponse { curriculum: CurriculumResponse }
+  export interface ModuleInput { title: string; summary?: string | null }
+  export interface LessonInput {
+    title: string;
+    /** Plain text; line breaks kept. */
+    body?: string | null;
+    moduleId?: string | null;
+    /** One of the course's materials (e.g. a lesson video). */
+    materialId?: string | null;
+    durationMin?: number | null;
+  }
+  /** Every module in the new order, or every lesson of one module (moduleId null = no module) in the new order. */
+  export type CurriculumOrderInput = { modules: string[] } | { moduleId: string | null; lessons: string[] };
+  /** GET /api/user/education/courses/[id]/curriculum/lessons/[lessonId]?learner= — the teacher and enrolled learners (403 otherwise). */
+  export interface LessonDetail {
+    course: { id: string; slug: string; title: string; status: CourseStatus; pacing: CoursePacing };
+    lesson: {
+      id: string;
+      title: string;
+      body: string | null;
+      durationMin: number | null;
+      module: { id: string; title: string } | null;
+      /** A lesson video plays in place (Material.video); files open through …/materials/[id]/link. */
+      material: Material | null;
+    };
+    canManage: boolean;
+    learners: { key: string; name: string; isChild: boolean }[];
+    learnerKey: string | null;
+    /** Null for the teacher. */
+    done: boolean | null;
+    prev: { id: string; title: string } | null;
+    next: { id: string; title: string } | null;
+    progress: CurriculumProgress | null;
+  }
+  /** POST …/curriculum/lessons/[lessonId]/done — enrolled learners (a parent for their child); done: false untick. */
+  export interface LessonDoneRequest { learner?: string; done?: boolean }
+  export interface LessonDoneResponse { done: boolean; learnerKey: string; progress: CurriculumProgress }
+
+  /* ── Lesson videos (src/lib/lesson-video.ts) ── */
+  /**
+   * POST /api/user/education/courses/[id]/materials/video?title=&note=&sessionId= — the teacher. The RAW video as the body
+   * (Content-Type video/*, `x-filename` URI-encoded), up to 500 MB → { item: Material } (201, kind VIDEO). It converts in the
+   * background: poll GET …/materials until item.video.status is READY or FAILED. GET …/materials/video → LessonVideoLimits.
+   * Plays only for the teacher, enrolled learners (or their parent) and the Education team: the website uses
+   * video.streamUrl with its cookie; the app asks POST …/materials/[materialId]/link for a signed address (a few hours).
+   */
+  export interface LessonVideoLimits { maxMB: number }
+  export interface LessonVideo {
+    status: "UPLOADING" | "QUEUED" | "PROCESSING" | "READY" | "FAILED";
+    percent: number;
+    message: string;
+    /** FAILED: why (remove it and upload again). */
+    error: string | null;
+    durationSec: number | null;
+    width: number | null;
+    height: number | null;
+    /** READY: plays with the member's cookie (website). */
+    streamUrl: string | null;
+    posterUrl: string | null;
+  }
+
   /* ── Learning material (module 7) ── */
-  export type MaterialKind = "FILE" | "LINK";
+  /** VIDEO: an uploaded lesson video (LessonVideo), converted on the server, kept private. */
+  export type MaterialKind = "FILE" | "LINK" | "VIDEO";
   /**
    * A file (PDF, photo, Word, PowerPoint, Excel; up to 20 MB, stored encrypted) or an https link.
    * Seen by the teacher, enrolled learners (or their parent) and the Education team.
@@ -5828,10 +5962,12 @@ export namespace Education {
     session: { id: string; title: string; startsAt: string } | null;
     /** The recording of its class (shown on the class page). */
     isRecording: boolean;
+    /** VIDEO: its conversion and, once ready, where it plays. Null for files and links. */
+    video: LessonVideo | null;
     createdAt: string;
     updatedAt: string;
   }
-  export interface MaterialLimits { perCourse: number; fileMaxMb: number; titleMax: number; noteMax: number }
+  export interface MaterialLimits { perCourse: number; fileMaxMb: number; /** A lesson video before conversion. */ videoMaxMb: number; titleMax: number; noteMax: number }
   /** GET /api/user/education/courses/[id]/materials — 403 unless the teacher or enrolled. */
   export interface MaterialsResponse {
     course: { id: string; slug: string; title: string; status: CourseStatus };
@@ -5849,7 +5985,8 @@ export namespace Education {
   /** PATCH /api/user/education/courses/[id]/materials/[materialId] → { item }. `url` for links only. DELETE → { ok: true }. */
   export interface MaterialUpdateInput { title?: string; note?: string | null; sessionId?: string | null; url?: string; isRecording?: boolean }
   /** POST …/materials/[materialId]/link (member or admin route) → a five-minute address to open the file. */
-  export interface MaterialFileLink { url: string; expiresAt: string }
+  /** For a VIDEO: a signed address (hours, re-checked on each request) for a native player, and its poster. */
+  export interface MaterialFileLink { url: string; expiresAt: string; posterUrl?: string }
   /** GET /api/user/education/teachers?q=&subject=&country=<ISO>&language=&children=1&cursor= (public). */
   export interface TeachersResponse {
     items: Teacher[];
@@ -6017,6 +6154,8 @@ export namespace Education {
     /** Teacher only. */
     attendance: { enrolled: number; joined: { enrollmentId: string; name: string; joinedAt: string; recordingConsent: boolean }[] } | null;
     canPost: boolean;
+    /** Who is in class now, raised hands, and the teacher's mute / removal. Missing on older servers. */
+    presence?: ClassPresenceResponse;
   }
   export type ClassMessageKind = "CHAT" | "QUESTION";
   export interface ClassMessage {
@@ -6042,6 +6181,78 @@ export namespace Education {
   export interface ClassMessageInput { body: string; kind?: ClassMessageKind; learner?: string }
   export interface ModerateClassInput { action: "close" | "open" | "hide" | "show" | "answered" | "unanswered"; messageId?: string }
 
+  /* ── The live classroom: presence, hands, the teacher's controls ── */
+  /** One learner who joined a class, as the teacher (and the Education team) sees them. */
+  export interface ClassParticipant {
+    enrollmentId: string;
+    /** The learner's own name: the member's, or the child's. */
+    name: string;
+    isChild: boolean;
+    /** A child: the parent who enrolled them. */
+    parentName: string | null;
+    joinedAt: string;
+    lastSeenAt: string | null;
+    /** Seen in the last minute. */
+    inClass: boolean;
+    /** Raised while in class; null otherwise. */
+    handRaisedAt: string | null;
+    muted: boolean;
+    removed: boolean;
+    removedAt: string | null;
+    removedReason: string | null;
+    recordingConsent: boolean;
+  }
+  /** One of the viewer's own learners in the class. */
+  export interface ClassMine {
+    key: string;
+    name: string;
+    isChild: boolean;
+    /** Pressed Join for this class. */
+    joined: boolean;
+    inClass: boolean;
+    handRaised: boolean;
+    /** The teacher muted them in this class's chat. */
+    muted: boolean;
+    /** The teacher removed them from this class: they can't rejoin or post. */
+    removed: boolean;
+    removedReason: string | null;
+  }
+  /**
+   * POST …/sessions/[sessionId]/presence — the class screen's heartbeat, every `heartbeatSec` (20) while it's open.
+   * Also returned by …/hand and …/participants, and as ClassroomResponse.presence.
+   */
+  export interface ClassPresenceResponse {
+    role: "teacher" | "learner";
+    isOn: boolean;
+    /** Learners in class now (seen in the last minute). */
+    inClass: number;
+    handsRaised: number;
+    heartbeatSec: number;
+    /** Learners: each of the viewer's learners. Empty for the teacher. */
+    mine: ClassMine[];
+    /** Learners: every one of the viewer's learners was removed from this class; leave the class screen. */
+    removed: boolean;
+    /** Teacher: everyone who joined, raised hands first, then in class, then those who left, then removed. */
+    participants: ClassParticipant[] | null;
+  }
+  /** POST …/sessions/[sessionId]/hand. Raising needs a joined learner and the class on: 409 NOT_JOINED, 403 REMOVED_FROM_CLASS. */
+  export interface ClassHandInput { raised: boolean; learner?: string }
+  export type ClassParticipantAction = "lower" | "mute" | "unmute" | "remove" | "readmit";
+  /** POST …/sessions/[sessionId]/participants (the teacher). `reason` (≤300, optional) goes with "remove"; the account is told. */
+  export interface ClassParticipantInput { action: ClassParticipantAction; enrollmentId: string; reason?: string }
+  /**
+   * GET /api/admin/education/courses/[id]/sessions/[sessionId]/classroom (education.manage);
+   * POST …/messages/[messageId] { action: "hide" | "show" } returns it too.
+   */
+  export interface AdminClassroomResponse {
+    session: { id: string; title: string; startsAt: string; durationMin: number; status: SessionStatus; chatClosed: boolean; isOn: boolean };
+    enrolled: number;
+    inClass: number;
+    attendance: ClassParticipant[];
+    /** Oldest first, hidden messages included and marked. */
+    messages: (ClassMessage & { hiddenAt: string | null })[];
+  }
+
   /* ── Progress, history, children's plans (part 10) ── */
   /** COMPLETED: every class held and at least half attended; ENDED: every class held, fewer attended. */
   export type CompletionStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "ENDED";
@@ -6057,8 +6268,11 @@ export namespace Education {
     /** Average mark of marked work with points, 0–100, or null. */
     averageScore: number | null;
     status: CompletionStatus;
-    /** How far through the course: held / classes, 0–100. */
+    /** How far through the course: held / classes (lessons done / lessons for a self-paced course), 0–100. */
     percent: number;
+    /** The course's lessons and how many this learner marked done. A self-paced course is COMPLETED when all are done. */
+    lessonsTotal: number;
+    lessonsDone: number;
   }
   /** GET /api/user/education/learning/history — every place ever held, and every course payment. */
   export interface HistoryResponse {
@@ -6088,9 +6302,59 @@ export namespace Education {
     }[];
   }
   /** A child's homeschooling plan, kept by the parent. PUT /api/user/education/students/[id]/plan (LearningPlanInput) → ChildReport. */
-  export interface LearningPlan { goals: string | null; subjects: string | null; hoursPerWeek: number | null; notes: string | null; updatedAt: string | null }
+  export interface LearningPlan { goals: string | null; subjects: string | null; hoursPerWeek: number | null; notes: string | null; updatedAt: string | null; /** The child's teachers may read it. Missing on older servers. */ shared?: boolean }
   /** goals ≤3000, subjects ≤300, hoursPerWeek 1–60 or null, notes ≤3000. */
-  export interface LearningPlanInput { goals?: string | null; subjects?: string | null; hoursPerWeek?: number | null; notes?: string | null }
+  export interface LearningPlanInput { goals?: string | null; subjects?: string | null; hoursPerWeek?: number | null; notes?: string | null; /** "Let this child's teachers see the plan"; sent alone, only the switch changes. */ shared?: boolean }
+  /** An adult's own learning plan. GET /api/user/education/learning/plan → MyPlanResponse; PUT (MyPlanInput) → MyPlanResponse. `shared` alone flips "Let my teachers see it". */
+  export interface MyPlan { goals: string | null; subjects: string | null; hoursPerWeek: number | null; notes: string | null; shared: boolean; updatedAt: string | null }
+  export interface MyPlanInput { goals?: string | null; subjects?: string | null; hoursPerWeek?: number | null; notes?: string | null; shared?: boolean }
+  export interface MyPlanResponse { plan: MyPlan }
+  /** A learner's plan as their teacher sees it (only when shared). */
+  export interface SharedPlan { goals: string | null; subjects: string | null; hoursPerWeek: number | null; notes: string | null; updatedAt: string | null }
+  /** GET /api/user/education/courses/[id]/student-progress → StudentProgressResponse (the teacher). One row per learner with an active place. */
+  export interface StudentProgressRow {
+    enrollmentId: string;
+    /** The account to contact: the student, or a child's parent. */
+    studentId: string;
+    name: string;
+    avatarUrl: string | null;
+    parent: { id: string; name: string } | null;
+    childAge: number | null;
+    enrolledAt: string;
+    /** Only classes this learner could attend (a one-to-one booked for someone else doesn't count). `rate` is 0–100 or null before any was held. */
+    attendance: { held: number; attended: number; rate: number | null; lastAttendedAt: string | null };
+    /** `averageGrade` 0–100 over marked work with points, or null. */
+    work: { set: number; submitted: number; graded: number; averageGrade: number | null };
+    lessons: { total: number; done: number };
+    /** Their learning plan, when they (or a child's parent) let teachers see it. */
+    plan: SharedPlan | null;
+  }
+  export interface StudentProgressResponse { course: { id: string; slug: string; title: string }; students: StudentProgressRow[] }
+  /** A parent's consents for one child place. GET /api/user/education/consents → ConsentsResponse. */
+  export interface ChildConsent {
+    enrollmentId: string;
+    child: { id: string; name: string };
+    course: { id: string; slug: string; title: string };
+    /** When the parent agreed to the child joining (null on very old places). */
+    consentAt: string | null;
+    enrolledAt: string;
+    /** Classes the parent agreed to be recorded; `ended` = the class is over. */
+    recordings: Array<{ sessionId: string; title: string; startsAt: string; agreedAt: string; ended: boolean }>;
+    /** Recorded classes still to come; the parent is asked on Join. */
+    upcomingRecorded: number;
+  }
+  export interface ConsentsResponse { consents: ChildConsent[]; cleared?: number }
+  /**
+   * POST /api/user/education/consents/[enrollmentId] → ConsentsResponse.
+   * "withdraw": the child leaves the course (the teacher is told). "stopRecordings": clears recording consent on classes not yet ended (`cleared` = how many).
+   */
+  export interface ConsentActionRequest { action: "withdraw" | "stopRecordings" }
+  /**
+   * Calendar (.ics) links for the app: POST /api/user/education/calendar (every upcoming class of the member and their children)
+   * or POST …/courses/[id]/sessions/[sid]/calendar (one class) → CalendarLinkResponse. Open `url` in the browser within the time.
+   * On the website the same paths with GET return the file directly.
+   */
+  export interface CalendarLinkResponse { url: string; expiresInMinutes: number }
   /** GET /api/user/education/students/[id]/report — the parent. */
   export interface ChildReport {
     child: { id: string; name: string; birthYear: number; ageMin: number; ageMax: number };
@@ -6178,6 +6442,174 @@ export namespace Education {
   export interface AdminCategory extends Category { sortOrder: number; isActive: boolean; totalCourses: number }
   export interface AdminCategoriesResponse { categories: AdminCategory[] }
   export interface AdminCategoryInput { name?: string; description?: string | null; emoji?: string | null; color?: string | null; sortOrder?: number; isActive?: boolean }
+
+  /* ── Review moderation across courses (education.manage) ── */
+  export type RecentReviewFilter = "ALL" | "HIDDEN";
+  /** One review in GET /api/admin/education/reviews, with its course. Hide/restore: POST /api/admin/education/courses/[course.id]/reviews/[id]. */
+  export interface AdminRecentReview extends Omit<AdminReview, "mine"> { course: { id: string; slug: string; title: string } }
+  /** GET /api/admin/education/reviews?filter=ALL|HIDDEN&q=&page=&perPage= — newest first, hidden ones included. */
+  export interface AdminRecentReviewsResponse {
+    filter: RecentReviewFilter;
+    counts: Record<RecentReviewFilter, number>;
+    total: number;
+    page: number;
+    perPage: number;
+    items: AdminRecentReview[];
+  }
+  /** POST /api/admin/education/courses/[id]/reviews/[reviewId] → AdminReviewsResponse (that course's reviews). `hide` needs a reason (3+ characters); the writer is told. */
+  export interface ReviewModerationRequest { action: "hide" | "restore"; reason?: string }
+
+  /* ── Teacher profile review (education.manage) ── */
+  /** A verified teacher's edits go live at once; the Education team looks at them afterwards. */
+  export type TeacherProfileField = "headline" | "bio" | "subjects" | "languages" | "timezone" | "website" | "qualifications" | "experienceYears";
+  export interface TeacherProfileSnapshot {
+    headline: string; bio: string | null; subjects: string | null; languages: string | null; timezone: string | null;
+    website: string | null; qualifications: string | null; experienceYears: number | null;
+  }
+  export interface TeacherProfileChange { field: TeacherProfileField; before: string | number | null; after: string | number | null }
+  export interface TeacherProfileChangeItem {
+    teacher: { id: string; name: string; email: string; avatarUrl: string | null };
+    /** The latest edit. Send it back with a decision so a newer edit isn't judged unseen. */
+    changedAt: string | null;
+    reviewedAt: string | null;
+    /** Each changed field, as the team last saw it and as it is live now. Empty when nothing is waiting. */
+    changes: TeacherProfileChange[];
+  }
+  /** GET /api/admin/education/teacher-profiles?page=&perPage= — oldest change first. */
+  export interface TeacherProfileChangesResponse { total: number; page: number; perPage: number; items: TeacherProfileChangeItem[] }
+  /** GET /api/admin/education/teacher-profiles/count — for badges. */
+  export interface TeacherProfileChangeCount { openCount: number }
+  /** GET /api/admin/education/teacher-profiles/[userId]; also the answer to POST. */
+  export interface TeacherProfileReview extends TeacherProfileChangeItem {
+    reviewPending: boolean;
+    /** The profile as it is live now. */
+    profile: TeacherProfileSnapshot;
+    verification: { id: string; status: Verification.Status; decidedAt: string | null } | null;
+    /** Course counts by status. */
+    courses: Partial<Record<CourseStatus, number>>;
+    history: { id: string; action: "TEACHER_PROFILE_REVIEWED" | "TEACHER_PROFILE_REVERTED"; reason: string | null; adminName: string; createdAt: string }[];
+  }
+  /**
+   * POST /api/admin/education/teacher-profiles/[userId] → TeacherProfileReview.
+   * "approve" = Looks fine; "revert" = Put it back (reason 5+ characters, the teacher reads it).
+   * 409 when it was already decided or the teacher changed it since `changedAt`.
+   */
+  export interface TeacherProfileDecisionRequest { decision: "approve" | "revert"; reason?: string; changedAt?: string | null }
+}
+
+/* ═════════════════════════════════════════════════════════════════
+ * Education: flexible schedules — teacher availability and one-to-one booking
+ * (worldwecare.com/src/lib/course-booking.ts). Merges into the Education namespace.
+ * ═════════════════════════════════════════════════════════════════ */
+export namespace Education {
+  export type BookingStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED";
+
+  /** A weekly time the teacher can take one-to-one classes, on their own clock (wall-clock, so DST-safe). */
+  export interface AvailabilityRange {
+    /** 0 = Sunday … 6 = Saturday. */
+    weekday: number;
+    /** Minutes after midnight, in 5-minute steps. */
+    startMinute: number;
+    /** Up to 1440 (midnight at the end of the day); at least `limits.rangeMinMinutes` after the start. Ranges on a day can't overlap. */
+    endMinute: number;
+  }
+  /** GET /api/user/education/availability (verified teachers). */
+  export interface AvailabilityResponse {
+    /** The zone the saved ranges are in; null when none are saved. */
+    timezone: string | null;
+    /** The teacher profile's zone, used for the next save; null when not set (send the device's zone as `timezone`). */
+    profileTimezone: string | null;
+    ranges: AvailabilityRange[];
+    limits: { rangesMax: number; rangeMinMinutes: number; lengths: number[] };
+  }
+  /** PUT /api/user/education/availability → AvailabilityResponse. Replaces the whole week. */
+  export interface AvailabilityInput {
+    ranges: AvailabilityRange[];
+    /** The device's IANA zone; used only when the teacher profile has none. */
+    timezone?: string;
+  }
+
+  /** A one-to-one request. */
+  export interface Booking {
+    id: string;
+    status: BookingStatus;
+    /** Still PENDING but its time has passed: the teacher never answered. */
+    expired: boolean;
+    /** UTC; show in the viewer's zone. */
+    startsAt: string;
+    endsAt: string;
+    durationMin: number;
+    /** The learner's note to the teacher. */
+    note: string | null;
+    /** The teacher's reply when declining, or why it was cancelled. */
+    reply: string | null;
+    course: { id: string; slug: string; title: string };
+    /** Who the class is for: the member, or a child (with their parent's name). */
+    learner: { name: string; isChild: boolean; parentName: string | null };
+    /** The account to message about it: the learner, or a child's parent. */
+    contactId: string;
+    /** The private class (in the course's sessions for that learner and the teacher), once accepted. */
+    sessionId: string | null;
+    createdAt: string;
+    decidedAt: string | null;
+    /** The viewer is the teacher and can accept or decline (PENDING, still to come). */
+    canDecide: boolean;
+    /** PENDING or ACCEPTED and still to come: either side can cancel. */
+    canCancel: boolean;
+  }
+
+  /**
+   * GET /api/user/education/courses/[id]/bookings — learners enrolled in the course (a parent for a child), and its teacher.
+   * POST { learner?, startsAt, note? } (BookingRequestInput) → the same. 409 when the time was just taken; 429 when the
+   * learner already has `limits.pendingPerEnrollment` requests waiting.
+   */
+  export interface CourseBookingsResponse {
+    course: { id: string; slug: string; title: string };
+    role: "teacher" | "learner";
+    /** CourseDetail.bookable. */
+    bookable: boolean;
+    /** New requests can be made now. */
+    open: boolean;
+    /** Why not, when the course is bookable but `open` is false. */
+    closedReason: string | null;
+    durationMin: number;
+    /** The zone the teacher's availability is in (null when none is set). */
+    teacherTimezone: string | null;
+    /** Free times for the next four weeks (at least `limits.leadHours` ahead), UTC, soonest first. Empty for the teacher. */
+    slots: Array<{ startsAt: string; endsAt: string }>;
+    /** The viewer's enrolled learners ("self" and/or children), each with how many requests are waiting. */
+    learners: Array<{ key: string; name: string; isChild: boolean; pending: number }>;
+    limits: { pendingPerEnrollment: number; noteMax: number; leadHours: number; horizonDays: number };
+    /** The viewer's requests on this course (the teacher: everyone's), latest time first. */
+    requests: Booking[];
+  }
+  export interface BookingRequestInput {
+    /** "self" or a child's profile id; may be left out when only one learner is enrolled. */
+    learner?: string;
+    /** One of `slots[].startsAt`, exactly. */
+    startsAt: string;
+    /** Up to 500 characters. */
+    note?: string;
+  }
+  /** GET /api/user/education/bookings — the teacher's requests across their courses. */
+  export interface BookingInboxResponse {
+    /** Waiting for an answer, soonest first. */
+    pending: Booking[];
+    /** Accepted and still to come, soonest first. */
+    upcoming: Booking[];
+    /** Declined, cancelled, expired or held, latest first (the last 60 days, up to 50). */
+    past: Booking[];
+  }
+  /**
+   * POST /api/user/education/bookings/[bookingId] → BookingResponse.
+   * accept (teacher): creates the private class, optionally with an https meeting link; the learner's account is told.
+   * decline (teacher), with an optional reply. cancel (either side): an accepted one's class is cancelled; the other side is told.
+   */
+  export type BookingAction =
+    | { action: "accept"; meetingUrl?: string | null }
+    | { action: "decline"; reply?: string }
+    | { action: "cancel"; reason?: string };
+  export interface BookingResponse { item: Booking }
 }
 
 /* ═════════════════════════════════════════════════════════════════
@@ -6188,7 +6620,8 @@ export namespace Support {
   export type Status = "OPEN" | "WAITING_MEMBER" | "RESOLVED" | "CLOSED";
   export type Priority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
   /** For SUPPORT, COMPLAINT and DISPUTE. */
-  export type Category = "ACCOUNT" | "PAYMENT" | "REFUND" | "PAYOUT" | "COURSE" | "SAFETY" | "CONTENT" | "TECHNICAL" | "OTHER";
+  /** TEACHER: a complaint from the Report button on a teacher's page. */
+  export type Category = "ACCOUNT" | "PAYMENT" | "REFUND" | "PAYOUT" | "COURSE" | "SAFETY" | "CONTENT" | "TECHNICAL" | "OTHER" | "TEACHER";
   export type AppealTarget = "POST" | "CONFESSION" | "CONFESSION_BLOCK" | "AID_REQUEST" | "COURSE" | "VERIFICATION" | "STREAMING";
 
   /** Limits: subject 5–160, message 10–5000 (replies 1–5000), at most 10 open requests per member. */
@@ -6201,8 +6634,8 @@ export namespace Support {
     category: Category | null;
     subject: string;
     status: Status;
-    /** An appeal's decision, or "DONATION" for a dispute about one payment. */
-    targetType: AppealTarget | "DONATION" | null;
+    /** An appeal's decision, "DONATION" for a dispute about one payment, or the course / teacher a complaint is about. */
+    targetType: AppealTarget | "DONATION" | "TEACHER" | null;
     targetId: string | null;
     lastMessageAt: string;
     createdAt: string;
@@ -6238,7 +6671,8 @@ export namespace Support {
     category?: Category;
     subject: string;
     body: string;
-    targetType?: AppealTarget;
+    /** A complaint from a course or teacher page: COURSE (course id) or TEACHER (the teacher's user id), with category the same. */
+    targetType?: AppealTarget | "TEACHER";
     targetId?: string;
   }
   /** GET /api/user/support/tickets/[id]; POST /[id]/messages { body } (reopens a resolved one); POST /[id]/close. */

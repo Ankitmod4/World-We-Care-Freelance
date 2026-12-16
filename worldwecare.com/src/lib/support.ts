@@ -42,6 +42,8 @@ export const TICKET_CATEGORIES = [
   "CONTENT",
   "TECHNICAL",
   "OTHER",
+  /** A complaint about a teacher (the Report button on a teacher's page). */
+  "TEACHER",
 ] as const;
 export const APPEAL_TARGETS = [
   "POST",
@@ -200,6 +202,25 @@ async function assertDisputable(userId: string, donationId: unknown): Promise<st
   return donationId;
 }
 
+/**
+ * A complaint from the Report button on a course or a teacher's page:
+ * the course or teacher must exist, and can't be the member's own.
+ * Returns the target id.
+ */
+async function assertComplainable(userId: string, category: "COURSE" | "TEACHER", targetId: unknown): Promise<string> {
+  if (typeof targetId !== "string" || !targetId || targetId.length > 64) throw new SupportError("Choose what the complaint is about.");
+  if (category === "COURSE") {
+    const c = await prisma.course.findUnique({ where: { id: targetId }, select: { teacherId: true } });
+    if (!c) throw new SupportError("That course isn't there.", 404);
+    if (c.teacherId === userId) throw new SupportError("You can't complain about your own course.");
+  } else {
+    if (targetId === userId) throw new SupportError("You can't complain about yourself.");
+    const v = await prisma.verificationApplication.findUnique({ where: { userId_kind: { userId: targetId, kind: "TEACHER" } }, select: { id: true } });
+    if (!v) throw new SupportError("That teacher isn't there.", 404);
+  }
+  return targetId;
+}
+
 /* ── member side ─────────────────────────────────────────────── */
 
 export interface TicketSummary {
@@ -305,11 +326,20 @@ export async function createTicket(user: { id: string; displayName: string }, in
         targetId = donationId;
       }
     }
+    // The Report button on a course or teacher's page names it.
+    if (kind === "COMPLAINT" && (category === "COURSE" || category === "TEACHER") && input.targetId) {
+      targetType = category;
+      targetId = await assertComplainable(user.id, category, input.targetId);
+    }
   }
   const openKey = targetType && targetId ? `${targetType}:${targetId}` : null;
   if (openKey && kind === "DISPUTE") {
     const dup = await prisma.supportTicket.findFirst({ where: { userId: user.id, openKey }, select: { ref: true } });
     if (dup) throw new SupportError(`You already have an open request about this payment (${dup.ref}). Reply to it instead.`);
+  }
+  if (openKey && kind === "COMPLAINT") {
+    const dup = await prisma.supportTicket.findFirst({ where: { userId: user.id, openKey }, select: { ref: true } });
+    if (dup) throw new SupportError(`You already have an open complaint about this (${dup.ref}). Add to it instead.`);
   }
   const now = new Date();
   const t = await prisma.supportTicket.create({
@@ -341,6 +371,15 @@ export async function createTicket(user: { id: string; displayName: string }, in
     await createForAdminsAllowed("finance.donations", {
       type: "SUPPORT_TICKET",
       title: `Payment dispute ${t.ref}`,
+      message: subject.slice(0, 120),
+      actionUrl: `/admin/support/${t.id}`,
+    });
+  }
+  // Course and teacher complaints also reach the Education team.
+  if (kind === "COMPLAINT" && (category === "COURSE" || category === "TEACHER")) {
+    await createForAdminsAllowed("education.manage", {
+      type: "SUPPORT_TICKET",
+      title: `${category === "TEACHER" ? "Teacher" : "Course"} complaint ${t.ref}`,
       message: subject.slice(0, 120),
       actionUrl: `/admin/support/${t.id}`,
     });
@@ -448,7 +487,7 @@ function filterWhere(f: TicketFilter): Prisma.SupportTicketWhereInput {
  * team sees the complaints and appeals about its own area, and anything
  * support escalated to it:
  *   Finance            payment disputes
- *   Education          course complaints, course appeals
+ *   Education          course and teacher complaints, course appeals
  *   Community          content and member complaints, post appeals
  *   Confessions        confession and wall-block appeals
  *   Live streaming     streaming-ban appeals
@@ -459,7 +498,7 @@ export function ticketScope(admin: AdminAccess): Prisma.SupportTicketWhereInput 
   const has = (p: AdminPermission) => admin.permissions.includes(p);
   const or: Prisma.SupportTicketWhereInput[] = [];
   if (has("finance.donations")) or.push({ kind: "DISPUTE" });
-  if (has("education.manage")) or.push({ kind: "COMPLAINT", category: "COURSE" }, { kind: "APPEAL", targetType: "COURSE" });
+  if (has("education.manage")) or.push({ kind: "COMPLAINT", category: { in: ["COURSE", "TEACHER"] } }, { kind: "APPEAL", targetType: "COURSE" });
   if (has("community.posts")) or.push({ kind: "COMPLAINT", category: { in: ["CONTENT", "ACCOUNT"] } }, { kind: "APPEAL", targetType: "POST" });
   if (has("confessions.moderate")) or.push({ kind: "APPEAL", targetType: { in: ["CONFESSION", "CONFESSION_BLOCK"] } });
   if (has("live.moderate")) or.push({ kind: "APPEAL", targetType: "STREAMING" });
@@ -574,6 +613,8 @@ function targetLink(type: string | null, id: string | null, userId: string): str
       return `/admin/cavalry/${id}`;
     case "COURSE":
       return `/admin/education/courses/${id}`;
+    case "TEACHER":
+      return `/admin/education/teachers/${id}`;
     case "VERIFICATION":
       return `/admin/verifications/${id}`;
     case "DONATION":

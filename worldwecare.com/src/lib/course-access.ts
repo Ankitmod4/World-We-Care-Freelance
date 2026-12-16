@@ -115,8 +115,28 @@ export async function classStreamRefusal(
   const courses = [...new Map(linked.map((s) => [s.course.id, s.course])).values()];
   for (const c of courses) {
     try {
-      const { role, learners } = await courseAccess(c.id, userId);
+      const { role, learners: all } = await courseAccess(c.id, userId);
       if (role === "teacher") return null;
+      // A booked one-to-one class on this broadcast: only that learner (or their parent) may watch.
+      const latest = await prisma.courseSession.findFirst({
+        where: { liveStreamId: stream.id, courseId: c.id, status: { not: "CANCELLED" } },
+        orderBy: { startsAt: "desc" },
+        select: { enrollmentId: true },
+      });
+      const learners = latest?.enrollmentId ? all.filter((l) => l.enrollmentId === latest.enrollmentId) : all;
+      if (!learners.length) continue;
+      // Removed by the teacher from the latest class on this broadcast (lib/classroom): not its broadcast either.
+      const current = await prisma.courseSession.findFirst({
+        where: { liveStreamId: stream.id, courseId: c.id, status: { not: "CANCELLED" }, startsAt: { lte: new Date(Date.now() + 15 * 60_000) } },
+        orderBy: { startsAt: "desc" },
+        select: { id: true },
+      });
+      if (current) {
+        const out = await prisma.courseAttendance.count({
+          where: { sessionId: current.id, enrollmentId: { in: learners.map((l) => l.enrollmentId) }, removedAt: { not: null } },
+        });
+        if (out >= learners.length) continue;
+      }
       // A recorded class: only once one of their learners agreed to the recording on Join.
       const recorded = await prisma.courseSession.findFirst({
         where: { liveStreamId: stream.id, courseId: c.id, recorded: true, status: { not: "CANCELLED" } },

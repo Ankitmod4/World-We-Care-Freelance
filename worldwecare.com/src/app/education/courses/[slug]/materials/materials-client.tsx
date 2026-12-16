@@ -52,6 +52,7 @@ import {
   openMaterialFile,
   type EduMaterial,
 } from "@/components/site/edu-material-parts";
+import { EduLessonVideoUpload, EduVideoMaterialRow, useLessonVideoRefresh } from "@/components/site/edu-lesson-video";
 
 const PANEL = "rounded-[12px] border border-[color:var(--color-border-soft)] bg-[color:var(--color-surface-muted)] p-3";
 
@@ -104,6 +105,7 @@ export function EduMaterialsClient({ initial, sessions }: { initial: CourseMater
   const courseHref = `/education/courses/${encodeURIComponent(course.slug)}`;
   const signInHref = `/login?next=${encodeURIComponent(`${courseHref}/materials`)}`;
   const base = `/api/user/education/courses/${course.id}/materials`;
+  useLessonVideoRefresh(base, items, setItems);
 
   /** A write; the server's sentence on failure, sign-in when the session ran out. */
   const call = async <D,>(key: string, url: string, init: RequestInit): Promise<D | null> => {
@@ -254,6 +256,19 @@ export function EduMaterialsClient({ initial, sessions }: { initial: CourseMater
         />
       )}
 
+      {canManage && (
+        <EduLessonVideoUpload
+          courseId={course.id}
+          sessions={sessions}
+          maxMb={limits.videoMaxMb}
+          disabled={atLimit}
+          onAdded={(m) => {
+            setItems((list) => [...list, m]);
+            notify(t("edu.video.addedToast", "Uploaded. It's converting now; you'll see it here when it's ready."));
+          }}
+        />
+      )}
+
       {items.length === 0 ? (
         <EduEmpty
           title={t("edu.materials.emptyTitle", "No learning material yet")}
@@ -324,6 +339,7 @@ function MaterialRow({
 }) {
   const t = useT();
   const type = materialType(m);
+  if (m.kind === "VIDEO") return <EduVideoMaterialRow m={m} manage={manage} teacher={!!manage} />;
   return (
     <li className="rounded-[12px] border border-[color:var(--color-border-soft)] p-3">
       <div className="flex items-start gap-3">

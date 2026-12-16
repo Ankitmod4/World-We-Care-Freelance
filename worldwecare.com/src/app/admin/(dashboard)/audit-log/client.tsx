@@ -38,6 +38,8 @@ const ACTION_LABELS: Record<string, string> = {
   CONTENT_UNMARKED_SENSITIVE: "Removed a content warning",
   COURSE_MATERIAL_REMOVED: "Removed learning material",
   ADMIN_CHANGE: "Change",
+  TEACHER_PROFILE_REVIEWED: "Looked at a teacher profile change",
+  TEACHER_PROFILE_REVERTED: "Put a teacher profile back",
 };
 
 /** USER_PASSWORD_RESET_SENT → "User password reset sent". */

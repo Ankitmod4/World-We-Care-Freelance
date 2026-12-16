@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/user-auth";
 import { getCourse } from "@/lib/courses";
 import { EduFrame } from "@/components/site/edu-frame";
 import { EduCourseClient } from "@/components/site/edu-course-client";
+import { EduComplaintButton } from "@/components/site/edu-complaint-button";
 import { getT } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +36,7 @@ export default async function CoursePage({
   return (
     <EduFrame viewer={viewer} narrow>
       <EduCourseClient item={item} signedIn={!!viewer} justPaid={paid === "1"} />
+      {!item.me.isTeacher && <EduComplaintButton kind="COURSE" targetId={item.id} name={item.title} signedIn={!!viewer} />}
     </EduFrame>
   );
 }

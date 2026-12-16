@@ -21,6 +21,8 @@ import {
   COMPLETION,
   ClassroomPanel,
   CourseCard,
+  DownloadMyClassesButton,
+  MyPlanCard,
   ENROLLMENT_STATUS,
   ProgressBlock,
   SessionRow,
@@ -303,6 +305,7 @@ export default function LearningScreen() {
           actionLabel={t("mobile.edu.browse", "Browse courses")}
           onAction={() => eduRoutes.courses()}
         />
+        <MyPlanCard />
         <FamilyRow />
       </Page>
     );
@@ -350,9 +353,12 @@ export default function LearningScreen() {
             {t("mobile.edu.noNextClasses", "None of your courses has a class coming up.")}
           </AppText>
         )}
+        {data.upcoming.length ? <DownloadMyClassesButton /> : null}
       </View>
 
       <NewMaterial items={data.recentMaterials ?? []} />
+
+      <MyPlanCard />
 
       <View style={{ gap: spacing.md }}>
         <GroupHeading label={t("mobile.edu.yourCourses", "Your courses")} count={data.courses.length} />

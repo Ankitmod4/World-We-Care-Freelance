@@ -25,6 +25,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { parseAmountToCents } from "@/lib/money";
 import { PhotoAttach } from "./photo-attach";
+import { EduBookingFields, useBookingFields } from "./edu-booking";
+import { EduPacingField, type EduPacing } from "./edu-pacing-field";
 import { useLocale, useT } from "./locale-context";
 import {
   EDU_AUDIENCES,
@@ -90,6 +92,8 @@ export function EduCourseForm({
   const [timezone, setTimezone] = useState(edit?.timezone ?? defaultTimezone ?? "UTC");
   const [price, setPrice] = useState(edit && edit.priceCents > 0 ? (edit.priceCents / 100).toFixed(2) : "");
   const [acceptsDonations, setAcceptsDonations] = useState(edit?.acceptsDonations ?? true);
+  const booking = useBookingFields(edit);
+  const [pacing, setPacing] = useState<EduPacing>(edit?.pacing ?? "SCHEDULED");
   /** The platform's payment limits and currency, for the hint. The server checks again. */
   const [pay, setPay] = useState<{ enabled: boolean; minCents: number; maxCents: number; currency: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -166,6 +170,8 @@ export function EduCourseForm({
           timezone,
           priceCents: priceCents ?? 0,
           acceptsDonations,
+          ...booking.body,
+          pacing,
         }),
       });
       const d = (await res.json().catch(() => ({}))) as { item?: EduCourseDetail; error?: string };
@@ -283,6 +289,8 @@ export function EduCourseForm({
           </label>
         </div>
       </section>
+
+      <EduPacingField value={pacing} onChange={setPacing} disabled={locked} />
 
       <section className={EDU_BOX}>
         <p className="text-[13px] font-semibold">{t("edu.form.whoFor", "Who it's for")}</p>
@@ -408,6 +416,8 @@ export function EduCourseForm({
           </span>
         </label>
       </section>
+
+      <EduBookingFields state={booking} locked={locked} />
 
       <section className={EDU_BOX}>
         <p className="text-[13px] font-semibold">{t("edu.form.extras", "Cover and time zone")}</p>

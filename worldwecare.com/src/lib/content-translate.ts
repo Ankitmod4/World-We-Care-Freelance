@@ -43,6 +43,7 @@ import { translateBatch, translationConfigured } from "./google-translate";
 import { DEFAULT_LOCALE } from "./i18n-core";
 import { CONTENT_KINDS, isContentKind, type ContentKind } from "./content-kinds";
 import { getMasker } from "./banned-words";
+import { VERIFIED_TEACHER } from "./teachers";
 
 export { CONTENT_KINDS, isContentKind };
 export type { ContentKind };
@@ -304,6 +305,31 @@ const LOADERS: Record<ContentKind, Loader> = {
       rows.map((r) => [r.id, { name: r.name, description: r.description ?? "" }]),
     );
   },
+  /*
+     Education. A course is readable while it's on the catalogue or
+     archived (its enrolled learners still open it); a teacher's profile
+     only while they're a verified teacher, the same rule as the public
+     teacher page. The teacher is addressed by USER id, as their page is.
+  */
+  course: async (ids) => {
+    const rows = await prisma.course.findMany({
+      where: { id: { in: ids }, status: { in: ["PUBLISHED", "ARCHIVED"] } },
+      select: { id: true, title: true, summary: true, description: true, outcomes: true },
+    });
+    return new Map(
+      rows.map((r) => [
+        r.id,
+        { title: r.title, summary: r.summary, description: r.description, outcomes: r.outcomes ?? "" },
+      ]),
+    );
+  },
+  teacher: async (ids) => {
+    const rows = await prisma.teacherProfile.findMany({
+      where: { userId: { in: ids }, user: VERIFIED_TEACHER },
+      select: { userId: true, headline: true, bio: true },
+    });
+    return new Map(rows.map((r) => [r.userId, { headline: r.headline, bio: r.bio ?? "" }]));
+  },
 
   /* ── editorial ────────────────────────────────────────────── */
   /*
@@ -464,6 +490,8 @@ const FIELDS: Record<ContentKind, readonly string[]> = {
   clip: ["title", "caption"],
   liveStream: ["title", "summary"],
   room: ["name", "description"],
+  course: ["title", "summary", "description", "outcomes"],
+  teacher: ["headline", "bio"],
 
   dailyQuote: ["body", "attribution"],
   dailyQuestion: ["body"],

@@ -14,6 +14,11 @@
  *     is over, but they didn't complete it). A course with no classes yet
  *     is NOT_STARTED.
  *   • percent: how far through the course it is (held / classes).
+ *   • lessons (lib/course-curriculum): how many the course has and how
+ *     many this learner marked done. A SELF_PACED course goes by its
+ *     lessons instead of its classes: NOT_STARTED until one is done,
+ *     COMPLETED once all of them are, IN_PROGRESS in between; percent is
+ *     done / lessons.
  */
 
 import { prisma } from "./db";
@@ -37,8 +42,11 @@ export interface LearnerProgress {
   /** Average of reviewed work with points, as a percentage, or null. */
   averageScore: number | null;
   status: CompletionStatus;
-  /** How far through the course (held / classes), 0–100. */
+  /** How far through the course (held / classes; lessons done / lessons for a self-paced course), 0–100. */
   percent: number;
+  /** The course's lessons, and how many this learner marked done. */
+  lessonsTotal: number;
+  lessonsDone: number;
 }
 
 /** Progress for enrolments, keyed by enrolment id. */
@@ -48,16 +56,22 @@ export async function progressFor(enrollments: Array<{ id: string; courseId: str
   const courseIds = [...new Set(enrollments.map((e) => e.courseId))];
   const ids = enrollments.map((e) => e.id);
   const now = new Date();
-  const [sessions, attendance, assignments, subs] = await Promise.all([
-    prisma.courseSession.findMany({ where: { courseId: { in: courseIds }, status: { not: "CANCELLED" } }, select: { id: true, courseId: true, startsAt: true, durationMin: true } }),
+  const [sessions, attendance, assignments, subs, lessons, completions, pacing] = await Promise.all([
+    prisma.courseSession.findMany({ where: { courseId: { in: courseIds }, status: { not: "CANCELLED" } }, select: { id: true, courseId: true, startsAt: true, durationMin: true, enrollmentId: true } }),
     prisma.courseAttendance.findMany({ where: { enrollmentId: { in: ids }, session: { status: { not: "CANCELLED" } } }, select: { enrollmentId: true, sessionId: true } }),
     prisma.courseAssignment.findMany({ where: { courseId: { in: courseIds } }, select: { id: true, courseId: true, kind: true, maxPoints: true, questions: true } }),
     prisma.assignmentSubmission.findMany({ where: { enrollmentId: { in: ids } }, select: { enrollmentId: true, assignmentId: true, score: true } }),
+    prisma.courseLesson.groupBy({ by: ["courseId"], where: { courseId: { in: courseIds } }, _count: { _all: true } }),
+    prisma.lessonCompletion.findMany({ where: { enrollmentId: { in: ids } }, select: { enrollmentId: true, lesson: { select: { courseId: true } } } }),
+    prisma.course.findMany({ where: { id: { in: courseIds } }, select: { id: true, pacing: true } }),
   ]);
+  const lessonsIn = new Map(lessons.map((l) => [l.courseId, l._count._all]));
+  const selfPaced = new Set(pacing.filter((c) => c.pacing === "SELF_PACED").map((c) => c.id));
   const held = new Set(sessions.filter((s) => s.startsAt.getTime() + s.durationMin * 60_000 < now.getTime()).map((s) => s.id));
   const maxOf = new Map(assignments.map((a) => [a.id, a.kind === "QUIZ" ? (Array.isArray(a.questions) ? a.questions.length : 0) : a.maxPoints]));
   for (const e of enrollments) {
-    const mine = sessions.filter((s) => s.courseId === e.courseId);
+    // Group classes, plus this learner's own booked one-to-ones (lib/course-booking); never someone else's.
+    const mine = sessions.filter((s) => s.courseId === e.courseId && (!s.enrollmentId || s.enrollmentId === e.id));
     const total = mine.length;
     const heldN = mine.filter((s) => held.has(s.id)).length;
     const attended = attendance.filter((a) => a.enrollmentId === e.id && held.has(a.sessionId)).length;
@@ -67,6 +81,25 @@ export async function progressFor(enrollments: Array<{ id: string; courseId: str
     const averageScore = scored.length
       ? Math.round((scored.reduce((n, s) => n + (s.score ?? 0) / (maxOf.get(s.assignmentId) as number), 0) / scored.length) * 100)
       : null;
+    const lessonsTotal = lessonsIn.get(e.courseId) ?? 0;
+    const lessonsDone = Math.min(lessonsTotal, completions.filter((c) => c.enrollmentId === e.id && c.lesson.courseId === e.courseId).length);
+    if (selfPaced.has(e.courseId)) {
+      out.set(e.id, {
+        classesTotal: total,
+        classesHeld: heldN,
+        attended,
+        attendanceRate: heldN ? Math.round((attended / heldN) * 100) : null,
+        assignmentsTotal: set.length,
+        assignmentsDone: done.length,
+        averageScore,
+        // At your own pace: done when every lesson is done.
+        status: lessonsTotal > 0 && lessonsDone >= lessonsTotal ? "COMPLETED" : lessonsDone > 0 ? "IN_PROGRESS" : "NOT_STARTED",
+        percent: lessonsTotal ? Math.round((lessonsDone / lessonsTotal) * 100) : 0,
+        lessonsTotal,
+        lessonsDone,
+      });
+      continue;
+    }
     out.set(e.id, {
       classesTotal: total,
       classesHeld: heldN,
@@ -84,6 +117,8 @@ export async function progressFor(enrollments: Array<{ id: string; courseId: str
               ? "COMPLETED"
               : "ENDED",
       percent: total ? Math.round((heldN / total) * 100) : 0,
+      lessonsTotal,
+      lessonsDone,
     });
   }
   return out;
@@ -152,6 +187,8 @@ export interface LearningPlanInput {
   subjects?: unknown;
   hoursPerWeek?: unknown;
   notes?: unknown;
+  /** Let the child's teachers read the plan. Sent on its own, only the switch changes. */
+  shared?: unknown;
 }
 
 function planText(v: unknown, field: string, max: number): string | null {
@@ -170,6 +207,11 @@ async function ownChild(parentId: string, childId: string) {
 
 export async function saveLearningPlan(parentId: string, childId: string, input: LearningPlanInput) {
   await ownChild(parentId, childId);
+  const shared = typeof input.shared === "boolean" ? input.shared : undefined;
+  if (shared !== undefined && ["goals", "subjects", "hoursPerWeek", "notes"].every((k) => !(k in input))) {
+    await prisma.studentProfile.update({ where: { id: childId }, data: { planShared: shared } });
+    return childReport(parentId, childId);
+  }
   const goals = planText(input.goals, "Goals", 3000);
   const subjects = planText(input.subjects, "Subjects", 300);
   const notes = planText(input.notes, "Notes", 3000);
@@ -182,7 +224,7 @@ export async function saveLearningPlan(parentId: string, childId: string, input:
   for (const t of [goals, subjects, notes]) if (t && (await containsBannedWord(t))) throw new EducationError("Please reword the plan.");
   await prisma.studentProfile.update({
     where: { id: childId },
-    data: { planGoals: goals, planSubjects: subjects, planHoursPerWeek: hours, planNotes: notes, planUpdatedAt: new Date() },
+    data: { planGoals: goals, planSubjects: subjects, planHoursPerWeek: hours, planNotes: notes, planUpdatedAt: new Date(), ...(shared === undefined ? {} : { planShared: shared }) },
   });
   return childReport(parentId, childId);
 }
@@ -200,14 +242,24 @@ export async function childReport(parentId: string, childId: string) {
   const now = new Date();
   const [upcoming, recent, assignments] = await Promise.all([
     prisma.courseSession.findMany({
-      where: { courseId: { in: active.map((e) => e.courseId) }, status: "SCHEDULED", startsAt: { gt: new Date(now.getTime() - 4 * 3600_000) } },
+      where: {
+        courseId: { in: active.map((e) => e.courseId) },
+        status: "SCHEDULED",
+        startsAt: { gt: new Date(now.getTime() - 4 * 3600_000) },
+        OR: [{ enrollmentId: null }, { enrollmentId: { in: active.map((e) => e.id) } }],
+      },
       orderBy: { startsAt: "asc" },
       take: 30,
       select: { id: true, title: true, startsAt: true, durationMin: true, recorded: true, courseId: true },
     }),
     // The latest held classes, with whether the child joined.
     prisma.courseSession.findMany({
-      where: { courseId: { in: enrollments.map((e) => e.courseId) }, status: { not: "CANCELLED" }, startsAt: { lt: now } },
+      where: {
+        courseId: { in: enrollments.map((e) => e.courseId) },
+        status: { not: "CANCELLED" },
+        startsAt: { lt: now },
+        OR: [{ enrollmentId: null }, { enrollmentId: { in: enrollments.map((e) => e.id) } }],
+      },
       orderBy: { startsAt: "desc" },
       take: 40,
       select: { id: true, title: true, startsAt: true, durationMin: true, courseId: true, attendance: { where: { enrollmentId: { in: enrollments.map((e) => e.id) } }, select: { joinedAt: true } } },
@@ -229,6 +281,8 @@ export async function childReport(parentId: string, childId: string) {
       subjects: child.planSubjects,
       hoursPerWeek: child.planHoursPerWeek,
       notes: child.planNotes,
+      /** The child's teachers may read it. */
+      shared: child.planShared,
       updatedAt: child.planUpdatedAt?.toISOString() ?? null,
     },
     /** Hours of class booked in the next 7 days, to set against the plan's hours a week. */
@@ -285,6 +339,7 @@ export async function coursePerformance(idOrSlug: string, teacherId: string) {
         title: true,
         startsAt: true,
         durationMin: true,
+        enrollmentId: true,
         _count: { select: { attendance: { where: { enrollment: { status: "ACTIVE" } } }, messages: true } },
       },
     }),
@@ -310,7 +365,8 @@ export async function coursePerformance(idOrSlug: string, teacherId: string) {
   ]);
   const active = enrolments.filter((e) => e.status === "ACTIVE").length;
   const held = sessions.filter((s) => s.startsAt.getTime() + s.durationMin * 60_000 < now);
-  const rates = held.map((s) => (active ? Math.min(1, s._count.attendance / active) : 0));
+  // A booked one-to-one class is for one learner: it's full when they came.
+  const rates = held.map((s) => (s.enrollmentId ? Math.min(1, s._count.attendance) : active ? Math.min(1, s._count.attendance / active) : 0));
   // Credited to the teacher, less whatever was taken back by refunds since.
   const sum = (purpose: "COURSE_FEE" | "DONATION") =>
     money

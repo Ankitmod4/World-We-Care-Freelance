@@ -19,7 +19,7 @@ import { classDay } from "../format";
 
 /* ── kinds ─────────────────────────────────────────────────── */
 
-export type MaterialType = "pdf" | "image" | "word" | "powerpoint" | "excel" | "link" | "file";
+export type MaterialType = "pdf" | "image" | "word" | "powerpoint" | "excel" | "link" | "video" | "file";
 
 const TYPE_LOOK: Record<MaterialType, { icon: IconName; label: Msg }> = {
   pdf: { icon: "description", label: msg("mobile.edu.materials.typePdf", "PDF") },
@@ -28,6 +28,7 @@ const TYPE_LOOK: Record<MaterialType, { icon: IconName; label: Msg }> = {
   powerpoint: { icon: "smart-display", label: msg("mobile.edu.materials.typePowerPoint", "PowerPoint") },
   excel: { icon: "poll", label: msg("mobile.edu.materials.typeExcel", "Excel sheet") },
   link: { icon: "link", label: msg("mobile.edu.materials.typeLink", "Link") },
+  video: { icon: "video-library", label: msg("mobile.edu.materials.typeVideo", "Lesson video") },
   file: { icon: "folder-open", label: msg("mobile.edu.materials.typeFile", "File") },
 };
 
@@ -44,7 +45,7 @@ export function fileType(mime: string | null | undefined, name?: string | null):
 }
 
 /** A material's kind: a link, or what its file is. */
-export const materialType = (m: Pick<Ed.Material, "kind" | "mime" | "fileName">): MaterialType => (m.kind === "LINK" ? "link" : fileType(m.mime, m.fileName));
+export const materialType = (m: Pick<Ed.Material, "kind" | "mime" | "fileName">): MaterialType => (m.kind === "LINK" ? "link" : m.kind === "VIDEO" ? "video" : fileType(m.mime, m.fileName));
 
 /** Icon and label for a kind. Translate the label with `t.msg()`. */
 export const materialLook = (type: MaterialType) => TYPE_LOOK[type];
@@ -90,7 +91,7 @@ export function MaterialRow({ item, onOpen, opening, divider, onEdit, onRemove, 
   const size = useMaterialSize();
   const look = materialLook(materialType(item));
   const typeLabel = t.msg(look.label);
-  const meta = [typeLabel, item.kind === "LINK" ? linkHost(item.url) : item.bytes ? size(item.bytes) : null].filter(Boolean).join(" · ");
+  const meta = [typeLabel, item.kind === "LINK" ? linkHost(item.url) : item.video && item.video.status !== "READY" ? item.video.error ?? item.video.message : item.bytes ? size(item.bytes) : null].filter(Boolean).join(" · ");
 
   return (
     <View

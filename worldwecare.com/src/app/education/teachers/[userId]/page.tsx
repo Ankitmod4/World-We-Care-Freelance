@@ -5,6 +5,7 @@ import { getTeacherProfile } from "@/lib/teachers";
 import { listCourses } from "@/lib/courses";
 import { EduFrame } from "@/components/site/edu-frame";
 import { EduTeacherProfileClient } from "@/components/site/edu-teachers-client";
+import { EduComplaintButton } from "@/components/site/edu-complaint-button";
 import { getT } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,6 +25,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ userId
   return (
     <EduFrame viewer={viewer} narrow>
       <EduTeacherProfileClient teacher={teacher} courses={courses.items} isMe={viewer?.id === teacher.userId} />
+      {viewer?.id !== teacher.userId && <EduComplaintButton kind="TEACHER" targetId={teacher.userId} name={teacher.name} signedIn={!!viewer} />}
     </EduFrame>
   );
 }

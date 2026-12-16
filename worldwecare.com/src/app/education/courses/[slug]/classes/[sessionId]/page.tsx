@@ -28,7 +28,14 @@ export default async function ClassPage({ params }: { params: Promise<{ slug: st
   let room: Awaited<ReturnType<typeof getClassroom>> | null = null;
   let messages: Awaited<ReturnType<typeof listClassMessages>> | null = null;
   try {
-    [room, messages] = await Promise.all([getClassroom(slug, sessionId, viewer.id), listClassMessages(slug, sessionId, viewer.id)]);
+    [room, messages] = await Promise.all([
+      getClassroom(slug, sessionId, viewer.id),
+      // A learner the teacher removed from this class can't read its chat: the page says so instead.
+      listClassMessages(slug, sessionId, viewer.id).catch((err) => {
+        if (err instanceof EducationError && err.code === "REMOVED_FROM_CLASS") return { chatClosed: true, items: [] };
+        throw err;
+      }),
+    ]);
   } catch (err) {
     if (err instanceof EducationError && err.status === 404) notFound();
     if (!(err instanceof EducationError && err.status === 403)) throw err;

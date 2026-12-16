@@ -59,6 +59,8 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   if (path.startsWith("/admin/cavalry")) return "/admin/cavalry";
   // Education: course subjects, one course (/admin/education/courses/<id>), the review queue.
   if (path.startsWith("/admin/education/categories") || path.startsWith("/admin/course-categories")) return { pathname: "/admin/categories/[kind]", params: { kind: "course" } };
+  // Teacher profile changes (one teacher's page on the website opens the queue here).
+  if (path.startsWith("/admin/education/teachers")) return "/admin/education/teachers";
   const course = path.match(/^\/admin\/education\/courses\/([^/]+)$/);
   if (course?.[1]) return { pathname: "/admin/education/[id]", params: { id: decodeURIComponent(course[1]) } };
   if (path.startsWith("/admin/education")) return "/admin/education";

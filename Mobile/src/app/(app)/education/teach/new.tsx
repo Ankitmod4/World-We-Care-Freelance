@@ -19,8 +19,10 @@ import { ImageField } from "@/features/admin";
 import { CavalryNotice } from "@/features/cavalry";
 import {
   AUDIENCES,
+  BookingFields,
   COURSE_LIMITS,
   LEVELS,
+  PacingField,
   TimeZoneField,
   eduRoutes,
   useCourse,
@@ -28,6 +30,8 @@ import {
   useCreateCourse,
   useMyTeacherProfile,
   useTeaching,
+  useBookingFields,
+  usePacingField,
   useUpdateCourse,
 } from "@/features/education";
 import { money, parseAmountToCents, useDonationsConfig } from "@/features/money";
@@ -111,6 +115,8 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
     editing && editing.priceCents > 0 ? (editing.priceCents % 100 === 0 ? String(editing.priceCents / 100) : (editing.priceCents / 100).toFixed(2)) : "",
   );
   const [acceptsDonations, setAcceptsDonations] = useState(editing?.acceptsDonations ?? true);
+  const booking = useBookingFields(editing);
+  const pacing = usePacingField(editing);
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
@@ -144,7 +150,9 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
   const cleanPrice = priceCents ?? 0;
 
   const dirty = editing
-    ? title !== editing.title ||
+    ? booking.dirty ||
+      pacing.dirty ||
+      title !== editing.title ||
       summary !== editing.summary ||
       description !== editing.description ||
       outcomes.trim() !== (editing.outcomes ?? "") ||
@@ -208,6 +216,8 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         ...(timezone && timezone !== editing.timezone ? { timezone } : {}),
         ...(cleanPrice !== editing.priceCents ? { priceCents: cleanPrice } : {}),
         ...(acceptsDonations !== editing.acceptsDonations ? { acceptsDonations } : {}),
+        ...booking.patch,
+        ...pacing.patch,
       };
       update.mutate(patch, {
         onSuccess: () => {
@@ -235,6 +245,8 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
         ...(timezone ? { timezone } : {}),
         priceCents: cleanPrice,
         acceptsDonations,
+        ...booking.body,
+        ...pacing.body,
       },
       {
         onSuccess: ({ item }) => {
@@ -394,6 +406,10 @@ function CourseForm({ editing }: { editing?: Ed.CourseDetail }) {
           onValueChange={setAcceptsDonations}
         />
       </View>
+
+      <PacingField state={pacing} />
+
+      <BookingFields state={booking} />
 
       <TimeZoneField
         label={t("mobile.edu.courseTimezone", "Course time zone")}

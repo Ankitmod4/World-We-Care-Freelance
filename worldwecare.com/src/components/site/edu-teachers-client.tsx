@@ -15,6 +15,7 @@ import { PageHeading } from "./page-heading";
 import { useT } from "./locale-context";
 import { SearchIcon } from "./edu-catalogue-client";
 import { RatingLine } from "./edu-extra-parts";
+import { TranslatedContent } from "./translated-content";
 import {
   ChildrenBadge,
   CourseGrid,
@@ -361,7 +362,7 @@ export function EduTeacherProfileClient({
           <EduAvatar name={x.name} url={x.avatarUrl} size="lg" />
           <div className="min-w-0 flex-1 basis-[200px]">
             <h1 className="text-[22px] font-semibold leading-snug tracking-[-0.02em]">{x.name}</h1>
-            {x.headline && <p className="mt-0.5 text-[14.5px] text-[color:var(--color-text-muted)]">{x.headline}</p>}
+            {x.headline && <p className="mt-0.5 text-[14.5px] text-[color:var(--color-text-muted)]"><TranslatedContent kind="teacher" id={x.userId} field="headline" text={x.headline} toggle={false} /></p>}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span className="inline-flex shrink-0 items-center rounded-full bg-[color:var(--color-brand-tint)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-brand-ink)]">
                 {t("edu.teacher.verified", "Verified teacher")}
@@ -384,7 +385,7 @@ export function EduTeacherProfileClient({
           </div>
         </div>
 
-        {x.bio && <p className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{x.bio}</p>}
+        {x.bio && <p className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-relaxed"><TranslatedContent kind="teacher" id={x.userId} field="bio" text={x.bio} /></p>}
 
         {x.qualifications && (
           <div className="mt-4">

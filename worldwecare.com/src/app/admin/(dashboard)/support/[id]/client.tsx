@@ -136,14 +136,23 @@ export function SupportDetailClient({ initial, me }: { initial: TicketDetail; me
     toast.push(true, done);
   };
 
-  const target = ticket.targetType ? (L.targets[ticket.targetType] ?? ticket.targetType) : null;
+  const target =
+    ticket.kind === "COMPLAINT" && ticket.targetType === "COURSE"
+      ? t("admin.support.targetCourseComplaint", "A course")
+      : ticket.targetType
+        ? (L.targets[ticket.targetType] ?? ticket.targetType)
+        : null;
   const targetPath = ticket.targetLink ? ticket.targetLink.split("?")[0] : null;
   const targetLinkLabel =
     ticket.targetType === "DONATION"
       ? t("admin.support.openPayment", "Open the payment")
-      : ticket.kind === "APPEAL"
-        ? t("admin.support.openDecision", "Open the decision")
-        : t("admin.support.openTarget", "Open what it's about");
+      : ticket.kind === "COMPLAINT" && ticket.targetType === "COURSE"
+        ? t("admin.support.openCourse", "Open the course")
+        : ticket.targetType === "TEACHER"
+          ? t("admin.support.openTeacher", "Open the teacher")
+          : ticket.kind === "APPEAL"
+            ? t("admin.support.openDecision", "Open the decision")
+            : t("admin.support.openTarget", "Open what it's about");
 
   const canWrite = body.trim().length > 0 && body.length <= BODY_MAX && busy === null;
   const agentName = (id: string | null) =>

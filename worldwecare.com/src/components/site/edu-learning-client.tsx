@@ -42,6 +42,8 @@ import { LocalDate, MaterialIcon, materialType, materialTypeLabel, type EduMater
 import type { learningHistory } from "@/lib/learning-progress";
 import { ProgressBlock, type EduProgress } from "./edu-extra-parts";
 import { EduHistory } from "./edu-history";
+import { EduMyPlan } from "./edu-my-plan";
+import { DownloadMyClasses } from "./edu-calendar";
 
 type Upcoming = EduSession & { course: { id: string; slug: string; title: string } };
 /** "self" has name null. */
@@ -193,6 +195,7 @@ export function EduLearningClient({
           <p className="mt-0.5 text-[13px] text-[color:var(--color-text-muted)]">
             {t("edu.learning.zoneNote", "Times are in your time zone ({zone}).", { zone: zoneCity(zone) })}
           </p>
+          {upcoming.length > 0 && <div className="mt-2"><DownloadMyClasses /></div>}
         </header>
         {shownUpcoming.length === 0 ? (
           <div className={`${EDU_CARD} p-6 text-center`}>
@@ -261,6 +264,8 @@ export function EduLearningClient({
           )}
         </section>
       )}
+
+      <EduMyPlan notify={notify} />
 
       <section>
         <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.01em]">{t("edu.learning.courses", "My courses")}</h2>

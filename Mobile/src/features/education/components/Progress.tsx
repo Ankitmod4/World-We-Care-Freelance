@@ -108,7 +108,10 @@ export function ProgressBlock({ progress: p, name }: { progress: Ed.Progress; na
   const facts = [
     p.classesHeld
       ? t.plural("mobile.edu.progress.attendedOf", p.classesHeld, { one: "Attended {attended} of {count} class", other: "Attended {attended} of {count} classes" }, { attended: t.number(p.attended) })
-      : t.plural("mobile.edu.progress.classesAhead", p.classesTotal, { one: "{count} class ahead", other: "{count} classes ahead" }),
+      : p.classesTotal || !p.lessonsTotal
+        ? t.plural("mobile.edu.progress.classesAhead", p.classesTotal, { one: "{count} class ahead", other: "{count} classes ahead" })
+        : null,
+    p.lessonsTotal ? t("mobile.edu.progress.lessons", "{done} of {total} lessons done", { done: t.number(p.lessonsDone), total: t.number(p.lessonsTotal) }) : null,
     p.assignmentsTotal ? t("mobile.edu.progress.work", "{done} of {total} assignments done", { done: t.number(p.assignmentsDone), total: t.number(p.assignmentsTotal) }) : null,
     p.averageScore !== null ? t("mobile.edu.progress.average", "Average mark {score}%", { score: t.number(p.averageScore) }) : null,
   ].filter(Boolean);

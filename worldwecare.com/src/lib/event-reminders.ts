@@ -8,8 +8,7 @@
 import { prisma } from "./db";
 import { maybeScanActivity } from "./activity-monitor";
 import { tellAttendees } from "./events";
-import { createManyUserNotifications } from "./notifications";
-import { emailNotice } from "./member-emails";
+import { classAudience, notifyClassTime } from "./class-times";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -64,6 +63,9 @@ export async function sendDueReminders(now = new Date()): Promise<number> {
  * Class reminders (Education): the day before and an hour before, to
  * everyone enrolled (a child's reminder goes to the parent) and to the
  * teacher. Same claim-first rule as events, so nobody hears it twice.
+ * A booked one-to-one class reminds only the learner it was booked for.
+ * Each person reads the time in their own time zone, or the course's
+ * zone, named, when they haven't set one (lib/class-times.ts).
  */
 export async function sendDueClassReminders(now = new Date()): Promise<number> {
   const sessions = await prisma.courseSession.findMany({
@@ -80,6 +82,7 @@ export async function sendDueClassReminders(now = new Date()): Promise<number> {
       startsAt: true,
       dayReminderAt: true,
       hourReminderAt: true,
+      enrollmentId: true,
       course: { select: { id: true, slug: true, title: true, timezone: true, teacherId: true } },
     },
   });
@@ -90,20 +93,15 @@ export async function sendDueClassReminders(now = new Date()): Promise<number> {
     const field = due === "day" ? "dayReminderAt" : "hourReminderAt";
     const claimed = await prisma.courseSession.updateMany({ where: { id: s.id, [field]: null }, data: { [field]: now } });
     if (!claimed.count) continue;
-    const enrolled = await prisma.courseEnrollment.findMany({
-      where: { courseId: s.course.id, status: "ACTIVE" },
-      select: { studentId: true },
-    });
-    const ids = [...new Set([...enrolled.map((e) => e.studentId), s.course.teacherId])];
-    const notice = {
-      type: "CLASS_REMINDER" as const,
+    const ids = [...new Set([...(await classAudience(s.course.id, s.enrollmentId)), s.course.teacherId])];
+    await notifyClassTime(ids, s.startsAt, s.course.timezone, {
+      type: "CLASS_REMINDER",
       title: due === "day" ? `Class tomorrow: ${s.course.title}` : `Class starting soon: ${s.course.title}`,
-      body: `${s.title} · ${when(s.startsAt, s.course.timezone)}`,
+      body: (at) => `${s.title} · ${at}`,
       actionUrl: `/education/courses/${s.course.slug}`,
-    };
-    await createManyUserNotifications(ids, notice);
-    // Email the day before only; an hour before, the push is enough.
-    if (due === "day") emailNotice(ids, { ...notice, actionLabel: "See the class" });
+      // Email the day before only; an hour before, the push is enough.
+      emailLabel: due === "day" ? "See the class" : undefined,
+    });
     sent += 1;
   }
   return sent;

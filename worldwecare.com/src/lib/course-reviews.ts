@@ -80,10 +80,18 @@ export async function teacherRatings(teacherIds: string[]): Promise<Map<string, 
 async function reviewBlock(course: { id: string; teacherId: string }, userId: string | null): Promise<string | null> {
   if (!userId) return "Sign in to review this course.";
   if (course.teacherId === userId) return "You can't review your own course.";
-  const rows = await prisma.courseEnrollment.findMany({ where: { courseId: course.id, studentId: userId }, select: { status: true } });
+  const rows = await prisma.courseEnrollment.findMany({ where: { courseId: course.id, studentId: userId }, select: { id: true, status: true } });
   if (!rows.length) return "Only students who took this course can review it.";
   if (rows.every((r) => r.status === "REMOVED")) return "The teacher removed you from this course.";
-  const held = await prisma.courseSession.count({ where: { courseId: course.id, status: { not: "CANCELLED" }, startsAt: { lt: new Date() } } });
+  // A group class, or one of their own booked one-to-ones (not someone else's).
+  const held = await prisma.courseSession.count({
+    where: {
+      courseId: course.id,
+      status: { not: "CANCELLED" },
+      startsAt: { lt: new Date() },
+      OR: [{ enrollmentId: null }, { enrollmentId: { in: rows.map((r) => r.id) } }],
+    },
+  });
   if (!held) return "You can review the course once its first class has taken place.";
   return null;
 }

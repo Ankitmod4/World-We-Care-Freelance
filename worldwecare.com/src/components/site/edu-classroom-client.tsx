@@ -11,7 +11,12 @@
  *    children picks who is speaking ("Mia (Sam's child)"). Polled every
  *    4 seconds while the tab is visible: there is no socket;
  *  • the teacher: close or reopen the chat, hide a message, mark a
- *    question answered, and who joined (with their recording consent).
+ *    question answered, and who joined (with their recording consent);
+ *  • the live classroom (./edu-classroom-live): a heartbeat every 20
+ *    seconds; learners see how many are in class and raise a hand; the
+ *    teacher sees who is in class (raised hands first), lowers hands,
+ *    mutes in the chat, removes from the class and lets back in. A
+ *    removed learner's page closes on the next heartbeat.
  *
  * The two-way video room (LiveKit) is pending a server; until then the
  * class happens in the linked broadcast or meeting.
@@ -37,6 +42,8 @@ import {
   useViewerZone,
 } from "./edu-parts";
 import { RecordedBadge, eduFetch } from "./edu-extra-parts";
+import { AddToCalendar } from "./edu-calendar";
+import { ClassLearnerBar, ClassParticipantsPanel, RemovedFromClass, useClassPresence } from "./edu-classroom-live";
 
 type Room = Awaited<ReturnType<typeof getClassroom>>;
 type Messages = { chatClosed: boolean; items: ClassMessageDto[] };
@@ -87,6 +94,9 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
   const courseHref = `/education/courses/${encodeURIComponent(room.course.slug)}`;
   const listRef = useRef<HTMLUListElement>(null);
   const stick = useRef(true);
+  const [presence, setPresence, beat] = useClassPresence(base, initial.presence);
+  // Removed from this class by the teacher: the page closes, and the chat stops polling.
+  const removed = !isTeacher && presence.removed;
 
   // The class as a row with "Join class": the same parts as the course page.
   const asSession: CourseSessionDto = {
@@ -109,11 +119,15 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
 
   const refreshRoom = useCallback(async () => {
     const r = await eduFetch<Room>(t, `${base}/classroom`);
-    if (r.ok && r.data) setRoom(r.data);
-  }, [base, t]);
+    if (r.ok && r.data) {
+      setRoom(r.data);
+      setPresence(r.data.presence);
+    }
+  }, [base, t, setPresence]);
 
   // Poll while the tab is visible; catch up at once when it comes back.
   useEffect(() => {
+    if (removed) return;
     let timer: ReturnType<typeof setInterval> | null = null;
     const start = () => {
       if (timer) return;
@@ -135,7 +149,7 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
       stop();
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [refresh]);
+  }, [refresh, removed]);
 
   // The teacher's attendance and the "class is on" state change slowly: every 30 seconds.
   useEffect(() => {
@@ -151,7 +165,16 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [msgs.items.length]);
 
-  const canPost = !msgs.chatClosed && s.status !== "CANCELLED" && (isTeacher || room.canPost);
+  // The learner speaking now was muted or removed by the teacher (the presence heartbeat says so).
+  const speakerState = isTeacher ? null : (presence.mine.find((m) => m.key === speaker) ?? null);
+  const speakerBlocked = !!speakerState && (speakerState.muted || speakerState.removed);
+  // A parent whose child was muted speaks for someone who still can.
+  useEffect(() => {
+    if (!speakerBlocked) return;
+    const other = presence.mine.find((m) => !m.muted && !m.removed);
+    if (other) setSpeaker(other.key);
+  }, [speakerBlocked, presence.mine]);
+  const canPost = !msgs.chatClosed && s.status !== "CANCELLED" && (isTeacher || room.canPost) && !speakerBlocked;
 
   const send = async () => {
     const text = body.trim();
@@ -164,7 +187,10 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
     setBusy(null);
     if (!r.ok || !r.data) {
       setError(r.error);
-      if (r.status === 403) void refreshRoom();
+      if (r.status === 403) {
+        void refreshRoom();
+        void beat();
+      }
       return;
     }
     stick.current = true;
@@ -202,6 +228,15 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
   const shown = onlyQuestions ? questions : msgs.items;
   const joinLearners = learners.map((l) => ({ key: l.key, label: l.isChild ? l.name : t("edu.family.you", "You") }));
 
+  if (removed) {
+    return (
+      <>
+        <EduBack href={courseHref}>{t("edu.classroom.back", "← {course}", { course: room.course.title })}</EduBack>
+        <RemovedFromClass presence={presence} courseHref={courseHref} />
+      </>
+    );
+  }
+
   return (
     <>
       <EduBack href={courseHref}>{t("edu.classroom.back", "← {course}", { course: room.course.title })}</EduBack>
@@ -218,6 +253,7 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
             {t("edu.classroom.with", "With {name}", { name: room.teacher.name })}
           </p>
         )}
+        {s.status === "SCHEDULED" && <div className="mt-2.5"><AddToCalendar courseId={room.course.id} sessionId={s.id} /></div>}
       </header>
 
       <ul className="mb-4">
@@ -229,6 +265,8 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
           }
         />
       </ul>
+
+      {!isTeacher && <ClassLearnerBar base={base} presence={presence} setPresence={setPresence} notify={notify} />}
 
       {s.recorded && !isTeacher && (
         <p className="mb-4 rounded-[12px] bg-[color:var(--color-warning-soft)] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[color:var(--color-warning-ink)]">
@@ -492,7 +530,15 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
             <p className="text-[12.5px] text-[color:var(--color-text-muted)]">
               {s.status === "CANCELLED"
                 ? t("edu.session.cancelled", "Cancelled")
-                : msgs.chatClosed
+                : speakerBlocked && speakerState
+                  ? speakerState.removed
+                    ? t("edu.live.cantPostRemoved", "The teacher removed {name} from this class, so the chat is closed for them.", {
+                        name: speakerState.isChild ? speakerState.name : t("edu.family.you", "You"),
+                      })
+                    : speakerState.isChild
+                      ? t("edu.live.mutedChild", "The teacher has muted {name} in this class's chat.", { name: speakerState.name })
+                      : t("edu.live.mutedSelf", "The teacher has muted you in this class's chat. You can still read it.")
+                  : msgs.chatClosed
                   ? t("edu.classroom.closed", "The teacher has closed the chat.")
                   : t("edu.classroom.notOpen", "The chat opens 15 minutes before the class (at {time}) and closes 15 minutes after it.", {
                       time: formatWhen(s.opensAt, zone, locale),
@@ -507,38 +553,16 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
         </div>
       </section>
 
-      {/* Who joined (the teacher) */}
+      {/* Who is in class (the teacher): raised hands first, with the controls */}
       {isTeacher && room.attendance && (
-        <section className={`${EDU_CARD} p-4`}>
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{t("edu.classroom.attendance", "Who joined")}</h2>
-            <span className="text-[12.5px] tabular-nums text-[color:var(--color-text-muted)]">
-              {t("edu.classroom.joinedOf", "{n} of {total} students", { n: room.attendance.joined.length, total: room.attendance.enrolled })}
-            </span>
-          </div>
-          {room.attendance.joined.length === 0 ? (
-            <p className="mt-2 text-[13px] text-[color:var(--color-text-muted)]">
-              {t("edu.classroom.nobodyYet", "Nobody has joined yet.")}
-            </p>
-          ) : (
-            <ul className="mt-2 divide-y divide-[color:var(--color-border-soft)]">
-              {room.attendance.joined.map((a) => (
-                <li key={a.enrollmentId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[13px]">
-                  <span className="min-w-0 flex-1 break-words font-medium">{a.name}</span>
-                  {s.recorded &&
-                    (a.recordingConsent ? (
-                      <Tag tone="success">{t("edu.classroom.agreedRecording", "Agreed to recording")}</Tag>
-                    ) : (
-                      <Tag tone="muted">{t("edu.classroom.noConsent", "No recording consent")}</Tag>
-                    ))}
-                  <time dateTime={a.joinedAt} className="tabular-nums text-[12px] text-[color:var(--color-text-subtle)]">
-                    {formatWhen(a.joinedAt, zone, locale, { timeOnly: true })}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <ClassParticipantsPanel
+          base={base}
+          presence={presence}
+          setPresence={setPresence}
+          enrolled={room.attendance.enrolled}
+          recorded={s.recorded}
+          notify={notify}
+        />
       )}
 
       {toast}

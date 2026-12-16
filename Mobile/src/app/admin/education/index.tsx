@@ -15,6 +15,7 @@ import {
   COURSE_STATUS,
   audienceNeedsChildren,
   coursesAdmin,
+  EduModerationLinks,
   useAdminQuery,
 } from "@/features/admin";
 import { useDebounced } from "@/features/places";
@@ -64,6 +65,7 @@ export default function AdminEducationCourses() {
               textColor={a.text}
               onPress={() => router.push({ pathname: "/admin/categories/[kind]", params: { kind: "course" } })}
             />
+            <EduModerationLinks />
           </View>
           <SearchField
             value={q}

@@ -12,6 +12,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { getMasker } from "./banned-words";
 import { teacherRatings } from "./course-reviews";
+import { noteTeacherProfileEdit } from "./teacher-profile-review";
 
 export class EducationError extends Error {
   /** `code` lets the apps react to a particular refusal (e.g. "RECORDING_CONSENT"). */
@@ -296,6 +297,9 @@ export async function saveMyTeacherProfile(userId: string, input: TeacherProfile
     timezone,
     website,
   };
+  // Edits go live at once; the Education team then looks at them (src/lib/teacher-profile-review.ts).
+  const before = await prisma.teacherProfile.findUnique({ where: { userId } });
   await prisma.teacherProfile.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+  await noteTeacherProfileEdit(userId, before, data);
   return getMyTeacherProfile(userId);
 }

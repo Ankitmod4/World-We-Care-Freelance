@@ -1,4 +1,4 @@
-/** PUT /api/user/education/students/[id]/plan { goals?, subjects?, hoursPerWeek?, notes? } → the report. A homeschooling plan, kept by the parent. */
+/** PUT /api/user/education/students/[id]/plan { goals?, subjects?, hoursPerWeek?, notes?, shared? } → the report (shared alone flips "Let this child's teachers see the plan"). A homeschooling plan, kept by the parent. */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
 import { bodyOf, eduError } from "@/lib/education-route";
