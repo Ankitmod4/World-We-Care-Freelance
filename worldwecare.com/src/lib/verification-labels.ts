@@ -14,7 +14,7 @@ import type { TFunction } from "./i18n-core";
 
 type Kind = "RESPONDER" | "TEACHER" | "ORGANIZATION";
 type Status = "DRAFT" | "SUBMITTED" | "NEEDS_INFO" | "APPROVED" | "REJECTED" | "SUSPENDED";
-type DocType = "ID" | "QUALIFICATION" | "EXPERIENCE" | "BACKGROUND_CHECK" | "ORGANIZATION_PROOF" | "OTHER";
+type DocType = "ID" | "QUALIFICATION" | "EXPERIENCE" | "BACKGROUND_CHECK" | "ORGANIZATION_PROOF" | "AFFILIATION_PROOF" | "OTHER";
 type EventType =
   | "SUBMITTED" | "WITHDRAWN" | "INFO_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "REINSTATED"
   | "UPDATE_SUBMITTED" | "UPDATE_APPROVED" | "UPDATE_REJECTED" | "NOTE";
@@ -88,6 +88,10 @@ export function verificationLabels(t: TFunction) {
       label: t("verify.doc.organizationProof", "Organisation registration"),
       hint: t("verify.doc.organizationProofHint", "A charity or company registration, or a letter on the organisation's paper."),
     },
+    AFFILIATION_PROOF: {
+      label: t("verify.doc.affiliationProof", "Proof of affiliation"),
+      hint: t("verify.doc.affiliationProofHint", "A staff or volunteer card, or a letter from the organisation you named, showing you belong to it."),
+    },
     OTHER: { label: t("verify.doc.other", "Something else"), hint: t("verify.doc.otherHint", "Anything else that helps the team.") },
   };
 
@@ -116,7 +120,7 @@ export function verificationLabels(t: TFunction) {
     yearsExperience: { label: t("verify.field.yearsExperience", "Years of experience") },
     organization: {
       label: t("verify.field.organization", "Organisation"),
-      hint: t("verify.field.organizationHint", "The service or group you belong to, if any."),
+      hint: t("verify.field.organizationProofHint", "The service or group you belong to, if any. You can add proof of it under Documents (Proof of affiliation)."),
     },
     skills: { label: t("verify.field.skills", "Skills"), hint: t("verify.field.skillsHint", "For example: trauma care, swift-water rescue, animal handling.") },
     availability: { label: t("verify.field.availability", "Availability") },

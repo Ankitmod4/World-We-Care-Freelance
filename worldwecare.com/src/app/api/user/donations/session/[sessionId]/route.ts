@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ses
   if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const d = await prisma.donation.findUnique({
     where: { stripeSessionId: sessionId },
-    select: { id: true, status: true, grossCents: true, currency: true, recipientNameSnapshot: true, campaignId: true, eventId: true, createdAt: true },
+    select: { id: true, status: true, grossCents: true, currency: true, recipientNameSnapshot: true, campaignId: true, eventId: true, aidRequestId: true, createdAt: true },
   });
   if (!d) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const returnTo = await donationReturnTo(d);

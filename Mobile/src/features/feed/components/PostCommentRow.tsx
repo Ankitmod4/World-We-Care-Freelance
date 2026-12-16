@@ -1,6 +1,7 @@
 /**
- * One post comment (feed.md → Post comments / React / Edit / Delete / Report comment).
+ * One post comment or reply (feed.md → Post comments / React / Reply / Edit / Delete / Report comment).
  * Anonymous comments never show the real name, photo or a profile link.
+ * Replies are one level deep: `nested` draws a reply, smaller, under its comment.
  */
 import { memo, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -30,9 +31,13 @@ export interface PostCommentRowProps {
   onEdit: (c: Feed.FeedComment, body: string) => Promise<void>;
   /** After the server answers a reaction, so the cache can be updated. */
   onReacted: (id: string, r: Feed.FeedCommentReactionResponse) => void;
+  /** Start a reply to this comment (or to this reply, which files under the same comment). */
+  onReply?: (c: Feed.FeedComment) => void;
+  /** A reply, drawn under its comment. */
+  nested?: boolean;
 }
 
-export const PostCommentRow = memo(function PostCommentRow({ comment, pending, onDelete, onEdit, onReacted }: PostCommentRowProps) {
+export const PostCommentRow = memo(function PostCommentRow({ comment, pending, onDelete, onEdit, onReacted, onReply, nested }: PostCommentRowProps) {
   const { colors, spacing, radius, scheme, gold } = useTheme();
   const card = useCardLook();
   const t = useT();
@@ -57,15 +62,15 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
   const tr = useTranslation(ref);
 
   return (
-    <View style={{ flexDirection: "row", gap: spacing.md, opacity: pending ? 0.6 : 1 }}>
+    <View style={{ flexDirection: "row", gap: nested ? spacing.sm : spacing.md, opacity: pending ? 0.6 : 1 }}>
       <Pressable
         onPress={() => canOpen && router.push(comment.isOwn ? "/profile" : `/u/${comment.authorId}`)}
         disabled={!canOpen}
         accessibilityRole={canOpen ? "link" : "image"}
         accessibilityLabel={canOpen ? t("mobile.feed.authorOpenProfileA11y", "{name}. Open profile", { name }) : name}
-        style={{ width: 44, minHeight: 44, alignItems: "center" }}
+        style={{ width: nested ? 32 : 44, minHeight: nested ? 32 : 44, alignItems: "center" }}
       >
-        <Avatar uri={anonymous ? null : comment.authorAvatar} name={anonymous ? null : comment.authorName} anonymous={anonymous} size={36} />
+        <Avatar uri={anonymous ? null : comment.authorAvatar} name={anonymous ? null : comment.authorName} anonymous={anonymous} size={nested ? 28 : 36} />
       </Pressable>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <View style={{ ...card, borderRadius: 18, borderTopLeftRadius: radius.sm, padding: spacing.md, gap: spacing.xs }}>
@@ -100,6 +105,14 @@ export const PostCommentRow = memo(function PostCommentRow({ comment, pending, o
               </Pressable>
             }
           >
+            {onReply ? (
+              <TextPill
+                label={t("mobile.feed.reply", "Reply")}
+                icon={<Icon name="reply" size={14} color={scheme === "dark" ? "#b9b5d6" : colors.textMuted} />}
+                onPress={() => onReply(comment)}
+                accessibilityLabel={t("mobile.feed.replyToA11y", "Reply to {name}", { name })}
+              />
+            ) : null}
             {tr.available ? (
               <TextPill
                 label={tr.pending ? t("mobile.feed.translating", "Translating…") : tr.showing ? t("mobile.feed.showOriginal", "Show original") : t("mobile.feed.translate", "Translate")}

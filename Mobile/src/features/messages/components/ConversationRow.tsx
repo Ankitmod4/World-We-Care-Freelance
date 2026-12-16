@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { useTheme } from "@/theme";
-import { AppText, Avatar } from "@/ui";
+import { AppText, Avatar, Icon } from "@/ui";
 import type { MessagingLive as ML } from "@/types/api-types";
 
 /** Thin line between inbox rows (the designs' divided list). */
@@ -64,6 +64,8 @@ export interface InboxRowProps {
   /** Right side action (Join / Select / unread count), outside the tappable area. */
   right?: ReactNode;
   onPress?: () => void;
+  /** Long-press on the tappable area (conversation options). */
+  onLongPress?: () => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
 }
@@ -72,8 +74,9 @@ export interface InboxRowProps {
  * One row of the designs' divided lists (inbox, rooms, members, people):
  * 42px gradient avatar, bold name, one muted line, optional right-hand action.
  */
-export function InboxRow({ avatarName, avatarUri, title, subtitle, subtitleLive, subtitleLines, dot, unread, meta, badge, pill, right, onPress, accessibilityLabel, accessibilityHint }: InboxRowProps) {
+export function InboxRow({ avatarName, avatarUri, title, subtitle, subtitleLive, subtitleLines, dot, unread, meta, badge, pill, right, onPress, onLongPress, accessibilityLabel, accessibilityHint }: InboxRowProps) {
   const { colors, spacing } = useTheme();
+  const t = useT();
   const main = (
     <>
       <Avatar uri={avatarUri} name={avatarName} size={42} />
@@ -109,9 +112,12 @@ export function InboxRow({ avatarName, avatarUri, title, subtitle, subtitleLive,
       {onPress ? (
         <Pressable
           onPress={onPress}
+          onLongPress={onLongPress}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
           accessibilityHint={accessibilityHint}
+          accessibilityActions={onLongPress ? [{ name: "longpress", label: t("mobile.messages.chatOptionsA11y", "Options") }] : undefined}
+          onAccessibilityAction={onLongPress ? (e) => e.nativeEvent.actionName === "longpress" && onLongPress() : undefined}
           style={({ pressed }) => [inner, { opacity: pressed ? 0.7 : 1 }]}
         >
           {main}
@@ -130,23 +136,31 @@ export interface ConversationRowProps {
   conversation: ML.DmConversationSummary;
   meId: string | undefined;
   onPress: (c: ML.DmConversationSummary) => void;
+  /** Conversation options (mute, archive, delete). */
+  onLongPress?: (c: ML.DmConversationSummary) => void;
+  /** Replaces the last-message preview (a search match). */
+  previewOverride?: string;
 }
 
 /** Inbox row: avatar, name, "You: …" preview, time, unread count, "Request" pill. */
-export const ConversationRow = memo(function ConversationRow({ conversation: c, meId, onPress }: ConversationRowProps) {
+export const ConversationRow = memo(function ConversationRow({ conversation: c, meId, onPress, onLongPress, previewOverride }: ConversationRowProps) {
   const t = useT();
+  const { colors } = useTheme();
   const unread = c.unread > 0;
   const mine = !!meId && c.lastSenderId === meId;
-  const preview = c.lastMessageText
-    ? mine
-      ? t("mobile.messages.previewYou", "You: {text}", { text: c.lastMessageText })
-      : c.lastMessageText
-    : t("mobile.messages.previewEmpty", "Say hello");
+  const preview =
+    previewOverride ??
+    (c.lastMessageText
+      ? mine
+        ? t("mobile.messages.previewYou", "You: {text}", { text: c.lastMessageText })
+        : c.lastMessageText
+      : t("mobile.messages.previewEmpty", "Say hello"));
   const when = timeAgo(c.lastMessageAt);
 
   const label = [
     c.otherName,
     c.isAccepted ? null : t("mobile.messages.requestA11y", "message request"),
+    c.muted ? t("mobile.messages.mutedA11y", "muted") : null,
     unread ? t.plural("mobile.messages.unreadA11y", c.unread, { one: "{count} unread", other: "{count} unread" }) : null,
     preview,
     when,
@@ -164,9 +178,15 @@ export const ConversationRow = memo(function ConversationRow({ conversation: c, 
       unread={unread}
       meta={when}
       badge={<UnreadCount count={c.unread} />}
+      pill={c.muted ? <Icon name="volume-off" size={15} color={colors.textSubtle} /> : undefined}
       onPress={() => onPress(c)}
+      onLongPress={onLongPress ? () => onLongPress(c) : undefined}
       accessibilityLabel={label}
-      accessibilityHint={t("mobile.messages.openConversationHint", "Opens the conversation")}
+      accessibilityHint={
+        onLongPress
+          ? t("mobile.messages.openConversationOptionsHint", "Opens the conversation. Long-press for options")
+          : t("mobile.messages.openConversationHint", "Opens the conversation")
+      }
     />
   );
 });

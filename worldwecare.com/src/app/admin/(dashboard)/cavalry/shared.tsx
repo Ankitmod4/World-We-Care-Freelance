@@ -76,6 +76,7 @@ export function cavalryAdminLabels(t: T) {
     TRANSPORT: t("admin.cavalry.req.kindTransport", "Transport"),
     SUPPLIES: t("admin.cavalry.req.kindSupplies", "Supplies"),
     COMMUNITY: t("admin.cavalry.req.kindCommunity", "Community"),
+    ELDERLY: t("admin.cavalry.req.kindElderly", "Older person"),
     NATURAL_DISASTER: t("admin.cavalry.req.kindNaturalDisaster", "Natural disaster"),
     ACCIDENT: t("admin.cavalry.req.kindAccident", "Accident"),
     FIRE: t("admin.cavalry.req.kindFire", "Fire"),

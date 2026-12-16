@@ -14,6 +14,7 @@ import { allows, type AdminAccess } from "./admin-permissions";
 import { logAdminAction } from "./admin-action-log";
 import { createUserNotification } from "./notifications";
 import { AidError, SECTION_PERMISSION, ACTIVE_STATUSES } from "./aid-requests";
+import { aidCompletedStats } from "./aid-stats";
 
 type Admin = AdminAccess & { id: string; displayName: string };
 
@@ -87,7 +88,7 @@ export async function listAidAdmin(
   const page = Math.max(1, q.page ?? 1);
   const where = { ...base, ...filterWhere(filter) };
 
-  const [rows, total, counts] = await Promise.all([
+  const [rows, total, counts, completed] = await Promise.all([
     sections.length
       ? prisma.aidRequest.findMany({
           where,
@@ -106,6 +107,8 @@ export async function listAidAdmin(
     Promise.all(
       AID_ADMIN_FILTERS.map(async (f) => [f, sections.length ? await prisma.aidRequest.count({ where: { ...base, ...filterWhere(f) } }) : 0] as const),
     ),
+    // Completed activities in the sections shown (not narrowed by the search box).
+    aidCompletedStats(sections),
   ]);
   const countryIds = [...new Set(rows.map((r) => r.countryId).filter((v): v is string => !!v))];
   const countries = countryIds.length
@@ -118,6 +121,7 @@ export async function listAidAdmin(
     sections: allowed,
     filter,
     counts: Object.fromEntries(counts) as Record<AidAdminFilter, number>,
+    completed,
     total,
     page,
     perPage,
@@ -355,6 +359,7 @@ export async function decideAid(admin: Admin, id: string, decision: unknown, raw
       title: notice.title,
       body: notice.body,
       actionUrl: to === "REMOVED" ? null : `/cavalry/requests/${id}`,
+      email: { label: to === "REMOVED" ? "See your notifications" : "See your request" },
     });
   }
   return getAidAdmin(admin, id);

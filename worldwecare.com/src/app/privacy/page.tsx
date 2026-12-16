@@ -55,8 +55,8 @@ export default async function PrivacyPage() {
           <li>
             <strong className="text-[color:var(--color-text)]">{t("privacy.holdTech", "Technical records")}</strong> —{" "}
             {t(
-              "privacy.holdTechBody",
-              "sign-in times and basic server logs, kept so we can keep the site working and secure.",
+              "privacy.holdTechBody2",
+              "sign-in times, with the device or browser and the network address used, and basic server logs, kept so we can keep the site and your account secure. You can see your own recent sign-ins under Settings → Security.",
             )}
           </li>
         </ul>

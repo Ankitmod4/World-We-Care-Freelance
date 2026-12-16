@@ -38,6 +38,7 @@ import {
   SignInPrompt,
 } from "./cavalry-client";
 import { LiveSectionRow } from "./live-clients";
+import { AidCompletedBlock } from "./aid-completed";
 
 type TFn = ReturnType<typeof useT>;
 
@@ -475,7 +476,7 @@ function RescueBody({ page, reload }: { page: CavalrySectionPage; reload: () => 
         <KindTiles section="RESCUE" tiles={tiles} openByKind={page.openByKind} live={tileLive(page)} signedIn={me.signedIn} />
         <OtherKinds
           section="RESCUE"
-          kinds={["CLOTHING", "MEDICAL", "TRANSPORT", "SUPPLIES", "OTHER"]}
+          kinds={["CLOTHING", "MEDICAL", "TRANSPORT", "SUPPLIES", "ELDERLY", "OTHER"]}
           openByKind={page.openByKind}
         />
       </Block>
@@ -517,6 +518,8 @@ function RescueBody({ page, reload }: { page: CavalrySectionPage; reload: () => 
         )}
       </Block>
 
+      <AidCompletedBlock section="RESCUE" completed={page.completed} />
+
       <Activity page={page} />
 
       <div className={`${CARD} mb-4 flex gap-3 p-4`}>
@@ -526,8 +529,8 @@ function RescueBody({ page, reload }: { page: CavalrySectionPage; reload: () => 
             {t("cavalry.rescue.supportTitle", "Support verified work.")}
           </span>{" "}
           {t(
-            "cavalry.rescue.supportBlurb",
-            "Donations in Rescue go only to verified first responders and rescue organisations, through the donate button on their broadcasts. Never send money to anyone privately.",
+            "cavalry.rescue.supportBlurbRequests",
+            "Donations in Rescue go only to verified first responders and rescue organisations: through the Donate button on their broadcasts, on their cards below, and on the requests they post. Never send money to anyone privately.",
           )}
         </p>
       </div>
@@ -638,6 +641,8 @@ function RespondersBody({ page, reload }: { page: CavalrySectionPage; reload: ()
           <RequestGrid items={page.local.items} />
         </Block>
       )}
+
+      <AidCompletedBlock section="FIRST_RESPONDERS" completed={page.completed} />
 
       <Activity page={page} />
 

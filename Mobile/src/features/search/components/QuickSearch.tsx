@@ -29,7 +29,7 @@ export function SearchHitRow({ hit, onOpen }: { hit: Account.AccountSearchHit; o
   const t = useT();
   const k = kindOf(hit.kind);
   const color = areas[k.area].color;
-  const subtitle = hit.onlineLabel ? t("mobile.search.online", "Online") : hit.subtitle;
+  const subtitle = hit.onlineLabel ? t("mobile.search.online", "Online") : hit.anonymous ? t("mobile.feed.anonymousMember", "Anonymous member") : hit.subtitle;
 
   return (
     <Pressable

@@ -11,7 +11,7 @@ export const sendReport = (kind: Account.ReportableKind, id: string, b: Feed.Fee
   api.post<Feed.FeedReportResponse>("/api/user/reports", { kind, id, ...b } satisfies Account.ReportRequest);
 
 /** A quiet "Report" and its sheet, for the end of a page. Leave it off the member's own things. */
-export function ReportButton({ kind, id }: { kind: Exclude<Account.ReportableKind, "DIRECT_MESSAGE" | "GRATITUDE_POST" | "LIVE_COMMENT">; id: string }) {
+export function ReportButton({ kind, id }: { kind: Exclude<Account.ReportableKind, "DIRECT_MESSAGE" | "GRATITUDE_POST" | "LIVE_COMMENT" | "CLASS_MESSAGE" | "GROUP">; id: string }) {
   const { colors } = useTheme();
   const t = useT();
   const [open, setOpen] = useState(false);

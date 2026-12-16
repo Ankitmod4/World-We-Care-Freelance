@@ -3,6 +3,8 @@
  * GET /api/user/posts/[id] (404 → "isn't available"), then the comment thread:
  * GET/POST /api/user/posts/[id]/comments, PATCH/DELETE /api/user/posts/comments/[id],
  * POST …/comments/[id]/like and …/report. The server pages comments newest first.
+ * Replies are one level deep: each comment carries its replies (oldest first),
+ * two shown then "Show N more"; replying to a reply files under the same comment.
  */
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View, type TextInputInstance } from "react-native";
@@ -21,6 +23,8 @@ import { AppText, Avatar, Button, Checkbox, EmptyState, ErrorView, GroupHeading,
 import type { Feed } from "@/types/api-types";
 
 const COMMENT_MAX = 2000;
+/** Replies shown under a comment before "Show N more". */
+const REPLIES_SHOWN = 2;
 type CommentData = InfiniteData<Feed.FeedCommentPage, string | undefined>;
 
 export default function PostDetailScreen() {
@@ -41,12 +45,31 @@ export default function PostDetailScreen() {
   const [anon, setAnon] = useState(false);
   const [sending, setSending] = useState(false);
   const leaving = useRef(false);
+  /** Replying: the comment the reply files under, and the one being answered (it may be a reply). */
+  const [replyTo, setReplyTo] = useState<{ topId: string; target: Feed.FeedComment } | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
 
   const commentsKey = queryKeys.feed.comments(id);
+  /** Apply `fn` to each page of comments and, unless `deep` is false, to every list of replies too. */
   const editComments = useCallback(
-    (fn: (items: Feed.FeedComment[], pageIndex: number) => Feed.FeedComment[]) =>
-      qc.setQueryData<CommentData>(commentsKey, (old) => (old ? { ...old, pages: old.pages.map((p, i) => ({ ...p, items: fn(p.items, i) })) } : old)),
+    (fn: (items: Feed.FeedComment[], pageIndex: number) => Feed.FeedComment[], deep = true) =>
+      qc.setQueryData<CommentData>(commentsKey, (old) =>
+        old
+          ? {
+              ...old,
+              pages: old.pages.map((p, i) => ({
+                ...p,
+                items: deep ? fn(p.items, i).map((c) => (c.replies?.length ? { ...c, replies: fn(c.replies, i) } : c)) : fn(p.items, i),
+              })),
+            }
+          : old,
+      ),
     [qc, commentsKey],
+  );
+  const editReplies = useCallback(
+    (topId: string, fn: (replies: Feed.FeedComment[]) => Feed.FeedComment[]) =>
+      editComments((items) => items.map((c) => (c.id === topId ? { ...c, replies: fn(c.replies ?? []) } : c)), false),
+    [editComments],
   );
   const bumpCount = useCallback(
     (delta: number) => {
@@ -65,21 +88,26 @@ export default function PostDetailScreen() {
     async (c: Feed.FeedComment) => {
       const ok = await confirmAction({
         title: t("mobile.post.deleteCommentConfirmTitle", "Delete this comment?"),
-        message: t("mobile.post.deleteCommentConfirmMessage", "It's removed for everyone. This can't be undone."),
+        message: c.replies?.length
+          ? t("mobile.post.deleteCommentRepliesConfirmMessage", "It's removed for everyone, with the replies under it. This can't be undone.")
+          : t("mobile.post.deleteCommentConfirmMessage", "It's removed for everyone. This can't be undone."),
         confirmText: t("mobile.feed.delete", "Delete"),
         destructive: true,
       });
       if (!ok) return;
+      // A comment takes its replies with it.
+      const gone = 1 + (c.replies?.length ?? 0);
+      const drop = () => editComments((items) => items.filter((x) => x.id !== c.id).map((x) => (c.parentId && x.id === c.parentId ? { ...x, replyCount: Math.max(0, (x.replyCount ?? 1) - 1) } : x)));
       try {
         await feedApi.removeComment(c.id);
-        editComments((items) => items.filter((x) => x.id !== c.id));
-        bumpCount(-1);
+        drop();
+        bumpCount(-gone);
         toast(t("mobile.post.commentDeleted", "Comment deleted."), "success");
       } catch (e) {
         // 404: it's already gone — drop it from the list too.
         if (isApiError(e) && e.status === 404) {
-          editComments((items) => items.filter((x) => x.id !== c.id));
-          bumpCount(-1);
+          drop();
+          bumpCount(-gone);
         }
         toast(errorMessage(e), "error");
       }
@@ -93,7 +121,8 @@ export default function PostDetailScreen() {
       editComments((items) => items.map((x) => (x.id === c.id ? { ...x, body: next, isEdited: true } : x)));
       try {
         const r = await feedApi.editComment(c.id, { body: next });
-        editComments((items) => items.map((x) => (x.id === c.id ? r.comment : x)));
+        // The edit response has no replies; keep the ones on screen.
+        editComments((items) => items.map((x) => (x.id === c.id ? { ...r.comment, replies: x.replies } : x)));
       } catch (e) {
         editComments((items) => items.map((x) => (x.id === c.id ? { ...x, body: c.body, isEdited: c.isEdited, editedAt: c.editedAt } : x)));
         throw e;
@@ -125,30 +154,94 @@ export default function PostDetailScreen() {
     };
     const draft = body;
     const wasAnon = anon;
-    // Optimistic: newest first, so it goes on top.
-    if (qc.getQueryData<CommentData>(commentsKey)) editComments((items, i) => (i === 0 ? [temp, ...items] : items));
-    else qc.setQueryData<CommentData>(commentsKey, { pages: [{ items: [temp], nextCursor: null }], pageParams: [undefined] });
+    const reply = replyTo;
+    if (reply) {
+      // A reply goes at the end of its comment's replies, which open so it shows.
+      const tempReply = { ...temp, parentId: reply.topId };
+      editReplies(reply.topId, (list) => [...list, tempReply]);
+      setExpanded((prev) => new Set(prev).add(reply.topId));
+    } else if (qc.getQueryData<CommentData>(commentsKey)) {
+      // Optimistic: newest first, so it goes on top.
+      editComments((items, i) => (i === 0 ? [{ ...temp, replies: [] }, ...items] : items), false);
+    } else qc.setQueryData<CommentData>(commentsKey, { pages: [{ items: [{ ...temp, replies: [] }], nextCursor: null }], pageParams: [undefined] });
     bumpCount(1);
     setBody("");
     setAnon(false);
+    setReplyTo(null);
     try {
-      const r = await feedApi.comment(id, { body: text, ...(wasAnon ? { isAnonymous: true } : {}) });
-      editComments((items) => items.map((c) => (c.id === temp.id ? r.comment : c)));
-      toast(t("mobile.post.commentPosted", "Comment posted"), "success");
+      const r = await feedApi.comment(id, { body: text, ...(wasAnon ? { isAnonymous: true } : {}), ...(reply ? { parentId: reply.target.id } : {}) });
+      if (reply) {
+        editReplies(reply.topId, (list) => list.map((c) => (c.id === temp.id ? r.comment : c)));
+        editComments((items) => items.map((c) => (c.id === reply.topId ? { ...c, replyCount: (c.replyCount ?? 0) + 1 } : c)), false);
+        toast(t("mobile.post.replyPosted", "Reply posted"), "success");
+      } else {
+        editComments((items) => items.map((c) => (c.id === temp.id ? { ...r.comment, replies: [] } : c)), false);
+        toast(t("mobile.post.commentPosted", "Comment posted"), "success");
+      }
     } catch (e) {
       editComments((items) => items.filter((c) => c.id !== temp.id));
       bumpCount(-1);
       setBody(draft);
       setAnon(wasAnon);
+      setReplyTo(reply);
       toast(errorMessage(e), "error");
     } finally {
       setSending(false);
     }
   };
 
+  const startReply = useCallback(
+    (c: Feed.FeedComment) => {
+      setReplyTo({ topId: c.parentId ?? c.id, target: c });
+      inputRef.current?.focus();
+    },
+    [],
+  );
+
   const renderItem = useCallback(
-    ({ item }: { item: Feed.FeedComment }) => <PostCommentRow comment={item} pending={item.id.startsWith("temp-")} onDelete={(c) => void onDelete(c)} onEdit={onEdit} onReacted={onReacted} />,
-    [onDelete, onEdit, onReacted],
+    ({ item }: { item: Feed.FeedComment }) => {
+      const replies = item.replies ?? [];
+      const open = expanded.has(item.id);
+      const hidden = open ? 0 : Math.max(0, replies.length - REPLIES_SHOWN);
+      const shown = hidden ? replies.slice(0, REPLIES_SHOWN) : replies;
+      const row = (c: Feed.FeedComment, nested: boolean) => {
+        const pending = c.id.startsWith("temp-");
+        return (
+          <PostCommentRow
+            key={c.id}
+            comment={c}
+            nested={nested}
+            pending={pending}
+            onDelete={(x) => void onDelete(x)}
+            onEdit={onEdit}
+            onReacted={onReacted}
+            onReply={pending ? undefined : startReply}
+          />
+        );
+      };
+      return (
+        <View style={{ gap: spacing.md }}>
+          {row(item, false)}
+          {replies.length ? (
+            <View style={{ marginLeft: 44 + spacing.md, gap: spacing.md }}>
+              {shown.map((r) => row(r, true))}
+              {hidden ? (
+                <Pressable
+                  onPress={() => setExpanded((prev) => new Set(prev).add(item.id))}
+                  accessibilityRole="button"
+                  style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 36, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+                >
+                  <AppText style={{ fontSize: 14, fontWeight: "700", color: gold }}>
+                    {t.plural("mobile.post.showMoreReplies", hidden, { one: "Show {count} more reply", other: "Show {count} more replies" })}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      );
+    },
+    [onDelete, onEdit, onReacted, startReply, expanded, spacing.md, gold, t],
   );
 
   if (post.isPending) {
@@ -210,6 +303,7 @@ export default function PostDetailScreen() {
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         data={thread.comments}
+        extraData={expanded}
         keyExtractor={(c) => c.id}
         renderItem={renderItem}
         ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
@@ -281,6 +375,17 @@ export default function PostDetailScreen() {
 
       {/* composer: sits above the floating tab bar */}
       <View style={{ paddingTop: spacing.sm, paddingBottom: bottom + spacing.sm, paddingHorizontal: gutter, gap: spacing.xs }}>
+        {replyTo ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLiveRegion="polite">
+            <Icon name="reply" size={16} color={colors.textMuted} />
+            <AppText tone="muted" numberOfLines={1} style={{ flex: 1, fontSize: 13.5 }}>
+              {t("mobile.post.replyingTo", "Replying to {name}", {
+                name: replyTo.target.isAnonymous ? t("mobile.feed.anonymousMember", "Anonymous member") : replyTo.target.authorName,
+              })}
+            </AppText>
+            <IconButton icon="close" label={t("mobile.post.cancelReply", "Cancel reply")} onPress={() => setReplyTo(null)} />
+          </View>
+        ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.sm }}>
           <View style={{ paddingBottom: 6 }}>
             <Avatar uri={user?.avatarUrl} name={user?.displayName} anonymous={anon} size={32} />
@@ -291,7 +396,13 @@ export default function PostDetailScreen() {
             onChangeText={(v) => setBody(v.slice(0, COMMENT_MAX + 100))}
             multiline
             numberOfLines={1}
-            placeholder={anon ? t("mobile.post.commentAnonPlaceholder", "Comment anonymously…") : t("mobile.post.commentPlaceholder", "Add a kind comment…")}
+            placeholder={
+              replyTo
+                ? t("mobile.post.replyPlaceholder", "Write a kind reply…")
+                : anon
+                  ? t("mobile.post.commentAnonPlaceholder", "Comment anonymously…")
+                  : t("mobile.post.commentPlaceholder", "Add a kind comment…")
+            }
             placeholderTextColor={colors.textMuted}
             accessibilityLabel={t("mobile.post.writeCommentA11y", "Write a comment")}
             style={{
@@ -325,7 +436,7 @@ export default function PostDetailScreen() {
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <Checkbox checked={anon} onChange={setAnon} label={t("mobile.post.commentAnonymously", "Comment anonymously")} />
+            <Checkbox checked={anon} onChange={setAnon} label={replyTo ? t("mobile.post.replyAnonymously", "Reply anonymously") : t("mobile.post.commentAnonymously", "Comment anonymously")} />
           </View>
           {trimmed.length > COMMENT_MAX * 0.8 ? (
             <AppText variant="caption" style={{ color: tooLong ? colors.danger : colors.textMuted, fontWeight: "600" }}>

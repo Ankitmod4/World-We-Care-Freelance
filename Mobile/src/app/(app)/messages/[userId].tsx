@@ -21,6 +21,7 @@ import {
   useAcceptDm,
   useDeclineDm,
   useDeleteDm,
+  useDmConversationAction,
   useDmThread,
   type PendingDm,
 } from "@/features/messages";
@@ -96,6 +97,7 @@ export default function DmThreadScreen() {
   const accept = useAcceptDm(userId);
   const decline = useDeclineDm(userId);
   const del = useDeleteDm(userId);
+  const act = useDmConversationAction();
   const [text, setText] = useState("");
   const [menuFor, setMenuFor] = useState<ML.DmMessage | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
@@ -281,8 +283,56 @@ export default function DmThreadScreen() {
     );
   }
 
+  const onDeleteConversation = async () => {
+    const conversationId = dm.conversationId;
+    if (!conversationId) return;
+    const ok = await confirmAction({
+      title: t("mobile.messages.clearConfirmTitle", "Delete this conversation?"),
+      message: t("mobile.messages.clearConfirmMessage", "It's deleted for you only — {name} keeps their copy. If they write again, the chat comes back with just the new messages.", { name }),
+      confirmText: t("mobile.messages.delete", "Delete"),
+      destructive: true,
+    });
+    if (!ok) return;
+    act.mutate({ conversationId, otherId: userId, action: { kind: "clear" } }, { onSuccess: leaveThread });
+  };
+
+  const cid = dm.conversationId;
+  const conversationActions: SheetAction[] =
+    cid && thread
+      ? [
+          thread.muted
+            ? { label: t("mobile.messages.unmute", "Unmute"), icon: "volume-up", onPress: () => act.mutate({ conversationId: cid, otherId: userId, action: { kind: "mute", muted: false } }) }
+            : {
+                label: t("mobile.messages.mute", "Mute notifications"),
+                hint: t("mobile.messages.muteHint", "No notifications from this chat. It still shows as unread."),
+                icon: "volume-off",
+                onPress: () => act.mutate({ conversationId: cid, otherId: userId, action: { kind: "mute", muted: true } }),
+              },
+          ...(thread.isAccepted && !thread.isRequest
+            ? [
+                thread.archived
+                  ? { label: t("mobile.messages.unarchive", "Move to chats"), icon: "undo" as const, onPress: () => act.mutate({ conversationId: cid, otherId: userId, action: { kind: "archive", archived: false } }) }
+                  : {
+                      label: t("mobile.messages.archive", "Archive"),
+                      hint: t("mobile.messages.archiveHint", "Tidied away until a new message arrives."),
+                      icon: "archive" as const,
+                      onPress: () => act.mutate({ conversationId: cid, otherId: userId, action: { kind: "archive", archived: true } }),
+                    },
+              ]
+            : []),
+          {
+            label: t("mobile.messages.deleteConversation", "Delete conversation"),
+            hint: t("mobile.messages.deleteConversationHint", "For you only"),
+            icon: "delete-outline",
+            destructive: true,
+            onPress: () => void onDeleteConversation(),
+          },
+        ]
+      : [];
+
   const threadActions: SheetAction[] = [
     { label: t("mobile.messages.viewProfile", "View profile"), icon: "person-outline", onPress: () => router.push(`/u/${userId}`) },
+    ...conversationActions,
     ...(thread && !thread.blocked ? [{ label: t("mobile.messages.blockName", "Block {name}", { name }), icon: "block" as const, destructive: true, onPress: () => void onBlock() }] : []),
   ];
 

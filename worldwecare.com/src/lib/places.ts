@@ -25,6 +25,7 @@ export type PlaceTypeValue =
   | "SHELTER"
   | "COMMUNITY_CENTRE"
   | "DONATING_BUSINESS"
+  | "ELDERLY_CARE"
   | "OTHER";
 
 /**
@@ -66,6 +67,7 @@ export const PLACE_TYPES: Array<{
   { value: "SHELTER", label: "Shelter or housing", emoji: "🏠", colour: "#0ea5e9", slug: "shelters", blurb: "A bed tonight, and help finding one for longer." },
   { value: "COMMUNITY_CENTRE", label: "Community centre", emoji: "🏛", colour: "#64748b", slug: "community-centres", blurb: "Halls, groups and noticeboards worth reading." },
   { value: "DONATING_BUSINESS", label: "Donating business", emoji: "🛍", colour: "#22c55e", slug: "donating-businesses", blurb: "Local shops putting something back." },
+  { value: "ELDERLY_CARE", label: "Elderly care", emoji: "🧓", colour: "#d97706", slug: "elderly-care", blurb: "Care homes, day centres and support for older people." },
   { value: "OTHER", label: "Other", emoji: "📍", colour: "#94a3b8", slug: "other", blurb: "Everything that doesn't fit the rest." },
 ];
 

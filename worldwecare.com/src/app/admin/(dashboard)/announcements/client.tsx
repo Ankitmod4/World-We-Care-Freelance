@@ -182,8 +182,8 @@ export function AnnouncementsClient() {
         </h1>
         <p className="mt-1 text-[14px] text-[color:var(--color-text-muted)] max-w-2xl">
           {t(
-            "admin.announce.intro",
-            "Send a message from the team to a group of members. It lands in their notifications list and as a push. Members who switched off announcements still see it in the list. Every announcement is kept below and in the audit log.",
+            "admin.announce.introEmail",
+            "Send a message from the team to a group of members. It lands in their notifications list, as a push, and by email for members who allow announcement emails (sent a few at a time, so a large audience takes a while). Members who switched off announcements still see it in the list. Every announcement is kept below and in the audit log.",
           )}
         </p>
       </header>
@@ -418,8 +418,8 @@ export function AnnouncementsClient() {
         <ConfirmDialog
           title={t("admin.announce.confirmTitle", "Send to {count} members?", { count: reach.toLocaleString() })}
           message={t(
-            "admin.announce.confirmBody",
-            "“{title}” goes to {audience} as a notification and a push. It can't be taken back once it's sent.",
+            "admin.announce.confirmBodyEmail",
+            "“{title}” goes to {audience} as a notification, a push and, for members who allow it, an email. It can't be taken back once it's sent.",
             { title: title.trim(), audience: AUD[audience].name },
           )}
           confirmLabel={t("admin.announce.send", "Send")}

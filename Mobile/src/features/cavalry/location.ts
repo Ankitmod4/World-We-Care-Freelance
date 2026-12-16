@@ -14,7 +14,7 @@ export type ApproxLocation = { ok: true; lat: number; lng: number } | { ok: fals
 /** 2 decimals ≈ 1.1 km: what the server keeps. */
 const roundKm = (n: number) => Math.round(n * 100) / 100;
 
-async function permission(): Promise<ApproxLocation | null> {
+async function permission(purpose: "share" | "nearby" = "share"): Promise<ApproxLocation | null> {
   const t = getT();
   let current: Location.LocationPermissionResponse;
   try {
@@ -27,11 +27,20 @@ async function permission(): Promise<ApproxLocation | null> {
     return { ok: false, settings: true, message: t("mobile.cavalry.req.locationTurnedOff", "Location is turned off for World We Care. You can allow it in Settings, or type the town instead.") };
   }
   const go = await confirmAction({
-    title: t("mobile.cavalry.req.locationExplainTitle", "Add your approximate location?"),
-    message: t(
-      "mobile.cavalry.req.locationExplainMessage",
-      "We read your location once and round it to about 1 km before it is shared, so helpers know roughly where you are. Your exact spot is never sent.",
-    ),
+    title:
+      purpose === "nearby"
+        ? t("mobile.cavalry.req.nearExplainTitle", "Show requests near you?")
+        : t("mobile.cavalry.req.locationExplainTitle", "Add your approximate location?"),
+    message:
+      purpose === "nearby"
+        ? t(
+            "mobile.cavalry.req.nearExplainMessage",
+            "We read your location once, only to sort this list by distance. It isn't saved or shown to anyone.",
+          )
+        : t(
+            "mobile.cavalry.req.locationExplainMessage",
+            "We read your location once and round it to about 1 km before it is shared, so helpers know roughly where you are. Your exact spot is never sent.",
+          ),
     confirmText: t("mobile.cavalry.req.locationUse", "Use my location"),
     cancelText: t("mobile.cavalry.req.notNow", "Not now"),
   });
@@ -50,8 +59,8 @@ async function permission(): Promise<ApproxLocation | null> {
 }
 
 /** One rounded fix, or why there isn't one (`message` null = the member said "Not now"). */
-export async function approximateLocation(): Promise<ApproxLocation> {
-  const refused = await permission();
+export async function approximateLocation(purpose: "share" | "nearby" = "share"): Promise<ApproxLocation> {
+  const refused = await permission(purpose);
   if (refused) return refused;
   try {
     const fix = await Promise.race([

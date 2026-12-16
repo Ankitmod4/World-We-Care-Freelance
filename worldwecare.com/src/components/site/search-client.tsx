@@ -26,14 +26,14 @@ import {
   type SearchHit,
   type SearchKind,
   type SearchResults,
-} from "@/lib/search";
+} from "@/lib/search-kinds";
 import { useT } from "./locale-context";
 import { TranslatedContent } from "./translated-content";
 
 // Members first. When somebody types a name into a search box, the
 // person is what they are looking for — everything else is a word that
 // happened to match.
-const KIND_ORDER: SearchKind[] = ["member", "place", "room", "event", "live", "campaign", "petition", "hero", "article"];
+const KIND_ORDER: SearchKind[] = ["member", "post", "place", "room", "event", "live", "campaign", "petition", "hero", "article"];
 
 export function SearchClient({
   viewer,
@@ -125,7 +125,7 @@ export function SearchClient({
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{t("search.title", "Search")}</h1>
           <p className="mt-0.5 text-[13px] text-[color:var(--color-text-muted)]">
-            {t("search.blurb", "People, places, chatrooms, events, live streams, campaigns, petitions, town heroes and articles.")}
+            {t("search.blurbPosts", "People, community posts, places, chatrooms, events, live streams, campaigns, petitions, town heroes and articles.")}
           </p>
         </div>
 
@@ -216,10 +216,11 @@ export function SearchClient({
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14.5px] font-semibold">
-                        {h.kind === "member" || h.kind === "hero" ? (
+                      <span className={h.kind === "post" ? "line-clamp-2 break-words text-[14px] font-medium" : "block truncate text-[14.5px] font-semibold"}>
+                        {h.kind === "member" || h.kind === "hero" || h.kind === "post" ? (
                           // A person's name is left exactly as written —
-                          // see content-kinds.
+                          // see content-kinds. A post's line is a cut of
+                          // its text; the post page offers the translation.
                           h.title
                         ) : (
                           <TranslatedContent
@@ -248,6 +249,11 @@ export function SearchClient({
                       {/* No `block` on the clamped line below: it beats the
                           `display: -webkit-box` that line-clamp needs, and the
                           clamp goes inert. See the long note in entry-card.tsx. */}
+                      {h.kind === "post" && h.anonymous && (
+                        <span className="mt-0.5 line-clamp-2 text-[12.5px] text-[color:var(--color-text-muted)]">
+                          {t("post.anonymous", "Anonymous member")}
+                        </span>
+                      )}
                       {(h.subtitle || h.onlineLabel) && (
                         <span className="mt-0.5 line-clamp-2 text-[12.5px] text-[color:var(--color-text-muted)]">
                           {h.onlineLabel ? (

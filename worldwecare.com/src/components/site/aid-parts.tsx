@@ -56,6 +56,8 @@ export function aidKindLabel(t: TFunction, kind: string): { label: string; emoji
       return { label: t("cavalry.req.kind.supplies", "Supplies"), emoji: "📦" };
     case "COMMUNITY":
       return { label: t("cavalry.req.kind.community", "Community help"), emoji: "🤝" };
+    case "ELDERLY":
+      return { label: t("cavalry.req.kind.elderly", "Older person in need"), emoji: "🧓" };
     case "NATURAL_DISASTER":
       return { label: t("cavalry.req.kind.naturalDisaster", "Natural disaster"), emoji: "🌪️" };
     case "ACCIDENT":
@@ -276,6 +278,16 @@ export function AidCard({ item, compact = false }: { item: AidRequestCard; compa
         <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-[color:var(--color-text-subtle)]">
           {place && <span>{place}</span>}
           {place && <span aria-hidden>·</span>}
+          {typeof item.distanceKm === "number" && (
+            <>
+              <span className="tabular-nums">
+                {item.distanceKm < 1
+                  ? t("cavalry.req.distanceUnder1", "Under 1 km away")
+                  : t("cavalry.req.distanceKm", "About {km} km away", { km: Math.round(item.distanceKm) })}
+              </span>
+              <span aria-hidden>·</span>
+            </>
+          )}
           <span>{timeAgo(t, item.createdAt)}</span>
           {helpers && (
             <>

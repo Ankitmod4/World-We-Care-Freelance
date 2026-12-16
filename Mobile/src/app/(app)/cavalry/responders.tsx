@@ -10,6 +10,7 @@ import { Pressable, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { EmergencyCard, FALLBACK_EMERGENCY, openVerification, useCavalrySection, useSetAvailability } from "@/features/cavalry";
 import { Block, KindTiles, OtherKinds, RequestList, RequestsBlock, RulesBox, SectionLive, StatTiles, liveSummary, tileLive } from "@/features/cavalry/components/HubParts";
+import { CompletedBlock } from "@/features/cavalry/components/CompletedBlock";
 import { clockTime } from "@/features/messages";
 import { countryLabel } from "@/features/places";
 import { verifyLabels } from "@/features/verification";
@@ -264,6 +265,8 @@ export default function RespondersScreen() {
           <RequestList items={page.local.items} empty="" />
         </Block>
       ) : null}
+
+      <CompletedBlock section="FIRST_RESPONDERS" completed={page.completed} />
 
       {a ? (
         <Block

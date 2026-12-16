@@ -98,6 +98,7 @@ export const RESCUE_KINDS: readonly { value: Cv.RescueKind; label: Msg; emoji: s
   { value: "TRANSPORT", label: msg("mobile.cavalry.req.kindTransport", "Transport"), emoji: "🚗" },
   { value: "SUPPLIES", label: msg("mobile.cavalry.req.kindSupplies", "Supplies"), emoji: "📦" },
   { value: "COMMUNITY", label: msg("mobile.cavalry.req.kindCommunity", "Community"), emoji: "🤝" },
+  { value: "ELDERLY", label: msg("mobile.cavalry.req.kindElderly", "Older person in need"), emoji: "🧓" },
   { value: "OTHER", label: msg("mobile.cavalry.req.kindOther", "Other"), emoji: "💬" },
 ];
 

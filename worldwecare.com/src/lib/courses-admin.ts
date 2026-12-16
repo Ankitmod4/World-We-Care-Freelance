@@ -232,7 +232,7 @@ export async function decideCourse(admin: { id: string }, id: string, decision: 
       const students = await prisma.courseEnrollment.findMany({ where: { courseId: id, status: "ACTIVE" }, select: { studentId: true } });
       await createManyUserNotifications(
         students.map((s) => s.studentId),
-        { type: "COURSE_UPDATE", title: `"${c.title.slice(0, 60)}" is no longer available`, body: "It was taken down by the Education team.", actionUrl: "/education" },
+        { type: "COURSE_UPDATE", title: `"${c.title.slice(0, 60)}" is no longer available`, body: "It was taken down by the Education team.", actionUrl: "/education", email: { label: "Find another course" } },
       );
       // Paid places are refunded in full (question 1.5's suggestion: a course
       // that won't go ahead is refunded automatically). A refund Stripe refuses

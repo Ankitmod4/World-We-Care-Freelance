@@ -11,6 +11,7 @@ import { env } from "@/config/env";
 import { compact } from "@/features/content";
 import { DetailScroll, PhotoHero } from "@/features/money/components/CauseKit";
 import { groupStatusMeta, missionWhen, respondersLine, supportNeeded, useGroup, useMembership, useRemoveGroupPetition, useVote } from "@/features/groups";
+import { ReportGroupButton } from "@/features/privacy";
 import { isApiError } from "@/lib/api";
 import { timeAgo } from "@/lib/utils/time-ago";
 import { getT, useT } from "@/lib/i18n";
@@ -617,6 +618,7 @@ function GroupView({ group: g, refreshing, onRefresh }: { group: G.GroupDetail; 
       </View>
 
       {approved ? <Button title={t("mobile.groups.shareThis", "Share this group")} icon="ios-share" variant="tonal" onPress={() => shareGroup(g)} /> : null}
+      {approved && !owner ? <ReportGroupButton id={g.id} /> : null}
     </DetailScroll>
   );
 }

@@ -10,11 +10,20 @@ import { timeAgo } from "@/lib/time-ago";
 import { useT } from "./locale-context";
 import { ReportLink } from "./report-modal";
 import { serverText } from "@/lib/i18n-core";
+import { ConfirmDialog } from "./confirm-dialog";
+import { refreshUnread } from "./unread-counts";
+
+type Box = "primary" | "requests" | "archived";
 
 interface ConversationSummary {
   id: string; otherId: string; otherName: string; otherAvatar: string | null;
   lastMessageText: string | null; lastMessageAt: string; lastSenderId: string | null;
   unread: number; isAccepted: boolean;
+  muted?: boolean; archived?: boolean;
+}
+interface DmSearchHit {
+  conversation: ConversationSummary;
+  message: { id: string; body: string; isOwn: boolean; createdAt: string } | null;
 }
 interface DmMessage {
   id: string; senderId: string; body: string; imageUrl: string | null;
@@ -25,11 +34,17 @@ interface ThreadView {
   other: { id: string; name: string; avatar: string | null } | null;
   isAccepted: boolean; isRequest: boolean; blocked: boolean;
   otherLastReadAt: string | null; messages: DmMessage[]; nextCursor: string | null;
+  muted?: boolean; archived?: boolean;
 }
 
 export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer; initialUserId: string | null }) {
   const t = useT();
-  const [box, setBox] = useState<"primary" | "requests">("primary");
+  const [box, setBox] = useState<Box>("primary");
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<DmSearchHit[] | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [convos, setConvos] = useState<ConversationSummary[]>([]);
   const [reqCount, setReqCount] = useState(0);
   const [selected, setSelected] = useState<string | null>(initialUserId);
@@ -60,7 +75,7 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
     if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
   };
 
-  const loadList = useCallback(async (b: "primary" | "requests") => {
+  const loadList = useCallback(async (b: Box) => {
     try {
       const res = await fetch(`/api/user/messages?box=${b}`);
       const d = await res.json();
@@ -82,6 +97,27 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
     return () => clearInterval(t);
   }, [box, loadList, loadReqCount]);
 
+  // Search my conversations (name or message text), debounced; newest request wins.
+  const searchSeq = useRef(0);
+  useEffect(() => {
+    const term = query.trim();
+    const seq = ++searchSeq.current;
+    if (term.length < 2) { setHits(null); return; }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/user/messages/search?q=${encodeURIComponent(term)}`, { cache: "no-store" });
+        const d = await res.json();
+        if (seq === searchSeq.current) setHits(d.results ?? []);
+      } catch { /* noop */ }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const flash = useCallback((text: string) => {
+    setNotice(text);
+    setTimeout(() => setNotice((n) => (n === text ? null : n)), 2600);
+  }, []);
+
   /*
    * Which thread request is the current one.
    *
@@ -97,6 +133,7 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
 
   const openThread = useCallback(async (userId: string) => {
     const seq = ++openSeq.current;
+    setMenuOpen(false);
     setLoadingThread(true);
     setMessages([]);
     setError(null);
@@ -255,6 +292,39 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
     void loadReqCount();
     void loadList("requests");
   };
+  const setMuted = async (muted: boolean) => {
+    const cid = thread?.conversationId;
+    if (!cid) return;
+    setMenuOpen(false);
+    const res = await fetch(`/api/user/messages/conversations/${cid}/mute`, { method: muted ? "POST" : "DELETE" }).catch(() => null);
+    if (!res?.ok) { flash(t("common.wentWrong", "Something went wrong.")); return; }
+    setThread((th) => (th ? { ...th, muted } : th));
+    setConvos((prev) => prev.map((c) => (c.id === cid ? { ...c, muted } : c)));
+    flash(muted ? t("messages.mutedNote", "Muted. You won't get alerts for this chat.") : t("messages.unmutedNote", "Unmuted."));
+  };
+  const setArchived = async (archived: boolean) => {
+    const cid = thread?.conversationId;
+    if (!cid) return;
+    setMenuOpen(false);
+    const res = await fetch(`/api/user/messages/conversations/${cid}/archive`, { method: archived ? "POST" : "DELETE" }).catch(() => null);
+    if (!res?.ok) { flash(t("common.wentWrong", "Something went wrong.")); return; }
+    setThread((th) => (th ? { ...th, archived } : th));
+    void loadList(box);
+    void refreshUnread();
+    flash(archived ? t("messages.archivedNote", "Moved to Archived.") : t("messages.unarchivedNote", "Moved back to your inbox."));
+  };
+  const clearConversation = async () => {
+    const cid = thread?.conversationId;
+    setConfirmClear(false);
+    if (!cid) return;
+    const res = await fetch(`/api/user/messages/conversations/${cid}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) { flash(t("common.wentWrong", "Something went wrong.")); return; }
+    setSelected(null);
+    setConvos((prev) => prev.filter((c) => c.id !== cid));
+    void loadList(box);
+    void refreshUnread();
+    flash(t("messages.clearedNote", "Conversation deleted for you."));
+  };
   const delMsg = async (m: DmMessage) => {
     await fetch(`/api/user/messages/messages/${m.id}`, { method: "DELETE" });
     setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, deleted: true, body: "", imageUrl: null } : x)));
@@ -275,17 +345,64 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
         <div className={"w-full md:w-80 shrink-0 min-h-0 md:border-r border-[color:var(--color-border-soft)] flex-col " + (selected ? "hidden md:flex" : "flex")}>
           <div className="shrink-0 px-4 pt-4 pb-2">
             <h1 className="text-[18px] font-semibold tracking-[-0.02em]">{t("tabs.messages", "Messages")}</h1>
-            <div className="mt-3 flex items-center gap-1.5">
-              <TabBtn active={box === "primary"} onClick={() => setBox("primary")} label={t("messages.primary", "Primary")} />
-              <TabBtn active={box === "requests"} onClick={() => setBox("requests")} label={t("messages.requests", "Requests")} badge={reqCount} />
+            <div className="mt-3 relative">
+              <svg aria-hidden width="15" height="15" viewBox="0 0 20 20" fill="none" className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--color-text-subtle)]"><circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6"/><path d="M13.2 13.2L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label={t("messages.searchLabel", "Search your messages")}
+                placeholder={t("messages.searchPlaceholder", "Search names and messages")}
+                className="h-9 w-full rounded-full border border-[color:var(--color-border)] bg-[color:var(--color-surface-muted)] pl-9 pr-3 text-[13px] placeholder:text-[color:var(--color-text-subtle)] focus:outline-none focus:border-[color:var(--color-brand)] focus:bg-[color:var(--color-surface)]"
+              />
             </div>
+            {hits === null && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <TabBtn active={box === "primary"} onClick={() => setBox("primary")} label={t("messages.primary", "Primary")} />
+                <TabBtn active={box === "requests"} onClick={() => setBox("requests")} label={t("messages.requests", "Requests")} badge={reqCount} />
+                <TabBtn active={box === "archived"} onClick={() => setBox("archived")} label={t("messages.archived", "Archived")} />
+              </div>
+            )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {convos.length === 0 ? (
+            {hits !== null ? (
+              hits.length === 0 ? (
+                <p className="px-4 py-10 text-center text-[13px] text-[color:var(--color-text-muted)]">
+                  {t("messages.searchNone", "No conversations match \u201c{q}\u201d.", { q: query.trim() })}
+                </p>
+              ) : (
+                hits.map((h) => (
+                  <button
+                    key={h.conversation.id}
+                    onClick={() => setSelected(h.conversation.otherId)}
+                    className={"w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-[color:var(--color-surface-muted)] transition-colors " + (selected === h.conversation.otherId ? "bg-[color:var(--color-surface-muted)]" : "")}
+                  >
+                    <Avatar name={h.conversation.otherName} url={h.conversation.otherAvatar} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[14px] font-semibold truncate">{h.conversation.otherName}</span>
+                        <span className="text-[11px] text-[color:var(--color-text-subtle)] shrink-0">{timeAgo(t, h.message?.createdAt ?? h.conversation.lastMessageAt, { suffix: false })}</span>
+                      </div>
+                      <span className="block text-[12.5px] truncate text-[color:var(--color-text-muted)]">
+                        {h.message
+                          ? (h.message.isOwn ? t("messages.youPrefix", "You: ") : "") + h.message.body
+                          : h.conversation.archived
+                            ? t("messages.inArchived", "In Archived")
+                            : !h.conversation.isAccepted
+                              ? t("messages.inRequests", "Message request")
+                              : (h.conversation.lastMessageText ?? t("messages.noneLeft", "No messages"))}
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )
+            ) : convos.length === 0 ? (
               <p className="px-4 py-10 text-center text-[13px] text-[color:var(--color-text-muted)]">
                 {box === "primary"
                   ? t("messages.noConversations", "No conversations yet.")
-                  : t("messages.noRequests", "No message requests.")}
+                  : box === "archived"
+                    ? t("messages.noArchived", "Nothing archived. Archive a chat to tidy it away; it comes back when a new message arrives.")
+                    : t("messages.noRequests", "No message requests.")}
               </p>
             ) : (
               convos.map((c) => (
@@ -297,7 +414,10 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
                   <Avatar name={c.otherName} url={c.otherAvatar} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-semibold truncate">{c.otherName}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="text-[14px] font-semibold truncate">{c.otherName}</span>
+                        {c.muted && <MutedIcon label={t("messages.mutedA11y", "Muted")} />}
+                      </span>
                       <span className="text-[11px] text-[color:var(--color-text-subtle)] shrink-0">{timeAgo(t, c.lastMessageAt, { suffix: false })}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -339,7 +459,38 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
                   <Link href={`/u/${thread.other.id}`} className="flex items-center gap-2.5 min-w-0 group">
                     <Avatar name={thread.other.name} url={thread.other.avatar} />
                     <span className="text-[14.5px] font-semibold truncate group-hover:underline">{thread.other.name}</span>
+                    {thread.muted && <MutedIcon label={t("messages.mutedA11y", "Muted")} />}
                   </Link>
+                )}
+                {thread?.conversationId && !thread.isRequest && (
+                  <div className="relative ml-auto">
+                    <button
+                      type="button"
+                      onClick={() => setMenuOpen((o) => !o)}
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      aria-label={t("messages.moreOptions", "Conversation options")}
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-full hover:bg-[color:var(--color-surface-muted)]"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden><circle cx="4.5" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="15.5" cy="10" r="1.6"/></svg>
+                    </button>
+                    {menuOpen && (
+                      <>
+                        <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-10 cursor-default" onClick={() => setMenuOpen(false)} />
+                        <div role="menu" className="absolute right-0 top-9 z-20 w-56 overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] py-1 shadow-[var(--shadow-elevated)]">
+                          <MenuItem onClick={() => void setMuted(!thread.muted)}>
+                            {thread.muted ? t("messages.unmute", "Unmute") : t("messages.mute", "Mute notifications")}
+                          </MenuItem>
+                          <MenuItem onClick={() => void setArchived(!thread.archived)}>
+                            {thread.archived ? t("messages.unarchive", "Move to inbox") : t("messages.archive", "Archive")}
+                          </MenuItem>
+                          <MenuItem danger onClick={() => { setMenuOpen(false); setConfirmClear(true); }}>
+                            {t("messages.deleteConversation", "Delete conversation")}
+                          </MenuItem>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -439,7 +590,44 @@ export function MessagesClient({ viewer, initialUserId }: { viewer: ShellViewer;
           )}
         </div>
       </div>
+      {confirmClear && (
+        <ConfirmDialog
+          title={t("messages.deleteConversationTitle", "Delete this conversation?")}
+          message={t("messages.deleteConversationBody", "It's deleted for you only — {name} keeps their copy. If they write again, the chat comes back with just the new messages.", { name: thread?.other?.name ?? "" })}
+          confirmLabel={t("common.delete", "Delete")}
+          danger
+          onConfirm={() => void clearConversation()}
+          onCancel={() => setConfirmClear(false)}
+        />
+      )}
+      {notice && (
+        <div role="status" className="fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-[color:var(--color-text)] px-4 py-2 text-[13px] font-medium text-[color:var(--color-surface)] shadow-[var(--shadow-elevated)] md:bottom-8">
+          {notice}
+        </div>
+      )}
     </SiteShell>
+  );
+}
+
+function MenuItem({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className={"block w-full px-3.5 py-2 text-left text-[13.5px] hover:bg-[color:var(--color-surface-muted)] " + (danger ? "text-[color:var(--color-danger)]" : "text-[color:var(--color-text)]")}
+    >
+      {children}
+    </button>
+  );
+}
+
+function MutedIcon({ label }: { label: string }) {
+  return (
+    <svg role="img" aria-label={label} width="13" height="13" viewBox="0 0 20 20" fill="none" className="shrink-0 text-[color:var(--color-text-subtle)]">
+      <title>{label}</title>
+      <path d="M6 8a4 4 0 0 1 7.2-2.4M14 9.5V12l1.5 2H6M8.5 16.5a1.8 1.8 0 0 0 3 0M3.5 3.5l13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

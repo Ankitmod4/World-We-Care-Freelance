@@ -24,6 +24,7 @@ import { isCavalryVerified } from "./broadcast-rules";
 import { verifiedKinds } from "./verifications";
 import { ACTIVE_STATUSES, aidActivity, aidOpenByKind, aidSummary, listAidRequests, type AidRequestCard } from "./aid-requests";
 import { getHiddenIds } from "./blocks";
+import { aidCompletedStats, type AidCompletedStats } from "./aid-stats";
 
 export interface CavalrySectionView {
   section: CavalrySection;
@@ -367,6 +368,8 @@ export interface CavalrySectionPage {
   local: { country: { name: string; code: string } | null; items: AidRequestCard[] };
   /** Rescue: open requests still short of volunteers. */
   volunteering: AidRequestCard[];
+  /** Completed (resolved) activities, kept apart from the ones closed without being resolved. */
+  completed: { stats: AidCompletedStats; recent: AidRequestCard[] };
   /** Rescue: verified organisations. First Responders: none. */
   organizations: CavalryOrganization[];
   /** First Responders: verified responders, available ones first. */
@@ -422,7 +425,11 @@ export async function getCavalrySectionPage(opts: {
         : Promise.resolve(null),
     ]);
 
-  const open = await prisma.aidRequest.count({ where: { section, status: { in: ACTIVE_STATUSES } } });
+  const [open, completedStats, completedRecent] = await Promise.all([
+    prisma.aidRequest.count({ where: { section, status: { in: ACTIVE_STATUSES } } }),
+    aidCompletedStats([section]),
+    listAidRequests({ viewerId, section, status: "completed", take: 4, blockedIds: blocked }),
+  ]);
   const kindOf = CAVALRY_LIVE_KINDS[section];
   const liveRows: CavalryLiveRow[] = (
     await Promise.all(
@@ -460,6 +467,7 @@ export async function getCavalrySectionPage(opts: {
     openByKind,
     local: { country: country ? { name: country.name, code: country.code } : null, items: local.items },
     volunteering: volunteering.items,
+    completed: { stats: completedStats, recent: completedRecent.items },
     organizations,
     responders: responders.map(strip),
     responderCount,

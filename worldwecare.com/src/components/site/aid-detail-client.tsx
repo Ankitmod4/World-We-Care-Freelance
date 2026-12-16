@@ -33,6 +33,7 @@ import { VerifiedBadge } from "./live-clients";
 import { useToast } from "./confession-parts";
 import { useT } from "./locale-context";
 import { OwnSensitiveToggle, SensitiveBadge, SensitiveGate } from "./sensitive-gate";
+import { AidGiftsSection } from "./aid-gifts";
 import {
   AID_CARD,
   AID_SECTION_LABEL,
@@ -423,6 +424,8 @@ export function AidDetailClient({ item: initial, signedIn }: { item: Item; signe
           </div>
         )}
       </article>
+
+      <AidGiftsSection item={item} signedIn={signedIn} />
 
       {/* ── volunteers / responders ── */}
       {item.status !== "PENDING" && (

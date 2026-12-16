@@ -16,6 +16,9 @@ import { useT, useLocale } from "./locale-context";
 import { ReportLink } from "./report-modal";
 import { monthYear } from "@/lib/month-year";
 import { TranslatedContent } from "./translated-content";
+import { PrivateProfileNotice } from "./private-profile-notice";
+import { ProfileCavalrySection } from "./profile-cavalry";
+import type { CavalryProfile } from "@/lib/cavalry-profile";
 
 interface PublicProfile {
   id: string;
@@ -39,6 +42,9 @@ export function PublicProfileClient({
   streaks,
   badges,
   teacher = null,
+  cavalry = null,
+  isPrivate = false,
+  canMessage = true,
 }: {
   viewer: ShellViewer;
   profile: PublicProfile;
@@ -49,6 +55,12 @@ export function PublicProfileClient({
   badges: ProfileBadge[];
   /** Set for a verified teacher: the Teacher section. */
   teacher?: ProfileTeacher | null;
+  /** Verified first responder / rescue organisation sections (lib/cavalry-profile). */
+  cavalry?: CavalryProfile | null;
+  /** A private profile this viewer may not see (lib/privacy): name, photo and a notice only. */
+  isPrivate?: boolean;
+  /** False when their "Who can message me" setting refuses a new conversation. */
+  canMessage?: boolean;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -123,7 +135,7 @@ export function PublicProfileClient({
         <div className="relative z-10 px-5 sm:px-7 pb-6">
           {/* Actions — sit just below the cover, clear of it */}
           <div className="absolute right-5 sm:right-7 top-4 z-20 flex items-center gap-2">
-              {!blocked && (
+              {!blocked && canMessage && (
                 <Link
                   href={`/messages/${profile.id}`}
                   className="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[13px] font-medium text-[color:var(--color-text)] hover:bg-[color:var(--color-surface-hover)] transition-colors"
@@ -217,15 +229,17 @@ export function PublicProfileClient({
                   />
                 </span>
               )}
+              {!isPrivate && (
               <span>
                 {t("profile.memberSince", "Member since {when}", {
                   when: monthYear(profile.createdAt, locale),
                 })}
               </span>
+              )}
             </div>
 
             {/* Follow counts */}
-            <div className="mt-2.5 flex items-center gap-4 text-[13px]">
+            <div className={isPrivate ? "hidden" : "mt-2.5 flex items-center gap-4 text-[13px]"}>
               <button type="button" onClick={() => setFollowModal("followers")} className="inline-flex items-baseline gap-1 rounded hover:underline underline-offset-2">
                 <b className="text-[color:var(--color-text)] tabular-nums">{followers.toLocaleString()}</b>
                 <span className="text-[color:var(--color-text-muted)]">
@@ -271,7 +285,8 @@ export function PublicProfileClient({
         </div>
       )}
 
-      {!blocked && (
+      {!blocked && isPrivate && <PrivateProfileNotice name={profile.displayName} />}
+      {!blocked && !isPrivate && (
         <>
           <ProgressSummary
             streaks={streaks}
@@ -281,6 +296,7 @@ export function PublicProfileClient({
           />
 
           <ProfileTeacherSection userId={profile.id} teacher={teacher} />
+          <ProfileCavalrySection profile={cavalry} />
 
           <h2 className="mt-5 mb-3 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-[color:var(--color-text-subtle)]">
             {t("rail.posts", "Posts")}

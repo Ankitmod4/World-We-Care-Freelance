@@ -63,6 +63,7 @@ const TYPE_COLOURS: Record<string, string> = {
   SHELTER: "#0ea5e9",
   COMMUNITY_CENTRE: "#64748b",
   DONATING_BUSINESS: "#22c55e",
+  ELDERLY_CARE: "#d97706",
   OTHER: "#94a3b8",
 };
 

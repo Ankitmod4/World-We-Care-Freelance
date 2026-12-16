@@ -72,7 +72,7 @@ export const VERIFICATION_CONFIG: Record<V.Kind, KindConfig> = {
       { key: "availability", type: "select", required: true, options: RESPONDER_AVAILABILITY },
     ],
     requiredDocuments: ["ID", "QUALIFICATION"],
-    documentTypes: ["ID", "QUALIFICATION", "EXPERIENCE", "OTHER"],
+    documentTypes: ["ID", "QUALIFICATION", "EXPERIENCE", "AFFILIATION_PROOF", "OTHER"],
   },
   TEACHER: {
     kind: "TEACHER",

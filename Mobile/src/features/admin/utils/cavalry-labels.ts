@@ -68,6 +68,7 @@ export const RESCUE_KIND: Record<Cavalry.RescueKind, { label: Msg; emoji: string
   TRANSPORT: { label: msg("mobile.admin.cavalry.req.kindTransport", "Transport"), emoji: "🚐" },
   SUPPLIES: { label: msg("mobile.admin.cavalry.req.kindSupplies", "Supplies"), emoji: "📦" },
   COMMUNITY: { label: msg("mobile.admin.cavalry.req.kindCommunity", "Community help"), emoji: "🤝" },
+  ELDERLY: { label: msg("mobile.admin.cavalry.req.kindElderly", "Older person in need"), emoji: "🧓" },
   OTHER: { label: msg("mobile.admin.cavalry.req.kindOther", "Other"), emoji: "🛟" },
 };
 

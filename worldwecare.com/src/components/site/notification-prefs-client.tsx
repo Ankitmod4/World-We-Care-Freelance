@@ -20,12 +20,14 @@ import { NavIcon } from "./nav-icons";
 import { Group, Skeleton, Toast } from "./settings-client";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "./locale-context";
+import { browserAlertsSupported, getBrowserAlertsPref, setBrowserAlertsPref } from "./message-alerts";
 
 type NotifGroup =
   | "social"
   | "messages"
   | "events"
   | "submissions"
+  | "confessions"
   | "money"
   | "cavalry"
   | "education"
@@ -51,7 +53,10 @@ function groupLabels(t: T): Record<NotifGroup, { name: string; hint: string }> {
   return {
     social: {
       name: t("notifprefs.groupSocial", "Social"),
-      hint: t("notifprefs.groupSocialHint", "Likes, comments, replies and people newly inspired by you."),
+      hint: t(
+        "notifprefs.groupSocialHintEmail",
+        "Likes, comments, replies and people newly inspired by you. Emails cover comments and replies, at most one an hour per conversation.",
+      ),
     },
     messages: {
       name: t("notifprefs.groupMessages", "Messages"),
@@ -67,8 +72,15 @@ function groupLabels(t: T): Record<NotifGroup, { name: string; hint: string }> {
     submissions: {
       name: t("notifprefs.groupSubmissions", "Your submissions"),
       hint: t(
-        "notifprefs.groupSubmissionsHint",
-        "Decisions on the places, petitions, campaigns and Town Hero nominations you send in, and news about your confessions.",
+        "notifprefs.groupSubmissionsHintNoConfessions",
+        "Decisions on the places, petitions, campaigns and Town Hero nominations you send in.",
+      ),
+    },
+    confessions: {
+      name: t("notifprefs.groupConfessions", "Your confessions"),
+      hint: t(
+        "notifprefs.groupConfessionsHint",
+        "Reactions and comments on your confessions, and decisions on them. Reactions never say who. Emails come at most once an hour per confession.",
       ),
     },
     money: {
@@ -77,11 +89,14 @@ function groupLabels(t: T): Record<NotifGroup, { name: string; hint: string }> {
     },
     cavalry: {
       name: t("notifprefs.groupCavalry", "Cavalry"),
-      hint: t("notifprefs.groupCavalryHint", "Updates on help requests."),
+      hint: t(
+        "notifprefs.groupCavalryHintEmail",
+        "Updates on help requests you made or offered to help with, and urgent requests in your country if you're a verified responder or organisation.",
+      ),
     },
     education: {
       name: t("notifprefs.groupEducation", "Education"),
-      hint: t("notifprefs.groupEducationHint", "Course changes and class reminders."),
+      hint: t("notifprefs.groupEducationHintEmail", "Enrolment confirmations, classes moved or cancelled, course changes and class reminders."),
     },
     account: {
       name: t("notifprefs.groupAccount", "Verification and support"),
@@ -173,8 +188,8 @@ export function NotificationPrefsClient({ viewer }: { viewer: ShellViewer }) {
             icon="bell"
             title={t("notifprefs.groupsTitle", "What reaches you")}
             subtitle={t(
-              "notifprefs.groupsSub",
-              "Push is the alert on your phone. Email is only sent for the things worth keeping in your inbox.",
+              "notifprefs.groupsSubEmail",
+              "Push is the alert on your phone. Email is only sent for the things worth keeping in your inbox. Emails about comments and confessions are off until you turn them on.",
             )}
           >
             <div
@@ -232,6 +247,8 @@ export function NotificationPrefsClient({ viewer }: { viewer: ShellViewer }) {
             </ul>
           </Group>
         )}
+
+        <BrowserAlerts say={say} />
       </div>
 
       {toast && <Toast tone={toast.tone}>{toast.text}</Toast>}
@@ -262,5 +279,52 @@ function Note() {
         </p>
       </div>
     </div>
+  );
+}
+
+/**
+ * Browser notifications for new messages while the site is open in a
+ * background tab (message-alerts.tsx). Kept per browser, because the
+ * permission it needs is per browser too. The in-site pop-up needs no
+ * switch: muting a conversation is how to quiet one.
+ */
+function BrowserAlerts({ say }: { say: (tone: "ok" | "bad", text: string) => void }) {
+  const t = useT();
+  const [on, setOn] = useState(false);
+  const [supported, setSupported] = useState(true);
+  useEffect(() => {
+    setSupported(browserAlertsSupported());
+    setOn(getBrowserAlertsPref() && browserAlertsSupported() && Notification.permission === "granted");
+  }, []);
+  const flip = async (v: boolean) => {
+    setOn(v);
+    const r = await setBrowserAlertsPref(v);
+    setOn(r === "on");
+    if (r === "denied") say("bad", t("notifprefs.browserDenied", "Your browser blocked notifications. Allow them for this site in the browser's settings, then try again."));
+    else say("ok", t("notifprefs.saved", "Saved"));
+  };
+  return (
+    <Group
+      icon="chat"
+      title={t("notifprefs.browserTitle", "On this browser")}
+      subtitle={t("notifprefs.browserSub", "While World We Care is open, new messages pop up on the page. Muted conversations stay quiet.")}
+    >
+      <div className="flex items-center justify-between gap-4 border-t border-[color:var(--color-border-soft)] py-3.5">
+        <div className="min-w-0">
+          <p className="text-[14px] font-medium leading-tight">{t("notifprefs.browserMessages", "Browser notifications for new messages")}</p>
+          <p className="mt-1 max-w-[52ch] text-[12px] leading-relaxed text-[color:var(--color-text-subtle)]">
+            {supported
+              ? t("notifprefs.browserMessagesHint", "Also show a notification from your browser when the site is in another tab or window. Your browser will ask first.")
+              : t("notifprefs.browserUnsupported", "This browser can't show notifications for websites.")}
+          </p>
+        </div>
+        <Switch
+          checked={on}
+          disabled={!supported}
+          onChange={(v) => void flip(v)}
+          label={t("notifprefs.browserMessages", "Browser notifications for new messages")}
+        />
+      </div>
+    </Group>
   );
 }

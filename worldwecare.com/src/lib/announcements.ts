@@ -4,12 +4,15 @@
  *
  * Sent as an in-app notification (type ANNOUNCEMENT) and a push, which
  * members can mute under "Announcements" in their notification
- * settings. Every announcement is kept, and logged in the audit log.
+ * settings, and by email to the members who allow announcement emails
+ * (member-emails.ts: in the background, small batches, one at a time).
+ * Every announcement is kept, and logged in the audit log.
  */
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { createManyUserNotifications } from "./notifications";
+import { emailAnnouncement } from "./member-emails";
 import { logAdminAction } from "./admin-action-log";
 import { containsBannedWord } from "./banned-words";
 import { isLocalPath } from "./local-path";
@@ -113,6 +116,7 @@ export async function sendAnnouncement(
     if (batch.length < 1000) break;
   }
   await prisma.announcement.update({ where: { id: row.id }, data: { recipientCount: sent } });
+  emailAnnouncement(where, { title, body, actionUrl });
   await logAdminAction({
     adminId: admin.id,
     action: "ANNOUNCEMENT_SENT",

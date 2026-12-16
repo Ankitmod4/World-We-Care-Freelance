@@ -1,5 +1,6 @@
 /**
- * GET /api/admin/cavalry/requests?filter=PENDING|REPORTED|ACTIVE|DONE|REMOVED|ALL&section=&q=&page=&perPage=
+ * GET /api/admin/cavalry/requests?filter=PENDING|REPORTED|ACTIVE|COMPLETED|DONE|REMOVED|ALL&section=&q=&page=&perPage=
+ *   → { sections, filter, counts, completed (AidCompletedStats: completed, completedThisMonth, helpers, helpersThisMonth, closed), total, page, perPage, items }
  * Only the sections the admin's roles cover (rescue.manage, responders.manage).
  */
 import { NextRequest, NextResponse } from "next/server";

@@ -33,6 +33,8 @@ const KINDS: readonly { value: Kind; label: Msg; emoji: string }[] = [
   { value: "TOWN_HERO", label: msg("mobile.admin.commentReports.kindHero", "Town heroes"), emoji: "🦸" },
   { value: "LIVE_STREAM", label: msg("mobile.admin.commentReports.kindLive", "Live streams"), emoji: "📡" },
   { value: "LIVE_COMMENT", label: msg("mobile.admin.commentReports.kindLiveComment", "Live chat"), emoji: "💬" },
+  { value: "CLASS_MESSAGE", label: msg("mobile.admin.commentReports.kindClassMessage", "Class chat"), emoji: "🎓" },
+  { value: "GROUP", label: msg("mobile.admin.commentReports.kindGroup", "Groups"), emoji: "👥" },
 ];
 
 /** Where "Open" goes: the admin page that manages it, or else its own page. */
@@ -52,9 +54,15 @@ export default function CommentReports() {
   const sc = useStatusColors();
   const t = useT();
   const a = useArea("danger");
-  // Without the community team's permission, only broadcast reports (the server enforces it).
+  // Without the community team's permission, only their own team's kinds:
+  // broadcasts, class chat, groups (the server enforces it: reportKindsFor).
   const everything = useAdminCan("posts");
-  const kinds = everything ? KINDS : KINDS.filter((k) => k.value === "LIVE_STREAM" || k.value === "LIVE_COMMENT");
+  const live = useAdminCan("liveReports");
+  const classes = useAdminCan("classReports");
+  const groups = useAdminCan("groupReports");
+  const kinds = everything
+    ? KINDS
+    : KINDS.filter((k) => (live && (k.value === "LIVE_STREAM" || k.value === "LIVE_COMMENT")) || (classes && k.value === "CLASS_MESSAGE") || (groups && k.value === "GROUP"));
   const wanted = useLocalSearchParams<{ kind?: string }>().kind;
   const [status, setStatus] = useState<Status>("OPEN");
   const [kind, setKind] = useState<Kind | null>(kinds.some((k) => k.value === wanted) ? (wanted as Kind) : null);
@@ -148,7 +156,7 @@ export default function CommentReports() {
             label={t("mobile.admin.commentReports.kindFilter", "What was reported")}
             value={kind ?? ""}
             options={[
-              { value: "", label: everything ? t("mobile.admin.commentReports.kindAll", "All") : t("mobile.admin.commentReports.kindAllLive", "Broadcasts and live chat") },
+              { value: "", label: everything ? t("mobile.admin.commentReports.kindAll", "All") : live && !classes && !groups ? t("mobile.admin.commentReports.kindAllLive", "Broadcasts and live chat") : t("mobile.admin.commentReports.kindAllYours", "All you can see") },
               ...kinds.map((k) => ({ value: k.value, label: t.msg(k.label), emoji: k.emoji })),
             ]}
             onChange={(v) => {
@@ -236,7 +244,13 @@ export default function CommentReports() {
                 <>
                   {r.canRemove ? (
                     <Button
-                      title={r.kind === "MEMBER" ? t("mobile.admin.commentReports.clearProfile", "Clear profile & resolve") : t("mobile.admin.commentReports.removeIt", "Remove & resolve")}
+                      title={
+                        r.kind === "MEMBER"
+                          ? t("mobile.admin.commentReports.clearProfile", "Clear profile & resolve")
+                          : r.kind === "CLASS_MESSAGE"
+                            ? t("mobile.admin.commentReports.hideIt", "Hide message & resolve")
+                            : t("mobile.admin.commentReports.removeIt", "Remove & resolve")
+                      }
                       icon="remove-circle-outline"
                       variant="danger"
                       size="sm"

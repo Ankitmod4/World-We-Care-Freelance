@@ -1,9 +1,10 @@
 /**
  * Help requests (Rescue) and incident reports (First Responders), 20 per
  * cursor page: GET /api/user/cavalry/requests.
- * Section switcher; "All", "Mine" and "Volunteering"; active / done;
- * kind and urgency chips; search; newest or most urgent first.
- * `?section=FIRST_RESPONDERS` opens on incidents; `?mine=1` on your own.
+ * Section switcher; "All", "Mine" and "Volunteering"; active / completed /
+ * closed; kind and urgency chips; search; newest, most urgent or near me.
+ * `?section=FIRST_RESPONDERS` opens on incidents; `?mine=1` on your own;
+ * `?status=completed|closed` on finished ones.
  */
 import { useCallback, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
@@ -11,6 +12,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import {
   AID_SORTS,
   AidRequestCard,
+  approximateLocation,
   REQUEST_SECTION,
   SECTIONS,
   URGENCIES,
@@ -48,10 +50,26 @@ function ChipRow({ label, children }: { label: string; children: ReactNode }) {
 export default function AidRequestsScreen() {
   const { colors, spacing, gold } = useTheme();
   const t = useT();
-  const params = useLocalSearchParams<{ section?: string; mine?: string; volunteering?: string; kind?: string }>();
+  const params = useLocalSearchParams<{ section?: string; mine?: string; volunteering?: string; kind?: string; status?: string }>();
   const [section, setSectionState] = useState<L.CavalrySection>(params.section === "FIRST_RESPONDERS" ? "FIRST_RESPONDERS" : "RESCUE");
   const [scope, setScope] = useState<Scope>(params.mine === "1" ? "mine" : params.volunteering === "1" ? "volunteering" : "all");
-  const [status, setStatus] = useState<"active" | "done">("active");
+  const [status, setStatus] = useState<"active" | "completed" | "closed">(params.status === "completed" || params.status === "closed" ? params.status : "active");
+  // "Near me": one rounded fix, sent with the list query only (never saved).
+  const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [nearMessage, setNearMessage] = useState<string | null>(null);
+  const toggleNear = async () => {
+    if (near) {
+      setNear(null);
+      return;
+    }
+    setLocating(true);
+    setNearMessage(null);
+    const fix = await approximateLocation("nearby");
+    setLocating(false);
+    if (fix.ok) setNear({ lat: fix.lat, lng: fix.lng });
+    else setNearMessage(fix.message);
+  };
   // From a section page's tile: open on that kind.
   const [kind, setKind] = useState(typeof params.kind === "string" ? params.kind : "");
   const [urgency, setUrgency] = useState<Cv.AidUrgency | "">("");
@@ -63,9 +81,9 @@ export default function AidRequestsScreen() {
 
   const words = REQUEST_SECTION[section];
   const kinds = kindsFor(section);
-  const filters: AidFilters = { section, status, kind, urgency, countryId, q, sort, mine: scope === "mine", volunteering: scope === "volunteering" };
+  const filters: AidFilters = { section, status, kind, urgency, countryId, q, sort, mine: scope === "mine", volunteering: scope === "volunteering", near };
   const list = useAidRequests(filters);
-  const filtered = !!(kind || urgency || countryId || q || status === "done");
+  const filtered = !!(kind || urgency || countryId || q || status !== "active" || near);
 
   const setSection = (s: L.CavalrySection) => {
     setSectionState(s);
@@ -78,6 +96,7 @@ export default function AidRequestsScreen() {
     setCountryId("");
     setSearch("");
     setStatus("active");
+    setNear(null);
   };
 
   const compose = () => router.push({ pathname: "/cavalry/requests/new", params: { section } } as Href);
@@ -116,14 +135,35 @@ export default function AidRequestsScreen() {
         {scope === "mine" ? null : (
           <>
             <Chip label={t("mobile.cavalry.req.active", "Active")} active={status === "active"} onPress={() => setStatus("active")} />
-            <Chip label={t("mobile.cavalry.req.done", "Resolved or closed")} active={status === "done"} onPress={() => setStatus("done")} />
+            <Chip label={t("mobile.cavalry.req.completed", "Completed")} active={status === "completed"} onPress={() => setStatus("completed")} />
+            <Chip label={t("mobile.cavalry.req.closed", "Closed")} active={status === "closed"} onPress={() => setStatus("closed")} />
             <View style={{ width: 1, height: 22, marginHorizontal: spacing.xs, backgroundColor: colors.border }} />
           </>
         )}
         {AID_SORTS.map((s) => (
-          <Chip key={s.value} label={t.msg(s.label)} active={sort === s.value} onPress={() => setSort(s.value)} />
+          <Chip
+            key={s.value}
+            label={t.msg(s.label)}
+            active={!near && sort === s.value}
+            onPress={() => {
+              setNear(null);
+              setSort(s.value);
+            }}
+          />
         ))}
+        <Chip
+          label={locating ? t("mobile.cavalry.req.locatingNearMe", "Finding you…") : t("mobile.cavalry.req.nearMe", "Near me")}
+          emoji="📍"
+          active={!!near}
+          disabled={locating}
+          onPress={() => void toggleNear()}
+        />
       </ChipRow>
+      {nearMessage && !near ? (
+        <AppText variant="caption" tone="muted">
+          {nearMessage}
+        </AppText>
+      ) : null}
       <ChipRow label={t("mobile.cavalry.req.kindsA11y", "Kinds")}>
         <Chip label={t("mobile.cavalry.req.allKinds", "All kinds")} active={!kind} onPress={() => setKind("")} />
         {kinds.map((k) => (
@@ -169,6 +209,14 @@ export default function AidRequestsScreen() {
     </View>
   ) : list.isError ? (
     <ErrorView error={list.error} onRetry={() => void list.refetch()} />
+  ) : near ? (
+    <EmptyState
+      emoji="📍"
+      title={t("mobile.cavalry.req.emptyNearTitle", "Nothing within 100 km")}
+      message={t("mobile.cavalry.req.emptyNearMessage", "Only requests that share an approximate location show here.")}
+      actionLabel={t("mobile.cavalry.req.clearFilters", "Clear filters")}
+      onAction={clear}
+    />
   ) : filtered ? (
     <EmptyState
       emoji="🔍"

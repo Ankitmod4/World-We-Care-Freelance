@@ -11,7 +11,7 @@ import { serverText } from "@/lib/i18n-core";
 
 const NOTES_MAX = 2000;
 
-type Reported = "post" | "comment" | "message" | "member" | "event" | "petition" | "campaign" | "hero" | "stream" | "confession" | "aid";
+type Reported = "post" | "comment" | "message" | "member" | "event" | "petition" | "campaign" | "hero" | "stream" | "confession" | "aid" | "group";
 
 /** A reason list of its own, for things whose server takes different reasons (Cavalry requests). */
 export type ReportReasonOption = { value: string; label: string; hint: string };
@@ -131,6 +131,7 @@ export function ReportModal({
     stream: t("report.stream", "Report this broadcast"),
     confession: t("confess.reportTitle", "Report this confession"),
     aid: t("cavalry.req.reportTitle", "Report this request"),
+    group: t("report.group", "Report this group"),
   };
   const [reason, setReason] = useState<string>("");
   const [notes, setNotes] = useState("");

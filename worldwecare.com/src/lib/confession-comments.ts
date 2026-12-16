@@ -157,6 +157,7 @@ export async function addConfessionComment(input: {
       title: `${row.isAnonymous ? "Someone" : input.displayName} commented on your confession`,
       body: body.slice(0, 120),
       actionUrl: url,
+      email: { label: "See your confession", throttle: true },
     });
   }
   if (replyTo !== confession.authorId) {

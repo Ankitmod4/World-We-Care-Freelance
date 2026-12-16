@@ -20,6 +20,7 @@ import {
   humanize,
   useAdminQuery,
 } from "@/features/admin";
+import { AdminCompletedStats } from "@/features/cavalry/components/AdminCompletedStats";
 import { useDebounced } from "@/features/places";
 import { useT } from "@/lib/i18n";
 import { timeAgo } from "@/lib/utils/time-ago";
@@ -87,6 +88,13 @@ export default function AdminCavalryRequests() {
               onPress={() => router.push("/admin/cavalry/reports")}
             />
           </View>
+          <AdminCompletedStats
+            stats={d?.completed}
+            onShowCompleted={() => {
+              setFilter("COMPLETED");
+              setPage(1);
+            }}
+          />
           <SearchField
             value={q}
             onChangeText={(v) => {

@@ -14,6 +14,7 @@ import { encodeCursor as encodeChatCursor, newerThan, type Cursor } from "./curs
 import { tooFast } from "./spam-guard";
 import { isOwnUpload } from "./local-path";
 import { getUploadBase } from "./settings";
+import { assertMayStartConversation } from "./privacy";
 
 const BODY_MAX = 4000;
 
@@ -48,20 +49,51 @@ export interface ConversationSummary {
   lastSenderId: string | null;
   unread: number;
   isAccepted: boolean;
+  /** No push and no new-message pop-up for this thread; it still counts as unread. */
+  muted: boolean;
+  /** In the viewer's Archived list (an accepted thread they put away). */
+  archived: boolean;
 }
 
-/** Inbox ("primary") or the pending "requests" box for a viewer. */
+/**
+ * Which box: the inbox ("primary"), pending "requests", or the threads
+ * the viewer "archived".
+ *
+ * `archivedAt` means two things, told apart by `isAccepted`: on a
+ * pending request it is "declined" (see declineRequest) and that thread
+ * never shows anywhere; on an accepted thread it is "archived" and the
+ * thread lives in the Archived list.
+ */
+export type ConversationBox = "primary" | "requests" | "archived";
+
+/** True when this side "deleted" the conversation and nothing has arrived since. */
+function clearedAway(p: { clearedAt: Date | null }, lastMessageAt: Date): boolean {
+  return !!p.clearedAt && lastMessageAt <= p.clearedAt;
+}
+
+/** Inbox ("primary"), the pending "requests" box, or "archived" for a viewer. */
 export async function listConversations(
   viewerId: string,
-  box: "primary" | "requests",
+  box: ConversationBox,
 ): Promise<ConversationSummary[]> {
   const parts = await prisma.conversationParticipant.findMany({
-    where: { userId: viewerId, isAccepted: box === "primary", archivedAt: null },
+    where:
+      box === "archived"
+        ? { userId: viewerId, isAccepted: true, archivedAt: { not: null } }
+        : { userId: viewerId, isAccepted: box === "primary", archivedAt: null },
     include: { conversation: true },
     orderBy: { conversation: { lastMessageAt: "desc" } },
     take: 100,
   });
+  return summarize(viewerId, parts);
+}
 
+type PartWithConvo = Awaited<
+  ReturnType<typeof prisma.conversationParticipant.findMany<{ include: { conversation: true } }>>
+>[number];
+
+/** Participant rows -> inbox rows. Blocked and "deleted for me" threads drop out. */
+async function summarize(viewerId: string, parts: PartWithConvo[]): Promise<ConversationSummary[]> {
   const otherIds = parts.map((p) => (p.conversation.userAId === viewerId ? p.conversation.userBId : p.conversation.userAId));
   const [users, mask, blockedIds] = await Promise.all([
     userMini(otherIds),
@@ -74,6 +106,9 @@ export async function listConversations(
     const c = p.conversation;
     const otherId = c.userAId === viewerId ? c.userBId : c.userAId;
     if (blockedIds.has(otherId)) continue; // hide blocked threads
+    // Deleted for me, and nothing new since: gone from my lists until a
+    // new message arrives (lastMessageAt then moves past clearedAt).
+    if (clearedAway(p, c.lastMessageAt)) continue;
     const unread = await prisma.directMessage.count({
       where: {
         conversationId: c.id,
@@ -93,6 +128,8 @@ export async function listConversations(
       lastSenderId: c.lastSenderId,
       unread,
       isAccepted: p.isAccepted,
+      muted: !!p.mutedAt,
+      archived: p.isAccepted && !!p.archivedAt,
     });
   }
   return out;
@@ -130,6 +167,10 @@ export interface ThreadView {
   otherLastReadAt: string | null;
   /** The other person signalled typing in the last 6 s (same rule as the stream's `typing` event) — for polling clients. */
   otherTyping: boolean;
+  /** The viewer muted this thread (no push or pop-up for it). */
+  muted: boolean;
+  /** The viewer archived this thread. */
+  archived: boolean;
   messages: DmMessage[];
   nextCursor: string | null;
 }
@@ -162,6 +203,8 @@ export async function getThread(
       blocked,
       otherLastReadAt: null,
       otherTyping: false,
+      muted: false,
+      archived: false,
       messages: [],
       nextCursor: null,
     };
@@ -175,6 +218,8 @@ export async function getThread(
   const rows = await prisma.directMessage.findMany({
     where: {
       conversationId: convo.id,
+      // "Delete conversation" hides everything up to that moment, for the viewer only.
+      ...(mine?.clearedAt ? { createdAt: { gt: mine.clearedAt } } : {}),
       ...(cur ? { OR: [{ createdAt: { lt: cur.createdAt } }, { createdAt: cur.createdAt, id: { lt: cur.id } }] } : {}),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -204,6 +249,8 @@ export async function getThread(
     blocked,
     otherLastReadAt: theirs?.lastReadAt?.toISOString() ?? null,
     otherTyping: !blocked && !!theirs?.typingAt && Date.now() - theirs.typingAt.getTime() < TYPING_FRESH_MS,
+    muted: !!mine?.mutedAt,
+    archived: !!mine?.isAccepted && !!mine?.archivedAt,
     messages,
     nextCursor: oldest ? encodeCursor({ createdAt: oldest.createdAt, id: oldest.id }) : null,
   };
@@ -236,6 +283,9 @@ export async function sendMessage(
   });
 
   if (!convo) {
+    // Privacy (lib/privacy): the recipient's "Who can message me". Only a
+    // new conversation is checked; one that exists carries on.
+    await assertMayStartConversation(viewerId, otherId);
     if (tooFast(viewerId, "newConversation")) {
       throw new Error("You've started a lot of new chats. Try again in a while.");
     }
@@ -288,10 +338,18 @@ export async function sendMessage(
   // No bell notification for DMs — the unread count on the header
   // Messages icon is the single source of truth. Phones get one push,
   // for the first message they haven't read, without the words in it.
+  // A new message brings an archived chat back to the inbox, unless it
+  // is muted too (muted + archived is "put away and keep quiet"). A
+  // declined request (not accepted + archivedAt) stays where it is.
+  await prisma.conversationParticipant.updateMany({
+    where: { conversationId: convo.id, userId: { not: viewerId }, isAccepted: true, archivedAt: { not: null }, mutedAt: null },
+    data: { archivedAt: null },
+  });
   const theirs = await prisma.conversationParticipant.findFirst({
     where: { conversationId: convo.id, userId: { not: viewerId }, archivedAt: null },
   });
-  if (theirs) {
+  // Muted: still unread for them, but no push.
+  if (theirs && !theirs.mutedAt) {
     const unread = await prisma.directMessage.count({
       where: {
         conversationId: convo.id,
@@ -435,10 +493,18 @@ export async function pollThread(
   if (!convo) return null;
   if (!convo.participants.some((p) => p.userId === viewerId)) return null;
   const theirs = convo.participants.find((p) => p.userId !== viewerId);
+  const mine = convo.participants.find((p) => p.userId === viewerId);
 
   const [rows, deleted] = await Promise.all([
     prisma.directMessage.findMany({
-      where: { AND: [{ conversationId }, newerThan(after)] },
+      where: {
+        AND: [
+          { conversationId },
+          newerThan(after),
+          // A client with an empty (just-deleted) thread asks from the epoch.
+          ...(mine?.clearedAt ? [{ createdAt: { gt: mine.clearedAt } }] : []),
+        ],
+      },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: 50,
     }),
@@ -506,6 +572,203 @@ export async function unreadTotals(viewerId: string): Promise<{ inbox: number; r
     }
   }
   return { inbox, requests };
+}
+
+/* ── Archive, mute, delete for me, search, alerts ───────────── */
+
+/** The viewer's own side of a conversation, or a "not found" error. */
+async function mySide(viewerId: string, conversationId: string) {
+  const p = await prisma.conversationParticipant.findFirst({ where: { conversationId, userId: viewerId } });
+  if (!p) throw new Error("Conversation not found");
+  return p;
+}
+
+/**
+ * Archive / unarchive. Only an accepted thread can be archived: on a
+ * pending request, `archivedAt` already means "declined".
+ */
+export async function setArchived(viewerId: string, conversationId: string, archived: boolean): Promise<void> {
+  const p = await mySide(viewerId, conversationId);
+  if (!p.isAccepted) throw new Error(archived ? "Accept or decline the request first." : "There's nothing to unarchive.");
+  await prisma.conversationParticipant.update({
+    where: { id: p.id },
+    data: { archivedAt: archived ? (p.archivedAt ?? new Date()) : null },
+  });
+}
+
+/** Mute / unmute: no push and no pop-up while muted, still counted as unread. */
+export async function setMuted(viewerId: string, conversationId: string, muted: boolean): Promise<void> {
+  const p = await mySide(viewerId, conversationId);
+  await prisma.conversationParticipant.update({
+    where: { id: p.id },
+    data: { mutedAt: muted ? (p.mutedAt ?? new Date()) : null },
+  });
+}
+
+/**
+ * "Delete conversation" for the viewer only. Everything up to now is
+ * hidden from them, the thread leaves their lists, and it comes back
+ * (empty but for what is new) when the next message arrives. The other
+ * person keeps every message; nothing is deleted from the database,
+ * which also keeps a reported message available to moderators.
+ */
+export async function clearConversation(viewerId: string, conversationId: string): Promise<void> {
+  const p = await mySide(viewerId, conversationId);
+  const now = new Date();
+  await prisma.conversationParticipant.update({
+    where: { id: p.id },
+    // A deleted thread returns to the inbox, not the Archived list. A
+    // declined request stays declined.
+    data: { clearedAt: now, lastReadAt: now, typingAt: null, ...(p.isAccepted ? { archivedAt: null } : {}) },
+  });
+}
+
+export interface DmSearchHit {
+  conversation: ConversationSummary;
+  /** The newest message whose text matched, or null when the person's name did. */
+  message: { id: string; body: string; isOwn: boolean; createdAt: string } | null;
+}
+
+const SEARCH_MIN = 2;
+
+/**
+ * Search the viewer's own conversations by the other person's name and
+ * by message text. Only what the viewer can still see: not declined
+ * requests, not blocked people, not deleted messages, nothing from
+ * before they deleted the conversation. One hit per conversation,
+ * newest first.
+ */
+export async function searchConversations(viewerId: string, rawQuery: string): Promise<DmSearchHit[]> {
+  const q = rawQuery.trim().slice(0, 100);
+  if (q.length < SEARCH_MIN) return [];
+
+  const parts = await prisma.conversationParticipant.findMany({
+    // Every thread except declined requests.
+    where: { userId: viewerId, OR: [{ isAccepted: true }, { archivedAt: null }] },
+    include: { conversation: true },
+    orderBy: { conversation: { lastMessageAt: "desc" } },
+    take: 500,
+  });
+  if (!parts.length) return [];
+  const byConvo = new Map(parts.map((p) => [p.conversationId, p]));
+  const otherOf = (p: PartWithConvo) => (p.conversation.userAId === viewerId ? p.conversation.userBId : p.conversation.userAId);
+
+  const [nameMatches, messages] = await Promise.all([
+    prisma.user.findMany({
+      where: { id: { in: parts.map(otherOf) }, displayName: { contains: q } },
+      select: { id: true },
+    }),
+    prisma.directMessage.findMany({
+      where: { conversationId: { in: [...byConvo.keys()] }, deletedAt: null, body: { contains: q } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 200,
+      select: { id: true, conversationId: true, senderId: true, body: true, createdAt: true },
+    }),
+  ]);
+  const named = new Set(nameMatches.map((u) => u.id));
+
+  // Newest visible matching message per conversation.
+  const firstMatch = new Map<string, (typeof messages)[number]>();
+  for (const m of messages) {
+    const p = byConvo.get(m.conversationId);
+    if (!p || (p.clearedAt && m.createdAt <= p.clearedAt) || firstMatch.has(m.conversationId)) continue;
+    firstMatch.set(m.conversationId, m);
+  }
+
+  // `summarize` drops a thread deleted-for-me with nothing new since, so a
+  // name can't bring it back (a message match is newer than clearedAt, so
+  // its thread always has something new).
+  const chosen = parts.filter((p) => firstMatch.has(p.conversationId) || named.has(otherOf(p))).slice(0, 30);
+  const summaries = await summarize(viewerId, chosen);
+  const mask = await getMasker();
+  return summaries.map((c) => {
+    const m = firstMatch.get(c.id);
+    return {
+      conversation: c,
+      message: m ? { id: m.id, body: mask(m.body).slice(0, 300), isOwn: m.senderId === viewerId, createdAt: m.createdAt.toISOString() } : null,
+    };
+  });
+}
+
+export interface DmAlert {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar: string | null;
+  /** Masked, cut to 140 characters; "" for a photo. */
+  snippet: string;
+  hasImage: boolean;
+  /** The thread is a pending request for the viewer. */
+  isRequest: boolean;
+  createdAt: string;
+}
+
+/**
+ * New incoming messages after `after`, for the website's pop-ups while
+ * it is open. Leaves out muted threads, declined requests, blocked
+ * people and deleted messages. With no `after`, nothing is returned —
+ * only the cursor to start from — so opening the site doesn't replay
+ * old messages.
+ */
+export async function incomingSince(
+  viewerId: string,
+  after: Cursor | null,
+): Promise<{ messages: DmAlert[]; cursor: string }> {
+  if (!after) {
+    const now = new Date();
+    return { messages: [], cursor: now.toISOString() };
+  }
+  // Muted threads are read too, so the cursor moves past their messages
+  // (otherwise unmuting would pop up everything sent while muted); they
+  // are dropped from what is returned below.
+  const parts = await prisma.conversationParticipant.findMany({
+    where: { userId: viewerId, OR: [{ isAccepted: true }, { archivedAt: null }] },
+    select: { conversationId: true, isAccepted: true, mutedAt: true },
+  });
+  if (!parts.length) return { messages: [], cursor: encodeChatCursorOr(after) };
+  const rows = await prisma.directMessage.findMany({
+    where: {
+      AND: [
+        { conversationId: { in: parts.map((p) => p.conversationId) } },
+        { senderId: { not: viewerId }, deletedAt: null },
+        newerThan(after),
+      ],
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 20,
+  });
+  const newest = rows[rows.length - 1];
+  const cursor = newest ? encodeChatCursor(newest.createdAt, newest.id) : encodeChatCursorOr(after);
+  if (!rows.length) return { messages: [], cursor };
+
+  const blocked = await getBlockedSet(viewerId);
+  const byConvo = new Map(parts.map((p) => [p.conversationId, p]));
+  const senders = await userMini([...new Set(rows.map((r) => r.senderId))]);
+  const mask = await getMasker();
+  const messages: DmAlert[] = [];
+  // (A message from before a "delete conversation" can't be newer than
+  // the cursor, which only moves forward, so clearedAt needs no check.)
+  for (const m of rows) {
+    if (blocked.has(m.senderId) || byConvo.get(m.conversationId)?.mutedAt) continue;
+    const u = senders.get(m.senderId);
+    messages.push({
+      id: m.id,
+      conversationId: m.conversationId,
+      senderId: m.senderId,
+      senderName: mask(u?.displayName ?? "Member"),
+      senderAvatar: u?.avatarUrl ?? null,
+      snippet: mask(m.body).slice(0, 140),
+      hasImage: !!m.imageUrl,
+      isRequest: !byConvo.get(m.conversationId)?.isAccepted,
+      createdAt: m.createdAt.toISOString(),
+    });
+  }
+  return { messages, cursor };
+}
+
+function encodeChatCursorOr(c: Cursor): string {
+  return c.id ? encodeChatCursor(c.at, c.id) : c.at.toISOString();
 }
 
 function encodeCursor(row: { createdAt: Date; id: string }): string {

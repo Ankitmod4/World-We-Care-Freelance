@@ -47,6 +47,7 @@ import { DELETE_CONFIRM_WORD } from "@/lib/delete-confirm";
 import { formatCents } from "@/lib/money";
 import { serverText } from "@/lib/i18n-core";
 import { TimezoneRow } from "./settings-timezone";
+import { PrivacySection, SecuritySection } from "./settings-security";
 
 interface CountryOption {
   id: string;
@@ -155,6 +156,7 @@ export function SettingsClient({ viewer }: { viewer: ShellViewer }) {
               say={say}
               onChanged={load}
             />
+            <SecuritySection say={say} />
             <VerificationLink />
             <SectionLink
               href="/settings/notifications"
@@ -178,6 +180,7 @@ export function SettingsClient({ viewer }: { viewer: ShellViewer }) {
               say={say}
               onChanged={load}
             />
+            <PrivacySection say={say} />
             <BlockedSection blocked={blocked} say={say} onChanged={load} />
             <LeavingSection open={open} setOpen={setOpen} say={say} />
           </>

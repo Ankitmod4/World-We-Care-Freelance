@@ -281,3 +281,6 @@ export function useSaveSensitivePref() {
     },
   });
 }
+
+/* Security (sign-in history) and privacy settings. */
+export * from "./privacy";

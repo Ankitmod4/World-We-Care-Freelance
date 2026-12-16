@@ -54,6 +54,8 @@ export async function POST(request: NextRequest) {
       liveStreamId: typeof b.liveStreamId === "string" ? b.liveStreamId : null,
       // A donation to a course's teacher (buying a place has its own route).
       courseId: typeof b.courseId === "string" ? b.courseId : null,
+      // A gift towards a verified organisation's Rescue request.
+      aidRequestId: typeof b.aidRequestId === "string" ? b.aidRequestId : null,
       donorUserId: viewer?.id ?? null,
       donorEmail:
         viewer?.email ?? (typeof b.donorEmail === "string" ? b.donorEmail : null),

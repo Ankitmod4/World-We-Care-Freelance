@@ -27,6 +27,7 @@ import Link from "next/link";
 import type { ClassMessageDto, getClassroom } from "@/lib/classroom";
 import type { CourseSessionDto } from "@/lib/courses";
 import { Button } from "@/components/ui/button";
+import { ClassMessageReport } from "./class-group-report";
 import { useToast } from "./confession-parts";
 import { useLocale, useT } from "./locale-context";
 import {
@@ -431,6 +432,7 @@ export function EduClassroomClient({ initial, initialMessages }: { initial: Room
                   <time dateTime={m.createdAt} className="ml-auto tabular-nums text-[11px] text-[color:var(--color-text-subtle)]">
                     {formatWhen(m.createdAt, zone, locale, { timeOnly: true })}
                   </time>
+                  {!m.mine && !m.hidden && <ClassMessageReport id={m.id} author={m.authorName} body={m.body} />}
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">{m.body}</p>
                 {isTeacher && (

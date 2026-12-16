@@ -43,6 +43,8 @@ export function placeKindLabel(t: TFunction, type: string): string {
       return t("placeKind.communityCentre", "Community centre");
     case "DONATING_BUSINESS":
       return t("placeKind.donatingBusiness", "Donating business");
+    case "ELDERLY_CARE":
+      return t("placeKind.elderlyCare", "Elderly care");
     case "OTHER":
       return t("placeKind.other", "Other");
     default:
@@ -71,6 +73,8 @@ export function placeKindBlurb(t: TFunction, type: string): string {
       return t("placeKind.communityCentreBlurb", "Halls, groups and noticeboards worth reading.");
     case "DONATING_BUSINESS":
       return t("placeKind.donatingBusinessBlurb", "Local shops putting something back.");
+    case "ELDERLY_CARE":
+      return t("placeKind.elderlyCareBlurb", "Care homes, day centres and support for older people.");
     case "OTHER":
       return t("placeKind.otherBlurb", "Everything that doesn't fit the rest.");
     default:

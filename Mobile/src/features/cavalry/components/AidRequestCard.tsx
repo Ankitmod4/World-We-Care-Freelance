@@ -46,7 +46,14 @@ export const AidRequestCard = memo(function AidRequestCard({ item, onPress, comp
         ? t("mobile.cavalry.req.volunteersOf", "{count}/{needed} volunteers", { count: t.number(item.volunteerCount), needed: t.number(item.volunteersNeeded) })
         : t("mobile.cavalry.req.respondersOf", "{count}/{needed} responders", { count: t.number(item.volunteerCount), needed: t.number(item.volunteersNeeded) })
       : null;
-  const meta = [place, timeAgo(item.createdAt), helpers].filter(Boolean).join(" · ");
+  // Only in a "near me" list.
+  const distance =
+    typeof item.distanceKm === "number"
+      ? item.distanceKm < 1
+        ? t("mobile.cavalry.req.distanceUnder1", "Under 1 km away")
+        : t("mobile.cavalry.req.distanceKm", "About {km} km away", { km: Math.round(item.distanceKm) })
+      : null;
+  const meta = [place, distance, timeAgo(item.createdAt), helpers].filter(Boolean).join(" · ");
 
   return (
     <Pressable

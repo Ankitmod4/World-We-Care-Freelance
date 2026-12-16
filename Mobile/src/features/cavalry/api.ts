@@ -20,6 +20,8 @@
  *   POST   /api/user/cavalry/requests/[id]/updates               → AidItemResponse
  *   DELETE /api/user/cavalry/requests/[id]/updates/[updateId]    → AidItemResponse (your own)
  *   POST   /api/user/cavalry/requests/[id]/report                → AidReportResponse
+ *   GET    /api/user/cavalry/requests/[id]/donations             → AidGiftSummary (the organisation that posted it)
+ *   GET    /api/user/cavalry/profile/[userId]                    → ProfileResponse (verified responder / organisation sections)
  *
  * The emergency number follows the member's profile country on the server.
  * The app has no device-region helper, so `?country=` is not sent.
@@ -33,7 +35,8 @@ const e = encodeURIComponent;
 /** List filters. Empty strings mean "no filter". */
 export interface AidFilters {
   section: L.CavalrySection;
-  status: "active" | "done" | "all";
+  /** done = resolved or closed; completed = resolved only; closed = closed without being resolved. */
+  status: "active" | "done" | "completed" | "closed" | "all";
   kind: string;
   urgency: Cv.AidUrgency | "";
   /** Location-based (PDF 3.1): one country, or "" for all. */
@@ -42,6 +45,8 @@ export interface AidFilters {
   sort: "new" | "urgent";
   mine: boolean;
   volunteering: boolean;
+  /** "Near me": nearest first within 100 km. The position is sent with the query only, never saved. */
+  near?: { lat: number; lng: number } | null;
 }
 
 /** Query keys for the module. ["cavalry"] refreshes everything. */
@@ -50,7 +55,8 @@ export const cavalryKeys = {
   hub: ["cavalry", "hub"] as const,
   section: (s: L.CavalrySection) => ["cavalry", "section", s] as const,
   requests: ["cavalry", "requests"] as const,
-  requestList: (f: AidFilters) => ["cavalry", "requests", "list", f.section, f.status, f.kind, f.urgency, f.q, f.sort, f.mine, f.volunteering] as const,
+  requestList: (f: AidFilters) =>
+    ["cavalry", "requests", "list", f.section, f.status, f.kind, f.urgency, f.countryId ?? "", f.q, f.sort, f.mine, f.volunteering, f.near ? `${f.near.lat},${f.near.lng}` : ""] as const,
   request: (id: string) => ["cavalry", "request", id] as const,
 };
 
@@ -72,6 +78,8 @@ export const cavalryApi = {
         sort: f.sort && f.sort !== "new" ? f.sort : undefined,
         mine: f.mine ? "1" : undefined,
         volunteering: f.volunteering ? "1" : undefined,
+        lat: f.near ? f.near.lat.toFixed(2) : undefined,
+        lng: f.near ? f.near.lng.toFixed(2) : undefined,
         cursor: f.cursor,
       },
       signal,
@@ -87,7 +95,23 @@ export const cavalryApi = {
   addUpdate: (id: string, b: Cv.AidUpdateRequest) => api.post<Cv.AidItemResponse>(`/api/user/cavalry/requests/${e(id)}/updates`, b),
   removeUpdate: (id: string, updateId: string) => api.delete<Cv.AidItemResponse>(`/api/user/cavalry/requests/${e(id)}/updates/${e(updateId)}`),
   report: (id: string, b: Cv.AidReportRequest) => api.post<Cv.AidReportResponse>(`/api/user/cavalry/requests/${e(id)}/report`, b),
+  gifts: (id: string, signal?: AbortSignal) => api.get<Cv.AidGiftSummary>(`/api/user/cavalry/requests/${e(id)}/donations`, undefined, signal),
+  profile: (userId: string, signal?: AbortSignal) => api.get<Cv.ProfileResponse>(`/api/user/cavalry/profile/${e(userId)}`, undefined, signal),
 };
+
+/** Gifts towards one of your Rescue requests (verified organisations). */
+export const useAidGifts = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: ["cavalry", "gifts", id] as const, queryFn: ({ signal }) => cavalryApi.gifts(id, signal), enabled: !!id && enabled });
+
+/** The verified responder / organisation sections of a profile. Most members have neither. */
+export const useCavalryProfile = (userId: string) =>
+  useQuery({
+    queryKey: ["cavalry", "profile", userId] as const,
+    queryFn: ({ signal }) => cavalryApi.profile(userId, signal),
+    enabled: !!userId,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
 
 /** Live sections refresh as often as Live home (30 s). */
 const HUB_POLL_MS = 30_000;

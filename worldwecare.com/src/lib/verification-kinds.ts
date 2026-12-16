@@ -31,6 +31,8 @@ export const VERIFICATION_DOC_TYPES = [
   "EXPERIENCE",
   "BACKGROUND_CHECK",
   "ORGANIZATION_PROOF",
+  /** A first responder's proof they belong to the organisation they named. */
+  "AFFILIATION_PROOF",
   "OTHER",
 ] as const;
 export type VerificationDocTypeKey = (typeof VERIFICATION_DOC_TYPES)[number];
@@ -102,7 +104,7 @@ export const VERIFICATION_CONFIG: Record<VerificationKindKey, VerificationKindCo
       { key: "availability", type: "select", required: true, options: RESPONDER_AVAILABILITY },
     ],
     requiredDocuments: ["ID", "QUALIFICATION"],
-    documentTypes: ["ID", "QUALIFICATION", "EXPERIENCE", "OTHER"],
+    documentTypes: ["ID", "QUALIFICATION", "EXPERIENCE", "AFFILIATION_PROOF", "OTHER"],
   },
   TEACHER: {
     kind: "TEACHER",

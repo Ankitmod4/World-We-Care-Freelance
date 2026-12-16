@@ -25,6 +25,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { CavalryNotice } from "@/features/cavalry";
+import { ReportClassMessageButton } from "@/features/privacy";
 import {
   AddToCalendarButton,
   ClassroomPanel,
@@ -377,6 +378,7 @@ function Message({ m, teacher, slug, sessionId }: { m: Ed.ClassMessage; teacher:
         <AppText tone="muted" style={{ fontSize: 12, lineHeight: 16 }}>
           {timeAgo(m.createdAt)}
         </AppText>
+        {!m.mine && !m.hidden ? <ReportClassMessageButton id={m.id} author={m.authorName} /> : null}
         {teacher ? (
           <IconButton
             icon="more-horiz"

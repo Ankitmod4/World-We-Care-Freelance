@@ -33,6 +33,7 @@ import { hasCategories } from "./post-categories";
 import { reactionOutcome } from "./reaction-toggle";
 import type { ReactionType } from "./reactions";
 import { createForAdminsAllowed } from "./admin-notifications";
+import { notifyConfessionSupport } from "./notifications";
 import {
   attachedAssetId,
   readVideo,
@@ -454,5 +455,7 @@ export async function toggleConfessionReaction(
   // Recounted rather than incremented: a double tap can't drift it.
   const supportCount = await prisma.confessionSupport.count({ where: { confessionId } });
   await prisma.confession.update({ where: { id: confessionId }, data: { supportCount } });
+  // The author hears, a few hours apart at most, never who (lib/notifications).
+  if (outcome.kind === "added") await notifyConfessionSupport(confessionId, userId);
   return { supportCount, myReaction: outcome.kind === "removed" ? null : outcome.type };
 }

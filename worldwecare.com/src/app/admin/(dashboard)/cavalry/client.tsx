@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/components/site/locale-context";
 import { cn } from "@/lib/utils";
 import { FILTER_TABS, type FilterTab, type SectionKey } from "./constants";
+import { CompletedStats } from "./completed-stats";
 import {
   HeldPill,
   KindPill,
@@ -128,6 +129,8 @@ export function CavalryQueueClient({ initial, initialFilters }: { initial: AidLi
           </Link>
         </div>
       </header>
+
+      <CompletedStats stats={data.completed} onShowCompleted={() => change(() => setFilter("COMPLETED"))} />
 
       {/* Filter bar */}
       <div className="flex flex-col gap-3">

@@ -20,13 +20,14 @@ type Group = NotificationSettings.Group;
 
 /** Name and a short line on what each group covers (the types per group are in api-types). */
 const GROUP_LABEL: Record<Group, { title: Msg; hint: Msg }> = {
-  social: { title: msg("mobile.notifprefs.social", "Likes, comments and people inspired by you"), hint: msg("mobile.notifprefs.socialHint", "Reactions to your posts, replies to your comments, people newly inspired by you") },
+  social: { title: msg("mobile.notifprefs.social", "Likes, comments and people inspired by you"), hint: msg("mobile.notifprefs.socialHintEmail", "Reactions to your posts, replies to your comments, people newly inspired by you. Emails cover comments and replies, at most one an hour per conversation") },
   messages: { title: msg("mobile.notifprefs.messages", "Messages"), hint: msg("mobile.notifprefs.messagesHint", "Direct messages, and replies, mentions and reactions in chat rooms") },
   events: { title: msg("mobile.notifprefs.events", "Events"), hint: msg("mobile.notifprefs.eventsHint", "Reminders, changes and cancellations, and reviews of events you submit") },
-  submissions: { title: msg("mobile.notifprefs.submissions", "Your submissions"), hint: msg("mobile.notifprefs.submissionsHint", "Places, petitions, campaigns, town heroes and confessions you sent in") },
+  submissions: { title: msg("mobile.notifprefs.submissions", "Your submissions"), hint: msg("mobile.notifprefs.submissionsHintNoConfessions", "Places, petitions, campaigns and town heroes you sent in") },
+  confessions: { title: msg("mobile.notifprefs.confessions", "Your confessions"), hint: msg("mobile.notifprefs.confessionsHint", "Reactions and comments on your confessions, and decisions on them. Reactions never say who. Emails come at most once an hour per confession") },
   money: { title: msg("mobile.notifprefs.money", "Donations and payouts"), hint: msg("mobile.notifprefs.moneyHint", "Donations you receive and updates on your payouts") },
-  cavalry: { title: msg("mobile.notifprefs.cavalry", "Cavalry"), hint: msg("mobile.notifprefs.cavalryHint", "Updates on help requests you made or offered to help with") },
-  education: { title: msg("mobile.notifprefs.education", "Education"), hint: msg("mobile.notifprefs.educationHint", "Course updates and reminders before your classes start") },
+  cavalry: { title: msg("mobile.notifprefs.cavalry", "Cavalry"), hint: msg("mobile.notifprefs.cavalryHintEmail", "Updates on help requests you made or offered to help with, and urgent requests in your country if you're a verified responder or organisation") },
+  education: { title: msg("mobile.notifprefs.education", "Education"), hint: msg("mobile.notifprefs.educationHintEmail", "Enrolment confirmations, classes moved or cancelled, course updates and class reminders") },
   account: { title: msg("mobile.notifprefs.account", "Verification and support"), hint: msg("mobile.notifprefs.accountHint", "Your verification requests and replies to your support tickets") },
   announcements: { title: msg("mobile.notifprefs.announcements", "Announcements"), hint: msg("mobile.notifprefs.announcementsHint", "News from the World We Care team") },
 };
@@ -161,7 +162,7 @@ export default function NotificationSettingsScreen() {
           </AppText>
         ) : null}
         <AppText tone="muted" style={{ fontSize: 13, lineHeight: 18 }}>
-          {t("mobile.notifprefs.note", "These switches decide what reaches you by push and email. The list in the app always keeps every notification. Crisis alerts and notices about your account's security always come through, whatever you choose here.")}
+          {t("mobile.notifprefs.noteEmail", "These switches decide what reaches you by push and email. Emails about comments and confessions are off until you turn them on. The list in the app always keeps every notification. Crisis alerts and notices about your account's security always come through, whatever you choose here.")}
         </AppText>
       </View>
     </Page>

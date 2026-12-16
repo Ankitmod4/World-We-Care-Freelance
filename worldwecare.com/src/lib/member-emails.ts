@@ -10,8 +10,8 @@ import { prisma } from "./db";
 import { appUrlFromEnv } from "./app-url";
 import { sendEmail } from "./email";
 import { getSetting } from "./settings";
-import type { UserNotifType } from "@prisma/client";
-import { wantedBy } from "./notification-prefs";
+import type { Prisma, UserNotifType } from "@prisma/client";
+import { claimEmailSlot, wantedBy } from "./notification-prefs";
 
 async function common() {
   const [siteName, supportEmail] = await Promise.all([
@@ -31,6 +31,12 @@ export interface EmailNotice {
   actionLabel: string;
   /** The notification type, so members who muted its group by email are skipped. */
   type?: UserNotifType;
+  /**
+   * Chatty kinds (comments, replies, confession activity): the thread
+   * this is about. Each member gets at most one email an hour per
+   * thread, and the email says so (template "notification_activity").
+   */
+  throttle?: string;
 }
 
 /**
@@ -49,22 +55,84 @@ export function emailNotice(userIds: string[], notice: EmailNotice): void {
       getMasker(),
       prisma.user.findMany({
         where: { id: { in: ids }, isActive: true, bannedAt: null, emailVerifiedAt: { not: null } },
-        select: { email: true, displayName: true },
+        select: { id: true, email: true, displayName: true },
       }),
     ]);
     const path = notice.actionUrl ?? "/notifications";
     const actionUrl = /^https?:\/\//i.test(path) ? path : `${appUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    const settingsUrl = `${appUrl}/settings/notifications`;
     // One at a time: a cancelled event with 300 RSVPs mustn't hit the
     // provider's rate limit all at once.
     for (const u of users) {
-      await sendEmail({
-        templateSlug: "notification",
-        to: u.email,
-        // Banned words starred out, as in the bell: these quote what people wrote.
-        variables: { name: u.displayName, siteName, appUrl, title: mask(notice.title), body: mask(notice.body ?? ""), actionUrl, actionLabel: notice.actionLabel },
-      }).catch((err) => console.warn("[email] notice failed:", err));
+      // Claimed only for those who'll actually get it, just before sending.
+      if (notice.throttle && !(await claimEmailSlot(u.id, notice.throttle).catch(() => false))) continue;
+      // Banned words starred out, as in the bell: these quote what people wrote.
+      const variables = { name: u.displayName, siteName, appUrl, title: mask(notice.title), body: mask(notice.body ?? ""), actionUrl, actionLabel: notice.actionLabel, settingsUrl };
+      const res = await sendEmail({ templateSlug: notice.throttle ? "notification_activity" : "notification", to: u.email, variables }).catch((err) => {
+        console.warn("[email] notice failed:", err);
+        return null;
+      });
+      // Before db:seed-notification-emails has run, the plain notice template stands in.
+      if (notice.throttle && res?.message === "Template not found") {
+        await sendEmail({ templateSlug: "notification", to: u.email, variables }).catch((err) => console.warn("[email] notice failed:", err));
+      }
     }
   })().catch((err) => console.warn("[email] notice failed:", err));
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Announcement emails go out this many members at a time, one send every SEND_GAP_MS. */
+const ANNOUNCE_BATCH = 50;
+const SEND_GAP_MS = 600;
+
+/**
+ * A team announcement by email, in the background, to the members of
+ * the audience who allow announcement emails (Settings → Notifications)
+ * and whose address is confirmed. Small batches and one send at a time
+ * with a short gap, so a big audience stays under the provider's rate
+ * limit. Every attempt is in email_logs. Returns at once.
+ */
+export function emailAnnouncement(
+  audience: Prisma.UserWhereInput,
+  a: { title: string; body: string; actionUrl: string | null },
+): void {
+  void (async () => {
+    const [{ siteName, appUrl }, mask] = await Promise.all([common(), getMasker()]);
+    const path = a.actionUrl ?? "/notifications";
+    const actionUrl = /^https?:\/\//i.test(path) ? path : `${appUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    const settingsUrl = `${appUrl}/settings/notifications`;
+    let cursor: string | undefined;
+    let sent = 0;
+    let template = "announcement";
+    for (;;) {
+      const batch = await prisma.user.findMany({
+        where: { AND: [audience, { isActive: true, bannedAt: null, emailVerifiedAt: { not: null } }] },
+        select: { id: true, email: true, displayName: true },
+        orderBy: { id: "asc" },
+        take: ANNOUNCE_BATCH,
+        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      });
+      if (!batch.length) break;
+      cursor = batch[batch.length - 1].id;
+      const allowed = new Set(await wantedBy(batch.map((u) => u.id), "ANNOUNCEMENT", "email"));
+      for (const u of batch) {
+        if (!allowed.has(u.id)) continue;
+        const variables = { name: u.displayName, siteName, appUrl, title: mask(a.title), body: mask(a.body), actionUrl, actionLabel: a.actionUrl ? "Find out more" : `Open ${siteName}`, settingsUrl };
+        let res = await sendEmail({ templateSlug: template, to: u.email, variables }).catch(() => null);
+        // Before db:seed-notification-emails has run, the plain notice template stands in.
+        if (res?.message === "Template not found" && template === "announcement") {
+          template = "notification";
+          res = await sendEmail({ templateSlug: template, to: u.email, variables }).catch(() => null);
+        }
+        if (res?.status === "sent") sent += 1;
+        // Nothing went to the provider when sending is off: no need to wait.
+        if (res?.status !== "skipped") await pause(SEND_GAP_MS);
+      }
+      if (batch.length < ANNOUNCE_BATCH) break;
+    }
+    if (sent) console.info(`[email] announcement "${a.title.slice(0, 40)}" emailed to ${sent} members`);
+  })().catch((err) => console.warn("[email] announcement failed:", err));
 }
 
 /** To the account's address, just before the account is deleted. Awaited, so the address still exists to read. */

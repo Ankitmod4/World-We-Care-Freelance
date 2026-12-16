@@ -595,6 +595,7 @@ export async function actOnBooking(
       title,
       body: (when) => `${when}${extra ? ` · ${extra.slice(0, 120)}` : ""}`,
       actionUrl,
+      emailLabel: "See the class",
     });
   const courseTitle = b.course.title.slice(0, 60);
   const learnerUrl = `/education/courses/${b.course.slug}`;

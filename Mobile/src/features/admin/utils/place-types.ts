@@ -17,6 +17,7 @@ export const PLACE_TYPES: readonly { value: AdminContent.AdminPlaceType; label: 
   option("SHELTER", msg("mobile.admin.placeType.shelter", "Shelter"), "🏠"),
   option("COMMUNITY_CENTRE", msg("mobile.admin.placeType.communityCentre", "Community centre"), "🏛️"),
   option("DONATING_BUSINESS", msg("mobile.admin.placeType.donatingBusiness", "Donating business"), "🎁"),
+  option("ELDERLY_CARE", msg("mobile.admin.placeType.elderlyCare", "Elderly care"), "🧓"),
   option("OTHER", msg("mobile.admin.placeType.other", "Other"), "📍"),
 ];
 

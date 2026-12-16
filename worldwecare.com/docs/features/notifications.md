@@ -13,17 +13,22 @@ The module notifications (confessions, rescue updates, verification, enrolment, 
 
 Notifications are grouped. For each group, a member can switch **push** off, and for groups that send email, **email** off.
 
-| Group | Types | Email? |
+| Group | Types | Email? (default) |
 |---|---|---|
-| Social | likes, comments, replies, follows | no |
+| Social | likes, comments, replies, follows | comments on your posts and replies to your comments (off) |
 | Messages | chat replies, mentions, reactions, direct messages | no |
-| Events | approved, rejected, cancelled, changed, reminders | yes |
-| Submissions | places, petitions, campaigns, town heroes, confessions | no |
-| Money | donations received, payouts | yes |
-| Cavalry | help request and incident updates | no |
-| Education | course changes, class reminders | yes |
-| Account | verification and support replies | yes |
-| Announcements | messages from the team | no |
+| Events | approved, rejected, cancelled, changed, reminders | yes (on) |
+| Submissions | places, petitions, campaigns, town heroes, groups | no |
+| Confessions | reactions, comments and decisions on your confessions | yes (off) |
+| Money | donations received, payouts | yes (on) |
+| Cavalry | help request and incident updates, urgent requests in your country | yes (on) |
+| Education | enrolment, classes moved or cancelled, course changes, class reminders | yes (on) |
+| Account | verification and support replies | yes (on) |
+| Announcements | messages from the team | yes (on) |
+
+**Chatty emails** (comments, replies, confession activity, help-request updates and offers) go out at most once an hour per member per conversation. The claim is one conditional UPDATE on the member's `notificationPrefs` (`emailSent`: hashed thread → time, see `claimEmailSlot`), so two comments at once or two servers still send one email. They use the `notification_activity` template; announcements use `announcement` (both from `npm run db:seed-notification-emails`; before it has run, the plain `notification` template stands in).
+
+**Confession reactions** tell the author "People are supporting your confession" at most once every 4 hours per confession, and never say who reacted.
 
 **The rules:**
 - **The in-app list always keeps every notification.** The switches only stop the phone buzzing or the email arriving, so nothing is lost by muting.
@@ -34,7 +39,8 @@ Notifications are grouped. For each group, a member can switch **push** off, and
 - `wantedBy(userIds, type, channel)` (`src/lib/notification-prefs.ts`) filters the recipients with one query. It is used:
   - for every push sent from `notifications.ts`;
   - for the direct-message push;
-  - for the notice emails in `member-emails.ts` (events, payouts, verification, class reminders).
+  - for the notice emails in `member-emails.ts` (events, payouts, verification, class reminders and schedule changes, enrolment, help requests, comments, confessions, announcements).
+- A notification is emailed when its caller passes `email: { label, throttle? }` to `createUserNotification` / `createManyUserNotifications` (`notifyCommentReply` always does, throttled).
 
 ## Announcements
 
@@ -48,6 +54,7 @@ Notifications are grouped. For each group, a member can switch **push** off, and
 **What happens when it's sent:**
 - It arrives as an in-app notification and a push (type `ANNOUNCEMENT`). Members can mute the push under "Announcements".
 - It is sent in batches of 1000.
+- It is also emailed (template `announcement`) to the members of the audience who allow announcement emails and have a confirmed address: in the background, 50 members at a time, one send every 0.6 seconds, so the email provider's rate limit holds. Each attempt is in the email log.
 - It is kept in the announcement history and recorded in the audit log (`ANNOUNCEMENT_SENT`).
 - Banned words are refused.
 - The same title from the same admin within 10 minutes is refused, so a double click doesn't send it twice.

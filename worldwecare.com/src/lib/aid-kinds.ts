@@ -17,6 +17,8 @@ export const RESCUE_KINDS = [
   "TRANSPORT",
   "SUPPLIES",
   "COMMUNITY",
+  /** Vulnerable older people: someone elderly alone, without food, heat or care. */
+  "ELDERLY",
   "OTHER",
 ] as const;
 

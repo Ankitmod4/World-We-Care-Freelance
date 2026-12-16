@@ -27,6 +27,8 @@ import {
   useSidebar,
 } from "@/features/profile";
 import { TeacherOnProfile } from "@/features/education";
+import { CavalryOnProfile } from "@/features/cavalry/components/CavalryOnProfile";
+import { PrivateProfileNotice } from "@/features/privacy";
 import { badgeText, progressApi, streakText } from "@/features/progress";
 import { useConfirmBlock } from "@/features/social";
 import { isApiError, queryKeys } from "@/lib/api";
@@ -149,6 +151,9 @@ export default function ProfileScreen() {
 
   const p = profile.data?.profile;
   const isBlocked = profile.data?.blockedByMe ?? false;
+  // Private profile (server lib/privacy): not mutual followers → name, photo and a notice.
+  const isPrivate = !self && (profile.data?.isPrivate ?? false);
+  const canMessage = profile.data?.canMessage ?? true;
 
   const refresh = () => {
     void profile.refetch();
@@ -274,6 +279,7 @@ export default function ProfileScreen() {
             />
           )}
           <TeacherOnProfile userId={p.id} self />
+          <CavalryOnProfile userId={p.id} />
           <Badges badges={sidebar.data?.badges ?? []} />
           <Rooms rooms={sidebar.data?.rooms ?? []} />
           <GroupHeading label={t("mobile.profile.yourPosts", "Your posts")} />
@@ -298,7 +304,7 @@ export default function ProfileScreen() {
               {p.displayName}
             </AppText>
             <AppText tone="muted" style={{ fontSize: 13.5, lineHeight: 18 }}>
-              {[joined, p.location].filter(Boolean).join(" · ")}
+              {isPrivate ? null : [joined, p.location].filter(Boolean).join(" · ")}
             </AppText>
             {followsYou ? (
               <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
@@ -307,7 +313,7 @@ export default function ProfileScreen() {
             ) : null}
             {p.bio ? <AppText style={{ marginTop: spacing.sm, fontSize: 15, lineHeight: 22 }}>{p.bio}</AppText> : null}
           </View>
-          <ProfileStats
+          {isPrivate ? <PrivateProfileNotice name={first} /> : <ProfileStats
             stats={[
               { key: "posts", value: compact(p.postCount), label: t.plural("mobile.profile.statPostsLabel", p.postCount, { one: "Post", other: "Posts" }) },
               {
@@ -323,18 +329,18 @@ export default function ProfileScreen() {
                 onPress: () => router.push({ pathname: "/u/[id]/connections", params: { id: p.id, tab: "following" } }),
               },
             ]}
-          />
+          />}
           {/* Get inspired + Message side by side, same height; Donate (only
               when donations are on) sits underneath. */}
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
             <BigFollowButton userId={p.id} name={p.displayName} following={profile.data?.isFollowing ?? false} style={{ flex: 1 }} />
-            <Button
+            {canMessage ? <Button
               title={t("mobile.social.message", "Message")}
               icon="chat-bubble-outline"
               variant="secondary"
               accessibilityLabel={t("mobile.social.messageA11y", "Message {name}", { name: p.displayName })}
               onPress={() => router.push({ pathname: "/messages/[userId]", params: { userId: p.id, name: p.displayName } })}
-            />
+            /> : null}
           </View>
           {/* Hides itself while donations are off (admin switch / no Stripe key). */}
           <DonateButton kind="member" id={p.id} name={p.displayName} variant="tonal" style={{ alignSelf: "flex-start", marginTop: -spacing.xs }} />
@@ -342,9 +348,10 @@ export default function ProfileScreen() {
             const text = streakText(st, t);
             return <StreakCard key={st.id} title={`${t.number(st.days)} ${text.unit}`} subtitle={t("mobile.social.publicStreak", "Public streak")} />;
           })}
-          <TeacherOnProfile userId={p.id} />
+          {isPrivate ? null : <TeacherOnProfile userId={p.id} />}
+          {isPrivate ? null : <CavalryOnProfile userId={p.id} />}
           <Badges badges={profile.data?.badges ?? []} />
-          <GroupHeading label={t("mobile.social.theirPosts", "Posts")} />
+          {isPrivate ? null : <GroupHeading label={t("mobile.social.theirPosts", "Posts")} />}
         </View>
       </View>
     );
@@ -365,7 +372,7 @@ export default function ProfileScreen() {
             <LoadingView />
           ) : posts.isError ? (
             <ErrorView error={posts.error} onRetry={() => posts.refetch()} />
-          ) : self ? (
+          ) : isPrivate ? undefined : self ? (
             <EmptyState
               emoji="🌱"
               title={t("mobile.profile.noPosts", "No posts yet")}

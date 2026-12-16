@@ -1,7 +1,8 @@
 /**
  * Reporting things that aren't comments: a member, a direct message, a
  * gratitude post, an event, a petition, a campaign, a town hero, a live
- * stream or a comment in a live stream's chat.
+ * stream, a comment in a live stream's chat, a message in a class's chat
+ * or a group.
  *
  * Same table, same one-open-report rule and same admin queue as comment
  * reports (lib/comment-reports). The difference is that a COPY of what was
@@ -11,6 +12,7 @@
 import type { ContentCommentKind, ReportReason } from "@prisma/client";
 import { prisma } from "./db";
 import { CommentReportError, fileReport } from "./comment-reports";
+import { courseAccess } from "./course-access";
 
 export const REPORTABLE = [
   "MEMBER",
@@ -22,6 +24,8 @@ export const REPORTABLE = [
   "TOWN_HERO",
   "LIVE_STREAM",
   "LIVE_COMMENT",
+  "CLASS_MESSAGE",
+  "GROUP",
 ] as const satisfies readonly ContentCommentKind[];
 export type ReportableKind = (typeof REPORTABLE)[number];
 
@@ -107,6 +111,31 @@ async function find(kind: ReportableKind, id: string, reporterId: string): Promi
       });
       return c && { userId: c.authorUserId, name: c.authorNameSnapshot, text: `${c.body}\n\n(In the chat of "${c.stream.title}")`, url: `/live/${c.stream.slug}` };
     }
+    case "CLASS_MESSAGE": {
+      // Only someone who can read the class chat: its teacher or an enrolled learner's account.
+      const m = await prisma.classMessage.findUnique({
+        where: { id },
+        include: { session: { select: { id: true, title: true, enrollmentId: true, course: { select: { id: true, slug: true, title: true } } } } },
+      });
+      if (!m) return null;
+      const access = await courseAccess(m.session.course.id, reporterId).catch(() => null);
+      if (!access) return null;
+      // A booked one-to-one class is only its own learner's.
+      if (access.role === "learner" && m.session.enrollmentId && !access.learners.some((l) => l.enrollmentId === m.session.enrollmentId)) return null;
+      // Hidden by the teacher: learners no longer see it.
+      if (m.hiddenAt && access.role !== "teacher") return null;
+      return {
+        userId: m.authorId,
+        name: m.authorName,
+        text: `${m.body}\n\n(In the chat of the class "${m.session.title}", ${m.session.course.title})`,
+        url: `/education/courses/${m.session.course.slug}/classes/${m.session.id}`,
+      };
+    }
+    case "GROUP": {
+      const g = await prisma.group.findFirst({ where: { id, status: "APPROVED" } });
+      // Its creator is who is behind it; the name leads the copy.
+      return g && { userId: g.creatorUserId, name: g.creatorNameSnapshot, text: text(g.name, g.tagline, g.about, g.coverUrl), url: `/groups/${g.slug}` };
+    }
   }
 }
 
@@ -134,7 +163,12 @@ export async function reportContent(input: {
     reportedUserId: found.userId,
     reportedName: found.name.slice(0, 200),
     url: found.url,
-    // Private words stay out of the bell, which also goes to phones.
-    message: input.kind === "DIRECT_MESSAGE" ? `${found.name} sent a message that was reported.` : `${found.name}: "${found.text.replace(/\s+/g, " ").slice(0, 80)}"`,
+    // Private words (and a class's, often children's) stay out of the bell, which also goes to phones.
+    message:
+      input.kind === "DIRECT_MESSAGE"
+        ? `${found.name} sent a message that was reported.`
+        : input.kind === "CLASS_MESSAGE"
+          ? `${found.name} wrote a class chat message that was reported.`
+          : `${found.name}: "${found.text.replace(/\s+/g, " ").slice(0, 80)}"`,
   });
 }

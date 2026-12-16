@@ -45,7 +45,7 @@ import { prisma } from "./db";
  * So the caller switches on this and writes each `t("…", "…")` out in
  * full, where the scanner can read it.
  */
-export type ReturnKind = "campaign" | "event" | "home";
+export type ReturnKind = "campaign" | "event" | "request" | "home";
 
 export interface ReturnTo {
   href: string;
@@ -55,7 +55,7 @@ export interface ReturnTo {
 const HOME: ReturnTo = { href: "/", kind: "home" };
 
 export async function donationReturnTo(
-  donation: { campaignId?: string | null; eventId?: string | null } | null,
+  donation: { campaignId?: string | null; eventId?: string | null; aidRequestId?: string | null } | null,
 ): Promise<ReturnTo> {
   if (!donation) return HOME;
 
@@ -76,6 +76,16 @@ export async function donationReturnTo(
       .catch(() => null);
     if (e?.slug && e.status === "APPROVED") {
       return { href: `/events/${e.slug}`, kind: "event" };
+    }
+  }
+
+  // A gift towards a Rescue request: back to it while anyone can still see it.
+  if (donation.aidRequestId) {
+    const r = await prisma.aidRequest
+      .findUnique({ where: { id: donation.aidRequestId }, select: { id: true, status: true } })
+      .catch(() => null);
+    if (r && r.status !== "REMOVED" && r.status !== "PENDING") {
+      return { href: `/cavalry/requests/${r.id}`, kind: "request" };
     }
   }
 

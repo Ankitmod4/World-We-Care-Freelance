@@ -10,6 +10,7 @@ import { appealToken } from "@/lib/account-appeal";
 import { setUserCookie, setVerifiedCookie } from "@/lib/user-auth";
 import { logUserActivity } from "@/lib/user-activity";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { signInMeta } from "@/lib/sign-in-history";
 
 /** Brute-force guard: per connection and per account, in memory (per server). */
 const IP_LIMIT = 30;
@@ -35,6 +36,8 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = clientIp(request);
+  // Stored with every attempt for Settings → Security (device and partly masked address).
+  const meta = signInMeta(request);
   const byIp = ip ? rateLimit(`login:ip:${ip}`, IP_LIMIT, WINDOW_MS) : { ok: true, retryAfter: 0 };
   const byEmail = rateLimit(`login:email:${email}`, EMAIL_LIMIT, WINDOW_MS);
   if (!byIp.ok || !byEmail.ok) {
@@ -64,6 +67,7 @@ export async function POST(request: NextRequest) {
   if (user.bannedAt || suspended) {
     const right = await verifyPassword(password, user.passwordHash);
     await logUserActivity({
+      meta,
       userId: user.id,
       type: "SIGN_IN_FAILED",
       message: right
@@ -92,7 +96,7 @@ export async function POST(request: NextRequest) {
   let reactivated = false;
   if (!user.isActive && user.selfDeactivatedAt) {
     if (!(await verifyPassword(password, user.passwordHash))) {
-      await logUserActivity({ userId: user.id, type: "SIGN_IN_FAILED", message: "Wrong password." });
+      await logUserActivity({ userId: user.id, type: "SIGN_IN_FAILED", message: "Wrong password.", meta });
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
     await prisma.user.update({
@@ -102,6 +106,7 @@ export async function POST(request: NextRequest) {
     reactivated = true;
   } else if (!user.isActive) {
     await logUserActivity({
+      meta,
       userId: user.id,
       type: "SIGN_IN_FAILED",
       message: "Sign-in blocked — account is deactivated.",
@@ -115,6 +120,7 @@ export async function POST(request: NextRequest) {
   const ok = reactivated || (await verifyPassword(password, user.passwordHash));
   if (!ok) {
     await logUserActivity({
+      meta,
       userId: user.id,
       type: "SIGN_IN_FAILED",
       message: "Wrong password.",
@@ -129,6 +135,7 @@ export async function POST(request: NextRequest) {
     .update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
     .catch(() => null);
   await logUserActivity({
+    meta,
     userId: user.id,
     type: "SIGNED_IN",
     message: reactivated ? "Signed in and switched the account back on." : "Signed in.",

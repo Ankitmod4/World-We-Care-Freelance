@@ -76,6 +76,10 @@ export const documents: Record<V.DocType, { label: Msg; hint: Msg }> = {
     label: msg("mobile.verify.doc.organizationProof", "Organisation registration"),
     hint: msg("mobile.verify.doc.organizationProofHint", "A charity or company registration, or a letter on the organisation's paper."),
   },
+  AFFILIATION_PROOF: {
+    label: msg("mobile.verify.doc.affiliationProof", "Proof of affiliation"),
+    hint: msg("mobile.verify.doc.affiliationProofHint", "A staff or volunteer card, or a letter from the organisation you named, showing you belong to it."),
+  },
   OTHER: { label: msg("mobile.verify.doc.other", "Something else"), hint: msg("mobile.verify.doc.otherHint", "Anything else that helps the team.") },
 };
 
@@ -104,7 +108,7 @@ export const fields: Record<string, { label: Msg; hint?: Msg }> = {
   yearsExperience: { label: msg("mobile.verify.field.yearsExperience", "Years of experience") },
   organization: {
     label: msg("mobile.verify.field.organization", "Organisation"),
-    hint: msg("mobile.verify.field.organizationHint", "The service or group you belong to, if any."),
+    hint: msg("mobile.verify.field.organizationProofHint", "The service or group you belong to, if any. You can add proof of it under Documents (Proof of affiliation)."),
   },
   skills: { label: msg("mobile.verify.field.skills", "Skills"), hint: msg("mobile.verify.field.skillsHint", "For example: trauma care, swift-water rescue, animal handling.") },
   availability: { label: msg("mobile.verify.field.availability", "Availability") },

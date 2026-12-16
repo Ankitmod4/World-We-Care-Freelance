@@ -25,6 +25,7 @@ import {
   ReportTargetType,
 } from "@prisma/client";
 import { prisma } from "./db";
+import { recountPostComments, recountReplies } from "./comments";
 import { tellReporters } from "./report-outcome";
 import { logAdminAction } from "./admin-action-log";
 import { AUTHOR_DELETED, AUTHOR_DELETED_UPHELD, assertRestorable } from "./evidence";
@@ -77,6 +78,9 @@ export interface CommentRow {
   reportCount: number;
   removedReason: string | null;
   createdAt: string;
+  /** Set on a reply: the top-level comment it answers. */
+  parentId: string | null;
+  replyCount: number;
 }
 
 export interface ReportRow {
@@ -253,6 +257,8 @@ export async function listComments(postId: string): Promise<CommentRow[]> {
     reportCount: c.reportCount,
     removedReason: c.removedReason,
     createdAt: c.createdAt.toISOString(),
+    parentId: c.parentId,
+    replyCount: c.replyCount,
   }));
 }
 
@@ -373,20 +379,17 @@ export async function removeComment(
 ): Promise<void> {
   const c = await prisma.postComment.findUnique({
     where: { id: commentId },
-    select: { postId: true, status: true },
+    select: { postId: true, status: true, parentId: true },
   });
   if (!c) throw new Error("Comment not found");
   if (c.status === "REMOVED") return;
-  await prisma.$transaction([
-    prisma.postComment.update({
-      where: { id: commentId },
-      data: { status: PostStatus.REMOVED, removedReason: reason ?? null },
-    }),
-    prisma.post.update({
-      where: { id: c.postId },
-      data: { commentCount: { decrement: 1 } },
-    }),
-  ]);
+  await prisma.postComment.update({
+    where: { id: commentId },
+    data: { status: PostStatus.REMOVED, removedReason: reason ?? null },
+  });
+  // Recounted: removing a top-level comment also hides its replies.
+  await recountPostComments(c.postId);
+  await recountReplies(c.parentId);
   await logAdminAction({
     adminId: actorId,
     action: AdminAction.COMMENT_REMOVED,
@@ -398,20 +401,16 @@ export async function removeComment(
 export async function restoreComment(actorId: string, commentId: string): Promise<void> {
   const c = await prisma.postComment.findUnique({
     where: { id: commentId },
-    select: { postId: true, status: true },
+    select: { postId: true, status: true, parentId: true },
   });
   if (!c) throw new Error("Comment not found");
   if (c.status === "PUBLISHED") return;
-  await prisma.$transaction([
-    prisma.postComment.update({
-      where: { id: commentId },
-      data: { status: PostStatus.PUBLISHED, removedReason: null },
-    }),
-    prisma.post.update({
-      where: { id: c.postId },
-      data: { commentCount: { increment: 1 } },
-    }),
-  ]);
+  await prisma.postComment.update({
+    where: { id: commentId },
+    data: { status: PostStatus.PUBLISHED, removedReason: null },
+  });
+  await recountPostComments(c.postId);
+  await recountReplies(c.parentId);
   await logAdminAction({
     adminId: actorId,
     action: AdminAction.COMMENT_RESTORED,

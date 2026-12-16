@@ -6,6 +6,7 @@ import { SiteHeader } from "./site-header-app";
 import { SiteSidebar } from "./site-sidebar";
 import { MobileMenu } from "./mobile-menu";
 import { BottomNav } from "./bottom-nav";
+import { MessageAlerts } from "./message-alerts";
 import { SiteSidebarRight } from "./site-sidebar-right";
 import { RailToggle } from "./rail-toggle";
 import { CountryContext, type CountryOption } from "./country-context";
@@ -215,6 +216,8 @@ export function SiteShell({
           viewer={viewer}
           onOpenDrawer={() => setDrawerOpen(true)}
         />
+        {/* New-message pop-ups while the site is open (message-alerts.tsx). */}
+        <MessageAlerts />
 
         <div className="mx-auto max-w-[1440px] px-3 sm:px-4 lg:px-6 flex gap-6">
           {/*

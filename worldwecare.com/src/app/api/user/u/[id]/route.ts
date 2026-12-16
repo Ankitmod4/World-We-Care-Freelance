@@ -11,6 +11,11 @@
  * Streaks go through `listPublicStreaks` (per-streak `isPublic`, not
  * archived); badges through `listPublicBadges` (always public). The
  * gates live in those libs so this route cannot forget half of them.
+ *
+ * A private profile (lib/privacy) answers `isPrivate: true` to anyone who
+ * isn't a mutual follower: name and photo only, no streaks or badges.
+ * `canMessage`: a conversation exists, or their "Who can message me" lets
+ * the viewer start one.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/user-auth";
@@ -19,6 +24,7 @@ import { isFollowing } from "@/lib/follows";
 import { prisma } from "@/lib/db";
 import { listPublicStreaks } from "@/lib/streaks";
 import { listPublicBadges } from "@/lib/badges";
+import { canMessage, canSeeProfile, privateProfileView } from "@/lib/privacy";
 
 export const dynamic = "force-dynamic";
 
@@ -45,14 +51,18 @@ export async function GET(
     listPublicBadges(id),
   ]);
   if (!profile) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // Private profile (lib/privacy): not mutual followers → the name and photo only.
+  const [canSee, messageable] = await Promise.all([canSeeProfile(auth.id, id), isSelf ? false : canMessage(auth.id, id)]);
 
   return NextResponse.json({
-    profile,
+    profile: canSee ? profile : privateProfileView(profile),
     isSelf,
     isFollowing: following,
     followsYou,
     blockedByMe: blockRow !== null,
-    streaks,
-    badges,
+    streaks: canSee ? streaks : [],
+    badges: canSee ? badges : [],
+    isPrivate: !canSee,
+    canMessage: messageable,
   });
 }

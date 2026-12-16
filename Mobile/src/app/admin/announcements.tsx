@@ -96,7 +96,7 @@ export default function AdminAnnouncements() {
           <Card padding={spacing.lg}>
             <AppText variant="cardTitle">{t("mobile.admin.announce.composeTitle", "New announcement")}</AppText>
             <AppText variant="caption" tone="muted">
-              {t("mobile.admin.announce.composeHint", "Lands in each member's notifications, and as a push for those who keep announcements on.")}
+              {t("mobile.admin.announce.composeHintEmail", "Lands in each member's notifications, as a push for those who keep announcements on, and by email for those who allow it.")}
             </AppText>
             <TextField
               label={t("mobile.admin.announce.fieldTitle", "Title")}

@@ -58,6 +58,8 @@ interface Comment {
   reportCount: number;
   removedReason: string | null;
   createdAt: string;
+  /** Set on a reply: the top-level comment it answers. */
+  parentId?: string | null;
 }
 
 /**
@@ -243,13 +245,27 @@ function CommentsList({
           </p>
         )}
         <div className="mt-3 space-y-3">
-          {comments.map((c) => (
-            <CommentRow key={c.id} comment={c} onChange={onChange} onToast={onToast} />
+          {threaded(comments).map((c) => (
+            <div key={c.id} className={c.parentId ? "ml-8" : undefined}>
+              <CommentRow comment={c} onChange={onChange} onToast={onToast} />
+            </div>
           ))}
         </div>
       </CardBody>
     </Card>
   );
+}
+
+/** Each top-level comment followed by its replies (a reply whose parent is missing stays where it is). */
+function threaded(list: Comment[]): Comment[] {
+  const ids = new Set(list.map((c) => c.id));
+  const out: Comment[] = [];
+  for (const c of list) {
+    if (c.parentId && ids.has(c.parentId)) continue;
+    out.push(c);
+    if (!c.parentId) out.push(...list.filter((r) => r.parentId === c.id));
+  }
+  return out;
 }
 
 function CommentRow({
@@ -291,6 +307,11 @@ function CommentRow({
             <p className="text-[13.5px] font-medium">
               {comment.isAnonymous ? "Anonymous member" : comment.authorName}
             </p>
+            {comment.parentId && (
+              <span className="px-2 py-0.5 rounded-full bg-[color:var(--color-surface-muted)] text-[10.5px] font-medium text-[color:var(--color-text-muted)]">
+                Reply
+              </span>
+            )}
             {removed && <StatusChip status="REMOVED" />}
             {comment.reportCount > 0 && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[color:var(--color-warning-soft)] text-[color:var(--color-warning-ink)] border border-[color:var(--color-warning-soft)] text-[10.5px] font-medium">

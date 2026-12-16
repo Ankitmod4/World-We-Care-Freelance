@@ -39,6 +39,7 @@ import { AUTHOR_DELETED } from "./evidence";
 import { moderateGratitude } from "./gratitude";
 import { deleteMediaByUrls } from "./media";
 import { endStream } from "./live-streams";
+import { allows, type AccessRule, type AdminAccess } from "./admin-permissions";
 
 export const COMMENT_KINDS: readonly ContentCommentKind[] = [
   "ARTICLE_COMMENT",
@@ -66,6 +67,8 @@ const KIND_LABEL: Record<ReportKind, string> = {
   TOWN_HERO: "town hero",
   LIVE_STREAM: "live stream",
   LIVE_COMMENT: "live chat comment",
+  CLASS_MESSAGE: "class chat message",
+  GROUP: "group",
   CHAT_MESSAGE: "chat message",
 };
 
@@ -74,6 +77,8 @@ const REMOVABLE: readonly ReportKind[] = [
   "ARTICLE_COMMENT", "CLIP_COMMENT", "GRATITUDE_COMMENT", "CHAT_MESSAGE", "MEMBER", "DIRECT_MESSAGE", "GRATITUDE_POST",
   // "Remove" takes a stream off air (the record and its chat stay) and hides a live chat comment.
   "LIVE_STREAM", "LIVE_COMMENT",
+  // "Remove" hides a class chat message (ClassMessage.hiddenAt), as the teacher's Hide does.
+  "CLASS_MESSAGE",
 ];
 
 const REASON_LABEL: Record<ReportReason, string> = {
@@ -98,6 +103,36 @@ export const COMMENT_REPORTS_ADMIN_URL = "/admin/comment-reports";
 export const LIVE_REPORT_KINDS: readonly ReportKind[] = ["LIVE_STREAM", "LIVE_COMMENT"];
 export const LIVE_REPORT_RULE = ["live.moderate", "rescue.manage", "responders.manage"] as const;
 export const REPORT_QUEUE_RULE = ["community.posts", ...LIVE_REPORT_RULE] as const;
+
+/** Reported class chat messages: the education team works these, besides the community team. */
+export const CLASS_REPORT_KINDS: readonly ReportKind[] = ["CLASS_MESSAGE"];
+export const CLASS_REPORT_RULE = ["community.posts", "education.manage"] as const;
+/** Reported groups: the group team (Admin → Groups), besides the community team. */
+export const GROUP_REPORT_KINDS: readonly ReportKind[] = ["GROUP"];
+export const GROUP_REPORT_RULE = ["community.posts", "community.groups"] as const;
+
+/** Who hears about a new report of this kind (the admins' bell). */
+function notifyRuleFor(kind: ReportKind): AccessRule {
+  if (LIVE_REPORT_KINDS.includes(kind)) return REPORT_QUEUE_RULE;
+  if (CLASS_REPORT_KINDS.includes(kind)) return CLASS_REPORT_RULE;
+  if (GROUP_REPORT_KINDS.includes(kind)) return GROUP_REPORT_RULE;
+  return "community.posts";
+}
+
+/**
+ * Which kinds this admin may see and close in the queue: undefined means
+ * every kind (the community team). Without community.posts an admin gets
+ * the kinds their team works: broadcasts for the live, Rescue and First
+ * Responders teams, class chat for education, groups for the group team.
+ */
+export function reportKindsFor(access: AdminAccess): readonly ReportKind[] | undefined {
+  if (allows(access, "community.posts")) return undefined;
+  const kinds: ReportKind[] = [];
+  if (allows(access, LIVE_REPORT_RULE)) kinds.push(...LIVE_REPORT_KINDS);
+  if (allows(access, "education.manage")) kinds.push(...CLASS_REPORT_KINDS);
+  if (allows(access, "community.groups")) kinds.push(...GROUP_REPORT_KINDS);
+  return kinds;
+}
 
 /** The bits of a comment a report needs, whichever table it lives in. */
 interface CommentLookup {
@@ -206,7 +241,7 @@ export async function fileReport(input: {
     throw err;
   }
 
-  await createForAdminsAllowed(LIVE_REPORT_KINDS.includes(input.kind) ? REPORT_QUEUE_RULE : "community.posts", {
+  await createForAdminsAllowed(notifyRuleFor(input.kind), {
     type: "POST_REPORTED",
     title: `${capitalise(KIND_LABEL[input.kind])} reported (${REASON_LABEL[input.reason]})`,
     message: input.message,
@@ -406,14 +441,17 @@ export async function listCommentReports(opts: {
     });
   }
   // Still there to be removed?
-  const [messages, gratitudePosts, members, streams, liveComments] = await Promise.all([
+  const [messages, gratitudePosts, members, streams, liveComments, classMessages] = await Promise.all([
     prisma.directMessage.findMany({ where: { id: { in: idsOf("DIRECT_MESSAGE") }, deletedAt: null }, select: { id: true } }),
     prisma.gratitudeEntry.findMany({ where: { id: { in: idsOf("GRATITUDE_POST") }, status: "APPROVED" }, select: { id: true } }),
     prisma.user.findMany({ where: { id: { in: idsOf("MEMBER") } }, select: { id: true } }),
     prisma.liveStream.findMany({ where: { id: { in: idsOf("LIVE_STREAM") }, status: { not: "ENDED" } }, select: { id: true } }),
     prisma.liveComment.findMany({ where: { id: { in: idsOf("LIVE_COMMENT") }, removedAt: null }, select: { id: true } }),
+    prisma.classMessage.findMany({ where: { id: { in: idsOf("CLASS_MESSAGE") } }, select: { id: true, hiddenAt: true, session: { select: { courseId: true } } } }),
   ]);
-  const live = new Set([...messages, ...gratitudePosts, ...members, ...streams, ...liveComments].map((x) => x.id));
+  const live = new Set([...messages, ...gratitudePosts, ...members, ...streams, ...liveComments, ...classMessages.filter((m) => !m.hiddenAt)].map((x) => x.id));
+  // Class chat reports open the course in Admin → Education.
+  const courseOfMessage = new Map(classMessages.map((m) => [m.id, m.session.courseId]));
 
   for (const r of rows) {
     const c = chatById.get(r.id)?.message;
@@ -466,7 +504,7 @@ export async function listCommentReports(opts: {
         comment: hit?.comment ?? null,
         target: hit?.target ?? null,
         url: r.url,
-        adminUrl: adminUrlFor(r.kind, r.commentId, chatById.get(r.id)?.roomId),
+        adminUrl: adminUrlFor(r.kind, r.commentId, chatById.get(r.id)?.roomId ?? courseOfMessage.get(r.commentId)),
         canRemove: r.status === ReportStatus.OPEN && REMOVABLE.includes(r.kind) && hit?.comment.status === "PUBLISHED",
       };
     }),
@@ -478,16 +516,19 @@ export async function listCommentReports(opts: {
   };
 }
 
-function adminUrlFor(kind: ReportKind, id: string, roomId?: string): string | null {
+/** `parentId`: the chat room of a chat message, the course of a class chat message. */
+function adminUrlFor(kind: ReportKind, id: string, parentId?: string): string | null {
   switch (kind) {
     case "MEMBER": return `/admin/users/${id}`;
     case "EVENT": return `/admin/events/${id}`;
     case "CAMPAIGN": return `/admin/campaigns/${id}`;
     case "PETITION": return "/admin/petitions?status=ALL";
     case "TOWN_HERO": return `/admin/town-heroes?id=${id}`;
-    case "CHAT_MESSAGE": return roomId ? `/admin/chatrooms/${roomId}` : null;
+    case "CHAT_MESSAGE": return parentId ? `/admin/chatrooms/${parentId}` : null;
     case "LIVE_STREAM":
     case "LIVE_COMMENT": return "/admin/live";
+    case "CLASS_MESSAGE": return parentId ? `/admin/education/courses/${parentId}` : null;
+    case "GROUP": return "/admin/groups?status=APPROVED";
     default: return null;
   }
 }
@@ -629,6 +670,10 @@ async function removeReported(adminId: string, kind: ContentCommentKind, comment
     await withdrawRecording(commentId);
     return true;
   }
+  if (kind === "CLASS_MESSAGE") {
+    const n = await prisma.classMessage.updateMany({ where: { id: commentId, hiddenAt: null }, data: { hiddenAt: new Date() } });
+    return n.count > 0;
+  }
   if (kind === "LIVE_COMMENT") {
     const n = await prisma.liveComment.updateMany({
       where: { id: commentId, removedAt: null },
@@ -651,10 +696,12 @@ async function removeReported(adminId: string, kind: ContentCommentKind, comment
   return removeGratitudeCommentAsAdmin(commentId);
 }
 
-export async function openCommentReportCount(onlyLive = false): Promise<number> {
-  if (onlyLive) {
+/** `only`: just these kinds (reportKindsFor); true is the broadcast kinds. */
+export async function openCommentReportCount(only: boolean | readonly ReportKind[] = false): Promise<number> {
+  const kinds = only === true ? LIVE_REPORT_KINDS : only === false ? null : only;
+  if (kinds) {
     return prisma.contentCommentReport.count({
-      where: { status: ReportStatus.OPEN, kind: { in: LIVE_REPORT_KINDS as ContentCommentKind[] } },
+      where: { status: ReportStatus.OPEN, kind: { in: kinds.filter((k): k is ContentCommentKind => k !== "CHAT_MESSAGE") } },
     });
   }
   const [content, chat] = await Promise.all([

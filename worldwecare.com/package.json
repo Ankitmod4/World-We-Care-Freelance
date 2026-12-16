@@ -53,6 +53,7 @@
     "heroes:fix": "tsx prisma/check-hero-categories.ts --apply",
     "db:seed-digest-email": "tsx prisma/seed-digest-email.ts",
     "db:seed-member-emails": "tsx prisma/seed-member-emails.ts",
+    "db:seed-notification-emails": "tsx prisma/seed-notification-emails.ts",
     "digest:dry": "tsx prisma/send-digests.ts --dry-run",
     "digest:send": "tsx prisma/send-digests.ts",
     "follows:recount": "tsx prisma/recount-followers.ts",

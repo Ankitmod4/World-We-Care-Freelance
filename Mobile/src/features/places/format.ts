@@ -55,6 +55,7 @@ export const PLACE_TYPES: readonly { value: PM.PlaceType; label: Msg; blurb: Msg
   { value: "SHELTER", label: msg("mobile.places.typeShelter", "Shelter or housing"), blurb: msg("mobile.places.typeShelterBlurb", "A bed tonight, and help finding one for longer."), emoji: "🏠", colour: "#0ea5e9" },
   { value: "COMMUNITY_CENTRE", label: msg("mobile.places.typeCommunityCentre", "Community centre"), blurb: msg("mobile.places.typeCommunityCentreBlurb", "Halls, groups and noticeboards worth reading."), emoji: "🏛", colour: "#64748b" },
   { value: "DONATING_BUSINESS", label: msg("mobile.places.typeDonatingBusiness", "Donating business"), blurb: msg("mobile.places.typeDonatingBusinessBlurb", "Local shops putting something back."), emoji: "🛍", colour: "#22c55e" },
+  { value: "ELDERLY_CARE", label: msg("mobile.places.typeElderlyCare", "Elderly care"), blurb: msg("mobile.places.typeElderlyCareBlurb", "Care homes, day centres and support for older people."), emoji: "🧓", colour: "#d97706" },
   { value: "OTHER", label: msg("mobile.places.typeOther", "Other"), blurb: msg("mobile.places.typeOtherBlurb", "Everything that doesn't fit the rest."), emoji: "📍", colour: "#94a3b8" },
 ];
 
@@ -77,6 +78,7 @@ const PLACE_TYPE_SLUGS: Readonly<Record<string, PM.PlaceType>> = {
   shelters: "SHELTER", shelter: "SHELTER", housing: "SHELTER",
   "community-centres": "COMMUNITY_CENTRE", "community-centre": "COMMUNITY_CENTRE", "community-centers": "COMMUNITY_CENTRE", "community-center": "COMMUNITY_CENTRE",
   "donating-businesses": "DONATING_BUSINESS", "donating-business": "DONATING_BUSINESS",
+  "elderly-care": "ELDERLY_CARE", elderly: "ELDERLY_CARE", "care-homes": "ELDERLY_CARE", "care-home": "ELDERLY_CARE",
   other: "OTHER",
 };
 

@@ -26,6 +26,7 @@ type Row = { kind: "heading"; id: string; label: string } | { kind: "hit"; hit: 
 
 const KIND_ICON: Record<Kind, IconName> = {
   member: "person",
+  post: "forum",
   room: "chat-bubble-outline",
   place: "place",
   event: "event",
@@ -75,7 +76,11 @@ function MemberRow({ hit, following, isMe, last }: { hit: Account.AccountSearchH
 function HitRow({ hit, last }: { hit: Account.AccountSearchHit; last: boolean }) {
   const { colors } = useTheme();
   const t = useT();
-  const subtitle = hit.onlineLabel ? t("mobile.search.online", "Online") : (hit.subtitle ?? undefined);
+  const subtitle = hit.onlineLabel
+    ? t("mobile.search.online", "Online")
+    : hit.anonymous
+      ? t("mobile.feed.anonymousMember", "Anonymous member")
+      : (hit.subtitle ?? undefined);
   const inApp = !!appRouteFor(hit.href);
   return (
     <ListRow
@@ -180,7 +185,7 @@ export default function SearchScreen() {
             <EmptyState
               emoji="🔎"
               title={t("mobile.search.idleTitle", "Search the whole community")}
-              message={t("mobile.search.barHint", "Find people, chat rooms, places, events, live streams, campaigns, petitions, town heroes and articles.")}
+              message={t("mobile.search.barHintPosts", "Find people, posts, chat rooms, places, events, live streams, campaigns, petitions, town heroes and articles.")}
             />
           ) : waiting ? (
             <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>

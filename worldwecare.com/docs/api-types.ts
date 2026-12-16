@@ -45,7 +45,7 @@ export type VideoStatus = "UPLOADING" | "QUEUED" | "PROCESSING" | "READY" | "FAI
 export type ClipCommentStatus = "PUBLISHED" | "REMOVED";
 export type ClipKind = "EMBED" | "UPLOAD";
 export type CampaignStatus = "PENDING" | "DRAFT" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
-export type PlaceType = "RECOVERY_PROGRAM" | "CLINIC" | "COUNSELLING" | "CHURCH" | "FOOD_BANK" | "ANIMAL_SHELTER" | "SHELTER" | "COMMUNITY_CENTRE" | "DONATING_BUSINESS" | "OTHER";
+export type PlaceType = "RECOVERY_PROGRAM" | "CLINIC" | "COUNSELLING" | "CHURCH" | "FOOD_BANK" | "ANIMAL_SHELTER" | "SHELTER" | "COMMUNITY_CENTRE" | "DONATING_BUSINESS" | "ELDERLY_CARE" | "OTHER";
 export type PlaceStatus = "PENDING" | "APPROVED" | "REJECTED" | "CLOSED";
 export type PlaceReportKind = "CLOSED_DOWN" | "MOVED" | "WRONG_DETAILS" | "DUPLICATE" | "NOT_APPROPRIATE" | "OTHER";
 export type LiveStreamStatus = "IDLE" | "LIVE" | "ENDED";
@@ -228,7 +228,7 @@ export namespace Account {
   // All dates are ISO-8601 strings unless noted (streak startedOn = "YYYY-MM-DD").
 
   /* ── reports ────────────────────────────────────────── */
-  export type ReportableKind = "MEMBER" | "DIRECT_MESSAGE" | "GRATITUDE_POST" | "EVENT" | "PETITION" | "CAMPAIGN" | "TOWN_HERO" | "LIVE_STREAM" | "LIVE_COMMENT";
+  export type ReportableKind = "MEMBER" | "DIRECT_MESSAGE" | "GRATITUDE_POST" | "EVENT" | "PETITION" | "CAMPAIGN" | "TOWN_HERO" | "LIVE_STREAM" | "LIVE_COMMENT" | "CLASS_MESSAGE" | "GROUP";
   /** POST /api/user/reports → Feed.FeedReportResponse */
   export interface ReportRequest extends Feed.FeedReportRequest {
     kind: ReportableKind;
@@ -377,6 +377,36 @@ export namespace Account {
   export interface AccountDeactivateRequest { currentPassword: string }
   /** POST /api/user/settings/export — a link to "Download your data", for the app to open in the browser. */
   export interface AccountDataExportLinkResponse { url: string; expiresInMinutes: number }
+
+  /* ── security: sign-in history (src/lib/sign-in-history.ts) ── */
+  export interface AccountSignIn {
+    id: string;
+    at: string;
+    /** false: a failed attempt (wrong password, or the account was blocked). */
+    ok: boolean;
+    /** The stored English line, e.g. "Wrong password." */
+    detail: string;
+    /** "Chrome on Windows", "Android app"…; null when the attempt stored no user agent. */
+    device: string | null;
+    /** Partly masked, e.g. "203.0.113.•••"; null when none was stored. */
+    ip: string | null;
+  }
+  /** GET /api/user/settings/security */
+  export interface AccountSecurityResponse { signIns: AccountSignIn[] }
+  /** POST /api/user/settings/security/sign-out-others → { ok: true }. Re-issues this device's cookie. */
+  export interface AccountSignOutOthersResponse { ok: true }
+
+  /* ── privacy (src/lib/privacy.ts) ── */
+  /** Who can start a new conversation: anyone, people the member follows, or nobody new. */
+  export type AccountMessagePolicy = "EVERYONE" | "FOLLOWING" | "NOBODY";
+  export interface AccountPrivacy {
+    /** Only mutual followers see posts, groups, badges and details. */
+    privateProfile: boolean;
+    messagePolicy: AccountMessagePolicy;
+  }
+  /** GET / PATCH /api/user/settings/privacy */
+  export interface AccountPrivacyResponse { privacy: AccountPrivacy }
+  export type AccountPrivacyRequest = Partial<AccountPrivacy>;
   export interface AccountDeleteRequest {
     currentPassword: string;
     confirm: "DELETE";
@@ -458,6 +488,10 @@ export namespace Account {
     streaks: AccountStreak[];
     /** All earned badges, newest first. */
     badges: AccountPublicBadge[];
+    /** A private profile the viewer may not see: name and photo only (the rest is emptied). Missing on older servers. */
+    isPrivate?: boolean;
+    /** False when their "Who can message me" refuses a new conversation. Missing on older servers. */
+    canMessage?: boolean;
   }
 
   /** Shared feed shape (src/lib/posts-feed.ts) */
@@ -565,7 +599,7 @@ export namespace Account {
 
   /* ── search ─────────────────────────────────────────── */
   export interface AccountSearchQuery { q: string; countryId?: string }
-  export type AccountSearchKind = "member" | "article" | "place" | "event" | "campaign" | "room" | "petition" | "hero" | "live";
+  export type AccountSearchKind = "member" | "article" | "place" | "event" | "campaign" | "room" | "petition" | "hero" | "live" | "post";
   export interface AccountSearchHit {
     kind: AccountSearchKind;
     id: string;
@@ -575,6 +609,8 @@ export namespace Account {
     onlineLabel?: boolean;
     emoji: string;
     avatarUrl?: string | null;
+    /** Posts: an anonymous post (subtitle is null — show "Anonymous member"). For a post, `title` is a cut of its text. */
+    anonymous?: boolean;
   }
   export interface AccountSearchResponse {
     q: string;
@@ -850,6 +886,12 @@ export namespace Feed {
     /** ISO 8601 of the author's last edit, or null (see FeedPost.editedAt). */
     editedAt: string | null;
     isEdited: boolean;
+    /** Set on a reply: the top-level comment it sits under (replies are one level deep). Missing on older servers. */
+    parentId?: string | null;
+    /** Published replies under a top-level comment (0 on a reply). Missing on older servers. */
+    replyCount?: number;
+    /** On top-level comments in GET …/comments: the replies the viewer can see, oldest first. Absent on create/edit responses. */
+    replies?: FeedComment[];
   }
 
   export interface FeedCommentPage {
@@ -861,6 +903,8 @@ export namespace Feed {
     /** 1–2000 chars after trim. */
     body: string;
     isAnonymous?: boolean;
+    /** Reply to this comment. A reply to a reply is filed under its top-level comment. 404 if it's gone. */
+    parentId?: string | null;
   }
 
   export interface FeedCreateCommentResponse {
@@ -1567,7 +1611,7 @@ export namespace MessagingLive {
 
   /* ───────────── Direct messages ───────────── */
 
-  export type DmBox = "primary" | "requests";
+  export type DmBox = "primary" | "requests" | "archived";
 
   export interface DmListConversationsQuery {
     box?: DmBox;
@@ -1583,11 +1627,48 @@ export namespace MessagingLive {
     lastSenderId: string | null;
     unread: number;
     isAccepted: boolean;
+    /** No push or pop-up for this thread; it still counts as unread. Missing on older servers. */
+    muted?: boolean;
+    /** In the Archived box. Missing on older servers. */
+    archived?: boolean;
   }
 
   export interface DmListConversationsResponse {
     conversations: DmConversationSummary[];
   }
+
+  /** GET /api/user/messages/search?q= (2+ chars) — my conversations by the other person's name or message text. */
+  export interface DmSearchHit {
+    conversation: DmConversationSummary;
+    /** Newest matching message, or null when the name matched. */
+    message: { id: string; body: string; isOwn: boolean; createdAt: string } | null;
+  }
+  export interface DmSearchResponse {
+    results: DmSearchHit[];
+  }
+
+  /**
+   * POST / DELETE …/conversations/<id>/archive (accepted threads only; a new message brings an archived
+   * thread back unless it's muted) · POST / DELETE …/conversations/<id>/mute
+   * · DELETE …/conversations/<id> = "Delete conversation" for me (earlier messages hidden for me only;
+   * the thread reappears when a new message arrives). All → { ok: true }.
+   */
+  export interface DmArchiveResponse { ok: true; archived: boolean }
+  export interface DmMuteResponse { ok: true; muted: boolean }
+
+  /** GET /api/user/messages/alerts?after=<cursor> — the website's new-message pop-ups. No `after`: { messages: [], cursor }. */
+  export interface DmAlert {
+    id: string;
+    conversationId: string;
+    senderId: string;
+    senderName: string;
+    senderAvatar: string | null;
+    snippet: string;
+    hasImage: boolean;
+    isRequest: boolean;
+    createdAt: string;
+  }
+  export interface DmAlertsResponse { messages: DmAlert[]; cursor: string }
 
   export interface DmUnreadResponse {
     /** Number of accepted threads with ≥1 unread message. */
@@ -1621,6 +1702,10 @@ export namespace MessagingLive {
     otherLastReadAt: string | null;
     /** The other person is typing (signal < 6 s old). For polling clients; the SSE stream sends `typing` events instead. */
     otherTyping: boolean;
+    /** The viewer muted this thread. Missing on older servers. */
+    muted?: boolean;
+    /** The viewer archived this thread. Missing on older servers. */
+    archived?: boolean;
     messages: DmMessage[];
     nextCursor: string | null;
   }
@@ -2723,7 +2808,7 @@ export namespace PlacesMoney {
 
   export type PlaceType =
     | "RECOVERY_PROGRAM" | "CLINIC" | "COUNSELLING" | "CHURCH" | "FOOD_BANK"
-    | "ANIMAL_SHELTER" | "SHELTER" | "COMMUNITY_CENTRE" | "DONATING_BUSINESS" | "OTHER";
+    | "ANIMAL_SHELTER" | "SHELTER" | "COMMUNITY_CENTRE" | "DONATING_BUSINESS" | "ELDERLY_CARE" | "OTHER";
 
   export type PlaceStatus = "PENDING" | "APPROVED" | "REJECTED" | "CLOSED";
 
@@ -2949,6 +3034,8 @@ export namespace PlacesMoney {
     liveStreamId?: string;
     /** A donation to a course's teacher (only if the course accepts donations). Buying a place uses Education.CourseCheckoutRequest. */
     courseId?: string;
+    /** A gift towards a verified rescue organisation's open Rescue request; credits the organisation. */
+    aidRequestId?: string;
     donorEmail?: string; // used only when signed out
     message?: string; // max 500
     isAnonymous?: boolean;
@@ -3122,7 +3209,7 @@ export namespace PlacesMoney {
       recipientName: string | null;
       createdAt: string;
     };
-    returnTo: { href: string; kind: "campaign" | "event" | "home" };
+    returnTo: { href: string; kind: "campaign" | "event" | "request" | "home" };
   }
 }
 
@@ -4331,7 +4418,7 @@ export namespace AdminContent {
   export type AdminPlaceStatus = "PENDING" | "APPROVED" | "REJECTED" | "CLOSED";
   export type AdminPlaceType =
     | "RECOVERY_PROGRAM" | "CLINIC" | "COUNSELLING" | "CHURCH" | "FOOD_BANK" | "ANIMAL_SHELTER"
-    | "SHELTER" | "COMMUNITY_CENTRE" | "DONATING_BUSINESS" | "OTHER";
+    | "SHELTER" | "COMMUNITY_CENTRE" | "DONATING_BUSINESS" | "ELDERLY_CARE" | "OTHER";
   export interface AdminPlaceHour { day: number; opens?: string; closes?: string; closed?: boolean }
   export interface AdminPlaceListQuery { status?: AdminPlaceStatus | "ALL"; type?: AdminPlaceType | "ALL"; q?: string; page?: number; perPage?: number }
   export interface AdminPlaceListItem {
@@ -4642,7 +4729,7 @@ export namespace Verification {
   /** URL segment for a kind: /api/user/verifications/responder */
   export type KindSlug = "responder" | "teacher" | "organization";
   export type Status = "DRAFT" | "SUBMITTED" | "NEEDS_INFO" | "APPROVED" | "REJECTED" | "SUSPENDED";
-  export type DocType = "ID" | "QUALIFICATION" | "EXPERIENCE" | "BACKGROUND_CHECK" | "ORGANIZATION_PROOF" | "OTHER";
+  export type DocType = "ID" | "QUALIFICATION" | "EXPERIENCE" | "BACKGROUND_CHECK" | "ORGANIZATION_PROOF" | "AFFILIATION_PROOF" | "OTHER";
   export type EventType =
     | "SUBMITTED" | "WITHDRAWN" | "INFO_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "REINSTATED"
     | "UPDATE_SUBMITTED" | "UPDATE_APPROVED" | "UPDATE_REJECTED" | "NOTE";
@@ -5223,6 +5310,8 @@ export namespace Cavalry {
     local: { country: { name: string; code: string } | null; items: AidRequestCard[] };
     /** Rescue: open requests still short of volunteers. */
     volunteering: AidRequestCard[];
+    /** Completed (resolved) activities, kept apart from those closed without being resolved; the latest four. */
+    completed: { stats: AidCompletedStats; recent: AidRequestCard[] };
     /** Rescue: verified organisations. */
     organizations: Organization[];
     /** First Responders: verified responders, available ones first. */
@@ -5248,7 +5337,7 @@ export namespace Cavalry {
 
   /* ── Help requests (Rescue) and incident reports (First Responders) ── */
 
-  export type RescueKind = "FOOD" | "SHELTER" | "CLOTHING" | "MEDICAL" | "ANIMAL" | "TRANSPORT" | "SUPPLIES" | "COMMUNITY" | "OTHER";
+  export type RescueKind = "FOOD" | "SHELTER" | "CLOTHING" | "MEDICAL" | "ANIMAL" | "TRANSPORT" | "SUPPLIES" | "COMMUNITY" | "ELDERLY" | "OTHER";
   export type IncidentKind =
     | "NATURAL_DISASTER" | "ACCIDENT" | "FIRE" | "MEDICAL_EMERGENCY" | "ANIMAL_EMERGENCY" | "MISSING_PERSON" | "RESCUE_OPERATION" | "COMMUNITY_SAFETY" | "CRIME" | "CORRUPTION" | "PUBLIC_UPDATE" | "OTHER";
   export type AidUrgency = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -5293,6 +5382,18 @@ export namespace Cavalry {
     sensitiveLocked: boolean;
     /** How to show it to this viewer (ContentWarnings.Gate). */
     contentGate: ContentWarnings.Gate;
+    /** Only in a "near me" list (lat/lng sent): km from the viewer. The request's own spot is rounded to about 1 km. */
+    distanceKm?: number;
+  }
+
+  /** Completed activities in a section (resolved = completed; closed without being resolved counted apart). Months are UTC. */
+  export interface AidCompletedStats {
+    completed: number;
+    completedThisMonth: number;
+    /** Different members whose offer was accepted on a request that was then resolved. */
+    helpers: number;
+    helpersThisMonth: number;
+    closed: number;
   }
 
   export interface AidUpdate {
@@ -5327,6 +5428,8 @@ export namespace Cavalry {
     lng: number | null;
     photoConsent: boolean;
     liveStream: { slug: string; title: string; status: MessagingLive.LiveStreamStatus } | null;
+    /** An open Rescue request by a verified rescue organisation: others may donate towards it (PlacesMoney.DonationCheckoutRequest.aidRequestId) while payments are on. */
+    acceptsDonations: boolean;
     resolvedAt: string | null;
     closedAt: string | null;
     /** For the request's country. Show it first, above everything else. */
@@ -5343,14 +5446,74 @@ export namespace Cavalry {
       canEdit: boolean;
       canReport: boolean;
       reported: boolean;
+      /** The organisation that posted it: may read GET /[id]/donations. */
+      canSeeGifts: boolean;
     };
   }
 
   /**
-   * GET /api/user/cavalry/requests?section=&status=active|done|all&kind=&countryId=&urgency=&q=
+   * GET /api/user/cavalry/requests?section=&status=active|done|completed|closed|all&kind=&countryId=&urgency=&q=
    *     &sort=new|urgent&mine=1&volunteering=1&cursor=   (public)
+   *     &lat=&lng=&km=   "near me": nearest first within km (default 100, max 2000); only requests with a location;
+   *                      the position is used for this query only and never saved. Cards then carry distanceKm.
+   * done = resolved or closed; completed = resolved only; closed = closed without being resolved.
    */
   export interface AidListResponse { items: AidRequestCard[]; nextCursor: string | null }
+
+  /** GET /api/user/cavalry/requests/[id]/donations: gifts towards a request, for the organisation that posted it (404 for anyone else). */
+  export interface AidGift {
+    id: string;
+    /** Given, less anything refunded. */
+    amountCents: number;
+    currency: string;
+    status: "SUCCEEDED" | "REFUNDED" | "DISPUTED";
+    /** Null when they gave anonymously. */
+    donorName: string | null;
+    message: string | null;
+    createdAt: string;
+  }
+  export interface AidGiftSummary {
+    requestId: string;
+    totalCents: number;
+    currency: string;
+    count: number;
+    /** The newest 50. */
+    items: AidGift[];
+  }
+
+  /**
+   * GET /api/user/cavalry/profile/[userId]: the "Verified first responder" and "Verified rescue organisation"
+   * sections of a profile. Both null for anyone else, a blocked viewer or a private profile the viewer can't see.
+   * Never documents, legal name, date of birth, address or the free-text skills answer.
+   */
+  export interface ProfileResponder {
+    /** Verification.ResponderTraining keys. */
+    training: string[];
+    yearsExperience: number | null;
+    /** The organisation they named. */
+    organization: string | null;
+    /** ON_CALL | WEEKENDS | OCCASIONAL */
+    availability: string | null;
+    availableNow: boolean;
+    country: { name: string; code: string; emojiFlag: string | null } | null;
+    verifiedAt: string | null;
+    /** Requests and incidents they helped with that were resolved. */
+    helpedCount: number;
+  }
+  export interface ProfileOrganization {
+    name: string;
+    /** Verification organisation type key. */
+    orgType: string | null;
+    website: string | null;
+    country: { name: string; code: string; emojiFlag: string | null } | null;
+    verifiedAt: string | null;
+    completedCount: number;
+    openCount: number;
+  }
+  export interface ProfileResponse {
+    responder: ProfileResponder | null;
+    organization: ProfileOrganization | null;
+  }
 
   /** POST /api/user/cavalry/requests (PATCH /[id] takes the same fields, all optional, without section). */
   export interface AidRequestInput {
@@ -5416,6 +5579,8 @@ export namespace Cavalry {
     sections: MessagingLive.CavalrySection[];
     filter: AidAdminFilter;
     counts: Record<AidAdminFilter, number>;
+    /** Completed activities in the sections shown (not narrowed by q). */
+    completed: AidCompletedStats;
     total: number;
     page: number;
     perPage: number;
@@ -6653,12 +6818,17 @@ export namespace NotificationSettings {
   /**
    * Notification types by group. CRISIS_ALERT and SYSTEM belong to no group and can't be muted.
    * social: POST_LIKE, POST_COMMENT, COMMENT_REPLY, FOLLOW · messages: CHAT_*, DIRECT_MESSAGE ·
-   * events: EVENT_* · submissions: PLACE_*, PETITION_*, CAMPAIGN_*, TOWN_HERO_*, CONFESSION_UPDATE ·
+   * events: EVENT_* · submissions: PLACE_*, PETITION_*, CAMPAIGN_*, TOWN_HERO_*, GROUP_UPDATE ·
+   * confessions: CONFESSION_UPDATE (reactions, comments, decisions) ·
    * money: DONATION_RECEIVED, PAYOUT_* · cavalry: AID_UPDATE · education: COURSE_UPDATE, CLASS_REMINDER ·
    * account: VERIFICATION_UPDATE, SUPPORT_UPDATE · announcements: ANNOUNCEMENT.
    */
-  export type Group = "social" | "messages" | "events" | "submissions" | "money" | "cavalry" | "education" | "account" | "announcements";
-  /** The in-app list keeps every notification; these decide push and email only. Email exists only for `emailGroups`. */
+  export type Group = "social" | "messages" | "events" | "submissions" | "confessions" | "money" | "cavalry" | "education" | "account" | "announcements";
+  /**
+   * The in-app list keeps every notification; these decide push and email only. Email exists only for
+   * `emailGroups` (all but messages and submissions). Email for social and confessions is off until the
+   * member turns it on, and sends at most one email an hour per conversation; the others default on.
+   */
   export interface Prefs { push: Record<Group, boolean>; email: Record<Group, boolean> }
   /** GET /api/user/settings/notifications; PUT takes PrefsUpdate (merged) and returns the same. */
   export interface PrefsResponse { prefs: Prefs; groups: Group[]; emailGroups: Group[] }

@@ -36,6 +36,8 @@ import { emergencyNumbersFor, type EmergencyNumbers } from "./emergency-numbers"
 import { verifiedKinds } from "./verifications";
 import { AID_LIMITS, AID_URGENCIES, isAidReportReason, isKindFor } from "./aid-kinds";
 import type { AdminPermission } from "./admin-permissions";
+import { boundingBox, distanceKm, isValidCoordinate } from "./geocode";
+import { aidAcceptsDonations } from "./aid-donation-target";
 
 export class AidError extends Error {
   constructor(message: string, public status = 400) {
@@ -99,6 +101,8 @@ export interface AidRequestCard {
   sensitiveLocked: boolean;
   /** NONE as normal; WARN behind "Sensitive content: tap to view"; SIGN_IN signed out (members are 18+), photo left out. */
   contentGate: ContentGate;
+  /** Only in a "near me" list: km from the position the viewer sent (not saved). The request's own spot is rounded to about 1 km. */
+  distanceKm?: number;
 }
 
 export interface AidUpdateDto {
@@ -131,6 +135,8 @@ export interface AidRequestDetail extends AidRequestCard {
   lng: number | null;
   photoConsent: boolean;
   liveStream: { slug: string; title: string; status: "IDLE" | "LIVE" | "ENDED" } | null;
+  /** An open Rescue request by a verified rescue organisation: others may give towards it (when payments are on). */
+  acceptsDonations: boolean;
   resolvedAt: string | null;
   closedAt: string | null;
   /** The number to call for this place, shown before anything else. */
@@ -149,6 +155,8 @@ export interface AidRequestDetail extends AidRequestCard {
     canEdit: boolean;
     canReport: boolean;
     reported: boolean;
+    /** The organisation that posted it: may read the gifts towards it (GET …/[id]/donations). */
+    canSeeGifts: boolean;
   };
 }
 
@@ -245,7 +253,18 @@ async function toCards(rows: CardRow[], viewerId: string | null): Promise<AidReq
 
 /* ── reading ───────────────────────────────────────────────────── */
 
-export type AidListStatus = "active" | "done" | "all";
+/** done = resolved or closed; completed = resolved only; closed = closed without being resolved. */
+export type AidListStatus = "active" | "done" | "completed" | "closed" | "all";
+
+/** "Near me": the viewer's position, sent by the browser or phone and never saved. */
+export interface AidNear {
+  lat: number;
+  lng: number;
+  /** Radius in km (1 to 2000). */
+  km: number;
+}
+
+export const AID_NEAR_DEFAULT_KM = 100;
 
 export interface AidListQuery {
   viewerId: string | null;
@@ -262,6 +281,8 @@ export interface AidListQuery {
   /** Only requests still short of the volunteers they asked for. */
   needsVolunteers?: boolean;
   sort?: "new" | "urgent";
+  /** Nearest first, only requests with a location within `near.km`; overrides `sort`. */
+  near?: AidNear | null;
   cursor?: string | null;
   blockedIds?: string[];
   take?: number;
@@ -277,6 +298,10 @@ export async function listAidRequests(q: AidListQuery): Promise<{ items: AidRequ
       ? { status: { not: "REMOVED" } }
       : q.status === "done"
         ? { status: { in: DONE_STATUSES } }
+        : q.status === "completed"
+          ? { status: "RESOLVED" }
+          : q.status === "closed"
+            ? { status: "CLOSED" }
         : q.status === "all"
           ? { status: { in: [...ACTIVE_STATUSES, ...DONE_STATUSES] } }
           : { status: { in: ACTIVE_STATUSES } };
@@ -302,6 +327,9 @@ export async function listAidRequests(q: AidListQuery): Promise<{ items: AidRequ
     where.AND = [{ OR: [{ sensitive: false }, ...(q.viewerId ? [{ authorId: q.viewerId }] : [])] }];
   }
 
+  const centre = q.near && isValidCoordinate(q.near.lat, q.near.lng) ? q.near : null;
+  if (centre) return nearestAid(where, centre, offset, take, q.viewerId);
+
   let rows: CardRow[];
   if (q.sort === "urgent") {
     // Urgency is an enum stored in declaration order (LOW first), so
@@ -317,7 +345,8 @@ export async function listAidRequests(q: AidListQuery): Promise<{ items: AidRequ
   } else {
     rows = await prisma.aidRequest.findMany({
       where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      // Completed ones: most recently finished first.
+      orderBy: q.status === "completed" ? [{ resolvedAt: "desc" }, { id: "desc" }] : [{ createdAt: "desc" }, { id: "desc" }],
       skip: offset,
       take: take + 1,
       select: CARD_SELECT,
@@ -326,6 +355,45 @@ export async function listAidRequests(q: AidListQuery): Promise<{ items: AidRequ
   const more = rows.length > take;
   const items = await toCards(rows.slice(0, take), q.viewerId);
   return { items, nextCursor: more ? `o:${offset + take}` : null };
+}
+
+/**
+ * Nearest first, the way places.ts does it: the box narrows the rows in
+ * SQL (requests without a location drop out), the distance is ranked
+ * here over bare coordinates, and only the page's cards are loaded.
+ */
+async function nearestAid(
+  where: Prisma.AidRequestWhereInput,
+  centre: AidNear,
+  offset: number,
+  take: number,
+  viewerId: string | null,
+): Promise<{ items: AidRequestCard[]; nextCursor: string | null }> {
+  const km = Math.min(2000, Math.max(1, centre.km || AID_NEAR_DEFAULT_KM));
+  const box = boundingBox(centre.lat, centre.lng, km);
+  const candidates = await prisma.aidRequest.findMany({
+    where: { ...where, lat: { gte: box.minLat, lte: box.maxLat }, lng: { gte: box.minLng, lte: box.maxLng } },
+    orderBy: { createdAt: "desc" },
+    take: 2000,
+    select: { id: true, lat: true, lng: true },
+  });
+  const from = { latitude: centre.lat, longitude: centre.lng };
+  const ranked = candidates
+    .map((c) => ({
+      id: c.id,
+      km: isValidCoordinate(c.lat, c.lng) ? distanceKm(from, { latitude: c.lat as number, longitude: c.lng as number }) : Infinity,
+    }))
+    .filter((c) => c.km <= km)
+    .sort((a, b) => a.km - b.km);
+  const page = ranked.slice(offset, offset + take);
+  const rows = page.length
+    ? await prisma.aidRequest.findMany({ where: { id: { in: page.map((p) => p.id) } }, select: CARD_SELECT })
+    : [];
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const ordered = page.map((p) => byId.get(p.id)).filter((r): r is CardRow => !!r);
+  const kmOf = new Map(page.map((p) => [p.id, p.km]));
+  const items = (await toCards(ordered, viewerId)).map((c) => ({ ...c, distanceKm: Math.round((kmOf.get(c.id) ?? 0) * 10) / 10 }));
+  return { items, nextCursor: ranked.length > offset + take ? `o:${offset + take}` : null };
 }
 
 /** Open counts per section, and the most urgent few, for the Cavalry hub. */
@@ -482,6 +550,7 @@ export async function getAidRequest(id: string, viewerId: string | null): Promis
     lng: r.lng,
     photoConsent: r.photoConsent,
     liveStream: stream,
+    acceptsDonations: aidAcceptsDonations(r, card.author ? { active: true, kinds: card.author.verified } : null),
     resolvedAt: r.resolvedAt?.toISOString() ?? null,
     closedAt: r.closedAt?.toISOString() ?? null,
     emergency: emergencyNumbersFor(country?.code ?? null),
@@ -519,6 +588,7 @@ export async function getAidRequest(id: string, viewerId: string | null): Promis
       canEdit: isOwn && (active || r.status === "PENDING"),
       canReport: !!viewerId && !isOwn,
       reported: reported > 0,
+      canSeeGifts: isOwn && r.section === "RESCUE" && (card.author?.verified ?? []).includes("ORGANIZATION"),
     },
   };
 }
@@ -651,6 +721,7 @@ async function alertNewRequest(r: {
       : `${critical ? "Critical" : "Urgent"} help request in your country`,
     body: title,
     actionUrl: `/cavalry/requests/${r.id}`,
+    email: { label: "See the request" },
   });
 }
 
@@ -790,7 +861,7 @@ async function notifyFollowers(
   const ids = [...r.volunteers.map((v) => v.userId), ...(includeAuthor && r.authorId ? [r.authorId] : [])].filter(
     (u) => u !== exceptUserId,
   );
-  await createManyUserNotifications(ids, { type: "AID_UPDATE", title, body, actionUrl: `/cavalry/requests/${requestId}` });
+  await createManyUserNotifications(ids, { type: "AID_UPDATE", title, body, actionUrl: `/cavalry/requests/${requestId}`, email: { label: "See the request", throttle: true } });
 }
 
 const STATUS_WORDS: Partial<Record<AidStatus, string>> = {
@@ -879,6 +950,7 @@ export async function offerToHelp(
       title: r.section === "RESCUE" ? `${user.displayName} offered to help` : `${user.displayName} is responding`,
       body: r.title.slice(0, 140),
       actionUrl: `/cavalry/requests/${id}`,
+      email: { label: "See the request", throttle: true },
     });
   }
   return (await getAidRequest(id, user.id))!;
@@ -926,6 +998,7 @@ export async function decideOffer(
           ? `"${r.title.slice(0, 80)}". Message ${r.authorNameSnapshot} to arrange the details.`
           : `"${r.title.slice(0, 80)}". Thank you for offering.`,
       actionUrl: `/cavalry/requests/${id}`,
+      email: { label: "See the request" },
     });
   }
   return (await getAidRequest(id, authorId))!;

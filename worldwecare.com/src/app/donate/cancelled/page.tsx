@@ -41,7 +41,7 @@ export default async function DonateCancelledPage({
             where: { id: donationId },
             // Only what picks the link. Nothing about the money, the
             // donor or the recipient: this id arrives in a URL.
-            select: { campaignId: true, eventId: true },
+            select: { campaignId: true, eventId: true, aidRequestId: true },
           })
           .catch(() => null)
       : Promise.resolve(null),
@@ -72,7 +72,9 @@ export default async function DonateCancelledPage({
               ? t("donate.backCampaign", "Back to the campaign")
               : back.kind === "event"
                 ? t("donate.backEvent", "Back to the event")
-                : t("donate.backHome", "Back to WorldWeCare")}
+                : back.kind === "request"
+                  ? t("donate.backRequest", "Back to the request")
+                  : t("donate.backHome", "Back to WorldWeCare")}
           </Link>
         </div>
       </div>

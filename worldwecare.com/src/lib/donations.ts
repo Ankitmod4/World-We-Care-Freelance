@@ -19,6 +19,7 @@ import { getStripe } from "./stripe";
 import { logAdminAction } from "./admin-action-log";
 import { notifyDonationReceived, sendDonationReceipt } from "./payment-notify";
 import { donationMoneyFilter, formatCents, getPaymentSettings, isLiveMoney } from "./payments";
+import { aidDonationTarget } from "./aid-donation-target";
 
 export interface CheckoutInput {
   amountCents: number;
@@ -39,6 +40,8 @@ export interface CheckoutInput {
    * says who is enrolled once it is paid).
    */
   courseId?: string | null;
+  /** A Rescue request by a verified organisation: credits the organisation (aid-donation-target.ts). */
+  aidRequestId?: string | null;
   purpose?: "DONATION" | "COURSE_FEE";
   courseLearner?: string | null;
   parentConsent?: boolean;
@@ -141,7 +144,7 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
   // One cause per donation. Two together let one of them name the cause
   // while the other chose who was paid — somebody else's campaign, the
   // sender's own event.
-  if ([input.campaignId, input.eventId, input.liveStreamId, input.courseId].filter(Boolean).length > 1) {
+  if ([input.campaignId, input.eventId, input.liveStreamId, input.courseId, input.aidRequestId].filter(Boolean).length > 1) {
     throw new DonationRefused("Choose one thing to donate to.");
   }
 
@@ -223,6 +226,16 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
     // No owner means the team is broadcasting — the money is the
     // charity's, exactly as with a team-created event.
     recipientUserId = stream.ownerUserId;
+  }
+
+  // A Rescue request: its verified organisation is paid, whatever the client said.
+  let aidRequestId: string | null = null;
+  if (input.aidRequestId && !courseFee) {
+    const target = await aidDonationTarget(input.aidRequestId);
+    if (!target.ok) throw new DonationRefused(target.reason);
+    aidRequestId = target.aidRequestId;
+    causeTitle = target.causeTitle;
+    recipientUserId = target.recipientUserId;
   }
 
   // A course: the teacher is paid, whatever the client said.
@@ -307,6 +320,7 @@ export async function createCheckout(input: CheckoutInput): Promise<CheckoutResu
       causeTitleSnapshot: causeTitle,
       purpose: courseFee ? "COURSE_FEE" : "DONATION",
       courseId: input.courseId ?? null,
+      aidRequestId,
       courseLearnerKey: courseFee?.learnerKey ?? null,
       status: "PENDING",
     },

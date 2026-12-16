@@ -1,5 +1,5 @@
 /** The queue's tabs, in order. PENDING is the queue itself. Server-safe (no "use client"). */
-export const FILTER_TABS = ["PENDING", "REPORTED", "ACTIVE", "DONE", "REMOVED", "ALL"] as const;
+export const FILTER_TABS = ["PENDING", "REPORTED", "ACTIVE", "COMPLETED", "DONE", "REMOVED", "ALL"] as const;
 export type FilterTab = (typeof FILTER_TABS)[number];
 
 /** The two Cavalry sections an admin may moderate. */

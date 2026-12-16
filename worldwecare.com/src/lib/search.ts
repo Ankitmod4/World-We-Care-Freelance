@@ -38,39 +38,16 @@
 
 import { prisma } from "./db";
 import { getHiddenIds } from "./blocks";
+import { getMasker } from "./banned-words";
+import { canSeeProfile } from "./privacy";
+import { hidesSensitive, viewerPref } from "./sensitive";
 
-export const SEARCH_MIN = 2;
+// Types and labels live in search-kinds.ts, which a client component can
+// import without pulling this file's database code into the browser bundle.
+export { SEARCH_MIN, SEARCH_KIND_LABELS, type SearchKind, type SearchHit, type SearchResults } from "./search-kinds";
+import { SEARCH_MIN, type SearchHit, type SearchKind, type SearchResults } from "./search-kinds";
+
 const PER_TYPE = 6;
-
-export type SearchKind = "member" | "article" | "place" | "event" | "campaign" | "room" | "petition" | "hero" | "live";
-
-export interface SearchHit {
-  kind: SearchKind;
-  id: string;
-  href: string;
-  title: string;
-  subtitle: string | null;
-  /**
-   * Events only: the subtitle is the word "Online" rather than a city.
-   *
-   * The flag travels instead of the word because the word was being
-   * chosen in this file — on the server, with no reader — so every
-   * online event read "Online" in the middle of a translated results
-   * list. A city is a place name and stays as it is; "Online" is
-   * interface text and belongs to `t()` in the component.
-   */
-  onlineLabel?: boolean;
-  emoji: string;
-  /** Members only — the list shows a face instead of the emoji tile. */
-  avatarUrl?: string | null;
-}
-
-export interface SearchResults {
-  q: string;
-  hits: SearchHit[];
-  counts: Record<SearchKind, number>;
-  truncated: boolean;
-}
 
 const EMPTY: Record<SearchKind, number> = {
   member: 0,
@@ -82,6 +59,7 @@ const EMPTY: Record<SearchKind, number> = {
   petition: 0,
   hero: 0,
   live: 0,
+  post: 0,
 };
 
 export async function searchEverything(
@@ -104,7 +82,7 @@ export async function searchEverything(
   // that still finds them is a hole in it.
   const blockedIds = opts.viewerId ? await getHiddenIds(opts.viewerId) : [];
 
-  const [members, articles, places, events, campaigns, rooms, petitions, heroes, streams] = await Promise.all([
+  const [members, articles, places, events, campaigns, rooms, petitions, heroes, streams, posts] = await Promise.all([
     prisma.user.findMany({
       where: {
         // The same gate the profile page uses (src/lib/profile.ts): a
@@ -213,6 +191,7 @@ export async function searchEverything(
       take: PER_TYPE,
       select: { id: true, slug: true, title: true, ownerNameSnapshot: true },
     }),
+    searchPosts(q, opts.viewerId ?? null, blockedIds, country),
   ]);
 
   const hits: SearchHit[] = [
@@ -290,6 +269,7 @@ export async function searchEverything(
       subtitle: l.ownerNameSnapshot,
       emoji: "📡",
     })),
+    ...posts,
   ];
 
   const counts: Record<SearchKind, number> = {
@@ -302,6 +282,7 @@ export async function searchEverything(
     petition: petitions.length,
     hero: heroes.length,
     live: streams.length,
+    post: posts.length,
   };
 
   return {
@@ -314,14 +295,87 @@ export async function searchEverything(
   };
 }
 
-export const SEARCH_KIND_LABELS: Record<SearchKind, string> = {
-  member: "Member",
-  article: "Article",
-  place: "Place",
-  event: "Event",
-  campaign: "Campaign",
-  room: "Chatroom",
-  petition: "Petition",
-  hero: "Town hero",
-  live: "Live",
-};
+
+
+/**
+ * Community posts whose words match — only what the viewer's feed would
+ * show them:
+ *
+ *   • published, by an account that isn't banned or deactivated;
+ *   • not by someone either side blocked — except anonymous posts, which
+ *     stay (hiding them would tell the blocker who wrote them), exactly
+ *     as in the feed;
+ *   • not sensitive when the viewer chose to hide sensitive content;
+ *   • a post by name from a private profile only for someone who may see
+ *     that profile (lib/privacy), so search can't be used to list a
+ *     private member's posts.
+ *
+ * Matched on the TEXT only. An anonymous post is never matched by its
+ * author's name — that would be a way to unmask it — and a named post
+ * is matched by its author's name only through the member results.
+ * The result never names the author of an anonymous post.
+ */
+async function searchPosts(
+  q: string,
+  viewerId: string | null,
+  blockedIds: string[],
+  country: { countryId?: string },
+): Promise<SearchHit[]> {
+  const pref = await viewerPref(viewerId);
+  const rows = await prisma.post.findMany({
+    where: {
+      status: "PUBLISHED",
+      ...country,
+      body: { contains: q },
+      AND: [
+        { OR: [{ author: { is: null } }, { author: { is: { isActive: true, bannedAt: null } } }] },
+        ...(blockedIds.length
+          ? [{ OR: [{ authorId: null }, { authorId: { notIn: blockedIds } }, { isAnonymous: true }] }]
+          : []),
+        ...(hidesSensitive(pref) ? [{ OR: [{ sensitive: false }, ...(viewerId ? [{ authorId: viewerId }] : [])] }] : []),
+      ],
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    // Extra rows, because private-profile posts may drop out below.
+    take: PER_TYPE * 3,
+    select: {
+      id: true,
+      body: true,
+      isAnonymous: true,
+      authorId: true,
+      authorNameSnapshot: true,
+      author: { select: { displayName: true, privateProfile: true } },
+    },
+  });
+
+  const privateAuthors = [
+    ...new Set(rows.filter((r) => !r.isAnonymous && r.authorId && r.author?.privateProfile).map((r) => r.authorId!)),
+  ];
+  const allowed = new Set<string>();
+  for (const id of privateAuthors) if (await canSeeProfile(viewerId, id)) allowed.add(id);
+
+  const mask = await getMasker();
+  return rows
+    .filter((r) => r.isAnonymous || !r.authorId || !r.author?.privateProfile || allowed.has(r.authorId))
+    .slice(0, PER_TYPE)
+    .map((r) => ({
+      kind: "post" as const,
+      id: r.id,
+      href: `/post/${r.id}`,
+      title: snippet(mask(r.body), q),
+      // Anonymous: no name at all (the client prints "Anonymous member").
+      subtitle: r.isAnonymous ? null : (r.author?.displayName ?? r.authorNameSnapshot),
+      anonymous: r.isAnonymous || undefined,
+      emoji: "📝",
+    }));
+}
+
+/** One line of the post around the first match, HTML stripped (posts can hold rich text). */
+function snippet(body: string, q: string): string {
+  const text = body.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const at = text.toLowerCase().indexOf(q.toLowerCase());
+  if (at < 0 || text.length <= 140) return text.slice(0, 140);
+  const start = Math.max(0, at - 50);
+  const cut = text.slice(start, start + 140);
+  return (start > 0 ? "…" : "") + cut + (start + 140 < text.length ? "…" : "");
+}

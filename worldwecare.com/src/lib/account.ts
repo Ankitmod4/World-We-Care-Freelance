@@ -28,6 +28,7 @@ import { isProfileBackground } from "./profile-backgrounds";
 import { recountCounters } from "./recount";
 import { removeAllPushTokens } from "./push";
 import { refreshPreview } from "./dm";
+import { recountPostComments, recountReplies } from "./comments";
 import { AUTHOR_DELETED, keepOriginalWords } from "./evidence";
 import { deleteAllVerificationFiles } from "./verifications";
 import { aidBeforeAccountDelete } from "./aid-requests";
@@ -365,7 +366,12 @@ async function deleteCommentsAndRecount(userId: string): Promise<{ count: number
   // What was reported is copied into the report first. Deleting a
   // comment takes its replies, so those are included.
   const mineOrUnderMine = { OR: [{ authorId: userId }, { parent: { authorId: userId } }] };
-  await keepOriginalWords("POST_COMMENT", await prisma.postComment.findMany({ where: { authorId: userId } }), "deleted");
+  await keepOriginalWords("POST_COMMENT", await prisma.postComment.findMany({ where: mineOrUnderMine }), "deleted");
+  // Their replies under other people's comments: those comments' reply counts drop.
+  const repliedTo = await prisma.postComment
+    .findMany({ where: { authorId: userId, parentId: { not: null } }, select: { parentId: true } })
+    .then((r) => [...new Set(r.map((x) => x.parentId!))])
+    .catch(() => [] as string[]);
   await keepOriginalWords("ARTICLE_COMMENT", await prisma.articleComment.findMany({ where: mineOrUnderMine }), "deleted");
   await keepOriginalWords("CLIP_COMMENT", await prisma.clipComment.findMany({ where: mineOrUnderMine }), "deleted");
 
@@ -384,16 +390,8 @@ async function deleteCommentsAndRecount(userId: string): Promise<{ count: number
   // the whole table.
   await Promise.all(
     [
-      ...postIds.map(async (id) =>
-        prisma.post.update({
-          where: { id },
-          data: {
-            commentCount: await prisma.postComment.count({
-              where: { postId: id, status: "PUBLISHED" },
-            }),
-          },
-        }),
-      ),
+      ...postIds.map((id) => recountPostComments(id)),
+      ...repliedTo.map((id) => recountReplies(id)),
       ...articleIds.map(async (id) =>
         prisma.article.update({
           where: { id },

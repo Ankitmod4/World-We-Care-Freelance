@@ -993,6 +993,7 @@ export async function updateSession(courseId: string, sessionId: string, teacher
           : `A class in "${c.title.slice(0, 60)}" has a new joining link`,
       body: (at) => `${name} · ${at} · ${minutes} min`,
       actionUrl: `/education/courses/${c.slug}`,
+      emailLabel: "See the class",
     });
   }
   return (await getCourse(c.id, teacherId))!;
@@ -1010,6 +1011,7 @@ export async function cancelSession(courseId: string, sessionId: string, teacher
     title: `A class in "${c.title.slice(0, 60)}" was cancelled`,
     body: `${s.title}${why ? `: ${why}` : ""}`,
     actionUrl: `/education/courses/${c.slug}`,
+    email: { label: "See the course" },
   });
   return (await getCourse(c.id, teacherId))!;
 }
@@ -1071,6 +1073,15 @@ export async function enroll(
       ? `${user.displayName} enrolled their child ${child.name} in "${c.title.slice(0, 60)}"`
       : `${user.displayName} enrolled in "${c.title.slice(0, 60)}"`,
     actionUrl: `/education/teach/${c.id}`,
+  });
+  // The learner's confirmation, as a paid place gets (a child's goes to the parent's account).
+  await createUserNotification({
+    userId: user.id,
+    type: "COURSE_UPDATE",
+    title: child ? `${child.name} is enrolled in "${c.title.slice(0, 60)}"` : `You're enrolled in "${c.title.slice(0, 60)}"`,
+    body: "The place is confirmed. Class times and reminders will show on the course page.",
+    actionUrl: `/education/courses/${c.slug}`,
+    email: { label: "See the course" },
   });
   return (await getCourse(c.id, user.id))!;
 }
@@ -1235,6 +1246,7 @@ export async function educationBeforeAccountDelete(userId: string): Promise<void
       title: `"${t.title.slice(0, 60)}" has ended`,
       body: "The teacher has left World We Care.",
       actionUrl: "/education",
+      email: { label: "Find another course" },
     }).catch(() => undefined);
   }
 }

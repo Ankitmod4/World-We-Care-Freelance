@@ -1,6 +1,6 @@
 /**
  * Donate flow (places-money.md → Donations → Start checkout).
- * Params: kind (charity | campaign | event | live | member | course), id, name, slug.
+ * Params: kind (charity | campaign | event | live | member | course | rescue), id, name, slug.
  * Form → POST /api/user/donations/checkout → Stripe Checkout in the in-app
  * browser → result (thanks / confirming / cancelled) from
  * GET /api/user/donations/session/[sessionId].
@@ -44,6 +44,7 @@ const KIND_ICON: Record<DonateTarget["kind"], IconName> = {
   live: "live-tv",
   member: "person-outline",
   course: "menu-book",
+  rescue: "volunteer-activism",
 };
 
 function RecipientCard({ target }: { target: DonateTarget }) {

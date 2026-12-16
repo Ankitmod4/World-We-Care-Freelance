@@ -56,6 +56,7 @@ export default async function DonateThanksPage({
             // Not shown — read so "back" goes where they came from.
             campaignId: true,
             eventId: true,
+            aidRequestId: true,
           },
         })
       : Promise.resolve(null),
@@ -120,7 +121,9 @@ export default async function DonateThanksPage({
               ? t("donate.backCampaign", "Back to the campaign")
               : back.kind === "event"
                 ? t("donate.backEvent", "Back to the event")
-                : t("donate.backHome", "Back to WorldWeCare")}
+                : back.kind === "request"
+                  ? t("donate.backRequest", "Back to the request")
+                  : t("donate.backHome", "Back to WorldWeCare")}
           </Link>
         </div>
       </div>

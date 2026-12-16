@@ -43,6 +43,8 @@ export function adminRouteFor(actionUrl: string | null): Href | null {
   if (heroQuery?.[1]) return { pathname: "/admin/heroes/[id]", params: { id: decodeURIComponent(heroQuery[1]) } };
   if (path.startsWith("/admin/town-heroes") || path.startsWith("/admin/heroes")) return "/admin/heroes";
   if (path.startsWith("/admin/users")) return "/admin/users";
+  // Groups: the review list (a reported group opens it; take it down from there).
+  if (path === "/admin/groups") return "/admin/groups";
   const verification = path.match(/^\/admin\/verifications\/([^/]+)$/);
   if (verification?.[1]) return { pathname: "/admin/verifications/[id]", params: { id: decodeURIComponent(verification[1]) } };
   if (path.startsWith("/admin/verifications")) return "/admin/verifications";

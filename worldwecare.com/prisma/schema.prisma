@@ -253,6 +253,10 @@ model User {
   /// email (src/lib/notification-prefs.ts). Null = everything on. The
   /// in-app list always keeps every notification.
   notificationPrefs Json?
+  /// Private profile: only people this member follows back (mutual) see their posts, groups and details.
+  privateProfile    Boolean       @default(false)
+  /// Who can start a conversation with this member.
+  messagePolicy     MessagePolicy @default(EVERYONE)
 
   // Relations
   streaks            UserStreak[]
@@ -647,6 +651,11 @@ model PostComment {
   /// finally fill it in — recounted from the rows, never incremented.
   likeCount            Int                   @default(0)
   reactions            PostCommentReaction[]
+  /// A reply to another comment on the same post (one level deep).
+  parentId             String?
+  parent               PostComment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies              PostComment[]         @relation("CommentReplies")
+  replyCount           Int                   @default(0)
   reportCount          Int                   @default(0)
 
   post   Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -659,6 +668,7 @@ model PostComment {
 
   @@index([postId, createdAt])
   @@index([status])
+  @@index([parentId, createdAt])
   @@map("post_comments")
 }
 
@@ -766,6 +776,8 @@ enum ContentCommentKind {
   TOWN_HERO
   LIVE_STREAM
   LIVE_COMMENT
+  CLASS_MESSAGE
+  GROUP
 }
 
 /// A member's report on an article, library-clip or gratitude comment.
@@ -2206,6 +2218,9 @@ model ConversationParticipant {
   typingAt       DateTime?
   archivedAt     DateTime?
   mutedAt        DateTime?
+  /// "Delete conversation" for this member: messages before this time are hidden from them;
+  /// the thread comes back if a new message arrives.
+  clearedAt      DateTime?
   createdAt      DateTime  @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -3103,6 +3118,7 @@ enum PlaceType {
   SHELTER
   COMMUNITY_CENTRE
   DONATING_BUSINESS
+  ELDERLY_CARE
   OTHER
 }
 
@@ -3673,6 +3689,8 @@ model Donation {
   purpose          DonationPurpose @default(DONATION)
   /// The course a fee or a donation was for.
   courseId         String?
+  /// A gift to a verified organisation towards one of its rescue requests.
+  aidRequestId     String?
   /// Who a course fee enrols: "self", or the buyer's child's profile id.
   courseLearnerKey String?         @db.VarChar(40)
 
@@ -3708,6 +3726,7 @@ model Donation {
 
   /// The balance query: this recipient, succeeded, past its hold.
   @@index([recipientUserId, status, availableAt])
+  @@index([aidRequestId])
   /// The donor's own history page.
   @@index([donorUserId, createdAt])
   /// Admin listing and campaign totals.
@@ -4028,6 +4047,7 @@ enum VerificationDocType {
   EXPERIENCE
   BACKGROUND_CHECK
   ORGANIZATION_PROOF
+  AFFILIATION_PROOF
   OTHER
 }
 
@@ -5165,4 +5185,13 @@ model LearningPlan {
   updatedAt    DateTime @updatedAt
 
   @@map("learning_plans")
+}
+
+enum MessagePolicy {
+  /// Anyone (people they don't follow land in Requests, as before).
+  EVERYONE
+  /// Only people they follow.
+  FOLLOWING
+  /// Nobody new; existing conversations continue.
+  NOBODY
 }

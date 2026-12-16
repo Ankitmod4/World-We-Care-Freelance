@@ -76,6 +76,10 @@ const RULES = {
   responders: "responders.manage",
   /** Reported broadcasts and live chat (the shared report queue, limited to those). */
   liveReports: ["community.posts", "live.moderate", "rescue.manage", "responders.manage"],
+  /** Reported class chat messages (the shared report queue, limited to those). */
+  classReports: ["community.posts", "education.manage"],
+  /** Reported groups (the shared report queue, limited to those). */
+  groupReports: ["community.posts", "community.groups"],
   liveSettingsView: ["live.moderate", "live.settings"],
   donations: "finance.donations",
   payouts: "finance.payouts",

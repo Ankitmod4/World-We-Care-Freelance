@@ -8,6 +8,8 @@ import { listPublicStreaks } from "@/lib/streaks";
 import { listPublicBadges } from "@/lib/badges";
 import { getTeacherProfile } from "@/lib/teachers";
 import { PublicProfileClient } from "@/components/site/public-profile-client";
+import { canMessage, canSeeProfile, privateProfileView } from "@/lib/privacy";
+import { getCavalryProfile } from "@/lib/cavalry-profile";
 
 export async function generateMetadata({
   params,
@@ -41,15 +43,22 @@ export default async function PublicProfilePage({
     getTeacherProfile(id),
   ]);
   if (!profile) notFound();
+  // Private profile (lib/privacy): not mutual followers → the name, photo and a notice.
+  const [canSee, messageable] = await Promise.all([canSeeProfile(viewer.id, id), canMessage(viewer.id, id)]);
+  // Verified first responder / rescue organisation sections (lib/cavalry-profile).
+  const cavalry = canSee ? await getCavalryProfile(id, viewer.id) : null;
   return (
     <PublicProfileClient
       viewer={viewer}
-      profile={profile}
+      profile={canSee ? profile : privateProfileView(profile)}
       initialFollowing={following}
       initialBlocked={blockedIds.includes(id)}
-      streaks={streaks}
-      badges={badges}
-      teacher={teacher}
+      streaks={canSee ? streaks : []}
+      badges={canSee ? badges : []}
+      teacher={canSee ? teacher : null}
+      cavalry={cavalry}
+      isPrivate={!canSee}
+      canMessage={messageable}
     />
   );
 }

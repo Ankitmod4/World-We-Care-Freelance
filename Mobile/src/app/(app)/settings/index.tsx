@@ -142,6 +142,8 @@ export default function SettingsScreen() {
                 subtitle={s.anonymousByDefault ? t("mobile.settings.postingAnonymous", "Posting anonymously by default") : t("mobile.settings.postingNamed", "Posting with my name by default")}
                 onPress={() => router.push("/settings/preferences")}
               />
+              <SettingsRow title={t("mobile.privacy.title", "Privacy")} subtitle={t("mobile.privacy.settingsHint", "Private profile and who can message you")} onPress={() => router.push("/settings/privacy" as Href)} />
+              <SettingsRow title={t("mobile.security.title", "Security")} subtitle={t("mobile.security.settingsHint", "Recent sign-ins and signing out other devices")} onPress={() => router.push("/settings/security" as Href)} />
               <SettingsRow
                 title={t("mobile.sensitive.settingsTitle", "Sensitive content")}
                 subtitle={t("mobile.sensitive.settingsHint", "Content warnings on posts, broadcasts and help requests")}

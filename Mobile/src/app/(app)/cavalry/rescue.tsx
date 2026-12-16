@@ -10,6 +10,7 @@ import { View } from "react-native";
 import { router, type Href } from "expo-router";
 import { CavalryNotice, EmergencyCard, FALLBACK_EMERGENCY, GetVerifiedCard, useCavalrySection } from "@/features/cavalry";
 import { Block, KindTiles, OrganizationsBlock, OtherKinds, RequestList, RequestsBlock, RulesBox, SectionLive, StatTiles, liveSummary, tileLive } from "@/features/cavalry/components/HubParts";
+import { CompletedBlock } from "@/features/cavalry/components/CompletedBlock";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 import { Button, ErrorView, LoadingView, Page } from "@/ui";
@@ -62,7 +63,7 @@ export default function RescueScreen() {
 
       <Block title={t("mobile.cavalry.rescue.focusTitle", "What Rescue is for")} blurb={t("mobile.cavalry.rescue.focusBlurb", "Tap one to see who needs help, or ask for it.")} emoji="🛟">
         <KindTiles section="RESCUE" tiles={tiles} openByKind={page.openByKind} live={tileLive(page)} />
-        <OtherKinds section="RESCUE" kinds={["CLOTHING", "MEDICAL", "TRANSPORT", "SUPPLIES", "OTHER"]} openByKind={page.openByKind} />
+        <OtherKinds section="RESCUE" kinds={["CLOTHING", "MEDICAL", "TRANSPORT", "SUPPLIES", "ELDERLY", "OTHER"]} openByKind={page.openByKind} />
       </Block>
 
       <RequestsBlock section={page.view} />
@@ -81,6 +82,8 @@ export default function RescueScreen() {
       >
         <RequestList items={page.volunteering} empty={t("mobile.cavalry.rescue.volunteerNone", "Nobody is asking for volunteers right now.")} />
       </Block>
+
+      <CompletedBlock section="RESCUE" completed={page.completed} />
 
       {a ? (
         <Block
@@ -108,7 +111,7 @@ export default function RescueScreen() {
       ) : null}
 
       <CavalryNotice tone="gold" icon="volunteer-activism" title={t("mobile.cavalry.rescue.supportTitle", "Support verified work")}>
-        {t("mobile.cavalry.rescue.supportBody", "Donations in Rescue go only to verified first responders and rescue organisations, through the donate button on their broadcasts. Never send money to anyone privately.")}
+        {t("mobile.cavalry.rescue.supportBodyRequests", "Donations in Rescue go only to verified first responders and rescue organisations: through the Donate button on their broadcasts and on the requests they post. Never send money to anyone privately.")}
       </CavalryNotice>
 
       <OrganizationsBlock organizations={page.organizations} responderCount={null} />

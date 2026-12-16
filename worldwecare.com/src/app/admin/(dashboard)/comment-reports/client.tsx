@@ -26,6 +26,8 @@ const KINDS: Record<ReportKind, string> = {
   TOWN_HERO: "Town hero",
   LIVE_STREAM: "Live stream",
   LIVE_COMMENT: "Live chat comment",
+  CLASS_MESSAGE: "Class chat message",
+  GROUP: "Group",
 };
 
 const STATUSES = ["OPEN", "RESOLVED", "DISMISSED"] as const;
@@ -42,10 +44,25 @@ interface Page {
 /** What the Live, Rescue and First Responders teams may open here. */
 const LIVE_KINDS: ReportKind[] = ["LIVE_STREAM", "LIVE_COMMENT"];
 
+/** The heading for an admin who sees only their own team's kinds. */
+function teamTitle(live: boolean, education: boolean, groups: boolean): string {
+  const parts = [live && "broadcasts", education && "class chat", groups && "groups"].filter(Boolean) as string[];
+  if (parts.length === 1 && live) return "Reported broadcasts";
+  if (!parts.length) return "Reports";
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  return `Reported ${list}`;
+}
+
 export function OtherReportsClient() {
-  // Without the community team's permission, only broadcast reports.
+  // Without the community team's permission, only their own team's kinds
+  // (the server's reportKindsFor): broadcasts, class chat, groups.
   const everything = useCan("community.posts");
-  const kinds = (Object.keys(KINDS) as ReportKind[]).filter((k) => everything || LIVE_KINDS.includes(k));
+  const live = [useCan("live.moderate"), useCan("rescue.manage"), useCan("responders.manage")].some(Boolean);
+  const education = useCan("education.manage");
+  const groups = useCan("community.groups");
+  const kinds = (Object.keys(KINDS) as ReportKind[]).filter(
+    (k) => everything || (live && LIVE_KINDS.includes(k)) || (education && k === "CLASS_MESSAGE") || (groups && k === "GROUP"),
+  );
   const wanted = useSearchParams().get("kind") ?? "";
   const [status, setStatus] = useState<Status>("OPEN");
   const [kind, setKind] = useState(kinds.includes(wanted as ReportKind) ? wanted : "");
@@ -68,7 +85,7 @@ export function OtherReportsClient() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{everything ? "Other reports" : "Reported broadcasts"}</h1>
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{everything ? "Other reports" : teamTitle(live, education, groups)}</h1>
         {everything ? (
           <p className="mt-0.5 text-[13.5px] text-[color:var(--color-text-muted)]">
             Members, messages, comments, events and the rest. Feed posts have{" "}
@@ -79,7 +96,13 @@ export function OtherReportsClient() {
           </p>
         ) : (
           <p className="mt-0.5 text-[13.5px] text-[color:var(--color-text-muted)]">
-            Live broadcasts and live chat that members reported. Removing a broadcast takes it off air.
+            {[
+              live && "Live broadcasts and live chat that members reported. Removing a broadcast takes it off air.",
+              education && "Class chat messages members reported. Hiding one takes it out of the class chat.",
+              groups && "Groups members reported. Take a group down from Groups.",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           </p>
         )}
       </header>
@@ -112,7 +135,7 @@ export function OtherReportsClient() {
           }}
           className="h-9 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-[13px] sm:ml-auto"
         >
-          <option value="">{everything ? "Everything" : "Broadcasts and live chat"}</option>
+          <option value="">{everything ? "Everything" : "All you can see"}</option>
           {kinds.map((value) => (
             <option key={value} value={value}>
               {KINDS[value]}
@@ -256,7 +279,7 @@ function Report({ report: r, onDone }: { report: CommentReportRow; onDone: () =>
               </Button>
               {r.canRemove && (
                 <Button size="sm" variant="danger" loading={busy === "remove"} disabled={!!busy} onClick={() => void act("resolve", true)}>
-                  {r.kind === "MEMBER" ? "Clear profile" : "Remove"}
+                  {r.kind === "MEMBER" ? "Clear profile" : r.kind === "CLASS_MESSAGE" ? "Hide message" : "Remove"}
                 </Button>
               )}
             </div>

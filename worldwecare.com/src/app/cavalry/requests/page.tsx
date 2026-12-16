@@ -3,7 +3,7 @@ import { isKindFor } from "@/lib/aid-kinds";
 import { getCurrentUser } from "@/lib/user-auth";
 import { SiteShell } from "@/components/site/site-shell";
 import { SiteHeader } from "@/components/site/site-header";
-import { AidListClient, type AidTab } from "@/components/site/aid-list-client";
+import { AidListClient, type AidStatusFilter, type AidTab } from "@/components/site/aid-list-client";
 import { getT } from "@/lib/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,9 +23,10 @@ export const dynamic = "force-dynamic";
 export default async function AidRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ section?: string | string[]; kind?: string | string[] }>;
+  searchParams: Promise<{ section?: string | string[]; kind?: string | string[]; status?: string | string[] }>;
 }) {
-  const { section, kind } = await searchParams;
+  const { section, kind, status } = await searchParams;
+  const initialStatus: AidStatusFilter = status === "completed" || status === "closed" ? status : "active";
   const viewer = await getCurrentUser();
   const wanted = typeof section === "string" ? section : "";
   const tab: AidTab =
@@ -40,6 +41,7 @@ export default async function AidRequestsPage({
       <AidListClient
         initialTab={tab}
         initialKind={typeof kind === "string" && (tab === "RESCUE" || tab === "FIRST_RESPONDERS") && isKindFor(tab, kind) ? kind : ""}
+        initialStatus={initialStatus}
         signedIn={!!viewer}
       />
     </div>

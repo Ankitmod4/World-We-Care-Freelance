@@ -19,7 +19,9 @@ import { useT } from "./locale-context";
 import { AID_CARD, AidCard, aidKindLabel, urgencyLabel } from "./aid-parts";
 
 export type AidTab = "RESCUE" | "FIRST_RESPONDERS" | "mine" | "volunteering";
-type StatusFilter = "active" | "done";
+/** Completed = resolved; closed = closed without being resolved (kept apart, PDF 3.1). */
+export type AidStatusFilter = "active" | "completed" | "closed";
+type StatusFilter = AidStatusFilter;
 type Sort = "new" | "urgent";
 
 const PILL_GROUP =
@@ -39,16 +41,47 @@ function pillClass(on: boolean): string {
 export function AidListClient({
   initialTab,
   initialKind = "",
+  initialStatus = "active",
   signedIn,
 }: {
   initialTab: AidTab;
   /** From `?kind=` (the section pages' category tiles). */
   initialKind?: string;
+  /** From `?status=` ("See all" under completed activities). */
+  initialStatus?: AidStatusFilter;
   signedIn: boolean;
 }) {
   const t = useT();
   const [tab, setTab] = useState<AidTab>(initialTab);
-  const [status, setStatus] = useState<StatusFilter>("active");
+  const [status, setStatus] = useState<StatusFilter>(initialStatus);
+  // "Near me": the browser's position, only ever sent with the list query, never saved.
+  const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locateFailed, setLocateFailed] = useState(false);
+  const toggleNear = () => {
+    if (near) {
+      setNear(null);
+      return;
+    }
+    if (!("geolocation" in navigator)) {
+      setLocateFailed(true);
+      return;
+    }
+    setLocating(true);
+    setLocateFailed(false);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setNear({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+      },
+      // Saying no is a normal answer; the list works without it.
+      () => {
+        setLocating(false);
+        setLocateFailed(true);
+      },
+      { timeout: 10_000, maximumAge: 5 * 60_000 },
+    );
+  };
   const [kind, setKind] = useState(initialKind);
   const [urgency, setUrgency] = useState("");
   // Location-based (PDF 3.1): by country, from the same list as the forms.
@@ -101,10 +134,14 @@ export function AidListClient({
       if (countryId) p.set("countryId", countryId);
       if (q) p.set("q", q);
       p.set("sort", sort);
+      if (near) {
+        p.set("lat", near.lat.toFixed(4));
+        p.set("lng", near.lng.toFixed(4));
+      }
       if (next) p.set("cursor", next);
       return `/api/user/cavalry/requests?${p.toString()}`;
     },
-    [section, tab, status, kind, urgency, countryId, q, sort],
+    [section, tab, status, kind, urgency, countryId, q, sort, near],
   );
 
   const load = useCallback(async () => {
@@ -172,7 +209,7 @@ export function AidListClient({
       : []),
   ];
 
-  const filtered = !!(kind || urgency || countryId || q || status === "done");
+  const filtered = !!(kind || urgency || countryId || q || status !== "active" || near);
   const newHref = `/cavalry/requests/new?section=${tab === "FIRST_RESPONDERS" ? "FIRST_RESPONDERS" : "RESCUE"}`;
 
   return (
@@ -279,20 +316,38 @@ export function AidListClient({
             <button type="button" aria-pressed={status === "active"} onClick={() => setStatus("active")} className={pillClass(status === "active")}>
               {t("cavalry.req.filterActive", "Active")}
             </button>
-            <button type="button" aria-pressed={status === "done"} onClick={() => setStatus("done")} className={pillClass(status === "done")}>
-              {t("cavalry.req.filterDone", "Done")}
+            <button type="button" aria-pressed={status === "completed"} onClick={() => setStatus("completed")} className={pillClass(status === "completed")}>
+              {t("cavalry.req.filterCompleted", "Completed")}
+            </button>
+            <button type="button" aria-pressed={status === "closed"} onClick={() => setStatus("closed")} className={pillClass(status === "closed")}>
+              {t("cavalry.req.filterClosed", "Closed")}
             </button>
           </div>
         )}
 
         <div role="group" aria-label={t("cavalry.req.sortLabel", "Sort")} className={PILL_GROUP}>
-          <button type="button" aria-pressed={sort === "urgent"} onClick={() => setSort("urgent")} className={pillClass(sort === "urgent")}>
+          <button type="button" aria-pressed={!near && sort === "urgent"} onClick={() => { setNear(null); setSort("urgent"); }} className={pillClass(!near && sort === "urgent")}>
             {t("cavalry.req.sortUrgent", "Most urgent")}
           </button>
-          <button type="button" aria-pressed={sort === "new"} onClick={() => setSort("new")} className={pillClass(sort === "new")}>
+          <button type="button" aria-pressed={!near && sort === "new"} onClick={() => { setNear(null); setSort("new"); }} className={pillClass(!near && sort === "new")}>
             {t("cavalry.req.sortNew", "Newest")}
           </button>
+          <button
+            type="button"
+            aria-pressed={!!near}
+            disabled={locating}
+            onClick={toggleNear}
+            title={t("cavalry.req.nearHint", "Nearest first, within 100 km. Your position is only used for this list and isn't saved.")}
+            className={pillClass(!!near)}
+          >
+            {locating ? t("cavalry.req.locating", "Finding you…") : t("cavalry.req.nearMe", "Near me")}
+          </button>
         </div>
+        {locateFailed && !near && (
+          <p role="status" className="w-full text-[12.5px] text-[color:var(--color-text-muted)]">
+            {t("cavalry.req.nearFailed", "Couldn't get your location. Allow it in your browser, or pick a country instead.")}
+          </p>
+        )}
 
         {kinds.length > 0 && (
           <select
@@ -382,6 +437,8 @@ export function AidListClient({
                 {t("cavalry.req.emptyVolunteeringBlurb", "Requests you offer to help with, or respond to, show here.")}
               </p>
             </>
+          ) : near ? (
+            <p className="text-[15px] font-semibold">{t("cavalry.req.emptyNear", "Nothing within 100 km of you. Only requests that share an approximate location show here.")}</p>
           ) : filtered ? (
             <p className="text-[15px] font-semibold">{t("cavalry.req.emptyFiltered", "Nothing matches these filters.")}</p>
           ) : (

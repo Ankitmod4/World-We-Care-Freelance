@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { SiteShell, type ShellViewer } from "./site-shell";
 import { useT } from "./locale-context";
 import { ConfirmDialog } from "./confirm-dialog";
+import { GroupReport } from "./class-group-report";
 import { Img } from "@/components/ui/img";
 import type { GroupDetail } from "@/lib/groups";
 import {
@@ -417,6 +418,7 @@ export function GroupDetailClient({
             ))}
           </ul>
         </Section>
+        {approved && !owner && <GroupReport id={g.id} name={g.name} about={g.about} />}
       </div>
 
       <ConfirmDialog

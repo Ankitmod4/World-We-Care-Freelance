@@ -16,6 +16,7 @@ export const dmKeys = {
   lists: ["dm", "list"] as const,
   list: (box: ML.DmBox) => ["dm", "list", box] as const,
   unread: ["dm", "unread"] as const,
+  search: (q: string) => ["dm", "search", q] as const,
   thread: (userId: string) => ["dm", "thread", userId] as const,
   poll: (userId: string) => ["dm", "poll", userId] as const,
 };
@@ -132,11 +133,12 @@ export function useDmUnread(): number {
   return (q.data?.inbox ?? 0) + (q.data?.requests ?? 0);
 }
 
-export function useDmConversations(box: ML.DmBox) {
+export function useDmConversations(box: ML.DmBox, enabled = true) {
   return useQuery({
     queryKey: dmKeys.list(box),
     queryFn: async ({ signal }) => (await dmApi.list(box, signal)).conversations,
     placeholderData: (prev) => prev,
+    enabled,
   });
 }
 
@@ -470,6 +472,77 @@ export function useDeclineDm(userId: string) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: dmKeys.lists });
       void qc.invalidateQueries({ queryKey: dmKeys.unread });
+    },
+  });
+}
+
+/* ── search my conversations ─────────────────────────────── */
+
+/** Conversations matching the other person's name or a message's text (2+ characters, debounced by the caller). */
+export function useDmSearch(q: string) {
+  const term = q.trim().slice(0, 100);
+  return useQuery({
+    queryKey: dmKeys.search(term),
+    queryFn: async ({ signal }) => (await dmApi.search(term, signal)).results,
+    enabled: term.length >= 2,
+    placeholderData: (prev) => prev,
+    staleTime: 15_000,
+  });
+}
+
+/* ── archive / mute / delete for me ──────────────────────── */
+
+export type DmConversationAction = { kind: "archive"; archived: boolean } | { kind: "mute"; muted: boolean } | { kind: "clear" };
+
+/**
+ * Archive / unarchive, mute / unmute, or "Delete conversation" (for me only).
+ * Lists, the open thread (by the other person's id) and the badge refresh afterwards.
+ */
+export function useDmConversationAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ conversationId, action }: { conversationId: string; otherId: string; action: DmConversationAction }) => {
+      if (action.kind === "archive") await dmApi.archive(conversationId, action.archived);
+      else if (action.kind === "mute") await dmApi.mute(conversationId, action.muted);
+      else await dmApi.clear(conversationId);
+      return action;
+    },
+    onMutate: async ({ conversationId, otherId, action }) => {
+      // Optimistic for the rows and the open thread; the refetch below settles it.
+      if (action.kind === "mute") {
+        for (const box of ["primary", "requests", "archived"] as const) {
+          qc.setQueryData<Summary[]>(dmKeys.list(box), (old) => old?.map((c) => (c.id === conversationId ? { ...c, muted: action.muted } : c)));
+        }
+        patchThread(qc, otherId, (h) => ({ ...h, muted: action.muted }));
+      } else {
+        for (const box of ["primary", "requests", "archived"] as const) {
+          qc.setQueryData<Summary[]>(dmKeys.list(box), (old) => old?.filter((c) => c.id !== conversationId));
+        }
+        if (action.kind === "archive") patchThread(qc, otherId, (h) => ({ ...h, archived: action.archived }));
+      }
+    },
+    onSuccess: (action, { otherId }) => {
+      const t = getT();
+      if (action.kind === "clear") qc.removeQueries({ queryKey: dmKeys.thread(otherId) });
+      toast(
+        action.kind === "clear"
+          ? t("mobile.messages.cleared", "Conversation deleted for you.")
+          : action.kind === "archive"
+            ? action.archived
+              ? t("mobile.messages.archivedToast", "Moved to Archived.")
+              : t("mobile.messages.unarchivedToast", "Moved back to your chats.")
+            : action.muted
+              ? t("mobile.messages.mutedToast", "Muted. No notifications from this chat.")
+              : t("mobile.messages.unmutedToast", "Unmuted."),
+        "success",
+      );
+    },
+    onError: (err) => toast(errorMessage(err), "error"),
+    onSettled: (_d, _e, { otherId }) => {
+      void qc.invalidateQueries({ queryKey: dmKeys.lists });
+      void qc.invalidateQueries({ queryKey: dmKeys.unread });
+      void qc.invalidateQueries({ queryKey: ["dm", "search"] });
+      void qc.invalidateQueries({ queryKey: dmKeys.thread(otherId) });
     },
   });
 }

@@ -146,6 +146,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
           { label: "Courses", href: "/admin/education" },
           { label: "Categories", href: "/admin/education/categories" },
           { label: "Teacher profile changes", href: "/admin/education/teachers", badge: "teacher-changes-count" },
+          { label: "Reported class chat", href: "/admin/comment-reports?kind=CLASS_MESSAGE", alsoNeeds: "/admin/education" },
         ],
       },
       {
@@ -173,6 +174,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: <IconUsers />,
         children: [
           { label: "Review", href: "/admin/groups", badge: "groups-pending-count" },
+          { label: "Reports", href: "/admin/comment-reports?kind=GROUP", alsoNeeds: "/admin/groups" },
           { label: "Categories", href: "/admin/groups/categories" },
         ],
       },

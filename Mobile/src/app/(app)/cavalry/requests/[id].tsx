@@ -41,6 +41,7 @@ import {
   useAidVolunteer,
   useAidWithdraw,
 } from "@/features/cavalry";
+import { AidGifts } from "@/features/cavalry/components/AidGifts";
 import { OwnContentWarningButton } from "@/features/content";
 import { ActionSheet } from "@/features/feed/components/ActionSheet";
 import { LivePill } from "@/features/live";
@@ -113,6 +114,7 @@ export default function AidRequestScreen() {
       <StatusBanner item={item} />
       <RequestCard item={item} />
       <AuthorActions item={item} />
+      <AidGifts item={item} />
       <Volunteers item={item} />
       <Updates item={item} />
       {item.me.reported ? (

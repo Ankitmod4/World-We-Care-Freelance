@@ -27,6 +27,23 @@ export interface ThreadComment {
   myReaction: ReactionType | null;
   isOwn: boolean;
   createdAt: string;
+  isEdited?: boolean;
+  /** Set on a reply: the top-level comment it sits under. */
+  parentId?: string | null;
+  replyCount?: number;
+  /** Visible replies, oldest first (top-level comments in the list only). */
+  replies?: ThreadComment[];
+}
+
+/** Replies shown under a comment before "Show N more". */
+const REPLIES_SHOWN = 2;
+
+/** Apply `fn` to every comment in the thread, replies included. */
+function mapThread(items: ThreadComment[], fn: (c: ThreadComment) => ThreadComment): ThreadComment[] {
+  return items.map((c) => {
+    const next = fn(c);
+    return next.replies ? { ...next, replies: next.replies.map(fn) } : next;
+  });
 }
 
 interface CommentsResponse {
@@ -130,7 +147,7 @@ export function CommentThread({
     if (!viewer) return;
     const before = items;
     setItems((prev) =>
-      prev.map((c) => {
+      mapThread(prev, (c) => {
         if (c.id !== id) return c;
         const removing = c.myReaction === type;
         return {
@@ -160,7 +177,7 @@ export function CommentThread({
       myReaction?: ReactionType | null;
     };
     setItems((prev) =>
-      prev.map((c) =>
+      mapThread(prev, (c) =>
         c.id === id
           ? {
               ...c,
@@ -175,7 +192,18 @@ export function CommentThread({
 
   const deleteOne = async (id: string) => {
     const before = items;
-    setItems((prev) => prev.filter((c) => c.id !== id));
+    // A top-level comment takes its replies with it.
+    const top = items.find((c) => c.id === id);
+    const gone = top ? 1 + (top.replies?.length ?? 0) : 1;
+    setItems((prev) =>
+      prev
+        .filter((c) => c.id !== id)
+        .map((c) =>
+          c.replies?.some((r) => r.id === id)
+            ? { ...c, replies: c.replies.filter((r) => r.id !== id), replyCount: Math.max(0, (c.replyCount ?? 1) - 1) }
+            : c,
+        ),
+    );
     setError(null);
     const res = await fetch(`/api/user/posts/comments/${id}`, { method: "DELETE" });
     if (!res.ok) {
@@ -183,7 +211,47 @@ export function CommentThread({
       setError(t("comments.deleteFailed", "Couldn't delete the comment. Try again."));
       return;
     }
-    onDeleted?.();
+    for (let i = 0; i < gone; i++) onDeleted?.();
+  };
+
+  /** Save an edit of your own comment or reply. Returns an error message, or null. */
+  const saveEdit = async (id: string, next: string): Promise<string | null> => {
+    const res = await fetch(`/api/user/posts/comments/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: next }),
+    }).catch(() => null);
+    const d = (await res?.json().catch(() => ({}))) as { comment?: ThreadComment; error?: string } | undefined;
+    if (!res?.ok || !d?.comment) {
+      return serverText(t, d?.error) || t("comments.editFailed", "Couldn't save your edit. Try again.");
+    }
+    const fresh = d.comment;
+    // The edit response has no replies; keep the ones on screen.
+    setItems((prev) => mapThread(prev, (c) => (c.id === id ? { ...c, body: fresh.body, isEdited: true } : c)));
+    return null;
+  };
+
+  /** Post a reply under `topId` (the server files a reply to a reply under its top-level comment). */
+  const sendReply = async (topId: string, replyToId: string, text: string, anon: boolean): Promise<string | null> => {
+    const res = await fetch(`/api/user/posts/${postId}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: text, isAnonymous: anon, parentId: replyToId }),
+    }).catch(() => null);
+    const d = (await res?.json().catch(() => ({}))) as { comment?: ThreadComment; error?: string } | undefined;
+    if (!res?.ok || !d?.comment) {
+      return serverText(t, d?.error) || t("comments.replyFailed", "Couldn't post your reply.");
+    }
+    const reply = d.comment;
+    setItems((prev) =>
+      prev.map((c) =>
+        c.id === topId
+          ? { ...c, replies: [...(c.replies ?? []), reply], replyCount: (c.replyCount ?? 0) + 1 }
+          : c,
+      ),
+    );
+    onCreated?.();
+    return null;
   };
 
   return (
@@ -257,12 +325,14 @@ export function CommentThread({
           </p>
         ) : (
           items.map((c) => (
-            <CommentRow
+            <CommentWithReplies
               key={c.id}
               comment={c}
-              canAct={!!viewer}
-              onReact={(t) => void react(c.id, t)}
-              onDelete={c.isOwn ? () => setPendingDeleteId(c.id) : undefined}
+              viewer={viewer}
+              onReact={(id, type) => void react(id, type)}
+              onDelete={(id) => setPendingDeleteId(id)}
+              onEdit={saveEdit}
+              onReply={sendReply}
             />
           ))
         )}
@@ -281,7 +351,11 @@ export function CommentThread({
       {pendingDeleteId && (
         <ConfirmDialog
           title={t("comments.deleteTitle", "Delete comment?")}
-          message={t("comments.deleteBody", "This permanently removes your reply. This can't be undone.")}
+          message={
+            items.find((c) => c.id === pendingDeleteId)?.replies?.length
+              ? t("comments.deleteBodyWithReplies", "This permanently removes your comment and the replies under it. This can't be undone.")
+              : t("comments.deleteBody", "This permanently removes your reply. This can't be undone.")
+          }
           confirmLabel={t("common.delete", "Delete")}
           onConfirm={() => {
             const id = pendingDeleteId;
@@ -295,25 +369,194 @@ export function CommentThread({
   );
 }
 
+/** A top-level comment, its replies (first two, then "Show N more") and the reply box. */
+function CommentWithReplies({
+  comment,
+  viewer,
+  onReact,
+  onDelete,
+  onEdit,
+  onReply,
+}: {
+  comment: ThreadComment;
+  viewer: { id: string; displayName: string; avatarUrl: string | null };
+  onReact: (id: string, type: ReactionType) => void;
+  onDelete: (id: string) => void;
+  onEdit: (id: string, body: string) => Promise<string | null>;
+  onReply: (topId: string, replyToId: string, body: string, anon: boolean) => Promise<string | null>;
+}) {
+  const t = useT();
+  const [expanded, setExpanded] = useState(false);
+  const [replyTo, setReplyTo] = useState<ThreadComment | null>(null);
+  const replies = comment.replies ?? [];
+  const hidden = expanded ? 0 : Math.max(0, replies.length - REPLIES_SHOWN);
+  const shown = hidden ? replies.slice(0, REPLIES_SHOWN) : replies;
+  const nameOf = (c: ThreadComment) => (c.isAnonymous ? t("post.anonymous", "Anonymous member") : c.authorName);
+
+  const row = (c: ThreadComment, small: boolean) => (
+    <CommentRow
+      key={c.id}
+      comment={c}
+      canAct
+      small={small}
+      onReact={(type) => onReact(c.id, type)}
+      onDelete={c.isOwn ? () => onDelete(c.id) : undefined}
+      onEdit={c.isOwn ? (b) => onEdit(c.id, b) : undefined}
+      onReply={() => {
+        setReplyTo(c);
+        setExpanded(true);
+      }}
+    />
+  );
+
+  return (
+    <div>
+      {row(comment, false)}
+      {(replies.length > 0 || replyTo) && (
+        <div className="mt-2 ml-[42px] space-y-2.5 border-l-2 border-[color:var(--color-border-soft)] pl-3">
+          {shown.map((r) => row(r, true))}
+          {hidden > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="text-[12px] font-medium text-[color:var(--color-brand)] hover:underline"
+            >
+              {hidden === 1
+                ? t("comments.showOneMoreReply", "Show 1 more reply")
+                : t("comments.showMoreRepliesN", "Show {n} more replies", { n: hidden })}
+            </button>
+          )}
+          {replyTo && (
+            <ReplyBox
+              viewer={viewer}
+              toName={nameOf(replyTo)}
+              onCancel={() => setReplyTo(null)}
+              onSend={async (text, anon) => {
+                const err = await onReply(comment.id, replyTo.id, text, anon);
+                if (!err) setReplyTo(null);
+                return err;
+              }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The small composer that opens under a comment when you press Reply. */
+function ReplyBox({
+  viewer,
+  toName,
+  onSend,
+  onCancel,
+}: {
+  viewer: { displayName: string; avatarUrl: string | null };
+  toName: string;
+  onSend: (text: string, anon: boolean) => Promise<string | null>;
+  onCancel: () => void;
+}) {
+  const t = useT();
+  const [text, setText] = useState("");
+  const [anon, setAnon] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const tooLong = text.length > COMMENT_MAX;
+  const can = text.trim().length > 0 && !tooLong && !busy;
+  const go = async () => {
+    if (!can) return;
+    setBusy(true);
+    setErr(null);
+    const e = await onSend(text.trim(), anon);
+    setBusy(false);
+    if (e) setErr(e);
+    else setText("");
+  };
+  return (
+    <div className="flex items-start gap-2">
+      <Avatar name={anon ? "?" : viewer.displayName} url={anon ? null : viewer.avatarUrl} size={26} />
+      <div className="min-w-0 flex-1">
+        <textarea
+          aria-label={t("comments.replyToLabel", "Reply to {name}", { name: toName })}
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") onCancel();
+          }}
+          placeholder={t("comments.replyToPlaceholder", "Reply to {name}…", { name: toName })}
+          rows={2}
+          maxLength={COMMENT_MAX + 200}
+          className="w-full resize-none rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2 text-[13px] leading-relaxed placeholder:text-[color:var(--color-text-subtle)] focus:outline-none focus:border-[color:var(--color-brand)] focus:ring-4 focus:ring-[color:var(--color-brand-soft)]"
+        />
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-[12px] text-[color:var(--color-text-muted)]">
+            <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} className="accent-[color:var(--color-brand)]" />
+            {t("comments.anonymously", "Anonymously")}
+          </label>
+          <div className="ml-auto flex items-center gap-2">
+            {tooLong && (
+              <span className="text-[11px] tabular-nums font-medium text-[color:var(--color-danger)]">{COMMENT_MAX - text.length}</span>
+            )}
+            <button
+              type="button"
+              onClick={onCancel}
+              className="h-8 px-3 rounded-full text-[12.5px] font-medium text-[color:var(--color-text-muted)] hover:bg-[color:var(--color-surface-muted)]"
+            >
+              {t("common.cancel", "Cancel")}
+            </button>
+            <Button size="sm" loading={busy} disabled={!can} onClick={go}>
+              {t("comments.reply", "Reply")}
+            </Button>
+          </div>
+        </div>
+        {err && <p className="mt-1 text-[12px] text-[color:var(--color-danger)]">{err}</p>}
+      </div>
+    </div>
+  );
+}
+
 function CommentRow({
   comment,
   canAct,
+  small = false,
   onReact,
   onDelete,
+  onEdit,
+  onReply,
 }: {
   comment: ThreadComment;
   canAct: boolean;
+  small?: boolean;
   onReact: (type: ReactionType) => void;
   onDelete?: () => void;
+  /** Save an edit; resolves to an error message or null. */
+  onEdit?: (body: string) => Promise<string | null>;
+  onReply?: () => void;
 }) {
   const t = useT();
   const bodyT = useTranslatedContent("comment", comment.id, "body", comment.body);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(comment.body);
+  const [saving, setSaving] = useState(false);
+  const [editErr, setEditErr] = useState<string | null>(null);
+  const saveEdit = async () => {
+    if (!onEdit || saving) return;
+    const next = draft.trim();
+    if (!next || next.length > COMMENT_MAX) return;
+    setSaving(true);
+    setEditErr(null);
+    const err = await onEdit(next);
+    setSaving(false);
+    if (err) setEditErr(err);
+    else setEditing(false);
+  };
   return (
     <div className="flex items-start gap-2.5">
       <Avatar
         name={comment.isAnonymous ? "?" : comment.authorName}
         url={comment.isAnonymous ? null : comment.authorAvatar}
-        size={32}
+        size={small ? 26 : 32}
       />
       <div className="min-w-0 flex-1">
         <div className="rounded-[12px] bg-[color:var(--color-surface-muted)] px-3 py-2">
@@ -327,13 +570,45 @@ function CommentRow({
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
-            {bodyT.text}
-          </p>
+          {editing ? (
+            <div className="mt-1">
+              <textarea
+                aria-label={t("comments.editLabel", "Edit your comment")}
+                autoFocus
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={2}
+                maxLength={COMMENT_MAX + 200}
+                className="w-full resize-none rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2.5 py-1.5 text-[13.5px] leading-relaxed focus:outline-none focus:border-[color:var(--color-brand)]"
+              />
+              <div className="mt-1 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(false);
+                    setDraft(comment.body);
+                    setEditErr(null);
+                  }}
+                  className="text-[12px] font-medium text-[color:var(--color-text-muted)] hover:text-[color:var(--color-text)]"
+                >
+                  {t("common.cancel", "Cancel")}
+                </button>
+                <Button size="sm" loading={saving} disabled={!draft.trim() || draft.trim().length > COMMENT_MAX} onClick={saveEdit}>
+                  {t("common.save", "Save")}
+                </Button>
+              </div>
+              {editErr && <p className="mt-1 text-[12px] text-[color:var(--color-danger)]">{editErr}</p>}
+            </div>
+          ) : (
+            <p className={cn("mt-0.5 leading-relaxed whitespace-pre-wrap break-words", small ? "text-[13px]" : "text-[13.5px]")}>
+              {bodyT.text}
+            </p>
+          )}
         </div>
-        <div className="mt-1 ml-1 flex items-center gap-3">
+        <div className="mt-1 ml-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-[11px] text-[color:var(--color-text-subtle)]">
             {timeAgo(t, comment.createdAt)}
+            {comment.isEdited ? ` \u00b7 ${t("comments.edited", "edited")}` : ""}
           </span>
           <TranslationToggle
             state={bodyT}
@@ -346,6 +621,27 @@ function CommentRow({
             disabled={!canAct}
             size="sm"
           />
+          {canAct && onReply && (
+            <button
+              type="button"
+              onClick={onReply}
+              className="text-[11px] font-medium text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-brand)]"
+            >
+              {t("comments.reply", "Reply")}
+            </button>
+          )}
+          {onEdit && !editing && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(comment.body);
+                setEditing(true);
+              }}
+              className="text-[11px] font-medium text-[color:var(--color-text-subtle)] hover:text-[color:var(--color-text-muted)]"
+            >
+              {t("common.edit", "Edit")}
+            </button>
+          )}
           {onDelete && (
             <button
               type="button"

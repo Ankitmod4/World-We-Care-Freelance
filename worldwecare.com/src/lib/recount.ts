@@ -27,6 +27,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
+import { COUNTED_POST_COMMENT } from "./comments";
 
 export interface CounterFix {
   counter: string;
@@ -96,7 +97,8 @@ const SPECS: Spec[] = [
     tally: (ids) =>
       prisma.postComment.groupBy({
         by: ["postId"],
-        where: { status: "PUBLISHED", ...scope("postId", ids) },
+        // Replies count too, but not those hidden with a removed parent (comments.ts).
+        where: { ...COUNTED_POST_COMMENT, ...scope("postId", ids) },
         _count: { _all: true },
       }).then((r) => toMap(r, "postId")),
     write: (id, value) => prisma.post.update({ where: { id }, data: { commentCount: value } }),
@@ -291,6 +293,19 @@ const SPECS: Spec[] = [
       prisma.postCommentReaction.groupBy({ by: ["commentId"], where: scope("commentId", ids), _count: { _all: true } })
         .then((r) => toMap(r, "commentId")),
     write: (id, value) => prisma.postComment.update({ where: { id }, data: { likeCount: value } }),
+  },
+  {
+    counter: "PostComment.replyCount",
+    parents: (ids) =>
+      prisma.postComment.findMany({ where: ids ? { id: { in: ids } } : { parentId: null }, select: { id: true, replyCount: true } })
+        .then((r) => r.map((x) => ({ id: x.id, value: x.replyCount }))),
+    tally: (ids) =>
+      prisma.postComment.groupBy({
+        by: ["parentId"],
+        where: { status: "PUBLISHED", parentId: ids ? { in: ids } : { not: null } },
+        _count: { _all: true },
+      }).then((r) => toMap(r.filter((x): x is typeof x & { parentId: string } => !!x.parentId), "parentId")),
+    write: (id, value) => prisma.postComment.update({ where: { id }, data: { replyCount: value } }),
   },
   {
     counter: "GratitudeEntry.commentCount",
