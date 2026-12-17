@@ -20,44 +20,22 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 ## 0. Where things stand
 
 ### Next deploy
-The live server is on `6032096` (checked on the server, 16 Dec). This deploy brings everything after it: Inspired/Inspirers, Groups, Education complete, the Live page rows and the new Cavalry pages. Release notes for the team are in [section 9](#9-release-history).
+Nothing is waiting. The next release uses the steps in [section 2](#2-every-deploy). If it adds a seed script, run `npx prisma generate` before the seed: the build regenerates the database client, so until then a new seed sees the old one.
 
-Nothing to add to `.env`. No `npm ci` (package-lock.json is unchanged). No cron, MediaMTX, nginx or admin-setting changes (checked 16 Dec: upload limit 10G, 180G disk free).
-
-On the server:
-```
-/root/wwc-backup.sh
-cd /var/www/worldwecare.com
-git fetch origin && git merge --ff-only origin/master
-cd worldwecare.com
-npm run db:migrate                    # 17 migrations, all additive (list below)
-npm run db:seed-group-categories      # the 13 group categories; safe to repeat
-npm run db:seed-payment-emails        # adds the course payment receipt email; safe to repeat
-npm run db:seed-notification-emails   # adds the activity and announcement emails; safe to repeat
-npm run build
-pm2 restart world --update-env && pm2 save
-curl -s https://worldwecare.com/api/public/health    # must print {"ok":true}
-npm run i18n:extract -- --apply       # website text
-```
-
-On your computer, from `Mobile/` (the address must be given, otherwise it pushes to your local server):
-```
-WWC_API_URL=https://worldwecare.com WWC_ADMIN_EMAIL=<owner email> WWC_ADMIN_PASSWORD=<password> npm run i18n:push-mobile
-```
-
-Then:
-1. Admin → Translations: translate the new and changed keys. Until then other languages show English.
-2. Open `/cavalry`, `/cavalry/rescue`, `/cavalry/responders` and `/live`. Open `/groups` and one group. Admin → Groups → Categories must list 13. Admin → Settings → Email templates must list the activity and announcement emails.
-3. Try one class broadcast with recording (the server's network differs from a local test): a teacher links a broadcast to a class, goes live, an enrolled student watches, then plays the recording from the class page.
-4. Upload one short lesson video to a course (Materials → Lesson video), wait for it to finish converting, and play it as an enrolled student.
-5. Only now build and release the phone app (`production` profile). Its new Cavalry, Groups and Education screens need this backend. Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
-
-`npm run db:migrate` must list exactly these: `20261228000000_groups` to `20261228000004_group_admin` (five), `20261229000000_education_complete`, `20261230000000_classes_safety_notice`, `20261231000000_responder_availability`, `20261231000001_cavalry_live_types`, `20261231000002_cavalry_alerts_policy`, `20261231000003_verification_updates`, `20261231000004_refund_reason`, `20261231000005_signup_birth_date`, `20261231000006_admin_teams`, `20261231000007_rating_average`, `20261231000008_education_flexible`, `20261231000009_community_privacy`.
-
-Checked on 15 Dec: a copy of the database at `e01e6e9` took all 12 migrations in order, and the result matched the schema exactly. The group seed ran twice without errors. Typecheck, unit tests and the client-boundary check pass, and both translation extracts run clean.
+### Still to finish from the 16 Dec deploy
+The server side is done (see below). Left:
+1. On your computer, from `Mobile/` (the address must be given, otherwise it pushes to your local server):
+   ```
+   WWC_API_URL=https://worldwecare.com WWC_ADMIN_EMAIL=<owner email> WWC_ADMIN_PASSWORD=<password> npm run i18n:push-mobile
+   ```
+2. Admin → Translations: translate the new and changed keys. Until then other languages show English.
+3. Signed in: open `/groups` and one group. Admin → Groups → Categories must list 13. Admin → Settings → Email templates must list the activity and announcement emails.
+4. Try one class broadcast with recording: a teacher links a broadcast to a class, goes live, shares their screen from a computer, an enrolled student watches (website and app), then plays the recording from the class page.
+5. Upload one short lesson video to a course (Materials → Lesson video), wait for it to finish converting, and play it as an enrolled student.
+6. Build and release the phone app (`production` profile). Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
 
 ### Live now
-Last updated **13 Dec 2026**. Live code: master `e01e6e9` (every module from the new-requirements document).
+Last updated **16 Dec 2026**. Live code: master `1f8b3de`.
 
 ### Done on the server
 - Latest code deployed and built. All three database migrations are recorded, so `npm run db:migrate` reports "up to date".
@@ -71,6 +49,8 @@ Last updated **13 Dec 2026**. Live code: master `e01e6e9` (every module from the
 - phpMyAdmin removed from the public site.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
+
+**Deployed on 16 Dec 2026:** master `1f8b3de`, from `6032096`. Backup `/root/backups/*-20261216-1813*` taken first. 17 migrations applied (`20261228000000_groups` to `20261231000009_community_privacy`). Seeds: 13 group categories, the course payment receipt email, the activity and announcement emails. Build OK (150 pages), restarted, health check OK, website translation list updated (4409 strings). The streaming server's recording retention now follows the admin setting (7 days, checked). No `.env`, nginx, cron or MediaMTX changes. Tell the team what changed for them: the releases marked "deployed 16 Dec 2026" in [section 9](#9-release-history).
 
 **Deployed on 13 Dec 2026:** master `e01e6e9`. `DOCUMENTS_SECRET` was added to `.env` (the old `.env` is kept as `/root/backups/env-before-modules-*`). `npm run db:migrate` applied all the new migrations, and the website's translation list was updated. Health check OK. Tell the team what changed for them (see the 13 Dec releases in [section 9](#9-release-history)).
 
@@ -195,7 +175,7 @@ Then:
 
 Notes:
 - **Never run `prisma db push` on the live database.** Only `npm run db:migrate`.
-- npm 11 on the server skips packages' install scripts. That's fine: `npm run build` runs `prisma generate` itself.
+- npm 11 on the server skips packages' install scripts. That's fine: `npm run build` runs `prisma generate` itself. A seed script run before the build needs `npx prisma generate` first.
 - To go back to an earlier version: `git checkout <commit>` in the clone, then `npm run build` and `pm2 restart world`. Database migrations aren't undone by this. Restore from `/root/backups` if a migration has to be reversed.
 - Optional before building: `npm test`, `npm run typecheck`, `npm run check:boundary`. None of them need the database.
 
@@ -358,7 +338,7 @@ To move the existing site instead, restore the latest database dump and uploads 
 
 Newest first. Each block lists the one-off steps for that release.
 
-### Fixes from the requirements audit (not deployed yet)
+### Fixes from the requirements audit (deployed 16 Dec 2026)
 Steps: in [Next deploy](#next-deploy). Each part below adds only what the team needs to know.
 
 **Privacy and anonymity**
@@ -470,7 +450,7 @@ Steps: in [Next deploy](#next-deploy). Each part below adds only what the team n
 - **Elderly Care:** a place type, a Rescue request kind ("Older person in need") and a campaign category.
 - **Emails** for comments and replies, confession activity, Rescue, free enrolment, class changes and cancellations, and announcements, each switchable under Settings → Notifications (comments and confessions are off by default; at most one email per conversation per hour). Announcements are emailed only to members who allow it, 50 at a time. Confession owners are told when people support their confession (never who); a free enrolment now confirms in-app and by email. The two new emails can be edited in Admin → Settings → Email templates.
 
-### Release with the new Cavalry layout: Rescue and First Responders pages (not deployed yet)
+### Release with the new Cavalry layout: Rescue and First Responders pages (deployed 16 Dec 2026)
 Steps: in [Next deploy](#next-deploy).
 
 What changes for the team (website and app):
@@ -484,7 +464,7 @@ What changes for the team (website and app):
 - **"Available now":** a verified responder switches it on for 12 hours. Available responders are listed first.
 - Live cards: a verified broadcaster's badge reads "Verified", so the name always shows.
 
-### Release completing Education: reviews, assignments, the class page, progress (not deployed yet)
+### Release completing Education: reviews, assignments, the class page, progress (deployed 16 Dec 2026)
 Steps: in [Next deploy](#next-deploy).
 Handed-in files are stored encrypted in `storage/private/course-submission/` (in the daily backup). Never delete that folder, and never change `DOCUMENTS_SECRET`. The `classes_safety_notice` migration only rewrites the Classes category's notice if an admin hasn't already changed it.
 
@@ -502,7 +482,7 @@ What changes for the team:
 
 Tested on 15 Dec with MediaMTX v1.22.1 locally (50 checks, all passing).
 
-### Release with Groups and group chat (not deployed yet)
+### Release with Groups and group chat (deployed 16 Dec 2026)
 Steps: in [Next deploy](#next-deploy).
 
 What changes for the team:
@@ -719,7 +699,7 @@ What changes for the team:
 - On a member's page, **Suspend** signs them out and blocks sign-in for 1 to 365 days, with a reason. It lifts by itself, and their posts stay up. **Ban** is still the permanent option.
 - **Admin → Audit log** is now open to anyone with "See the audit log", not only Super Admins. It can be filtered by member and searched.
 
-### Release with learning material for courses (not deployed yet)
+### Release with learning material for courses (live before 16 Dec 2026, in `6032096`)
 Steps: in [Next deploy](#next-deploy).
 Files are stored encrypted in `storage/private/course-material/` (in the daily backup). Never delete that folder, and never change `DOCUMENTS_SECRET`.
 
@@ -727,7 +707,7 @@ What changes for the team:
 - Teachers can add files (PDF, photos, Word, PowerPoint, Excel, up to 20 MB) and links to a course or a class. Enrolled students and parents see them on the course and in My learning.
 - **Admin → Education → a course** lists its material. The Education team can open any file, and can remove material with a reason; the teacher is told.
 
-### Release with content warnings and the age limit (not deployed yet)
+### Release with content warnings and the age limit (live before 16 Dec 2026, in `6032096`)
 Steps: in [Next deploy](#next-deploy).
 
 What changes for the team:
@@ -735,7 +715,7 @@ What changes for the team:
 - Moderators can add a warning (it's then locked, and the author is told) or remove one: Community Moderators on posts, Live Streaming Moderators on broadcasts, the Rescue and First Responders admins on help requests.
 - **Admin → Live → Categories** has "New broadcasts start with a content warning".
 
-### Release with the unusual-activity monitor (not deployed yet)
+### Release with the unusual-activity monitor (live before 16 Dec 2026, in `6032096`)
 Steps: in [Next deploy](#next-deploy).
 The check runs inside the app every hour; no cron job.
 
@@ -746,7 +726,7 @@ What changes for the team:
 ### Deployed to the live server, 13 Dec 2026
 Every release from 10 Dec up to suspensions and the audit log went live together as master `e01e6e9`. Learning material, content warnings and the activity monitor came after it and are in the next deploy. See [section 0](#0-where-things-stand).
 
-### Release with "Inspired" and "Inspirers" (not deployed yet)
+### Release with "Inspired" and "Inspirers" (deployed 16 Dec 2026)
 The client renamed **Followers** to **Inspired** and **Following** (the people you follow) to **Inspirers**, on the website and in the app. Steps: in [Next deploy](#next-deploy).
 
 The Follow button now reads **Get inspired**, and **Inspired** once tapped. "Follows you" is now "Inspired by you", "Who to follow" is "Who might inspire you", and the notification reads "{name} is now inspired by you" (older notifications keep their old text). Following Video topics and following a help request are unchanged, because they aren't people.
