@@ -89,7 +89,7 @@ export default function SettingsScreen() {
     <Page area="settings" title={t("mobile.settings.title", "Settings")} refreshing={settings.isRefetching} onRefresh={() => void settings.refetch()}>
       <View style={{ gap: spacing.sm + 2, marginTop: -spacing.sm }}>
         <GroupHeading label={t("mobile.settings.appearance", "Appearance")} />
-        <AppearanceTiles value={mode} onChange={chooseMode} />
+        <AppearanceTiles value={mode} onChange={chooseMode} onCustom={() => router.push("/settings/appearance")} />
       </View>
 
       {settings.isPending ? (
@@ -163,7 +163,6 @@ export default function SettingsScreen() {
           <View style={{ gap: spacing.sm + 2 }}>
             <GroupHeading label={t("mobile.settings.groupAbout", "About")} />
             <SettingsCard>
-              <SettingsRow title={t("mobile.settings.websiteLook", "Website colours")} subtitle={t("mobile.settings.websiteLookHint", "Theme and colour strength on worldwecare.com")} onPress={() => router.push("/settings/appearance")} />
               <SettingsRow title={t("mobile.settings.help", "Help and support")} subtitle={t("mobile.settings.helpHint", "Urgent help lines and common questions")} onPress={() => openOnWeb("/help")} />
               <SettingsRow title={t("mobile.settings.contact", "Contact us")} onPress={() => openOnWeb("/contact")} />
               <SettingsRow title={t("mobile.settings.terms", "Terms")} onPress={() => openOnWeb("/terms")} />

@@ -254,25 +254,29 @@ function ThemeRow() {
       { onError: (e) => toast(t("mobile.settings.savedDeviceOnly", "Saved on this device only. {error}", { error: errorMessage(e) }), "error") },
     );
   };
-  const options: readonly { value: AppearanceMode; label: string }[] = [
+  // Custom opens Appearance (match phone, website colours, profile
+  // background); it shows as chosen while the mode is "match phone".
+  const options: readonly { value: AppearanceMode | "custom"; label: string }[] = [
     { value: "light", label: t("mobile.menu.themeLight", "Light") },
     { value: "dark", label: t("mobile.menu.themeDark", "Dark") },
-    { value: "system", label: t("mobile.menu.themeAuto", "Auto") },
+    { value: "custom", label: t("mobile.settings.modeCustomOption", "Custom") },
   ];
   return (
-    <View style={{ ...card, borderRadius: 16, flexDirection: "row", alignItems: "center", padding: 4, gap: 4 }} accessibilityRole="radiogroup" accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")}>
+    <View style={{ ...card, borderRadius: 16, flexDirection: "row", alignItems: "center", padding: 4, gap: 4 }} accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")}>
       <AppText tone="muted" style={{ paddingHorizontal: spacing.md, fontSize: 14, lineHeight: 19, fontWeight: "600" }}>
         {t("mobile.menu.theme", "Theme")}
       </AppText>
       {options.map((o) => {
-        const on = mode === o.value;
+        const custom = o.value === "custom";
+        const on = custom ? mode === "system" : mode === o.value;
         return (
           <Pressable
             key={o.value}
-            onPress={() => choose(o.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
+            onPress={() => (o.value === "custom" ? router.push("/settings/appearance") : choose(o.value))}
+            accessibilityRole={custom ? "button" : "radio"}
+            accessibilityState={custom ? { selected: on } : { checked: on }}
             accessibilityLabel={o.label}
+            accessibilityHint={custom ? t("mobile.settings.modeCustomHint", "Opens Appearance: match phone, website colours and profile background") : undefined}
             style={{ flex: 1, minHeight: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.brand : "transparent" }}
           >
             <AppText style={{ fontSize: 14, lineHeight: 19, fontWeight: "600", color: on ? "#FFFFFF" : colors.textMuted }}>{o.label}</AppText>

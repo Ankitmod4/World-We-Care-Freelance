@@ -24,6 +24,7 @@ export type GlyphShape =
   | "sun"
   | "moon-stars"
   | "device-mobile"
+  | "palette"
   | "star"
   | "lock-key"
   | "map-pin"

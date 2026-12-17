@@ -43215,6 +43215,16 @@
     "context": "mobile:src/app/(app)/settings/index.tsx"
   },
   {
+    "key": "mobile.settings.modeCustomHint",
+    "english": "Opens Appearance: match phone, website colours and profile background",
+    "context": "mobile:src/features/profile/components/SettingsRows.tsx"
+  },
+  {
+    "key": "mobile.settings.modeCustomOption",
+    "english": "Custom",
+    "context": "mobile:src/features/profile/components/SettingsRows.tsx"
+  },
+  {
     "key": "mobile.settings.modeDarkOption",
     "english": "Dark",
     "context": "mobile:src/features/profile/components/SettingsRows.tsx"
@@ -43222,11 +43232,6 @@
   {
     "key": "mobile.settings.modeLightOption",
     "english": "Light",
-    "context": "mobile:src/features/profile/components/SettingsRows.tsx"
-  },
-  {
-    "key": "mobile.settings.modeMatchPhone",
-    "english": "Match phone",
     "context": "mobile:src/features/profile/components/SettingsRows.tsx"
   },
   {
@@ -43633,16 +43638,6 @@
     "key": "mobile.settings.unknownMember",
     "english": "Unknown member",
     "context": "mobile:src/app/(app)/settings/blocked.tsx"
-  },
-  {
-    "key": "mobile.settings.websiteLook",
-    "english": "Website colours",
-    "context": "mobile:src/app/(app)/settings/index.tsx"
-  },
-  {
-    "key": "mobile.settings.websiteLookHint",
-    "english": "Theme and colour strength on worldwecare.com",
-    "context": "mobile:src/app/(app)/settings/index.tsx"
   },
   {
     "key": "mobile.settings.yourCountry",

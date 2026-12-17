@@ -82,31 +82,39 @@ export function SettingsRow({ title, subtitle, value, valueTone = "gold", traili
   );
 }
 
-const MODES: readonly { mode: AppearanceMode; shape: GlyphShape }[] = [
-  { mode: "light", shape: "sun" },
-  { mode: "dark", shape: "moon-stars" },
-  { mode: "system", shape: "device-mobile" },
+type Tile = "light" | "dark" | "custom";
+const TILES: readonly { id: Tile; shape: GlyphShape }[] = [
+  { id: "light", shape: "sun" },
+  { id: "dark", shape: "moon-stars" },
+  { id: "custom", shape: "palette" },
 ];
 
-/** Light / Dark / Match phone: glass tiles, the chosen one outlined in gold. */
-export function AppearanceTiles({ value, onChange }: { value: AppearanceMode; onChange: (mode: AppearanceMode) => void }) {
+/**
+ * Light / Dark / Custom: glass tiles, the chosen one outlined in gold.
+ * Custom opens the Appearance page (match phone, website colours, profile
+ * background), so it is outlined when the mode is "Match phone", the one
+ * choice that lives only there.
+ */
+export function AppearanceTiles({ value, onChange, onCustom }: { value: AppearanceMode; onChange: (mode: AppearanceMode) => void; onCustom: () => void }) {
   const { colors, spacing, scheme, motion } = useTheme();
   const card = useCardLook();
   const t = useT();
   const { fontScale } = useWindowDimensions();
   const dark = scheme === "dark";
-  const label = { light: t("mobile.settings.modeLightOption", "Light"), dark: t("mobile.settings.modeDarkOption", "Dark"), system: t("mobile.settings.modeMatchPhone", "Match phone") };
+  const label = { light: t("mobile.settings.modeLightOption", "Light"), dark: t("mobile.settings.modeDarkOption", "Dark"), custom: t("mobile.settings.modeCustomOption", "Custom") };
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md - 1 }}>
-      {MODES.map((m) => {
-        const on = value === m.mode;
+    <View accessibilityLabel={t("mobile.settings.appearanceModeA11y", "Appearance mode")} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md - 1 }}>
+      {TILES.map((m) => {
+        const custom = m.id === "custom";
+        const on = custom ? value === "system" : value === m.id;
         return (
           <Pressable
-            key={m.mode}
-            onPress={() => onChange(m.mode)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on, selected: on }}
-            accessibilityLabel={label[m.mode]}
+            key={m.id}
+            onPress={() => (custom ? onCustom() : onChange(m.id as AppearanceMode))}
+            accessibilityRole={custom ? "button" : "radio"}
+            accessibilityState={custom ? { selected: on } : { checked: on, selected: on }}
+            accessibilityLabel={label[m.id]}
+            accessibilityHint={custom ? t("mobile.settings.modeCustomHint", "Opens Appearance: match phone, website colours and profile background") : undefined}
             style={({ pressed }) => [
               card,
               {
@@ -126,7 +134,7 @@ export function AppearanceTiles({ value, onChange }: { value: AppearanceMode; on
           >
             <Glyph shape={m.shape} size={22} />
             <AppText align="center" style={{ fontSize: 14.5, lineHeight: 19 }}>
-              {label[m.mode]}
+              {label[m.id]}
             </AppText>
           </Pressable>
         );
