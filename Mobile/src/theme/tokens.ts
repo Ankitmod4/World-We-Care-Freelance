@@ -99,11 +99,11 @@ const sky = {
  * Gradients from the designs:
  *  - gold:   main buttons and the + button (dark text, `colors.onAccent`)
  *  - aurora: chosen chips, sent messages, secondary buttons (white text)
- *  - money:  the balance card
+ *  - money:  the balance card (dark text, `colors.onAccent`)
  */
 export const gradients = {
-  light: { gold: ["#f2d187", "#dcae54"], aurora: ["#6748e9", "#924cef"], money: ["#543bd9", "#b96fde"], orchid: ["#c06cff", "#f07ad0"] },
-  dark: { gold: ["#f2d187", "#dcae54"], aurora: ["#927aff", "#ba6eff"], money: ["#543bd9", "#b96fde"], orchid: ["#c06cff", "#f07ad0"] },
+  light: { gold: ["#f2d187", "#dcae54"], aurora: ["#6748e9", "#924cef"], money: ["#f6dc9c", "#dcae54"], orchid: ["#c06cff", "#f07ad0"] },
+  dark: { gold: ["#f2d187", "#dcae54"], aurora: ["#927aff", "#ba6eff"], money: ["#f6dc9c", "#dcae54"], orchid: ["#c06cff", "#f07ad0"] },
 } as const satisfies Record<"light" | "dark", Record<string, readonly [string, string]>>;
 
 /** Gold used for icons, section labels and links: bright on Midnight, a deeper bronze on Pearl. */

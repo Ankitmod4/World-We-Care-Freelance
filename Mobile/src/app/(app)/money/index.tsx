@@ -103,11 +103,15 @@ export default function MoneyScreen() {
         {canWithdraw ? (
           <Button
             title={t("mobile.money.withdraw", "Withdraw")}
+            // Dark on the gold card, where the usual gold button would disappear.
+            variant="secondary"
+            textColor="#FFFFFF"
+            style={{ backgroundColor: colors.onAccent, borderColor: "transparent" }}
             onPress={() => router.push("/money/withdraw")}
             accessibilityLabel={t("mobile.money.withdrawAvailable", "Withdraw · {amount} available", { amount: money(balance.availableCents, balance.currency) })}
           />
         ) : withdrawHint ? (
-          <AppText style={{ fontSize: 13.5, lineHeight: 19, color: "rgba(255,255,255,0.8)" }}>{withdrawHint}</AppText>
+          <AppText style={{ fontSize: 13.5, lineHeight: 19, color: colors.onAccent }}>{withdrawHint}</AppText>
         ) : null}
       </MoneyHero>
 

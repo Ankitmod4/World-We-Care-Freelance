@@ -41,27 +41,27 @@ export function BalanceTiles({ balance }: { balance: PM.MoneyBalance }) {
   );
 }
 
-/** Violet → orchid card: gold "AVAILABLE TO WITHDRAW", big serif amount, a line, optional action. */
+/** Gold card: bronze "AVAILABLE TO WITHDRAW", big serif amount, a line, optional action. */
 export function MoneyHero({ amount, line, children }: { amount: string; line?: string | null; children?: ReactNode }) {
-  const { spacing, gradients, gold, typography, scheme } = useTheme();
+  const { colors, spacing, gradients, typography } = useTheme();
   const t = useT();
   return (
-    <View style={{ borderRadius: 24, boxShadow: scheme === "dark" ? "0 18px 40px -18px rgba(150,100,255,0.55)" : "0 18px 40px -18px rgba(103,72,233,0.45)" }}>
+    <View style={{ borderRadius: 24, boxShadow: "0 18px 40px -18px rgba(196,150,60,0.55)" }}>
       <LinearGradient
         colors={[gradients.money[0], gradients.money[1]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ borderRadius: 24, overflow: "hidden", paddingHorizontal: spacing.lg + 2, paddingTop: spacing.lg + 4, paddingBottom: spacing.lg + 2, gap: spacing.xs }}
       >
-        {/* soft orchid glow, top right */}
-        <View pointerEvents="none" style={{ position: "absolute", top: -60, right: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(255,170,200,0.22)", filter: "blur(30px)" }} />
+        {/* soft light, top right */}
+        <View pointerEvents="none" style={{ position: "absolute", top: -60, right: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(255,255,255,0.28)", filter: "blur(30px)" }} />
         <View accessible accessibilityLabel={t("mobile.money.availableA11y", "Available to withdraw: {amount}", { amount })} style={{ gap: spacing.xs }}>
-          <AppText style={[typography.group, { fontSize: 11.5, color: scheme === "dark" ? gold : "#F0CB82", textTransform: "uppercase" }]}>
+          <AppText style={[typography.group, { fontSize: 11.5, color: "#6B4510", textTransform: "uppercase" }]}>
             {t("mobile.money.availableToWithdraw", "Available to withdraw")}
           </AppText>
-          <AppText style={{ fontFamily: fonts.display, fontWeight: "700", fontSize: 44, lineHeight: 52, color: "#ffffff", fontVariant: ["tabular-nums"] }}>{amount}</AppText>
+          <AppText style={{ fontFamily: fonts.display, fontWeight: "700", fontSize: 44, lineHeight: 52, color: colors.onAccent, fontVariant: ["tabular-nums"] }}>{amount}</AppText>
         </View>
-        {line ? <AppText style={{ fontSize: 14.5, lineHeight: 20, color: "rgba(255,255,255,0.88)" }}>{line}</AppText> : null}
+        {line ? <AppText style={{ fontSize: 14.5, lineHeight: 20, color: colors.onAccent }}>{line}</AppText> : null}
         {children ? <View style={{ marginTop: spacing.md }}>{children}</View> : null}
       </LinearGradient>
     </View>

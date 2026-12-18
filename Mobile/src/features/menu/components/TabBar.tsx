@@ -11,7 +11,7 @@ import { router, useGlobalSearchParams, usePathname, useSegments, type Href } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDmUnread } from "@/features/messages";
 import { useT } from "@/lib/i18n";
-import { useReducedMotion, useTheme } from "@/theme";
+import { pageScheme, SchemeContext, useReducedMotion, useTheme } from "@/theme";
 import { AppText, Icon, type IconName } from "@/ui";
 import { goToTab } from "../navigate";
 
@@ -75,7 +75,7 @@ const ROUTES: ReadonlySet<string> = new Set([
 export const showsTabBar = (route: string) => ROUTES.has(route);
 
 /** The signed-in stack route on top, from the URL segments ("events" → "events/index"). */
-function useTopRoute(): string {
+export function useTopRoute(): string {
   const segments = useSegments() as string[];
   const rest = segments.slice(segments.indexOf("(app)") + 1);
   if (rest[0] === "(tabs)") return "(tabs)";
@@ -159,9 +159,17 @@ function TabButton({ label, icon, active, badge, href, fontSize }: { label: stri
   );
 }
 
-/** Drawn once, over the signed-in stack. */
+/** Drawn once, over the signed-in stack. Matches the open page when that has a fixed look. */
 export function TabBar() {
   const route = useTopRoute();
+  return (
+    <SchemeContext.Provider value={pageScheme(route)}>
+      <Bar route={route} />
+    </SchemeContext.Provider>
+  );
+}
+
+function Bar({ route }: { route: string }) {
   const { colors, scheme, gradients } = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();

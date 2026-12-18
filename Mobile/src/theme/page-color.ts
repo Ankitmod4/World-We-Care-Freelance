@@ -106,6 +106,17 @@ export function pageArea(route: string): AreaName | null {
 export const PageColorContext = createContext<AreaName | null>(null);
 export const usePageColor = () => useContext(PageColorContext);
 
+/** Pages that keep one look whatever theme the member picked, by route name. */
+const ROUTE_SCHEMES: Readonly<Record<string, ColorScheme>> = {
+  "money/index": "light",
+};
+
+/** The look a page always has, or null when it follows the member's theme. */
+export const pageScheme = (route: string): ColorScheme | null => ROUTE_SCHEMES[route] ?? null;
+
+/** Set around a page with a fixed look: everything inside uses it instead of the member's theme. */
+export const SchemeContext = createContext<ColorScheme | null>(null);
+
 /** `amount` (0–1) of `color` mixed into `base`, both #RRGGBB. */
 export function mix(base: string, color: string, amount: number): string {
   const [a, b] = [parseInt(base.slice(1), 16), parseInt(color.slice(1), 16)];

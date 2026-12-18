@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AccessibilityInfo, useColorScheme } from "react-native";
 import {
   areas,
@@ -18,12 +18,14 @@ import {
   type AreaPalette,
   type ColorScheme,
 } from "./tokens";
-import { mix, pagePalette, usePageColor } from "./page-color";
+import { mix, pagePalette, SchemeContext, usePageColor } from "./page-color";
 import { useThemeStore } from "./theme-store";
 
 export function useColorSchemeResolved(): ColorScheme {
   const system = useColorScheme();
   const mode = useThemeStore((s) => s.mode);
+  const fixed = useContext(SchemeContext);
+  if (fixed) return fixed;
   if (mode === "system") return system === "light" ? "light" : "dark";
   return mode;
 }
@@ -149,5 +151,5 @@ export function useTintedFill(): (color: string, wash: string) => string {
 
 export type Theme = ReturnType<typeof useTheme>;
 export { useThemeStore, type AppearanceMode } from "./theme-store";
-export { mix, pageArea, PageColorContext, pagePalette, usePageColor } from "./page-color";
+export { mix, pageArea, PageColorContext, pagePalette, pageScheme, SchemeContext, usePageColor } from "./page-color";
 export * from "./tokens";

@@ -12,10 +12,11 @@
  */
 import { View } from "react-native";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TabBar, tabBarSpace } from "@/features/menu";
+import { TabBar, tabBarSpace, useTopRoute } from "@/features/menu";
 import { PushPrimer, usePushNotifications } from "@/features/notifications";
-import { pageArea, useTheme } from "@/theme";
+import { pageArea, pageScheme, palettes, SchemeContext, useTheme } from "@/theme";
 import { BottomBarSpace, ColoredPage, menuTransition, pageLayout, PageLoader, pageTransition, sheetTransition, StackPage } from "@/ui";
 
 export const unstable_settings = { initialRouteName: "(tabs)" };
@@ -23,19 +24,26 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
 export default function AppLayout() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  // The open page's own look, when it doesn't follow the member's theme.
+  const fixed = pageScheme(useTopRoute());
   usePushNotifications();
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <Stack
-        screenOptions={{ headerShown: false, ...pageTransition, contentStyle: { backgroundColor: colors.ground } }}
+        screenOptions={({ route }) => {
+          const own = pageScheme(route.name);
+          return { headerShown: false, ...pageTransition, contentStyle: { backgroundColor: own ? palettes[own].ground : colors.ground } };
+        }}
         screenLayout={({ route, navigation, children }) => {
           // The tabs load one by one, in (tabs)/_layout.
           const page = route.name === "(tabs)" ? children : <PageLoader layout={pageLayout(route.name)} back={route.name !== "menu"}>{children}</PageLoader>;
           return (
             <StackPage navigation={navigation} routeKey={route.key}>
-              <BottomBarSpace.Provider value={tabBarSpace(route.name, insets.bottom)}>
-                {route.name === "(tabs)" ? page : <ColoredPage area={pageArea(route.name)}>{page}</ColoredPage>}
-              </BottomBarSpace.Provider>
+              <SchemeContext.Provider value={pageScheme(route.name)}>
+                <BottomBarSpace.Provider value={tabBarSpace(route.name, insets.bottom)}>
+                  {route.name === "(tabs)" ? page : <ColoredPage area={pageArea(route.name)}>{page}</ColoredPage>}
+                </BottomBarSpace.Provider>
+              </SchemeContext.Provider>
             </StackPage>
           );
         }}
@@ -59,6 +67,7 @@ export default function AppLayout() {
         <Stack.Screen name="town-heroes/new" options={sheetTransition} />
       </Stack>
       <TabBar />
+      {fixed ? <StatusBar style={fixed === "dark" ? "light" : "dark"} /> : null}
       <PushPrimer />
     </View>
   );
