@@ -64,7 +64,7 @@ const RULES = {
   /** Education: course review and course categories. */
   education: "education.manage",
   /** Support tickets: support.manage sees every ticket; other teams their own complaints, appeals and escalations. */
-  support: ["support.manage", "finance.donations", "community.posts", "confessions.moderate", "education.manage", "rescue.manage", "responders.manage", "live.moderate"],
+  support: ["support.manage", "finance.donations", "community.posts", "confessions.moderate", "education.manage", "rescue.manage", "responders.manage", "live.moderate", "members.accounts"],
   /** Every kind of ticket (not just payment disputes). */
   supportAll: "support.manage",
   /** Sending an announcement to members (all, or one audience). */

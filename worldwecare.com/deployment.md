@@ -20,7 +20,7 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 ## 0. Where things stand
 
 ### Next deploy
-Nothing is waiting. The next release uses the steps in [section 2](#2-every-deploy). If it adds a seed script, run `npx prisma generate` before the seed: the build regenerates the database client, so until then a new seed sees the old one.
+One small fix is waiting: admins who only have the "Account changes" permission can open the support tickets passed to them. No migrations, seeds or settings. It uses the steps in [section 2](#2-every-deploy). If it adds a seed script, run `npx prisma generate` before the seed: the build regenerates the database client, so until then a new seed sees the old one.
 
 ### Still to finish from the 16 Dec deploy
 The server side is done (see below). Left:

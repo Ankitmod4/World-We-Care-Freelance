@@ -262,6 +262,7 @@ export const SUPPORT_SCOPED: readonly AdminPermission[] = [
   "rescue.manage",
   "responders.manage",
   "live.moderate",
+  "members.accounts",
 ];
 
 /** Teams a support ticket can be escalated to (stored as the permission key). */

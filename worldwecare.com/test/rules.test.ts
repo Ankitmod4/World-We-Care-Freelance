@@ -1,6 +1,7 @@
 /** Rules that are easy to break and hard to notice. `npm test`; needs no database. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { canOpenPage, apiRule, allows, ESCALATION_TEAMS } from "../src/lib/admin-permissions";
 import { bannedWordsRegex } from "../src/lib/banned-words";
 import { keptCents } from "../src/lib/donations";
 import { dueReminder } from "../src/lib/event-reminders";
@@ -85,4 +86,13 @@ test("a live server won't start on development secrets", () => {
   assert.equal(productionConfigProblems({ ...good, ADMIN_SESSION_SECRET: good.USER_SESSION_SECRET }).length, 1);
   assert.equal(productionConfigProblems({ ...good, PAYMENTS_SECRET: "short" }).length, 1);
   assert.equal(productionConfigProblems({ ...good, APP_URL: "http://worldwecare.com" }).length, 1);
+});
+
+test("every team a support ticket can go to can open it", () => {
+  for (const { key } of ESCALATION_TEAMS) {
+    const admin = { isSuperAdmin: false, permissions: [key] };
+    assert.ok(canOpenPage(admin, "/admin/support/some-ticket"), `${key}: page`);
+    for (const method of ["GET", "PATCH"]) assert.ok(allows(admin, apiRule("/api/admin/support/some-ticket", method)), `${key}: ${method}`);
+  }
+  assert.equal(canOpenPage({ isSuperAdmin: false, permissions: ["members.view"] }, "/admin/support/some-ticket"), false);
 });
