@@ -35975,11 +35975,6 @@
     "context": "mobile:src/app/(app)/menu.tsx"
   },
   {
-    "key": "mobile.menu.themeAuto",
-    "english": "Auto",
-    "context": "mobile:src/app/(app)/menu.tsx"
-  },
-  {
     "key": "mobile.menu.themeDark",
     "english": "Dark",
     "context": "mobile:src/app/(app)/menu.tsx"
@@ -43217,12 +43212,12 @@
   {
     "key": "mobile.settings.modeCustomHint",
     "english": "Opens Appearance: match phone, website colours and profile background",
-    "context": "mobile:src/features/profile/components/SettingsRows.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.modeCustomOption",
     "english": "Custom",
-    "context": "mobile:src/features/profile/components/SettingsRows.tsx"
+    "context": "mobile:src/app/(app)/menu.tsx (+1)"
   },
   {
     "key": "mobile.settings.modeDarkOption",

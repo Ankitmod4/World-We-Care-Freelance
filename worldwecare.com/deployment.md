@@ -20,7 +20,7 @@ The checklist for the backend (the Next.js app in `worldwecare.com/`) on the liv
 ## 0. Where things stand
 
 ### Next deploy
-One small fix is waiting: admins who only have the "Account changes" permission can open the support tickets passed to them. No migrations, seeds or settings. It uses the steps in [section 2](#2-every-deploy). If it adds a seed script, run `npx prisma generate` before the seed: the build regenerates the database client, so until then a new seed sees the old one.
+Nothing is waiting. The next release uses the steps in [section 2](#2-every-deploy). If it adds a seed script, run `npx prisma generate` before the seed: the build regenerates the database client, so until then a new seed sees the old one.
 
 ### Still to finish from the 16 Dec deploy
 The server side is done (see below). Left:
@@ -35,7 +35,7 @@ The server side is done (see below). Left:
 6. Build and release the phone app (`production` profile). Older app builds keep working, except **sign-up**: it now needs a date of birth, which older builds don't send, so new members must use the website or the new app build.
 
 ### Live now
-Last updated **16 Dec 2026**. Live code: master `1f8b3de`.
+Last updated **19 Dec 2026**. Live code: master `c636dfd`.
 
 ### Done on the server
 - Latest code deployed and built. All three database migrations are recorded, so `npm run db:migrate` reports "up to date".
@@ -49,6 +49,8 @@ Last updated **16 Dec 2026**. Live code: master `1f8b3de`.
 - phpMyAdmin removed from the public site.
 - Database checked: schema up to date, no table errors, MySQL reachable only from the server itself, the app's login limited to its own database. No seed files need running; every needed seed is in (see [section 8](#8-setting-up-a-brand-new-server) for a new database only).
 - Checked from outside on 8 Dec: health check OK, the stream address answers over HTTPS, unknown streams are refused (MediaMTX asks the site for permission), broadcasting accepts requests from `https://worldwecare.com`, port 8189 open, internal ports 8888, 8889 and 9997 closed.
+
+**Deployed on 19 Dec 2026:** master `c636dfd`, from `1f8b3de`. Backup `/root/backups/*-20261218-1850*` (server time is UTC) taken first. One fix: admins who only have the "Account changes" permission can open the support tickets passed to them. No migrations, seeds or settings. Build OK, restarted, health check OK.
 
 **Deployed on 16 Dec 2026:** master `1f8b3de`, from `6032096`. Backup `/root/backups/*-20261216-1813*` taken first. 17 migrations applied (`20261228000000_groups` to `20261231000009_community_privacy`). Seeds: 13 group categories, the course payment receipt email, the activity and announcement emails. Build OK (150 pages), restarted, health check OK, website translation list updated (4409 strings). The streaming server's recording retention now follows the admin setting (7 days, checked). No `.env`, nginx, cron or MediaMTX changes. Tell the team what changed for them: the releases marked "deployed 16 Dec 2026" in [section 9](#9-release-history).
 
