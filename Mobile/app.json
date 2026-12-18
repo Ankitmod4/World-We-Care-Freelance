@@ -113,9 +113,14 @@
     "scheme": "worldwecare",
     "extra": {
       "eas": {
-        "projectId": "9f1e5567-e677-4a11-997f-9634bd9926e3"
+        "projectId": "88cbee64-6d4c-430c-81ff-a57abcc8ce22"
+      },
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
       }
     },
-    "owner": "ankitmod123"
+    "owner": "ankitmod3468"
   }
 }
